@@ -29,6 +29,13 @@ const CATEGORY_LABEL:Record<ExpeditionShopCategory,string>={
  currency_pack:'Currency pack',
  utility:'Utility',
 };
+const CATEGORY_GLYPH:Record<ExpeditionShopCategory,string>={
+ cosmetic_border:'❖',
+ cosmetic_icon:'◉',
+ consumable:'⚗',
+ currency_pack:'❑',
+ utility:'✦',
+};
 
 const LOCK_COPY:Record<ExpeditionShopLockReason,string>={
  account_level_locked:'Requires a higher account level.',
@@ -100,11 +107,13 @@ export function ExpeditionShopPanel({onRewardsChanged,api=expeditionShopApi,onBa
     const info=offerCopy(offer.itemId),locked=!!offer.lockedReason;
     const short=Math.max(0,offer.markCost-(data?.balance??0));
     const remaining=offer.weeklyLimit>0?Math.max(0,offer.weeklyLimit-offer.weeklyPurchased):undefined;
-    return <View key={offer.itemId} style={{padding:12,gap:8,borderWidth:1,borderColor:locked?C.line:C.selectionLine,borderRadius:14,backgroundColor:C.panel}}>
+    const affordable=!locked&&short<=0,soldOutThisWeek=offer.weeklyLimit>0&&remaining===0;
+    return <View key={offer.itemId} style={{padding:12,gap:8,borderWidth:1,borderColor:locked?C.line:affordable?C.accent:C.selectionLine,borderRadius:14,backgroundColor:C.panel}}>
      <View style={row}>
+      <Text style={{color:C.accent,fontSize:14,lineHeight:16}}>{CATEGORY_GLYPH[offer.category]}</Text>
       <Text style={{color:C.accent,fontSize:10,fontWeight:'700',letterSpacing:.8,textTransform:'uppercase'}}>{CATEGORY_LABEL[offer.category]}</Text>
       <View style={{flex:1}}/>
-      <Text style={{color:locked?C.warning:C.good,fontSize:11,fontWeight:'700'}}>{locked?'LOCKED':'AVAILABLE'}</Text>
+      <Text style={{color:locked?C.warning:soldOutThisWeek?C.muted:affordable?C.good:C.warning,fontSize:11,fontWeight:'700'}}>{locked?'LOCKED':soldOutThisWeek?'SOLD OUT':affordable?'READY':'SHORT'}</Text>
      </View>
      <Text style={{color:C.text,fontSize:15,lineHeight:20,fontWeight:'600'}}>{info.name}</Text>
      <Text style={copy}>{info.description}</Text>

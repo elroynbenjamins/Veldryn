@@ -1,5 +1,5 @@
 import {versionedFetch as fetch} from './versioned-fetch';
-import {supabase,supabasePublicEndpoint,supabasePublicKey} from './supabase';
+import {supabase,supabasePublicEndpoint,supabasePublicKey,edgeFunctionRegionHeaders} from './supabase';
 
 export interface GuildSkillNode{
  id:string;name:string;branch:string;perTier:number;
@@ -58,7 +58,7 @@ export async function loadOnlineGuildSkills():Promise<GuildSkillsSnapshot|null>{
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-skills`,{
    method:'GET',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey},
   });
   if(response.status===403)return null;
   const value=await response.json();
@@ -79,7 +79,7 @@ export async function upgradeOnlineGuildSkill(skillId:string,requestKey:string):
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-skills&action=upgrade`,{
    method:'POST',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
    body:JSON.stringify({skillId,requestKey}),
   });
   const value=await response.json();

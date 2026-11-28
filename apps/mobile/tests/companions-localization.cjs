@@ -24,7 +24,19 @@ const placeholders=value=>[...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].ma
 const keys=Object.keys(companionTranslationRows).sort();
 const knownGaps=require('./companions-localization-gaps.json');
 const {companionObjectiveRows,companionObjectiveText}=require('../src/i18n/companion-objectives.ts');
-const {companionGuidanceRows,companionGuidanceText}=require('../src/i18n/companion-guidance.ts');
+const {companionGuidanceRows,companionGuidanceText,germanCollectionGuidance}=require('../src/i18n/companion-guidance.ts');
+const collectionSource=fs.readFileSync(path.join(root,'apps/mobile/src/screens/CollectionsScreen.tsx'),'utf8');
+assert.equal(Object.keys(germanCollectionGuidance).length,13);
+for(const [english,german] of Object.entries(germanCollectionGuidance)){
+ assert.ok(collectionSource.includes(english),'Collection source drift: '+english);
+ assert.equal(companionContent('de',english),german);
+ assert.equal(companionGuidanceText('en',english),undefined);
+ for(const lang of SUPPORTED_LANGUAGES.filter(l=>l!=='de'))assert.equal(companionGuidanceText(lang,english),undefined,'German-only fallback: '+lang);
+ assert.deepEqual(placeholders(german),placeholders(english));
+}
+assert.equal(companionContent('de','Pet'),'Haustier');
+assert.equal(companionGuidanceText('de','Player-created title const {companionGuidanceRows,companionGuidanceText}=require('../src/i18n/companion-guidance.ts');'),undefined);
+
 const {companionDynamicRows,companionDynamicText}=require('../src/i18n/companion-dynamic.ts');
 assert.equal(companionContent('de','Defeat 100 Old Mines enemies'),'Besiege 100 Gegner in den Old Mines');
 assert.equal(companionContent('es','Reach Fishing 8'),'Alcanza Pesca 8');

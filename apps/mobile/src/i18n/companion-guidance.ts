@@ -266,8 +266,26 @@ export const companionGuidanceRows={
   ]
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 
+/** German exact-source collection UI gaps; other locales retain their existing fallback. */
+export const germanCollectionGuidance:Readonly<Record<string,string>>={
+  "Collection progress": "Sammlungsfortschritt",
+  "Currently equipped": "Aktuell ausgerüstet",
+  "Search collection": "Sammlung durchsuchen",
+  "Search collection…": "Sammlung durchsuchen…",
+  "results": "Ergebnisse",
+  "source": "Quelle",
+  "Try another search or clear your filters.": "Versuche einen anderen Suchbegriff oder setze die Filter zurück.",
+  "Clear filters": "Filter zurücksetzen",
+  "UNLOCK SOURCE": "FREISCHALTQUELLE",
+  "Cosmetic only": "Rein kosmetisch",
+  "No stat bonuses": "Keine Werteboni",
+  "COLLECTION BONUS": "SAMMLUNGSBONUS",
+  "Owned collectibles contribute passive bonuses. Equipping adds the active bonus, subject to account caps.": "Freigeschaltete Sammlerstücke gewähren passive Boni. Durch Ausrüsten kommt der aktive Bonus hinzu. Dabei gelten die kontoweiten Obergrenzen."
+};
+
 const indexByLanguage:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
 export function companionGuidanceText(language:Language,source:string):string|undefined{
+ if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCollectionGuidance,source))return germanCollectionGuidance[source];
  const row=Object.prototype.hasOwnProperty.call(companionGuidanceRows,source)
   ? companionGuidanceRows[source as keyof typeof companionGuidanceRows]:undefined;
  if(!row)return undefined;

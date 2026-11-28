@@ -628,7 +628,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   'Master Giftmaker':'Meistergeschenkmacher',
   'Defeat 300 ordinary enemies along the winter roads.':'Besiege 300 gewöhnliche Gegner auf den Winterstraßen.',
   'Spend 180 active minutes gathering festival supplies.':'Sammle 180 aktive Minuten lang Festvorräte.',
-  'Complete 12 crafting recipes for Frostfall.':'Stelle für Frostfall 12 Rezepte fertig.',
+  'Complete 12 crafting recipes for Frostfall.':'Schließe für Frostfall 12 Herstellungsrezepte ab.',
   'Defeat 1,800 ordinary enemies this week.':'Besiege diese Woche 1.800 gewöhnliche Gegner.',
   'Turning Watch':'Zeitenwache',
   'Chronicle Supplies':'Chronikvorräte',

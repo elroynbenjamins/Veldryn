@@ -114,7 +114,7 @@ export const chapterOneQuestCopy={
     ],
     "description": [
       "Travel to Ironwood Forest, then trace its paths to discover the Ironwood Wolf encounter.",
-      "Reise nach Ironwood Forest und erkunde die Pfade, um das Vorkommen von Ironwood Wolf aufzuspüren.",
+      "Reise nach Ironwood Forest und erkunde die Pfade, um die Begegnung mit Ironwood Wolf freizuschalten.",
       "Viaja a Ironwood Forest y sigue sus senderos para descubrir el encuentro con Ironwood Wolf.",
       "Reis naar Ironwood Forest en verken de paden om het gevecht met Ironwood Wolf te ontdekken.",
       "Raggiungi Ironwood Forest e segui i sentieri per scoprire lo scontro con Ironwood Wolf.",

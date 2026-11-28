@@ -35,7 +35,7 @@ for(const [english,german] of Object.entries(germanCollectionGuidance)){
  assert.deepEqual(placeholders(german),placeholders(english));
 }
 assert.equal(companionContent('de','Pet'),'Haustier');
-assert.equal(companionGuidanceText('de','Player-created title const {companionGuidanceRows,companionGuidanceText}=require('../src/i18n/companion-guidance.ts');'),undefined);
+assert.equal(companionGuidanceText('de','Player-created title $&'),undefined);
 
 const {companionDynamicRows,companionDynamicText}=require('../src/i18n/companion-dynamic.ts');
 assert.equal(companionContent('de','Defeat 100 Old Mines enemies'),'Besiege 100 Gegner in den Old Mines');

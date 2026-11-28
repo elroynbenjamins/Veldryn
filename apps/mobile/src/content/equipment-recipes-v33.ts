@@ -129,10 +129,14 @@ function mergeInputs(inputs:{itemId:string;quantity:number}[]){
  * The first ingredient in each crafting profession/tier is its main resource;
  * path materials, catalysts, and other secondary inputs remain unchanged. */
 export const EQUIPMENT_PRIMARY_MATERIAL_REDUCTION=2;
-function reducePrimaryEquipmentMaterial(inputs:{itemId:string;quantity:number}[]){
-  return inputs.map((input,index)=>index===0
-    ?{...input,quantity:Math.max(1,input.quantity-EQUIPMENT_PRIMARY_MATERIAL_REDUCTION)}
-    :input);
+/** T1 gets a further 10% cut after the existing flat reduction. */
+export const T1_PRIMARY_MATERIAL_FACTOR=0.9;
+function reducePrimaryEquipmentMaterial(inputs:{itemId:string;quantity:number}[],tier:string){
+  return inputs.map((input,index)=>{
+    if(index!==0)return input;
+    const currentQuantity=Math.max(1,input.quantity-EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+    return {...input,quantity:tier==='T1'?Math.max(1,Math.round(currentQuantity*T1_PRIMARY_MATERIAL_FACTOR)):currentQuantity};
+  });
 }
 
 function ingredients(tier:string,path:string,multiplier:number,skillId:'smithing'|'tailoring'){
@@ -197,7 +201,7 @@ export const V33_EQUIPMENT_RECIPES:V33EquipmentRecipeDef[]=(catalog.pieces as Ar
     xp:boostedCraftXp,
     gold:reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier]??120,multiplier)*EQUIPMENT_FORGE_GOLD_MULTIPLIER)*(['T3','T4'].includes(tier)?2:1))),
     seconds:baseSeconds,
-    inputs:mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier,String(piece.Path),multiplier,skillId)),...crossProfessionAssemblyInput(tier,skillId,multiplier,String(piece.Path)),infusionByTier[tier]]),
+    inputs:mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier,String(piece.Path),multiplier,skillId),tier),...crossProfessionAssemblyInput(tier,skillId,multiplier,String(piece.Path)),infusionByTier[tier]]),
     output:{itemId:String(piece['Piece ID']),quantity:1},
     classId,
     characterLevel:rebaseLevel(characterLevel),

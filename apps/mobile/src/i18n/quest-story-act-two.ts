@@ -73,7 +73,7 @@ export const chapterTwoQuestCopy={
     ],
     "description": [
       "Collect 6 River Eels.",
-      "Fange 6 River Eels.",
+      "Sammle 6 River Eels.",
       "Recoge 6 River Eels.",
       "Verzamel 6 River Eels.",
       "Raccogli 6 River Eels.",

@@ -15,6 +15,8 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Combat & Gathering Speed": ["Скорость боя и сбора","Savaş ve toplama hızı"],
+  "COMBAT & GATHERING SPEED": ["СКОРОСТЬ БОЯ И СБОРА","SAVAŞ VE TOPLAMA HIZI"],
   "Static cosmetics": ["Статические косметические предметы","Statik kozmetikler"],
   "Premium animated sets": ["Премиальные анимированные наборы","Premium animasyonlu setler"],
   "Animated sets": ["Анимированные наборы","Animasyonlu setler"],

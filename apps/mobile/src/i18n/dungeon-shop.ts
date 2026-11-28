@@ -127,7 +127,7 @@ const bonusNames:Readonly<Record<string,Readonly<Record<Language,string>>>>={
  healingEffectiveness:{en:'Healing effectiveness',de:'Heilwirkung',es:'Eficacia de curación',nl:'Genezingseffectiviteit',it:'Efficacia delle cure',fr:'Efficacité des soins',ru:'Эффективность лечения',tr:'İyileştirme etkisi'},
  fishingSpeed:{en:'Fishing speed',de:'Angelgeschwindigkeit',es:'Velocidad de pesca',nl:'Vissnelheid',it:'Velocità di pesca',fr:'Vitesse de pêche',ru:'Скорость рыбалки',tr:'Balık tutma hızı'},
  defense:{en:'Defense',de:'Verteidigung',es:'Defensa',nl:'Verdediging',it:'Difesa',fr:'Défense',ru:'Защита',tr:'Savunma'},
- actionSpeed:{en:'Action speed',de:'Aktionsgeschwindigkeit',es:'Velocidad de acción',nl:'Actiesnelheid',it:"Velocità d'azione",fr:"Vitesse d'action",ru:'Скорость действий',tr:'Eylem hızı'},
+  actionSpeed:{en:"Combat & Gathering Speed",de:"Kampf- & Sammelgeschwindigkeit",es:"Velocidad de combate y recolección",nl:"Gevechts- en verzamelsnelheid",it:"Velocità di combattimento e raccolta",fr:"Vitesse de combat et de récolte",ru:"Скорость боя и сбора",tr:"Savaş ve toplama hızı"},
 };
 const bonusContext:Readonly<Record<Language,Readonly<{equipped:string;owned:string}>>>={
  en:{equipped:'when equipped',owned:'while owned'},

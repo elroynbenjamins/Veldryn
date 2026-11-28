@@ -24,6 +24,12 @@ function load(filename){
   return module.exports;
 }
 const {gameplayCatalogs,gameplayDomains,gameplayTranslate,localizeGameplay,useGameplayText}=load(path.join(root,'src/i18n/gameplay.ts'));
+
+// Exact-source Winter Hearth text must reach the German gameplay presentation path.
+for(const [source,german] of [['GUILD CHRISTMAS MARKET','GILDENWEIHNACHTSMARKT'],['Retry saved donation','Gespeicherte Spende erneut senden'],['Both tracks must reach the next milestone.','Beide Spendenziele müssen den nächsten Meilenstein erreichen.'],['Confirm donation','Spende bestätigen']]){
+ assert.equal(localizeGameplay('de',source),german);
+ assert.equal(localizeGameplay('en',source),source);
+}
 const languages=['en','de','es','nl','it','fr']; // Fully populated legacy rows; RU/TR use English fallback.
 
 // Alchemy copy must reflect current potion effects, not hard-coded obsolete percentages or boss-only rules.

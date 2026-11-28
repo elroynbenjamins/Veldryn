@@ -24,6 +24,7 @@ let germanCount=0;
 for(const [filename,variable] of [
  ['german-coverage.ts','germanGameplayCoverage'],
  ['social-management-de.ts','germanSocialManagementCopy'],
+ ['companion-guidance.ts','germanCollectionGuidance'],
 ]){
  const sf=ts.createSourceFile(filename,fs.readFileSync(path.join(root,filename),'utf8'),ts.ScriptTarget.Latest,true);
  let found=false;

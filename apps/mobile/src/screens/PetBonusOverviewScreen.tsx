@@ -14,7 +14,10 @@ import {petArtSource} from '../theme/pet-art';
 import {earlyFeatureUnlockProgress} from '../core/feature-unlocks';
 
 
-const pct=(bps:number)=>(bps/100).toFixed(2)+'%';
+const formatBonusPercent=(bps:number,language:string)=>{
+ const amount=(bps/100).toFixed(2);
+ return (language==='de'?amount.replace('.',','):amount)+'%';
+};
 const viewOptions=['All','Owned','Locked','Core','Event'] as const;
 const regionOptions=['All regions','Asterfall','Sunscar','Frostmarch','Ashlands'] as const;
 type ViewFilter=typeof viewOptions[number];
@@ -22,6 +25,7 @@ type RegionFilter=typeof regionOptions[number];
 
 export function PetBonusOverviewScreen({state,onChange}:{state:GameState;onChange:(next:GameState)=>void}){
  const language=useGameLanguage(),t=companionTranslator(language),label=(value:string)=>companionLabel(language,value);
+ const pct=(bps:number)=>formatBonusPercent(bps,language);
 
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<360||fontScale>=1.25;
  const [pickerOpen,setPickerOpen]=useState(false),[viewFilter,setViewFilter]=useState<ViewFilter>('All'),[regionFilter,setRegionFilter]=useState<RegionFilter>('All regions'),[filterOpen,setFilterOpen]=useState<'view'|'region'|null>(null),[showBonusHelp,setShowBonusHelp]=useState(false);

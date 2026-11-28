@@ -165,7 +165,7 @@ export const accountTranslationRows = {
 
   "All unlocks":["All unlocks","Alle Freischaltungen","Todos los desbloqueos","Alle ontgrendelingen","Tutti gli sblocchi","Tous les déblocages"],
   "Titles":["Titles","Titel","Títulos","Titels","Titoli","Titres"],
-  "Pets":["Pets","Begleiter-Tiere","Mascotas","Huisdieren","Animali","Familiers"],
+  "Pets":["Pets","Haustiere","Mascotas","Huisdieren","Animali","Familiers"],
   "Other cosmetics":["Other cosmetics","Andere Kosmetik","Otros cosméticos","Overige cosmetica","Altri cosmetici","Autres cosmétiques"],
   "Show fewer unlocks":["Show fewer unlocks","Weniger Freischaltungen","Mostrar menos desbloqueos","Minder ontgrendelingen","Mostra meno sblocchi","Afficher moins de déblocages"],
   "No unlocks in this category":["No unlocks in this category","Keine Freischaltungen in dieser Kategorie","No hay desbloqueos en esta categoría","Geen ontgrendelingen in deze categorie","Nessuno sblocco in questa categoria","Aucun déblocage dans cette catégorie"],

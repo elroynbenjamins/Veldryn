@@ -86,6 +86,38 @@ assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalRep
 
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 
+const {equipmentSetBonusText}=load(path.join(root,'src/i18n/equipment-set-bonus-text.ts'));
+const setBonusCases=[
+ ['+2% Max HP','+2 % Max. LP'],
+ ['+2.50% Crit Rate, +3% Crit Damage','+2,50 % Krit.-Chance · +3 % Krit. Schaden'],
+ ['+1% Armor and +2% Ward','+1 % Rüstung · +2 % Schutz'],
+ ['+2% Power +4% Haste','+2 % Kraft · +4 % Tempo'],
+ ['+2% Accuracy · +3% Penetration','+2 % Trefferchance · +3 % Durchdringung'],
+ ['+1% Potency / +5% Evasion','+1 % Wirksamkeit · +5 % Ausweichen'],
+ ['+1% Tenacity; +2% Attack','+1 % Zähigkeit · +2 % Angriff'],
+ ['+3% Ability Damage, +4% Healing Power','+3 % Fähigkeitsschaden · +4 % Heilkraft'],
+ ['After blocking, gain +4% Armor for 3 seconds.','After blocking, gain +4% Armor for 3 seconds.'],
+ ['+3% Armor while shielded','+3% Armor while shielded'],
+ ['+3% Armor, unknown text','+3% Armor, unknown text'],
+];
+for(const [source,german] of setBonusCases){
+ assert.equal(equipmentSetBonusText('de',source,value=>value),german);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentSetBonusText(language,source,value=>value),source);
+}
+assert.equal(equipmentSetBonusText('de','Unknown conditional hook',()=> 'Existing translation'),'Existing translation');
+const noviceSource=fs.readFileSync(path.join(root,'src/content/novice-sets.ts'),'utf8');
+const noviceThemes=[...noviceSource.matchAll(/identity:'([^']+)',material:'([^']+)'/g)];
+assert.equal(noviceThemes.length,9);
+for(const [,identity,material] of noviceThemes)for(const source of [identity,material]){
+ assert.notEqual(localizeGameplay('de',source),source,'Missing German novice set theme: '+source);
+ assert.equal(localizeGameplay('en',source),source);
+}
+const noviceUI=fs.readFileSync(path.join(root,'src/components/NoviceWorkshop.tsx'),'utf8');
+assert.ok(noviceUI.includes('gl(progress.set.theme.identity)')&&noviceUI.includes('gl(progress.set.theme.material)'));
+const inspectorUI=fs.readFileSync(path.join(root,'src/components/ItemQuickInspect.tsx'),'utf8');
+assert.ok(inspectorUI.includes('equipmentSetBonusText(language,row.bonus,gl)')&&inspectorUI.includes('equipmentSetBonusText(language,gearDecision.set.next.bonus,gl)'));
+
+
 const {localizedCompactDuration,localizedXpUnit}=load(path.join(root,'src/i18n/duration-format.ts'));
 
 const {codexLayout}=load(path.join(root,'src/i18n/codex-layout.ts'));

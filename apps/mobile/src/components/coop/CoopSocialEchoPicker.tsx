@@ -73,7 +73,7 @@ export function CoopSocialEchoPicker({
   }
   onChange([...selectedIds,candidate.characterId]);setSelectionError('');
  };
- return <FantasyPanel variant={selectedIds.length?'selected':'default'}>
+ return <FantasyPanel variant={selectedIds.length?'selected':'default'} contentStyle={s.panelContent}>
   <Pressable accessibilityRole="button" accessibilityLabel={t('open')}
    accessibilityState={{expanded}} onPress={()=>setExpanded(v=>!v)} style={({pressed})=>[s.header,pressed&&s.pressed]}>
    <View style={s.emblem}><Text style={s.emblemText}>✦</Text></View>
@@ -89,10 +89,10 @@ export function CoopSocialEchoPicker({
 
   <View style={s.partySlots} accessibilityLabel={t('title')}>
    {slots.map(slot=><View key={slot.key} accessible accessibilityLabel={t(slot.role)+': '+(slot.kind==='host'?t('you'):slot.kind==='auto'?t('auto'):slot.name)+(slot.combatPower===null?'':', CP '+displayCombatPower(slot.combatPower))} style={[s.slot,slot.kind==='chosen'&&s.slotChosen,slot.kind==='host'&&s.slotHost]}>
-    <Text style={[s.slotRole,slot.kind==='auto'&&s.slotDim]}>{t(slot.role)}</Text>
+    <Text style={[s.slotRole,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t(slot.role)}</Text>
     <Image accessible={false} source={coopUiAssets[slot.role==='damage'?'role_damage':slot.role==='support'?'role_support':'role_tank']} style={[s.slotRoleIcon,slot.kind==='auto'&&s.slotRoleIconDim]} resizeMode="contain"/>
-    <Text style={[s.slotName,slot.kind==='auto'&&s.slotDim,slot.kind==='host'&&s.slotYou]} numberOfLines={1}>{slot.kind==='host'?t('you'):slot.kind==='auto'?t('auto'):slot.name}</Text>
-    <Text style={[s.slotPower,slot.kind==='auto'&&s.slotDim]} numberOfLines={1}>{slot.combatPower===null?'CP —':'CP '+displayCombatPower(slot.combatPower,true)}</Text>
+    <Text style={[s.slotName,slot.kind==='auto'&&s.slotDim,slot.kind==='host'&&s.slotYou]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.kind==='host'?t('you'):slot.kind==='auto'?t('auto'):slot.name}</Text>
+    <Text style={[s.slotPower,slot.kind==='auto'&&s.slotDim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{slot.combatPower===null?'CP —':'CP '+displayCombatPower(slot.combatPower,true)}</Text>
     <View style={[s.slotMark,slot.kind==='chosen'&&s.slotMarkChosen,slot.kind==='host'&&s.slotMarkHost]}/>
    </View>)}
   </View>
@@ -148,7 +148,8 @@ export function CoopSocialEchoPicker({
  </FantasyPanel>;
 }
 const makeStyles=(C:CoopColors)=>StyleSheet.create({
- header:{flexDirection:'row',alignItems:'center',minHeight:48,gap:9},
+ panelContent:{padding:10,gap:8},
+ header:{flexDirection:'row',alignItems:'center',minHeight:44,gap:8},
  emblem:{width:34,height:34,borderRadius:7,justifyContent:'center',alignItems:'center',backgroundColor:C.goldDim,borderWidth:1,borderColor:C.gold},
  emblemText:{fontSize:19,color:C.gold,fontWeight:'900'},
  headerContent:{flex:1,minWidth:0,gap:2},
@@ -157,23 +158,23 @@ const makeStyles=(C:CoopColors)=>StyleSheet.create({
  counter:{borderRadius:6,borderWidth:1,borderColor:C.goldDim,paddingHorizontal:7,paddingVertical:4,backgroundColor:C.surfaceRaised},
  counterText:{fontSize:11,color:C.gold,fontWeight:'900'},
  chevron:{fontSize:23,color:C.cyan,fontWeight:'900',width:17,textAlign:'center'},
- partySlots:{flexDirection:'row',gap:5},
- slot:{flex:1,minWidth:0,borderWidth:1,borderColor:C.line,borderRadius:6,backgroundColor:C.surfaceRaised,paddingHorizontal:4,paddingTop:7,paddingBottom:5,alignItems:'center',gap:4},
- slotChosen:{borderColor:C.cyan},slotHost:{borderColor:C.goldDim},
- slotRole:{fontSize:8,fontWeight:'900',letterSpacing:.15,color:C.textSecondary},
- slotRoleIcon:{width:21,height:21},slotRoleIconDim:{opacity:.48},
+ partySlots:{flexDirection:'row',gap:5,alignItems:'stretch'},
+ slot:{flex:1,minWidth:0,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.surfaceRaised,paddingHorizontal:3,paddingTop:6,paddingBottom:6,alignItems:'center',gap:3},
+ slotChosen:{borderColor:C.cyan},slotHost:{borderColor:C.gold,backgroundColor:C.surface},
+ slotRole:{fontSize:9,lineHeight:12,fontWeight:'800',color:C.textSecondary,textAlign:'center',width:'100%'},
+ slotRoleIcon:{width:24,height:24},slotRoleIconDim:{opacity:.48},
  slotName:{fontSize:10,lineHeight:14,fontWeight:'900',color:C.text,textAlign:'center',width:'100%'},
  slotYou:{color:C.gold},slotDim:{color:C.textMuted},
  slotPower:{fontSize:9,lineHeight:12,fontWeight:'800',color:C.gold,textAlign:'center',width:'100%'},
- slotMark:{height:2,width:'45%',backgroundColor:C.line,borderRadius:2},
+ slotMark:{height:3,width:'42%',backgroundColor:C.line,borderRadius:2,marginTop:1},
  slotMarkChosen:{backgroundColor:C.cyan},slotMarkHost:{backgroundColor:C.gold},
  details:{gap:9,paddingTop:9,borderTopWidth:1,borderTopColor:C.line},
  explainer:{fontSize:11,lineHeight:17,color:C.textSecondary},
  filters:{flexDirection:'row',alignSelf:'stretch',gap:5},
- filter:{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:6,paddingVertical:7,paddingHorizontal:12,backgroundColor:C.surfaceRaised,minWidth:57,alignItems:'center'},
- filterSelected:{borderColor:C.cyan,backgroundColor:C.surface},
+ filter:{flex:1,minHeight:44,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:8,paddingVertical:6,paddingHorizontal:6,backgroundColor:C.surfaceRaised,minWidth:0,alignItems:'center'},
+ filterSelected:{borderColor:C.cyan,backgroundColor:C.selection},
  filterText:{fontSize:11,color:C.textSecondary,fontWeight:'800'},filterTextSelected:{color:C.cyan},
- search:{minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:6,paddingHorizontal:11,color:C.text,backgroundColor:C.surfaceRaised,fontSize:12},
+ search:{minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:8,paddingHorizontal:11,color:C.text,backgroundColor:C.surfaceRaised,fontSize:12},
  person:{minHeight:60,flexDirection:'row',alignItems:'center',gap:7,borderWidth:1,borderColor:C.line,borderRadius:8,paddingHorizontal:8,paddingVertical:6,backgroundColor:C.surface},
  personChosen:{borderColor:C.cyan,backgroundColor:C.surfaceRaised},
  personDisabled:{opacity:.66},

@@ -1148,10 +1148,27 @@ function roundEquipmentCraftingGoldCost(gold) {
   if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("invalid_crafting_gold");
   return gold === 0 ? 0 : Math.max(100, Math.round(gold / 100) * 100);
 }
-var EQUIPMENT_CRAFT_GOLD_REDUCTION = 300;
+var EQUIPMENT_CRAFT_GOLD_REDUCTION = 400;
 function reducedEquipmentCraftingGoldCost(roundedGold) {
   if (!Number.isSafeInteger(roundedGold) || roundedGold < 0) throw new Error("invalid_crafting_gold");
   return roundedGold === 0 ? 0 : Math.max(100, roundedGold - EQUIPMENT_CRAFT_GOLD_REDUCTION);
+}
+function balancedEquipmentCraftingGoldCost(roundedGold, tier, slot) {
+  const discounted = reducedEquipmentCraftingGoldCost(roundedGold);
+  if (discounted === 0) return 0;
+  const large = slot === "weapon" || slot === "offhand" || slot === "chest" || slot === "legs";
+  switch (tier) {
+    case "T1":
+      return Math.max(large ? 500 : 300, discounted);
+    case "T2":
+      return Math.max(large ? 600 : 400, Math.round(discounted * 0.9 / 100) * 100);
+    case "T3":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.75));
+    case "T4":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.65));
+    default:
+      return discounted;
+  }
 }
 
 // ../apps/mobile/src/content/equipment-recipes-v33.ts
@@ -42787,8 +42804,13 @@ function mergeInputs(inputs) {
   return [...totals].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 }));
 }
 var EQUIPMENT_PRIMARY_MATERIAL_REDUCTION = 2;
-function reducePrimaryEquipmentMaterial(inputs) {
-  return inputs.map((input, index) => index === 0 ? { ...input, quantity: Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION) } : input);
+var T1_PRIMARY_MATERIAL_FACTOR = 0.9;
+function reducePrimaryEquipmentMaterial(inputs, tier) {
+  return inputs.map((input, index) => {
+    if (index !== 0) return input;
+    const currentQuantity = Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+    return { ...input, quantity: tier === "T1" ? Math.max(1, Math.round(currentQuantity * T1_PRIMARY_MATERIAL_FACTOR)) : currentQuantity };
+  });
 }
 function ingredients(tier, path, multiplier, skillId) {
   multiplier *= TIER_MATERIAL_MULTIPLIER[tier] ?? 1;
@@ -42864,9 +42886,9 @@ var V33_EQUIPMENT_RECIPES = equipment_catalog_t1_t9_v33_default.pieces.map((piec
     skillId,
     level,
     xp: boostedCraftXp,
-    gold: reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1))),
+    gold: balancedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1)), tier, slot),
     seconds: baseSeconds,
-    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId)), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
+    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId), tier), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
     output: { itemId: String(piece["Piece ID"]), quantity: 1 },
     classId,
     characterLevel: rebasedCombatLevelFromLegacyLevel(characterLevel),
@@ -55025,8 +55047,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   }
   return {
     ...state,
-    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION", starterFoodTutorial: true },
-    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 10 }, { itemId: "COOKED_MEADOW_PERCH", quantity: 10 }] },
+    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION" },
+    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 8 }] },
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
@@ -60411,6 +60433,7 @@ var fields = {
   seasonal: ["period", "id", "choiceId"],
   monthly_quest_milestone: ["month", "threshold", "characterId", "skillId"],
   settings: ["settings"],
+  gameplay_preferences: ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"],
   chat_dock_lines: ["lines"],
   inventory_preference: ["id", "kind", "enabled"],
   inventory_preference_bulk: ["ids", "kind", "enabled"],
@@ -60444,6 +60467,11 @@ function validateGameCommand(value) {
     if (values.batchMode !== void 0 && values.batchMode !== "selected") throw new Error("invalid_batch_mode");
     if (values.batchMode === "selected") integer(values, "batches", 1, 1e4);
     else if (values.batches !== void 0 && values.batches !== 1) throw new Error("invalid_batches");
+  }
+  if (row.type === "gameplay_preferences") {
+    if (!Object.keys(values).length) throw new Error("invalid_gameplay_preferences");
+    if ("autoEatThresholdPct" in values && (typeof values.autoEatThresholdPct !== "number" || ![20, 40, 60, 80].includes(values.autoEatThresholdPct))) throw new Error("invalid_gameplay_preferences");
+    for (const key of ["stopCombatWhenOutOfFood", "autoTravelQueuedActivities"]) if (key in values && typeof values[key] !== "boolean") throw new Error("invalid_gameplay_preferences");
   }
   if (row.type === "chat_dock_lines") integer(values, "lines", 1, 3);
   if (row.type === "faith_practice" && values.count !== void 0) integer(values, "count", 1, 1);
@@ -61162,6 +61190,16 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "settings":
       state = { ...state, settings: validateGameSettings(a.settings) };
       break;
+    case "gameplay_preferences": {
+      if (a.autoTravelQueuedActivities === true && !activityQueueCrossRegionAllowed(state)) throw new Error("auto_travel_premium_required");
+      state = { ...state, settings: {
+        ...state.settings,
+        ...typeof a.autoEatThresholdPct === "number" ? { autoEatThresholdPct: a.autoEatThresholdPct } : {},
+        ...typeof a.stopCombatWhenOutOfFood === "boolean" ? { stopCombatWhenOutOfFood: a.stopCombatWhenOutOfFood } : {},
+        ...typeof a.autoTravelQueuedActivities === "boolean" ? { autoTravelQueuedActivities: a.autoTravelQueuedActivities } : {}
+      } };
+      break;
+    }
     case "chat_dock_lines": {
       const lines = integer(a, "lines", 1, 3);
       state = { ...state, settings: { ...state.settings, chatDockLines: lines } };

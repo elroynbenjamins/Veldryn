@@ -380,7 +380,7 @@ const event=read('src/screens/EventScreen.tsx');
 const eventOverview=read('src/components/EventOverview.tsx');
 ok(event.includes('backgroundColor:C.accentSurface')&&eventOverview.includes('accentSurface={C.goodSurface}'),'Event currency and daily-reward emphasis must use semantic theme surfaces');
 const eventTrail=read('src/components/EventRewardTrail.tsx');
-ok(event.includes('<EventRewardTrail')&&eventTrail.includes('<GameButton compact title={pending?')&&eventTrail.includes('{ready?<GameButton'),"Event trail must show compact full-width claim actions only for earned, unclaimed rewards");
+ok(event.includes('<EventRewardTrail')&&eventTrail.includes('<GameButton compact title={pending?')&&eventTrail.includes('{ready&&!frostfall?<GameButton')&&eventTrail.includes("trail.rows.filter(row=>row.status==='ready')")&&eventTrail.includes('readyRows.map(row=>'),"Event trail must show compact full-width claim actions only for earned, unclaimed rewards");
 ok(event.includes("(['Overview','Activities','Shop','Rewards'] as Tab[])")&&event.includes('tab===\'Activities\'')&&event.includes('tab===\'Shop\'')&&event.includes('tab===\'Rewards\''),'Event navigation must split overview, activities, shop and rewards into separate mobile workloads');
 
 const quests=read('src/screens/QuestRefinedScreen.tsx');

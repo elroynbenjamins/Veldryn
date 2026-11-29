@@ -158,3 +158,40 @@ for(const id of all){
  assert(!reviewGrantAllowsFullSet(verified,scope,'unknown'));
 }
 console.log('PASS: gated six-set self projection, exact canonical IDs, cross-account rejection and revoked/missing collection guards');
+
+ // Local audience projection must sanitize candidate pieces before the broad
+ // public version marker is attached. It must not mint grants or accept the
+ // selected hero from a different account/character scope.
+for(const row of wardrobe.NEW_ULTRA_LUXE_WARDROBE){
+ const state={character:{id:scope.characterId},account:{unlockedProfileBackgroundIds:[row.ids.background],unlockedProfileBorderIds:[row.ids.border],unlockedCosmeticPetIds:[row.ids.pet],unlockedTitleIds:[row.titleId]}};
+ const grant={accountId:scope.accountId,collectionIds:[row.id]};
+ const selection={background:row.ids.background,border:row.ids.border,pet:row.ids.pet,displayedBadges:[]};
+ const denied=wardrobe.verifiedLocalLuxeAppearance(state,scope,undefined,selection,row.titleName,true);
+ assert.equal(denied.ultraLuxeAppearanceVerified,false);assert.equal(denied.backgroundId,'asterfall-night');assert.equal(denied.borderId,null);assert.equal(denied.petId,null);assert.equal(denied.ultraLuxeTitleId,undefined);
+ const allowed=wardrobe.verifiedLocalLuxeAppearance(state,scope,grant,selection,row.titleName,true);
+ assert.deepEqual(allowed,{backgroundId:row.ids.background,borderId:row.ids.border,petId:row.ids.pet,ultraLuxeAppearanceVerified:true,ultraLuxeAppearanceVersion:2,ultraLuxeTitleId:row.titleId});
+ assert.deepEqual(wardrobe.verifiedLocalLuxeAppearance(state,other,grant,selection,row.titleName,true),denied);
+ assert.deepEqual(wardrobe.verifiedLocalLuxeAppearance(state,otherHero,grant,selection,row.titleName,true),denied);
+ const mixed=wardrobe.NEW_ULTRA_LUXE_WARDROBE.find(c=>c.id!==row.id);
+ const partial=wardrobe.verifiedLocalLuxeAppearance(state,scope,grant,{...selection,border:mixed.ids.border},mixed.titleName,true);
+ assert.equal(partial.backgroundId,row.ids.background);assert.equal(partial.borderId,null);assert.equal(partial.ultraLuxeTitleId,undefined);
+ const old=wardrobe.verifiedLocalLuxeAppearance(state,scope,grant,selection,row.titleName,false);
+ const legacy=wardrobe.LEGACY_PUBLIC_LUXE_WARDROBE.some(c=>c.id===row.id);
+ assert.equal(old.ultraLuxeAppearanceVerified,legacy);assert.equal(old.ultraLuxeAppearanceVersion,legacy?1:undefined);
+}
+const audience=read('components/ProfileAudiencePreviewModal.tsx');
+assert(audience.includes('verifiedLocalLuxeAppearance({...state,character}')&&audience.includes('useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint(raw),sixLuxeNamesEnabled)'));
+assert(audience.includes('nameStyle:privateName??effectivePlayerNameStyle(state)')&&audience.includes('cosmeticsPreview:profileCosmeticsTester(state)'));
+assert(self.includes("sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'))"));
+for(const [stem,background,border,pet,asset] of [
+ ['abyssal-majesty','forgotten-abyss','crown-of-the-depths','nhalzuun-abyssborn','getAbyssalReviewAssets'],
+ ['paradox-eternal','beyond-the-veil','fractured-eternity','aeon-timeless','getParadoxReviewAssets']
+]){
+ const bg='premium:'+stem+':'+background,frame='premium:'+stem+':'+border,p='premium:'+stem+':'+pet;
+ assert(read('theme/profile-background-assets.ts').split('\n').some(line=>line.includes(bg)&&line.includes(asset+'().scene.background')));
+ assert(read('theme/card-background-assets.ts').split('\n').some(line=>line.includes(bg)&&line.includes(asset+'().backgroundSquare')));
+ assert(read('theme/profile-border-assets.ts').split('\n').some(line=>line.includes(frame)&&line.includes(asset+'().standardBorder')));
+ const pets=read('theme/pet-art.ts').split('\n');
+ for(const variant of ['petRegular','petPortrait'])assert(pets.some(line=>line.includes(p)&&line.includes(asset+'().'+variant)));
+}
+console.log('PASS: verified audience preview, all-six private name readback, mixed-piece fail-closed handling and dedicated legacy artwork');

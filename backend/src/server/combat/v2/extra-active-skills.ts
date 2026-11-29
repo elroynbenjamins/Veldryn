@@ -1432,7 +1432,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
         "tag": "damage_taken",
         "value": -0.05,
         "durationMs": 5000,
-        "target": "self"
+        "target": "all_allies"
       }
     ],
     "variants": [
@@ -1455,7 +1455,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "tag": "damage_taken",
             "value": -0.04,
             "durationMs": 5000,
-            "target": "self"
+            "target": "all_allies"
           }
         ]
       },

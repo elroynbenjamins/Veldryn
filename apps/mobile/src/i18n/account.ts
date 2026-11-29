@@ -5,6 +5,8 @@ import {spanishUiGap} from './spanish-ui-gaps';
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
 export const accountTranslationRows = {
+  "Memberships": ["Memberships","Mitgliedschaften","Membresías","Lidmaatschappen","Abbonamenti","Abonnements"],
+  "New purchases are not available in this iOS test build. Your existing account benefits remain active.": ["New purchases are not available in this iOS test build. Your existing account benefits remain active.","Neue Käufe sind in dieser iOS-Testversion nicht verfügbar. Deine bestehenden Kontovorteile bleiben aktiv.","Las nuevas compras no están disponibles en esta versión de prueba de iOS. Los beneficios existentes de tu cuenta siguen activos.","Nieuwe aankopen zijn niet beschikbaar in deze iOS-testversie. Je bestaande accountvoordelen blijven actief.","I nuovi acquisti non sono disponibili in questa versione di prova per iOS. I vantaggi già attivi sul tuo account rimangono validi.","Les nouveaux achats ne sont pas disponibles dans cette version de test iOS. Les avantages existants de votre compte restent actifs."],
  "Monster Codex": ["Monster Codex","Monsterkodex","Códice de monstruos","Monstercodex","Codice dei mostri","Codex des monstres"],
  "Creatures, enemy types, drops and mastery": ["Creatures, enemy types, drops and mastery","Kreaturen, Gegnertypen, Beute und Meisterschaft","Criaturas, tipos de enemigos, botín y maestría","Monsters, vijandtypes, buit en meesterschap","Creature, tipi di nemici, bottini e maestria","Créatures, types d’ennemis, butin et maîtrise"],
   // Guides introduced by the refreshed learning library (source-exact, five localized variants).

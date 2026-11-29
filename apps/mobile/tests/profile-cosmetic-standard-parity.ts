@@ -25,6 +25,9 @@ function metrics(row:Motion,w:number,h:number){
 const standard=PROFILE_COSMETIC_RUNTIME.filter(r=>['gloamward','frostbound','amberglass','briarbound'].includes(r.motionProfile));
 ok(standard.length===4,'standard reference collections');
 const registry=readFileSync('src/theme/profile-cosmetic-wave2-assets.ts','utf8');
+// Normalized runtime portraits retain the manifest-pinned originals as provenance.
+const normalization=JSON.parse(readFileSync('../../docs/profile-icon-normalization-v1.json','utf8')) as {icons:Array<{id:string;original_source:string;original_source_sha256:string;runtime_asset:string;runtime_asset_sha256:string;normalized_visible_span:number}>};
+const normalizedById=new Map(normalization.icons.map(row=>[row.id,row]));
 const activeProfiles=new Set<string>();
 for(const set of WAVE2_SETS){
  const dir='assets/profile-cosmetics-wave2/'+set.id;
@@ -91,7 +94,18 @@ for(const set of WAVE2_SETS){
   const marker="'"+id+"':require('",start=registry.indexOf(marker);
   ok(start>=0,set.name+' portrait registered');
   const source=registry.slice(start+marker.length).split("'")[0];
-  ok(knownAsset(source),set.name+' portrait uses its own hashed asset');
+  const normalized=normalizedById.get(id);
+  ok(normalized,set.name+' portrait has a normalization record: '+id);
+  if(!normalized)throw new Error('Missing normalization record: '+id);
+  const original=normalized.original_source.replace(/^apps\/mobile\//,'');
+  ok(normalized.original_source.startsWith('apps/mobile/'+dir+'/')&&knownAsset('../../'+original),set.name+' portrait retains its own manifest-pinned original');
+  const originalMeta=manifest.files[original.slice(dir.length+1)];
+  ok(originalMeta.sha256===normalized.original_source_sha256&&createHash('sha256').update(readFileSync(original)).digest('hex')===originalMeta.sha256,set.name+' original portrait exact hash');
+  const runtimeName=id.replace(/[^a-zA-Z0-9_-]+/g,'__')+'.webp';
+  ok(normalized.runtime_asset===runtimeName&&source==='../../assets/profile-icons-normalized-v1/'+runtimeName,set.name+' portrait uses its own normalized runtime asset');
+  const runtimeBytes=readFileSync('assets/profile-icons-normalized-v1/'+runtimeName);
+  ok(createHash('sha256').update(runtimeBytes).digest('hex')===normalized.runtime_asset_sha256,set.name+' normalized portrait exact hash');
+  ok(normalized.normalized_visible_span>=.90&&normalized.normalized_visible_span<=.94,set.name+' normalized portrait framing');
  }
  for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]]){
   const segments=profileSceneFrameSegments(w,h,16/9);

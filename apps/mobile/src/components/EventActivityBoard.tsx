@@ -16,9 +16,11 @@ import {StatusPill} from './StatusPill';
 export function EventActivityBoard({state,now,currencyName,prestigeName,busy,pendingId,onClaim,onOpen,onBoss}:{state:GameState;now:number;currencyName:string;prestigeName:string;busy:boolean;pendingId:string|null;onClaim:(id:string)=>Promise<void>;onOpen?:(source:Exclude<EventActivitySource,'boss'>)=>void;onBoss?:()=>void}){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:EventRewardMessage)=>eventRewardText(language,key),event=claimableLiveEvent(state,now),earningOpen=event?.phase==='active',contracts=eventContractBoard(state,now),claimed=contracts.filter(row=>row.claimed).length;
  const gl=(value:string)=>localizeGameplay(language,value);
+ const frostfall=event?.definition.visualKey==='frostfall';
+ const readyCount=contracts.filter(row=>!row.claimed&&row.progress>=row.objective.required).length;
  const rows=[...contracts].sort((a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.progress>=b.objective.required)-Number(a.progress>=a.objective.required));
  return <QuestBoard>
-  <View style={s.summary}><Text style={[s.eyebrow,{color:C.info}]}>{gl('WEEKLY ACTIVITIES')}</Text><Text style={[s.copy,{color:C.muted}]}>{earningOpen?`${claimed} / ${contracts.length} ${gl('claimed · Progress tracks automatically')}`:t('Event earning has ended. Completed weekly rewards remain claimable.')}</Text></View>
+  <View style={s.summary}><Text style={[s.eyebrow,{color:C.info}]}>{gl('WEEKLY ACTIVITIES')}</Text><Text style={[s.copy,{color:C.muted}]}>{earningOpen?`${claimed} / ${contracts.length} ${gl('claimed · Progress tracks automatically')}`:t('Event earning has ended. Completed weekly rewards remain claimable.')}</Text>{frostfall&&readyCount>0?<Text style={[s.copy,{color:C.good,fontWeight:'700'}]}>{eventRewardText(language,readyCount===1?'1 reward ready':'{count} rewards ready',{count:readyCount.toLocaleString(language)})}</Text>:null}{frostfall&&contracts.length>0?<StatBar rounded label={gl('Weekly activities')} current={claimed} max={contracts.length} reduceMotion={state.settings.reduceMotion}/>:null}</View>
   {!rows.length?<Text style={[s.copy,{color:C.muted}]}>{gl('No weekly activities are posted for this event.')}</Text>:null}
   {rows.map(contract=>{
    const objective=contract.objective,ready=contract.progress>=objective.required,open=!earningOpen?undefined:objective.source==='boss'?onBoss:onOpen?()=>onOpen(objective.source as Exclude<EventActivitySource,'boss'>):undefined;

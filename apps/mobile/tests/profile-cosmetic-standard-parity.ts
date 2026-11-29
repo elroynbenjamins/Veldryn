@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -284,3 +284,40 @@ for(const offset of [0,3]){
 ok(renderer.includes('signatureSprite(art.motionProfile,index,diameter,clock,true)')&&renderer.includes('signatureSprite(runtime.motionProfile,index,bounds.width,clock,true)')&&renderer.includes('reduceMotion||pieces.length!==1?undefined')&&renderer.includes('reduceMotion||!bounds?undefined'),'both ornament renderers preserve clipping and reduced-motion gates');
 ok(renderer.includes('samplePresentedCosmeticTrack(art.motionProfile,t,f,size.width,size.height,i)')&&renderer.includes('samplePresentedCosmeticTrack(runtime.motionProfile,t,f,size.width,size.height,i)'),'both scene renderers use compact signature sizing');
 console.log('PASS distinct signature accents, compact footprints and bounded animated frame ornaments');
+
+ // Choreography: the seventh-track budget is unchanged; index four becomes a
+ // quiet delayed trail while both signature sprites share a local cadence.
+const phaseDistance=(a:number,b:number)=>((a-b)%1+1)%1;
+for(const profile of signatureProfiles){
+ const source:MotionTrack={points:[[.08,.72],[.15,.42],[.25,.25],[.38,.19]],phase:36,width:.034,maxDp:16,opacity:.56,rotation:90,cycles:1.15};
+ const tracks=standardCosmeticTracks(profile,Array.from({length:5},()=>source));
+ ok(tracks.length===7&&tracks.slice(0,5).every(t=>t===source),profile+' choreography retains authored sources and budget');
+ const echoDelay=phaseDistance(standardSignaturePhase(profile,0,5),standardSignaturePhase(profile,0,6));
+ const trailDelay=phaseDistance(standardSignaturePhase(profile,0,5),standardSignaturePhase(profile,0,4));
+ ok(trailDelay>=.034&&trailDelay<=.091&&echoDelay>trailDelay&&echoDelay<=.161,profile+' bounded staggered delays');
+ for(const f of MOTION_STEPS){
+  const lead=standardSignaturePhase(profile,f,5),echo=standardSignaturePhase(profile,f,6),trail=standardSignaturePhase(profile,f,4);
+  ok(Math.abs(phaseDistance(lead,echo)-echoDelay)<1e-8&&Math.abs(phaseDistance(lead,trail)-trailDelay)<1e-8,profile+' fixed phase relationship');
+ }
+ for(const [w,h] of [[48,48],[104,72],[260,174],[340,205],[480,270]]){
+  for(const index of [4,5,6]){
+   const samples=MOTION_STEPS.map(f=>samplePresentedCosmeticTrack(profile,tracks[index],f,w,h,index));
+   ok(JSON.stringify(samples[0])===JSON.stringify(samples[120]),profile+' choreographed loop closes');
+   ok(samples.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.opacity>=0&&p.opacity<=(index===4?.44:.88)&&p.scale>=.68&&p.scale<=1),profile+' choreographed geometry and opacity bounded');
+   if(index===4)ok(Math.abs(samples[0].width/samplePresentedCosmeticTrack(profile,tracks[5],0,w,h,5).width-.60)<1e-8,profile+' smaller trail footprint');
+  }
+ }
+ for(const index of [5,6]){
+  const {inputRange,frames}=signatureSceneFrameTimeline(profile,index);
+  ok(inputRange[0]===0&&inputRange[inputRange.length-1]===1&&frames[0]===frames[frames.length-1],profile+' local frame cadence closes');
+  ok(inputRange.length===frames.length&&inputRange.length<=74&&inputRange.slice(1).every((t,i)=>t>inputRange[i]),profile+' bounded native frame interpolation');
+  ok(new Set(frames).size===4,profile+' all four artwork frames remain');
+  ok(frames[0]===standardSignatureFrame(profile,0,index),profile+' phase-locked initial frame');
+  // Verify held frame at each interval midpoint, excluding intentionally tiny transitions.
+  for(let i=1;i<inputRange.length;i++)if(inputRange[i]-inputRange[i-1]>.0001){
+   ok(frames[i]===frames[i-1]&&frames[i]===standardSignatureFrame(profile,(inputRange[i]+inputRange[i-1])/2,index),profile+' held frame follows local phase');
+  }
+ }
+}
+ok(renderer.includes('ornament?signatureFrameTimeline(index===0?0:3,4):signatureSceneFrameTimeline(profile,index)'),'native renderer uses phase-locked scene frames and retains slow ornament cadence');
+console.log('PASS synchronized lead, echo and trailing particle, continuous bounded paths and phase-locked frame cadence');

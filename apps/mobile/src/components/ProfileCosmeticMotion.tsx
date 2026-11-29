@@ -85,7 +85,7 @@ export const AnimatedProfileBorderGlows=memo(function AnimatedProfileBorderGlows
   const opacity=reduceMotion?g.peakOpacity*.28:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.opacity)});
   const scale=reduceMotion||!isStandardCosmeticMotion(art.motionProfile)?1:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.scale)});
   const diameter=Math.min(right-left,bottom-top);
-  const ornament=reduceMotion?undefined:signatureSprite(art.motionProfile,index,diameter,clock,true);
+  const ornament=reduceMotion||pieces.length!==1?undefined:signatureSprite(art.motionProfile,index,diameter,clock,true);
   return [{g,index,opacity,scale,pieces,left,top,width:right-left,height:bottom-top,diameter,ornament}];
  }),[active,reduceMotion,art,clock,segments,size.width,size.height]);
  if(!active)return null;

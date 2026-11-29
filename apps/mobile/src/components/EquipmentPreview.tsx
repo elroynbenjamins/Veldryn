@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
+import {combatPowerRating,signedCombatPower} from '../core/combat-power';
 import {displayPercent,displayStat} from '../core/stat-display';
 import {gearEnhancement,gemSocketState} from '../core/equipment-enhancement';
 import {previewEquipment} from '../core/equipment-preview';
@@ -73,14 +74,15 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <Text style={s.note}>{gl(cause instanceof Error?cause.message:'Equipment unavailable')}</Text>
     {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
     {onMoveToInventory?<GameButton title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/>:null}
-    {onMoveToBank?<GameButton title={gearText('Move to Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/>:null}
+    {onMoveToBank?<GameButton title={gearText('To Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/>:null}
     <GameButton title={gl('Back to Inventory')} disabled={busy} onPress={onClose}/>
    </View>
   </GameModalSurface>;
  }
  const item=itemDef(itemId),slot=item.slot!;
  const comparison=equipmentComparison(state,projected),{before,after}=comparison,trade=equipmentTradeOff(before,after);
- const combatOnly=trade.grade==='neutral'&&(before.power!==after.power||comparison.secondary.length>0||comparison.effects.length>0);
+ const beforeCP=combatPowerRating(state).total,afterCP=combatPowerRating(projected).total;
+ const combatOnly=trade.grade==='neutral'&&(beforeCP!==afterCP||comparison.secondary.length>0||comparison.effects.length>0);
  const instance=instanceId?craftedGearInstances(state).find(row=>row.id===instanceId):undefined;
  const rarity=rarityMeta(instance?.rarity??itemRarity(item));
  const enhancement=gearEnhancement(projected,itemId),sockets=gemSocketState(projected,itemId);
@@ -111,7 +113,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   {id:'attack',label:gl('Attack'),before:before.attack,after:after.attack},
   {id:'defense',label:gl('Defense'),before:before.defense,after:after.defense},
   {id:'health',label:gl('Max health'),before:before.hp,after:after.hp},
-  {id:'power',label:gl('Power'),before:before.power,after:after.power},
+  {id:'combatPower',label:'CP',before:beforeCP,after:afterCP},
  ];
  async function submit(){
   if(!onEquip||alreadyEquipped||blocked||busy)return;
@@ -144,7 +146,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     loading={busy&&busyAction==='equip'} disabled={alreadyEquipped||!!blocked||busy} onPress={()=>void submit()}/>:null}
    {hasStorageActions?<View style={[s.footerActionRow,stackFooterActions&&s.footerActionRowStacked]}>
     {onMoveToInventory?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/></View>:null}
-    {onMoveToBank?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gearText('Move to Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/></View>:null}
+    {onMoveToBank?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={gearText('To Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/></View>:null}
     {onStoreInGear?<View style={[s.footerActionCell,stackFooterActions&&s.footerActionCellStacked]}><GameButton compact title={canStoreInGear?gearText('Store in Gear'):gearText('Gear storage full')} tone="secondary" disabled={!canStoreInGear||busy} loading={busy&&busyAction==='gear'} onPress={()=>void storeInGear()}/></View>:null}
    </View>:null}
    {hasDisposalActions?<View style={s.footerDisposal}>
@@ -180,7 +182,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    <View style={[s.impact,trade.grade==='improvement'?s.impactGood:trade.grade==='downgrade'?s.impactBad:trade.grade==='tradeoff'?s.impactWarn:null]}>
     <View style={s.impactHead}>
      <Text style={[s.impactTitle,{color:trade.grade==='improvement'?C.good:trade.grade==='downgrade'?C.bad:trade.grade==='tradeoff'?C.warning:C.muted}]}>{combatOnly?gl('Other combat bonuses changed'):gl(trade.title)}</Text>
-     <Text style={[s.impactPower,{color:statColor(C,after.power-before.power)}]}>{gl('Power')} {signed(after.power-before.power)}</Text>
+     <Text style={[s.impactPower,{color:statColor(C,afterCP-beforeCP)}]}>CP {signedCombatPower(afterCP-beforeCP,language)}</Text>
     </View>
     {stats.slice(0,3).every(row=>displayStat(row.after-row.before)===0)?<Text style={s.impactText}>{gl('No visible Attack, Defense or Health change.')}</Text>:null}
     {oldSockets?.effectGemId!==sockets.effectGemId?<Text style={s.impactText}>{gl('Effect gem')}: {oldSockets?.effectGemId?itemDef(oldSockets.effectGemId).name:gl('Empty')} → {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>:null}
@@ -193,13 +195,13 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    </View>:null}
    <View style={s.extra}>
    <View style={s.statPanel}>
-    <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('TOTAL LOADOUT')} entries={[...stats.map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'evasion',stat:'evasion'},{id:'haste',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
+    <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('TOTAL LOADOUT')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'evasion',stat:'evasion'},{id:'haste',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
     <View style={s.statRow}><Text style={s.statLabel}>{gl('Stat')}</Text><Text style={s.statColumn}>{gl('Current')}</Text><Text style={s.statColumn}>{gl('New')}</Text><Text style={s.statColumn}>{gl('Change')}</Text></View>
     {stats.map(row=><View key={row.id} style={s.statRow}>
      <Text numberOfLines={1} style={s.statLabel}>{row.label}</Text>
-     <Text style={s.statOld}>{displayStat(row.before)}</Text>
-     <Text style={s.statNew}>{displayStat(row.after)}</Text>
-     <Text style={[s.statDelta,{color:statColor(C,row.after-row.before)}]}>{signed(row.after-row.before)}</Text>
+     <Text style={s.statOld}>{row.id==='combatPower'?row.before.toLocaleString(language):displayStat(row.before)}</Text>
+     <Text style={s.statNew}>{row.id==='combatPower'?row.after.toLocaleString(language):displayStat(row.after)}</Text>
+     <Text style={[s.statDelta,{color:statColor(C,row.after-row.before)}]}>{row.id==='combatPower'?signedCombatPower(row.after-row.before,language):signed(row.after-row.before)}</Text>
     </View>)}
    </View>
    

@@ -38,8 +38,9 @@ assert(data.includes('showDeleteControls?<View')&&data.includes('onPress={()=>se
 assert(src.includes('<ConfirmModal visible={confirmDelete}')&&src.includes('onReset();'),'Delete callback is only invoked after confirmation');
 assert(data.includes('onPress={()=>openExternal(PRIVACY_POLICY_URL)}'),'Privacy policy is available');
 assert(storeScreen.includes('onRefreshCommerce={onRefreshCommerce}'),'Store purchase restoration still receives the existing callback');
-const defaults=src.match(/const restoreDefaults=\(\)=>update\(([^;]+);/);
+const defaults=src.match(/const restoreDefaults=\(\)=>\{?update\(([^;]+);/);
 assert(defaults&&!defaults[1].includes('autoJoinWorldChat')&&!defaults[1].includes('numberMode'),'Gameplay reset does not change Chat or Display choices');
+assert(src.includes('onQuickResourceTravelChange?.(false)'),'Gameplay reset restores default guided travel');
 for(const key of ['Store','Data & Privacy','Chat','AFK details','Deleting your local save removes progress stored on this device.']){
  assert(dictionary.includes(JSON.stringify(key)+':'),'Existing translation key '+key+' remains available');
 }

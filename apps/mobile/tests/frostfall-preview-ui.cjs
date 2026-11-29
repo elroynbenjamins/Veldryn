@@ -23,7 +23,7 @@ assert.match(preview, /frostfallSecondRevealCountdown\(startsAtMs, nowMs\)/, 'us
 assert.match(preview, /GameThemeScope colors=\{winterColors\}/, 'Frostfall preview has a winter-scoped theme');
 assert.match(preview, /frostfallPreviewText\(language,key,params\)/, 'localized Frostfall copy is used');
 assert.match(preview, /stacked && s\.tileStack/, 'teaser cards must adapt for small screens and large text');
-assert.match(preview, /hero: \{minHeight: 184/, 'hero must grow for accessibility font scaling');
+assert.match(preview, /hero: \{[^}\n]*\bminHeight:\s*184\b/, 'hero must grow for accessibility font scaling');
 assert.doesNotMatch(calendar, /setInterval\(/, 'calendar must reuse the Event Hub clock rather than polling twice');
 assert.match(eventScreen, /AnnualEventCalendarPanel state=\{state\} nowMs=\{now\}/, 'Event Hub must pass its shared clock');
 assert.match(eventScreen, /showFrostfallPreview=\{!frostfallTeaser\}/, 'upcoming Frostfall must show one teaser, not duplicate cards');

@@ -25,8 +25,9 @@ test('all three screens mount only from development-only QA routes',()=>{
 });
 
 test('immersive feature hubs never show the activity bar or global chat dock',()=>{
- assert.match(route,/hideActivityBar:preview/);
- assert.match(route,/hideGlobalChatDock:preview/);
+ assert.match(route,/hideActivityBar:immersive/);
+ assert.match(route,/hideGlobalChatDock:immersive/);
+ assert.match(app,/featureHubShellPolicy\(tab,guildEventPageOpen\)/);
  assert.match(route,/showLocalPartyChatDock:route==='PartyEventPreview'/);
  assert.match(app,/!featureHubShell\.hideActivityBar/);
  assert.match(app,/featureHubShell\.hideGlobalChatDock/);
@@ -315,4 +316,15 @@ test('Party Event optional V39 read stays account-scoped, lease-bound, and QA on
  assert.match(adapter,/raw\.claimsEnabled!==false\|\|raw\.donationsEnabled!==false\|\|raw\.combatEnabled!==false/);
  assert.doesNotMatch(app,/partyEventReadCurrent=\{/);
  assert.doesNotMatch(screen,/submitPartyEventVote|claimPartyEventReward|supabase\.(rpc|from)/);
+});
+
+
+test('event hub and Winter Hearth reclaim both bars without affecting normal navigation or dedicated chat',()=>{
+ const guild=read('src/screens/GuildScreen.tsx');
+ assert.match(route,/isFeatureHubPreviewRoute\(route\)\|\|route==='Events'\|\|\(route==='Guild'&&guildEventPageOpen\)/);
+ assert.match(app,/onEventPageChange=\{setGuildEventPageOpen\}/);
+ assert.match(guild,/onEventPageChange\?\.\(winterHearthVisible\);return\(\)=>onEventPageChange\?\.\(false\)/);
+ assert.match(app,/hideDock=\{tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell\.hideGlobalChatDock\}/);
+ assert.match(app,/onOpenChat=\{\(\)=>\{setChatInitialChannel\('world'\);setShowChatOverlay\(true\)\}\}/);
+ assert.match(app,/<PrimaryNavigation destinations=\{primaryTabs\}/);
 });

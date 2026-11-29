@@ -5,10 +5,10 @@ import {spanishUiGap} from './spanish-ui-gaps';
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
 export const accountTranslationRows = {
- "New features and major improvements": ["New features and major improvements","Neue Funktionen und wichtige Verbesserungen","Nuevas funciones y mejoras importantes","Nieuwe functies en belangrijke verbeteringen","Nuove funzionalità e miglioramenti importanti","Nouvelles fonctionnalités et améliorations majeures"],
- "Update Highlights": ["Update Highlights","Update-Highlights","Novedades de la actualización","Hoogtepunten van de update","Novità dell'aggiornamento","Points forts de la mise à jour"],
- "Full changes, balancing and fixes": ["Full changes, balancing and fixes","Alle Änderungen, Balance-Anpassungen und Fehlerbehebungen","Todos los cambios, ajustes de equilibrio y correcciones","Alle wijzigingen, balansaanpassingen en oplossingen","Tutte le modifiche, bilanciamenti e correzioni","Tous les changements, équilibrages et correctifs"],
- "Detailed Patch Notes": ["Detailed Patch Notes","Ausführliche Patchnotes","Notas detalladas del parche","Uitgebreide patchnotities","Note dettagliate della patch","Notes de mise à jour détaillées"],
+ "New features and major improvements": ["New features and major improvements","Neue Funktionen und wichtige Verbesserungen","Nuevas funciones y mejoras importantes","Nieuwe functies en grote verbeteringen","Nuove funzionalità e miglioramenti importanti","Nouvelles fonctionnalités et améliorations majeures"],
+ "Update Highlights": ["Update Highlights","Update-Highlights","Novedades de la actualización","Hoogtepunten van de update","Novità dell’aggiornamento","Points forts de la mise à jour"],
+ "Full changes, balancing and fixes": ["Full changes, balancing and fixes","Alle Änderungen, Balance-Anpassungen und Fehlerbehebungen","Todos los cambios, ajustes de equilibrio y correcciones","Alle wijzigingen, balansaanpassingen en fixes","Tutte le modifiche, bilanciamenti e correzioni","Toutes les modifications, équilibrages et corrections"],
+ "Detailed Patch Notes": ["Detailed Patch Notes","Ausführliche Patchnotes","Notas detalladas del parche","Gedetailleerde patchnotities","Note dettagliate della patch","Notes de mise à jour détaillées"],
  "Monster Codex": ["Monster Codex","Monsterkodex","Códice de monstruos","Monstercodex","Codice dei mostri","Codex des monstres"],
  "Creatures, enemy types, drops and mastery": ["Creatures, enemy types, drops and mastery","Kreaturen, Gegnertypen, Beute und Meisterschaft","Criaturas, tipos de enemigos, botín y maestría","Monsters, vijandtypes, buit en meesterschap","Creature, tipi di nemici, bottini e maestria","Créatures, types d’ennemis, butin et maîtrise"],
   // Guides introduced by the refreshed learning library (source-exact, five localized variants).

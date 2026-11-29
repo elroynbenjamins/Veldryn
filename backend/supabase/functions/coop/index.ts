@@ -736,10 +736,27 @@ function roundEquipmentCraftingGoldCost(gold) {
   if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("invalid_crafting_gold");
   return gold === 0 ? 0 : Math.max(100, Math.round(gold / 100) * 100);
 }
-var EQUIPMENT_CRAFT_GOLD_REDUCTION = 300;
+var EQUIPMENT_CRAFT_GOLD_REDUCTION = 400;
 function reducedEquipmentCraftingGoldCost(roundedGold) {
   if (!Number.isSafeInteger(roundedGold) || roundedGold < 0) throw new Error("invalid_crafting_gold");
   return roundedGold === 0 ? 0 : Math.max(100, roundedGold - EQUIPMENT_CRAFT_GOLD_REDUCTION);
+}
+function balancedEquipmentCraftingGoldCost(roundedGold, tier, slot) {
+  const discounted = reducedEquipmentCraftingGoldCost(roundedGold);
+  if (discounted === 0) return 0;
+  const large = slot === "weapon" || slot === "offhand" || slot === "chest" || slot === "legs";
+  switch (tier) {
+    case "T1":
+      return Math.max(large ? 500 : 300, discounted);
+    case "T2":
+      return Math.max(large ? 600 : 400, Math.round(discounted * 0.9 / 100) * 100);
+    case "T3":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.75));
+    case "T4":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.65));
+    default:
+      return discounted;
+  }
 }
 
 // ../apps/mobile/src/content/equipment-recipes-v33.ts
@@ -42375,8 +42392,13 @@ function mergeInputs(inputs) {
   return [...totals].map(([itemId, quantity]) => ({ itemId, quantity }));
 }
 var EQUIPMENT_PRIMARY_MATERIAL_REDUCTION = 2;
-function reducePrimaryEquipmentMaterial(inputs) {
-  return inputs.map((input, index) => index === 0 ? { ...input, quantity: Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION) } : input);
+var T1_PRIMARY_MATERIAL_FACTOR = 0.9;
+function reducePrimaryEquipmentMaterial(inputs, tier) {
+  return inputs.map((input, index) => {
+    if (index !== 0) return input;
+    const currentQuantity = Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+    return { ...input, quantity: tier === "T1" ? Math.max(1, Math.round(currentQuantity * T1_PRIMARY_MATERIAL_FACTOR)) : currentQuantity };
+  });
 }
 function ingredients(tier, path, multiplier, skillId) {
   multiplier *= TIER_MATERIAL_MULTIPLIER[tier] ?? 1;
@@ -42452,9 +42474,9 @@ var V33_EQUIPMENT_RECIPES = equipment_catalog_t1_t9_v33_default.pieces.map((piec
     skillId,
     level,
     xp: boostedCraftXp,
-    gold: reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1))),
+    gold: balancedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1)), tier, slot),
     seconds: baseSeconds,
-    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId)), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
+    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId), tier), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
     output: { itemId: String(piece["Piece ID"]), quantity: 1 },
     classId,
     characterLevel: rebasedCombatLevelFromLegacyLevel(characterLevel),

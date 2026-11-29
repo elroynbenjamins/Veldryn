@@ -3,8 +3,11 @@ import {equipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 import {executeGameCommand} from '../src/core/game-commands';
 import {previewCombatEquipmentCommand} from '../src/core/combat-equipment-optimistic';
 import {equipmentComparison} from '../src/core/equipment-comparison';
+import {combatPowerRating,signedCombatPower} from '../src/core/combat-power';
+import {weaponBonusRange,WEAPON_BONUS_ROLL_VERSION} from '../src/core/weapon-bonus-rolls';
+import {equipmentFeedbackSnapshot,equipmentChangeFeedback} from '../src/core/equipment-change-feedback';
 import {itemDef,ITEMS} from '../src/content/items';
-import {previewEquipment} from '../src/core/equipment-preview';
+import {previewEquipment,previewEquipmentForComparison} from '../src/core/equipment-preview';
 import {itemInspectModel} from '../src/core/item-inspect';
 import {enhancedGearStats} from '../src/core/equipment-enhancement';
 import {displayPercent,DISPLAY_STAT_MULTIPLIER} from '../src/core/stat-display';
@@ -106,6 +109,28 @@ if(upgradedPreview.character?.equipmentInstanceIds?.weapon!=='COPY_HIGH'
  ||equippedLow.character.equipmentInstanceIds.weapon!=='COPY_LOW'
  ||effectiveStats(upgradedPreview).attack<=effectiveStats(equippedLow).attack)
  throw new Error('Replacing an equipped Forge copy must use the selected copy and keep the original unchanged');
+// Identical item, rarity, quality and enhancement: only valid rolled Crit Rate differs.
+// T2 avoids a sub-one-point rating change rounding to the same integer.
+const cpWeapon=EQUIPMENT_ITEMS_V33.find(item=>item.classRestriction==='IRONWARDEN'&&item.slot==='weapon'&&item.id.startsWith('T2'));
+if(!cpWeapon)throw new Error('Missing T2 CP fixture weapon');
+const critRange=weaponBonusRange(2,'critRate',WEAPON_BONUS_ROLL_VERSION,'rare')!;
+const cpCopy=(id:string,basisPoints:number):CraftedGearInstance=>({...makeCopy(id,50),itemId:cpWeapon.id,weaponBonusRollVersion:WEAPON_BONUS_ROLL_VERSION,weaponBonuses:[{stat:'critRate',basisPoints}]});
+const affixFixture={...state,character:{...state.character!,level:Math.max(state.character!.level,cpWeapon.requiredLevel??1),equipment:{weapon:cpWeapon.id},equipmentInstanceIds:{weapon:'CP_LOW'}},
+ account:{...state.account,craftedGearInstances:[cpCopy('CP_LOW',critRange[0]),cpCopy('CP_HIGH',critRange[1])]},
+ inventory:{...state.inventory,stacks:[...state.inventory.stacks,{itemId:cpWeapon.id,quantity:1,instanceId:'CP_HIGH'}]}};
+const affixProjection=previewEquipment(affixFixture,cpWeapon.id,'CP_HIGH');
+const affixBefore=effectiveStats(affixFixture),affixAfter=effectiveStats(affixProjection);
+if(affixBefore.power!==affixAfter.power||affixAfter.critChance<=affixBefore.critChance)
+ throw new Error('Expected only actual Crit Rate to change, not simplified Power');
+const cpBefore=combatPowerRating(affixFixture).total,cpAfter=combatPowerRating(affixProjection).total;
+if(cpAfter<=cpBefore)throw new Error('Full Combat Power must value the stronger valid Crit Rate roll');
+const affixInspect=itemInspectModel(affixFixture,cpWeapon.id,'CP_HIGH').gearDecision;
+if(!affixInspect?.previewAvailable||affixInspect.combatPower.before!==cpBefore||affixInspect.combatPower.after!==cpAfter||affixInspect.combatPower.delta!==cpAfter-cpBefore)
+ throw new Error('Exact-copy inspector must match Character Combat Power before and after');
+const affixMoment=equipmentChangeFeedback(equipmentFeedbackSnapshot(affixFixture),equipmentFeedbackSnapshot(affixProjection));
+if(affixMoment?.delta.power!==cpAfter-cpBefore)throw new Error('Committed same-item swap must show the exact CP delta');
+if(signedCombatPower(0,'en')!=='+0'||signedCombatPower(4,'en')!=='+4'||signedCombatPower(-4,'en')!=='-4')
+ throw new Error('CP must not be multiplied by the legacy display scale');
 const pouchForged={...forged,
  character:{...forged.character!,equipmentPouch:{capacity:30,stacks:[{itemId:forgeWeapon.id,instanceId:'COPY_HIGH',quantity:1}]}},
  inventory:{...forged.inventory,stacks:forged.inventory.stacks.filter(stack=>stack.instanceId!=='COPY_HIGH')},
@@ -217,6 +242,31 @@ const nonWeaponForged={...nonWeaponLegacy,account:{...nonWeaponLegacy.account,
 let blockedForged=false;
 try{equipCraftedGearInstance(nonWeaponForged,nonWeaponCopy.id)}catch{blockedForged=true}
 if(!blockedForged)throw new Error('In-combat non-weapon forged swaps must remain restricted');
+
+ // The slot picker can compare non-weapon copies during combat, without
+ // authorizing an actual equip or altering the live character/activity.
+const compareSlot=otherGear.slot;
+if(!compareSlot)throw new Error('Missing comparison slot');
+const nonWeaponPouch={...nonWeaponForged,
+ character:{...nonWeaponForged.character!,equipmentPouch:{capacity:30,stacks:[{itemId:otherGear.id,quantity:1,instanceId:nonWeaponCopy.id}]}},
+ inventory:{...nonWeaponForged.inventory,stacks:nonWeaponForged.inventory.stacks.filter(row=>row.instanceId!==nonWeaponCopy.id)}};
+for(const [fixture,source] of [[nonWeaponForged,'inventory'],[nonWeaponPouch,'equipment_pouch']] as const){
+ const snapshot=JSON.stringify(fixture);
+ const choice=availableEquipmentChoicesForSlot(fixture,compareSlot).find(row=>row.instanceId===nonWeaponCopy.id&&row.source===source);
+ if(!choice)throw new Error('Owned non-weapon copy must be discoverable during combat');
+ const projection=previewEquipmentForComparison(fixture,choice.itemId,choice.instanceId,choice.source);
+ if(projection.character?.equipmentInstanceIds?.[compareSlot]!==nonWeaponCopy.id||projection.activity!==fixture.activity||JSON.stringify(fixture)!==snapshot)
+  throw new Error('Combat comparison must preserve exact copy, hunt and original snapshot');
+ let rejected=false;try{equipCraftedGearInstance(fixture,nonWeaponCopy.id)}catch{rejected=true}
+ if(!rejected)throw new Error('Read-only comparison must not bypass actual equip guards');
+}
+const legacyComparison=previewEquipmentForComparison(nonWeaponLegacy,otherGear.id);
+if(legacyComparison.character?.equipment[compareSlot]!==otherGear.id||legacyComparison.activity!==nonWeaponLegacy.activity)
+ throw new Error('Legacy non-weapon comparison must remain visible during combat');
+let missingComparisonRejected=false;
+try{previewEquipmentForComparison(nonWeaponForged,otherGear.id,'MISSING_COPY')}catch{missingComparisonRejected=true}
+if(!missingComparisonRejected)throw new Error('Comparison must not invent missing exact copies');
+
 
 // Compare-only UI projection and successful combat swaps must never increase HP.
 const damagedWeapon={...combatGearState,character:{...combatGearState.character!,currentHp:1}};

@@ -444,6 +444,34 @@ async function main(){
  }
  assert.equal((await request({type:'chat_dock_lines',args:{lines:1,gold:100}},'chat-injection-1',version)).status,400);
  assert.equal(commits,beforeChat+3,'Invalid chat preference requests cannot commit');
+ // Gameplay settings must also be isolated from unrelated legacy preferences.
+ const gameplayFixture=createCharacter(newGame(clock),'IRONWARDEN','Preference Fixture');
+ state={...gameplayFixture,settings:{...gameplayFixture.settings,defaultWorldChat:99 as unknown as 1,autoTravelQueuedActivities:false}};
+ const beforePreferences=commits;
+ for(const threshold of [20,60,80,40]){
+  const response=await request({type:'gameplay_preferences',args:{autoEatThresholdPct:threshold}},'gameplay-threshold-'+threshold,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.equal(payload.state.settings.autoEatThresholdPct,threshold);
+  assert.equal(payload.state.settings.stopCombatWhenOutOfFood,gameplayFixture.settings.stopCombatWhenOutOfFood);
+ }
+ const stop=await request({type:'gameplay_preferences',args:{stopCombatWhenOutOfFood:false}},'gameplay-stop-food',version);
+ assert.equal(stop.status,200);assert.equal((await stop.json()).state.settings.stopCombatWhenOutOfFood,false);
+ const denied=await request({type:'gameplay_preferences',args:{autoTravelQueuedActivities:true}},'gameplay-travel-denied',version);
+ assert.equal(denied.status,400);
+ assert.equal(commits,beforePreferences+5);
+ for(const [index,args] of [{},{autoEatThresholdPct:21},{autoEatThresholdPct:'80'},{autoEatThresholdPct:null},{stopCombatWhenOutOfFood:1},{autoTravelQueuedActivities:'true'},{autoEatThresholdPct:20,gold:999}].entries()){
+  assert.equal((await request({type:'gameplay_preferences',args},'gameplay-prefs-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePreferences+5,'Invalid preferences must not commit');
+ state={...state,account:{...state.account,entitlements:{...state.account.entitlements,vip:true}}};
+ const travel=await request({type:'gameplay_preferences',args:{autoTravelQueuedActivities:true}},'gameplay-travel-allowed',version);
+ assert.equal(travel.status,200);assert.equal((await travel.json()).state.settings.autoTravelQueuedActivities,true);
+ const reset=await request({type:'gameplay_preferences',args:{autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false}},'gameplay-prefs-reset',version);
+ assert.equal(reset.status,200);
+ const resetSettings=(await reset.json()).state.settings;
+ assert.equal(resetSettings.autoEatThresholdPct,40);assert.equal(resetSettings.stopCombatWhenOutOfFood,true);assert.equal(resetSettings.autoTravelQueuedActivities,false);
+ assert.equal(commits,beforePreferences+7);
  console.log('PASS authenticated gameplay HTTP, input authority, Admin QA authorization, canonical replay, stale version, lost-response recovery and aggregate command telemetry');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

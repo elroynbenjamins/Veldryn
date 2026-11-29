@@ -47,14 +47,14 @@ const AbyssalTide=memo(function AbyssalTide({clock,k,assets}:{clock:Animated.Val
   const motes=ABYSSAL_MOTE_PATHS.map((p,i)=>{
    const inputRange=p.map((_,j)=>j/(p.length-1));
    const current=Animated.modulo(Animated.add(Animated.multiply(clock,3),i/3),1);
-   return {x:current.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:current.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.48+e*(.43-i*.04))})};
+   return {x:current.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:current.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:current.interpolate({inputRange:[0,.16,.42,.67,.85,1],outputRange:[.35,.76,.96,.72,.48,.35]}),scale:current.interpolate({inputRange:[0,.5,1],outputRange:[.9,1.22,.9]})};
   });
   return {opacity,rise,motes};
  },[clock,k]);
  const r=Q.moteRadius;
  return <Decorative>
   <Animated.Image source={assets.tide} fadeDuration={0} resizeMode="stretch" style={[pos(k,226,28,84,140),{opacity:motion.opacity,transform:[{translateY:motion.rise}]}]}/>
-  {motion.motes.map((m,i)=><Animated.Image key={i} source={assets.mote} fadeDuration={0} resizeMode="contain" style={[pos(k,-r,-r,2*r,2*r),{opacity:m.opacity,transform:[{translateX:m.x},{translateY:m.y}]}]}/>)}
+  {motion.motes.map((m,i)=><Animated.Image key={i} source={assets.mote} fadeDuration={0} resizeMode="contain" style={[pos(k,-r,-r,2*r,2*r),{opacity:m.opacity,transform:[{translateX:m.x},{translateY:m.y},{scale:m.scale}]}]}/>)}
  </Decorative>;
 });
 const AbyssalPetReaction=memo(function AbyssalPetReaction({reaction,k,assets}:{reaction:Animated.Value;k:number;assets:AbyssalSceneAssets}){

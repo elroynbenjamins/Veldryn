@@ -138,3 +138,9 @@ for(const theme of ['petal-waltz','thunder-pulse']){
 assert.notEqual(sig.NEXT_PREMIUM_REACTION['petal-waltz'].duration,sig.NEXT_PREMIUM_REACTION['thunder-pulse'].duration);
 assert.equal(sig.nextPremiumSignatureEnvelope('petal-waltz',NaN,0,'border'),0);
 console.log('Next premium signature: '+signatureChecks+' sample geometry/opacity assertions passed.');
+
+// The two environments have opposite vertical direction when visible: drifting petals vs rising sparks.
+const petals=env.nextPremiumEnvironmentTracks('petal-waltz',true)[0].frames;
+const sparks=env.nextPremiumEnvironmentTracks('thunder-pulse',true)[0].frames;
+assert(petals[8].y>petals[4].y&&sparks[8].y<sparks[4].y);
+assert(petals[0].opacity===0&&sparks[0].opacity===0);

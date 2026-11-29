@@ -98,12 +98,13 @@ function UltraLuxeRailLayer({clock,scale:k,theme,particle}:Common){
 function UltraLuxePetAuraLayer({clock,scale:k,theme,particle}:Common){
  const celestial=theme==='celestial',cx=celestial?279:266,cy=147,rx=celestial?27:33,ry=celestial?8:6;
  const energy=awakeningEnergy(clock,theme);
+ const orbitClock=Animated.modulo(Animated.multiply(clock,celestial?3:4),1);
  return <Decorative>
   <Animated.Image source={GLOW} resizeMode="stretch" style={[pos(k,cx-34,112,68,36),{tintColor:light(theme),opacity:Animated.multiply(energy,.85)}]}/>
   {[0,4].map(offset=>{
-   const x=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(ORBIT_X,offset).map(v=>v*rx*k)});
-   const y=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(ORBIT_Y,offset).map(v=>v*ry*k)});
-   const opacity=clock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed([.75,.36,.2,.36,.75,1,1,1,.75],offset)});
+   const x=orbitClock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(ORBIT_X,offset).map(v=>v*rx*k*(celestial?1:-1))});
+   const y=orbitClock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed(ORBIT_Y,offset).map(v=>v*ry*k)});
+   const opacity=orbitClock.interpolate({inputRange:[...LOOP_PHASE],outputRange:shiftClosed([.75,.36,.2,.36,.75,1,1,1,.75],offset)});
    return <Animated.Image key={offset} source={particle} resizeMode="contain" style={[pos(k,cx-4,cy-4,8,8),{opacity,transform:[{translateX:x},{translateY:y}]}]}/>;
   })}
  </Decorative>;

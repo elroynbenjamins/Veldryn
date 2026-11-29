@@ -84,7 +84,7 @@ assert(ambient.length<=Q.ambientNodes);
 for(const points of ambient){
  assert.deepEqual(points[0],points.at(-1));
  for(let i=1;i<points.length;i++)for(let j=0;j<=10;j++){
-  const t=j/10,x=points[i-1][0]+t*(points[i][0]-points[i-1][0]),y=points[i-1][1]+t*(points[i][1]-points[i-1][1]),r=4;
+  const t=j/10,x=points[i-1][0]+t*(points[i][0]-points[i-1][0]),y=points[i-1][1]+t*(points[i][1]-points[i-1][1]),r=6;
   assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
   for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
  }

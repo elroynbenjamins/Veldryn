@@ -29,9 +29,13 @@ export function nextPremiumEnvironmentTracks(theme:NextPremiumEnvironmentTheme,f
  for(let i=0;i<4;i++){
   tracks.push(make(sakura?'petal':'mote',3,t=>{
    const p=cycle(t*(sakura?3:4)+i*.25);
-   // Drift above the pet/identity region; invisible reset at the endpoints.
-   const x=mx(31+i*18+9*Math.sin(2*Math.PI*p)),y=39+14*Math.sin(2*Math.PI*p+i);
-   return frame(x,y,(.16+(sakura?.52:.36)*Math.sin(Math.PI*p)**2)*strength,1+.12*wave(p),sakura?25*Math.sin(2*Math.PI*p):0);
+   // Sakura petals fall diagonally and tumble, fading before respawn.
+   // Stormforged sparks climb along a jagged, charging route, not a mirrored petal path.
+   const zig=(q:number)=>1-4*Math.abs(q-.5);
+   const x=mx(sakura?28+i*18+18*p+5*Math.sin(2*Math.PI*p):36+i*16+8*zig(cycle(p*3))+6*p);
+   const y=sakura?16+36*p:54-36*p;
+   const visibility=Math.sin(Math.PI*p)**2;
+   return frame(x,y,(sakura?.68:.52)*visibility*strength,1+.12*wave(p),sakura?25*Math.sin(2*Math.PI*p):12*zig(cycle(p*3)));
   }));
  }
  const {haze,light}=NEXT_PREMIUM_ENVIRONMENT_ANCHORS[theme];

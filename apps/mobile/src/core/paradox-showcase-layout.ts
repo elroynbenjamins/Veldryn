@@ -56,11 +56,7 @@ export function paradoxReviewTier(enabled:boolean,verifiedIds:readonly string[],
 }
 export const PARADOX_IDLE_PHASE=Array.from({length:49},(_,i)=>i/48);
 export const PARADOX_IDLE_LIFT=PARADOX_IDLE_PHASE.map(t=>t===0||t===1?0:-1.5*(1-Math.cos(2*Math.PI*6*t))/2);
-export const PARADOX_AMBIENT_PATHS=[
- [[239,40],[266,29],[297,40],[310,53],[297,40],[266,29],[239,40]],
- [[239,165],[261,174],[287,165],[310,164],[287,165],[261,174],[239,165]],
- [[35,42],[75,37],[110,43],[145,36],[110,43],[75,37],[35,42]],
-] as const;
+export const PARADOX_AMBIENT_PATHS=[[[239,39],[261,19],[285,39],[309,19],[285,39],[261,19],[239,39]],[[239,171],[263,189],[286,167],[309,188],[286,167],[263,189],[239,171]],[[35,42],[58,22],[82,42],[111,22],[82,42],[58,22],[35,42]]] as const;
 
 /** One 3-second idle cycle repeated eight times by the existing scene clock. */
 export const PARADOX_POSE_ATLAS={frameWidth:112,frameHeight:128,columns:6,rows:6,frames:36,seconds:3,cycles:8} as const;

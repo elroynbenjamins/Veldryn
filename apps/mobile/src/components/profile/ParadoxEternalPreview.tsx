@@ -16,9 +16,9 @@ const ParadoxAmbient=memo(function ParadoxAmbient({clock,k,source}:{clock:Animat
  const tracks=useMemo(()=>PARADOX_AMBIENT_PATHS.map((p,i)=>{
   const inputRange=p.map((_,j)=>j/(p.length-1));
   const fold=Animated.modulo(Animated.add(Animated.multiply(clock,2),i/3),1);
-  return {x:fold.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:fold.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:clock.interpolate({inputRange:CURVE.phase,outputRange:CURVE.energy.map(e=>.38+(.53-i*.06)*e)})};
+  return {x:fold.interpolate({inputRange,outputRange:p.map(([x])=>x*k)}),y:fold.interpolate({inputRange,outputRange:p.map(([,y])=>y*k)}),opacity:fold.interpolate({inputRange:[0,.16,.33,.50,.67,.84,1],outputRange:[.32,.90,.48,.86,.48,.90,.32]}),rotate:fold.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:['-24deg','24deg','-24deg','24deg','-24deg']})};
  }),[clock,k]);
- return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-4,-4,8,8),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}]}/>)}</Decorative>;
+ return <Decorative>{tracks.map((t,i)=><Animated.Image key={i} source={source} fadeDuration={0} resizeMode="contain" style={[pos(k,-4,-4,8,8),{opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y},{rotate:t.rotate}]}]}/>)}</Decorative>;
 });
 const POSES=paradoxPoseTimeline();
 const ParadoxPoseSprite=memo(function ParadoxPoseSprite({source,clock,width,height}:{source:ImageSourcePropType;clock:Animated.Value;width:number;height:number}){

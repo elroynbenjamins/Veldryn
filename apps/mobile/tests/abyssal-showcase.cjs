@@ -206,3 +206,10 @@ assert(preview.includes("reactionEnabled=running&&mode==='matching'"));
 assert(preview.includes('useUltraLuxePetReaction(reactionEnabled)'));
 assert(preview.includes('reactionEnabled?<AbyssalPetReaction')&&preview.includes('onPress={trigger}'));
 console.log('PASS: matching leviathan tap, bounded tidal bubbles and static fallback');
+
+// New closed currents stay outside protected content at every interpolated point.
+for(const p of P)for(let i=1;i<p.length;i++)for(let j=0;j<=20;j++){
+ const t=j/20,x=p[i-1][0]+t*(p[i][0]-p[i-1][0]),y=p[i-1][1]+t*(p[i][1]-p[i-1][1]),r=5;
+ assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
+ for(const b of [B.plate,B.guild])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
+}

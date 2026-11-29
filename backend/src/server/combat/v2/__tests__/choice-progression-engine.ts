@@ -41,7 +41,10 @@ for(const type of ['fire','ice','shadow','arcane','nature','physical','true'] as
 }
 const i=input('fire'),baseline=run(prepare(i,['fire:1'])),resistance=run(prepare(i,['fire:1','fire:6']));
 assert.ok(Math.abs(incoming(resistance)-incoming(baseline)*.99)<.15);
-const healing=prepare(i,['support:1']);assert.ok(healing.input.players[0].stats.healingPower>i.players[0].stats.healingPower);
+const healer=launchPlayer('Stonecaller',25);
+const healerInput={...i,players:[{...healer,id:'P',combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.STONECALLER,specializationId:'test'}}]};
+const healing=prepareChoiceEncounterV2(healerInput,[{...source(['support:1']),classId:'STONECALLER'}],[foe()],()=>true);
+assert.equal(healing.input.players[0].stats.healingPower,healer.stats.healingPower+1);
 const root=prepare(i,['fire:1']);
 assert.equal(root.input.players[0].stats.attackPower,i.players[0].stats.attackPower+1);
 const faster=prepare(i,['fire:1','fire:2','fire:6','fire:7']);

@@ -58,6 +58,9 @@ assert.equal(accountError('de','unknown backend detail'),accountT('de','The requ
 assert.equal(accountError('de','Enter a valid email address.'),accountT('de','Enter a valid email address.'));
 assert.equal(accountDuration('de',3661),'1 Std. 1 Min.');
 assert.equal(accountDuration('nl',-1),'0 s');
+for(const language of ['de','es','nl','it','fr','ru','tr'])for(const english of ['Memberships','New purchases are not available in this iOS test build. Your existing account benefits remain active.']){
+ assert.notEqual(accountText(language,english),english,language+' untranslated iOS membership message');
+}
 const guides=load('core/onboarding.ts').GAME_GUIDE;
 for(const guide of guides)for(const field of ['title','summary','unlockHint'])assert.notEqual(accountText('es',guide[field]),guide[field],guide.id+' '+field);
 const records=load('core/personal-records-v43.ts').PERSONAL_RECORDS_V43;

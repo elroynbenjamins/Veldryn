@@ -749,7 +749,7 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   'Caravan Seals':'Karawanensiegel',
 
   // Event screen and seasonal rewards feedback.
-  'Events':'Events',
+  'Events':'Ereignisse',
   'Browse upcoming festivals and seasonal previews.':'Entdecke kommende Feste und Vorschauen auf saisonale Events.',
   'Coming soon':'Bald verfügbar',
   'This event opens when its live window begins.':'Dieses Event beginnt zum angegebenen Starttermin.',

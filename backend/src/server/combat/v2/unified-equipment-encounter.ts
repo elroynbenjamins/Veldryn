@@ -91,6 +91,7 @@ function compileEquippedActor(
  actor:CombatantDefinition,
  build:VerifiedSkillBuildV2,
  runtime:TrustedEquipmentRuntimeV2,
+ choiceElementalVariants=false,
 ):{actor:CombatantDefinition;evidence:EquipmentEncounterEvidenceV2}{
  if(runtime.actorId!==actor.id||!runtime.characterId||build.actor!==actor)
    throw Error('combat_v2_equipment_actor_not_verified');
@@ -129,7 +130,7 @@ function compileEquippedActor(
  // Strict boundary: the launch actor's stats/abilities may already contain
  // legacy gear. Only verified server class-level policy can issue the base.
  const classOnly=issueClassOnlyActorV2(actor,build.verified,runtime.classBaselinePolicy);
- const skills=compileServerSkillBuildV2(true,{...build,actor:classOnly});
+ const skills=compileServerSkillBuildV2(true,{...build,actor:classOnly},choiceElementalVariants);
  // Gate every full encounter on the verified and deterministic 0–100
  // quality curve and authored rarity ordering before changing stats.
  assertApprovedEquipmentScalingV2(runtime.basePolicy,runtime.rarityPolicy);
@@ -201,7 +202,7 @@ export function simulateUnifiedEquipmentCombatV2(
  const players=input.players.map(actor=>{
   const build=byId.get(actor.id),gear=gearById.get(actor.id);
   if(!build||!gear)throw Error('combat_v2_missing_equipped_build_actor');
-  const compiled=compileEquippedActor(actor,build,gear);
+  const compiled=compileEquippedActor(actor,build,gear,Boolean(choicePort));
   evidence.push(compiled.evidence);
   return compiled.actor;
  });

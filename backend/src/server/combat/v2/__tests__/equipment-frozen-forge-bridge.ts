@@ -92,6 +92,9 @@ import {
 import {reviewWornRealForgeSetsV2}
  from '../equipment-forge-set-worn-readiness';
 
+import {runEquipmentSetMilestoneBudgetReviewV2} from './equipment-set-milestone-budget-review';
+
+console.log('PRIVATE_SET_MILESTONE_BUDGET_REVIEW '+JSON.stringify(runEquipmentSetMilestoneBudgetReviewV2()));
 assert.equal(V2_SERVER_PIECES.length,169,'must import the genuine pinned EQ2 Forge catalogue');
 assert.equal(V2_SERVER_RECIPES.length,338,'must import its real recipe routes');
 const existingSetCopies=V2_SERVER_PIECES.filter(x=>Boolean(x.setId));

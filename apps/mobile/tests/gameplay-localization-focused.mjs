@@ -62,6 +62,40 @@ assert.equal(gameplayTranslate('ru','No recipes ready. Show locked to see requir
 
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
+
+// Dynamic Codex descriptions use authoritative values and German-only presentation.
+const {codexDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
+const codexCases=[
+ ['Copper Vein in Asterfall · 1–3/action.','Copper Vein in Asterfall · 1–3 pro Aktion.'],
+ ['Cave Bat in Asterfall · 0.05% drop · 1–2 on hit.','Cave Bat in Asterfall · 0,05 % Beutechance · 1–2 bei erfolgreichem Fund.'],
+ ['Copper Ingot · makes 1 per craft · Smithing Lv 10.','Copper Ingot · 1 pro Herstellung · Schmieden Stufe 10.'],
+ ['Aurora Hollow · 10% boss reward chance.','Aurora Hollow · 10 % Chance auf eine Bossbelohnung.'],
+ ['Forest Essence is a rare secondary find from Herbalism in Asterfall. Careful Harvest improves the chance.','Forest Essence ist ein seltener Nebenfund bei der Kräuterkunde in Asterfall. Sorgfältiges Ernten erhöht die Chance.'],
+ ['Rare asterfall mineral essence from Mining at Copper Vein in Asterfall · 1% base chance per completed action.','Seltener Bergbaufund: Asterfall Mineral Essence bei Copper Vein in Asterfall · 1 % Grundchance pro abgeschlossener Aktion.'],
+ ['Dismantle spare refined gems in Inventory → Gem Pouch to obtain Gem Dust (G1: 1 · G2: 2 Dust per gem). Socketed gems cannot be dismantled.','Zerlege überschüssige veredelte Edelsteine im Inventar → Edelsteinbeutel, um Edelsteinstaub zu erhalten (G1: 1 · G2: 2 Staub pro Edelstein). Eingesetzte Edelsteine können nicht zerlegt werden.'],
+ ['Requires Level 25.','Benötigt Charakterstufe 25.'],
+ ['Requires Mining 10.','Benötigt Bergbau Stufe 10.'],
+ ['Travel to Sunscar first.','Reise zuerst nach Sunscar.'],
+ ['Find the required blueprint first.','Finde zuerst den benötigten Bauplan.'],
+ ['Only blade dancer characters can use this recipe.','Dieses Rezept ist nur für Charaktere der Klasse Blade Dancer verfügbar.'],
+ ['Route A · Route B (rotation-dependent).','Route A · Route B (abhängig von der Rotation).'],
+ ['Route A (chance-based).','Route A (zufallsabhängig).'],
+ ['Ironwood Wolf ascensions','Aufstiege: Ironwood Wolf'],
+ ['Ironwood Wolf Ascension 3','Aufstieg 3: Ironwood Wolf'],
+ ['Ironwood Wolf Mastery','Meisterschaft: Ironwood Wolf'],
+ ['Training Ground upgrade','Verbesserung: Training Ground'],
+ ['Sanctuary Expedition provisions','Vorräte für Heiligtumsexpeditionen'],
+ ['Ironwood Wolf Ascension 3 · Training Ground upgrade · +2 more','Aufstieg 3: Ironwood Wolf · Verbesserung: Training Ground · +2 weitere'],
+];
+for(const [source,german] of codexCases){
+ assert.equal(codexDetailContent('de',source,value=>value),german,source);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(codexDetailContent(language,source,()=>{throw Error('Non-German localization must not run');}),source);
+}
+assert.equal(codexDetailContent('de','Requires Level 25.',value=>value),'Benötigt Charakterstufe 25.');
+assert.equal(codexDetailContent('de','Copper Vein in Asterfall · 1/action.',value=>value==='Copper Vein'?'Kupferader':value),'Kupferader in Asterfall · 1 pro Aktion.');
+assert.equal(codexDetailContent('de','Uncatalogued text {player}',value=>value),'Uncatalogued text {player}');
+for(const screen of ['ResourceCodexScreen.tsx','RecipeCodexPanel.tsx'])assert.ok(fs.readFileSync(path.join(root,'src/screens',screen),'utf8').includes('codexDetailContent(language,value'),screen+' must use the dynamic Codex localization adapter');
+
 for(const language of languages){
  const content=value=>itemDetailContent(language,value,text=>localizeGameplay(language,text));
  for(const [rows,translate] of [[itemDetailRows,itemDetailText],[craftingDetailRows,craftingDetailText]]){

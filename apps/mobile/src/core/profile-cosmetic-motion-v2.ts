@@ -11,12 +11,22 @@ export function periodicCosmeticPhase(clock:number,cycles:number,offset=0){
 }
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 export function sampleCosmeticTrack(t:MotionTrack,clock:number,width:number,height:number){
- const f=periodicCosmeticPhase(clock,t.cycles,t.phase/120);
+ return sampleTrackPhase(t,periodicCosmeticPhase(clock,t.cycles,t.phase/120),width,height);
+}
+/** Keep legacy easing for regular/premium tracks. Signature paths use continuous
+ * cubic tangents instead of stopping at every authored waypoint. */
+function sampleTrackPhase(t:MotionTrack,f:number,width:number,height:number,continuous=false){
  const n=t.points.length-1,p=f*n,i=Math.min(n-1,Math.floor(p)),u=p-i;
  const a=t.points[i],b=t.points[i+1],smooth=u*u*(3-2*u);
+ const before=t.points[Math.max(0,i-1)],after=t.points[Math.min(n,i+2)];
+ const axis=(k:0|1)=>{
+  if(!continuous)return a[k]+(b[k]-a[k])*smooth;
+  const u2=u*u,u3=u2*u;
+  return .5*((2*a[k])+(-before[k]+b[k])*u+(2*before[k]-5*a[k]+4*b[k]-after[k])*u2+(-before[k]+3*a[k]-3*b[k]+after[k])*u3);
+ };
  const spriteWidth=Math.min(t.maxDp,width*t.width,height*.35),spriteHeight=spriteWidth;
- const x=clamp((a[0]+(b[0]-a[0])*smooth)*width,spriteWidth/2,width-spriteWidth/2);
- const y=clamp((a[1]+(b[1]-a[1])*smooth)*height,spriteHeight/2,height-spriteHeight/2);
+ const x=clamp(axis(0)*width,spriteWidth/2,width-spriteWidth/2);
+ const y=clamp(axis(1)*height,spriteHeight/2,height-spriteHeight/2);
  return {x:x-spriteWidth/2,y:y-spriteHeight/2,width:spriteWidth,height:spriteHeight,opacity:t.opacity*Math.pow(Math.sin(Math.PI*f),1.5),rotation:t.rotation*f};
 }
 export function cosmeticGlowOpacity(profile:MotionProfile,clock:number,periodMs:number,phaseMs:number,peak:number,lantern=false){
@@ -57,15 +67,22 @@ export function standardCosmeticTracks<T extends MotionTrack>(profile:MotionProf
  * Scale never exceeds the reserved footprint. Reduced motion uses a fixed sample. */
 export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number,index=-1){
  if(!isStandardCosmeticMotion(profile))return {...sampleCosmeticTrack(t,clock,width,height),scale:1};
- const sig=STANDARD_SIGNATURES[profile],f=periodicCosmeticPhase(clock,t.cycles,t.phase/120);
- const signature=index===5||index===6;
+ const sig=STANDARD_SIGNATURES[profile],signature=index===5||index===6,trail=index===4;
+ const paired=signature||trail;
+ const f=paired?standardSignaturePhase(profile,clock,index):periodicCosmeticPhase(clock,t.cycles,t.phase/120);
  // Compact cards need a readable silhouette; reserve the space before clamping the path.
  const signatureSize=Math.min(22,Math.min(width,height)*.18,Math.max(9,width*.052));
- const p=sampleCosmeticTrack({...t,width:signature&&width>0?signatureSize/width:t.width*1.22,maxDp:signature?signatureSize:Math.min(22,t.maxDp*1.22)},clock,width,height);
+ const diameter=trail?signatureSize*.60:signatureSize;
+ const track={...t,points:trail?sig.paths[0]:t.points,rotation:trail?sig.turns[0]:t.rotation,width:paired&&width>0?diameter/width:t.width*1.22,maxDp:paired?diameter:Math.min(22,t.maxDp*1.22)};
+ const p=sampleTrackPhase(track,f,width,height,paired);
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
- const moment=signature?standardSignatureMoment(profile,f):0;
- return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)+.22*moment*envelope),scale:clamp(1-sig.growth+sig.growth*(.65*envelope+.35*accent)+.18*moment,.68,1)};
+ const moment=paired?standardSignatureMoment(profile,f):0;
+ // The trailing sprite uses its existing source artwork, stays quieter than the lead,
+ // and fades in/out on the same local lifetime instead of generating extra nodes.
+ if(trail)return {...p,opacity:Math.min(.44,(.18+.26*moment)*envelope**1.4),scale:clamp(.70+.25*envelope+.05*moment,.68,1)};
+ const strength=signature&&index===6?.82:1;
+ return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)+.22*strength*moment*envelope),scale:clamp(1-sig.growth+sig.growth*(.65*envelope+.35*accent)+.18*strength*moment,.68,1)};
 }
 
 /** A slow, set-specific ornament sweep layered over the existing local glow.
@@ -111,4 +128,17 @@ export function standardSignatureMoment(profile:MotionProfile,phase:number){
  * keep their existing art. On small footprints the static highlight reads better. */
 export function standardOrnamentFrame(profile:MotionProfile,index:number,diameter:number){
  return isStandardCosmeticMotion(profile)&&(index===0||index===4)&&diameter>=6;
+}
+
+/** A single scene clock drives a lead, a quieter echo on the opposite edge,
+ * and a smaller trail following the lead path. Delays are normalized lifetime
+ * fractions; the original assets/track identities and seven-node budget stay intact. */
+const SIGNATURE_DELAYS:Record<StandardProfile,readonly [number,number]>={
+ gloamward:[.10,.055],frostbound:[.14,.085],amberglass:[.075,.045],briarbound:[.16,.09],
+ tideborne:[.13,.07],clockwork:[.09,.05],stormforged:[.06,.035],'crimson-oath':[.12,.065],
+};
+export function standardSignaturePhase(profile:MotionProfile,clock:number,index:number){
+ if(!isStandardCosmeticMotion(profile))return periodicCosmeticPhase(clock,1);
+ const [echo,trail]=SIGNATURE_DELAYS[profile];
+ return periodicCosmeticPhase(clock,1.15,.30-(index===6?echo:index===4?trail:0));
 }

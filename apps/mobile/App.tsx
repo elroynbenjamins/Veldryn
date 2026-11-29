@@ -80,6 +80,7 @@ import {C,resolveTheme,type UiThemeId} from './src/theme/theme';
 import {GameThemeProvider} from './src/theme/ThemeContext';
 import {GameLanguageProvider} from './src/i18n/GameLanguageProvider';
 import {appText} from './src/i18n/app-shell';
+import {recentScreenText} from './src/i18n/recent-screens';
 import {rewardHasProgress,settleStartupActivity,transitionActivity} from './src/core/playability';
 import {masteryRankNoticeMessage,masteryRankProgressionMoments,rewardProgressionMoments,type RewardProgressionMoment} from './src/core/reward-game-feel';
 import {commandProgressFeedback} from './src/core/command-progress-feedback';
@@ -697,9 +698,11 @@ function VeldrynApp(){
       }finally{forgeClaimAllInFlight.current=false;}
     }
     const playerMessage=playerFacingGameplayError(message,command?.type);
-    if(!silentFailure)setOnlineActionError(appText(languageRef.current,playerMessage));
+    const isSettingsCommand=['settings','settings_patch','quick_nav_destinations','chat_dock_lines','gameplay_preferences'].includes(command?.type??'');
+    const localizedMessage=isSettingsCommand?recentScreenText(languageRef.current,playerMessage):message==='pending_action'?appText(languageRef.current,playerMessage):playerMessage;
+    if(!silentFailure)setOnlineActionError(localizedMessage);
     // Send Ascension failures to the action sheet, not just the global banner.
-    if(command?.type==='companion_ascend'||throwOnFailure)throw new Error(appText(languageRef.current,playerMessage));
+    if(command?.type==='companion_ascend'||throwOnFailure)throw new Error(localizedMessage);
     return null;
   }finally{if(welcomeBack)setOfflineSettling(false);}}
   async function inventoryCommand(command:GameCommand,local:()=>GameState){
@@ -788,7 +791,7 @@ function VeldrynApp(){
         const result=await perform({type:'settings_patch',args:{patch}},false);
         if(!result)return false;
         if(!settingsPatchMatches(result.state.settings,patch)){
-          setOnlineActionError(appText(languageRef.current,'Could not confirm the save. Check your connection and try again.'));
+          setOnlineActionError(recentScreenText(languageRef.current,'Settings save was not confirmed. Please try again.'));
           return false;
         }
         return true;
@@ -798,7 +801,7 @@ function VeldrynApp(){
       return settingsPatchMatches(stateRef.current?.settings??current.settings,patch);
     }catch(error){
       const message=playerFacingGameplayError(error instanceof Error?error.message:'invalid_settings_patch','settings_patch');
-      showAlert(appText(languageRef.current,'Setting not saved'),appText(languageRef.current,message));
+      showAlert(recentScreenText(languageRef.current,'Setting not saved'),recentScreenText(languageRef.current,message));
       return false;
     }
   }
@@ -815,7 +818,7 @@ function VeldrynApp(){
       if(serializedCandidate===JSON.stringify({...current,settings:candidate.settings})){
         const patch=settingsPatchBetween(current.settings,candidate.settings);
         if(!Object.keys(patch).length||JSON.stringify({...current.settings,...patch})!==JSON.stringify(candidate.settings)){
-          setOnlineActionError(appText(languageRef.current,'This setting is not supported. Choose an available option and try again.'));
+          setOnlineActionError(recentScreenText(languageRef.current,'This setting is not supported. Choose an available option and try again.'));
           return;
         }
         await saveSettingsPatch(patch,current);return;

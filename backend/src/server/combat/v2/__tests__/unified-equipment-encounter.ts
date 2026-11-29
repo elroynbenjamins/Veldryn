@@ -108,13 +108,13 @@ assert.equal(evidence.setEffects[0].thresholdId,'eq2_t1_oathplate:2');
 assert.equal(evidence.affixSources.length,1);
 assert.equal(evidence.classPolicyVersion,'synthetic-class-profile-v1');
 const choicePort={
- players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,policyVersion:'choice-progression-review-v3-class-webs',selectedNodeIds:['IRONWARDEN:defense:1']}],
+ players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,policyVersion:'choice-progression-review-v4-tier-calibration',selectedNodeIds:['IRONWARDEN:defense:1']}],
  enemies:[{actorId:foe.id,kitId:'fixture',revision:1,resistanceBps:{}}],
  verify:()=>true,
 };
 const chosen=simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,choicePort);
 assert.deepEqual(chosen.equipmentEvidence[0].statStages.afterAffixes,evidence.statStages.afterAffixes);
-assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense+1);
+assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense+4);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],false,undefined,undefined,choicePort),/choice_requires_complete/);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,{...choicePort,players:[{...choicePort.players[0],characterId:'OTHER'}]}),/choice_owner_mismatch/);
 

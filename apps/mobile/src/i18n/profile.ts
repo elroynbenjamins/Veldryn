@@ -890,6 +890,37 @@ export const profileT = createTranslator(profileCatalogs);
 
 /** German-only authored cosmetic preview and shop copy; no commerce state or identifiers. */
 export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
+  "Animated showcase effect · Account-wide cosmetic ownership.": "Animierter Showeffekt · Kontoweiter Besitz.",
+  "Animated collection border · Separate from the original reward border.": "Animierter Sammlungsrahmen · Unabhängig vom ursprünglichen Belohnungsrahmen.",
+  "Open Cosmetics": "Kosmetik öffnen",
+  "Dungeon Marks Shop": "Dungeonmarken-Shop",
+  "Permanent Expedition Marks reward": "Dauerhafte Belohnung für Expeditionsmarken",
+  "Guild Token Shop": "Gildenmarken-Shop",
+  "Guild Level 2.": "Gildenstufe 2.",
+  "Guild Level 8.": "Gildenstufe 8.",
+  "Guild Level 14.": "Gildenstufe 14.",
+  "Festival reward": "Festbelohnung",
+  "Guild unlock": "Gildenfreischaltung",
+  "Combat unlock": "Freischaltung im Kampf",
+  "Cosmetics unlock": "Kosmetikfreischaltung",
+  "Saving full set…": "Komplettes Set wird gespeichert…",
+  "Finish saving your current look first.": "Speichere zuerst dein aktuelles Aussehen vollständig.",
+  "Full set ownership could not be confirmed.": "Der Besitz des kompletten Sets konnte nicht bestätigt werden.",
+  "Full set equipped, including animated name.": "Komplettes Set einschließlich animiertem Namen ausgerüstet.",
+  "Full set equip could not be confirmed.": "Das Ausrüsten des kompletten Sets konnte nicht bestätigt werden.",
+  "Unlock this Pet through its collection source.": "Schalte dieses Haustier über seine Sammlungsquelle frei.",
+  "Gloamward Collection": "Gloamward-Sammlung",
+  "Frostbound Chime Collection": "Frostbound Chime-Sammlung",
+  "Amberglass Loop Collection": "Amberglass Loop-Sammlung",
+  "Briarbound Collection": "Briarbound-Sammlung",
+  "Tideborne Collection": "Tideborne-Sammlung",
+  "Clockwork Covenant Collection": "Clockwork Covenant-Sammlung",
+  "Stormforged Collection": "Stormforged-Sammlung",
+  "Crimson Oath Collection": "Crimson Oath-Sammlung",
+  "Celestial Sovereign Collection": "Celestial Sovereign-Sammlung",
+  "Draconic Dominion Collection": "Draconic Dominion-Sammlung",
+  "Abyssal Majesty Collection": "Abyssal Majesty-Sammlung",
+  "Paradox Eternal Collection": "Paradox Eternal-Sammlung",
   "Profile Cosmetics": "Profilkosmetik",
   "Standard cosmetic sets · Account-wide ownership · Per-character equipment": "Standard-Kosmetiksets · Kontoweiter Besitz · Pro Charakter ausrüstbar",
   "CHECKOUT OFF": "KAUF DEAKTIVIERT",
@@ -999,6 +1030,7 @@ export function profileError(language:Language,error:unknown,fallback:ProfileKey
 }
 /** Adapts only generated unlock-source and set-description fields, never a profile bio/title. */
 export function profileSourceText(language:Language,source:string):string{
+  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   const known=profileKeyByLowerCase.get(source.toLowerCase());
   if(known)return profileT(language,known);
   const patterns:ReadonlyArray<readonly [RegExp,ProfileKey,readonly string[]]>=[

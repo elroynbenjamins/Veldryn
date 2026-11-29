@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ComponentRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,GearSlot} from '../core/types';
 import {availableEquipmentChoicesForSlot} from '../core/equipment-slot-picker';
@@ -45,7 +45,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  const {width,height,fontScale}=useWindowDimensions(),short=height<700||fontScale>=1.3,stacked=width<350||fontScale>=1.3;
  const [selectedKey,setSelectedKey]=useState<string|null>(null),[details,setDetails]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [choosing,setChoosing]=useState(false),[sort,setSort]=useState<'power'|'quality'|'rarity'>('power');
- const scrollRef=useRef<ScrollView>(null);
+ const scrollRef=useRef<ComponentRef<typeof ScrollView>>(null);
  const pending=useRef(false);
  useEffect(()=>{setSelectedKey(null);setDetails(true);setChoosing(false);setError('');},[slot]);
  const before=effectiveStats(state);

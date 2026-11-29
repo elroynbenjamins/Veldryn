@@ -124,7 +124,7 @@ const huntUi=fs.readFileSync('src/components/HuntingPreview.tsx','utf8');
 const stageUi=fs.readFileSync('src/components/BattleStage.tsx','utf8');
 const encounterUi=fs.readFileSync('src/components/RegionEncounterList.tsx','utf8');
 assert.ok(encounterUi.includes('combatSustainProjection(state,monster.id,1,{tacticId})')&&encounterUi.includes('cycleSeconds:sustain.killCycleSeconds')&&encounterUi.includes('characterLevelPace(state,pace.xpPerHour)')&&encounterUi.includes('ESTIMATED REWARDS'),'encounter card must use the character-specific reward and ETA calculation');
-assert.ok(huntUi.includes('combatSustainProjection(state,monster.id)')&&huntUi.includes('ESTIMATED REWARDS'),'active hunting must use the same forecast and label');
+assert.ok(huntUi.includes('combatSustainProjection(state,monster.id,1,{})')&&huntUi.includes('ESTIMATED REWARDS'),'active hunting must use the same forecast and label');
 assert.ok(huntUi.includes('fight.searching')&&huntUi.includes("!fight?.searching&&fight?.lastHit"),'hunting UI must hide unencountered enemy HP and stale hit effects');
 assert.ok(stageUi.includes("!fight?.searching&&fight?.lastHit"),'live combat theater must hide leftover hits while searching');
 console.log('PASS damage-based regional hunts, search-state polish, consistent HUD estimates, stamina food and split claims');

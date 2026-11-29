@@ -228,6 +228,10 @@ for(const profile of signatureProfiles){
  }
  ok(new Set(frames.map(f=>f.join(','))).size===4,profile+' all four artwork frames differ');
  ok(frames.every(f=>f.filter(Boolean).length>=30),profile+' visible frame artwork');
+ ok(frames.every(f=>f.filter(v=>v>=3).length>=35&&f.filter(v=>v===5).length>=3),profile+' readable bright core and specular highlights');
+ ok(frames.every(f=>f.filter(v=>v===1).length>=12),profile+' contrasting silhouette outline');
+ ok(frames.slice(1).every((f,i)=>f.filter((v,j)=>v!==frames[i][j]).length>=40),profile+' strong adjacent-frame differences');
+
  ok(renderer.includes('profile-cosmetics-signatures/'+profile+'.png'),profile+' bundled native source');
  spriteHashes.add(createHash('sha256').update(png).digest('hex'));
  for(const [x,y] of [[.1,.1],[.9,.1],[.9,.9],[.1,.9]]){

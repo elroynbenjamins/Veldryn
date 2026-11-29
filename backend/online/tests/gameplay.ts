@@ -489,6 +489,24 @@ async function main(){
  const resetSettings=(await reset.json()).state.settings;
  assert.equal(resetSettings.autoEatThresholdPct,40);assert.equal(resetSettings.stopCombatWhenOutOfFood,true);assert.equal(resetSettings.autoTravelQueuedActivities,false);
  assert.equal(commits,beforePreferences+7);
+ // All synced settings use one narrow authenticated patch command; legacy malformed
+ // inventory/chat values cannot block unrelated settings or be silently replaced.
+ const patchFixture=createCharacter(newGame(clock),'IRONWARDEN','Settings Fixture');
+ state={...patchFixture,settings:{...patchFixture.settings,defaultWorldChat:99 as unknown as 1}};
+ const beforePatches=commits;
+ const patches=[{language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},{autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},{defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},{quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}];
+ for(const [index,patch] of patches.entries()){
+  const before=structuredClone(state.settings);
+  const response=await request({type:'settings_patch',args:{patch}},'settings-patch-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings,{...before,...patch});
+  assert.equal(payload.state.character.gold,patchFixture.character!.gold);
+ }
+ for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{quickNavDestinations:['Guild']}].entries()){
+  assert.equal((await request({type:'settings_patch',args:{patch}},'settings-patch-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePatches+patches.length,'Invalid/unauthorized preferences cannot commit');
  console.log('PASS authenticated gameplay HTTP, input authority, Admin QA authorization, canonical replay, stale version, lost-response recovery and aggregate command telemetry');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

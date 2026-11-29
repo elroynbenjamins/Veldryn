@@ -114,7 +114,7 @@ const choicePort={
 };
 const chosen=simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,choicePort);
 assert.deepEqual(chosen.equipmentEvidence[0].statStages.afterAffixes,evidence.statStages.afterAffixes);
-assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense*1.01);
+assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense+1);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],false,undefined,undefined,choicePort),/choice_requires_complete/);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,{...choicePort,players:[{...choicePort.players[0],characterId:'OTHER'}]}),/choice_owner_mismatch/);
 

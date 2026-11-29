@@ -1,6 +1,7 @@
 // Isolated 2.0 fixture. NOT a reward issuer, authenticated receipt, runtime import or DB adapter.
 import {createHmac} from 'node:crypto';
 import {catalogue,gatheringReviewView} from './gathering-v2-resource-review.mjs';
+import {reviewModifiers} from './gathering-v2-modifier-review.mjs';
 const sources=new Map(catalogue.resources.filter(r=>r.source.kind==='targeted_node').map(r=>[r.source.candidateNodeId,r]));
 const MAX_MS=24*60*60*1000;
 const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
@@ -25,9 +26,12 @@ export function makeReviewSnapshot(input,fixtureSecret){
  if(input.professionLevel<loc.unlockLevel)return deny('profession_level');
  const method=input.method??'balanced';
  if(!Object.hasOwn(methods,method)||input.professionLevel<methodFloors[method]||(r.skill!=='herbalism'&&method!=='balanced'))return deny('method_locked');
- const rule=methods[method],cycleMs=Math.round(r.preview.seconds*1000*rule.time/10000);
+ const modifier=reviewModifiers({skill:r.skill,level:input.professionLevel,activeTools:input.activeTools??[],specialization:input.specialization??null,season:input.season??null,weather:input.weather??null});
+ if(!modifier.bonusesBps)return deny(modifier.reason);
+ const bonuses=Object.freeze({...modifier.bonusesBps});
+ const rule=methods[method],cycleMs=Math.round(r.preview.seconds*1000*rule.time/(10000+bonuses.speed));
  const rare=gatheringReviewView(r.skill,r.tier).find(x=>x.source.kind==='bonus_discovery');
- const snapshot=Object.freeze({accountId:input.accountId,characterId:input.characterId,activityId:input.activityId,nodeId:input.nodeId,skillId:r.skill,itemId:r.itemId,rareId:rare.itemId,startedAtMs:input.startedAtMs,lastClaimAtMs:input.startedAtMs,revision:input.revision,ordinal:0,remainderMs:0,yieldRemainder:0,method,cycleMs,min:r.preview.quantityMin,max:r.preview.quantityMax,rareBp:Math.round(rare.preview.bonusChance*rule.rare),yieldBp:rule.yield});
+ const snapshot=Object.freeze({accountId:input.accountId,characterId:input.characterId,activityId:input.activityId,nodeId:input.nodeId,skillId:r.skill,itemId:r.itemId,rareId:rare.itemId,startedAtMs:input.startedAtMs,lastClaimAtMs:input.startedAtMs,revision:input.revision,ordinal:0,remainderMs:0,yieldRemainder:0,method,cycleMs,min:r.preview.quantityMin,max:r.preview.quantityMax,rareBp:Math.min(10000,Math.round(rare.preview.bonusChance*rule.rare*(1+bonuses.rare/10000))),yieldBp:Math.round(rule.yield*(1+bonuses.yield/10000)),bonusesBps:bonuses});
  snapshots.set(snapshot,fixtureSecret);
  return {...deny('review_only'),snapshot};
 }

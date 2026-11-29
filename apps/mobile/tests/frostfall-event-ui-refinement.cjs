@@ -12,7 +12,7 @@ assert.ok(screen.includes('previewOnly onBuy={async()=>{}}'));
 assert.ok(trail.includes("row.status==='ready'")&&trail.includes('ready&&!frostfall'));
 assert.ok(hearth.includes('winterHearthMarketSource(sceneStage)')&&hearth.includes('warmNextWinterHearthMarket(sceneStage)'));
 assert.ok(hearth.includes("winterHearthQuickDonation(track,'preset',maxFor(first))")&&hearth.includes("title={gl('Confirm donation')}"));
-assert.ok(!hearth.includes('8 Moss Fiber')&&hearth.includes('winterHearthValidQuantity'));
+assert.ok(!hearth.includes('8 Moss Fiber')&&hearth.includes('recipe.inputs.map')&&hearth.includes('winterHearthValidQuantity'));
 assert.ok(dungeon.includes('!budgetUnknown')&&dungeon.includes('event.endurance.maxNormalRooms/7'));
 assert.ok(teaser.includes('tile.id===selected&&tile.unlocked'));
 assert.ok(guild.includes('winterHearthAvailable&&eventGuildId')&&app.includes('initialWinterHearth={guildInitialWinterHearth}'));

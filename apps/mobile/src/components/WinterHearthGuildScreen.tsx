@@ -14,7 +14,8 @@ import {GuildBannerArtwork,GuildFrameSwatch} from './GuildHeraldry';
 import {GameThemeScope,useGameTheme} from '../theme/ThemeContext';
 import {eventTheme} from '../theme/event-palette';
 import {winterHearthMarketSource,warmNextWinterHearthMarket} from '../theme/winter-hearth-market-assets';
-import {winterHearthStageFromProgress} from '../core/winter-hearth-2026';
+import {RECIPES} from '../content/skills';
+import {WINTER_HEARTH_LIGHT_RECIPE_IDS,winterHearthStageFromProgress} from '../core/winter-hearth-2026';
 import {FROSTFALL_EVENT} from '../content/annual-events-v2';
 import {getWinterHearthGuildSnapshot,type WinterHearthGuildSnapshot,type WinterHearthDonationReceipt} from '../online/winter-hearth-guild';
 import {useGameplayText} from '../i18n/gameplay';
@@ -114,7 +115,7 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
       <Text style={smallStyle}>{gl('Donations are shared across characters and reset Monday at 00:00 UTC.')}</Text>
       <Text style={smallStyle}>{gl(!snapshot.active||now>=endsAtMs?'The donation window is closed.':'Donate unlocked inventory materials. Donations are permanent.')}</Text>
       <GameButton compact tone="secondary" title={gl(craftOpen?'Hide light recipes':'How to craft lights')} onPress={()=>setCraftOpen(v=>!v)}/>
-      {craftOpen&&(['smithing','tailoring'] as const).map(skill=><View key={skill} style={[s.recipe,{borderColor:C.line,backgroundColor:C.panel2}]}><Text style={titleStyle}>{gl(skill==='smithing'?'Smithing · Level 4':'Tailoring · Level 4')}</Text><Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>{gl('5 Christmas Lights · 35 base XP · 40s · 30 base Gold')}</Text>{onOpenCrafting&&snapshot.active&&now<endsAtMs?<GameButton compact tone="secondary" title={gl('Open crafting')} disabled={busy||gameplayBusy} onPress={()=>onOpenCrafting(skill)}/>:null}</View>)}
+      {craftOpen&&(['smithing','tailoring'] as const).map(skill=>{const recipe=RECIPES.find(row=>row.skillId===skill&&WINTER_HEARTH_LIGHT_RECIPE_IDS.some(id=>id===row.id));if(!recipe)return null;return <View key={skill} style={[s.recipe,{borderColor:C.line,backgroundColor:C.panel2}]}><Text style={titleStyle}>{gl(skill==='smithing'?'Smithing':'Tailoring')} · {gl('Level')} {fmt(recipe.level)}</Text><Text style={smallStyle}>{recipe.inputs.map(input=>fmt(input.quantity)+' '+itemName(input.itemId)).join(' · ')}</Text><Text style={{color:C.accent,fontSize:12,fontWeight:'700'}}>{fmt(recipe.output.quantity)} {itemName(recipe.output.itemId)} · {fmt(recipe.xp)} {gl('base XP')} · {fmt(recipe.seconds)}s · {fmt(recipe.gold)} {gl('base Gold')}</Text>{onOpenCrafting&&snapshot.active&&now<endsAtMs?<GameButton compact tone="secondary" title={gl('Open crafting')} disabled={busy||gameplayBusy} onPress={()=>onOpenCrafting(skill)}/>:null}</View>})}
      </Panel>
      <Panel><Text style={titleStyle}>{gl('Active guild bonuses')}</Text><View style={s.buffs}>{[[snapshot.gatheringSpeedBps??0,'Gathering Speed'],[snapshot.skillXpBps??0,'Skill XP'],[snapshot.combatXpBps??0,'Combat XP']].map(([bps,label])=><View key={String(label)} style={[s.buff,{backgroundColor:C.panel2,borderColor:C.line}]}><Text style={{fontSize:18,fontWeight:'900',color:Number(bps)>0?C.good:C.muted}}>+{Number(bps)/100}%</Text><Text style={[smallStyle,{textAlign:'center',fontSize:11}]}>{gl(String(label))}</Text></View>)}</View><Text style={smallStyle}>{gl('Temporary bonuses expire December 27 at 00:00 UTC.')}</Text></Panel>
     </>:null}

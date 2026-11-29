@@ -1,10 +1,10 @@
 import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,View,type ImageSourcePropType,type LayoutChangeEvent,type NativeScrollEvent,type NativeSyntheticEvent} from 'react-native';
 import {profileFrameSegments,profileSceneFrameSegments,profileSceneGlowBounds,profileSceneArtworkGlowBounds} from '../core/profile-frame-layout';
-import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,samplePresentedCosmeticGlow,signatureFrameTimeline,signatureSceneFrameTimeline,standardOrnamentFrame,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
+import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,samplePresentedCosmeticGlow,signatureFrameTimeline,signatureSceneFrameTimeline,standardTrackInterpolation,standardOrnamentFrame,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
 import type {CosmeticRenderArt} from '../theme/profile-cosmetic-render-art';
 import {usesArtworkGlowAnchors,type ProfileCosmeticRuntime,type ProfileParticleKind} from '../theme/profile-cosmetic-runtime-v1';
-import {useCosmeticMotionPolicy} from './anim/motion';
+import {useCosmeticMotionPolicy,LOOP_NATIVE_DRIVER} from './anim/motion';
 const SW=768,SH=432;
 const SIGNATURE_ATLAS={
  gloamward:require('../../assets/profile-cosmetics-signatures/gloamward.png'),
@@ -24,6 +24,10 @@ function signatureSprite(profile:Parameters<typeof isStandardCosmeticMotion>[0],
 }
 const SignatureSpriteFrame=memo(function SignatureSpriteFrame({sprite,size}:{sprite:SignatureSprite;size:number}){
  return <View style={{width:size,height:size,overflow:'hidden'}}><Animated.Image source={sprite.source} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:0,top:0,width:size*4,height:size,transform:[{translateX:sprite.translateX}]}}/></View>;
+});
+const StaticSignatureSprite=memo(function StaticSignatureSprite({profile,size}:{profile:Parameters<typeof isStandardCosmeticMotion>[0];size:number}){
+ if(!isStandardCosmeticMotion(profile))return null;
+ return <View style={{width:size,height:size,overflow:'hidden'}}><Image source={SIGNATURE_ATLAS[profile]} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:-size*2,top:0,width:size*4,height:size}}/></View>;
 });
 type Segment=ReturnType<typeof profileFrameSegments>[number];
 type Rect=readonly [number,number,number,number];
@@ -64,8 +68,8 @@ function useClock(enabled:boolean,period:number){
   if(!enabled)return;
   // Restart behind a short native opacity transition rather than flashing a reset phase.
   clock.setValue(0);
-  const loop=Animated.loop(Animated.timing(clock,{toValue:1,duration:period,easing:Easing.linear,useNativeDriver:true,isInteraction:false}));
-  const entry=Animated.timing(entryOpacity,{toValue:1,duration:180,easing:Easing.out(Easing.quad),useNativeDriver:true,isInteraction:false});
+  const loop=Animated.loop(Animated.timing(clock,{toValue:1,duration:period,easing:Easing.linear,useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false}));
+  const entry=Animated.timing(entryOpacity,{toValue:1,duration:180,easing:Easing.out(Easing.quad),useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false});
   loop.start();entry.start();
   return()=>{entry.stop();loop.stop();clock.stopAnimation();entryOpacity.stopAnimation();entryOpacity.setValue(0);};
  },[clock,entryOpacity,enabled,period]);
@@ -73,9 +77,9 @@ function useClock(enabled:boolean,period:number){
 }
 export const AnimatedProfileBorderGlows=memo(function AnimatedProfileBorderGlows({art,active,reduceMotion:requestedReduceMotion=false}:{art:CosmeticRenderArt;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
- const [size,setSize]=useState({width:0,height:0});const enabled=active&&!reduceMotion&&size.width>0&&size.height>0;const {clock,entryOpacity}=useClock(running&&enabled,12000);
+ const [size,setSize]=useState({width:0,height:0});const enabled=running&&size.width>0&&size.height>0;const {clock,entryOpacity}=useClock(running&&enabled,12000);
  const segments=useMemo(()=>profileSceneFrameSegments(size.width,size.height,16/9),[size.width,size.height]);
- const layers=useMemo(()=>!active||!size.width||!size.height?[]:art.glows.flatMap((g,index)=>{
+ const layers=useMemo(()=>!active||(!running&&!reduceMotion)||!size.width||!size.height?[]:art.glows.flatMap((g,index)=>{
   const pieces=segments.flatMap(p=>{const box=mapCosmeticSprite(p,g.sourceRect);return box?[{key:p.key,box}]:[];});
   if(!pieces.length)return [];
   // Composite only the sprite's clipped footprint, never a full card per glow.
@@ -87,7 +91,7 @@ export const AnimatedProfileBorderGlows=memo(function AnimatedProfileBorderGlows
   const diameter=Math.min(right-left,bottom-top);
   const ornament=reduceMotion||pieces.length!==1?undefined:signatureSprite(art.motionProfile,index,diameter,clock,true);
   return [{g,index,opacity,scale,pieces,left,top,width:right-left,height:bottom-top,diameter,ornament}];
- }),[active,reduceMotion,art,clock,segments,size.width,size.height]);
+ }),[active,running,reduceMotion,art,clock,segments,size.width,size.height]);
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{zIndex:11,opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
   {layers.map(({g,index,opacity,scale,pieces,left,top,width,height,diameter,ornament})=><Animated.View key={index} style={{position:'absolute',left,top,width,height,opacity,transform:[{scale}],overflow:'hidden'}}>{pieces.map(({key,box})=><View key={key} style={{position:'absolute',left:box.left-left,top:box.top-top,width:box.width,height:box.height,overflow:'hidden'}}><Image source={g.source} fadeDuration={0} resizeMode="stretch" style={{position:'absolute',left:box.imageLeft,top:box.imageTop,width:box.imageWidth,height:box.imageHeight}}/></View>)}{ornament&&<View style={{position:'absolute',left:(width-diameter)/2,top:(height-diameter)/2}}><SignatureSpriteFrame sprite={ornament} size={diameter}/></View>}</Animated.View>)}
@@ -102,12 +106,12 @@ export const ProfileCosmeticExteriorMatte=memo(function ProfileCosmeticExteriorM
 });
 export const ProfileSceneEffect=memo(function ProfileSceneEffect({art,active,reduceMotion:requestedReduceMotion=false}:{art:CosmeticRenderArt;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
- const [size,setSize]=useState({width:0,height:0});const enabled=active&&!reduceMotion&&size.width>0&&size.height>0;const {clock,entryOpacity}=useClock(running&&enabled,art.effectPeriodMs);
+ const [size,setSize]=useState({width:0,height:0});const enabled=running&&size.width>0&&size.height>0;const {clock,entryOpacity}=useClock(running&&enabled,art.effectPeriodMs);
  const items=useMemo(()=>!enabled?[]:standardCosmeticTracks(art.motionProfile,art.tracks).map((t,i)=>{
-  const samples=steps.map(f=>samplePresentedCosmeticTrack(art.motionProfile,t,f,size.width,size.height,i));
-  const interp=(key:'x'|'y'|'opacity'|'scale')=>clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p[key])});
-  const rotation=clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.rotation+'deg')});
-  return {i,source:t.source,width:samples[0].width,height:samples[0].height,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation,scale:interp('scale'),signature:signatureSprite(art.motionProfile,i,samples[0].width,clock)};
+  const {inputRange,samples}=standardTrackInterpolation(art.motionProfile,t,size.width,size.height,i,f=>samplePresentedCosmeticTrack(art.motionProfile,t,f,size.width,size.height,i));
+  const interp=(key:'x'|'y'|'opacity'|'scale')=>clock.interpolate({inputRange,outputRange:samples.map(p=>p[key])});
+  const rotation=clock.interpolate({inputRange,outputRange:samples.map(p=>p.rotation+'deg')});
+  return {i,source:t.source,width:samples[0].width,height:samples[0].height,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation,scale:isStandardCosmeticMotion(art.motionProfile)?interp('scale'):1,signature:signatureSprite(art.motionProfile,i,samples[0].width,clock)};
  }),[enabled,art,clock,size.width,size.height]);
  if(!active||reduceMotion)return reduceMotion&&active?<View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{overflow:'hidden'}]}><Image source={art.staticEffect} fadeDuration={0} resizeMode="stretch" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:.55}]}/></View>:null;
  if(!active)return null;
@@ -132,14 +136,14 @@ export const ProceduralProfileBorderGlows=memo(function ProceduralProfileBorderG
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
  const [size,setSize]=useState({width:0,height:0}),{clock,entryOpacity}=useClock(running&&size.width>0&&size.height>0,12000);
  const artworkAnchors=usesArtworkGlowAnchors(runtime.motionProfile);
- const glows=useMemo(()=>!active||!size.width||!size.height?[]:runtime.glows.map((g,index)=>{
+ const glows=useMemo(()=>!active||(!running&&!reduceMotion)||!size.width||!size.height?[]:runtime.glows.map((g,index)=>{
   const diameter=Math.min(g.size,Math.max(4,size.width*.035));
   const samples=reduceMotion?[]:steps.map(f=>samplePresentedCosmeticGlow(runtime.motionProfile,f,g.periodMs,g.phaseMs,g.peakOpacity,g.x,g.y));
   const scale=reduceMotion||!artworkAnchors?1:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.scale)});
   const bounds=artworkAnchors?profileSceneArtworkGlowBounds(size.width,size.height,g.x,g.y,diameter):profileSceneGlowBounds(size.width,size.height,g.x,g.y,diameter);
   const ornament=reduceMotion||!bounds?undefined:signatureSprite(runtime.motionProfile,index,bounds.width,clock,true);
   return {g,scale,ornament,opacity:reduceMotion?g.peakOpacity*.28:clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.opacity)}),bounds};
- }),[active,reduceMotion,clock,runtime,size.width,size.height,artworkAnchors]);
+ }),[active,running,reduceMotion,clock,runtime,size.width,size.height,artworkAnchors]);
  const crystal=runtime.motionProfile==='gloamward'||runtime.motionProfile==='frostbound';
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{zIndex:11,opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
@@ -148,9 +152,9 @@ export const ProceduralProfileBorderGlows=memo(function ProceduralProfileBorderG
 });
 export const ProceduralProfileSceneEffect=memo(function ProceduralProfileSceneEffect({runtime,active,reduceMotion:requestedReduceMotion=false}:{runtime:ProfileCosmeticRuntime;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
- const [size,setSize]=useState({width:0,height:0}),enabled=active&&!reduceMotion&&size.width>0&&size.height>0,{clock,entryOpacity}=useClock(running&&enabled,runtime.effectPeriodMs);
+ const [size,setSize]=useState({width:0,height:0}),enabled=running&&size.width>0&&size.height>0,{clock,entryOpacity}=useClock(running&&enabled,runtime.effectPeriodMs);
  const staticItems=useMemo(()=>!active||!reduceMotion||!size.width||!size.height?[]:runtime.tracks.map((t,i)=>({i,t,p:sampleCosmeticTrack(t,.38,size.width,size.height)})),[active,reduceMotion,runtime,size.width,size.height]);
- const items=useMemo(()=>!enabled?[]:standardCosmeticTracks(runtime.motionProfile,runtime.tracks).map((t,i)=>{const samples=steps.map(f=>samplePresentedCosmeticTrack(runtime.motionProfile,t,f,size.width,size.height,i));const interp=(key:'x'|'y'|'opacity'|'scale')=>clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p[key])});const rotation=clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.rotation+'deg')});return {i,t,width:samples[0].width,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation,scale:isStandardCosmeticMotion(runtime.motionProfile)?interp('scale'):1,signature:signatureSprite(runtime.motionProfile,i,samples[0].width,clock)};}),[enabled,clock,runtime,size.width,size.height]);
+ const items=useMemo(()=>!enabled?[]:standardCosmeticTracks(runtime.motionProfile,runtime.tracks).map((t,i)=>{const {inputRange,samples}=standardTrackInterpolation(runtime.motionProfile,t,size.width,size.height,i,f=>samplePresentedCosmeticTrack(runtime.motionProfile,t,f,size.width,size.height,i));const interp=(key:'x'|'y'|'opacity'|'scale')=>clock.interpolate({inputRange,outputRange:samples.map(p=>p[key])});const rotation=clock.interpolate({inputRange,outputRange:samples.map(p=>p.rotation+'deg')});return {i,t,width:samples[0].width,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation,scale:isStandardCosmeticMotion(runtime.motionProfile)?interp('scale'):1,signature:signatureSprite(runtime.motionProfile,i,samples[0].width,clock)};}),[enabled,clock,runtime,size.width,size.height]);
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{overflow:'hidden',opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
   {staticItems.map(({i,t,p})=><View key={i} style={{position:'absolute',left:p.x,top:p.y,opacity:p.opacity*.55}}><ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={p.width} detail={isStandardCosmeticMotion(runtime.motionProfile)&&i===2}/></View>)}
@@ -161,8 +165,8 @@ export const ProfileEffectThumbnail=memo(function ProfileEffectThumbnail({runtim
  const [measured,setMeasured]=useState<{width:number;height:number}|null>(null);
  const width=measured?.width??size,height=measured?.height??size;
  const particles=useMemo(()=>runtime.tracks.slice(0,4).map((t,i)=>{
-  const p=sampleCosmeticTrack(t,.32+i*.11,width,height),d=Math.min(width,height,Math.max(7,p.width));
+  const p=sampleCosmeticTrack(t,.32+i*.11,width,height),d=Math.min(width,height,Math.max(isStandardCosmeticMotion(runtime.motionProfile)&&i===2?Math.min(14,width*.30,height*.30):7,p.width));
   return {t,p,d,x:Math.max(0,Math.min(width-d,p.x+(p.width-d)/2)),y:Math.max(0,Math.min(height-d,p.y+(p.height-d)/2))};
  }),[runtime,width,height]);
- return <View pointerEvents="none" accessible={false} onLayout={({nativeEvent:{layout}})=>setMeasured(old=>old?.width===layout.width&&old?.height===layout.height?old:{width:layout.width,height:layout.height})} style={{width:'100%',height:'100%',overflow:'hidden',backgroundColor:'rgba(0,0,0,.12)'}}>{particles.map(({t,d,x,y},i)=><View key={i} style={{position:'absolute',left:x,top:y,opacity:.7}}><ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={d} detail={isStandardCosmeticMotion(runtime.motionProfile)&&i===2}/></View>)}</View>;
+ return <View pointerEvents="none" accessible={false} onLayout={({nativeEvent:{layout}})=>setMeasured(old=>old?.width===layout.width&&old?.height===layout.height?old:{width:layout.width,height:layout.height})} style={{width:'100%',height:'100%',overflow:'hidden',backgroundColor:'rgba(0,0,0,.12)'}}>{particles.map(({t,d,x,y},i)=><View key={i} style={{position:'absolute',left:x,top:y,opacity:.7}}>{isStandardCosmeticMotion(runtime.motionProfile)&&i===2?<StaticSignatureSprite profile={runtime.motionProfile} size={d}/>:<ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={d}/>}</View>)}</View>;
 });

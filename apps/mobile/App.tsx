@@ -790,6 +790,11 @@ function VeldrynApp(){
       if(chatDockLines!==current.settings.chatDockLines&&chatDockLines!==undefined&&serializedCandidate===JSON.stringify({...current,settings:{...current.settings,chatDockLines}})){
         await perform({type:'chat_dock_lines',args:{lines:chatDockLines}});return;
       }
+      const gameplayPreferenceKeys=['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'] as const;
+      const gameplayPreferencePatch=Object.fromEntries(gameplayPreferenceKeys.filter(key=>candidate.settings[key]!==current.settings[key]).map(key=>[key,candidate.settings[key]]));
+      if(Object.keys(gameplayPreferencePatch).length&&serializedCandidate===JSON.stringify({...current,settings:{...current.settings,...gameplayPreferencePatch}})){
+        await perform({type:'gameplay_preferences',args:gameplayPreferencePatch});return;
+      }
       if(serializedCandidate===JSON.stringify({...current,settings:candidate.settings})){await perform({type:'settings',args:{settings:settingsForOnlineCommand(candidate.settings)}});return;}
       if(candidate.activity===null&&serializedCandidate===JSON.stringify({...current,activity:null})){await perform({type:'stop'});return;}
       const profileKeys=['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'] as const;

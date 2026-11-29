@@ -60433,6 +60433,7 @@ var fields = {
   seasonal: ["period", "id", "choiceId"],
   monthly_quest_milestone: ["month", "threshold", "characterId", "skillId"],
   settings: ["settings"],
+  gameplay_preferences: ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"],
   chat_dock_lines: ["lines"],
   inventory_preference: ["id", "kind", "enabled"],
   inventory_preference_bulk: ["ids", "kind", "enabled"],
@@ -60466,6 +60467,11 @@ function validateGameCommand(value) {
     if (values.batchMode !== void 0 && values.batchMode !== "selected") throw new Error("invalid_batch_mode");
     if (values.batchMode === "selected") integer(values, "batches", 1, 1e4);
     else if (values.batches !== void 0 && values.batches !== 1) throw new Error("invalid_batches");
+  }
+  if (row.type === "gameplay_preferences") {
+    if (!Object.keys(values).length) throw new Error("invalid_gameplay_preferences");
+    if ("autoEatThresholdPct" in values && (typeof values.autoEatThresholdPct !== "number" || ![20, 40, 60, 80].includes(values.autoEatThresholdPct))) throw new Error("invalid_gameplay_preferences");
+    for (const key of ["stopCombatWhenOutOfFood", "autoTravelQueuedActivities"]) if (key in values && typeof values[key] !== "boolean") throw new Error("invalid_gameplay_preferences");
   }
   if (row.type === "chat_dock_lines") integer(values, "lines", 1, 3);
   if (row.type === "faith_practice" && values.count !== void 0) integer(values, "count", 1, 1);
@@ -61184,6 +61190,16 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "settings":
       state = { ...state, settings: validateGameSettings(a.settings) };
       break;
+    case "gameplay_preferences": {
+      if (a.autoTravelQueuedActivities === true && !activityQueueCrossRegionAllowed(state)) throw new Error("auto_travel_premium_required");
+      state = { ...state, settings: {
+        ...state.settings,
+        ...typeof a.autoEatThresholdPct === "number" ? { autoEatThresholdPct: a.autoEatThresholdPct } : {},
+        ...typeof a.stopCombatWhenOutOfFood === "boolean" ? { stopCombatWhenOutOfFood: a.stopCombatWhenOutOfFood } : {},
+        ...typeof a.autoTravelQueuedActivities === "boolean" ? { autoTravelQueuedActivities: a.autoTravelQueuedActivities } : {}
+      } };
+      break;
+    }
     case "chat_dock_lines": {
       const lines = integer(a, "lines", 1, 3);
       state = { ...state, settings: { ...state.settings, chatDockLines: lines } };

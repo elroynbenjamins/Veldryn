@@ -444,6 +444,23 @@ async function main(){
  }
  assert.equal((await request({type:'chat_dock_lines',args:{lines:1,gold:100}},'chat-injection-1',version)).status,400);
  assert.equal(commits,beforeChat+3,'Invalid chat preference requests cannot commit');
+ // Shortcut changes must be accepted independently, including older valid orders.
+ const shortcutFixture=createCharacter(newGame(clock),'IRONWARDEN','Shortcut Fixture');
+ state={...shortcutFixture,settings:{...shortcutFixture.settings,defaultWorldChat:99 as unknown as 1}};
+ const beforeShortcuts=commits;
+ const shortcutChoices=[['Forge','Pets','Collections','Events','ResourceCodex'],['Quests','Dungeon','Companions','Guild','Settings'],['Guild','Quests','ResourceCodex','Party','Activity']];
+ for(const [index,destinations] of shortcutChoices.entries()){
+  const response=await request({type:'quick_nav_destinations',args:{destinations}},'quick-nav-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings.quickNavDestinations,destinations);
+  assert.equal(payload.state.settings.defaultWorldChat,99);
+  assert.equal(payload.state.character.gold,shortcutFixture.character!.gold);
+ }
+ for(const [index,args] of [{},{destinations:[]},{destinations:['Guild','Guild','Party','Forge','Events']},{destinations:['Guild','Party','Forge','Events','Unknown']},{destinations:['Guild','Party','Forge','Events','Empty']},{destinations:shortcutChoices[0],gold:999}].entries()){
+  assert.equal((await request({type:'quick_nav_destinations',args},'quick-nav-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforeShortcuts+3,'Only valid shortcut selections commit');
  // Gameplay settings must also be isolated from unrelated legacy preferences.
  const gameplayFixture=createCharacter(newGame(clock),'IRONWARDEN','Preference Fixture');
  state={...gameplayFixture,settings:{...gameplayFixture.settings,defaultWorldChat:99 as unknown as 1,autoTravelQueuedActivities:false}};

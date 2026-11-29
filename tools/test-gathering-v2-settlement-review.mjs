@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {catalogue} from './gathering-v2-resource-review.mjs';
+import {makeReviewSnapshot,previewClaim,makeFixtureLedger} from './gathering-v2-settlement-review.mjs';
+import {economyAudit,estimateRecipeEffort} from './gathering-v2-economy-review.mjs';
+const secret='fixture-only-not-live-entropy';
+const initial=(r,method='balanced',overrides={})=>{
+ const loc=r.source.authoredLocation??r.source.locationCandidate;
+ return makeReviewSnapshot({accountId:'accountA',characterId:'charA',activityId:'activityA',nodeId:r.source.candidateNodeId,skillId:r.skill,zoneId:loc.zoneId,areaId:loc.areaId,startedAtMs:1000,revision:7,professionLevel:100,method,...overrides},secret);
+};
+const aggregate=rows=>Object.fromEntries([...new Set(rows.flatMap(r=>r.previewItems.map(i=>i.itemId)))].sort().map(id=>[id,rows.flatMap(r=>r.previewItems).filter(i=>i.itemId===id).reduce((sum,i)=>sum+i.quantity,0)]));
+for(const r of catalogue.resources.filter(r=>r.source.kind==='targeted_node')){
+ for(const method of r.skill==='herbalism'?['balanced','quick','careful','bountiful']:['balanced']){
+  const s=initial(r,method).snapshot;
+  assert.ok(s);assert.ok(Object.isFrozen(s));
+  const one=previewClaim(s,3601000);
+  const a=previewClaim(s,987654),b=previewClaim(a.next,1734567),c=previewClaim(b.next,3601000);
+  assert.deepEqual(aggregate([a,b,c]),aggregate([one]));
+  assert.equal(a.actions+b.actions+c.actions,one.actions);
+  assert.equal(c.next.ordinal,one.next.ordinal);assert.equal(c.next.remainderMs,one.next.remainderMs);assert.equal(c.next.yieldRemainder,one.next.yieldRemainder);
+  assert.deepEqual(previewClaim(s,3601000).previewItems,one.previewItems);
+  assert.equal(one.mayGrant,false);assert.equal(one.mayCommit,false);assert.equal(one.sourceVerified,false);
+  assert.equal(previewClaim({...s},3601000).reason,'untrusted_snapshot');
+  assert.equal(previewClaim(s,999).reason,'invalid_claim_time');
+  const cap=previewClaim(s,1000+48*3600000);
+  assert.equal(cap.elapsedMs,24*3600000);assert.equal(cap.discardedMs,24*3600000);
+  assert.equal(previewClaim(cap.next,cap.next.lastClaimAtMs).actions,0);
+  const ledger=makeFixtureLedger(s);
+  assert.equal(ledger.previewAndAdvance(7,3601000).reason,'review_only');
+  assert.equal(ledger.previewAndAdvance(7,3601000).reason,'stale_revision');
+  assert.equal(ledger.read().revision,8);
+ }
+}
+const herb=catalogue.resources.find(r=>r.itemId==='DEWLEAF');
+assert.equal(initial(herb,'quick',{professionLevel:1}).reason,'method_locked');
+assert.equal(initial(herb,'constructor').reason,'method_locked');
+assert.equal(initial(herb,'balanced',{zoneId:'OTHER'}).reason,'source_mismatch');
+assert.equal(initial(herb,'balanced',{skillId:'mining'}).reason,'source_mismatch');
+assert.equal(initial(herb,'balanced',{nodeId:'FAKE'}).reason,'unknown_node');
+assert.equal(initial(herb,'balanced',{characterId:'__proto__'}).reason,'invalid_snapshot');
+assert.equal(makeReviewSnapshot({},'x').reason,'invalid_fixture_secret');
+const audit=economyAudit();assert.equal(audit.recipes.length,55);assert.equal(audit.balanceApproved,false);
+for(const t of audit.tiers){assert.equal(t.regularRoutes,7);assert.equal(t.optionalRareRoutes,4);assert.ok(t.standardMinMinutes>0);assert.ok(t.rareMaxMinutes>t.standardMaxMinutes);}
+for(const p of catalogue.recipeReview.plans){const a=estimateRecipeEffort(p.candidateRecipeId),b=estimateRecipeEffort(p.candidateRecipeId,10);assert.ok(a.totalGatherHours>0);assert.ok(Math.abs(b.totalGatherHours-a.totalGatherHours*10)<1e-8);assert.equal(a.mayCraft,false);assert.equal(a.processingTimeIncluded,false);if(p.optionalRare)assert.ok(a.inputs.some(x=>x.kind==='rare_residual'));}
+assert.equal(estimateRecipeEffort('FAKE').reason,'unknown_recipe');
+assert.equal(estimateRecipeEffort(catalogue.recipeReview.plans[0].candidateRecipeId,Infinity).reason,'invalid_batches');
+console.log(JSON.stringify(audit.tiers,null,2));
+console.log('Settlement and recipe economy fixtures passed.');

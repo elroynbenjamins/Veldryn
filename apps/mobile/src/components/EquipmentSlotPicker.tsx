@@ -62,7 +62,6 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  const trade=selected?equipmentTradeOff(before,selected.after):undefined;
  const oldInstance=state.character?.equipmentInstanceIds?.[slot];
  const same=selected&&oldId===selected.itemId&&(selected.instanceId?oldInstance===selected.instanceId:!oldInstance);
- const blocked=state.activity?.kind==='combat'&&slot!=='weapon'?gl('Stop combat before equipping'):undefined;
   const socket=selected?gemSocketState(selected.projected,selected.itemId):undefined;
  const enhancement=selected?gearEnhancement(selected.projected,selected.itemId):undefined;
  const sets=comparison?.sets??[];
@@ -73,7 +72,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  ]:[];
  const close=()=>{if(!pending.current)onClose()};
  async function equip(){
-  if(!selected||same||pending.current||blocked)return;
+  if(!selected||same||pending.current)return;
   if(selected.instanceId&&!onEquipInstance){onInventory?.();return;}
   pending.current=true;setBusy(true);setError('');
   try{
@@ -145,9 +144,8 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
   </ScrollView>
   <View style={s.footer}>
    {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
-   {!!blocked?<Text style={s.warning}>{blocked}</Text>:null}
    {selected?<GameButton title={same?gl('Currently equipped'):selected.instanceId&&!onEquipInstance?gl('View in Inventory'):busy?gl('Equipping…'):old?gl('Swap Equipment'):gt('Equip {slot}',{slot:gl(slot)})}
-     loading={busy} disabled={!!same||!!blocked||busy} onPress={()=>void equip()}/>:null}
+     loading={busy} disabled={!!same||busy} onPress={()=>void equip()}/>:null}
    <Text style={s.footerHint}>{gl('Choose equipment to preview before equipping.')}</Text>
   </View>
  </GameModalSurface>;

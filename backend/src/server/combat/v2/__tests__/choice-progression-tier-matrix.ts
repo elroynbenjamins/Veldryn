@@ -63,7 +63,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      definitionsByItemId[itemId]={itemId,tier:gearTier,slot,primaryStats:itemStats(slot,role,m)};
      affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity:'common',quality,affixes:[]};
     }
-    const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment))},selected:{
+    const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((id):id is string=>typeof id==='string'))},selected:{
      specializationId:spec.id,equipment,activeSkills:skills.map(s=>({skillId:s.id,variantId:s.variants[0].id})),
      talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById,setsById:{}};
     const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,

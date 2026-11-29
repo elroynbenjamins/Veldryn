@@ -26,22 +26,39 @@ const prepare=(i:CombatInput,nodes:string[],res:ChoiceEnemySource['resistanceBps
 const run=(p:ReturnType<typeof prepare>)=>simulateCombat(p.input,undefined,undefined,p.authority);
 const damage=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='P'&&e.abilityId==='TEST_TYPED'&&(e.type==='damage'||e.type==='dot_tick')).reduce((n,e)=>n+(e.amount??0),0);
 const incoming=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='E'&&e.abilityId==='TEST_TYPED'&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
-const fire=compileChoiceNodesV2('DAWNKEEPER',25,['fire:1','fire:2']);
-assert.equal(fire.fireDamageBps,100);assert.equal(fire.fireResistanceBps,100);
+const fire=compileChoiceNodesV2('DAWNKEEPER',25,['fire:1','fire:2','fire:6']);
+assert.equal(fire.attackFlat,1);assert.equal(fire.fireDamageBps,100);assert.equal(fire.fireResistanceBps,100);
 assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',25,['fire:8']),/disconnected/);
 assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',1,['fire:1']),/budget/);
 for(const type of ['fire','ice','shadow','arcane','nature','physical','true'] as const){
  for(const dot of [false,true]){
-  const i=input(type,dot),baseline=run(prepare(i,[])),resisted=run(prepare(i,[],{fire:2000})),boosted=run(prepare(i,['fire:1']));
+  const i=input(type,dot),baseline=run(prepare(i,['fire:1'])),resisted=run(prepare(i,['fire:1'],{fire:2000})),boosted=run(prepare(i,['fire:1','fire:2']));
   const base=damage(baseline);assert.ok(base>0);
   assert.ok(Math.abs(damage(resisted)-base*(type==='fire'?.8:1))<.15);
   assert.ok(Math.abs(damage(boosted)-base*(type==='fire'?1.01:1))<.15);
-  assert.deepEqual(run(prepare(i,['fire:1'])),boosted);
+  assert.deepEqual(run(prepare(i,['fire:1','fire:2'])),boosted);
  }
 }
-const i=input('fire'),baseline=run(prepare(i,[])),resistance=run(prepare(i,['fire:1','fire:2']));
+const i=input('fire'),baseline=run(prepare(i,['fire:1'])),resistance=run(prepare(i,['fire:1','fire:6']));
 assert.ok(Math.abs(incoming(resistance)-incoming(baseline)*.99)<.15);
 const healing=prepare(i,['support:1']);assert.ok(healing.input.players[0].stats.healingPower>i.players[0].stats.healingPower);
+const root=prepare(i,['fire:1']);
+assert.equal(root.input.players[0].stats.attackPower,i.players[0].stats.attackPower+1);
+const faster=prepare(i,['fire:1','fire:2','fire:6','fire:7']);
+assert.equal(faster.input.players[0].stats.haste,i.players[0].stats.haste+.01);
+const tank=launchPlayer('Ironwarden',25);
+const tankActor:CombatantDefinition={...tank,id:'P',abilities:[],basicAttackCoeff:0,basicAttackMs:999999,
+ combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2.IRONWARDEN,specializationId:'test'},
+ stats:{...tank.stats,maxHp:100000,accuracy:99999,evasion:0,critChance:0,haste:0}};
+const tankInput={...i,players:[tankActor]};
+const tankRun=(nodes:string[])=>run(prepareChoiceEncounterV2(tankInput,[{...source(nodes),classId:'IRONWARDEN'}],[foe()],()=>true));
+const tankBase=tankRun(['defense:1']),reduced=tankRun(['defense:1','defense:2']);
+assert.ok(Math.abs(incoming(reduced)-incoming(tankBase)*.99)<.15);
+const reflected=tankRun(['defense:1','defense:6']);
+const retaliation=reflected.events.filter(e=>e.abilityId==='V2_PASSIVE:RETALIATION'&&e.type==='passive_trigger').reduce((n,e)=>n+(e.amount??0),0);
+assert.ok(retaliation>0);
+assert.ok(Math.abs(retaliation-incoming(reflected)*.01)<.15);
+assert.equal(tankBase.events.some(e=>e.abilityId==='V2_PASSIVE:RETALIATION'),false);
 const original=JSON.stringify(i);
 const prepared=prepare(i,['fire:1']);
 assert.equal(JSON.stringify(i),original);

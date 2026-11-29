@@ -8,6 +8,7 @@
  * PRODUCTION OFF: no router imports this module.
  */
 import {simulateCombat} from '../engine';
+import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import {issueEquipmentV2TraitAuthority} from './equipment-trait-engine-authority';
 import {
  compileExactEquipmentTraitSourceV2,type TrustedEquipmentTraitReceiptPortV2,
@@ -61,6 +62,8 @@ export interface EquipmentEncounterEvidenceV2 {
    afterItemBase:CombatStats;
    afterSets:CombatStats;
    afterAffixes:CombatStats;
+   /** Optional private stat grid contribution, outside original CP diagnostic. */
+   afterChoices?:CombatStats;
  }>;
  readonly baseSources:readonly BaseEquipmentSourceV2[];
  readonly setEffects:readonly ResolvedSetEffectV2[];
@@ -72,6 +75,12 @@ export interface EquipmentEncounterEvidenceV2 {
 export interface TrustedPersistedEnemyKitV2 {
  readonly snapshot:PersistedEnemyKitV2;
  readonly verifyPersisted:(snapshot:PersistedEnemyKitV2,combatInputDigest:string)=>boolean;
+}
+/** Private service-shaped dependency; not an HTTP request or real persistence implementation. */
+export interface TrustedChoiceReviewPortV2{
+ readonly players:readonly ChoicePlayerSource[];
+ readonly enemies:readonly ChoiceEnemySource[];
+ readonly verify:Parameters<typeof prepareChoiceEncounterV2>[3];
 }
 export interface UnifiedEquipmentEncounterResultV2 {
  readonly combat:CombatResult;
@@ -153,8 +162,10 @@ export function simulateUnifiedEquipmentCombatV2(
  serverEnabled=false,
  authoredEnemyKit?:TrustedPersistedEnemyKitV2,
  traitPort?:TrustedEquipmentTraitReceiptPortV2,
+ choicePort?:TrustedChoiceReviewPortV2,
 ):UnifiedEquipmentEncounterResultV2{
  if(!serverEnabled){
+  if(choicePort)throw Error('combat_v2_choice_requires_complete_v2');
   if(traitPort)throw Error('combat_v2_trait_port_requires_complete_v2');
   if(authoredEnemyKit)throw Error('combat_v2_enemy_kit_requires_complete_v2');
   return {combat:simulateCombat(input),enemyMechanicLabels:[],equipmentEvidence:[]};
@@ -194,12 +205,29 @@ export function simulateUnifiedEquipmentCombatV2(
   evidence.push(compiled.evidence);
   return compiled.actor;
  });
+ // Bind each stat source to the same authenticated class/gear owner that
+ // the existing unified compiler used. Real storage verification is still
+ // a required caller-owned dependency, not supplied by this review.
+ const prepareChoices=(base:CombatInput)=>{
+  if(!choicePort)return {input:base,authority:undefined};
+  for(const source of choicePort.players){
+   const gear=gearById.get(source.actorId);
+   if(!gear||gear.characterId!==source.characterId)throw Error('combat_v2_choice_owner_mismatch');
+  }
+  const prepared=prepareChoiceEncounterV2(base,choicePort.players,choicePort.enemies,choicePort.verify);
+  for(let i=0;i<evidence.length;i++){
+   const row=evidence[i],actor=prepared.input.players.find(p=>p.id===row.actorId)!;
+   evidence[i]={...row,statStages:{...row.statStages,afterChoices:{...actor.stats}}};
+  }
+  return prepared;
+ };
  if(authoredEnemyKit){
   const snapshot=authoredEnemyKit.snapshot;
   const proof=verifyPersistedEnemyKitsV2(input.enemies,snapshot);
   if(snapshot.seed!==input.seed)
    throw Error('combat_v2_enemy_kit_seed_mismatch');
-  const finalInput:CombatInput={...input,players,enemies:[...proof.enemies]};
+  const choice=prepareChoices({...input,players,enemies:[...proof.enemies]});
+  const finalInput=choice.input;
   const authority=issueEnemyV2EngineAuthority({
     source:'server-persisted-v2',version:2,ruleset:snapshot.ruleset,mode:'solo',
     encounterId:snapshot.encounterId,revision:snapshot.revision,seed:snapshot.seed,
@@ -210,7 +238,7 @@ export function simulateUnifiedEquipmentCombatV2(
     compileExactEquipmentTraitSourceV2(builds[0],runtime[0],traitPort),
    ],traitPort.verifyPersisted):undefined;
   return {
-    combat:simulateCombat(finalInput,authority,traitAuthority),
+    combat:simulateCombat(finalInput,authority,traitAuthority,choice.authority),
     enemyMechanicLabels:proof.preview.flatMap(p=>[
       ...p.abilityNames.map(name=>p.enemyId+': '+name),
       ...p.phaseNames.map(name=>p.enemyId+': '+name),
@@ -220,8 +248,9 @@ export function simulateUnifiedEquipmentCombatV2(
   };
  }
  const enemies=compileEnemiesForCombatV2(input.enemies,true);
+ const choice=prepareChoices({...input,players,enemies:[...enemies.enemies]});
  return {
-  combat:simulateCombat({...input,players,enemies:[...enemies.enemies]}),
+  combat:simulateCombat(choice.input,undefined,undefined,choice.authority),
   enemyMechanicLabels:enemies.mechanicLabels,
   equipmentEvidence:evidence,
  };

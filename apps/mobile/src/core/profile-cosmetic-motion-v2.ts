@@ -65,11 +65,11 @@ export function standardCosmeticTracks<T extends MotionTrack>(profile:MotionProf
 }
 /** Enlarged sprite footprint, animated scale and a theme-specific smooth secondary pulse.
  * Scale never exceeds the reserved footprint. Reduced motion uses a fixed sample. */
-export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number,index=-1){
+export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number,index=-1,phaseOverride?:number){
  if(!isStandardCosmeticMotion(profile))return {...sampleCosmeticTrack(t,clock,width,height),scale:1};
  const sig=STANDARD_SIGNATURES[profile],signature=index===5||index===6,trail=index===4;
  const paired=signature||trail;
- const f=paired?standardSignaturePhase(profile,clock,index):periodicCosmeticPhase(clock,t.cycles,t.phase/120);
+ const f=phaseOverride??(paired?standardSignaturePhase(profile,clock,index):periodicCosmeticPhase(clock,t.cycles,t.phase/120));
  // Compact cards need a readable silhouette; reserve the space before clamping the path.
  const signatureSize=Math.min(22,Math.min(width,height)*.18,Math.max(9,width*.052));
  const diameter=trail?signatureSize*.60:signatureSize;
@@ -154,7 +154,12 @@ export function standardSignatureFrame(profile:MotionProfile,clock:number,index:
  const order=[0,1,2,3,2,1];
  return order[((slot%6)+6)%6];
 }
+const sceneFrameCache=new Map<string,{inputRange:number[];frames:number[]}>();
 export function signatureSceneFrameTimeline(profile:MotionProfile,index:number){
+ const key=profile+':'+index;
+ const cacheable=isStandardCosmeticMotion(profile)&&(index===5||index===6);
+ const cached=cacheable?sceneFrameCache.get(key):undefined;
+ if(cached)return cached;
  const inputRange=[0],frames=[standardSignatureFrame(profile,0,index)];
  let previous=frames[0];
  for(let i=1;i<=480;i++){
@@ -169,5 +174,40 @@ export function signatureSceneFrameTimeline(profile:MotionProfile,index:number){
   previous=next;
  }
  if(inputRange[inputRange.length-1]<1){inputRange.push(1);frames.push(frames[0]);}
- return {inputRange,frames};
+ const result={inputRange,frames};
+ if(cacheable)sceneFrameCache.set(key,result);
+ return result;
+}
+
+/** A moving sprite can wrap from the end of its path to the start between
+ * ordinary samples. Make the native interpolation cross that reset at zero
+ * opacity rather than visibly flying across the card in a single frame. */
+export function standardTrackWrapTimes(profile:MotionProfile,t:MotionTrack,index:number){
+ if(!isStandardCosmeticMotion(profile))return [];
+ const phase=(clock:number)=>index>=4&&index<=6?standardSignaturePhase(profile,clock,index):periodicCosmeticPhase(clock,t.cycles,t.phase/120);
+ const wraps:number[]=[];
+ for(let i=1;i<MOTION_STEPS.length;i++){
+  const a=MOTION_STEPS[i-1],b=MOTION_STEPS[i];
+  if(phase(b)>=phase(a))continue;
+  let lo=a,hi=b;
+  for(let j=0;j<20;j++){const mid=(lo+hi)/2;if(phase(mid)>=phase(a))lo=mid;else hi=mid;}
+  wraps.push(hi);
+ }
+ return wraps;
+}
+type PresentedSample=ReturnType<typeof samplePresentedCosmeticTrack>;
+/** Preserve the usual native sampling grid, adding only two invisible reset
+ * anchors per lifetime. Premium receives precisely the original grid. */
+export function standardTrackInterpolation(profile:MotionProfile,t:MotionTrack,width:number,height:number,index:number,sample:(clock:number)=>PresentedSample){
+ const entries=MOTION_STEPS.map(clock=>({clock,sample:sample(clock)}));
+ for(const end of standardTrackWrapTimes(profile,t,index)){
+  const start=Math.max(0,end-.00004);
+  const old=samplePresentedCosmeticTrack(profile,t,start,width,height,index,1);
+  const next=samplePresentedCosmeticTrack(profile,t,end,width,height,index,0);
+  // If a wrap lands on a grid key, replace the grid value, not its timestamp.
+  for(let i=entries.length-1;i>=0;i--)if(entries[i].clock>=start&&entries[i].clock<=end)entries.splice(i,1);
+  entries.push({clock:start,sample:{...old,opacity:0}},{clock:end,sample:{...next,opacity:0}});
+ }
+ entries.sort((a,b)=>a.clock-b.clock);
+ return {inputRange:entries.map(e=>e.clock),samples:entries.map(e=>e.sample)};
 }

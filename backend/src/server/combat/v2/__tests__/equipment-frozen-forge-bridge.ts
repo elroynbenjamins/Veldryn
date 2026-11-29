@@ -2789,7 +2789,7 @@ runRegionalCompletionLedgerReviewV2();
    assert.deepEqual({...p,effects:p.effects.slice(0,-1)},old);
    assert.equal(p.effects.at(-1)?.kind,'damage');
   }
-  for(const row of robustness)for(const seedIndex of [0,1]){
+  for(const row of robustness)for(const seedIndex of [0,1,2,3]){
    const seed=['QA_COMPLETION',profile.id,row.classId,row.spec,seedIndex].join('_');
    for(const arm of counterArms){
     const baseline=arm==='pressure_default'?row.alternatives.default_full:arm==='pressure_offensive'?row.alternatives.offensive_full:row.baseline;
@@ -2847,11 +2847,12 @@ runRegionalCompletionLedgerReviewV2();
     phases:a.reduce((n,r)=>n+r.phases,0),casts:a.reduce((n,r)=>n+r.casts,0),interrupts:a.reduce((n,r)=>n+r.interrupts,0),
     dots:a.reduce((n,r)=>n+r.dots,0),shields:a.reduce((n,r)=>n+r.shields,0),meanHeal:mean(a.map(r=>r.heal))};
   }),releaseEnabled:false,rewardEnabled:false,unlockEnabled:false,cpApproved:false}));
- assert.equal(counterRows.length,1620);
- assert.equal(counterRows.filter(r=>r.arm==='mixed_counter'&&r.profile!=='transition_common').reduce((n,r)=>n+r.win,0),216);
+ assert.equal(counterRows.length,3240);
+ // Retain the original two-seed regression fence; new seeds are independent review evidence.
+ assert.equal(counterRows.filter(r=>r.arm==='mixed_counter'&&r.profile!=='transition_common'&&r.seed<2).reduce((n,r)=>n+r.win,0),216);
  const counterKeys=[...new Set(counterRows.map(r=>r.boss+'|'+r.classId+'|'+r.profile+'|'+r.arm))].sort();
  assert.equal(counterKeys.length,405);
- console.log('REGIONAL_COMPLETION_COUNTERPLAY_REVIEW '+JSON.stringify({matchedSets:324,executions:counterRows.length,
+ console.log('REGIONAL_COMPLETION_COUNTERPLAY_REVIEW '+JSON.stringify({matchedSets:648,executions:counterRows.length,
  groups:counterKeys.map(key=>{
   const a=counterRows.filter(r=>r.boss+'|'+r.classId+'|'+r.profile+'|'+r.arm===key);
   return {key,cases:a.length,wins:a.reduce((n,r)=>n+r.win,0),timeouts:a.filter(r=>r.reason==='timeout').length,wipes:a.filter(r=>r.reason==='wipe').length,
@@ -2862,6 +2863,66 @@ runRegionalCompletionLedgerReviewV2();
    skills:[...new Set(a.flatMap(r=>r.skills))]};
  }),releaseEnabled:false,rewardEnabled:false,unlockEnabled:false,cpApproved:false}));
 
+ // Compare exact matched builds, not aggregate win counts or damage across
+ // different gear/seed/specialization. An improvement is not a release gate.
+ type CounterRow=typeof counterRows[number];
+ const pairKey=(r:CounterRow)=>[r.boss,r.classId,r.spec,r.profile,r.seed].join('|');
+ const byCase=new Map<string,Map<CounterArm,CounterRow>>();
+ for(const row of counterRows){
+  const key=pairKey(row),group=byCase.get(key)??new Map<CounterArm,CounterRow>();
+  assert.ok(!group.has(row.arm),'duplicate counterplay arm '+key+' '+row.arm);
+  group.set(row.arm,row);byCase.set(key,group);
+ }
+ assert.equal(byCase.size,648);
+ const pairs=[
+  ['mixed_counter','pressure_counter'],
+  ['pressure_default','pressure_counter'],
+  ['pressure_offensive','pressure_counter'],
+  ['pressure_counter','pressure_counter_basic'],
+ ] as const;
+ const matched:Array<{comparison:string;before:CounterRow;after:CounterRow}>=[];
+ for(const group of byCase.values()){
+  assert.equal(group.size,counterArms.length);
+  for(const [from,to] of pairs){
+   const before=group.get(from),after=group.get(to);
+   assert.ok(before&&after);assert.equal(pairKey(before),pairKey(after));
+   matched.push({comparison:from+' -> '+to,before,after});
+  }
+ }
+ assert.equal(matched.length,2592);
+ type Matched=typeof matched[number];
+ const summarize=(a:Matched[])=>{
+  assert.ok(a.length>0);
+  const gains=a.filter(r=>!r.before.win&&r.after.win);
+  const losses=a.filter(r=>r.before.win&&!r.after.win);
+  const bothWin=a.filter(r=>r.before.win&&r.after.win);
+  const bothFail=a.filter(r=>!r.before.win&&!r.after.win);
+  assert.equal(gains.length+losses.length+bothWin.length+bothFail.length,a.length);
+  assert.equal(gains.length-losses.length,a.reduce((n,r)=>n+r.after.win-r.before.win,0));
+  const delta=(fn:(r:CounterRow)=>number)=>mean(a.map(r=>fn(r.after)-fn(r.before)));
+  return {cases:a.length,victoryGains:gains.length,victoryLosses:losses.length,
+   bothWin:bothWin.length,bothFail:bothFail.length,
+   meanHpDelta:delta(r=>r.hp),meanEnemyHpDelta:delta(r=>r.enemyHp),
+   meanWinningDurationDeltaMs:bothWin.length?mean(bothWin.map(r=>r.after.duration-r.before.duration)):null,
+   meanCastDelta:delta(r=>r.casts),meanInterruptDelta:delta(r=>r.interrupts),
+   meanCleanseDelta:delta(r=>r.cleanses),meanDamageTakenDelta:delta(r=>r.damageTaken),
+   meanHealingDelta:delta(r=>r.healing),
+   changedOutcomeCases:[...gains,...losses].map(r=>({key:pairKey(r.before),before:r.before.reason,after:r.after.reason,
+    beforeWin:r.before.win,afterWin:r.after.win,beforeHp:r.before.hp,afterHp:r.after.hp,
+    beforeSkills:r.before.skills,afterSkills:r.after.skills}))};
+ };
+ const grouped=(key:(r:Matched)=>string)=>{
+  const groups=new Map<string,Matched[]>();
+  for(const row of matched){const k=key(row);const a=groups.get(k)??[];a.push(row);groups.set(k,a);}
+  assert.equal([...groups.values()].reduce((n,a)=>n+a.length,0),matched.length);
+  return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([key,a])=>({key,...summarize(a)}));
+ };
+ console.log('REGIONAL_COMPLETION_MATCHED_REVIEW '+JSON.stringify({
+  matchedSets:byCase.size,executions:counterRows.length,pairComparisons:matched.length,seedCount:4,
+  comparisons:grouped(r=>r.comparison),
+  byBossAndSpec:grouped(r=>[r.comparison,r.before.boss,r.before.classId,r.before.spec].join('|')),
+  byGear:grouped(r=>[r.comparison,r.before.boss,r.before.profile].join('|')),
+  releaseEnabled:false,rewardEnabled:false,unlockEnabled:false,cpApproved:false}));
 }
 // Unified compact class -> actual V2 skills -> original Forge -> exact socket
 // projection -> verified authored party enemy kits. The only modified source

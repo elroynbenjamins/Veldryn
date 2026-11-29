@@ -60,6 +60,30 @@ assert.equal(gameplayTranslate('ru','No healing potions carried. Brew them in Al
 assert.equal(gameplayTranslate('tr','Health is full'),'Can dolu');
 assert.equal(gameplayTranslate('ru','No recipes ready. Show locked to see requirements.'),'Нет доступных рецептов. Покажите закрытые, чтобы узнать требования.','Reviewed Russian recipe guidance must replace the obsolete English fallback');
 
+
+// German equipment and class-skill presentation keeps exact roll precision.
+const {germanPercentSpacing,equipmentBonusDisplayText,weaponBonusStatText}=load(path.join(root,'src/i18n/weapon-bonus-ux.ts'));
+for(const [source,german] of [['+2.5%','+2,5 %'],['−1.0%','−1,0 %'],['0.05%','0,05 %'],['—','—'],['+8%','+8 %']]){
+ assert.equal(germanPercentSpacing('de',source),german);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(germanPercentSpacing(language,source),source);
+}
+for(const stat of ['maxHp','armor','ward','tenacity','critRate','haste','penetration','accuracy','potency','evasion','critDamage','abilityDamage','healingPower']){
+ assert.equal(equipmentBonusDisplayText('de',stat,250,'ORIGINAL'),'+2,5 % '+weaponBonusStatText('de',stat));
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentBonusDisplayText(language,stat,250,'ORIGINAL'),'ORIGINAL');
+}
+for(const [source,german] of [['Damage Warding','Schadensabwehr'],['Armor Penetration','Rüstungsdurchdringung'],['Hex Potency','Fluchstärke'],['Class Healing','Klassenheilung']]){
+ assert.equal(localizeGameplay('de',source),german);
+ assert.equal(localizeGameplay('en',source),source);
+}
+const equipmentCompareSource=fs.readFileSync(path.join(root,'src/components/EquipmentPreview.tsx'),'utf8');
+assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)'));
+assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
+const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
+assert.ok(disciplineSource.includes("language==='de'?gl(selectedDefinition.name):selectedDefinition.name"));
+assert.ok(disciplineSource.includes('germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))'));
+const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/RegionalCombatPanel.tsx'),'utf8');
+assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes('Garantiert nach spätestens einem gewerteten Sieg'));
+
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
 

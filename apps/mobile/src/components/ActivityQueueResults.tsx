@@ -29,7 +29,7 @@ export function ActivityQueueResults({reward,numberMode,compact=false}:{reward:R
    const status=row.goalReached?gt("Goal reached"):(row.reward.stoppedReason?gl(row.reward.stoppedReason):undefined)??(last&&current?gt("Still active"):gt("Completed"));
    const compactActive=Boolean(current&&row.activity.kind===current.kind&&row.activity.targetId===current.targetId);
    const compactStatus=row.goalReached?gt("Goal reached"):(row.reward.stoppedReason?gl(row.reward.stoppedReason):undefined)??(compactActive?gt("Still active"):gt("Completed"));
-   const recipe=row.activity.kind==='processing'||row.activity.kind==='alchemy'||row.activity.kind==='crafting'?recipeDef(row.activity.targetId):undefined;
+   const recipe=row.activity.kind==='processing'||row.activity.kind==='alchemy'?recipeDef(row.activity.targetId):undefined;
    const compactSource=(row.activity.kind==='processing'||row.activity.kind==='alchemy'?recipe?.name:undefined)??source?.name??row.activity.targetId.replace(/_/g,' ');
    const germanName=language==='de'?(recipe?localizedRecipeName(language,recipe):source?gl(source.name):compactSource):undefined;
    const compactName=germanName??compactSource;

@@ -12,6 +12,7 @@ import type {VerifiedSkillBuildV2} from '../skill-effects';
 import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../equipment-affixes';
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equipment-base-stats';
 import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
+import {candidateEnemyElementsV2} from '../choice-enemy-elements';
 import {CHOICE_ELEMENTAL_VARIANTS_V2} from '../choice-elemental-variants';
 import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-review';
 
@@ -88,7 +89,9 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      setsPolicy:{effectsByThreshold:{},ceilings},
      affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
     for(const kind of kinds){
-     const channel:DamageType=tier<=2?'nature':tier<=4?'fire':'ice';
+     const region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch';
+     const elementalProfile=candidateEnemyElementsV2(region,tier,kind);
+     const channel:DamageType=elementalProfile.resistance;
      const pressure=kind==='normal'?1:kind==='elite'?1.45:2.1;
      const enemySkill:AbilityDefinition={id:'QA_REGIONAL_STRIKE',name:'Typed encounter probe',cooldownMs:6000,castTimeMs:800,priority:55,
       interruptible:true,target:'current_target',effects:[{kind:'damage',coeff:1.15,damageType:channel},
@@ -100,7 +103,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const run=(ids:readonly string[])=>{
       const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
       return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,{
-       players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:channel==='nature'?{nature:1000}:channel==='fire'?{fire:1000}:{ice:1000}}],verify:()=>true});
+       players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:elementalProfile.resistanceBps}],verify:()=>true});
      };
      const baseline=run([]),base=baseline.combat.players[0].definition.stats;
      const channels=new Set<DamageType>(['physical']);

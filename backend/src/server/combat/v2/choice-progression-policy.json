@@ -1,0 +1,1452 @@
+{
+  "version": "choice-progression-review-v1",
+  "releaseEnabled": false,
+  "starts": {
+    "IRONWARDEN": [
+      "physical",
+      "defense"
+    ],
+    "BASTION": [
+      "defense",
+      "vitality"
+    ],
+    "DREADGUARD": [
+      "shadow",
+      "vitality"
+    ],
+    "WAYFINDER": [
+      "physical",
+      "nature"
+    ],
+    "RAVAGER": [
+      "physical",
+      "vitality"
+    ],
+    "HEXWEAVER": [
+      "shadow",
+      "arcane"
+    ],
+    "KNIFE_DANCER": [
+      "physical",
+      "shadow"
+    ],
+    "DAWNKEEPER": [
+      "fire",
+      "support"
+    ],
+    "STONECALLER": [
+      "nature",
+      "support"
+    ]
+  },
+  "caps": {
+    "physicalDamageBps": 1500,
+    "critChanceBps": 300,
+    "accuracyFlat": 60,
+    "evasionFlat": 60,
+    "hasteBps": 600,
+    "defenseBps": 1600,
+    "maxHpBps": 1800,
+    "healingPowerBps": 1800,
+    "shieldStrengthBps": 1200,
+    "wardBps": 400,
+    "fireDamageBps": 1500,
+    "fireResistanceBps": 1200,
+    "iceDamageBps": 1500,
+    "iceResistanceBps": 1200,
+    "shadowDamageBps": 1500,
+    "shadowResistanceBps": 1200,
+    "arcaneDamageBps": 1500,
+    "arcaneResistanceBps": 1200,
+    "natureDamageBps": 1500,
+    "natureResistanceBps": 1200
+  },
+  "nodes": [
+    {
+      "id": "physical:1",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:2",
+        "physical:3",
+        "support:12"
+      ]
+    },
+    {
+      "id": "physical:2",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "physical:1",
+        "physical:4",
+        "physical:6"
+      ]
+    },
+    {
+      "id": "physical:3",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:1",
+        "physical:5",
+        "physical:7"
+      ]
+    },
+    {
+      "id": "physical:4",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:2",
+        "physical:8"
+      ]
+    },
+    {
+      "id": "physical:5",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:3",
+        "physical:9"
+      ]
+    },
+    {
+      "id": "physical:6",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "physical:2",
+        "physical:8"
+      ]
+    },
+    {
+      "id": "physical:7",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:3",
+        "physical:9"
+      ]
+    },
+    {
+      "id": "physical:8",
+      "cluster": "physical",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "physical:4",
+        "physical:6",
+        "physical:10",
+        "physical:11"
+      ]
+    },
+    {
+      "id": "physical:9",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:5",
+        "physical:7",
+        "physical:10",
+        "physical:11"
+      ]
+    },
+    {
+      "id": "physical:10",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "physical:8",
+        "physical:9",
+        "physical:12"
+      ]
+    },
+    {
+      "id": "physical:11",
+      "cluster": "physical",
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:8",
+        "physical:9",
+        "physical:12"
+      ]
+    },
+    {
+      "id": "physical:12",
+      "cluster": "physical",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "physical:10",
+        "physical:11",
+        "fire:1"
+      ]
+    },
+    {
+      "id": "fire:1",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:2",
+        "fire:3",
+        "physical:12"
+      ]
+    },
+    {
+      "id": "fire:2",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:1",
+        "fire:4",
+        "fire:6"
+      ]
+    },
+    {
+      "id": "fire:3",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:1",
+        "fire:5",
+        "fire:7"
+      ]
+    },
+    {
+      "id": "fire:4",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:2",
+        "fire:8"
+      ]
+    },
+    {
+      "id": "fire:5",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:3",
+        "fire:9"
+      ]
+    },
+    {
+      "id": "fire:6",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:2",
+        "fire:8"
+      ]
+    },
+    {
+      "id": "fire:7",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:3",
+        "fire:9"
+      ]
+    },
+    {
+      "id": "fire:8",
+      "cluster": "fire",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "fire:4",
+        "fire:6",
+        "fire:10",
+        "fire:11"
+      ]
+    },
+    {
+      "id": "fire:9",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:5",
+        "fire:7",
+        "fire:10",
+        "fire:11"
+      ]
+    },
+    {
+      "id": "fire:10",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:8",
+        "fire:9",
+        "fire:12"
+      ]
+    },
+    {
+      "id": "fire:11",
+      "cluster": "fire",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:8",
+        "fire:9",
+        "fire:12"
+      ]
+    },
+    {
+      "id": "fire:12",
+      "cluster": "fire",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "fire:10",
+        "fire:11",
+        "ice:1"
+      ]
+    },
+    {
+      "id": "ice:1",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:2",
+        "ice:3",
+        "fire:12"
+      ]
+    },
+    {
+      "id": "ice:2",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:1",
+        "ice:4",
+        "ice:6"
+      ]
+    },
+    {
+      "id": "ice:3",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:1",
+        "ice:5",
+        "ice:7"
+      ]
+    },
+    {
+      "id": "ice:4",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:2",
+        "ice:8"
+      ]
+    },
+    {
+      "id": "ice:5",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:3",
+        "ice:9"
+      ]
+    },
+    {
+      "id": "ice:6",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:2",
+        "ice:8"
+      ]
+    },
+    {
+      "id": "ice:7",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:3",
+        "ice:9"
+      ]
+    },
+    {
+      "id": "ice:8",
+      "cluster": "ice",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "ice:4",
+        "ice:6",
+        "ice:10",
+        "ice:11"
+      ]
+    },
+    {
+      "id": "ice:9",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:5",
+        "ice:7",
+        "ice:10",
+        "ice:11"
+      ]
+    },
+    {
+      "id": "ice:10",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:8",
+        "ice:9",
+        "ice:12"
+      ]
+    },
+    {
+      "id": "ice:11",
+      "cluster": "ice",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:8",
+        "ice:9",
+        "ice:12"
+      ]
+    },
+    {
+      "id": "ice:12",
+      "cluster": "ice",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "ice:10",
+        "ice:11",
+        "shadow:1"
+      ]
+    },
+    {
+      "id": "shadow:1",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:2",
+        "shadow:3",
+        "ice:12"
+      ]
+    },
+    {
+      "id": "shadow:2",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:1",
+        "shadow:4",
+        "shadow:6"
+      ]
+    },
+    {
+      "id": "shadow:3",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "shadow:1",
+        "shadow:5",
+        "shadow:7"
+      ]
+    },
+    {
+      "id": "shadow:4",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:2",
+        "shadow:8"
+      ]
+    },
+    {
+      "id": "shadow:5",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:3",
+        "shadow:9"
+      ]
+    },
+    {
+      "id": "shadow:6",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:2",
+        "shadow:8"
+      ]
+    },
+    {
+      "id": "shadow:7",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "shadow:3",
+        "shadow:9"
+      ]
+    },
+    {
+      "id": "shadow:8",
+      "cluster": "shadow",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "shadow:4",
+        "shadow:6",
+        "shadow:10",
+        "shadow:11"
+      ]
+    },
+    {
+      "id": "shadow:9",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:5",
+        "shadow:7",
+        "shadow:10",
+        "shadow:11"
+      ]
+    },
+    {
+      "id": "shadow:10",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:8",
+        "shadow:9",
+        "shadow:12"
+      ]
+    },
+    {
+      "id": "shadow:11",
+      "cluster": "shadow",
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "shadow:8",
+        "shadow:9",
+        "shadow:12"
+      ]
+    },
+    {
+      "id": "shadow:12",
+      "cluster": "shadow",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "shadow:10",
+        "shadow:11",
+        "arcane:1"
+      ]
+    },
+    {
+      "id": "arcane:1",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:2",
+        "arcane:3",
+        "shadow:12"
+      ]
+    },
+    {
+      "id": "arcane:2",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:1",
+        "arcane:4",
+        "arcane:6"
+      ]
+    },
+    {
+      "id": "arcane:3",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:1",
+        "arcane:5",
+        "arcane:7"
+      ]
+    },
+    {
+      "id": "arcane:4",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:2",
+        "arcane:8"
+      ]
+    },
+    {
+      "id": "arcane:5",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:3",
+        "arcane:9"
+      ]
+    },
+    {
+      "id": "arcane:6",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:2",
+        "arcane:8"
+      ]
+    },
+    {
+      "id": "arcane:7",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:3",
+        "arcane:9"
+      ]
+    },
+    {
+      "id": "arcane:8",
+      "cluster": "arcane",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "arcane:4",
+        "arcane:6",
+        "arcane:10",
+        "arcane:11"
+      ]
+    },
+    {
+      "id": "arcane:9",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:5",
+        "arcane:7",
+        "arcane:10",
+        "arcane:11"
+      ]
+    },
+    {
+      "id": "arcane:10",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:8",
+        "arcane:9",
+        "arcane:12"
+      ]
+    },
+    {
+      "id": "arcane:11",
+      "cluster": "arcane",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:8",
+        "arcane:9",
+        "arcane:12"
+      ]
+    },
+    {
+      "id": "arcane:12",
+      "cluster": "arcane",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "arcane:10",
+        "arcane:11",
+        "nature:1"
+      ]
+    },
+    {
+      "id": "nature:1",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:2",
+        "nature:3",
+        "arcane:12"
+      ]
+    },
+    {
+      "id": "nature:2",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:1",
+        "nature:4",
+        "nature:6"
+      ]
+    },
+    {
+      "id": "nature:3",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:1",
+        "nature:5",
+        "nature:7"
+      ]
+    },
+    {
+      "id": "nature:4",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:2",
+        "nature:8"
+      ]
+    },
+    {
+      "id": "nature:5",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:3",
+        "nature:9"
+      ]
+    },
+    {
+      "id": "nature:6",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:2",
+        "nature:8"
+      ]
+    },
+    {
+      "id": "nature:7",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:3",
+        "nature:9"
+      ]
+    },
+    {
+      "id": "nature:8",
+      "cluster": "nature",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "nature:4",
+        "nature:6",
+        "nature:10",
+        "nature:11"
+      ]
+    },
+    {
+      "id": "nature:9",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:5",
+        "nature:7",
+        "nature:10",
+        "nature:11"
+      ]
+    },
+    {
+      "id": "nature:10",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:8",
+        "nature:9",
+        "nature:12"
+      ]
+    },
+    {
+      "id": "nature:11",
+      "cluster": "nature",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:8",
+        "nature:9",
+        "nature:12"
+      ]
+    },
+    {
+      "id": "nature:12",
+      "cluster": "nature",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 250,
+      "neighbors": [
+        "nature:10",
+        "nature:11",
+        "defense:1"
+      ]
+    },
+    {
+      "id": "defense:1",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:2",
+        "defense:3",
+        "nature:12"
+      ]
+    },
+    {
+      "id": "defense:2",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:1",
+        "defense:4",
+        "defense:6"
+      ]
+    },
+    {
+      "id": "defense:3",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:1",
+        "defense:5",
+        "defense:7"
+      ]
+    },
+    {
+      "id": "defense:4",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:2",
+        "defense:8"
+      ]
+    },
+    {
+      "id": "defense:5",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:3",
+        "defense:9"
+      ]
+    },
+    {
+      "id": "defense:6",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:2",
+        "defense:8"
+      ]
+    },
+    {
+      "id": "defense:7",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:3",
+        "defense:9"
+      ]
+    },
+    {
+      "id": "defense:8",
+      "cluster": "defense",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 250,
+      "neighbors": [
+        "defense:4",
+        "defense:6",
+        "defense:10",
+        "defense:11"
+      ]
+    },
+    {
+      "id": "defense:9",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:5",
+        "defense:7",
+        "defense:10",
+        "defense:11"
+      ]
+    },
+    {
+      "id": "defense:10",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:8",
+        "defense:9",
+        "defense:12"
+      ]
+    },
+    {
+      "id": "defense:11",
+      "cluster": "defense",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:8",
+        "defense:9",
+        "defense:12"
+      ]
+    },
+    {
+      "id": "defense:12",
+      "cluster": "defense",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 250,
+      "neighbors": [
+        "defense:10",
+        "defense:11",
+        "vitality:1"
+      ]
+    },
+    {
+      "id": "vitality:1",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:2",
+        "vitality:3",
+        "defense:12"
+      ]
+    },
+    {
+      "id": "vitality:2",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:1",
+        "vitality:4",
+        "vitality:6"
+      ]
+    },
+    {
+      "id": "vitality:3",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:1",
+        "vitality:5",
+        "vitality:7"
+      ]
+    },
+    {
+      "id": "vitality:4",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:2",
+        "vitality:8"
+      ]
+    },
+    {
+      "id": "vitality:5",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:3",
+        "vitality:9"
+      ]
+    },
+    {
+      "id": "vitality:6",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:2",
+        "vitality:8"
+      ]
+    },
+    {
+      "id": "vitality:7",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:3",
+        "vitality:9"
+      ]
+    },
+    {
+      "id": "vitality:8",
+      "cluster": "vitality",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 250,
+      "neighbors": [
+        "vitality:4",
+        "vitality:6",
+        "vitality:10",
+        "vitality:11"
+      ]
+    },
+    {
+      "id": "vitality:9",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:5",
+        "vitality:7",
+        "vitality:10",
+        "vitality:11"
+      ]
+    },
+    {
+      "id": "vitality:10",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:8",
+        "vitality:9",
+        "vitality:12"
+      ]
+    },
+    {
+      "id": "vitality:11",
+      "cluster": "vitality",
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:8",
+        "vitality:9",
+        "vitality:12"
+      ]
+    },
+    {
+      "id": "vitality:12",
+      "cluster": "vitality",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 250,
+      "neighbors": [
+        "vitality:10",
+        "vitality:11",
+        "support:1"
+      ]
+    },
+    {
+      "id": "support:1",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "support:2",
+        "support:3",
+        "vitality:12"
+      ]
+    },
+    {
+      "id": "support:2",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "support:1",
+        "support:4",
+        "support:6"
+      ]
+    },
+    {
+      "id": "support:3",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "support:1",
+        "support:5",
+        "support:7"
+      ]
+    },
+    {
+      "id": "support:4",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "support:2",
+        "support:8"
+      ]
+    },
+    {
+      "id": "support:5",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "support:3",
+        "support:9"
+      ]
+    },
+    {
+      "id": "support:6",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "support:2",
+        "support:8"
+      ]
+    },
+    {
+      "id": "support:7",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "support:3",
+        "support:9"
+      ]
+    },
+    {
+      "id": "support:8",
+      "cluster": "support",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 250,
+      "neighbors": [
+        "support:4",
+        "support:6",
+        "support:10",
+        "support:11"
+      ]
+    },
+    {
+      "id": "support:9",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "support:5",
+        "support:7",
+        "support:10",
+        "support:11"
+      ]
+    },
+    {
+      "id": "support:10",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "support:8",
+        "support:9",
+        "support:12"
+      ]
+    },
+    {
+      "id": "support:11",
+      "cluster": "support",
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "support:8",
+        "support:9",
+        "support:12"
+      ]
+    },
+    {
+      "id": "support:12",
+      "cluster": "support",
+      "kind": "notable",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 250,
+      "neighbors": [
+        "support:10",
+        "support:11",
+        "physical:1"
+      ]
+    }
+  ]
+}

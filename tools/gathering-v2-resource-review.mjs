@@ -29,6 +29,11 @@ export function validateCatalogue(c = catalogue) {
   if (!Array.isArray(r.uses) || !r.uses.length) problems.push('missing_sink');
   const p=r.preview, s=r.source;
   if (!p || !s) {problems.push('missing_source');continue;}
+  if(s.kind==='targeted_node'){
+   const location=s.existingNodeId?s.authoredLocation:s.locationCandidate;
+   if(!location||typeof location.zoneId!=='string'||!Number.isSafeInteger(location.unlockLevel)||location.unlockLevel<1) problems.push('location_identity');
+   if(s.existingNodeId&&s.locationCandidate!==null)problems.push('location_identity');
+  } else if(s.authoredLocation!==null||s.locationCandidate!==null)problems.push('location_identity');
   if (s.kind==='targeted_node') {
    if (typeof s.candidateNodeId!=='string' || !idPattern.test(s.candidateNodeId) || nodes.has(s.candidateNodeId) || (s.existingNodeId!==null && s.existingNodeId!==s.candidateNodeId)) problems.push('node_identity');
    nodes.add(s.candidateNodeId);
@@ -44,6 +49,26 @@ export function validateCatalogue(c = catalogue) {
  if(c.resources.length!==100) problems.push('catalogue_size');
  if(!Array.isArray(c.equipmentAlchemyHandoff)) problems.push('missing_handoff');
  else for(const link of c.equipmentAlchemyHandoff) if(!Array.isArray(link.materials)||!Array.isArray(link.outputRefs)||!link.outputRefs.length||link.materials.some(id=>!c.resources.some(r=>r?.itemId===id&&r.tier===link.tier))) problems.push('bad_handoff');
+ const planIds=new Set(),covered=new Set();
+ const resourceMap=new Map(c.resources.filter(r=>r&&typeof r==='object').map(r=>[r.itemId,r]));
+ const plans=c.recipeReview?.plans;
+ if(!Array.isArray(plans)||plans.length!==55) problems.push('recipe_coverage');
+ else for(const plan of plans){
+  if(!plan||typeof plan!=='object'){problems.push('recipe_identity');continue;}
+  if(typeof plan.candidateRecipeId!=='string'||!plan.candidateRecipeId.startsWith('EQ2_GATHER_REVIEW_')||planIds.has(plan.candidateRecipeId)||!tierMap.has(plan.tier)||typeof plan.outputRef!=='string'||!idPattern.test(plan.outputRef))problems.push('recipe_identity');
+  planIds.add(plan.candidateRecipeId);
+  if(plan.mayCraft!==false||plan.mayMint!==false||plan.mayTrade!==false||plan.balanceApproved!==false||plan.requiresSecondarySkill!==false||plan.requiresCombatLevel!==false||plan.requiresRegisteredSourceReceipts!==true)problems.push('recipe_fence');
+  if(!Array.isArray(plan.inputs)||!plan.inputs.length){problems.push('recipe_input');continue;}
+  let rareCount=0;const local=new Set();
+  for(const input of plan.inputs){
+   const r=resourceMap.get(input?.itemId);
+   if(!r||r.tier!==plan.tier||local.has(input?.itemId)||!Number.isSafeInteger(input?.quantity)||input.quantity<1){problems.push('recipe_input');continue;}
+   local.add(input.itemId);covered.add(input.itemId);
+   if(r.source?.kind==='bonus_discovery')rareCount++;
+  }
+  if((plan.optionalRare===true?rareCount!==1:plan.optionalRare!==false||rareCount!==0))problems.push('rare_recipe_boundary');
+ }
+ if(covered.size!==c.resources.length)problems.push('recipe_coverage');
  return problems;
 }
 const fail = reason => ({reason,releaseEnabled:false,mayGrant:false,mayStartActivity:false,mayTrade:false});
@@ -57,12 +82,13 @@ export function previewGathering(itemId, professionLevel) {
  if(typeof itemId!=='string'||!byId.has(itemId)) return fail('unknown_item');
  if(!Number.isSafeInteger(professionLevel)||professionLevel<1) return fail('invalid_profession_level');
  const r=byId.get(itemId), tier=catalogue.tiers.find(t=>t.tier===r.tier);
- if(professionLevel<tier.reviewLevel) return fail('provisional_profession_floor');
  if(r.source.kind!=='targeted_node') return fail('rare_discovery_not_targetable');
+ const location=r.source.authoredLocation??r.source.locationCandidate;
+ if(professionLevel<location.unlockLevel) return fail('provisional_profession_floor');
  const rare=gatheringReviewView(r.skill,r.tier).find(x=>x.source.kind==='bonus_discovery');
  const actionsPerHour=3600/r.preview.seconds;
  return {...fail('review_only'),itemId:r.itemId,sourceId:r.source.candidateNodeId,existingNodeId:r.source.existingNodeId,
-  professionLevelCandidate:tier.reviewLevel,requiresAuthoritativeTravelEntitlement:true,
+  professionLevelCandidate:location.unlockLevel,groupingLevelCandidate:tier.reviewLevel,location,requiresAuthoritativeTravelEntitlement:true,
   expectedActionsPerHour:actionsPerHour,expectedBaseUnitsPerHour:actionsPerHour*(r.preview.quantityMin+r.preview.quantityMax)/2,
   bonusDiscovery:{itemId:rare.itemId,expectedUnitsPerHour:actionsPerHour*rare.preview.bonusChance}};
 }

@@ -9,6 +9,8 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Weekly crafting allowance":["Weekly crafting allowance","Wöchentliches Herstellungslimit","Límite semanal de fabricación","Wekelijkse productielimiet","Limite settimanale di creazione","Limite hebdomadaire de fabrication"],
+ "Resets Monday (UTC)":["Resets Monday (UTC)","Zurücksetzung montags (UTC)","Se reinicia el lunes (UTC)","Reset op maandag (UTC)","Si azzera lunedì (UTC)","Réinitialisation lundi (UTC)"],
  // Compact activity and Faith selection labels.
  "CURRENT ACTIVITY":["CURRENT ACTIVITY","AKTUELLE AKTIVITÄT","ACTIVIDAD ACTUAL","HUIDIGE ACTIVITEIT","ATTIVITÀ ATTUALE","ACTIVITÉ EN COURS"],
  "AFK FULL":["AFK FULL","AFK VOLL","AFK LLENO","AFK VOL","AFK PIENO","AFK PLEIN"],

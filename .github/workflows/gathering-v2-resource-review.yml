@@ -5,12 +5,12 @@ on:
       - feature/gathering-v2-resource-families-20261129
     paths:
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
-      - 'tools/*gathering-v2-resource-review.mjs'
+      - 'tools/*gathering-v2-*-review.mjs'
       - '.github/workflows/gathering-v2-resource-review.yml'
   pull_request:
     paths:
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
-      - 'tools/*gathering-v2-resource-review.mjs'
+      - 'tools/*gathering-v2-*-review.mjs'
       - '.github/workflows/gathering-v2-resource-review.yml'
 permissions:
   contents: read
@@ -26,9 +26,10 @@ jobs:
         with:
           node-version: '24'
       - run: node tools/test-gathering-v2-resource-review.mjs
+      - run: node tools/test-gathering-v2-settlement-review.mjs
       - name: Check no runtime import
         run: |
-          if git grep -n -E 'gathering-v2-resource-review|gathering-v2-resource-families-review-v1' -- apps/mobile/src backend/src backend/online backend/supabase; then
+          if git grep -n -E 'gathering-v2-(resource|settlement|economy)-review|gathering-v2-resource-families-review-v1' -- apps/mobile/src backend/src backend/online backend/supabase; then
             echo "Hidden review must not be imported by runtime"
             exit 1
           fi

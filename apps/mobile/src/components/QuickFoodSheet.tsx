@@ -70,7 +70,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
     <Text accessibilityLiveRegion="polite" style={{color:C.text,fontSize:14,lineHeight:20}}>{copy(phase==='primary'?'Select your Travel Rations as primary food.':phase==='backup'?'Add Cooked Meadow Perch as a backup. It takes over when your primary food runs out.':'Choose when to auto-eat. We recommend 40% HP for your first hunts.')}</Text>
    </View>
    {error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
-   <ScrollView style={s.foodScroll} contentContainerStyle={s.foodList} keyboardShouldPersistTaps="handled">
+   <ScrollView style={s.foodScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.foodList} keyboardShouldPersistTaps="handled">
     <View style={s.queueCard}>
      <View style={s.cardHeading}><Text style={s.queueTitle}>{gt('FOOD ROTATION')}</Text><Text style={s.queueCount}>{hasBackup?'1':'0'}/{MAX_FOOD_BACKUPS} {gt('BACKUP')}</Text></View>
      {hasPrimary?<View style={[s.rotationRow,s.primaryRow]}><ItemArtwork itemId={primaryId} size={34}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')} · ✓</Text><Text style={s.foodName}>{itemName(primaryId)}</Text><Text style={s.foodHeal}>×{count(primaryId)} · +{displayHealHp(foodHealingAmount(state,primaryId))} HP</Text></View></View>:<Text style={s.empty}>{gt('Set primary')}</Text>}

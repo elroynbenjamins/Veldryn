@@ -1,4 +1,6 @@
 import {useGameplayText} from '../i18n/gameplay';
+import type {Language} from '../i18n/languages';
+import {germanPercentSpacing} from '../i18n/weapon-bonus-ux';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -11,23 +13,23 @@ import {regionalCombatAvailabilityV1,regionalGemIntelV1,SUNSCAR_REGIONAL_ENCOUNT
 import {itemDef} from '../content/items';
 import {displayStat} from '../core/stat-display';
 
-function cueText(cue:RegionalCombatResultV1['result']['replayCues'][number],text:(source:string)=>string){
- const seconds=(cue.atMs/1000).toFixed(1)+'s',ability=cue.abilityName?' · '+text(cue.abilityName):'';
+function cueText(cue:RegionalCombatResultV1['result']['replayCues'][number],text:(source:string)=>string,language:Language){
+ const seconds=language==='de'?(cue.atMs/1000).toFixed(1).replace('.',',')+' s':(cue.atMs/1000).toFixed(1)+'s',ability=cue.abilityName?' · '+text(cue.abilityName):'';
  if(cue.type==='phase')return seconds+' · '+text('Boss phase')+ability;
  if(cue.type==='cast')return seconds+' · '+text('Cast')+ability;
  if(cue.type==='interrupt')return seconds+' · '+text('Interrupt')+ability;
  if(cue.type==='down')return seconds+' · '+(cue.targetName??text('Combatant'))+' '+text('down');
  if(cue.type==='victory'||cue.type==='wipe'||cue.type==='timeout')return seconds+' · '+text(cue.type.toUpperCase());
- if(cue.type==='damage')return seconds+' · '+(cue.actorName??text('Attack'))+ability+' · '+displayStat(cue.amount??0).toLocaleString()+(cue.critical?' '+text('CRIT'):'');
- if(cue.type==='heal')return seconds+' · '+(cue.actorName??text('Heal'))+ability+' · +'+displayStat(cue.amount??0).toLocaleString();
- return seconds+' · '+(cue.actorName??text('Shield'))+ability+' · '+displayStat(cue.amount??0).toLocaleString();
+ if(cue.type==='damage')return seconds+' · '+(cue.actorName??text('Attack'))+ability+' · '+displayStat(cue.amount??0).toLocaleString(language==='de'?'de-DE':undefined)+(cue.critical?' '+text('CRIT'):'');
+ if(cue.type==='heal')return seconds+' · '+(cue.actorName??text('Heal'))+ability+' · +'+displayStat(cue.amount??0).toLocaleString(language==='de'?'de-DE':undefined);
+ return seconds+' · '+(cue.actorName??text('Shield'))+ability+' · '+displayStat(cue.amount??0).toLocaleString(language==='de'?'de-DE':undefined);
 }
-function compactDuration(ms:number){
+function compactDuration(ms:number,language:Language){
  const seconds=Math.max(0,Math.ceil(ms/1000));
- if(seconds<60)return seconds+'s';
+ if(seconds<60)return seconds+(language==='de'?' s':'s');
  const minutes=Math.ceil(seconds/60);
- if(minutes<60)return minutes+'m';
- const hours=Math.floor(minutes/60),rest=minutes%60;return hours+'h'+(rest?(' '+rest+'m'):'');
+ if(minutes<60)return minutes+(language==='de'?' Min.':'m');
+ const hours=Math.floor(minutes/60),rest=minutes%60;return hours+(language==='de'?' Std.':'h')+(rest?(' '+rest+(language==='de'?' Min.':'m')):'');
 }
 function rewardText(result:RegionalCombatResultV1,text:(source:string)=>string){
  const reward=result.reward;if(!result.result.victory)return result.result.reason==='timeout'?text('The encounter timed out. Improve your loadout and try again.'):text('Your character was defeated. Improve gear, Gems or class progression and retry.');
@@ -67,21 +69,21 @@ export function RegionalCombatPanel({state,onRewardsChanged}:{state:GameState;on
   <View style={s.list}>{SUNSCAR_REGIONAL_ENCOUNTERS_V1.map(encounter=>{
    const locked=level<encounter.level,active=busy===encounter.id,recent=last?.encounterId===encounter.id,intel=regionalGemIntelV1(encounter,state.account.gemPityBySource);
    const projectedNow=cadence?cadence.projection.serverNow+(tick-cadence.receivedAtMs):tick,cadenceRow=cadence?.projection.encounters.find(row=>row.encounterId===encounter.id),availability=regionalCombatAvailabilityV1(encounter,cadenceRow,projectedNow),cadenceLocked=availability.coolingDown||availability.dailyCapped;
-   const statusText=locked?gl('LV')+' '+encounter.level:availability.dailyCapped?gt("DAILY CAP"):availability.coolingDown?gl('READY IN')+' '+compactDuration(availability.readyInMs):gt("Ready").toLocaleUpperCase(language);
-   const chance=(intel.chance*100).toFixed(intel.chance<.01?2:1)+'%';
+   const statusText=locked?gl('LV')+' '+encounter.level:availability.dailyCapped?gt("DAILY CAP"):availability.coolingDown?gl('READY IN')+' '+compactDuration(availability.readyInMs,language):gt("Ready").toLocaleUpperCase(language);
+   const chance=germanPercentSpacing(language,(intel.chance*100).toFixed(intel.chance<.01?2:1)+'%');
    return <View key={encounter.id} style={[s.card,recent&&s.recent]}>
     <View style={s.row}><View style={s.flex}><Text style={s.kind}>{encounter.kind==='regional_boss'?gt("REGIONAL BOSS"):gl(encounter.kind.charAt(0).toUpperCase()+encounter.kind.slice(1)).toLocaleUpperCase(language)} · {gl('ZONE')} {encounter.zoneId.slice(-3)}</Text><Text style={s.name}>{gl(encounter.name)}</Text></View><Text style={locked||cadenceLocked?s.locked:s.ready}>{statusText}</Text></View>
     <Text style={s.description}>{gl(encounter.summary)}</Text>
     <View style={s.rewardIntel}><View style={s.row}><Text style={s.rewardLabel}>{gl('GEM · GRADE')} {gradeRoman[intel.grade]} · {chance}</Text>{intel.pityAt?<Text style={s.pityValue}>{gt("Pity").toLocaleUpperCase(language)} {intel.misses}/{intel.pityAt}</Text>:<Text style={s.pityValue}>{gl('Independent roll')}</Text>}</View>
-    {intel.pityAt?<><View accessibilityLabel={`${gl('Gem pity')} ${intel.misses} ${gl('of')} ${intel.pityAt}; ${gl('guaranteed within')} ${intel.remaining} ${gl('eligible victories')}`} style={s.pityTrack}><View style={[s.pityFill,{width:(Math.max(3,intel.progress*100)+'%') as any}]}/></View><Text style={s.pityMeta}>{gl('Guaranteed in ≤')}{intel.remaining} {gl('eligible')} {gl(intel.remaining===1?'victory':'victories')}{intel.recipeChance?' · '+gl('Recipe')+' '+Math.round(intel.recipeChance*100)+'%':''}{intel.catalystChance?' · '+gl('Catalyst')+' '+Math.round(intel.catalystChance*100)+'%':''}</Text></>:<Text style={s.pityMeta}>{gl("Each victory has its own drop chance.")}</Text>}<Text style={s.pityMeta}>{gl('Cadence')} · {encounter.cooldownSeconds>=60?Math.round(encounter.cooldownSeconds/60)+'m':encounter.cooldownSeconds+'s'} {gl('between starts')}{availability.dailyRemaining!==undefined?' · '+availability.dailyRemaining+'/'+(cadenceRow?.dailyCap??encounter.dailyVictoryCap)+' '+gl('boss clears remaining'):''}{availability.dailyCapped&&availability.resetInMs!==undefined?' · '+gl('resets in')+' '+compactDuration(availability.resetInMs):''}</Text></View>
+    {intel.pityAt?<><View accessibilityLabel={`${gl('Gem pity')} ${intel.misses} ${gl('of')} ${intel.pityAt}; ${gl('guaranteed within')} ${intel.remaining} ${gl('eligible victories')}`} style={s.pityTrack}><View style={[s.pityFill,{width:(Math.max(3,intel.progress*100)+'%') as any}]}/></View><Text style={s.pityMeta}>{language==='de'?'Garantiert in höchstens '+intel.remaining+' '+(intel.remaining===1?'gewerteten Sieg':'gewerteten Siegen'):gl('Guaranteed in ≤')+intel.remaining+' '+gl('eligible')+' '+gl(intel.remaining===1?'victory':'victories')}{intel.recipeChance?' · '+gl('Recipe')+' '+germanPercentSpacing(language,Math.round(intel.recipeChance*100)+'%'):''}{intel.catalystChance?' · '+gl('Catalyst')+' '+germanPercentSpacing(language,Math.round(intel.catalystChance*100)+'%'):''}</Text></>:<Text style={s.pityMeta}>{gl("Each victory has its own drop chance.")}</Text>}<Text style={s.pityMeta}>{gl('Cadence')} · {encounter.cooldownSeconds>=60?Math.round(encounter.cooldownSeconds/60)+(language==='de'?' Min.':'m'):encounter.cooldownSeconds+(language==='de'?' s':'s')} {gl('between starts')}{availability.dailyRemaining!==undefined?' · '+availability.dailyRemaining+'/'+(cadenceRow?.dailyCap??encounter.dailyVictoryCap)+' '+gl('boss clears remaining'):''}{availability.dailyCapped&&availability.resetInMs!==undefined?' · '+gl('resets in')+' '+compactDuration(availability.resetInMs,language):''}</Text></View>
     {recent&&last?<View style={s.resultCard}>
-      <View style={s.row}><Text style={last.result.result.victory?s.victory:s.defeat}>{last.result.result.victory?gt("VICTORY"):gt("DEFEAT")} · {Math.max(1,Math.round(last.result.result.durationMs/1000))}s</Text><Text style={s.resultMetric}>{displayStat(last.result.result.damageDone).toLocaleString()} {gl('DMG')}</Text></View>
-      <View style={s.combatants}><View style={s.combatant}><Text style={s.combatantName}>{last.result.result.playerName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.playerHp/Math.max(1,last.result.result.playerMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.playerHp).toLocaleString()} / {displayStat(last.result.result.playerMaxHp).toLocaleString()} {gl('HP')}</Text></View>
-      <View style={s.combatant}><Text style={s.combatantName}>{last.result.result.enemyName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.enemyHp/Math.max(1,last.result.result.enemyMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.enemyHp).toLocaleString()} / {displayStat(last.result.result.enemyMaxHp).toLocaleString()} {gl('HP')}</Text></View></View>
-      {!!last.result.result.replayCues.length&&<View style={s.timeline}><Text style={s.timelineTitle}>{gt("KEY MOMENTS")}</Text>{last.result.result.replayCues.slice(-6).map((cue,index)=><Text key={cue.atMs+':'+cue.type+':'+index} style={s.timelineRow}>{cueText(cue,gl)}</Text>)}</View>}
+      <View style={s.row}><Text style={last.result.result.victory?s.victory:s.defeat}>{last.result.result.victory?gt("VICTORY"):gt("DEFEAT")} · {Math.max(1,Math.round(last.result.result.durationMs/1000))}{language==='de'?' s':'s'}</Text><Text style={s.resultMetric}>{displayStat(last.result.result.damageDone).toLocaleString(language==='de'?'de-DE':undefined)} {gl('DMG')}</Text></View>
+      <View style={s.combatants}><View style={s.combatant}><Text style={s.combatantName}>{last.result.result.playerName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.playerHp/Math.max(1,last.result.result.playerMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.playerHp).toLocaleString(language==='de'?'de-DE':undefined)} / {displayStat(last.result.result.playerMaxHp).toLocaleString(language==='de'?'de-DE':undefined)} {gl('HP')}</Text></View>
+      <View style={s.combatant}><Text style={s.combatantName}>{last.result.result.enemyName}</Text><View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.max(0,Math.min(100,last.result.result.enemyHp/Math.max(1,last.result.result.enemyMaxHp)*100))+'%') as any}]}/></View><Text style={s.hpText}>{displayStat(last.result.result.enemyHp).toLocaleString(language==='de'?'de-DE':undefined)} / {displayStat(last.result.result.enemyMaxHp).toLocaleString(language==='de'?'de-DE':undefined)} {gl('HP')}</Text></View></View>
+      {!!last.result.result.replayCues.length&&<View style={s.timeline}><Text style={s.timelineTitle}>{gt("KEY MOMENTS")}</Text>{last.result.result.replayCues.slice(-6).map((cue,index)=><Text key={cue.atMs+':'+cue.type+':'+index} style={s.timelineRow}>{cueText(cue,gl,language)}</Text>)}</View>}
       <View style={s.rewardReveal}><Text style={s.timelineTitle}>{gt("REWARD")}</Text><Text style={s.rewardResult}>{rewardText(last.result,gl)}</Text></View>
     </View>:null}
-    <GameButton compact disabled={locked||cadenceLocked||Boolean(busy)} loading={active} title={active?gt("Resolving…"):availability.dailyCapped?gt("Daily cap reached"):availability.coolingDown?gl('Ready in')+' '+compactDuration(availability.readyInMs):encounter.kind==='regional_boss'?gt("Challenge boss"):gt("Challenge")} tone={encounter.kind==='regional_boss'?'primary':'secondary'} onPress={()=>run(encounter.id)}/>
+    <GameButton compact disabled={locked||cadenceLocked||Boolean(busy)} loading={active} title={active?gt("Resolving…"):availability.dailyCapped?gt("Daily cap reached"):availability.coolingDown?gl('Ready in')+' '+compactDuration(availability.readyInMs,language):encounter.kind==='regional_boss'?gt("Challenge boss"):gt("Challenge")} tone={encounter.kind==='regional_boss'?'primary':'secondary'} onPress={()=>run(encounter.id)}/>
    </View>;
   })}</View>
   {!!notice&&<View accessibilityRole="alert" style={s.notice}><Text style={s.noticeText}>{gl(notice)}</Text></View>}

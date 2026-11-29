@@ -1310,7 +1310,7 @@ const labelKeys=new Map(Object.keys(companionTranslationRows).map(key=>[key.toLo
 /** Only pass authored UI labels here, never proper names or player content. */
 export function companionLabel(language:Language,value:string):string{
  const key=labelKeys.get(value.toLowerCase());
- if(!key)return value;
+ if(!key)return language==='de'?(companionGuidanceText(language,value)??value):value;
  const result=translateCompanion(language,key);
  return value===value.toUpperCase()?result.toLocaleUpperCase(language):result;
 }

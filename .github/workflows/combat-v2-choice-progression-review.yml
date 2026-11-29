@@ -1,0 +1,29 @@
+name: Combat 2.0 choice progression review
+on:
+  push:
+    branches:
+      - review/v2-choice-driven-passive-grid-20261129
+  pull_request:
+    paths:
+      - 'tools/*combat-v2-choice-progression-review.mjs'
+      - 'docs/2-0/CHOICE_DRIVEN_PROGRESSION_REVIEW_20261129.md'
+      - '.github/workflows/combat-v2-choice-progression-review.yml'
+permissions:
+  contents: read
+jobs:
+  choice-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/test-combat-v2-choice-progression-review.mjs
+      - name: No runtime imports
+        run: |
+          if git grep -n 'combat-v2-choice-progression-review' -- apps/mobile/src backend/src backend/online backend/supabase; then
+            exit 1
+          fi

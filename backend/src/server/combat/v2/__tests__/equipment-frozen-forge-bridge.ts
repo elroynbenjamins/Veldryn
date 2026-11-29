@@ -2674,6 +2674,12 @@ runRegionalCompletionLedgerReviewV2();
  let engineReceipts=0;
  const arms:CompletionBossArmV2[]=['reference','mechanics','mixed'];
  const counterArms=['mixed_counter','pressure_counter','pressure_default','pressure_offensive','pressure_counter_basic'] as const;
+ // Hypothetical complementary percentage channels on genuine compiled non-set
+ // Forge fixtures. Neither channel is a minted item, an innate or a granted affix.
+ type SynergyMetric={win:number;hp:number;enemyHp:number;duration:number;damage:number;healing:number;damageTaken:number;interrupts:number};
+ type SynergyArm='base'|'primary'|'secondary'|'combined';
+ const synergyRows:{boss:string;classId:ClassIdV2;spec:number;profile:SoloGearReviewProfile;seed:number;strategy:string;
+  primary:V19Effect;secondary:V19Effect;skills:string[];arms:Record<SynergyArm,SynergyMetric>}[]=[];
  type CounterArm=typeof counterArms[number];
  const counterRows:{boss:string;classId:ClassIdV2;spec:number;profile:SoloGearReviewProfile;seed:number;arm:CounterArm;
   win:number;reason:string;duration:number;hp:number;enemyHp:number;phases:number;casts:number;interrupts:number;cleanses:number;phaseDamage:number;damageTaken:number;healing:number;skills:string[]}[]=[];
@@ -2816,6 +2822,36 @@ runRegionalCompletionLedgerReviewV2();
     }
     assert.ok(result.events.every(e=>e.amount===undefined||Number.isFinite(e.amount)));
     assert.ok(result.players[0].hp>=0&&result.players[0].hp<=actor.stats.maxHp+1e-8);
+    if(seedIndex<2&&row.gear!=='transition_common'&&(arm==='pressure_counter'||arm==='pressure_offensive')){
+     const primary=v19PermanentEffects[profile.region][CLASS_ROLES_V2[row.classId]];
+     // Use existing V19 sensitivity magnitudes, not new authored item values.
+     const secondary:V19Effect=actor.role==='tank'?
+      (primary.channel==='defense_pct'?{channel:'max_hp_pct',pct:4}:{channel:'defense_pct',pct:3}):
+      actor.role==='damage'?(primary.channel==='ability_damage_pct'?{channel:'attack_pct',pct:3}:{channel:'ability_damage_pct',pct:3.5}):
+      {channel:'defense_pct',pct:3};
+     assert.notEqual(primary.channel,secondary.channel);
+     const originalDigest=enemyV2SnapshotDigest(input);
+     const p=v19ApplyPermanentSensitivity(actor,primary),s=v19ApplyPermanentSensitivity(actor,secondary);
+     const combined=v19ApplyPermanentSensitivity(p,secondary);
+     assert.deepEqual(combined,v19ApplyPermanentSensitivity(s,primary),'distinct percentage channels should commute');
+     for(const a of [p,s,combined]){
+      assert.deepEqual(a.abilities,actor.abilities);
+      assert.equal(a.id,actor.id);assert.equal(a.level,actor.level);assert.equal(a.basicAttackMs,actor.basicAttackMs);
+     }
+     const metrics=(x:typeof result):SynergyMetric=>({win:Number(x.victory),
+      hp:x.players[0].hp/x.players[0].definition.stats.maxHp,enemyHp:x.enemies[0].hp/x.enemies[0].definition.stats.maxHp,
+      duration:x.durationMs,damage:x.players[0].damageDone,healing:x.players[0].healingDone,
+      damageTaken:x.players[0].damageTaken,interrupts:x.players[0].interrupts});
+     const fight=(a:CombatantDefinition)=>{
+      const candidate={...input,players:[a]};
+      return simulateCombat(candidate,issueEnemyV2EngineAuthority(scope,candidate,(_s,d)=>/^[a-f0-9]{64}$/.test(d)));
+     };
+     const arms={base:metrics(result),primary:metrics(fight(p)),secondary:metrics(fight(s)),combined:metrics(fight(combined))};
+     assert.equal(enemyV2SnapshotDigest(input),originalDigest,'percentage sensitivity must not mutate source input');
+     assert.ok(Object.values(arms).every(m=>Object.values(m).every(Number.isFinite)&&m.hp>=0&&m.hp<=1+1e-8&&m.enemyHp>=0&&m.enemyHp<=1+1e-8));
+     synergyRows.push({boss:profile.id,classId:row.classId,spec:row.spec,profile:row.gear,seed:seedIndex,
+      strategy:arm,primary,secondary,skills:actor.abilities.map(a=>a.id),arms});
+    }
     const phaseIds=new Set(enemy.phases?.map(p=>p.id));
     const phases=result.events.filter(e=>e.type==='phase'&&e.actorId===profile.id);
     assert.ok(phases.length<=2&&new Set(phases.map(e=>e.abilityId)).size===phases.length);
@@ -2917,6 +2953,49 @@ runRegionalCompletionLedgerReviewV2();
   assert.equal([...groups.values()].reduce((n,a)=>n+a.length,0),matched.length);
   return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([key,a])=>({key,...summarize(a)}));
  };
+ assert.equal(synergyRows.length,432);
+ const synergyKey=(r:typeof synergyRows[number])=>[r.boss,r.classId,r.spec,r.profile,r.seed,r.strategy].join('|');
+ assert.equal(new Set(synergyRows.map(synergyKey)).size,synergyRows.length);
+ const synergyGroups=new Map<string,typeof synergyRows>();
+ for(const r of synergyRows){
+  const k=[r.boss,r.classId,r.spec,r.strategy].join('|');
+  const a=synergyGroups.get(k)??[];a.push(r);synergyGroups.set(k,a);
+ }
+ assert.equal(synergyGroups.size,108);
+ const summarizeSynergy=(a:typeof synergyRows)=>{
+  const contrast=(metric:keyof SynergyMetric,rows=a)=>rows.length?mean(rows.map(({arms:x})=>x.combined[metric]-x.primary[metric]-x.secondary[metric]+x.base[metric])):null;
+  const delta=(metric:keyof SynergyMetric,arm:SynergyArm,rows=a)=>rows.length?mean(rows.map(({arms:x})=>x[arm][metric]-x.base[metric])):null;
+  const wins=a.filter(({arms:x})=>Object.values(x).every(v=>v.win===1));
+  return {cases:a.length,allArmsWon:wins.length,
+   primary:a[0].primary,secondary:a[0].secondary,
+   primaryHpDelta:delta('hp','primary'),secondaryHpDelta:delta('hp','secondary'),combinedHpDelta:delta('hp','combined'),
+   hpInteraction:contrast('hp'),enemyHpInteraction:contrast('enemyHp'),
+   combinedDamageTakenDelta:delta('damageTaken','combined'),combinedHealingDelta:delta('healing','combined'),
+   combinedWinningDurationDeltaMs:delta('duration','combined',wins),winningDurationInteractionMs:contrast('duration',wins),
+   changedOutcomeCases:a.filter(({arms:x})=>Object.values(x).some(v=>v.win!==x.base.win)).map(r=>({key:synergyKey(r),skills:r.skills,arms:r.arms}))};
+ };
+ const skillPairs=new Map<string,typeof synergyRows>();
+ for(const r of synergyRows){
+  const k=[r.boss,r.classId,r.spec,r.profile,r.seed].join('|');
+  const a=skillPairs.get(k)??[];a.push(r);skillPairs.set(k,a);
+ }
+ assert.equal(skillPairs.size,216);
+ const skillContrasts=[...skillPairs.entries()].map(([key,a])=>{
+  assert.equal(a.length,2);
+  const counter=a.find(r=>r.strategy==='pressure_counter'),offensive=a.find(r=>r.strategy==='pressure_offensive');
+  assert.ok(counter&&offensive);
+  assert.deepEqual(counter.primary,offensive.primary);assert.deepEqual(counter.secondary,offensive.secondary);
+  const allWin=[counter,offensive].every(r=>Object.values(r.arms).every(v=>v.win===1));
+  const effect=(r:typeof counter,m:keyof SynergyMetric)=>r.arms.combined[m]-r.arms.base[m];
+  return {key,sameSkills:JSON.stringify(counter.skills)===JSON.stringify(offensive.skills),
+   hpBenefitDifference:effect(counter,'hp')-effect(offensive,'hp'),
+   winningDurationBenefitDifferenceMs:allWin?effect(counter,'duration')-effect(offensive,'duration'):null};
+ });
+ console.log('REGIONAL_EQUIPMENT_SPECIALIZATION_SYNERGY_REVIEW '+JSON.stringify({
+  matchedSets:synergyRows.length,executions:synergyRows.length*4,additionalExecutions:synergyRows.length*3,
+  groups:[...synergyGroups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([key,a])=>({key,...summarizeSynergy(a)})),
+  skillContrasts,scope:'PRIVATE_PERCENT_CHANNEL_SENSITIVITY_NOT_ITEM_ROLLS',
+  releaseEnabled:false,rewardEnabled:false,unlockEnabled:false,cpApproved:false}));
  console.log('REGIONAL_COMPLETION_MATCHED_REVIEW '+JSON.stringify({
   matchedSets:byCase.size,executions:counterRows.length,pairComparisons:matched.length,seedCount:4,
   comparisons:grouped(r=>r.comparison),

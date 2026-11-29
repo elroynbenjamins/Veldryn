@@ -3,6 +3,10 @@ import {simulateCombat} from '../../engine';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatantDefinition,CombatInput,DamageType} from '../../types';
 import {compileChoiceNodesV2,prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource,type ChoiceEngineAuthority} from '../choice-progression-engine-authority';
+import {choiceClassStatsAtLevelV2,candidateChoiceClassPolicyV2} from '../choice-progression-class-curve';
+import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
+import {CLASS_NAMES_V2} from '../skill-catalog';
+import type {ApprovedClassBaselinePolicyV2,ApprovedClassProfileV2} from '../class-baseline';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
 const skill=(type:DamageType,dot=false):AbilityDefinition=>({id:'TEST_TYPED',name:'Test',cooldownMs:2000,castTimeMs:0,target:'current_target',priority:100,
  effects:[{kind:dot?'dot':'damage',coeff:1,damageType:type,...(dot?{durationMs:1500,tickMs:500}:{})}]});
@@ -50,4 +54,23 @@ assert.throws(()=>prepareChoiceEncounterV2({...i,enemyDamageProfile:'qmode-v1'},
 const legacy={...i,players:[launchPlayer('Dawnkeeper',25)]};
 assert.deepEqual(simulateCombat(legacy),simulateCombat(legacy,undefined,undefined,undefined));
 assert.throws(()=>prepareChoiceEncounterV2(legacy,[source([])],[foe()],()=>true),/player_source/);
+const profileRows:Partial<Record<ClassIdV2,ApprovedClassProfileV2>>={};
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ // Independent synthetic baseline (launchPlayer is used only for ability fixture).
+ const p=launchPlayer(CLASS_NAMES_V2[classId],1);
+ const start={maxHp:CLASS_ROLES_V2[classId]==='tank'?150:100,attackPower:30,healingPower:20,defense:10,accuracy:30,evasion:20,critChance:.05,critMultiplier:1.5,haste:0};
+ profileRows[classId]={classId,minLevel:1,maxLevel:75,statsAtLevel:()=>({...start}),basicAttackMs:p.basicAttackMs,basicAttackCoeff:p.basicAttackCoeff,abilities:p.abilities};
+}
+const basePolicy:ApprovedClassBaselinePolicyV2={version:'synthetic-choice-curve-fixture',profiles:profileRows};
+const lowGrowth=candidateChoiceClassPolicyV2(basePolicy);
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ const start=basePolicy.profiles[classId]!.statsAtLevel(1),profile=lowGrowth.profiles[classId]!;
+ assert.deepEqual(profile.statsAtLevel(1),start);
+ assert.ok(Math.abs(profile.statsAtLevel(75).maxHp-start.maxHp*1.1)<1e-8);
+ assert.equal(profile.statsAtLevel(75).critChance,start.critChance);
+ assert.equal(profile.statsAtLevel(75).accuracy,start.accuracy);
+ assert.deepEqual(choiceClassStatsAtLevelV2(start,75,75,0),start);
+ assert.throws(()=>profile.statsAtLevel(76),/choice_class_curve_invalid/);
+}
+assert.throws(()=>candidateChoiceClassPolicyV2({...basePolicy,profiles:{}}),/missing_profile/);
 console.log('PASS: private actual engine typed direct/tick damage, passive stats, digest and legacy isolation.');

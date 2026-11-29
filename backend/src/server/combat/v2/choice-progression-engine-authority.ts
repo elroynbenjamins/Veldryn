@@ -4,6 +4,7 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
+import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
 type Channel=typeof channels[number];
@@ -77,13 +78,15 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
   }}};
 }
 export function prepareChoiceEncounterV2(input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
- verify:(original:CombatInput,playerSources:readonly ChoicePlayerSource[],enemySources:readonly ChoiceEnemySource[],compiledDigest:string)=>boolean
+ verify:(original:CombatInput,playerSources:readonly ChoicePlayerSource[],enemySources:readonly ChoiceEnemySource[],compiledDigest:string,gear:readonly ElementalGearEvidenceV2[],effectDigest:string)=>boolean,
+ gear:readonly ElementalGearEvidenceV2[]=[],
 ):{input:CombatInput;authority:ChoiceEngineAuthority}{
  if(typeof verify!=='function'||!input||!Array.isArray(input.players)||!Array.isArray(input.enemies)||!input.players.length||!input.enemies.length||
  input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0||input.enemyDamageProfile!==undefined||!Array.isArray(players)||!Array.isArray(enemies)||players.length!==input.players.length||enemies.length!==input.enemies.length)fail('complete_new_encounter_required');
  const ids=[...input.players,...input.enemies].map(a=>a.id);
  if(ids.some(x=>!id(x))||new Set(ids).size!==ids.length)fail('actor_identity');
  const profiles=new Map<string,ChannelProfile>(),characters=new Set<string>();
+ if(!Array.isArray(gear)||new Set(gear.map(g=>g.actorId)).size!==gear.length||gear.some(g=>!players.some(p=>p.actorId===g.actorId&&p.characterId===g.characterId)))fail('gear_identity');
  const compiled=input.players.map(a=>{
   const matches=players.filter(p=>p.actorId===a.id);const p=matches[0];
   if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||
@@ -92,7 +95,11 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
   const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
-  for(const ch of channels){outgoing[ch]=get(nodes,ch+'DamageBps');resistance[ch]=ch==='physical'?0:get(nodes,ch+'ResistanceBps');}
+  const equipment=gear.find(g=>g.actorId===a.id);
+  for(const ch of channels){
+   outgoing[ch]=ch==='physical'?get(nodes,ch+'DamageBps'):Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,get(nodes,ch+'DamageBps')+(equipment?.outgoing[ch as Element]??0));
+   resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,get(nodes,ch+'ResistanceBps')+(equipment?.resistance[ch as Element]??0));
+  }
   profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
   return applyStats(a,nodes);
  });
@@ -102,7 +109,8 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
- let verified=false;try{verified=verify(input,players,enemies,digest)===true;}catch{}
+ const effectDigest=enemyV2SnapshotDigest({version:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()]});
+ let verified=false;try{verified=verify(input,players,enemies,digest,gear,effectDigest)===true;}catch{}
  if(!verified)fail('unverified_source');
  // Scope freezes the compiled digest and derived values, not mutable client input.
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;

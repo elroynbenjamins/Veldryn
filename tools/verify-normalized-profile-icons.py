@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only runtime profile artwork regression. Requires Pillow."""
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -18,7 +19,9 @@ def require(condition, message):
 
 def main():
     report = json.loads((ROOT / "docs/profile-icon-normalization-v1.json").read_text())
-    baseline = {row["id"] for row in report["icons"]}
+    recorded = {row["id"]: row for row in report["icons"]}
+    baseline = set(recorded)
+    require(len(recorded) == len(report["icons"]), "Duplicate report IDs")
     require(len(baseline) == report["count"] == 49, "Unexpected migration baseline")
     rows = review.inventory()
     ids = {icon_id for icon_id, _, _ in rows}
@@ -26,6 +29,16 @@ def main():
     cells = set()
     for icon_id, path, cell in rows:
         require(path.parent == NORMALIZED, f"{icon_id}: use normalized runtime artwork")
+        require(icon_id in recorded, f"{icon_id}: missing artwork provenance")
+        row = recorded[icon_id]
+        require(path.name == row["runtime_asset"], f"{icon_id}: incorrect runtime mapping")
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == row["runtime_asset_sha256"],
+                f"{icon_id}: runtime artwork hash mismatch")
+        original_path = ROOT / row["original_source"]
+        require(hashlib.sha256(original_path.read_bytes()).hexdigest() == row["original_source_sha256"],
+                f"{icon_id}: original source hash mismatch")
+        require(row["atlas_cell"] == (list(cell) if cell is not None else None),
+                f"{icon_id}: atlas identity changed")
         with Image.open(path) as raw:
             require(raw.format == "WEBP", f"{icon_id}: expected WebP")
             require("A" in raw.getbands(), f"{icon_id}: no true alpha channel")
@@ -38,6 +51,7 @@ def main():
         alpha = icon.getchannel("A")
         bbox = alpha.point(lambda value: 255 if value >= 16 else 0).getbbox()
         require(bbox is not None, f"{icon_id}: empty icon")
+        require(list(bbox) == row["normalized_bounds"], f"{icon_id}: report bounds differ from runtime")
         l,t,r,b = bbox
         span=max(r-l,b-t)
         require(461 <= span <= 476, f"{icon_id}: visible span {span}/512, expected about 92%")

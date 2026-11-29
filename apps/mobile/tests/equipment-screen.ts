@@ -3,6 +3,9 @@ import {equipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
 import {executeGameCommand} from '../src/core/game-commands';
 import {previewCombatEquipmentCommand} from '../src/core/combat-equipment-optimistic';
 import {equipmentComparison} from '../src/core/equipment-comparison';
+import {combatPowerRating,signedCombatPower} from '../src/core/combat-power';
+import {weaponBonusRange,WEAPON_BONUS_ROLL_VERSION} from '../src/core/weapon-bonus-rolls';
+import {equipmentFeedbackSnapshot,equipmentChangeFeedback} from '../src/core/equipment-change-feedback';
 import {itemDef,ITEMS} from '../src/content/items';
 import {previewEquipment,previewEquipmentForComparison} from '../src/core/equipment-preview';
 import {itemInspectModel} from '../src/core/item-inspect';
@@ -106,6 +109,25 @@ if(upgradedPreview.character?.equipmentInstanceIds?.weapon!=='COPY_HIGH'
  ||equippedLow.character.equipmentInstanceIds.weapon!=='COPY_LOW'
  ||effectiveStats(upgradedPreview).attack<=effectiveStats(equippedLow).attack)
  throw new Error('Replacing an equipped Forge copy must use the selected copy and keep the original unchanged');
+// Identical item, rarity, quality and enhancement: only valid rolled Crit Rate differs.
+const critRange=weaponBonusRange(1,'critRate',WEAPON_BONUS_ROLL_VERSION,'rare')!;
+const affixFixture={...equippedLow,account:{...equippedLow.account,craftedGearInstances:[
+ {...makeCopy('COPY_LOW',50),weaponBonusRollVersion:WEAPON_BONUS_ROLL_VERSION,weaponBonuses:[{stat:'critRate' as const,basisPoints:critRange[0]}]},
+ {...makeCopy('COPY_HIGH',50),weaponBonusRollVersion:WEAPON_BONUS_ROLL_VERSION,weaponBonuses:[{stat:'critRate' as const,basisPoints:critRange[1]}]},
+]}};
+const affixProjection=previewEquipment(affixFixture,forgeWeapon.id,'COPY_HIGH');
+const affixBefore=effectiveStats(affixFixture),affixAfter=effectiveStats(affixProjection);
+if(affixBefore.power!==affixAfter.power||affixAfter.critChance<=affixBefore.critChance)
+ throw new Error('Expected only actual Crit Rate to change, not simplified Power');
+const cpBefore=combatPowerRating(affixFixture).total,cpAfter=combatPowerRating(affixProjection).total;
+if(cpAfter<=cpBefore)throw new Error('Full Combat Power must value the stronger valid Crit Rate roll');
+const affixInspect=itemInspectModel(affixFixture,forgeWeapon.id,'COPY_HIGH').gearDecision;
+if(!affixInspect?.previewAvailable||affixInspect.combatPower.before!==cpBefore||affixInspect.combatPower.after!==cpAfter||affixInspect.combatPower.delta!==cpAfter-cpBefore)
+ throw new Error('Exact-copy inspector must match Character Combat Power before and after');
+const affixMoment=equipmentChangeFeedback(equipmentFeedbackSnapshot(affixFixture),equipmentFeedbackSnapshot(affixProjection));
+if(affixMoment?.delta.power!==cpAfter-cpBefore)throw new Error('Committed same-item swap must show the exact CP delta');
+if(signedCombatPower(0,'en')!=='+0'||signedCombatPower(4,'en')!=='+4'||signedCombatPower(-4,'en')!=='-4')
+ throw new Error('CP must not be multiplied by the legacy display scale');
 const pouchForged={...forged,
  character:{...forged.character!,equipmentPouch:{capacity:30,stacks:[{itemId:forgeWeapon.id,instanceId:'COPY_HIGH',quantity:1}]}},
  inventory:{...forged.inventory,stacks:forged.inventory.stacks.filter(stack=>stack.instanceId!=='COPY_HIGH')},

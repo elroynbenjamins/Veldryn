@@ -29,3 +29,16 @@ Retain exact mixed boss HP/AP/DEF, phase thresholds, original shields, debuffs a
 All candidates are preselected, not chosen after results. Counter selection uses existing legal authored effect score and is not proof of optimality or actual counter benefit. Report duration, wins, timeouts, wipes, remaining HP/enemy HP, phase and cast events, interrupts, actual debuff-cleanse events (not all forms of cleanse), phase damage and recovery. Confirm identical stats, thresholds, unchanged player equipment, legal builds, determinism and rejects ordinary-hunt policy on boss (parent), dungeon IDs/party/persisted-state for new boss projection. Private mock digest-bound authority only, no production verification or unlock/grant implementation. New exact-head CI pending.
 
 Next evaluate actual boss pressure tradeoffs and alternative counter-builds; choose lowest viable candidate, don't enforce one class or skill. Ordinary Tank progression remains separate and unresolved; Support leading candidate from #1942 retained. Develop server-owned authenticated, idempotent completion receipts and existing victory migration separately after source/gate verification. Ashlands disabled, T5 preparation separate. No main merge/deploy, no live changes.
+
+
+## 29 November follow-up — matched outcomes and seed robustness
+
+On the exact Dawnkeeper correction head 23721a47, extend the private counterplay matrix from two seeds to four. Preserve all original two-seed fixtures and the historical 216-win fence; new seeds are diagnostic, not new release gates. 648 matched sets / 3,240 executions / 2,592 pairwise comparisons planned. No new combat tuning.
+
+Compare the following within identical boss, class, specialization, equipment profile and seed:
+- mixed counter to pressure counter: isolates the boss pressure candidate;
+- pressure default to pressure counter: isolates skill selection;
+- pressure offensive to pressure counter: tests the tradeoff with offensive builds;
+- pressure counter to pressure counter basic: isolates the proposed tank/support basic attack conversion.
+
+Emit gains and losses separately, both-win and both-fail cases, terminal player and enemy HP, duration only among paired victories, casts, interrupts, cleanses, damage taken and healing. Report by boss/specialization and boss/gear; include exact changed-outcome cases with skill IDs and seed index. Reject duplicate or missing arms and verify transition accounting. These are matched synthetic outcomes, not a population win-rate estimate or proof of equal Combat Power. Existing legacy RNG, generated Edge parity and mobile gates remain binding. Do not select or activate a pressure coefficient until the new exact-head CI evidence is reviewed; no live changes or deployment.

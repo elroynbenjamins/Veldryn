@@ -6,6 +6,7 @@ import {eventTheme} from '../theme/event-palette';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {formatLocalizedDate} from '../i18n/translator';
 import {frostfallPreviewText,type FrostfallPreviewCopyKey} from '../i18n/frostfall-preview';
+import {FrostfallAmbient} from './FrostfallAmbient';
 import {Panel} from './Panel';
 
 const HERO = require('../../assets/profile-backgrounds/bg_frostfall.webp');
@@ -22,13 +23,13 @@ const DETAILS: Record<RevealId, FrostfallPreviewCopyKey> = {
 };
 
 /** Read-only teaser. It must never call live-event claim, purchase or activity commands. */
-export function FrostfallPreview(props: {startsAtMs: number; nowMs: number}) {
+export function FrostfallPreview(props: {startsAtMs: number; nowMs: number; reduceMotion?:boolean}) {
   const base = useGameTheme();
   const winterColors = useMemo(() => eventTheme(base, {accent: '#9be7ff', visualKey: 'frostfall'}), [base]);
   return <GameThemeScope colors={winterColors}><FrostfallPreviewContent {...props}/></GameThemeScope>;
 }
 
-function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs: number}) {
+function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {startsAtMs: number; nowMs: number; reduceMotion?:boolean}) {
   const C = useGameTheme();
   const language = useGameLanguage();
   const t = (key: FrostfallPreviewCopyKey, params?: Record<string,string|number>) => frostfallPreviewText(language,key,params);
@@ -49,7 +50,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs
 
   return <View style={s.wrapper} accessibilityLabel={t('previewOnly')}>
     <ImageBackground source={HERO} resizeMode="cover" imageStyle={s.heroImage} style={s.hero}>
-      <View style={s.shade}/>
+      <View style={s.shade}/><FrostfallAmbient variant="snow" reduceMotion={reduceMotion}/>
       <View style={s.heroContent}>
         <View style={s.heroTop}><Image source={FROSTFALL_BADGE} accessible={false} resizeMode="contain" style={s.heroBadge}/><Text style={s.heroKicker}>{t('kicker')}</Text></View>
         <Text accessibilityRole="header" style={s.heroTitle}>FROSTFALL</Text>

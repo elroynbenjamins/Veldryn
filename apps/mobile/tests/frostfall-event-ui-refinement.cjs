@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const ts=require('typescript');
+const read=f=>fs.readFileSync(path.resolve(__dirname,'..',f),'utf8');
+const files=['src/components/FrostfallAmbient.tsx','src/components/EventOverview.tsx','src/screens/EventScreen.tsx','src/components/EventRewardTrail.tsx','src/components/EventActivityBoard.tsx','src/components/WinterHearthGuildScreen.tsx','src/components/coop/CoopDungeonBrowser.tsx','src/components/FrostfallPreview.tsx','src/screens/GuildScreen.tsx','App.tsx'];
+for(const f of files){const sf=ts.createSourceFile(f,read(f),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(sf.parseDiagnostics.length,0,f+': '+sf.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '));}
+const overview=read(files[1]),screen=read(files[2]),trail=read(files[3]),hearth=read(files[5]),dungeon=read(files[6]),teaser=read(files[7]),guild=read(files[8]),app=read(files[9]),ambient=read(files[0]);
+assert.ok(overview.includes("definition.visualKey==='frostfall'")&&overview.includes('onOpenWinterHearth'));
+assert.ok(overview.indexOf('{expeditionPanel}',overview.indexOf('return <View style={s.stack}>'))<overview.indexOf('{candyPanel}',overview.indexOf('return <View style={s.stack}>')));
+assert.ok(screen.includes('previewOnly onBuy={async()=>{}}'));
+assert.ok(trail.includes("row.status==='ready'")&&trail.includes('ready&&!frostfall'));
+assert.ok(hearth.includes('winterHearthMarketSource(sceneStage)')&&hearth.includes('warmNextWinterHearthMarket(sceneStage)'));
+assert.ok(hearth.includes("winterHearthQuickDonation(track,'preset',maxFor(first))")&&hearth.includes("title={gl('Confirm donation')}"));
+assert.ok(!hearth.includes('8 Moss Fiber')&&hearth.includes('winterHearthValidQuantity'));
+assert.ok(dungeon.includes('!budgetUnknown')&&dungeon.includes('event.endurance.maxNormalRooms/7'));
+assert.ok(teaser.includes('tile.id===selected&&tile.unlocked'));
+assert.ok(guild.includes('winterHearthAvailable&&eventGuildId')&&app.includes('initialWinterHearth={guildInitialWinterHearth}'));
+assert.ok(ambient.includes('useNativeDriver:true')&&ambient.includes('pointerEvents="none"')&&ambient.includes('loop?.stop()')&&ambient.includes('reduceMotion'));
+console.log('Frostfall UI source and TSX parse regressions passed');

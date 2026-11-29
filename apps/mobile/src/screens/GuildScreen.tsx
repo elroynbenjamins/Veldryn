@@ -114,7 +114,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   useEffect(()=>{if(!winterHearthAvailable)setWinterHearthOpen(false);},[winterHearthAvailable]);
   useEffect(()=>{setWinterHearthOpen(false);},[session?.user.id,membershipRevision,state.character?.id]);
   useEffect(()=>{if(initialPve)setWinterHearthOpen(false);},[initialPve]);
-  useEffect(()=>{if(!initialWinterHearth||guildMembership==='loading')return;if(winterHearthAvailable&&eventGuildId&&session?.user.id&&onRefreshEventInventory){setOnlineSection('Home');setWinterHearthOpen(true);onInitialWinterHearthHandled?.();}else if(guildMembership!=='error'){setOnlineSection('Home');onInitialWinterHearthHandled?.();}},[initialWinterHearth,guildMembership,winterHearthAvailable,eventGuildId,session?.user.id,onRefreshEventInventory,onInitialWinterHearthHandled]);
+  useEffect(()=>{if(!initialWinterHearth||guildMembership==='loading')return;if(winterHearthAvailable&&eventGuildId&&session?.user.id&&onRefreshEventInventory){setOnlineSection('Home');setWinterHearthOpen(true);onInitialWinterHearthHandled?.();}else if(guildMembership==='none'||guildMembership==='error'||!winterHearthAvailable){setOnlineSection('Home');onInitialWinterHearthHandled?.();}},[initialWinterHearth,guildMembership,winterHearthAvailable,eventGuildId,session?.user.id,onRefreshEventInventory,onInitialWinterHearthHandled]);
   const [guildTourJustJoined,setGuildTourJustJoined]=useState(false);
   const [weeklyVotePending,setWeeklyVotePending]=useState(false);
   const [guideLibraryOpen,setGuideLibraryOpen]=useState(false);

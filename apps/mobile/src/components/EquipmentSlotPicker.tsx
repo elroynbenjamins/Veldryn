@@ -4,6 +4,7 @@ import type {GameState,GearSlot} from '../core/types';
 import {availableEquipmentChoicesForSlot} from '../core/equipment-slot-picker';
 import {previewEquipmentForComparison} from '../core/equipment-preview';
 import {effectiveStats} from '../core/game';
+import {combatPowerRating,signedCombatPower} from '../core/combat-power';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
 import {enhancedGearStats,gearEnhancement,gemSocketState,legacyGemBonusValue,gemEffectDescription} from '../core/equipment-enhancement';
@@ -48,17 +49,17 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  const scrollRef=useRef<ComponentRef<typeof ScrollView>>(null);
  const pending=useRef(false);
  useEffect(()=>{setSelectedKey(null);setDetails(true);setChoosing(false);setError('');},[slot]);
- const before=effectiveStats(state);
+ const before=effectiveStats(state),beforeCP=useMemo(()=>combatPowerRating(state).total,[state]);
  const instances=useMemo(()=>new Map<string,import('../core/types').CraftedGearInstance>(craftedGearInstances(state).map(row=>[row.id,row] as const)),[state.account.craftedGearInstances]);
  const choices=useMemo(()=>availableEquipmentChoicesForSlot(state,slot).flatMap(choice=>{
   try{
   const projected=previewEquipmentForComparison(state,choice.itemId,choice.instanceId,choice.source);
-  const after=effectiveStats(projected),item=itemDef(choice.itemId);
+  const after=effectiveStats(projected),item=itemDef(choice.itemId),afterCP=combatPowerRating(projected).total;
   const instance=choice.instanceId?instances.get(choice.instanceId):undefined;
   return [{...choice,item,instance,after,projected,key:choice.instanceId?'copy:'+choice.instanceId:'legacy:'+choice.source+':'+choice.itemId,
-   powerDelta:after.power-before.power}];
+   afterCP,powerDelta:afterCP-beforeCP}];
   }catch{return []}
- }).sort((a,b)=>b.powerDelta-a.powerDelta),[state,slot,instances]);
+ }).sort((a,b)=>b.powerDelta-a.powerDelta),[state,slot,instances,beforeCP]);
  const selected=selectedKey===null?choices[0]:choices.find(choice=>choice.key===selectedKey);
  const comparison=selected?equipmentComparison(state,selected.projected):undefined;
  const oldId=state.character?.equipment[slot],old=oldId?itemDef(oldId):undefined;
@@ -101,7 +102,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
    <EquipmentArtwork item={item} rarity={rarity.id} size={42} framed={false}/>
    <Text style={[s.currentName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,item.id)}{rank?' +'+rank:''}</Text>
    <Text style={s.meta}>{contentText(rarity.label)}{copy?' · Q'+craftedGearDisplayQuality(copy):''}{set?' · '+set.tier:''}</Text>
-   <Text style={s.itemValue}>{ui('Character power')} {displayStat(power)}</Text>
+   <Text style={s.itemValue}>{ui('Character power')} (CP) {power.toLocaleString(language)}</Text>
    {copy?<View accessibilityLabel={'Q'+craftedGearDisplayQuality(copy)} style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(copy)}%`,backgroundColor:rarity.color}]}/></View>:null}
    <Text style={s.groupHeading}>{gl('BASE STATS')}</Text>
    {([[gl('Attack'),stats.attack],[gl('Defense'),stats.defense],[gl('Max health'),stats.hp]] as const).map(([name,value])=><View key={name} style={s.itemStat}><Text style={s.itemLabel}>{name}</Text><Text style={s.itemValue}>{displayStat(value)}</Text></View>)}
@@ -142,19 +143,19 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
    <Pressable accessibilityRole="button" accessibilityState={{expanded:choosing,disabled:busy}} disabled={busy} onPress={()=>changeView(!choosing)} style={s.pickerToggle}>
     <Text style={s.heading}>{gl('AVAILABLE EQUIPMENT')} ({choices.length})</Text><Text style={s.moreText}>{choosing?gl('SWAP PREVIEW')+' ↑':ui('Choose equipment')+' ↓'}</Text>
    </Pressable>
-   {!choosing&&selected?<View style={s.previewHead}><Text style={s.heading}>{ui('POWER CHANGE')}</Text><Text style={[s.previewPower,{color:changeColor(C,selected.powerDelta)}]}>{delta(selected.powerDelta)}</Text></View>:null}
+   {!choosing&&selected?<View style={s.previewHead}><Text style={s.heading}>CP</Text><Text style={[s.previewPower,{color:changeColor(C,selected.powerDelta)}]} >{signedCombatPower(selected.powerDelta,language)}</Text></View>:null}
    {!choosing?<View style={[s.comparePanels,stacked&&s.compareStack]}>
-    {itemPanel(state,old,oldInstance??undefined,gl('CURRENTLY EQUIPPED'),before.power,oldRarity?.id)}
-    {selected?itemPanel(selected.projected,selected.item,selected.instanceId,ui('Selected equipment'),selected.after.power):null}
+    {itemPanel(state,old,oldInstance??undefined,gl('CURRENTLY EQUIPPED'),beforeCP,oldRarity?.id)}
+    {selected?itemPanel(selected.projected,selected.item,selected.instanceId,ui('Selected equipment'),selected.afterCP):null}
    </View>:null}
    {slot==='weapon'&&state.activity?.kind==='combat'?<Text style={s.huntHint}>{gt('Weapon swaps keep your hunt running. Health is not restored.')}</Text>:null}
-   {choosing&&choices.length>0?<View style={s.sortRow}>{(['power','quality','rarity'] as const).map(mode=><Pressable key={mode} accessibilityRole="button" accessibilityState={{selected:sort===mode}} onPress={()=>setSort(mode)} style={[s.sortButton,sort===mode&&s.choiceActive]}><Text style={s.moreText}>{gl(mode==='power'?'Power':mode==='quality'?'Quality':'Rarity')}</Text></Pressable>)}</View>:null}
+   {choosing&&choices.length>0?<View style={s.sortRow}>{(['power','quality','rarity'] as const).map(mode=><Pressable key={mode} accessibilityRole="button" accessibilityState={{selected:sort===mode}} onPress={()=>setSort(mode)} style={[s.sortButton,sort===mode&&s.choiceActive]}><Text style={s.moreText}>{mode==='power'?'CP':gl(mode==='quality'?'Quality':'Rarity')}</Text></Pressable>)}</View>:null}
    {choices.length?(choosing?sortedChoices.map(choice=>{
     const rarity=rarityMeta(choice.instance?.rarity??itemRarity(choice.item)),rank=gearEnhancement(choice.projected,choice.itemId).rank;
     const candidateSet=equipmentSetDef(choice.item.equipmentSetId);
     const active=choice.key===(selected?.key);
     return <Pressable key={choice.key} accessibilityRole="button" accessibilityState={{selected:active,disabled:busy}}
-     accessibilityLabel={localizedItemName(language,choice.item.id)+' · '+rarity.label+(choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):'')+' · '+gl('Power')+' '+delta(choice.powerDelta)}
+     accessibilityLabel={localizedItemName(language,choice.item.id)+' · '+rarity.label+(choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):'')+' · '+profileText(language,'Combat Power')+' '+signedCombatPower(choice.powerDelta,language)}
      disabled={busy} onPress={()=>{setSelectedKey(choice.key);setDetails(true);setError('');changeView(false);}}
      style={({pressed})=>[s.choice,active&&s.choiceActive,pressed&&!busy&&s.choicePressed]}>
       <EquipmentArtwork item={choice.item} rarity={rarity.id} size={44} framed={false}/>
@@ -166,13 +167,13 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
        {choice.item.passive?<Text style={s.note}>{contentText(choice.item.passive)}</Text>:null}
        {candidateSet?<Text numberOfLines={1} style={s.meta}>{candidateSet.path+' · '+candidateSet.buildFocus}</Text>:null}
       </View>
-      <View style={s.choiceEnd}><Text style={[s.choiceDelta,{color:changeColor(C,choice.powerDelta)}]}>{delta(choice.powerDelta)}</Text><Text style={s.powerLabel}>{gl('PWR')}</Text></View>
+      <View style={s.choiceEnd}><Text style={[s.choiceDelta,{color:changeColor(C,choice.powerDelta)}]}>{signedCombatPower(choice.powerDelta,language)}</Text><Text style={s.powerLabel}>CP</Text></View>
       <Text style={[s.selectDot,active&&s.selectActive]}>{active?'●':'○'}</Text>
      </Pressable>
    }):null):<View style={s.empty}><Text style={s.note}>{gt('No spare equipment in Inventory or Equipment Pouch.')}</Text><GameButton compact tone="secondary" title={gl('Open Inventory')} onPress={()=>{close();onInventory?.()}} disabled={!onInventory}/></View>}
    {!choosing&&selected&&trade?<View style={s.preview}>
     <View style={s.previewHead}><Text style={s.heading}>{gl('SWAP PREVIEW')}</Text>
-     <Text style={[s.previewPower,{color:changeColor(C,selected.powerDelta)}]}>{gl('Power')} {delta(selected.powerDelta)}</Text>
+     <Text style={[s.previewPower,{color:changeColor(C,selected.powerDelta)}]}>CP {signedCombatPower(selected.powerDelta,language)}</Text>
     </View>
     <Text style={[s.trade,{color:trade.grade==='downgrade'?C.bad:trade.grade==='improvement'?C.good:trade.grade==='tradeoff'?C.warning:C.muted}]}>{trade.grade==='neutral'&&comparison&&(selected?.powerDelta!==0||comparison.secondary.length>0||comparison.effects.length>0)?gl('Other combat bonuses changed'):gl(trade.title)}</Text>
     {rollChanges.length?<View style={s.detailBox}>
@@ -190,8 +191,8 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
       [gl('Attack'),before.attack,selected.after.attack],
       [gl('Defense'),before.defense,selected.after.defense],
       [gl('Max health'),before.hp,selected.after.hp],
-      [gl('Power'),before.power,selected.after.power],
      ] as Array<[string,number,number]>).map(([label,current,next])=><View key={label} style={s.detailRow}><Text style={s.detailLabel}>{label}</Text><Text style={s.detailValue}>{displayStat(current)} → {displayStat(next)}</Text><Text style={[s.detailChange,{color:changeColor(C,next-current)}]}>{delta(next-current)}</Text></View>)}
+     <View style={s.detailRow}><Text style={s.detailLabel}>{profileText(language,'Combat Power')}</Text><Text style={s.detailValue}>{beforeCP.toLocaleString(language)} → {selected.afterCP.toLocaleString(language)}</Text><Text style={[s.detailChange,{color:changeColor(C,selected.powerDelta)}]}>{signedCombatPower(selected.powerDelta,language)}</Text></View>
      {sets.map(set=><Text key={set.id} style={s.note}>{set.name} · {set.before} → {set.after}/10</Text>)}
      {[...(comparison?.secondary??[]),...(comparison?.effects??[])].map(row=><View key={row.key} style={s.detailRow}><Text style={s.detailLabel}>{gl(row.label)}</Text><Text style={s.detailValue}>{percent(row.before)} → {percent(row.after)}</Text><Text style={[s.detailChange,{color:row.after>row.before?C.good:C.bad}]}>{row.after>row.before?'+':''}{Number(((row.after-row.before)*100).toFixed(3))} pp</Text></View>)}
     </View>:null}

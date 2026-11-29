@@ -142,3 +142,32 @@ export function standardSignaturePhase(profile:MotionProfile,clock:number,index:
  const [echo,trail]=SIGNATURE_DELAYS[profile];
  return periodicCosmeticPhase(clock,1.15,.30-(index===6?echo:index===4?trail:0));
 }
+
+/** Frame swaps follow the same local phase as the lead/echo trajectories.
+ * More artwork changes during the signature moment, fewer during quiet travel.
+ * Build held keyframes once per interpolation graph, not on animation ticks. */
+export function standardSignatureFrame(profile:MotionProfile,clock:number,index:number){
+ if(!isStandardCosmeticMotion(profile))return 0;
+ const f=standardSignaturePhase(profile,clock,index),center=MOMENT_WINDOWS[profile][0];
+ const warped=f+.45*Math.sin(2*Math.PI*(f-center))/(2*Math.PI);
+ const slot=Math.floor(36*warped);
+ const order=[0,1,2,3,2,1];
+ return order[((slot%6)+6)%6];
+}
+export function signatureSceneFrameTimeline(profile:MotionProfile,index:number){
+ const inputRange=[0],frames=[standardSignatureFrame(profile,0,index)];
+ let previous=frames[0];
+ for(let i=1;i<=480;i++){
+  const t=i/480,next=standardSignatureFrame(profile,t,index);
+  if(next===previous)continue;
+  // At most one transition per interval at the bounded phase speed.
+  let lo=(i-1)/480,hi=t;
+  for(let j=0;j<14;j++){const mid=(lo+hi)/2;if(standardSignatureFrame(profile,mid,index)===previous)lo=mid;else hi=mid;}
+  const last=inputRange[inputRange.length-1];
+  if(hi-.00004>last){inputRange.push(hi-.00004);frames.push(previous);}
+  if(hi>last){inputRange.push(hi);frames.push(next);}
+  previous=next;
+ }
+ if(inputRange[inputRange.length-1]<1){inputRange.push(1);frames.push(frames[0]);}
+ return {inputRange,frames};
+}

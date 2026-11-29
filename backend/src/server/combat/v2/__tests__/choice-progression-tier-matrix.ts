@@ -106,7 +106,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const channels=new Set<DamageType>(['physical']);
      for(const a of baseline.combat.players[0].definition.abilities)for(const e of a.effects)
       if(e.kind==='damage'||e.kind==='dot')channels.add(e.damageType??'physical');
-     const allocations=PATHS.map(path=>chooseReviewPath(classId,level,role,path,base,channels,channel));
+     const allocations=PATHS.map(path=>chooseReviewPath(classId,level,role,path,base,channels,channel,baseline.combat.enemies[0].definition.stats));
      if(new Set(allocations.map(a=>[...a.ids].sort().join(','))).size===3)distinctAllocations++;
      for(const [index,arm] of arms.entries()){
       const choice=index===0?undefined:allocations[index-1],result=index===0?baseline:run(choice!.ids);

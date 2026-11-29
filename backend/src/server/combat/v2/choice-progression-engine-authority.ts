@@ -4,7 +4,7 @@ import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import type {CombatInput,CombatantDefinition,DamageType} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {CLASS_NAMES_V2} from './skill-catalog';
-import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
+import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
 export const CHOICE_POLICY_VERSION=policy.version;
 const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
 type Channel=typeof channels[number];
@@ -86,7 +86,7 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
  const ids=[...input.players,...input.enemies].map(a=>a.id);
  if(ids.some(x=>!id(x))||new Set(ids).size!==ids.length)fail('actor_identity');
  const profiles=new Map<string,ChannelProfile>(),characters=new Set<string>();
- if(!Array.isArray(gear)||new Set(gear.map(g=>g.actorId)).size!==gear.length||gear.some(g=>!players.some(p=>p.actorId===g.actorId&&p.characterId===g.characterId)))fail('gear_identity');
+ if(!Array.isArray(gear)||gear.some(g=>!isCompiledElementalGearV2(g))||new Set(gear.map(g=>g.actorId)).size!==gear.length||gear.some(g=>!players.some(p=>p.actorId===g.actorId&&p.characterId===g.characterId)))fail('gear_identity');
  const compiled=input.players.map(a=>{
   const matches=players.filter(p=>p.actorId===a.id);const p=matches[0];
   if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||

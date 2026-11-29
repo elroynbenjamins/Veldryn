@@ -32,7 +32,7 @@ export function StoreCollectionsPreview(){
   <Text style={s.eyebrow}>{copy("ILLUSTRATIVE COSMETIC CATEGORIES")}</Text>
   <View style={s.items}>{EXAMPLES.map(item=><View key={item.rarity} style={[s.item,{backgroundColor:C.panel,borderColor:C.line}]}>
    <View style={[s.itemArt,{backgroundColor:C.panel2,borderColor:C.lineStrong}]}><Text style={[s.itemSymbol,{color:collection.color}]}>{item.symbol}</Text></View>
-   <Text style={s.itemRarity} numberOfLines={1}>{item.rarity}</Text>
+   <Text style={s.itemRarity} numberOfLines={1}>{copy(item.rarity)}</Text>
    <Text style={s.itemName}>{copy(item.kind)}</Text>
   </View>)}</View>
   <View style={[s.note,{backgroundColor:C.infoSurface,borderColor:C.info}]}><Text style={s.noteTitle}>{copy("Not available yet")}</Text><Text style={s.copy}>{copy("These are examples, not registered catalogue items. No prices, paid currency, entitlements or purchase actions have been added. A future annual pet could be considered separately.")}</Text></View>

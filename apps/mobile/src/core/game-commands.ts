@@ -73,7 +73,7 @@ const fields:Record<string,readonly string[]>={
  bank_sell:['id','quantity'],bank_salvage:['id'],bank_gold_deposit:['amount'],bank_gold_withdraw:['amount'],deposit:['id','quantity'],withdraw:['id','quantity'],deposit_materials:[],bulk_transfer:['location','ids'],bulk_sell:['location','ids'],bulk_salvage:['location','ids'],storage:['location'],gem_pouch_upgrade:[],gem_pouch_sell:['itemId','quantity'],gem_pouch_bulk_sell:['ids'],gem_pouch_bulk_dismantle:['ids'],overflow:[],
  equip_tool:['id','instanceId'],unequip_tool:['id','to'],tool_vault_save:['id','instanceId'],tool_vault_activate:['skillId','tier'],tool_vault_withdraw:['skillId','tier','to'],tool_move:['instanceId','to'],tool_sell:['instanceId'],equip_set:[],upgrade:['id'],socket:['id','gemId'],replace_socket:['id','gemId'],unsocket:['id','index'],gem_combine:['familyId','grade'],gem_refine:['familyId','grade'],gem_research:['familyId'],gem_dismantle:['gemId','quantity'],resonance_cache_claim:['familyId'],profile_icon:['id'],
  loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
- quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
+ quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],quick_nav_destinations:['destinations'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
  event_daily:[],event_cache:[],event_milestones:[],event_discovery:['id'],event_reward:['id'],event_accept:['id'],
  event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id'],event_candy:['kind','companionId'],
  qa_prepare:['classId'],qa_refill:[],qa_switch_class:['classId'],
@@ -97,6 +97,7 @@ export function validateGameCommand(value:unknown):GameCommand{
   for(const key of ['stopCombatWhenOutOfFood','autoTravelQueuedActivities'])if(key in values&&typeof values[key]!=='boolean')throw new Error('invalid_gameplay_preferences');
  }
  if(row.type==='chat_dock_lines')integer(values,'lines',1,3);
+ if(row.type==='quick_nav_destinations')validateShortcutSelection(values.destinations);
  if(row.type==='faith_practice'&&values.count!==undefined)integer(values,'count',1,1);
  if(row.type==='craft'&&values.quantity!==undefined)integer(values,'quantity',1,999);
  if(row.type==='create'||row.type==='roster_create'||row.type==='qa_prepare'||row.type==='qa_switch_class'){
@@ -124,6 +125,10 @@ function recordCompanionCommandMetrics(state:GameState,type:string,before:Compan
  metrics[prefix+'.uses']=(metrics[prefix+'.uses']??0)+1;
  for(const key of ['gold','companionEssence','bondstones'] as const){const delta=after[key]-before[key],label=key==='companionEssence'?'essence':key;if(delta>0)metrics[prefix+'.'+label+'_earned']=(metrics[prefix+'.'+label+'_earned']??0)+delta;else if(delta<0)metrics[prefix+'.'+label+'_spent']=(metrics[prefix+'.'+label+'_spent']??0)-delta;}
  return {...state,account:{...state.account,longTermMetrics:metrics}};
+}
+function validateShortcutSelection(value:unknown):GameState['settings']['quickNavDestinations']{
+ if(!Array.isArray(value)||value.length!==5||new Set(value).size!==5||value.some(id=>!QUICK_NAV_DESTINATIONS.some(destination=>destination===id)))throw new Error('invalid_quick_nav_destinations');
+ return [...value] as GameState['settings']['quickNavDestinations'];
 }
 export function validateGameSettings(value:unknown):GameState['settings']{
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('invalid_settings');const row=value as Record<string,unknown>;
@@ -195,7 +200,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // Settle before any mutation that can alter past activity rates, food, gear or inventory.
  // Event weekly contracts are automatic. Keep the retired accept command
  // compatible with older clients without needlessly settling an activity.
- const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||command.type==='inventory_preference'||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type.startsWith('qa_');
+ const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||command.type==='quick_nav_destinations'||command.type==='inventory_preference'||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type.startsWith('qa_');
  // Starting a new activity replaces the old one in a single trusted operation. This also
  // returns unfinished reserved work (such as brews) through its normal stop path.
  const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type);
@@ -523,6 +528,11 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
       ...(typeof a.autoEatThresholdPct==='number'?{autoEatThresholdPct:a.autoEatThresholdPct}:{}),
       ...(typeof a.stopCombatWhenOutOfFood==='boolean'?{stopCombatWhenOutOfFood:a.stopCombatWhenOutOfFood}:{}),
       ...(typeof a.autoTravelQueuedActivities==='boolean'?{autoTravelQueuedActivities:a.autoTravelQueuedActivities}:{})}};
+    break;
+  }
+  case 'quick_nav_destinations':{
+    // Shortcut edits are presentation-only. Do not revalidate unrelated legacy preferences.
+    state={...state,settings:{...state.settings,quickNavDestinations:validateShortcutSelection(a.destinations)}};
     break;
   }
   case 'chat_dock_lines':{

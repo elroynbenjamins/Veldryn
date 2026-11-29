@@ -1,0 +1,124 @@
+name: iOS native validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/app.json'
+      - 'apps/mobile/eas.json'
+      - 'apps/mobile/package.json'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'apps/mobile/react-native.config.js'
+      - 'apps/mobile/src/online/google-signin.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/metro.config.js'
+      - 'apps/mobile/plugins/**'
+      - 'apps/mobile/modules/**'
+      - 'apps/mobile/src/components/OnlineAccountPanel.tsx'
+      - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
+      - 'apps/mobile/tests/ios-release-foundation.cjs'
+      - '.github/workflows/ios-native-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-native-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ios-simulator-release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      CI: 'true'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            apps/mobile
+            backend/src
+            packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - name: Load staging-only public environment
+        run: node -e "const e=require('./eas.json').build.staging.env; for(const [k,v] of Object.entries(e)) if(k.startsWith('EXPO_PUBLIC_')) require('fs').appendFileSync(process.env.GITHUB_ENV,k+'='+v+'\\n');"
+      - name: Check Xcode and simulator SDK
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          test "${sdk%%.*}" -ge 26
+      - name: Install mobile dependencies
+        run: pnpm install --frozen-lockfile --prod=false
+      - name: Check platform configuration and Expo dependencies
+        run: |
+          node tests/ios-release-foundation.cjs
+          pnpm exec expo install --check
+      - name: Verify release image integrity and build provenance
+        run: |
+          node scripts/repair-frostfall-currency-images.cjs
+          node scripts/repair-frostfall-currency-images.cjs --verify
+          node scripts/write-build-source.mjs
+      - name: Generate iOS native project
+        run: pnpm exec expo prebuild --platform ios --clean --no-install
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: |
+          pod install
+          if grep -Eq '^  - (NitroGoogleSignin|GoogleSignIn|AppCheckCore) \(' Podfile.lock; then
+            echo 'Android-only native Google sign-in dependencies must not enter the iOS build.' >&2
+            exit 1
+          fi
+      - name: Compile unsigned release simulator app
+        working-directory: apps/mobile/ios
+        run: |
+          set -euo pipefail
+          workspace="$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          xcodebuild -workspace "$workspace" -list -json > /tmp/veldryn-ios-schemes.json
+          scheme="$(node -e 'const s=require("/tmp/veldryn-ios-schemes.json").workspace.schemes;const a=s.find(x=>x.toLowerCase()==="veldryn");if(!a)throw Error("VELDRYN scheme missing: "+s);console.log(a)')"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/veldryn-ios" CODE_SIGNING_ALLOWED=NO build
+          app="$(find "$RUNNER_TEMP/veldryn-ios/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          test -f "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.elroybenjamins.veldryn
+          test -s "$app/main.jsbundle"
+          echo "Unsigned iOS simulator app compiled successfully."
+          echo "VELDRYN_SIM_APP=$app" >> "$GITHUB_ENV"
+      - name: Boot iPhone simulator and launch release app
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/veldryn-ios-smoke"
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/veldryn-ios-smoke/devices.json"
+          device="$(node -e 'const d=require(process.argv[1]).devices;const r=Object.keys(d).filter(k=>k.includes("iOS-26")).sort().reverse();const a=r.flatMap(k=>d[k]).filter(x=>x.isAvailable&&x.name.startsWith("iPhone"));const phone=a.find(x=>x.name==="iPhone 17")||a[0];if(!phone)throw Error("No available iOS 26 iPhone simulator");console.log(phone.udid)' "$RUNNER_TEMP/veldryn-ios-smoke/devices.json")"
+          echo "VELDRYN_SIM_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$VELDRYN_SIM_APP"
+          launch="$(xcrun simctl launch "$device" com.elroybenjamins.veldryn)"
+          echo "$launch"
+          pid="$(printf '%s\n' "$launch" | awk -F ': ' '/com.elroybenjamins.veldryn: [0-9]+/{print $2}')"
+          test -n "$pid"
+          sleep 20
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/veldryn-ios-smoke/startup.png"
+      - name: Retain iOS simulator startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veldryn-ios-startup-${{ github.sha }}
+          path: ${{ runner.temp }}/veldryn-ios-smoke/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Shut down iPhone simulator
+        if: always()
+        run: |
+          if [ -n "${VELDRYN_SIM_DEVICE:-}" ]; then
+            xcrun simctl shutdown "$VELDRYN_SIM_DEVICE" || true
+          fi

@@ -18,6 +18,21 @@ if(inactive){const ids=inactive.minCompanions===1?['UNIT_001']:inactive.originId
 
 // Mission-pool variety: preserve the existing ten and add seven specialist assignments.
 eq(COMPANION_MISSIONS.length,17,'Sanctuary mission pool should contain seventeen authored assignments');
+
+ // 1.x reward uplift: preserve the pool and entry costs; every base gold payout covers dispatch.
+ for(const mission of COMPANION_MISSIONS){
+   ok(mission.baseRewards.gold>mission.costs.gold,`${mission.id} base gold must exceed dispatch gold`);
+   ok(Object.values(mission.baseRewards.materials??{}).every(q=>q>=2),`${mission.id} material yield too low`);
+   ok(Object.values(mission.bonusRewardChanceByGrade??{}).every(chance=>chance>=0&&chance<=.20),`${mission.id} bonus chance exceeds cap`);
+ }
+ const boostedPatrol=companionMission('MISSION_SCOUT_2H')!;
+ eq(boostedPatrol.baseRewards.companionEssence,6,'Patrol Essence uplift');
+ eq(boostedPatrol.baseRewards.gold,448,'Patrol gold uplift');
+ eq(boostedPatrol.baseRewards.companionXp,128,'Patrol companion XP uplift');
+ eq(boostedPatrol.baseRewards.bondXp,24,'Patrol Bond XP uplift');
+ eq(boostedPatrol.missionVersion,2,'Existing patrols must remain claimable');
+ eq(companionMission('MISSION_ASH_12H')!.baseRewards.companionEssence,44,'Long expedition Essence uplift');
+
 for(const id of ['MISSION_GREENFIELDS_FORAGE_2H','MISSION_IRONWOOD_TRACK_4H','MISSION_SUNSCAR_RELIC_6H','MISSION_FROST_RESONANCE_6H','MISSION_ASHLANDS_SALVAGE_8H','MISSION_OLD_FRIENDS_8H','MISSION_PRESTIGE_VIGIL_12H'])ok(!!companionMission(id),`Missing specialist Sanctuary mission ${id}`);
 for(const id of ['MISSION_APPRENTICE_3H','MISSION_SILVERBROOK_4H','MISSION_FROST_SCOUT_4H','MISSION_SUNSCAR_RUINS_8H','MISSION_ASH_RESCUE_8H'])ok(!!companionMission(id),`Missing expanded Sanctuary mission ${id}`);
 ok(validateCompanionMissionTeam({missionId:'MISSION_APPRENTICE_3H',companionIds:['UNIT_001','UNIT_003'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,'Lower-rarity Apprentice Survey should accept Standard companions');

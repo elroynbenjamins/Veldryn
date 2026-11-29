@@ -86,7 +86,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  function itemPanel(snapshot:GameState,item:ReturnType<typeof itemDef>|undefined,instanceId:string|undefined,label:string,power:number,rarityId?:ReturnType<typeof itemRarity>){
   if(!item)return <View style={s.itemPanel}><Text style={s.kicker}>{label}</Text><Text style={s.note}>{gl('Empty slot')}</Text></View>;
   const record=instanceId?instances.get(instanceId):undefined;
-  const copy=record?.itemId===item.id&&record.ownerCharacterId===snapshot.character?.id?record:undefined;
+  const copy=record&&record.itemId===item.id&&record.ownerCharacterId===snapshot.character?.id?record:undefined;
   const rarity=rarityMeta(rarityId??copy?.rarity??itemRarity(item)),rank=gearEnhancement(snapshot,item.id).rank;
   const stats=enhancedGearStats(snapshot,item.id),gems=gemSocketState(snapshot,item.id);
   const rolls=[...(copy?.weaponBonuses??[]),...(copy?.equipmentBonuses??[])];
@@ -101,7 +101,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
    <EquipmentArtwork item={item} rarity={rarity.id} size={42} framed={false}/>
    <Text style={[s.currentName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,item.id)}{rank?' +'+rank:''}</Text>
    <Text style={s.meta}>{contentText(rarity.label)}{copy?' · Q'+craftedGearDisplayQuality(copy):''}{set?' · '+set.tier:''}</Text>
-   <Text style={s.itemValue}>{gl('Power')} {displayStat(power)}</Text>
+   <Text style={s.itemValue}>{ui('Character power')} {displayStat(power)}</Text>
    {copy?<View accessibilityLabel={'Q'+craftedGearDisplayQuality(copy)} style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(copy)}%`,backgroundColor:rarity.color}]}/></View>:null}
    <Text style={s.groupHeading}>{gl('BASE STATS')}</Text>
    {([[gl('Attack'),stats.attack],[gl('Defense'),stats.defense],[gl('Max health'),stats.hp]] as const).map(([name,value])=><View key={name} style={s.itemStat}><Text style={s.itemLabel}>{name}</Text><Text style={s.itemValue}>{displayStat(value)}</Text></View>)}
@@ -115,7 +115,8 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
    {set&&snapshot.character?<><Text style={s.groupHeading}>{gl('Set progress')}</Text><Text style={s.itemValue}>{set.name} · {equippedSetPieceCount(snapshot.character.equipment,set)}/10</Text><Text style={s.note}>{set.path} · {set.buildFocus}</Text></>:null}
   </View>;
  }
-  const currentCopy=oldInstance?instances.get(oldInstance):undefined;
+  const currentRecord=oldInstance?instances.get(oldInstance):undefined;
+ const currentCopy=currentRecord&&currentRecord.itemId===oldId&&currentRecord.ownerCharacterId===state.character?.id?currentRecord:undefined;
  const currentRolls=[...(currentCopy?.weaponBonuses??[]),...(currentCopy?.equipmentBonuses??[])];
  const nextRolls=[...(selected?.instance?.weaponBonuses??[]),...(selected?.instance?.equipmentBonuses??[])];
  const rollKeys=[...new Set([...currentRolls,...nextRolls].map(roll=>roll.stat))];
@@ -139,11 +140,12 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
   <GameModalHeader eyebrow={profileText(language,'Compare & Swap')} title={profileText(language,EQUIPMENT_SLOT_LABELS[slot])} onClose={close} closeDisabled={busy}/>
   <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:choosing,disabled:busy}} disabled={busy} onPress={()=>changeView(!choosing)} style={s.pickerToggle}>
-    <Text style={s.heading}>{gl('AVAILABLE EQUIPMENT')} ({choices.length})</Text><Text style={s.moreText}>{choosing?gl('SWAP PREVIEW')+' ↑':gl('Choose equipment')+' ↓'}</Text>
+    <Text style={s.heading}>{gl('AVAILABLE EQUIPMENT')} ({choices.length})</Text><Text style={s.moreText}>{choosing?gl('SWAP PREVIEW')+' ↑':ui('Choose equipment')+' ↓'}</Text>
    </Pressable>
+   {!choosing&&selected?<View style={s.previewHead}><Text style={s.heading}>{ui('POWER CHANGE')}</Text><Text style={[s.previewPower,{color:changeColor(C,selected.powerDelta)}]}>{delta(selected.powerDelta)}</Text></View>:null}
    {!choosing?<View style={[s.comparePanels,stacked&&s.compareStack]}>
     {itemPanel(state,old,oldInstance??undefined,gl('CURRENTLY EQUIPPED'),before.power,oldRarity?.id)}
-    {selected?itemPanel(selected.projected,selected.item,selected.instanceId,gl('Selected equipment'),selected.after.power):null}
+    {selected?itemPanel(selected.projected,selected.item,selected.instanceId,ui('Selected equipment'),selected.after.power):null}
    </View>:null}
    {slot==='weapon'&&state.activity?.kind==='combat'?<Text style={s.huntHint}>{gt('Weapon swaps keep your hunt running. Health is not restored.')}</Text>:null}
    {choosing&&choices.length>0?<View style={s.sortRow}>{(['power','quality','rarity'] as const).map(mode=><Pressable key={mode} accessibilityRole="button" accessibilityState={{selected:sort===mode}} onPress={()=>setSort(mode)} style={[s.sortButton,sort===mode&&s.choiceActive]}><Text style={s.moreText}>{gl(mode==='power'?'Power':mode==='quality'?'Quality':'Rarity')}</Text></Pressable>)}</View>:null}
@@ -223,17 +225,12 @@ function makeStyles(C:ThemeColors){
   pickerToggle:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:9,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:E.stage},
   sortRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
   sortButton:{flex:1,minHeight:44,padding:7,justifyContent:'center',alignItems:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
-  current:{minHeight:67,padding:9,flexDirection:'row',alignItems:'center',gap:9,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
   flex:{flex:1,minWidth:0},
   kicker:{...typography.caption,fontSize:9,fontWeight:'900',letterSpacing:.5,color:E.goldSoft},
   currentName:{...typography.bodyStrong,color:C.text},
-  currentPower:{...typography.caption,color:C.muted,alignSelf:'flex-start'},huntHint:{...typography.caption,color:C.muted,lineHeight:17,paddingHorizontal:2},
+  huntHint:{...typography.caption,color:C.muted,lineHeight:17,paddingHorizontal:2},
   meta:{...typography.caption,color:C.muted},
-  emptyArt:{width:46,height:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:radii.sm},
-  emptyArtLabel:{fontSize:23,color:C.muted},
-  sectionRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:1},
   heading:{...typography.caption,fontSize:10,fontWeight:'900',color:E.goldSoft,letterSpacing:.7},
-  count:{...typography.caption,color:C.muted},
   choice:{minHeight:60,padding:7,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   choiceActive:{borderWidth:2,borderColor:E.selectedLine,backgroundColor:E.stage,padding:6},choicePressed:{backgroundColor:C.selection},
   choiceName:{...typography.bodyStrong,color:C.text},

@@ -28,7 +28,7 @@ export function ContextualTravelCard({state,destination,busy,onTravel,onStart,on
      </View>
    </View>
    <Text style={s.route}>{gl(current?.name??'')} → {gl(region.name)}</Text>
-   {reason?<Text style={s.warning}>{gl(reason)}</Text>:<Text style={s.hint}>{canStart?gt('Travel and start will replace your current activity.'):gt('Open the selected destination after travel.')}</Text>}
+   {reason?<Text style={s.warning}>{gl(reason)}</Text>:<Text style={s.hint}>{canStart?gt('Travel stops regional activities; starting replaces your current activity.'):gt('Open the selected destination after travel.')}</Text>}
    <View style={[s.actions,(width<360||fontScale>=1.25)&&s.stack]}>
     <View style={s.flex}><GameButton compact tone="secondary" title={atDestination?gt('Open selected destination'):gt('Travel Only')} disabled={busy||!canTravel} onPress={()=>onTravel(region.id)}/></View>
     {canStart?<View style={s.flex}><GameButton compact title={startLabel} loading={busy} onPress={onStart} colors={{backgroundColor:C.goodSurface,borderColor:C.good,textColor:C.good}}/></View>:null}

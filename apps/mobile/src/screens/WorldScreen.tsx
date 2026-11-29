@@ -24,8 +24,8 @@ type Props={
   goalRegionId?:string;
   travelObjective?:WorkingTowardDestination;
   travelBusy?:boolean;
-  onStartTravelObjective:()=>unknown;
-  onCancelTravelObjective:()=>void;
+  onStartTravelObjective?:()=>unknown;
+  onCancelTravelObjective?:()=>void;
 };
 
 export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective}:Props){
@@ -52,7 +52,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
   // World is only for regions, combat, gathering, and exploration.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text accessibilityRole="header" style={s.heading}>{p('World')}</Text>
-    {travelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
+    {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills}

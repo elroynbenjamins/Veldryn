@@ -9,6 +9,7 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Travel stops regional activities; starting replaces your current activity.":["Travel stops regional activities; starting replaces your current activity.","Reisen beendet regionale Aktivitäten; der Start ersetzt deine aktuelle Aktivität.","Viajar detiene las actividades regionales; iniciar reemplaza tu actividad actual.","Reizen stopt regionale activiteiten; starten vervangt je huidige activiteit.","Viaggiare interrompe le attività regionali; avviare sostituisce l’attività attuale.","Voyager arrête les activités régionales ; démarrer remplace votre activité actuelle."],
  "Resource travel behavior":["Resource travel behavior","Reiseverhalten beim Sammeln","Comportamiento de viaje para recursos","Reisgedrag voor grondstoffen","Modalità di viaggio per risorse","Mode de voyage pour les ressources"],
  "Guided travel":["Guided travel","Geführte Reise","Viaje guiado","Begeleid reizen","Viaggio guidato","Voyage guidé"],
  "Quick travel":["Quick travel","Schnellreise","Viaje rápido","Snel reizen","Viaggio rapido","Voyage rapide"],

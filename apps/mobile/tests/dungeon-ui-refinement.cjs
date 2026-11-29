@@ -78,7 +78,17 @@ test('hub and loadout use one correct progression path and compact readiness',()
  assert.ok(browser.indexOf('{sortedEvents.length>0?')<browser.indexOf('<View style={s.modeSegment}>'));
  assert.match(browser,/onQuickMatch/);
  assert.match(browser,/onShop/);
- assert.match(loadout,/portrait:\{width:70,height:88\}/);
+ // The old 70×88 rectangle distorted cosmetic portrait atlas cells.
+ const identity=read('src/components/SocialIdentity.tsx');
+ const icon=read('src/components/ProfileIcon.tsx');
+ assert.match(loadout,/<IdentityArtwork[^>]+profileIconId=\{state\.character!\.profileIconId\?\?null\}[^>]+size=\{76\}/);
+ assert.doesNotMatch(loadout,/portrait:\{width:70,height:88\}/);
+ assert.match(identity,/width:size,height:size/);
+ assert.match(identity,/resizeMode="contain"/);
+ assert.match(identity,/<ProfileIcon[^>]+size=\{viewportSize\}/);
+ assert.match(icon,/width:size,height:size/);
+ assert.match(loadout,/<RoleBadge compact role=\{selected\.role\}/);
+ assert.match(loadout,/<StateChip compact label=\{clt\(language,'ready'\)\}/);
  assert.match(loadout,/!selected\.selectable\|\|selected\.blockingReasons\.length>0/);
  assert.match(loadout,/T\$\{tier\}/);
  assert.match(loadout,/stickyAction=/);

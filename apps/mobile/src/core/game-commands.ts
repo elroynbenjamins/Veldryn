@@ -27,7 +27,7 @@ import {normalizeProgressionGoals} from './progression-goals-v40';
 import {normalizeIdleRuleSets,validateActiveIdleRuleId} from './idle-rules-v40';
 import {COMBAT_TACTIC_IDS} from './combat-tactics';
 import {HUNT_GOAL_IDS} from './hunt-goals';
-import {activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
+import {activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
 import {activateDailySupplyBoost,claimDailySupplies,DAILY_SUPPLY_BOOST_TYPES,dailySupplyBoostLabel} from './daily-supplies';
 import {bulkSalvageSelected,bulkSellSelected,bulkTransferSelected} from './inventory-bulk';
 import {applyBulkInventoryProtection} from './inventory-protection-bulk';
@@ -73,7 +73,7 @@ const fields:Record<string,readonly string[]>={
  bank_sell:['id','quantity'],bank_salvage:['id'],bank_gold_deposit:['amount'],bank_gold_withdraw:['amount'],deposit:['id','quantity'],withdraw:['id','quantity'],deposit_materials:[],bulk_transfer:['location','ids'],bulk_sell:['location','ids'],bulk_salvage:['location','ids'],storage:['location'],gem_pouch_upgrade:[],gem_pouch_sell:['itemId','quantity'],gem_pouch_bulk_sell:['ids'],gem_pouch_bulk_dismantle:['ids'],overflow:[],
  equip_tool:['id','instanceId'],unequip_tool:['id','to'],tool_vault_save:['id','instanceId'],tool_vault_activate:['skillId','tier'],tool_vault_withdraw:['skillId','tier','to'],tool_move:['instanceId','to'],tool_sell:['instanceId'],equip_set:[],upgrade:['id'],socket:['id','gemId'],replace_socket:['id','gemId'],unsocket:['id','index'],gem_combine:['familyId','grade'],gem_refine:['familyId','grade'],gem_research:['familyId'],gem_dismantle:['gemId','quantity'],resonance_cache_claim:['familyId'],profile_icon:['id'],
  loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
- quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],chat_dock_lines:['lines'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
+ quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
  event_daily:[],event_cache:[],event_milestones:[],event_discovery:['id'],event_reward:['id'],event_accept:['id'],
  event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id'],event_candy:['kind','companionId'],
  qa_prepare:['classId'],qa_refill:[],qa_switch_class:['classId'],
@@ -90,6 +90,11 @@ export function validateGameCommand(value:unknown):GameCommand{
   if(values.batchMode!==undefined&&values.batchMode!=='selected')throw new Error('invalid_batch_mode');
   if(values.batchMode==='selected')integer(values,'batches',1,10000);
   else if(values.batches!==undefined&&values.batches!==1)throw new Error('invalid_batches');
+ }
+ if(row.type==='gameplay_preferences'){
+  if(!Object.keys(values).length)throw new Error('invalid_gameplay_preferences');
+  if('autoEatThresholdPct' in values&&(typeof values.autoEatThresholdPct!=='number'||![20,40,60,80].includes(values.autoEatThresholdPct)))throw new Error('invalid_gameplay_preferences');
+  for(const key of ['stopCombatWhenOutOfFood','autoTravelQueuedActivities'])if(key in values&&typeof values[key]!=='boolean')throw new Error('invalid_gameplay_preferences');
  }
  if(row.type==='chat_dock_lines')integer(values,'lines',1,3);
  if(row.type==='faith_practice'&&values.count!==undefined)integer(values,'count',1,1);
@@ -510,6 +515,16 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'seasonal':state=game.claimSeasonalContract(state,oneOf(a.period,['daily','weekly','monthly']),text(a,'id'),now,a.choiceId===undefined?undefined:text(a,'choiceId',100));break;
   case 'monthly_quest_milestone':state=claimMonthlyQuestMilestone(state,text(a,'month',7),integer(a,'threshold',30,100),text(a,'characterId',100),oneOf(a.skillId,['mining','woodcutting','fishing','herbalism','smithing','cooking','alchemy','exploration','tailoring','enchanting','faith']),now);break;
   case 'settings':state={...state,settings:validateGameSettings(a.settings)};break;
+  case 'gameplay_preferences':{
+    // Settlement above uses the previous combat/queue settings. Only the
+    // requested, validated fields are persisted; unrelated preferences are untouched.
+    if(a.autoTravelQueuedActivities===true&&!activityQueueCrossRegionAllowed(state))throw new Error('auto_travel_premium_required');
+    state={...state,settings:{...state.settings,
+      ...(typeof a.autoEatThresholdPct==='number'?{autoEatThresholdPct:a.autoEatThresholdPct}:{}),
+      ...(typeof a.stopCombatWhenOutOfFood==='boolean'?{stopCombatWhenOutOfFood:a.stopCombatWhenOutOfFood}:{}),
+      ...(typeof a.autoTravelQueuedActivities==='boolean'?{autoTravelQueuedActivities:a.autoTravelQueuedActivities}:{})}};
+    break;
+  }
   case 'chat_dock_lines':{
     // Change only this presentation preference; unrelated legacy fields are not submitted or revalidated.
     const lines=integer(a,'lines',1,3) as 1|2|3;

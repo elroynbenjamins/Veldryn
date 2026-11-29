@@ -2,7 +2,7 @@ import {gameAlert} from '../core/game-alerts';
 import {accountText,accountError} from '../i18n/account';
 import {GameTextInput as TextInput} from './GameTextInput';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {AppState,Keyboard,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {AppState,Keyboard,Platform,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {SocialNameEditor} from './SocialNameEditor';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from '../online/social-identity-client-gate';
@@ -50,6 +50,8 @@ export function OnlineAccountPanel({state}:{state:GameState}){
  // These checks do not open a Google picker. Refresh when the Account screen
  // mounts or returns to the foreground; discard late responses after switching users.
  useEffect(()=>{
+  // Apple devices use email/guest accounts; do not query Android-only services.
+  if(Platform?.OS==='ios')return;
   let alive=true,revision=0;
   const check=()=>{
    const request=++revision;
@@ -139,7 +141,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
     <Text style={s.text}>{a("Your email is verified. Set a password to finish securing this account.")}</Text>{passwordInput}
     <GameButton title={a("Save account password")} disabled={busy||auth.refreshing} onPress={()=>run(async()=>{await finishGuestAccount(password,accountId);success('Account linked. Your characters and progress are kept.');})}/>
    </>}
-      <View style={s.servicesSection}>
+   {Platform?.OS!=='ios'&&<View style={s.servicesSection}>
     <Text style={s.sectionEyebrow}>{a("Connected services")}</Text>
     {(googleLinked||googleAccountLinkingEnabled)&&<View style={s.serviceCard}>
      <View style={s.serviceRow}>
@@ -172,7 +174,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
      {(playGamesConnection.status==='unavailable'||playGamesConnection.status==='error')&&<Text style={s.serviceError}>{a(playGamesConnection.message)}</Text>}
     </View>
     <Text style={s.servicesFootnote}>{a("Google Play Games is separate from your VELDRYN account and does not recover your VELDRYN progress.")}</Text>
-   </View>
+   </View>}
    {linkStep==='linked'&&<View style={s.securitySection}><Text style={s.sectionEyebrow}>{a("Account security")}</Text>{linkStep==='linked'&&<GameButton title={a("Change password")} tone="secondary" disabled={busy||auth.refreshing} onPress={()=>{if(running.current||!ownsView())return;setPassword('');setPasswordVisible(false);setNotice('');setChangingPassword(true);}}/>}</View>}
    {!serverGameplayEnabled&&<Text style={s.servicesFootnote}>{a("Local save uploads do not grant online progression.")}</Text>}
    <GameButton title={a("Sign out")} tone="secondary" loading={busy} disabled={busy} onPress={()=>{if(auth.session?.user.is_anonymous)gameAlert.alert(a("Sign out of guest account?"),a("Add an email first so you can recover this account."),[{text:a("Stay signed in")},{text:a("Sign out"),style:'destructive',onPress:()=>void run(signOut)}]);else return run(signOut);}}/>

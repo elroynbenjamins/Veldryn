@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - 'tools/*combat-v2-choice-progression-review.mjs'
+      - 'backend/src/server/combat/**'
+      - 'tools/combat-v2-live-edge-isolation.mjs'
+      - 'tools/tests/combat-v2-edge-isolation.test.mjs'
       - 'docs/2-0/CHOICE_DRIVEN_PROGRESSION_REVIEW_20261129.md'
       - '.github/workflows/combat-v2-choice-progression-review.yml'
 permissions:
@@ -24,6 +27,33 @@ jobs:
       - run: node tools/test-combat-v2-choice-progression-review.mjs
       - name: No runtime imports
         run: |
-          if git grep -n 'combat-v2-choice-progression-review' -- apps/mobile/src backend/src backend/online backend/supabase; then
+          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority' -- apps/mobile/src backend/online backend/supabase; then
             exit 1
           fi
+
+  private-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Compile private backend
+        run: pnpm --dir backend build
+      - name: Exercise actual combat and complete gear compilation
+        run: |
+          node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
+          node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
+          node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js
+          node backend/dist/server/combat/__tests__/combat-smoke.js
+      - name: Verify live Edge shim
+        run: node tools/tests/combat-v2-edge-isolation.test.mjs

@@ -9,6 +9,7 @@ on:
       - 'apps/mobile/react-native.config.js'
       - 'apps/mobile/src/online/google-signin.ts'
       - 'apps/mobile/src/online/account.ts'
+      - 'apps/mobile/src/online/supabase.ts'
       - 'apps/mobile/src/core/ios-smoke-guest.ts'
       - 'apps/mobile/App.tsx'
       - 'apps/mobile/metro.config.js'
@@ -113,6 +114,9 @@ jobs:
           test -f "$app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.elroybenjamins.veldryn
           test -s "$app/main.jsbundle"
+          if [ -n "${EXPO_PUBLIC_IOS_SMOKE_RUN_ID:-}" ]; then
+            LC_ALL=C grep -aFq "$EXPO_PUBLIC_IOS_SMOKE_RUN_ID" "$app/main.jsbundle" || { echo 'Guest marker missing from compiled app; refusing gameplay test.' >&2; exit 1; }
+          fi
           echo "Unsigned iOS simulator app compiled successfully."
           echo "VELDRYN_SIM_APP=$app" >> "$GITHUB_ENV"
       - name: Boot iPhone simulator and launch release app

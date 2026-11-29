@@ -21,8 +21,8 @@ async function sql(query,read_only){
 // checks there was no matching user before the run, and never accepts a user-supplied ID.
 const tagged=`raw_user_meta_data->>'veldryn_ios_smoke_run' = '${marker}'`;
 if(command==='prepare'){
- const rows=await sql(`select clock_timestamp()::text as cutoff, (select count(*)::int from auth.users where ${tagged}) as existing`,true);
- assert.equal(rows.length,1);assert.equal(rows[0].existing,0);
+ const rows=await sql(`select clock_timestamp()::text as cutoff, has_table_privilege(current_user,'auth.users','DELETE') as can_delete, (select count(*)::int from auth.users where ${tagged}) as existing`,false);
+ assert.equal(rows.length,1);assert.equal(rows[0].existing,0);assert.equal(rows[0].can_delete,true,'Cleanup token lacks deletion access.');
  const cutoff=new Date(rows[0].cutoff).toISOString();
  assert.match(cutoff,/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
  appendFileSync(process.env.GITHUB_ENV,'IOS_SMOKE_CUTOFF='+cutoff+'\n');

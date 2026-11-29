@@ -70,8 +70,8 @@ const armorRecipe=V33_EQUIPMENT_RECIPES.find(row=>row.classId==='BASTION'&&row.v
 if(!armorRecipe)throw new Error('T1 Bastion chest fixture missing');
 const armorId=armorRecipe.output.itemId;
 const armorRecord=draftCraftedGearInstance({itemId:armorId,ownerCharacterId:base.character!.id,jobId:'active-hunt-armor',createdAtMs:1000,roll:.003});
-const started=executeGameCommand(base,{type:'start',args:{kind:'combat',id:'MOSS_RAT'}},1000).state;
-const hunt:GameState={...started,character:{...started.character!,level:100,currentHp:1}};
+const huntStarted=executeGameCommand(base,{type:'start',args:{kind:'combat',id:'MOSS_RAT'}},1000).state;
+const hunt:GameState={...huntStarted,character:{...huntStarted.character!,level:100}};
 for(const source of ['inventory','equipment_pouch'] as const){
  for(const exact of [false,true]){
   const stack={itemId:armorId,quantity:1,...(exact?{instanceId:armorRecord.id}:{})};
@@ -81,10 +81,13 @@ for(const source of ['inventory','equipment_pouch'] as const){
   const command=exact?{type:'gear_equip',args:{instanceId:armorRecord.id}} as const:source==='inventory'?{type:'equip',args:{id:armorId}} as const:{type:'equipment_pouch_equip',args:{itemId:armorId}} as const;
   const preview=previewEquipment(fixture,armorId,exact?armorRecord.id:null,source);
   ok(preview.character!.equipment.chest===armorId,'Active hunt armor comparison must succeed');
-  const optimistic=previewCombatEquipmentCommand(fixture,command);
+  const optimistic=previewCombatEquipmentCommand({...fixture,character:{...fixture.character!,currentHp:1}},command);
   ok(optimistic?.character?.equipment.chest===armorId&&optimistic.character.currentHp===1,'Active hunt armor optimistic preview must not heal');
-  const settled=executeGameCommand(fixture,{type:'claim'},1000).state;
-  const equippedDuringHunt=executeGameCommand(fixture,command,1000).state;
+  const oldInterval=executeGameCommand(fixture,{type:'claim'},7000);
+  const swapResult=executeGameCommand(fixture,command,7000);
+  const settled=oldInterval.state,equippedDuringHunt=swapResult.state;
+  ok(swapResult.reward?.kills===oldInterval.reward?.kills&&swapResult.reward?.xp===oldInterval.reward?.xp,'Elapsed combat rewards must settle using the old gear');
+  ok(equippedDuringHunt.activity?.lastClaimAtMs===settled.activity?.lastClaimAtMs,'Gear swap must preserve the settled activity boundary');
   ok(equippedDuringHunt.activity?.kind==='combat'&&equippedDuringHunt.activity.targetId===hunt.activity?.targetId,'Equipping armor must leave the hunt running');
   ok(equippedDuringHunt.character!.equipment.chest===armorId,'Authoritative command must equip non-weapon gear');
   ok(equippedDuringHunt.character!.currentHp===Math.min(settled.character!.currentHp,effectiveStats(equippedDuringHunt).hp),'Active hunt armor swaps must not restore HP');

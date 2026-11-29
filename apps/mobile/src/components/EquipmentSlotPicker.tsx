@@ -97,7 +97,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
     </View>
     <Text style={s.currentPower}>{gl('Power')} {displayStat(before.power)}</Text>
    </View>
-   {slot==='weapon'&&state.activity?.kind==='combat'?<Text style={s.huntHint}>{gt('Weapon swaps keep your hunt running. Health is not restored.')}</Text>:null}
+   {state.activity?.kind==='combat'?<Text style={s.huntHint}>{gt('Equipment swaps keep your hunt running. Health is not restored.')}</Text>:null}
    <View style={s.sectionRow}><Text style={s.heading}>{gl('AVAILABLE EQUIPMENT')}</Text><Text style={s.count}>{choices.length}</Text></View>
    {choices.length?choices.map(choice=>{
     const rarity=rarityMeta(choice.instance?.rarity??itemRarity(choice.item)),rank=gearEnhancement(choice.projected,choice.itemId).rank;

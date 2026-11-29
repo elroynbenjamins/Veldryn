@@ -206,17 +206,17 @@ const otherGear=setItems.find(item=>item.slot&&item.slot!=='weapon');
 if(!otherGear)throw new Error('Missing non-weapon equipment fixture');
 const nonWeaponLegacy={...combatGearState,character:{...combatGearState.character!,level:100},inventory:{...combatGearState.inventory,
  stacks:[...combatGearState.inventory.stacks,{itemId:otherGear.id,quantity:1}]}};
-let blockedLegacy=false;
-try{equipItem(nonWeaponLegacy,otherGear.id)}catch{blockedLegacy=true}
-if(!blockedLegacy)throw new Error('In-combat non-weapon legacy swaps must remain restricted');
+const swappedLegacy=equipItem(nonWeaponLegacy,otherGear.id);
+assertPreviewEqualsActual(previewEquipment(nonWeaponLegacy,otherGear.id),swappedLegacy,'in-combat non-weapon legacy swap');
+if(swappedLegacy.character!.equipment[otherGear.slot!]!==otherGear.id||swappedLegacy.activity?.kind!=='combat')throw new Error('In-combat non-weapon legacy swaps must preserve the active hunt');
 const nonWeaponCopy={...makeCopy('COPY_OTHER_GEAR',50),itemId:otherGear.id};
 const nonWeaponForged={...nonWeaponLegacy,account:{...nonWeaponLegacy.account,
  craftedGearInstances:[...nonWeaponLegacy.account.craftedGearInstances,nonWeaponCopy]},
  inventory:{...nonWeaponLegacy.inventory,stacks:[...nonWeaponLegacy.inventory.stacks,
   {itemId:otherGear.id,instanceId:nonWeaponCopy.id,quantity:1}]}};
-let blockedForged=false;
-try{equipCraftedGearInstance(nonWeaponForged,nonWeaponCopy.id)}catch{blockedForged=true}
-if(!blockedForged)throw new Error('In-combat non-weapon forged swaps must remain restricted');
+const swappedForged=equipCraftedGearInstance(nonWeaponForged,nonWeaponCopy.id);
+assertPreviewEqualsActual(previewEquipment(nonWeaponForged,otherGear.id,nonWeaponCopy.id),swappedForged,'in-combat non-weapon forged swap');
+if(swappedForged.character!.equipmentInstanceIds?.[otherGear.slot!]!==nonWeaponCopy.id||swappedForged.activity?.kind!=='combat')throw new Error('In-combat non-weapon forged swaps must preserve exact copy identity and the active hunt');
 
 // Compare-only UI projection and successful combat swaps must never increase HP.
 const damagedWeapon={...combatGearState,character:{...combatGearState.character!,currentHp:1}};

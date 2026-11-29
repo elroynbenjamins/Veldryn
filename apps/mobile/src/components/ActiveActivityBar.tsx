@@ -1,3 +1,4 @@
+import {localizedCompactDuration} from '../i18n/duration-format';
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -95,13 +96,13 @@ function RunningActivityBar({state,nowMs,onOpen,compact=false}:ActiveActivityBar
  const faithFinishing=activity.kind==='faith'&&faithRemaining>0&&cycleProgressSeconds>=cycleSeconds*faithRemaining;
  const progressPct=faithFinishing?100:Math.round((cycleProgressSeconds%cycleSeconds)/cycleSeconds*100),progress=`${progressPct}%` as `${number}%`;
  const progressKind=activity.kind==='alchemy'||activity.kind==='processing'?'crafting':activity.kind==='faith'?'faith':activity.kind==='training'?'training':activity.kind==='exploration'?'exploration':'gathering',phase=activityProgressFeedback(progressKind,progressPct/100),cycleRemaining=Math.max(1,Math.ceil(cycleSeconds-(cycleProgressSeconds%cycleSeconds)));
- const cycleCopy=faithFinishing?gl(phase).replace('…','').toLocaleUpperCase(language):`${gl(phase).replace('…','').toLocaleUpperCase(language)} · ${cycleRemaining}s`;
- if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:elapsed(activity.startedAtMs,displayNowMs)})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,pressed&&s.pressed]}>
+ const cycleCopy=faithFinishing?gl(phase).replace('…','').toLocaleUpperCase(language):`${gl(phase).replace('…','').toLocaleUpperCase(language)} · ${localizedCompactDuration(language,`${cycleRemaining}s`)}`;
+ if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,pressed&&s.pressed]}>
    <Text style={s.compactSymbol}>◈</Text><Text numberOfLines={1} style={s.compactLabel}>{name}</Text><Text numberOfLines={1} style={s.compactMeta}>{gl(labels[activity.kind])} · {cycleRemaining}s</Text><Text style={s.compactArrow}>›</Text>
  </Pressable>;
- return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:elapsed(activity.startedAtMs,displayNowMs)})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.root,s.skilling,pressed&&s.pressed]}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.root,s.skilling,pressed&&s.pressed]}>
   <View style={s.art}><ActivityArtwork id={activityIconId(activity)} size={30}/></View>
-  <View style={s.copy}><View style={s.line}><Text numberOfLines={1} style={s.name}>{name}</Text><Text style={s.time}>{elapsed(activity.startedAtMs,displayNowMs)}</Text></View><View style={s.meta}><Text style={[s.kind,s.skillText]}>{gl(labels[activity.kind])}</Text><Text numberOfLines={1} style={s.cycle}>{cycleCopy}</Text></View><View style={s.track}><View style={[s.fill,s.skillFill,{width:progress}]}/></View></View>
+  <View style={s.copy}><View style={s.line}><Text numberOfLines={1} style={s.name}>{name}</Text><Text style={s.time}>{localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))}</Text></View><View style={s.meta}><Text style={[s.kind,s.skillText]}>{gl(labels[activity.kind])}</Text><Text numberOfLines={1} style={s.cycle}>{cycleCopy}</Text></View><View style={s.track}><View style={[s.fill,s.skillFill,{width:progress}]}/></View></View>
   <Text style={s.chevron}>›</Text>
  </Pressable>;
 }

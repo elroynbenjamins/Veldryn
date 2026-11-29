@@ -70,7 +70,7 @@ for(const [english,german] of [
  ['Turning of the Age','Zeitenwende'],
  ['Veil Shards','Schleiersplitter'],
  ['Frostbell Tokens','Frostglocken-Marken'],
- ['The event has ended. Candy purchases and activation are closed; collectibles and other supplies remain available during the claim window.','Das Ereignis ist beendet. Süßigkeiten können nicht mehr gekauft oder aktiviert werden. Sammlerstücke und andere Vorräte sind während der Abholfrist weiterhin erhältlich.'],
+ ['The event has ended. Candy purchases and activation are closed; collectibles and other supplies remain available during the claim window.','Das Event ist beendet. Süßigkeiten können nicht mehr gekauft oder aktiviert werden. Sammlerstücke und andere Vorräte bleiben während der Abholfrist erhältlich.'],
 ] as const){
  ok(localizeGameplay('de',english)===german,`German UI text missing: ${english}`);
  ok(localizeGameplay('en',english)===english,`English UI fallback unexpectedly changed: ${english}`);

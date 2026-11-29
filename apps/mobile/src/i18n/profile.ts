@@ -882,7 +882,7 @@ export const profileTranslationRows = {
   "Needs a 3 or 6 digit hex code": ["Benötigt einen 3- oder 6-stelligen Hex-Code","Necesita un código hex de 3 o 6 dígitos","Vereist een hexcode van 3 of 6 tekens","Serve un codice esadecimale di 3 o 6 cifre","Nécessite un code hexadécimal à 3 ou 6 chiffres"],
   "Gradient color {index}": ["Verlaufsfarbe {index}","Color {index} del degradado","Verloopkleur {index}","Colore {index} del gradiente","Couleur {index} du dégradé"],
   "Color {index}": ["Farbe {index}","Color {index}","Kleur {index}","Colore {index}","Couleur {index}"],
-} as const satisfies Record<string,readonly [string,string,string,string,string]>;
+} as const satisfies Record<string,readonly [string,string,string,string,string,string?,string?]>;
 export type ProfileKey = keyof typeof profileTranslationRows;
 export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
   language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,index===0?key:values[index-1]??key])),

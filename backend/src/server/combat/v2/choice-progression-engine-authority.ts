@@ -55,7 +55,8 @@ export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
  readonly resistanceBps:ChannelMap;
 }
-interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number}
+interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly ordinaryIds:readonly string[]}
+const ordinaryIds=(a:CombatantDefinition)=>Object.freeze(['BASIC',...a.abilities.map(x=>x.id),...(a.phases??[]).map(x=>x.id)]);
 const brand:unique symbol=Symbol('choice-progression-private');
 export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
 interface Scope{readonly digest:string;readonly profiles:ReadonlyMap<string,ChannelProfile>}
@@ -92,13 +93,13 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   for(const ch of channels){outgoing[ch]=get(nodes,ch+'DamageBps');resistance[ch]=ch==='physical'?0:get(nodes,ch+'ResistanceBps');}
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps')}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
   return applyStats(a,nodes);
  });
  for(const a of input.enemies){
   const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];
   if(matches.length!==1||!e||a.team!=='enemies'||!id(e.kitId)||!Number.isSafeInteger(e.revision)||e.revision<1||!e.resistanceBps||Object.entries(e.resistanceBps).some(([k,v])=>!channels.includes(k as Channel)||k==='physical'||typeof v!=='number'||!Number.isSafeInteger(v)||v< -2000||v>3000))fail('enemy_source');
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
  let verified=false;try{verified=verify(input,players,enemies,digest)===true;}catch{}
@@ -114,8 +115,15 @@ export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAut
  return new Map(scope.profiles);
 }
 export function choiceDamageMultiplierV2(profiles:ReadonlyMap<string,ChannelProfile>,sourceId:string,targetId:string,type:DamageType|undefined,abilityId:string):number{
- // True damage, secondary procs and undefined legacy damage do not enter this channel.
- if(!type||!channels.includes(type as Channel)||abilityId.startsWith('V2_')||abilityId.startsWith('GEM_')||abilityId.startsWith('COMPANION_'))return 1;
- const ch=type as Channel;
+ // Use exact original ability/phase IDs from the frozen source, not a broad
+ // V2_ prefix: genuine enemy abilities may start V2_ENEMY_. Generated
+ // counters, gems and other secondary effects never appear in this list.
+ const profile=profiles.get(sourceId);
+ if(!profile?.ordinaryIds.includes(abilityId)||abilityId.startsWith('V2_CAPSTONE')||abilityId.startsWith('V2_PASSIVE')||abilityId.startsWith('V2_COUNTER')||abilityId.startsWith('V2_EQUIPMENT')||abilityId.startsWith('GEM_')||abilityId.startsWith('COMPANION_'))return 1;
+ // Untyped ordinary authored damage already uses physical mitigation and
+ // bypasses Ward. Give it the same passive treatment as explicit physical.
+ const resolved=type??'physical';
+ if(!channels.includes(resolved as Channel))return 1;
+ const ch=resolved as Channel;
  return (1+(profiles.get(sourceId)?.outgoing[ch]??0)/10000)*(1-(profiles.get(targetId)?.resistance[ch]??0)/10000)*(1-(profiles.get(targetId)?.damageReductionBps??0)/10000);
 }

@@ -84,7 +84,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs
         <Text style={[s.tileDetail, {color: C.muted}]}>{tile.sub}</Text></View>
       </Pressable>)}
     </View>
-    {selected ? <Panel>
+    {selected && tiles.some(tile=>tile.id===selected&&tile.unlocked) ? <Panel>
       <View style={s.detailHeading}><Text style={[s.detailTitle, {color: C.text}]}>{tiles.find(tile => tile.id === selected)?.label}</Text><Pressable accessibilityRole="button" accessibilityLabel={t('closeDetail')} onPress={() => setSelected(null)} style={s.closeDetail}><Text style={[s.closeLabel, {color: C.muted}]}>✕</Text></Pressable></View>
       <Text style={[s.description, {color: C.muted}]}>{t(DETAILS[selected])}</Text>
     </Panel> : null}
@@ -106,7 +106,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs
 
 const s = StyleSheet.create({
   wrapper: {gap: 11},
-  hero: {minHeight: 184, borderRadius: 13, overflow: 'hidden', justifyContent: 'flex-end'},
+  hero: {borderWidth:1,borderColor:'#79b6ce',minHeight: 184, borderRadius: 13, overflow: 'hidden', justifyContent: 'flex-end'},
   heroImage: {opacity: .83},
   shade: {...StyleSheet.absoluteFill, backgroundColor: 'rgba(6, 20, 35, .37)'},
   heroContent: {gap: 5, padding: 15},
@@ -126,7 +126,7 @@ const s = StyleSheet.create({
   eyebrow: {fontSize: 9, lineHeight: 13, fontWeight: '900', letterSpacing: 1},
   heading: {fontSize: 15, lineHeight: 20, fontWeight: '800'},
   description: {fontSize: 12, lineHeight: 18},
-  sectionHeading: {flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 3},
+  sectionHeading: {flexDirection: 'row', flexWrap:'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 3},
   counter: {fontSize: 10},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   tile: {flexBasis: '48%', flexGrow: 1, minWidth: 0, minHeight: 114, borderWidth: 1, borderRadius: 9, padding: 10, gap: 5},
@@ -137,7 +137,7 @@ const s = StyleSheet.create({
   symbolText: {fontSize: 23, fontWeight: '800'},
   symbolImage: {width: 32, height: 32},
   tileName: {fontSize: 12, fontWeight: '800'},
-  tileDetail: {fontSize: 10, lineHeight: 14},
+  tileDetail: {fontSize: 11, lineHeight: 16},
   detailTitle: {fontSize: 13, fontWeight: '900', flexShrink: 1},
   detailHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8},
   closeDetail: {minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center'},

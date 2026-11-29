@@ -15,11 +15,13 @@ function utf8(value:string):Uint8Array{
 export class CombatRng {
   private cursor = 0;
   private readonly key:Uint8Array;
-  constructor(seed: string) {this.key=utf8(seed);}
+  constructor(seed: string,private readonly fullRange=false) {this.key=utf8(seed);}
   next(label: string): number {
     const payload = `${this.cursor++}:${label}`;
     const hex = bytesToHex(hmac(sha256,this.key,utf8(payload))).slice(0,13);
-    return parseInt(hex, 16) / 0x1fffffffffffff;
+    // The 13 hex digits contain 52 random bits. Preserve legacy denominator
+    // exactly; the new private encounter path explicitly opts into [0,1).
+    return parseInt(hex, 16) / (this.fullRange?0x10000000000000:0x1fffffffffffff);
   }
   pick<T>(values: T[], label: string): T {
     if (!values.length) throw new Error('cannot_pick_empty');

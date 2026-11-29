@@ -7,6 +7,9 @@ import {interpolateTranslation,type TranslationParams} from './translator';
  * server-generated sale reasons and canonical IDs/commands. DE/ES/NL/IT/FR/RU/TR. */
 type SevenLanguages=readonly [string,string,string,string,string,string,string];
 export const equipmentPouchUiRows={
+  "Selected equipment": ["Ausgewählte Ausrüstung","Equipo seleccionado","Geselecteerde uitrusting","Equipaggiamento selezionato","Équipement sélectionné","Выбранное снаряжение","Seçilen ekipman"],
+  "Choose equipment": ["Ausrüstung wählen","Elegir equipo","Uitrusting kiezen","Scegli equipaggiamento","Choisir un équipement","Выбрать снаряжение","Ekipman seç"],
+  "Character power": ["Charakterkraft","Poder del personaje","Personagekracht","Potenza del personaggio","Puissance du personnage","Сила персонажа","Karakter gücü"],
   "Details & sources": ["Details & Quellen","Detalles y fuentes","Details en bronnen","Dettagli e fonti","Détails et sources","Сведения и источники","Ayrıntılar ve kaynaklar"],
   // Stat-first equipment inspection: all seven non-English locales.
   "INNATE TRAIT": ["ANGEBORENE EIGENSCHAFT","RASGO INNATO","AANGEBOREN EIGENSCHAP","TRATTO INNATO","TRAIT INNÉ","ВРОЖДЁННОЕ СВОЙСТВО","DOĞUŞTAN ÖZELLİK"],

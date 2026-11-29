@@ -207,6 +207,9 @@ jobs:
           status=0
           node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review 2>&1 | tee /tmp/v2-sync-evidence/legacy-long-window.log || status=1
           node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review --full-range-review 2>&1 | tee /tmp/v2-sync-evidence/full-range-long-window.log || status=1
+          for batch in 1 2 3; do
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review --full-range-review --seed-batch="$batch" 2>&1 | tee "/tmp/v2-sync-evidence/full-range-long-window-seed-$batch.log" || status=1
+          done
           exit "$status"
       - name: Retain complete private Synchronization evidence even when balance fails
         if: always()

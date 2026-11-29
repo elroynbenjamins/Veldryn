@@ -55,5 +55,7 @@ jobs:
           node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
           node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js
           node backend/dist/server/combat/__tests__/combat-smoke.js
+      - name: Compare T1–T5 offensive, defensive and utility builds
+        run: node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js
       - name: Verify live Edge shim
         run: node tools/tests/combat-v2-edge-isolation.test.mjs

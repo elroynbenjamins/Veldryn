@@ -42,8 +42,9 @@ const issued=new WeakMap<object,Scope>();
 const get=(nodes:Nodes,key:string)=>nodes[key]??0;
 const mult=(nodes:Nodes,key:string)=>1+get(nodes,key)/10000;
 function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
+ if(!Object.keys(nodes).length)return actor;
  const s=actor.stats;
- return {...actor,stats:{...s,maxHp:s.maxHp*mult(nodes,'maxHpBps'),defense:s.defense*mult(nodes,'defenseBps'),healingPower:s.healingPower*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000),haste:s.haste+get(nodes,'hasteBps')/10000},
+ return {...actor,stats:{...s,maxHp:s.maxHp*mult(nodes,'maxHpBps'),defense:s.defense*mult(nodes,'defenseBps'),healingPower:s.healingPower*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,haste:s.haste+get(nodes,'hasteBps')/10000},
   // Ward and shield modifiers combine with the existing verified equipment
   // effects in the same channel, rather than installing a second Ward pass.
   combatV2:{...actor.combatV2!,equipmentEffects:{
@@ -69,20 +70,20 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   for(const ch of channels){outgoing[ch]=get(nodes,ch+'DamageBps');resistance[ch]=ch==='physical'?0:get(nodes,ch+'ResistanceBps');}
-  profiles.set(a.id,{outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance)});
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance)}));
   return applyStats(a,nodes);
  });
  for(const a of input.enemies){
   const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];
-  if(matches.length!==1||!e||a.team!=='enemies'||!id(e.kitId)||!Number.isSafeInteger(e.revision)||e.revision<1||!e.resistanceBps||Object.entries(e.resistanceBps).some(([k,v])=>!channels.includes(k as Channel)||k==='physical'||!Number.isSafeInteger(v)||v< -2000||v>3000))fail('enemy_source');
-  profiles.set(a.id,{outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps})});
+  if(matches.length!==1||!e||a.team!=='enemies'||!id(e.kitId)||!Number.isSafeInteger(e.revision)||e.revision<1||!e.resistanceBps||Object.entries(e.resistanceBps).some(([k,v])=>!channels.includes(k as Channel)||k==='physical'||typeof v!=='number'||!Number.isSafeInteger(v)||v< -2000||v>3000))fail('enemy_source');
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps})}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
  let verified=false;try{verified=verify(input,players,enemies,digest)===true;}catch{}
  if(!verified)fail('unverified_source');
  // Scope freezes the compiled digest and derived values, not mutable client input.
  const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
- issued.set(token,{digest,profiles});return {input:final,authority:token};
+ issued.set(token,Object.freeze({digest,profiles}));return {input:final,authority:token};
 }
 export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
  if(token===undefined)return new Map();

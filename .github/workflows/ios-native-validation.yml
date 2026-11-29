@@ -6,6 +6,10 @@ on:
       - 'apps/mobile/eas.json'
       - 'apps/mobile/package.json'
       - 'apps/mobile/pnpm-lock.yaml'
+      - 'apps/mobile/react-native.config.js'
+      - 'apps/mobile/src/online/google-signin.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/metro.config.js'
       - 'apps/mobile/plugins/**'
       - 'apps/mobile/modules/**'
       - 'apps/mobile/src/components/OnlineAccountPanel.tsx'
@@ -65,7 +69,12 @@ jobs:
         run: pnpm exec expo prebuild --platform ios --clean --no-install
       - name: Install CocoaPods
         working-directory: apps/mobile/ios
-        run: pod install
+        run: |
+          pod install
+          if grep -Eq '^  - (NitroGoogleSignin|GoogleSignIn|AppCheckCore) \(' Podfile.lock; then
+            echo 'Android-only native Google sign-in dependencies must not enter the iOS build.' >&2
+            exit 1
+          fi
       - name: Compile unsigned release simulator app
         working-directory: apps/mobile/ios
         run: |
@@ -81,3 +90,35 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.elroybenjamins.veldryn
           test -s "$app/main.jsbundle"
           echo "Unsigned iOS simulator app compiled successfully."
+          echo "VELDRYN_SIM_APP=$app" >> "$GITHUB_ENV"
+      - name: Boot iPhone simulator and launch release app
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/veldryn-ios-smoke"
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/veldryn-ios-smoke/devices.json"
+          device="$(node -e 'const d=require(process.argv[1]).devices;const r=Object.keys(d).filter(k=>k.includes("iOS-26")).sort().reverse();const a=r.flatMap(k=>d[k]).filter(x=>x.isAvailable&&x.name.startsWith("iPhone"));const phone=a.find(x=>x.name==="iPhone 17")||a[0];if(!phone)throw Error("No available iOS 26 iPhone simulator");console.log(phone.udid)' "$RUNNER_TEMP/veldryn-ios-smoke/devices.json")"
+          echo "VELDRYN_SIM_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$VELDRYN_SIM_APP"
+          launch="$(xcrun simctl launch "$device" com.elroybenjamins.veldryn)"
+          echo "$launch"
+          pid="$(printf '%s\n' "$launch" | awk -F ': ' '/com.elroybenjamins.veldryn: [0-9]+/{print $2}')"
+          test -n "$pid"
+          sleep 20
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/veldryn-ios-smoke/startup.png"
+      - name: Retain iOS simulator startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veldryn-ios-startup-${{ github.sha }}
+          path: ${{ runner.temp }}/veldryn-ios-smoke/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Shut down iPhone simulator
+        if: always()
+        run: |
+          if [ -n "${VELDRYN_SIM_DEVICE:-}" ]; then
+            xcrun simctl shutdown "$VELDRYN_SIM_DEVICE" || true
+          fi

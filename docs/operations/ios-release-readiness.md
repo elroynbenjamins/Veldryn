@@ -8,6 +8,8 @@ From the repository root, `cd apps/mobile`, then:
 - `npx eas-cli build --platform ios --profile ios-simulator` (requires Expo account; no Apple signing credentials).
 - Alternatively use the iOS native validation GitHub workflow, which compiles an unsigned simulator Release build on macOS with staging environment values.
 
+The first native run passed Expo prebuild but failed CocoaPods: AppCheckCore's GoogleUtilities and RecaptchaInterop dependencies lacked modular headers. Exclude the Android-only Nitro Google sign-in package from iOS autolinking instead of globally changing CocoaPods headers. Android autolinking and Google login remain untouched. CI now also attempts to boot a simulator, install the unsigned Release app, check process survival after launch and retain a startup screenshot. These are smoke checks, not gameplay or real-device validation.
+
 A passing compile is not a device or App Store acceptance test. The simulator profile must not be submitted to TestFlight; it intentionally inherits staging rather than production.
 
 ## Blocking gates before external TestFlight/public submission

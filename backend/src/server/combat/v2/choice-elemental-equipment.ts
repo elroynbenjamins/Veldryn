@@ -27,7 +27,9 @@ const ranges:Readonly<Record<string,readonly [number,number]>>={T1:[100,200],T2:
 export const ELEMENTAL_GEAR_CAP_BPS=1200;
 export const COMBINED_ELEMENTAL_DAMAGE_CAP_BPS=2500;
 export const COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS=2000;
-const fail=(reason:string):never=>{throw Error('choice_elemental_equipment_'+reason);};
+function fail(reason:string):never{throw Error('choice_elemental_equipment_'+reason);}
+const compiledEvidence=new WeakSet<object>();
+export const isCompiledElementalGearV2=(e:unknown):e is ElementalGearEvidenceV2=>!!e&&typeof e==='object'&&compiledEvidence.has(e);
 export function compileElementalGearV2(actorId:string,characterId:string,
  selected:Readonly<Partial<Record<GearSlotV2,string>>>,
  instances:Readonly<Record<string,StoredEquipmentInstanceV2>>,
@@ -56,5 +58,6 @@ export function compileElementalGearV2(actorId:string,characterId:string,
   if(dest[r.element]!>ELEMENTAL_GEAR_CAP_BPS)fail('gear_channel_cap');
   sources.push(Object.freeze({...r}));
  }
- return Object.freeze({actorId,characterId,sources:Object.freeze(sources),outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance)});
+ const evidence=Object.freeze({actorId,characterId,sources:Object.freeze(sources),outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance)});
+ compiledEvidence.add(evidence);return evidence;
 }

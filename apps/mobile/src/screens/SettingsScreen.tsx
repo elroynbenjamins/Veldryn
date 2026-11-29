@@ -21,6 +21,7 @@ import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
 import {SaveTransferPanel} from '../components/SaveTransferPanel';
 import {GameState} from '../core/types';
+import type {SettingsPatch} from '../core/game-commands';
 import {typography,UI_THEMES,equipmentTheme,type ThemeColors,type UiThemeId} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {LANGUAGE_NAMES,SUPPORTED_LANGUAGES,t} from '../i18n';
@@ -48,6 +49,7 @@ type Props={
   onLanguage:(language:GameState['settings']['language'])=>void;
   onReset:()=>void;
   onChange:(next:GameState)=>void;
+  onSettingsPatch?:(patch:SettingsPatch)=>Promise<boolean>;
   /** Preview a palette immediately; persist it independently of gameplay state updates. */
   onUiThemeChange?:(themeId:UiThemeId)=>void;
   uiThemeId?:UiThemeId;
@@ -67,7 +69,7 @@ function SettingChip({label,selected,onPress}:{label:string;selected:boolean;onP
 function ThemeChoice({id,selected,onPress}:{id:UiThemeId;selected:boolean;onPress:()=>void}){
 const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),p=UI_THEMES[id];return <Pressable accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.themeChoice,{backgroundColor:p.panel,borderColor:selected?p.selectionLine:p.line},pressed&&s.pressed]}><View style={s.themeChoiceHead}><View style={s.flex}><Text style={[s.themeChoiceName,{color:p.text}]}>{p.name}</Text></View>{selected?<Text style={[s.themeCheck,{color:p.selectionLine}]}>✓</Text>:null}</View><View style={s.swatches}>{[p.bg,p.panelRaised,p.accent,p.selectionLine,p.good,p.bad].map((color,index)=><View key={index} style={[s.swatch,{backgroundColor:color,borderColor:p.line}]}/>)}</View></Pressable>}
 
-export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
+export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatch,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
  const language=state.settings.language;
  const {gt}=useGameplayText();
  const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
@@ -134,8 +136,19 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
   const restoreScroll=()=>{if(focusChatEmotes){scrollToEmotes();return;}if(restoredPage.current===pageKey)return;scrollRef.current?.scrollTo({y:scrollPositions.current[pageKey]??0,animated:false});restoredPage.current=pageKey;};
   useEffect(()=>{if(focusChatEmotes){setSelectedSection('chat');setShowEmotes(true)}},[focusChatEmotes]);
   const afk=offlineCapBreakdown(state),premiumRegionQueue=activityQueueCrossRegionAllowed(state);
-  const update=(partial:Partial<GameState['settings']>)=>onChange({...state,settings:{...state.settings,...partial}});
-  const restoreDefaults=()=>{update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false});void onQuickResourceTravelChange?.(false);};
+  const savingSettingsRef=useRef(false);
+  const [savingSettings,setSavingSettings]=useState(false),[settingsSaveFailed,setSettingsSaveFailed]=useState(false);
+  const update=async(partial:SettingsPatch):Promise<boolean>=>{
+    if(savingSettingsRef.current)return false;
+    savingSettingsRef.current=true;setSavingSettings(true);setSettingsSaveFailed(false);
+    try{
+      const saved=onSettingsPatch?await onSettingsPatch(partial):(await onChange({...state,settings:{...state.settings,...partial}}),true);
+      if(!saved)setSettingsSaveFailed(true);
+      return saved;
+    }catch{setSettingsSaveFailed(true);return false;}
+    finally{savingSettingsRef.current=false;setSavingSettings(false);}
+  };
+  const restoreDefaults=async()=>{if(await update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false}))await onQuickResourceTravelChange?.(false);};
   return <View style={navigationStyles.screen}>
     <ScrollView showsHorizontalScrollIndicator={false} key={pageKey} ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onContentSizeChange={restoreScroll} onScroll={event=>{if(restoredPage.current===pageKey)scrollPositions.current[pageKey]=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} contentContainerStyle={[s.root,{backgroundColor:theme.bg}]} showsVerticalScrollIndicator={false}>
     <Text accessibilityRole="header" style={[s.h,{color:theme.text}]}>{t(language,'settings.title')}</Text>
@@ -149,6 +162,8 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
         <Text style={navigationStyles.shortcutText}>{a('Help & Guide')}</Text>
       </Pressable>
     </View>
+    {savingSettings?<Text accessibilityLiveRegion="polite" style={{color:theme.muted}}>{a('Saving settings…')}</Text>:null}
+    {settingsSaveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:theme.bad}}>{a('Settings save was not confirmed. Please try again.')}</Text>:null}
     {section==='display'&&<Panel><Text style={[s.title,{color:theme.text}]}>{a("Interface theme")}</Text><View style={s.themeList}>{(['obsidian','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></Panel>}
     {section==='guide'&&<GameGuidePanel state={state} seenGuideIds={online&&localGuideRead.scope===guideScope?localGuideRead.ids:undefined} onStartTour={onStartMainScreenTour} onOpen={openGuide}/>}
     {section==='account'&&<><Panel>
@@ -186,7 +201,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
         <View style={s.flex}><Text style={[s.title,{color:theme.text}]}>{a("Chat emotes")}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
         
       </Pressable>
-      {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={chatEmoteTrayIds=>update({chatEmoteTrayIds})}/></View>:null}
+      {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error('Emote tray could not be saved. Please try again.');}}/></View>:null}
     </Panel></View></>}
     {section==='sound'&&<MusicSettingsPanel language={language}/>}
     {section==='display'&&<>
@@ -206,7 +221,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
     <Panel>
       <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.language')}</Text>
       
-      <View style={s.languageGrid}>{SUPPORTED_LANGUAGES.map(id=><SettingChip key={id} label={LANGUAGE_NAMES[id]} selected={state.settings.language===id} onPress={()=>onLanguage(id)}/>)}</View>
+      <View style={s.languageGrid}>{SUPPORTED_LANGUAGES.map(id=><SettingChip key={id} label={LANGUAGE_NAMES[id]} selected={state.settings.language===id} onPress={()=>{if(onSettingsPatch)void update({language:id});else onLanguage(id);}}/>)}</View>
       {(state.settings.language==='ru'||state.settings.language==='tr')&&<Text style={[s.muted,{color:theme.muted,marginTop:8}]}>{t(state.settings.language,'settings.languageStatus')}</Text>}
     </Panel></>}
     {section==='data'&&<>

@@ -3,6 +3,7 @@ import { CombatRng } from './deterministic-rng';
 import {applyEnemyV2Periodic,applyEnemyV2Modifier,enemyV2AllowedShieldAmount} from './enemy-v2-status-rules';
 import {authorizeEnemyV2EngineExecution,type EnemyV2EngineAuthority} from './v2/enemy-engine-authority';
 import {authorizeEquipmentV2TraitEngine,type EquipmentV2TraitEngineAuthority} from './v2/equipment-trait-engine-authority';
+import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
 import {initCombatResourceV2,awardCombatResourceV2,spendCombatResourceV2,consumeQueuedCombatBonusV2} from './v2/resource-runtime';
 import {triggerCapstoneV2,type CapstoneContextV2,type CapstoneTriggerV2} from './v2/capstone-runtime';
@@ -92,9 +93,10 @@ function conditionOk(a: AbilityDefinition, actor: CombatantState, allies: Combat
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
-export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority): CombatResult {
+export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority,choiceAuthority?:ChoiceEngineAuthority): CombatResult {
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
   const enemyV2Effects=authorizeEnemyV2EngineExecution(input,enemyV2Authority);
+  const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
   // The equipment trait runtime is activated solely by a scoped server-issued
   // source token. A missing token preserves every legacy / V2 skill replay.
   const equipmentSources=authorizeEquipmentV2TraitEngine(input,equipmentTraitAuthority);
@@ -234,6 +236,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
        effect.damageType!=='physical'&&effect.damageType!=='true'){
       raw*=1-clamp(targetGear.wardPp,0,1);
     }
+    // Private choice progression applies one typed multiplier after generic mitigation/Ward.
+    if(choiceAuthority)raw*=choiceDamageMultiplierV2(choiceProfiles,source.definition.id,target.definition.id,effect.damageType,abilityId);
     // Server-verified Equipment 2.0 action bonuses apply only to original
     // direct player hits. No periodic, gem, capstone, companion or trait
     // secondary damage can enter these hooks.

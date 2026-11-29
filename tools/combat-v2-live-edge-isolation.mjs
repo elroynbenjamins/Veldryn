@@ -14,6 +14,7 @@ const ALLOWED=new Set([
  './v2/reactive-passive-runtime',
  './v2/enemy-engine-authority',
  './v2/equipment-trait-engine-authority',
+ './v2/choice-progression-engine-authority',
  './v2/equipment-trait-engine-runtime',
  './enemy-v2-status-rules',
 ]);
@@ -52,6 +53,10 @@ export function authorizeEquipmentV2TraitEngine(_input,authority){
  if(authority!==undefined) ${DISABLED}
  return new Map();
 }
+`,
+ './v2/choice-progression-engine-authority':`
+export function authorizeChoiceEngineV2(_input,authority){if(authority!==undefined) ${DISABLED} return new Map();}
+export function choiceDamageMultiplierV2(){ ${DISABLED} }
 `,
  './v2/equipment-trait-engine-runtime':`
 export class EquipmentTraitRuntimeV2 {
@@ -97,6 +102,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'enemy-v2-prototype-1','issueEnemyV2EngineAuthority',
   'prepareSoloEnemyKitsV2','SoloEncounterPersistenceServiceV2',
   'issueEquipmentV2TraitAuthority','compileExactEquipmentTraitSourceV2',
+  'prepareChoiceEncounterV2','choice-progression-review-v1','combat_v2_choice_',
  ]){
   if(js.includes(forbidden))
    throw Error('combat_v2_edge_private_token_in_bundle:'+outputName+':'+forbidden);

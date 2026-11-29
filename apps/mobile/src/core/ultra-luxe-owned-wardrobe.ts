@@ -98,3 +98,16 @@ const ULTRA_LUXE_EFFECTS={
 export function candidateVerifiedTitle(title:string|undefined|null,id:unknown,allowed:readonly string[]){
  return NEW_ULTRA_LUXE_WARDROBE.find(c=>allowed.includes(c.id)&&c.titleId===id&&c.titleName===title);
 }
+
+/** A local audience simulation can carry the same public-format marker only
+ * after verifying the selected hero, account grant and actual unlocks.
+ * Sanitize every candidate piece before enabling the broader version marker.
+ * This is display-only, never an equip command or a server grant. */
+export function verifiedLocalLuxeAppearance(state:GameState,scope:ReviewScope,projection:ReviewGrantSnapshot|undefined,selection:NewLuxeAppearance,title:string,allowSix:boolean){
+ const owned=ownedNewUltraLuxeCollections(state,scope,projection).filter(c=>allowSix||LEGACY_PUBLIC_LUXE_WARDROBE.some(row=>row.id===c.id));
+ const safe=candidateAppearanceIds(selection,owned.map(c=>c.id));
+ const candidateTitle=owned.find(c=>c.titleName===title);
+ return {backgroundId:safe.background??'asterfall-night',borderId:safe.border??null,petId:safe.pet??null,
+  ultraLuxeAppearanceVerified:owned.length>0,ultraLuxeAppearanceVersion:owned.length?(allowSix?2:1):undefined,
+  ultraLuxeTitleId:candidateTitle?.titleId};
+}

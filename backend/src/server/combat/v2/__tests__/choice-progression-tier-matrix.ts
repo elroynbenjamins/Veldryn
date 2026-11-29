@@ -1,0 +1,143 @@
+/** Private matched-seed sensitivity matrix. All gear and foes are synthetic.
+ * No item grants, canonical gear claim, live balance or public CP. */
+import {strict as assert} from 'node:assert';
+import {launchPlayer} from '../../content/launch-combat';
+import type {AbilityDefinition,CombatInput,CombatStats,CombatantDefinition,DamageType} from '../../types';
+import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
+import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
+import {choiceClassStatsAtLevelV2} from '../choice-progression-class-curve';
+import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../choice-progression-engine-authority';
+import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
+import type {VerifiedSkillBuildV2} from '../skill-effects';
+import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../equipment-affixes';
+import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equipment-base-stats';
+import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
+import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-review';
+
+const tiers=[1,2,3,4,5] as const;
+const levels=[10,25,40,55,75] as const; // candidate checkpoints, NOT wear gates
+const scale=[1,1.8,2.7,3.8,5.2] as const;
+const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
+const ceilings=Object.fromEntries(keys.map(k=>[k,1e8])) as Record<keyof CombatStats,number>;
+const affixLimits=Object.fromEntries(['attack_pct','defense_pct','max_hp_pct','haste_pp','crit_rate_pp','crit_damage_pct','accuracy_pp','evasion_pp','penetration_pp','ward_pp','shield_strength_pct','class_healing_pct','hex_potency_pct'].map(k=>[k,{min:.01,max:.1}])) as ServerAffixPolicyV2['limits'];
+type Kind='normal'|'elite'|'boss';
+const kinds:readonly Kind[]=['normal','elite','boss'];
+type Arm='unallocated'|PathKind;
+const arms:readonly Arm[]=['unallocated',...PATHS];
+type Row={classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
+const rows:Row[]=[];
+const round=(v:number)=>Math.round(v*100)/100;
+const gain=(a:number,b:number)=>round((a/b-1)*100);
+const statsFor=(role:string):CombatStats=>({
+ maxHp:role==='tank'?180:role==='support'?135:115,
+ attackPower:role==='damage'?28:role==='tank'?20:18,
+ healingPower:role==='support'?29:role==='tank'?12:8,
+ defense:role==='tank'?24:role==='support'?15:11,
+ accuracy:350,evasion:140,critChance:.05,critMultiplier:1.5,haste:0,
+});
+function itemStats(slot:GearSlotV2,role:string,m:number):Partial<CombatStats>{
+ if(slot==='weapon')return {attackPower:(role==='damage'?28:20)*m,healingPower:(role==='support'?20:5)*m};
+ if(slot==='offhand')return {attackPower:8*m,defense:10*m};
+ if(slot==='amulet'||slot==='ring')return {attackPower:5*m,healingPower:6*m};
+ if(slot==='chest'||slot==='legs')return {maxHp:(role==='tank'?48:32)*m,defense:(role==='tank'?20:12)*m};
+ return {maxHp:18*m,defense:7*m};
+}
+let comparisons=0,distinctAllocations=0,repeatChecks=0;
+for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ const role=CLASS_ROLES_V2[classId];
+ for(const spec of SPECIALIZATIONS_V2.filter(s=>s.classId===classId)){
+  for(const tier of tiers){
+   const level=levels[tier-1],m=scale[tier-1],gearTier=`T${tier}` as const;
+   const actor={...launchPlayer(CLASS_NAMES_V2[classId],level),id:'QA_PLAYER_'+classId};
+   const classStart=statsFor(role),classStats=choiceClassStatsAtLevelV2(classStart,level);
+   const skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId&&SKILLS_V2.some(x=>x.id===s.id&&x.unlockLevel<=level)).slice(0,3);
+   assert.ok(skills.length>0);
+   const characterId='QA_CHAR_'+classId;
+   for(const quality of [25,75]){
+    const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
+    const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
+    for(const slot of GEAR_SLOTS_V2){
+     const id='QA_'+classId+'_'+tier+'_'+slot,itemId='QA_DEF_'+classId+'_'+tier+'_'+slot;
+     equipment[slot]=id;ownedItemsById[id]={instanceId:id,slot,tier:gearTier,eligibleRoles:[role],requiredLevel:1};
+     instancesById[id]={id,itemId,tier:gearTier,ownerCharacterId:characterId,rarity:'common',quality};
+     definitionsByItemId[itemId]={itemId,tier:gearTier,slot,primaryStats:itemStats(slot,role,m)};
+     affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity:'common',quality,affixes:[]};
+    }
+    const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment))},selected:{
+     specializationId:spec.id,equipment,activeSkills:skills.map(s=>({skillId:s.id,variantId:s.variants[0].id})),
+     talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById,setsById:{}};
+    const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,
+     classBaselinePolicy:{version:'choice-matrix-independent-synthetic-role-stats',profiles:{[classId]:{classId,minLevel:1,maxLevel:75,
+       statsAtLevel:()=>({...classStats}),basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,abilities:actor.abilities}}},
+     instancesById,definitionsByItemId,affixesByInstanceId,
+     basePolicy:{rarityMultipliers:{common:1,rare:1.05},qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
+     rarityPolicy:{version:'fixture-rarity',order:['common','rare'],multipliers:{common:1,rare:1.05}},
+     setsPolicy:{effectsByThreshold:{},ceilings},
+     affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
+    for(const kind of kinds){
+     const channel:DamageType=tier<=2?'nature':tier<=4?'fire':'ice';
+     const pressure=kind==='normal'?1:kind==='elite'?1.45:2.1;
+     const enemySkill:AbilityDefinition={id:'QA_REGIONAL_STRIKE',name:'Typed encounter probe',cooldownMs:6000,castTimeMs:800,priority:55,
+      interruptible:true,target:'current_target',effects:[{kind:'damage',coeff:1.15,damageType:channel},
+      ...(kind==='normal'?[]:[{kind:'dot' as const,coeff:.12,damageType:channel,durationMs:3000,tickMs:1000,tag:'qa_periodic'}])]};
+     const enemy:CombatantDefinition={id:'QA_ENEMY',name:'Synthetic '+kind,team:'enemies',role:'enemy',level,
+      stats:{maxHp:450*m*pressure,attackPower:18*m*Math.sqrt(pressure),defense:35*m*pressure,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},
+      basicAttackMs:2500,basicAttackCoeff:.65,abilities:[enemySkill],boss:kind==='boss'};
+     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind,players:[actor],enemies:[enemy],maxDurationMs:kind==='normal'?30000:60000};
+     const run=(ids:readonly string[])=>{
+      const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
+      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,{
+       players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:channel==='nature'?{nature:1000}:channel==='fire'?{fire:1000}:{ice:1000}}],verify:()=>true});
+     };
+     const baseline=run([]),base=baseline.combat.players[0].definition.stats;
+     const channels=new Set<DamageType>(['physical']);
+     for(const a of baseline.combat.players[0].definition.abilities)for(const e of a.effects)
+      if((e.kind==='damage'||e.kind==='dot')&&e.damageType)channels.add(e.damageType);
+     const allocations=PATHS.map(path=>chooseReviewPath(classId,level,role,path,base,channels,channel));
+     if(new Set(allocations.map(a=>[...a.ids].sort().join(','))).size===3)distinctAllocations++;
+     for(const [index,arm] of arms.entries()){
+      const choice=index===0?undefined:allocations[index-1],result=index===0?baseline:run(choice!.ids);
+      if(choice)assert.equal(choice.ids.length,level-1);
+      const p=result.combat.players[0],e=result.combat.enemies[0],after=p.definition.stats;
+      const evidence=result.equipmentEvidence[0];
+      assert.equal(evidence.baseSources.length,10);
+      assert.deepEqual(evidence.statStages.afterAffixes,baseline.equipmentEvidence[0].statStages.afterAffixes);
+      assert.equal(result.combat.players[0].definition.role,role);
+      assert.ok(result.combat.events.length<20000);
+      for(const value of [p.damageDone,p.healingDone,p.damageTaken,p.hp,e.hp])assert.ok(Number.isFinite(value)&&value>=0);
+      if(tier===5&&quality===75&&kind==='boss'&&arm==='utility'){
+       assert.deepEqual(run(choice!.ids),result);repeatChecks++;
+      }
+      rows.push({classId,spec:spec.id,role,tier,level,quality,kind,arm,spent:choice?.ids.length??0,wasted:choice?.spentWithoutEffect??0,
+       partial:choice?.partialCapNodes??0,unusedElement:choice?.unusedElementNodes??0,
+       attackGainPct:gain(after.attackPower,base.attackPower),hpGainPct:gain(after.maxHp,base.maxHp),
+       defenseGainPct:gain(after.defense,base.defense),healGainPct:gain(after.healingPower,base.healingPower),
+       damage:round(p.damageDone),healing:round(p.healingDone),damageTaken:round(p.damageTaken),
+       remainingHpPct:round(100*p.hp/after.maxHp),remainingEnemyPct:round(100*e.hp/e.definition.stats.maxHp),
+       durationMs:result.combat.durationMs,victory:result.combat.victory,reason:result.combat.reason,
+       retaliation:round(result.combat.events.filter(x=>x.type==='passive_trigger'&&x.abilityId==='V2_PASSIVE:RETALIATION').reduce((n,x)=>n+(x.amount??0),0)),
+       incomingChannel:channel,dps:round(p.damageDone/Math.max(1,result.combat.durationMs)*1000),hps:round(p.healingDone/Math.max(1,result.combat.durationMs)*1000)});
+     }
+     comparisons++;
+    }
+   }
+  }
+ }
+}
+assert.equal(comparisons,540);assert.equal(rows.length,2160);assert.equal(repeatChecks,18);
+const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));
+const summary=tiers.flatMap(tier=>arms.map(arm=>{
+ const group=rows.filter(r=>r.tier===tier&&r.arm===arm);
+ return {tier,arm,cases:group.length,wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,
+  avgDps:mean(group.map(r=>r.dps)),avgHps:mean(group.map(r=>r.hps)),hpRemaining:mean(group.map(r=>r.remainingHpPct)),
+  avgAttackGainPct:mean(group.map(r=>r.attackGainPct)),avgHpGainPct:mean(group.map(r=>r.hpGainPct)),
+  avgDefenseGainPct:mean(group.map(r=>r.defenseGainPct)),avgHealGainPct:mean(group.map(r=>r.healGainPct)),
+  cappedWaste:group.reduce((n,r)=>n+r.wasted,0),unusableElement:group.reduce((n,r)=>n+r.unusedElement,0)};
+}));
+const byClass=Object.keys(CLASS_ROLES_V2).flatMap(classId=>arms.map(arm=>{
+ const g=rows.filter(r=>r.classId===classId&&r.arm===arm);
+ return {classId,arm,cases:g.length,wins:g.filter(r=>r.victory).length,avgDps:mean(g.map(r=>r.dps)),avgHps:mean(g.map(r=>r.hps)),
+  hpRemaining:mean(g.map(r=>r.remainingHpPct)),wasted:g.reduce((n,r)=>n+r.wasted,0),unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
+}));
+console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass}));
+console.log('PASS: 2160 matched real-engine encounters; 10 synthetic equipped slots, 9 classes, 18 specs, 5 tiers, 2 qualities, 3 enemy probes, 4 allocation arms.');

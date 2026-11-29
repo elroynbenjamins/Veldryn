@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -321,3 +321,34 @@ for(const profile of signatureProfiles){
 }
 ok(renderer.includes('ornament?signatureFrameTimeline(index===0?0:3,4):signatureSceneFrameTimeline(profile,index)'),'native renderer uses phase-locked scene frames and retains slow ornament cadence');
 console.log('PASS synchronized lead, echo and trailing particle, continuous bounded paths and phase-locked frame cadence');
+
+ // Final presentation: a lifetime reset must happen only between two invisible keys.
+for(const profile of signatureProfiles){
+ const source:MotionTrack={points:[[.08,.72],[.15,.42],[.25,.25],[.38,.19]],phase:36,width:.034,maxDp:16,opacity:.56,rotation:90,cycles:1.15};
+ const tracks=standardCosmeticTracks(profile,Array.from({length:5},()=>source));
+ for(const [w,h] of [[48,48],[104,72],[260,174],[340,205],[480,270]]){
+  for(const [index,t] of tracks.entries()){
+   const wraps=standardTrackWrapTimes(profile,t,index);
+   const {inputRange,samples}=standardTrackInterpolation(profile,t,w,h,index,f=>samplePresentedCosmeticTrack(profile,t,f,w,h,index));
+   ok(wraps.length===1,profile+' single lifetime reset');
+   ok(inputRange.length<=123&&inputRange.length===samples.length&&inputRange[0]===0&&inputRange[inputRange.length-1]===1,profile+' bounded interpolation graph');
+   ok(inputRange.slice(1).every((v,i)=>v>inputRange[i]),profile+' strictly ascending motion keys');
+   ok(JSON.stringify(samples[0])===JSON.stringify(samples[samples.length-1]),profile+' no outer loop seam');
+   for(const wrap of wraps){
+    const j=inputRange.indexOf(wrap);
+    ok(j>0&&samples[j].opacity===0&&samples[j-1].opacity===0&&inputRange[j]-inputRange[j-1]<=.000041,profile+' invisible reset anchors');
+   }
+   ok(samples.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.opacity>=0&&p.opacity<=.88),profile+' final interpolation bounds');
+  }
+ }
+ for(const i of [5,6])ok(signatureSceneFrameTimeline(profile,i)===signatureSceneFrameTimeline(profile,i),profile+' shared immutable phase timeline');
+}
+for(const profile of ['celestial','draconic','abyssal','paradox'] as const){
+ const t:MotionTrack={points:[[.1,.1],[.9,.9]],phase:36,width:.05,maxDp:20,opacity:.8,rotation:180,cycles:2};
+ const g=standardTrackInterpolation(profile,t,340,205,4,f=>samplePresentedCosmeticTrack(profile,t,f,340,205,4));
+ ok(g.inputRange.length===121&&standardTrackWrapTimes(profile,t,4).length===0&&g.samples.every((p,i)=>JSON.stringify(p)===JSON.stringify({...sampleCosmeticTrack(t,MOTION_STEPS[i],340,205),scale:1})),profile+' exact original premium grid and values');
+}
+ok(renderer.includes("enabled=running&&size.width>0&&size.height>0")&&renderer.includes("!active||(!running&&!reduceMotion)||!size.width||!size.height"),'no background native interpolation graphs');
+ok(renderer.includes('useNativeDriver:LOOP_NATIVE_DRIVER')&&renderer.includes('StaticSignatureSprite profile={runtime.motionProfile} size={d}'),'native-device driver and static signature thumbnail');
+ok(renderer.includes('standardTrackInterpolation(art.motionProfile')&&renderer.includes('standardTrackInterpolation(runtime.motionProfile'),'both scene paths hide lifetime reset');
+console.log('PASS final presentation: invisible path reset, bounded native graphs, cached phase timelines and static wardrobe signature');

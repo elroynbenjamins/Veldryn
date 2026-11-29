@@ -27,9 +27,10 @@ jobs:
           node-version: '24'
       - run: node tools/test-gathering-v2-resource-review.mjs
       - run: node tools/test-gathering-v2-settlement-review.mjs
+      - run: node tools/test-gathering-v2-modifier-review.mjs
       - name: Check no runtime import
         run: |
-          if git grep -n -E 'gathering-v2-(resource|settlement|economy)-review|gathering-v2-resource-families-review-v1' -- apps/mobile/src backend/src backend/online backend/supabase; then
+          if git grep -n -E 'gathering-v2-(resource|settlement|economy|modifier)-review|gathering-v2-resource-families-review-v1' -- apps/mobile/src backend/src backend/online backend/supabase; then
             echo "Hidden review must not be imported by runtime"
             exit 1
           fi

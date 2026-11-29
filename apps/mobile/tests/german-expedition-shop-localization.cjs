@@ -42,10 +42,18 @@ const cosmeticRegistry=fs.readFileSync(path.join(app,'src/theme/dungeon-shop-cos
 const petRegistry=fs.readFileSync(path.join(app,'src/theme/dungeon-shop-pet-art.ts'),'utf8');
 assert(profileEditor.includes('dungeonShopOfferName(language,DUNGEON_PORTRAIT_SKUS[row.id]'),'profile gallery must label regional portraits');
 assert(preview.includes('dungeonShopPetOfferArt(item.id)??dungeonShopCosmeticOfferArt(item.id)'),'shop card must show actual cosmetics and pet artwork');
+const normalizedReport=JSON.parse(fs.readFileSync(path.join(app,'../../docs/profile-icon-normalization-v1.json'),'utf8'));
 for(const [sku,rewardId,filename,hash] of approvedPortraitMasters){
  assert(profileEditor.includes("'"+rewardId+"':'"+sku+"'"),'portrait SKU must retain stable account reward '+sku);
  assert(cosmeticRegistry.includes(sku+':'),'shop cosmetics must resolve '+sku);
- assert(iconRegistry.includes(filename),'profile avatar artwork registry missing '+filename);
+ const normalized=normalizedReport.icons.find(row=>row.id===rewardId);
+ assert(normalized,'Missing normalized portrait provenance: '+rewardId);
+ assert.equal(normalized.original_source,'apps/mobile/assets/profile-icons-v1/'+filename,'Approved original portrait mapping changed');
+ assert.equal(normalized.original_source_sha256,hash,'Approved original portrait provenance changed');
+ assert(iconRegistry.includes("'"+rewardId+"':require('../../assets/profile-icons-normalized-v1/"+normalized.runtime_asset+"')"),'profile avatar runtime artwork registry missing '+rewardId);
+ const runtime=fs.readFileSync(path.join(app,'assets/profile-icons-normalized-v1',normalized.runtime_asset));
+ assert.equal(crypto.createHash('sha256').update(runtime).digest('hex'),normalized.runtime_asset_sha256,'Normalized portrait changed without a provenance update: '+rewardId);
+ assert(cosmeticRegistry.includes('profileIconArtwork(reward.rewardId)'),'Dungeon Shop must use the same normalized runtime icon');
  const image=fs.readFileSync(path.join(app,'assets/profile-icons-v1',filename));
  assert.equal(crypto.createHash('sha256').update(image).digest('hex'),hash,'approved regional portrait changed: '+filename);
 }

@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -45,6 +45,16 @@ for(const set of WAVE2_SETS){
   }
   for(const t of row.tracks){
    ok(JSON.stringify(sampleCosmeticTrack(t,0,w,h))===JSON.stringify(sampleCosmeticTrack(t,1,w,h)),set.name+' seamless track');
+  }
+ }
+ const presented=standardCosmeticTracks(motionProfile,manifest.tracks);
+ ok(presented.length===7&&presented.slice(0,5).every((t,i)=>t===manifest.tracks[i]),set.name+' adds two presentation-only tracks');
+ ok(presented.slice(5).every(t=>manifest.tracks.some(old=>old.sprite===t.sprite)),set.name+' extra effects reuse own hashed sprites');
+ for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]]){
+  for(const t of presented){
+   const samples=MOTION_STEPS.map(f=>samplePresentedCosmeticTrack(motionProfile,t,f,w,h));
+   ok(JSON.stringify(samples[0])===JSON.stringify(samples[samples.length-1]),set.name+' presented loop closes');
+   ok(samples.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.width<=22&&p.opacity>=0&&p.opacity<=.88&&p.scale>=.68&&p.scale<=1),set.name+' presented sprite bounds');
   }
  }
  const artStart=registry.indexOf("borderId:'"+set.borderId+"'");

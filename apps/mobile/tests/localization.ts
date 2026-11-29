@@ -1,3 +1,8 @@
+import {companionContent,companionLabel} from '../src/i18n/companions';
+import {CORE_PET_COLLECTIBLES} from '../src/content/core-pets';
+import {GUILD_PET_COLLECTIBLES} from '../src/content/guild-pets-v1';
+import {DUNGEON_SHOP_COLLECTIBLES_V1} from '../src/content/dungeon-shop-collectibles-v1';
+import {EVENT_PET_COLLECTIBLES,FROSTFALL_PETS} from '../src/content/event-collectible-content-active';
 import {newGame} from '../src/core/game';
 import {normalizeSave} from '../src/core/save-normalization';
 import {LANGUAGE_NAMES,MESSAGE_COUNT,OPERATIONAL_MESSAGE_COUNT,SUPPORTED_LANGUAGES,ot,t,translatedMessageCount} from '../src/i18n';
@@ -149,5 +154,20 @@ for(const [path,expected] of [
 ] as const){
  ok(fs.readFileSync(path,'utf8').includes(expected),`German event rendering missing: ${path} ${expected}`);
 }
+
+// Authored pet and cosmetic source copy must be localized on the collection presentation path,
+// including staged event rows, without changing catalog IDs, names, or English output.
+for(const row of [...CORE_PET_COLLECTIBLES,...GUILD_PET_COLLECTIBLES,...DUNGEON_SHOP_COLLECTIBLES_V1,...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS]){
+ for(const source of [row.source,row.description]){
+  if(!source)continue;
+  ok(companionContent('de',source)!==source,`Missing German collectible copy: ${row.id} · ${source}`);
+  ok(companionContent('en',source)===source,`English collectible copy changed: ${row.id} · ${source}`);
+ }
+}
+ok(companionContent('de','0.025% drop from Oathglass Revenant')==='0,025 % Beutechance beim Oathglass Revenant','German pet drop chance must preserve its precision');
+ok(companionContent('de','Cosmetics set · Account ownership')==='Kosmetikset · Kontobesitz','Account cosmetic source must be German');
+ok(companionLabel('de','Guild')==='Gilde','Guild pet region label must be German');
+ok(companionContent('de','Pebblemole')==='Pebblemole','Canonical pet names must remain stable');
+ok(companionContent('de','Unknown pet source {player}')==='Unknown pet source {player}','Unknown free-form content must not be rewritten');
 
 console.log(`Localization tests passed (${SUPPORTED_LANGUAGES.length} languages, ${MESSAGE_COUNT} shared and ${OPERATIONAL_MESSAGE_COUNT} operational messages each).`);

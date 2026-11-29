@@ -49,6 +49,7 @@ export interface ChoicePlayerSource{
  readonly actorId:string;readonly accountId:string;readonly characterId:string;
  readonly classId:ClassIdV2;readonly level:number;readonly revision:number;
  readonly selectedNodeIds:readonly string[];
+ readonly policyVersion:string;
 }
 export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
@@ -87,6 +88,7 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||
    !Object.hasOwn(CLASS_ROLES_V2,p.classId)||a.role!==CLASS_ROLES_V2[p.classId]||a.classId!==CLASS_NAMES_V2[p.classId]&&a.classId!==p.classId||a.level!==p.level)fail('player_source');
   characters.add(p.characterId);
+  if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
   const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   for(const ch of channels){outgoing[ch]=get(nodes,ch+'DamageBps');resistance[ch]=ch==='physical'?0:get(nodes,ch+'ResistanceBps');}

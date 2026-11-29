@@ -1,6 +1,8 @@
 import type {Session,User} from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
-import {supabase} from './supabase';
+import {supabase,supabasePublicEndpoint} from './supabase';
+import {Platform} from 'react-native';
+import {iosSmokeGuestMetadata} from '../core/ios-smoke-guest';
 import {accountEmail,accountPassword,authCallbackCode} from '../core/auth-callback';
 import {beginGuestAccountLink,finishGuestAccountLink,pendingAccountEmail,reconcileAccountSession,verifiedAccountEmail,type GuestAccountAuth} from '../core/auth-account-link';
 export const accountRedirect=()=>Linking.createURL('auth');
@@ -95,7 +97,9 @@ export async function signInAsGuest(){
  return mutateAccount(async()=>{
   if(!supabase)throw new Error('Online services are not configured in this build.');
   const existing=await currentSession();if(existing)return existing.user;
-  const {data,error}=await supabase.auth.signInAnonymously();
+  const metadata=iosSmokeGuestMetadata(Platform?.OS,process.env.EXPO_PUBLIC_RELEASE_CHANNEL,supabasePublicEndpoint,process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID);
+  const {data,error}=await (metadata?supabase.auth.signInAnonymously({options:{data:metadata}}):supabase.auth.signInAnonymously());
+  if(metadata)console.info('[ios-smoke] guest signup '+(error?'failed':'returned')+(error?.code?' code='+error.code:''));
   if(error)throw error;
   return data.user;
  });

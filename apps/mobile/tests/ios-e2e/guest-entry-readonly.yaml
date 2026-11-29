@@ -1,0 +1,17 @@
+appId: com.elroybenjamins.veldryn
+name: iOS account entry (no guest creation)
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Continue your journey"
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: auth-continue-guest
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: auth-continue-guest
+- takeScreenshot: ios-guest-entry

@@ -11,10 +11,13 @@ name: iOS guest creation and first combat/gathering activities (staging)
     timeout: 90000
 - scrollUntilVisible:
     element:
-      text: "Continue as guest"
+      id: auth-continue-guest
     direction: DOWN
     timeout: 30000
-- tapOn: "Continue as guest"
+- takeScreenshot: ios-before-guest
+- tapOn:
+    id: auth-continue-guest
+- takeScreenshot: ios-after-guest-tap
 - extendedWaitUntil:
     visible:
       id: creation-next-welcome
@@ -113,6 +116,7 @@ name: iOS guest creation and first combat/gathering activities (staging)
 - extendedWaitUntil:
     visible: "Copper Outcrop is currently gathering"
     timeout: 60000
+- takeScreenshot: ios-gathering-server-start
 - takeScreenshot: ios-gathering-active
 # Restart without clearing data; the existing guest must not return to login.
 - stopApp

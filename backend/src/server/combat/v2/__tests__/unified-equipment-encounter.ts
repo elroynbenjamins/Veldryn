@@ -118,6 +118,26 @@ assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,eviden
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],false,undefined,undefined,choicePort),/choice_requires_complete/);
 assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,{...choicePort,players:[{...choicePort.players[0],characterId:'OTHER'}]}),/choice_owner_mismatch/);
 
+// A candidate elemental roll replaces part of the existing affix allowance.
+// No extra item stats, no legacy effect, no unselected or banked source.
+const elementalRoll={version:'choice-elemental-equipment-v1' as const,instanceId:'h',itemId:'oath_helm',ownerCharacterId:'CHAR_1',tier:'T1',rarity:'common',quality:80,element:'fire' as const,kind:'resistance' as const,bps:150};
+const typedRuntime={...runtime,elementalRollsByInstanceId:{h:elementalRoll}};
+let sourceChecked=false;
+const typed=simulateUnifiedEquipmentCombatV2(input,[build],[typedRuntime],true,undefined,undefined,{
+ ...choicePort,verify:(_i,_p,_e,digest,gear,effectDigest)=>{
+  sourceChecked=true;assert.match(digest,/^[0-9a-f]{64}$/);assert.match(effectDigest,/^[0-9a-f]{64}$/);
+  assert.equal(gear[0].resistance.fire,150);return true;
+ }});
+assert.ok(sourceChecked);
+assert.deepEqual(typed.equipmentEvidence[0].elementalGear?.sources,[elementalRoll]);
+assert.equal(typed.equipmentEvidence[0].elementalGear?.resistance.fire,150);
+assert.deepEqual(typed.equipmentEvidence[0].statStages,chosen.equipmentEvidence[0].statStages);
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[typedRuntime],true),/requires_choice/);
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[{...typedRuntime,affixPolicy:{...affixPolicy,countsByTierRarity:{'T1:common':1}}}],true,undefined,undefined,choicePort),/shared_roll_budget/);
+for(const bad of [{...elementalRoll,ownerCharacterId:'BANK'},{...elementalRoll,quality:81},{...elementalRoll,bps:201},{...elementalRoll,kind:'damage' as const}]){
+ assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[{...runtime,elementalRollsByInstanceId:{h:bad}}],true,undefined,undefined,choicePort),/choice_elemental_equipment_/);
+}
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[{...runtime,elementalRollsByInstanceId:{banked:elementalRoll}}],true,undefined,undefined,choicePort),/source_mismatch/);
 assert.deepEqual(evidence.statStages.afterAffixes,resolved.stats);
 assert.equal(evidence.statStages.afterSkills.defense,
  compileServerSkillBuildV2(true,build).stats.defense);

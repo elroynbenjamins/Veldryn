@@ -30,6 +30,14 @@ for(const [source,german] of [['GUILD CHRISTMAS MARKET','GILDENWEIHNACHTSMARKT']
  assert.equal(localizeGameplay('de',source),german);
  assert.equal(localizeGameplay('en',source),source);
 }
+// Event-shop preview and reward terminology must remain localized without changing English.
+assert.equal(localizeGameplay('de','Preview only'),'Nur Vorschau');
+assert.equal(localizeGameplay('en','Preview only'),'Preview only');
+const {eventRewardText}=load(path.join(root,'src/i18n/event-rewards.ts'));
+assert.equal(eventRewardText('de','Combat companion'),'Kampfgefährte');
+assert.equal(eventRewardText('de','Companion Essence'),'Gefährtenessenz');
+assert.equal(eventRewardText('en','Combat companion'),'Combat companion');
+assert.equal(eventRewardText('de','{count} rewards ready',{count:3}),'3 Belohnungen abholbereit');
 const languages=['en','de','es','nl','it','fr']; // Fully populated legacy rows; RU/TR use English fallback.
 
 // Alchemy copy must reflect current potion effects, not hard-coded obsolete percentages or boss-only rules.

@@ -1,7 +1,7 @@
 import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,View,type ImageSourcePropType,type LayoutChangeEvent,type NativeScrollEvent,type NativeSyntheticEvent} from 'react-native';
 import {profileFrameSegments,profileSceneFrameSegments,profileSceneGlowBounds,profileSceneArtworkGlowBounds} from '../core/profile-frame-layout';
-import {sampleCosmeticTrack,cosmeticGlowOpacity,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
+import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,cosmeticGlowOpacity,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
 import type {CosmeticRenderArt} from '../theme/profile-cosmetic-render-art';
 import {usesArtworkGlowAnchors,type ProfileCosmeticRuntime,type ProfileParticleKind} from '../theme/profile-cosmetic-runtime-v1';
 import {useCosmeticMotionPolicy} from './anim/motion';
@@ -80,21 +80,25 @@ export const ProfileCosmeticExteriorMatte=memo(function ProfileCosmeticExteriorM
 export const ProfileSceneEffect=memo(function ProfileSceneEffect({art,active,reduceMotion:requestedReduceMotion=false}:{art:CosmeticRenderArt;active:boolean;reduceMotion?:boolean}){
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
  const [size,setSize]=useState({width:0,height:0});const enabled=active&&!reduceMotion&&size.width>0&&size.height>0;const {clock,entryOpacity}=useClock(running&&enabled,art.effectPeriodMs);
- const items=useMemo(()=>!enabled?[]:art.tracks.map((t,i)=>{
-  const samples=steps.map(f=>sampleCosmeticTrack(t,f,size.width,size.height));
-  const interp=(key:'x'|'y'|'opacity')=>clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p[key])});
+ const items=useMemo(()=>!enabled?[]:standardCosmeticTracks(art.motionProfile,art.tracks).map((t,i)=>{
+  const samples=steps.map(f=>samplePresentedCosmeticTrack(art.motionProfile,t,f,size.width,size.height));
+  const interp=(key:'x'|'y'|'opacity'|'scale')=>clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p[key])});
   const rotation=clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.rotation+'deg')});
-  return {i,source:t.source,width:samples[0].width,height:samples[0].height,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation};
+  return {i,source:t.source,width:samples[0].width,height:samples[0].height,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation,scale:interp('scale')};
  }),[enabled,art,clock,size.width,size.height]);
  if(!active||reduceMotion)return reduceMotion&&active?<View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{overflow:'hidden'}]}><Image source={art.staticEffect} fadeDuration={0} resizeMode="stretch" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:.55}]}/></View>:null;
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{overflow:'hidden',opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
- {size.width>0&&size.height>0&&items.map(p=><Animated.Image key={p.i} source={p.source} fadeDuration={0} resizeMode="contain" style={{position:'absolute',left:0,top:0,width:p.width,height:p.height,opacity:p.opacity,transform:[{translateX:p.x},{translateY:p.y},{rotate:p.rotation}]}}/>)}
+ {size.width>0&&size.height>0&&items.map(p=><Animated.Image key={p.i} source={p.source} fadeDuration={0} resizeMode="contain" style={{position:'absolute',left:0,top:0,width:p.width,height:p.height,opacity:p.opacity,transform:[{translateX:p.x},{translateY:p.y},{rotate:p.rotation},{scale:p.scale}]}}/>)}
  </Animated.View>;
 });
 
-const ParticleShape=memo(function ParticleShape({kind,accent,soft,size}:{kind:ProfileParticleKind;accent:string;soft:string;size:number}){
+const ParticleShape=memo(function ParticleShape({kind,accent,soft,size,detail=false}:{kind:ProfileParticleKind;accent:string;soft:string;size:number;detail?:boolean}){
  const bar={position:'absolute' as const,left:'46%' as const,top:'6%' as const,width:'8%' as const,height:'88%' as const,borderRadius:99,backgroundColor:accent};
+ if(detail&&kind==='arcane')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{position:'absolute',width:size*.66,height:size*.66,borderWidth:Math.max(1,size*.09),borderColor:accent,transform:[{rotate:'45deg'}]}}/><View style={{width:size*.22,height:size*.22,backgroundColor:'#F3E8FF',transform:[{rotate:'45deg'}]}}/></View>;
+ if(detail&&kind==='snowflake')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{width:size*.35,height:size*.80,backgroundColor:accent,borderRadius:2,transform:[{rotate:'30deg'}]}}/><View style={{position:'absolute',width:size*.12,height:size*.55,backgroundColor:'#FFFFFF',transform:[{rotate:'30deg'}]}}/></View>;
+ if(detail&&kind==='ember')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{width:size*.28,height:size*.85,backgroundColor:soft,borderRadius:99,transform:[{rotate:'22deg'}]}}/><View style={{position:'absolute',top:size*.14,width:size*.30,height:size*.30,borderRadius:99,backgroundColor:accent}}/></View>;
+ if(detail&&kind==='leaf')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{width:size*.60,height:size*.60,borderTopLeftRadius:size*.45,borderBottomRightRadius:size*.45,backgroundColor:soft,transform:[{rotate:'25deg'}]}}/><View style={{position:'absolute',width:size*.47,height:size*.12,backgroundColor:accent,transform:[{rotate:'-45deg'}]}}/></View>;
  if(kind==='snowflake')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={bar}/><View style={[bar,{transform:[{rotate:'60deg'}]}]}/><View style={[bar,{transform:[{rotate:'120deg'}]}]}/><View style={{width:size*.22,height:size*.22,borderRadius:99,backgroundColor:'#FFFFFF'}}/></View>;
  if(kind==='leaf')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{width:size*.70,height:size*.42,borderTopLeftRadius:size*.5,borderBottomRightRadius:size*.5,borderTopRightRadius:size*.18,borderBottomLeftRadius:size*.18,backgroundColor:accent,transform:[{rotate:'-28deg'}]}}/><View style={{position:'absolute',width:size*.62,height:1.2,backgroundColor:soft,transform:[{rotate:'-28deg'}]}}/></View>;
  if(kind==='ember')return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><View style={{width:size*.55,height:size*.55,borderRadius:size*.18,backgroundColor:accent,transform:[{rotate:'45deg'}]}}/><View style={{position:'absolute',bottom:0,width:size*.18,height:size*.42,borderRadius:99,backgroundColor:soft}}/></View>;
@@ -119,11 +123,11 @@ export const ProceduralProfileSceneEffect=memo(function ProceduralProfileSceneEf
  const {reduced:reduceMotion,running}=useCosmeticMotionPolicy(active,requestedReduceMotion);
  const [size,setSize]=useState({width:0,height:0}),enabled=active&&!reduceMotion&&size.width>0&&size.height>0,{clock,entryOpacity}=useClock(running&&enabled,runtime.effectPeriodMs);
  const staticItems=useMemo(()=>!active||!reduceMotion||!size.width||!size.height?[]:runtime.tracks.map((t,i)=>({i,t,p:sampleCosmeticTrack(t,.38,size.width,size.height)})),[active,reduceMotion,runtime,size.width,size.height]);
- const items=useMemo(()=>!enabled?[]:runtime.tracks.map((t,i)=>{const samples=steps.map(f=>sampleCosmeticTrack(t,f,size.width,size.height));const interp=(key:'x'|'y'|'opacity')=>clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p[key])});const rotation=clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.rotation+'deg')});return {i,t,width:samples[0].width,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation};}),[enabled,clock,runtime,size.width,size.height]);
+ const items=useMemo(()=>!enabled?[]:standardCosmeticTracks(runtime.motionProfile,runtime.tracks).map((t,i)=>{const samples=steps.map(f=>samplePresentedCosmeticTrack(runtime.motionProfile,t,f,size.width,size.height));const interp=(key:'x'|'y'|'opacity'|'scale')=>clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p[key])});const rotation=clock.interpolate({inputRange:steps,outputRange:samples.map(p=>p.rotation+'deg')});return {i,t,width:samples[0].width,opacity:interp('opacity'),x:interp('x'),y:interp('y'),rotation,scale:interp('scale')};}),[enabled,clock,runtime,size.width,size.height]);
  if(!active)return null;
  return <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,{overflow:'hidden',opacity:reduceMotion?1:entryOpacity}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.width===layout.width&&old.height===layout.height?old:{width:layout.width,height:layout.height})}>
-  {staticItems.map(({i,t,p})=><View key={i} style={{position:'absolute',left:p.x,top:p.y,opacity:p.opacity*.55}}><ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={p.width}/></View>)}
-  {items.map(p=><Animated.View key={p.i} style={{position:'absolute',left:0,top:0,width:p.width,height:p.width,opacity:p.opacity,transform:[{translateX:p.x},{translateY:p.y},{rotate:p.rotation}]}}><ParticleShape kind={p.t.particle} accent={runtime.accent} soft={runtime.softAccent} size={p.width}/></Animated.View>)}
+  {staticItems.map(({i,t,p})=><View key={i} style={{position:'absolute',left:p.x,top:p.y,opacity:p.opacity*.55}}><ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={p.width} detail={isStandardCosmeticMotion(runtime.motionProfile)&&i===2}/></View>)}
+  {items.map(p=><Animated.View key={p.i} style={{position:'absolute',left:0,top:0,width:p.width,height:p.width,opacity:p.opacity,transform:[{translateX:p.x},{translateY:p.y},{rotate:p.rotation},{scale:p.scale}]}}><ParticleShape kind={p.t.particle} accent={runtime.accent} soft={runtime.softAccent} size={p.width} detail={isStandardCosmeticMotion(runtime.motionProfile)&&(p.i===2||p.i>=5)}/></Animated.View>)}
  </Animated.View>;
 });
 export const ProfileEffectThumbnail=memo(function ProfileEffectThumbnail({runtime,size=64}:{runtime:ProfileCosmeticRuntime;size?:number}){
@@ -133,5 +137,5 @@ export const ProfileEffectThumbnail=memo(function ProfileEffectThumbnail({runtim
   const p=sampleCosmeticTrack(t,.32+i*.11,width,height),d=Math.min(width,height,Math.max(7,p.width));
   return {t,p,d,x:Math.max(0,Math.min(width-d,p.x+(p.width-d)/2)),y:Math.max(0,Math.min(height-d,p.y+(p.height-d)/2))};
  }),[runtime,width,height]);
- return <View pointerEvents="none" accessible={false} onLayout={({nativeEvent:{layout}})=>setMeasured(old=>old?.width===layout.width&&old?.height===layout.height?old:{width:layout.width,height:layout.height})} style={{width:'100%',height:'100%',overflow:'hidden',backgroundColor:'rgba(0,0,0,.12)'}}>{particles.map(({t,d,x,y},i)=><View key={i} style={{position:'absolute',left:x,top:y,opacity:.7}}><ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={d}/></View>)}</View>;
+ return <View pointerEvents="none" accessible={false} onLayout={({nativeEvent:{layout}})=>setMeasured(old=>old?.width===layout.width&&old?.height===layout.height?old:{width:layout.width,height:layout.height})} style={{width:'100%',height:'100%',overflow:'hidden',backgroundColor:'rgba(0,0,0,.12)'}}>{particles.map(({t,d,x,y},i)=><View key={i} style={{position:'absolute',left:x,top:y,opacity:.7}}><ParticleShape kind={t.particle} accent={runtime.accent} soft={runtime.softAccent} size={d} detail={isStandardCosmeticMotion(runtime.motionProfile)&&i===2}/></View>)}</View>;
 });

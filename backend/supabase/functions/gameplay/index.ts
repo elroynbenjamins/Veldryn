@@ -49689,7 +49689,7 @@ var COLLECTIBLES = [
   // prototypes. Retain their definitions for future authoring, not the journal.
   ...PROFILE_COLLECTIBLES.filter((row) => row.collectionGroup !== "event")
 ];
-var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Action speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
+var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Combat & Gathering Speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
 function validateCollectibleCatalog(catalog2 = COLLECTIBLES) {
   const ids2 = /* @__PURE__ */ new Set();
   for (const row of catalog2) {
@@ -56181,7 +56181,6 @@ function equipItemFromEquipmentPouch(state, itemId) {
   if (!state.character) throw new Error("No character");
   const def = itemDef(itemId);
   if (def.type !== "gear" || !def.slot) throw new Error("Not gear");
-  if (state.activity?.kind === "combat" && def.slot !== "weapon") throw new Error("Stop combat before equipping");
   if (def.classRestriction && def.classRestriction !== state.character.classId) throw new Error("This gear belongs to another class");
   if (state.character.level < (def.requiredLevel ?? 1)) throw new Error(`Requires character level ${def.requiredLevel}`);
   if (state.character.equipmentInstanceIds?.[def.slot]) throw new Error("Select the exact equipped copy before replacing uniquely identified gear");
@@ -56202,7 +56201,6 @@ function equipItem(state, itemId) {
   if (!state.character) throw new Error("No character");
   const d = itemDef(itemId);
   if (d.type !== "gear" || !d.slot) throw new Error("Not gear");
-  if (state.activity?.kind === "combat" && d.slot !== "weapon") throw new Error("Stop combat before equipping");
   if (d.classRestriction && d.classRestriction !== state.character.classId) throw new Error("This gear belongs to another class");
   if (state.character.level < (d.requiredLevel ?? 1)) throw new Error(`Requires character level ${d.requiredLevel}`);
   if (state.character.equipmentInstanceIds?.[d.slot]) throw new Error("Select the exact equipped copy before replacing uniquely identified gear");
@@ -57749,7 +57747,6 @@ function equipCraftedGearInstance(state, instanceId) {
     throw new Error("Move this exact equipment copy into your character storage first");
   const def = itemDef(record.itemId);
   if (def.type !== "gear" || !def.slot) throw new Error("Not equipment");
-  if (state.activity?.kind === "combat" && def.slot !== "weapon") throw new Error("Stop combat before equipping");
   if (def.classRestriction && def.classRestriction !== state.character.classId) throw new Error("This equipment belongs to another class");
   if (state.character.level < (def.requiredLevel ?? 1)) throw new Error(`Requires level ${def.requiredLevel}`);
   const oldId = state.character.equipment[def.slot], oldInstanceId = state.character.equipmentInstanceIds?.[def.slot];

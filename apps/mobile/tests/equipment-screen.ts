@@ -231,20 +231,20 @@ const otherGear=setItems.find(item=>item.slot&&item.slot!=='weapon');
 if(!otherGear)throw new Error('Missing non-weapon equipment fixture');
 const nonWeaponLegacy={...combatGearState,character:{...combatGearState.character!,level:100},inventory:{...combatGearState.inventory,
  stacks:[...combatGearState.inventory.stacks,{itemId:otherGear.id,quantity:1}]}};
-let blockedLegacy=false;
-try{equipItem(nonWeaponLegacy,otherGear.id)}catch{blockedLegacy=true}
-if(!blockedLegacy)throw new Error('In-combat non-weapon legacy swaps must remain restricted');
+const swappedLegacy=equipItem(nonWeaponLegacy,otherGear.id);
+assertPreviewEqualsActual(previewEquipment(nonWeaponLegacy,otherGear.id),swappedLegacy,'in-combat non-weapon legacy swap');
+if(swappedLegacy.character!.equipment[otherGear.slot!]!==otherGear.id||swappedLegacy.activity?.kind!=='combat')throw new Error('Legacy armor swap must retain the hunt');
 const nonWeaponCopy={...makeCopy('COPY_OTHER_GEAR',50),itemId:otherGear.id};
 const nonWeaponForged={...nonWeaponLegacy,account:{...nonWeaponLegacy.account,
  craftedGearInstances:[...nonWeaponLegacy.account.craftedGearInstances,nonWeaponCopy]},
  inventory:{...nonWeaponLegacy.inventory,stacks:[...nonWeaponLegacy.inventory.stacks,
   {itemId:otherGear.id,instanceId:nonWeaponCopy.id,quantity:1}]}};
-let blockedForged=false;
-try{equipCraftedGearInstance(nonWeaponForged,nonWeaponCopy.id)}catch{blockedForged=true}
-if(!blockedForged)throw new Error('In-combat non-weapon forged swaps must remain restricted');
+const swappedForged=equipCraftedGearInstance(nonWeaponForged,nonWeaponCopy.id);
+assertPreviewEqualsActual(previewEquipment(nonWeaponForged,otherGear.id,nonWeaponCopy.id),swappedForged,'in-combat non-weapon forged swap');
+if(swappedForged.character!.equipmentInstanceIds?.[otherGear.slot!]!==nonWeaponCopy.id||swappedForged.activity?.kind!=='combat')throw new Error('Exact armor swap must retain the hunt');
 
- // The slot picker can compare non-weapon copies during combat, without
- // authorizing an actual equip or altering the live character/activity.
+ // The slot picker compares non-weapon copies without altering the live snapshot.
+ // Authorized equip is separate and must still enforce exact ownership and level.
 const compareSlot=otherGear.slot;
 if(!compareSlot)throw new Error('Missing comparison slot');
 const nonWeaponPouch={...nonWeaponForged,
@@ -257,8 +257,11 @@ for(const [fixture,source] of [[nonWeaponForged,'inventory'],[nonWeaponPouch,'eq
  const projection=previewEquipmentForComparison(fixture,choice.itemId,choice.instanceId,choice.source);
  if(projection.character?.equipmentInstanceIds?.[compareSlot]!==nonWeaponCopy.id||projection.activity!==fixture.activity||JSON.stringify(fixture)!==snapshot)
   throw new Error('Combat comparison must preserve exact copy, hunt and original snapshot');
- let rejected=false;try{equipCraftedGearInstance(fixture,nonWeaponCopy.id)}catch{rejected=true}
- if(!rejected)throw new Error('Read-only comparison must not bypass actual equip guards');
+ const applied=equipCraftedGearInstance(fixture,nonWeaponCopy.id);
+ assertPreviewEqualsActual(projection,applied,'combat comparison versus actual equip');
+ if(applied.activity?.kind!=='combat'||applied.character!.currentHp>fixture.character!.currentHp)throw new Error('Armor swap must not stop or heal the hunt');
+ let rejected=false;try{equipCraftedGearInstance(fixture,'MISSING_COPY')}catch{rejected=true}
+ if(!rejected)throw new Error('Actual equip must reject missing exact copies');
 }
 const legacyComparison=previewEquipmentForComparison(nonWeaponLegacy,otherGear.id);
 if(legacyComparison.character?.equipment[compareSlot]!==otherGear.id||legacyComparison.activity!==nonWeaponLegacy.activity)

@@ -35,6 +35,8 @@ const common={
  "Travel and start will replace your current activity.":["Travel and start will replace your current activity.","Reisen und Starten ersetzt deine aktuelle Aktivität.","Viajar e iniciar reemplazará tu actividad actual.","Reizen en starten vervangt je huidige activiteit.","Viaggiare e iniziare sostituirà l’attività attuale.","Voyager et démarrer remplacera votre activité actuelle."],
  "Open the selected destination after travel.":["Open the selected destination after travel.","Öffne nach der Reise das gewählte Ziel.","Abre el destino seleccionado después de viajar.","Open de gekozen bestemming na de reis.","Apri la destinazione selezionata dopo il viaggio.","Ouvrir la destination choisie après le voyage."],
  "Selected destination":["Selected destination","Gewähltes Ziel","Destino seleccionado","Gekozen bestemming","Destinazione selezionata","Destination choisie"],
+ "Weekly crafting allowance":["Weekly crafting allowance","Wöchentliches Herstellungslimit","Límite semanal de fabricación","Wekelijkse productielimiet","Limite settimanale di creazione","Limite hebdomadaire de fabrication"],
+ "Resets Monday (UTC)":["Resets Monday (UTC)","Zurücksetzung montags (UTC)","Se reinicia el lunes (UTC)","Reset op maandag (UTC)","Si azzera lunedì (UTC)","Réinitialisation lundi (UTC)"],
  // Compact activity and Faith selection labels.
  "CURRENT ACTIVITY":["CURRENT ACTIVITY","AKTUELLE AKTIVITÄT","ACTIVIDAD ACTUAL","HUIDIGE ACTIVITEIT","ATTIVITÀ ATTUALE","ACTIVITÉ EN COURS"],
  "AFK FULL":["AFK FULL","AFK VOLL","AFK LLENO","AFK VOL","AFK PIENO","AFK PLEIN"],

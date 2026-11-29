@@ -38,6 +38,9 @@ function measure(r:CombatResult){
  return {victory:Number(r.victory),alive:sum(p=>Number(p.alive)),
   hp:sum(p=>p.hp/Math.max(1,p.definition.stats.maxHp))/r.players.length,
   damage:sum(p=>p.damageDone),healing:sum(p=>p.healingDone),interrupts:sum(p=>p.interrupts),
+  allyHp:sum(p=>p.definition.role==='tank'?0:p.hp/Math.max(1,p.definition.stats.maxHp))/3,
+  allyAlive:sum(p=>Number(p.definition.role!=='tank'&&p.alive)),
+  hpDamage:sum(p=>p.damageTaken),
   absorbed:r.events.filter(e=>playerIds.has(e.targetId??'')).reduce((n,e)=>n+(e.absorbed??0),0),
   gain:of('resource_gain'),spend:of('resource_spend'),duration:r.durationMs,
   enemyHp:r.enemies[0].hp/Math.max(1,r.enemies[0].definition.stats.maxHp),
@@ -50,18 +53,40 @@ function measure(r:CombatResult){
 type Metric=ReturnType<typeof measure>;
 type Row={boss:string;party:number;spec:number;band:string;seedIndex:number;metrics:Metric};
 const rows:Row[]=[];
-const reviewLoadouts=process.argv.includes('--matched-loadouts');
+const protectionReview=process.argv.includes('--protection-review');
+const reviewLoadouts=process.argv.includes('--matched-loadouts')||protectionReview;
 const balancedReview=process.argv.includes('--balanced-role-review');
 const args=process.argv.slice(2);
-assert.ok(args.every(a=>a==='--matched-loadouts'||a==='--full-range-review'||a==='--balanced-role-review')&&new Set(args).size===args.length&&(!balancedReview||reviewLoadouts),'unknown matrix argument');
+assert.ok(args.every(a=>a==='--matched-loadouts'||a==='--full-range-review'||a==='--balanced-role-review'||a==='--protection-review')&&new Set(args).size===args.length&&(!balancedReview||reviewLoadouts)&&(!protectionReview||(args.includes('--full-range-review')&&!args.includes('--matched-loadouts')&&!balancedReview)),'unknown matrix argument');
 const rngPolicy=args.includes('--full-range-review')?ACTION_STREAM_RNG_QA_V2:ACTION_STREAM_RNG_QA_V1;
 const observations=new Map<string,RoleCalibrationObservationV2[]>();
-type FocusArm='generic'|'alternative'|'role-specialized'|'balanced-role';
-const focusArms:readonly FocusArm[]=balancedReview?['generic','alternative','role-specialized','balanced-role']:['generic','alternative','role-specialized'];
+type FocusArm='generic'|'alternative'|'role-specialized'|'balanced-role'|'protection-first'|'protection-hybrid';
+const focusArms:readonly FocusArm[]=protectionReview?['protection-first','protection-hybrid']:balancedReview?['generic','alternative','role-specialized','balanced-role']:['generic','alternative','role-specialized'];
 type FocusRow={caseId:string;boss:string;band:string;classId:ClassIdV2;spec:string;arm:FocusArm;
  sameLoadout:boolean;before:{party:Metric;actor:RoleCalibrationObservationV2};
  after:{party:Metric;actor:RoleCalibrationObservationV2};};
 const focusRows:FocusRow[]=[];
+// Authored variants only; choose legal level fallbacks instead of granting locked skills.
+const protectionChoices:Partial<Record<ClassIdV2,readonly [readonly (readonly [string,string])[],readonly (readonly [string,string])[],readonly (readonly [string,string])[]]>>={
+ BASTION:[[['Layered Fortress','Granite']],[['Stone Brace','Shared Brace']],[['Fortress Rebuff','Sentry Rebuff']]],
+ IRONWARDEN:[[['Oathwall','Stone Oath']],[['Shieldline','Hold Fast'],['Iron Riposte','Unbroken']],[['Rune Bash','Silencing Rune']]],
+ DREADGUARD:[[['Grim Resolve','Sanguine']],[['Dark Mantle','Graveguard'],['Dread Challenge','Grim Call']],[['Binding Chain','Severing Chain']]],
+ DAWNKEEPER:[[['Dawn Mend','Mercy']],[['Sunthread','Shared Thread']],[['Purifying Light','Cleanse'],['Sun Smite','Merciful']]],
+ STONECALLER:[[['Resonant Armor','Granite']],[['River Stone','Spring']],[['River Stone','Cleansing Stream']]],
+};
+function protectionSkills(classId:ClassIdV2,level:number,hybrid:boolean):BuildSelectionV2['activeSkills']{
+ const choices=protectionChoices[classId];assert.ok(choices,'protection role required');
+ const selected=[choices[0],choices[hybrid?2:1]].map(options=>{
+  for(const [name,variantName] of options){
+   const skill=SKILL_IDENTITIES_V2.find(x=>x.classId===classId&&x.name===name);
+   const variant=skill?.variants.find(x=>x.name===variantName);
+   if(skill&&variant&&SKILLS_V2.some(row=>row.id===skill.id&&row.unlockLevel<=level))return {skillId:skill.id,variantId:variant.id};
+  }
+  throw Error('missing unlocked protection selection '+classId);
+ });
+ assert.equal(new Set(selected.map(s=>s.skillId)).size,2);
+ return selected;
+}
 // Later damage/mitigation skills unlock at 30; level 25 uses unlocked alternatives.
 const explicitSkills:Partial<Record<ClassIdV2,readonly [string,readonly string[]]>>={
  HEXWEAVER:['Black Thread',['Hex Detonation','Arcane Needle']],
@@ -88,7 +113,7 @@ const fixedReference=new Map(bosses.map(boss=>{
 }));
 for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const)
  for(const boss of bosses)for(const band of bands)for(const seedIndex of [0,1]){
-  const focusIndices=ids.flatMap((id,i)=>
+  const focusIndices=protectionReview?(band.id==='severe'?[0,3]:[]):ids.flatMap((id,i)=>
    (id==='HEXWEAVER'&&band.id!=='moderate')||
    (i===0&&boss.id==='BOSS_EXP_ROOT'&&band.id==='severe')?[i]:[]);
   if(reviewLoadouts&&focusIndices.length===0)continue;
@@ -126,8 +151,15 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
    verifyPersisted:(binding,_sources,digest)=>binding.runId===runId&&digest===binding.combatInputDigest};
   const frozen=JSON.stringify({input,builds:builds.map(x=>x.selected),snapshot,
    items:runtime.map(r=>r.instancesById)});
-  const run=(chosen:typeof builds=builds)=>simulateUnifiedEquipmentPersistedPartyCombatV2(
-   input,chosen,runtime,party,true,false,'tactical',rngPolicy);
+  const run=(chosen:typeof builds=builds,changedIndex?:number)=>{
+   // Rebind the changed synthetic loadout to a distinct snapshot identity.
+   const boundParty=changedIndex===undefined?party:(()=>{
+    const hash=enemyV2SnapshotDigest({review:'role-pressure',prior:roster[changedIndex].loadoutSnapshotHash,selected:chosen[changedIndex].selected});
+    return {...party,readyCheck:{...readyCheck,roster:roster.map((row,i)=>i===changedIndex?{...row,loadoutSnapshotHash:hash}:row)},
+     frozenRoster:frozenRoster.map((row,i)=>i===changedIndex?{...row,snapshotHash:hash}:row)};
+   })();
+   return simulateUnifiedEquipmentPersistedPartyCombatV2(input,chosen,runtime,boundParty,true,false,'tactical',rngPolicy);
+  };
   const result=run();
   // One fixed replay sample per boss/band/spec; all original RNG matrix
   // cases already verify the full deterministic replay contract.
@@ -156,7 +188,8 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
     const identity={caseId:suffix,bossId:boss.id,classId,specializationId,actorId:players[i].id};
     const before={party:metrics,actor:observeRoleCalibrationV2(result.combat,identity)};
     for(const arm of focusArms){
-     const activeSkills=arm==='balanced-role'?selectBalancedRoleReviewLoadoutV2(classId,specializationId,players[i],boss.id):
+     const activeSkills=arm==='protection-first'||arm==='protection-hybrid'?protectionSkills(classId,players[i].level,arm==='protection-hybrid'):
+      arm==='balanced-role'?selectBalancedRoleReviewLoadoutV2(classId,specializationId,players[i],boss.id):
       arm==='role-specialized'?roleSpecialized(classId,players[i].level):
       selectReviewSkillLoadoutV2(classId,specializationId,players[i],boss.id,arm).activeSkills;
      if(arm==='balanced-role'){
@@ -166,7 +199,7 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
      }
      const sameLoadout=JSON.stringify(activeSkills)===JSON.stringify(build.selected.activeSkills);
      const chosen=builds.map((row,index)=>index===i?{...row,selected:{...row.selected,activeSkills}}:row);
-     const next=sameLoadout?result:run(chosen);
+     const next=sameLoadout?result:run(chosen,i);
      // Skill choice changes the bound combat digest, but not gear ownership,
      // stat contributions or other players' definitions. Each arm rebinds.
      assert.deepEqual(next.equipmentEvidence,result.equipmentEvidence);
@@ -195,8 +228,11 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
   observations.set(band.id,bandRows);
  }
 if(reviewLoadouts){
- const expectedHex=18*2*6*2*2,expectedTank=36*2*2;
- assert.equal(focusRows.length,(expectedHex+expectedTank)*focusArms.length);
+ const expectedHex=protectionReview?0:18*2*6*2*2,expectedTank=protectionReview?36*2*6*2:36*2*2;
+ const expectedSupport=protectionReview?36*2*6*2:0;
+ assert.equal(focusRows.length,(expectedHex+expectedTank+expectedSupport)*focusArms.length);
+ assert.equal(focusRows.filter(r=>CLASS_ROLES_V2[r.classId]==='tank').length,expectedTank*focusArms.length);
+ assert.equal(focusRows.filter(r=>CLASS_ROLES_V2[r.classId]==='support').length,expectedSupport*focusArms.length);
  assert.equal(focusRows.filter(r=>r.classId==='HEXWEAVER').length,expectedHex*focusArms.length);
  const summarize=(group:FocusRow[])=>{
   const mean=(f:(r:FocusRow)=>number)=>group.reduce((n,r)=>n+f(r),0)/group.length;
@@ -215,7 +251,11 @@ if(reviewLoadouts){
    meanPartyDurationDeltaMs:mean(r=>r.after.party.duration-r.before.party.duration),
    meanPartyHpFractionDelta:mean(r=>r.after.party.hp-r.before.party.hp),
    meanPartyInterruptDelta:mean(r=>r.after.party.interrupts-r.before.party.interrupts),
-   meanPartyAbsorbedDelta:mean(r=>r.after.party.absorbed-r.before.party.absorbed)};
+   meanPartyAbsorbedDelta:mean(r=>r.after.party.absorbed-r.before.party.absorbed),
+   meanEffectiveHealingDelta:mean(r=>r.after.party.healing-r.before.party.healing),
+   meanAllyHpDelta:mean(r=>r.after.party.allyHp-r.before.party.allyHp),
+   meanAllyAliveDelta:mean(r=>r.after.party.allyAlive-r.before.party.allyAlive),
+   meanHpDamageDelta:mean(r=>r.after.party.hpDamage-r.before.party.hpDamage)};
  };
  const groups=new Map<string,FocusRow[]>();
  for(const row of focusRows){
@@ -223,7 +263,7 @@ if(reviewLoadouts){
   (groups.get(key)??(groups.set(key,[]),groups.get(key)!)).push(row);
  }
  console.log('MATCHED_ROLE_LOADOUTS '+JSON.stringify({kind:'SINGLE_ACTOR_LOADOUT_COUNTERFACTUAL_NOT_RELEASE',
-  policy:rngPolicy,comparisons:focusRows.length,hexCases:expectedHex,tankCases:expectedTank,arms:focusArms.length,
+  policy:rngPolicy,protectionReview,comparisons:focusRows.length,hexCases:expectedHex,tankCases:expectedTank,supportCases:expectedSupport,arms:focusArms.length,
   byStratum:Object.fromEntries([...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([k,g])=>[k,summarize(g)])),
   caveat:'one character changes two authored skills only; no coefficients or personal stat budgets changed'}));
  for(const row of focusRows.filter(r=>r.before.party.victory>r.after.party.victory||

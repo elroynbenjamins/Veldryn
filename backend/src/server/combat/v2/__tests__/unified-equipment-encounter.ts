@@ -108,7 +108,7 @@ assert.equal(evidence.setEffects[0].thresholdId,'eq2_t1_oathplate:2');
 assert.equal(evidence.affixSources.length,1);
 assert.equal(evidence.classPolicyVersion,'synthetic-class-profile-v1');
 const choicePort={
- players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,selectedNodeIds:['defense:1']}],
+ players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,policyVersion:'choice-progression-review-v3-class-webs',selectedNodeIds:['IRONWARDEN:defense:1']}],
  enemies:[{actorId:foe.id,kitId:'fixture',revision:1,resistanceBps:{}}],
  verify:()=>true,
 };

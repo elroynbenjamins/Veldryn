@@ -58,3 +58,26 @@ masters need visual approval before replacing runtime assets.
    and public projection, and only then merge and ship approved art.
 
 No runtime file or release switch is changed by the review workflow.
+
+## Runtime normalization V1
+
+The sizing migration provides 49 registered icons in 42 lossless WebP files (one
+4×2 atlas with 512px cells). Original sources and IDs remain unchanged; shared
+Ascendant badge art is not replaced. All existing visible silhouettes measure
+469–472px on their 512px canvas (91.6–92.2%, formerly 76.4–100%).
+The three compact-only zoom overrides are removed. A permanent read-only pixel
+regression checks every registered source, dimensions, alpha, safe bounds,
+centering, atlas coverage and absence of duplicate compact zoom.
+
+This is geometry normalization, not a drawing-quality certification. The
+originals still need visual review: eight 128px standard-set portraits have
+coarse alpha/fringe artifacts, the two 48px Ascendant icons have particularly
+visible background artifacts, and the 128px guild crest is a redraw priority.
+Eight 256px Wave 2 portraits also remain below the master resolution target.
+Preserve existing motifs, selection IDs and ownership when recovering or
+redrawing these sources. No enlargement alone constitutes an art-quality upgrade.
+
+Keep the one-time generator off the shipping workflow path. Record replacements
+with updated provenance; keep the original approved regional Dungeon Shop
+master hashes and ensure the shop uses the same normalized runtime resolver.
+Native screenshots at 32/96/160dp and final visual approval remain outstanding.

@@ -1,5 +1,5 @@
 # Candidate only: rebuild canonical server bundles, never deploy or modify main.
-name: Tutorial branch: reconcile Edge bundles
+name: Tutorial food Edge bundle reconciliation
 on:
   push:
     branches: ['tutorial/topbar-food-rotation']

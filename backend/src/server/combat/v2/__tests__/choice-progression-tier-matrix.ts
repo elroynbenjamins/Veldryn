@@ -139,5 +139,28 @@ const byClass=Object.keys(CLASS_ROLES_V2).flatMap(classId=>arms.map(arm=>{
  return {classId,arm,cases:g.length,wins:g.filter(r=>r.victory).length,avgDps:mean(g.map(r=>r.dps)),avgHps:mean(g.map(r=>r.hps)),
   hpRemaining:mean(g.map(r=>r.remainingHpPct)),wasted:g.reduce((n,r)=>n+r.wasted,0),unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
 }));
-console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass}));
+// Match each allocated arm against the exact no-point loadout, not another
+// class, tier, enemy, quality or spec. Distinguish timeout from wipe.
+const matchKey=(r:Row)=>[r.classId,r.spec,r.tier,r.quality,r.kind].join('|');
+const bases=new Map(rows.filter(r=>r.arm==='unallocated').map(r=>[matchKey(r),r]));
+const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATHS.map(arm=>{
+ const g=rows.filter(r=>r.tier===tier&&r.role===role&&r.arm===arm);
+ const pairs=g.map(r=>({r,b:bases.get(matchKey(r))!}));
+ assert.ok(pairs.every(x=>x.b&&x.r.spent===x.r.level-1));
+ const damagePairs=pairs.filter(x=>x.b.damage>0);
+ const dpsPairs=pairs.filter(x=>x.b.dps>0);
+ return {tier,role,arm,cases:g.length,
+  newlyWon:pairs.filter(({r,b})=>r.victory&&!b.victory).length,
+  newlyLost:pairs.filter(({r,b})=>!r.victory&&b.victory).length,
+  winRate:mean(g.map(r=>r.victory?100:0)),
+  timeouts:g.filter(r=>r.reason==='timeout').length,
+  wipes:g.filter(r=>r.reason==='wipe').length,
+  avgDpsChangePct:dpsPairs.length?mean(dpsPairs.map(({r,b})=>gain(r.dps,b.dps))):null,
+  avgTotalDamageChangePct:damagePairs.length?mean(damagePairs.map(({r,b})=>gain(r.damage,b.damage))):null,
+  avgRemainingHpPp:mean(pairs.map(({r,b})=>r.remainingHpPct-b.remainingHpPct)),
+  avgRemainingEnemyPp:mean(pairs.map(({r,b})=>r.remainingEnemyPct-b.remainingEnemyPct)),
+  cappedWaste:g.reduce((n,r)=>n+r.wasted,0),partialCap:g.reduce((n,r)=>n+r.partial,0),
+  unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
+})));
+console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass,matched}));
 console.log('PASS: 2160 matched real-engine encounters; 10 synthetic equipped slots, 9 classes, 18 specs, 5 tiers, 2 qualities, 3 enemy probes, 4 allocation arms.');

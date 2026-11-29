@@ -18,7 +18,7 @@ export function reviewPassiveAllocation(classId,combatLevel,nodeIds){
  if(!Object.hasOwn(CLASS_STARTS,classId)||budget===null||!Array.isArray(nodeIds)||nodeIds.length>budget)return deny('invalid_budget_or_class');
  const selected=new Set(nodeIds);
  if(selected.size!==nodeIds.length||nodeIds.some(id=>typeof id!=='string'||!byId.has(id)))return deny('invalid_node_identity');
- const reached=new Set(),pending=CLASS_STARTS[classId].map(c=>nodeId(c,1)).filter(id=>selected.has(id));
+ const reached=new Set(),pending=CLASS_STARTS[classId].map(c=>c+':1').filter(id=>selected.has(id));
  while(pending.length){
   const id=pending.pop();if(reached.has(id))continue;reached.add(id);
   for(const neighbor of byId.get(id).neighbors)if(selected.has(neighbor)&&!reached.has(neighbor))pending.push(neighbor);

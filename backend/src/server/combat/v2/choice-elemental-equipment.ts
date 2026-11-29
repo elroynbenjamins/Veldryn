@@ -19,6 +19,7 @@ export interface ElementalGearEvidenceV2{
  readonly characterId:string;
  readonly sources:readonly Readonly<StoredElementalRollV2>[];
  readonly outgoing:ElementTotals;readonly resistance:ElementTotals;
+ readonly rawOutgoing:ElementTotals;readonly rawResistance:ElementTotals;
 }
 const damageSlots:readonly GearSlotV2[]=['weapon','offhand','amulet','ring','gloves'];
 const resistanceSlots:readonly GearSlotV2[]=['helmet','chest','legs','boots','cape','offhand','amulet','ring'];
@@ -55,9 +56,11 @@ export function compileElementalGearV2(actorId:string,characterId:string,
   if(!Number.isSafeInteger(limit)||!Array.isArray(normal.affixes)||normal.affixes.length+1>limit)fail('shared_roll_budget');
   const dest=r.kind==='damage'?outgoing:resistance;
   dest[r.element]=(dest[r.element]??0)+r.bps;
-  if(dest[r.element]!>ELEMENTAL_GEAR_CAP_BPS)fail('gear_channel_cap');
   sources.push(Object.freeze({...r}));
  }
- const evidence=Object.freeze({actorId,characterId,sources:Object.freeze(sources),outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance)});
+ const capped=(raw:Partial<Record<Element,number>>):ElementTotals=>Object.freeze(Object.fromEntries(Object.entries(raw).map(([element,bps])=>[element,Math.min(ELEMENTAL_GEAR_CAP_BPS,bps)])));
+ // A legitimate loadout must remain usable when a stat cap is reached.
+ // Preserve raw totals and source rows for a future inspector to explain excess.
+ const evidence=Object.freeze({actorId,characterId,sources:Object.freeze(sources),outgoing:capped(outgoing),resistance:capped(resistance),rawOutgoing:Object.freeze(outgoing),rawResistance:Object.freeze(resistance)});
  compiledEvidence.add(evidence);return evidence;
 }

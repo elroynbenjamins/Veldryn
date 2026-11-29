@@ -74,3 +74,31 @@ for(const key of ['INNATE TRAIT','RANDOM BONUS ROLLS','EQUIPMENT IMPACT','POWER 
   assert((row.match(/","/g)||[]).length>=6,'Incomplete DE/ES/NL/IT/FR/RU/TR row: '+key);
 }
 console.log('PASS equipment inspect: innate vs random, exact receipts, summary, responsive layout, permissions and translations');
+
+const picker=src('components/EquipmentSlotPicker.tsx');
+assert(picker.includes('itemPanel(state,old,oldInstance??undefined')&&picker.includes('itemPanel(selected.projected,selected.item,selected.instanceId'),
+  'Both sides must use the exact equipped or projected copy, never another matching item');
+assert(picker.includes('record.itemId===item.id&&record.ownerCharacterId===snapshot.character?.id'),
+  'Item detail receipts must match item identity and owning character');
+assert(picker.includes('enhancedGearStats(snapshot,item.id)')&&picker.includes('gemSocketState(snapshot,item.id)'),
+  'Each card uses its own quality/enhancement-adjusted stats and sockets');
+assert(picker.includes("ui('INNATE TRAIT')")&&picker.includes("ui('RANDOM BONUS ROLLS')")&&picker.includes('item.passive'),
+  'Keep authored innate effects separate from random rolls on both cards');
+assert(picker.includes('rollChanges.map(row=>')&&picker.includes('row.before/100')&&picker.includes('row.after/100'),
+  'List explicit rolled percentage gains and losses, including missing stats');
+assert(picker.includes('previewEquipmentForComparison(state,choice.itemId,choice.instanceId,choice.source)')&&picker.includes('equipmentComparison(state,selected.projected)'),
+  'Final character impact must use the canonical read-only equip projection');
+assert(picker.includes("const selected=selectedKey===null?choices[0]:choices.find")&&picker.includes('if(!selected||same||pending.current||blocked||choosing)return;'),
+  'Stale selections must not silently equip a different copy; choosing mode cannot equip');
+assert(picker.indexOf('style={s.pickerToggle}')<picker.indexOf('itemPanel(state,old,oldInstance??undefined'),
+  'The chooser must remain before the detailed comparison, not below the list');
+assert(picker.includes('stacked&&s.compareStack')&&picker.includes("sort==='quality'")&&picker.includes("sort==='rarity'"),
+  'Narrow screens stack and the equipment chooser supports explicit sorting');
+assert(picker.includes("return n>=0?'+'+n:String(n)")&&picker.includes("m.status==='pending'"),
+  'Distinguish true zero power change from missing values and use actual set milestone status');
+for(const key of ['Selected equipment','Choose equipment','Character power']){
+  const marker='"'+key+'": [';
+  const start=language.indexOf(marker);
+  assert(start>=0&&((language.slice(start,language.indexOf('],',start)+2).match(/","/g)||[]).length>=6),'Missing localized comparison label: '+key);
+}
+console.log('PASS Compare & Swap exact-copy item details, responsive selection, explicit affix losses and projected character impact');

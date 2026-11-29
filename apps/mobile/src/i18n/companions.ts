@@ -747,6 +747,7 @@ export const companionTranslationRows={
  "Ordinary gathered materials": ["Normale Sammelmaterialien","Materiales recolectados normales","Normale verzamelde materialen","Materiali raccolti ordinari","Matériaux récoltés ordinaires"],
  "Ordinary drop chance": ["Normale Beutechance","Probabilidad de botín normal","Normale buitkans","Probabilità bottino ordinario","Chance de butin ordinaire"],
  "Action speed": ["Aktionsgeschwindigkeit","Velocidad de acción","Actiesnelheid","Velocità azione","Vitesse d'action"],
+  "Combat & Gathering Speed": ["Kampf- & Sammelgeschwindigkeit","Velocidad de combate y recolección","Gevechts- en verzamelsnelheid","Velocità di combattimento e raccolta","Vitesse de combat et de récolte"],
  "Cooking speed": ["Kochgeschwindigkeit","Velocidad de cocina","Kooksnelheid","Velocità cucina","Vitesse de cuisine"],
  "Herbalism speed": ["Kräuterkundegeschwindigkeit","Velocidad de herboristería","Kruidkundesnelheid","Velocità erboristeria","Vitesse d'herboristerie"],
  "Healing effectiveness": ["Heilwirkung","Eficacia de curación","Genezingswerking","Efficacia cure","Efficacité des soins"],
@@ -1303,6 +1304,8 @@ companionCatalogs.ru["+{value0} Essence / week"]="+{value0} эссенции / �
 companionCatalogs.tr["+{value0} Essence / week"]="+{value0} Özüt / hafta";
 companionCatalogs.ru["Until claim"]="До получения";
 companionCatalogs.tr["Until claim"]="Almaya kalan";
+companionCatalogs.ru["Combat & Gathering Speed"]="Скорость боя и сбора";
+companionCatalogs.tr["Combat & Gathering Speed"]="Savaş ve toplama hızı";
 export const translateCompanion=createTranslator(companionCatalogs);
 export const companionTranslator=(language:Language)=>(key:CompanionMessageKey,params?:Record<string,string|number>)=>translateCompanion(language,key,params);
 

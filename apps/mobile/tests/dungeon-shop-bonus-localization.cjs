@@ -20,6 +20,8 @@ vm.runInNewContext(compiled,context,{filename:'dungeon-shop-transpiled.js',timeo
 const {dungeonShopOfferSummary}=moduleStub.exports;
 assert.equal(typeof dungeonShopOfferSummary,'function','presentation function is exported');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
+const combatGatheringLabels={"en":"Combat & Gathering Speed","de":"Kampf- & Sammelgeschwindigkeit","es":"Velocidad de combate y recolección","nl":"Gevechts- en verzamelsnelheid","it":"Velocità di combattimento e raccolta","fr":"Vitesse de combat et de récolte","ru":"Скорость боя и сбора","tr":"Savaş ve toplama hızı"};
+for(const language of languages)assert.ok(dungeonShopOfferSummary(language,'+ 3.00% actionSpeed equipped; +0.50% owned').includes(combatGatheringLabels[language]),'Dungeon pet speed label '+language);
 const stats=['craftingSpeed','skillXp','dropChance','gatheringYield','hp','healingEffectiveness','fishingSpeed','defense','actionSpeed'];
 const gatheringNames={
  en:'Gathering yield',de:'Sammelertrag',es:'Rendimiento de recolección',nl:'Verzamelopbrengst',

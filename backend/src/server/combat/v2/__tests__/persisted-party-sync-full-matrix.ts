@@ -40,6 +40,7 @@ const rngEvidencePolicy=rngReviewPolicy??'legacy-cursor';
 const reviewWindowMs=args.includes('--long-window-review')?30000:9000;
 const matchedVictoryTempoRatios:number[]=[];
 const tempoOutliers:{caseId:string;ratio:number}[]=[];
+const victoryTransitions:{caseId:string;seed:string;boss:string;classes:ClassIdV2[];links:string[];baseline:{reason:string;durationMs:number;enemyHp:number;playerHp:number};synchronized:{reason:string;durationMs:number;enemyHp:number;playerHp:number}}[]=[];
 const classes=Object.keys(CLASS_NAMES_V2) as ClassIdV2[];
 const tanks=classes.filter(c=>CLASS_ROLES_V2[c]==='tank');
 const damage=classes.filter(c=>CLASS_ROLES_V2[c]==='damage');
@@ -186,6 +187,13 @@ for(const specIndex of [0,1] as const)
     if(links===0)assert.deepEqual(base.combat,sync.combat,
       'zero-link party must be combat-identical when Synchronization is toggled');
 
+    if(base.combat.victory!==sync.combat.victory){
+      const terminal=(r:CombatResult)=>({reason:r.reason,durationMs:r.durationMs,
+        enemyHp:r.enemies.reduce((n,e)=>n+e.hp,0),playerHp:partyHp(r)});
+      victoryTransitions.push({caseId,seed,boss:boss.id,classes:ids,
+        links:(sync.synchronizationReview?.active??[]).map(link=>link.id),
+        baseline:terminal(base.combat),synchronized:terminal(sync.combat)});
+    }
     const damageRatio=pct(partyDamage(sync.combat),partyDamage(base.combat));
     const healingRatio=pct(partyHealing(sync.combat),partyHealing(base.combat));
     // Damage totals saturate at enemy HP when both arms win. Report speed
@@ -270,5 +278,11 @@ console.log('ROLE_POWER_CALIBRATION_NOT_CP '+JSON.stringify(roleReport));
 
 console.log('PERSISTED_SYNC_TEMPO_EVIDENCE '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,bothWin:matchedVictoryTempoRatios.length,mean:matchedVictoryTempoRatios.length?matchedVictoryTempoRatios.reduce((a,b)=>a+b,0)/matchedVictoryTempoRatios.length:null,min:matchedVictoryTempoRatios.length?Math.min(...matchedVictoryTempoRatios):null,max:matchedVictoryTempoRatios.length?Math.max(...matchedVictoryTempoRatios):null,tempoOutliers,releaseApproved:false}));
 console.log('PERSISTED_SYNC_BALANCE_FENCES '+JSON.stringify({rngEvidencePolicy,seedBatch,damage:[.85,1.50],healing:[.80,1.60],violations:balanceViolations,victoryLosses:overall.victoryLosses}));
+assert.equal(victoryTransitions.length,overall.victoryGains+overall.victoryLosses);
+console.log('PERSISTED_SYNC_VICTORY_TRANSITIONS '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,transitions:victoryTransitions,releaseApproved:false}));
 assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture');
 assert.equal(balanceViolations.length,0,'persisted Synchronization numerical outliers: '+JSON.stringify(balanceViolations));
+if(reviewWindowMs===30000){
+ assert.ok(matchedVictoryTempoRatios.length>0,'long-window tempo evidence must include matched victories');
+ assert.equal(tempoOutliers.length,0,'persisted Synchronization tempo outliers: '+JSON.stringify(tempoOutliers));
+}

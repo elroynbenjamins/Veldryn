@@ -18,7 +18,12 @@ export function chooseReviewPath(classId:ClassIdV2,level:number,role:RoleV2,kind
   const k=n.stat,v=Math.min(n.amount,Math.max(0,caps[k]-(raw[k]??0)));
   if(!v)return -.25;
   if(k==='attackFlat')return relative(v,stats.attackPower)*(kind==='offense'?2.8:.65);
-  if(k==='defenseFlat')return relative(v,stats.defense)*(kind==='defense'?2.8:.5);
+  if(k==='defenseFlat'){
+   const defense=stats.defense+Math.min(caps.defenseFlat,raw.defenseFlat??0);
+   const mit=(d:number)=>Math.min(.75,Math.max(.05,d/(d+1200)));
+   const marginal=100*(mit(defense+v)-mit(defense))/Math.max(.25,1-mit(defense));
+   return marginal*(kind==='defense'?2.8:.5);
+  }
   if(k==='maxHpFlat')return relative(v,stats.maxHp)*(kind==='defense'?3:.5);
   if(k==='healingPowerFlat')return relative(v,stats.healingPower)*(kind==='utility'&&role==='support'?3:role==='support'?1:.2);
   if(k==='accuracyFlat'||k==='evasionFlat')return v/14*(kind==='utility'?2:kind==='offense'&&k==='accuracyFlat'||kind==='defense'&&k==='evasionFlat'?1:.3);

@@ -1,5 +1,5 @@
 {
-  "version": "choice-progression-review-v3-class-webs",
+  "version": "choice-progression-review-v4-tier-calibration",
   "releaseEnabled": false,
   "starts": {
     "IRONWARDEN": [
@@ -42,8 +42,8 @@
   "caps": {
     "physicalDamageBps": 1500,
     "critChanceBps": 300,
-    "accuracyFlat": 60,
-    "evasionFlat": 60,
+    "accuracyFlat": 140,
+    "evasionFlat": 140,
     "hasteBps": 600,
     "defenseBps": 1600,
     "maxHpBps": 1800,
@@ -61,7 +61,7 @@
     "natureDamageBps": 1500,
     "natureResistanceBps": 1200,
     "attackFlat": 100,
-    "defenseFlat": 100,
+    "defenseFlat": 160,
     "maxHpFlat": 500,
     "healingPowerFlat": 100,
     "damageReductionBps": 500,
@@ -122,7 +122,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "physical:3",
         "physical:8"
@@ -136,7 +136,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "physical:1",
         "physical:9",
@@ -253,7 +253,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "physical:8",
         "physical:11",
@@ -268,7 +268,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "physical:9",
         "physical:17",
@@ -302,7 +302,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "physical:11",
         "physical:14",
@@ -385,7 +385,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "physical:16",
         "physical:19",
@@ -400,7 +400,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "physical:17",
         "physical:22",
@@ -431,7 +431,7 @@
       "kind": "notable",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 5,
+      "amount": 12,
       "neighbors": [
         "physical:19",
         "physical:22",
@@ -492,7 +492,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "fire:2",
         "fire:7",
@@ -508,7 +508,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "fire:3",
         "fire:8"
@@ -589,7 +589,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "fire:5",
         "fire:13",
@@ -654,7 +654,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "physical:16",
         "fire:9",
@@ -704,7 +704,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "fire:11",
         "fire:12",
@@ -753,7 +753,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "fire:14",
         "fire:15",
@@ -771,7 +771,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "fire:16",
         "fire:19",
@@ -817,7 +817,7 @@
       "kind": "notable",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 5,
+      "amount": 12,
       "neighbors": [
         "fire:19",
         "fire:22",
@@ -878,7 +878,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "arcane:2",
         "arcane:7",
@@ -975,7 +975,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "arcane:5",
         "arcane:13",
@@ -1090,7 +1090,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "arcane:11",
         "arcane:12",
@@ -1139,7 +1139,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "arcane:14",
         "arcane:15",
@@ -1264,7 +1264,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "support:2",
         "support:7",
@@ -1361,7 +1361,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "support:5",
         "support:13",
@@ -1476,7 +1476,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "support:11",
         "support:12",
@@ -1525,7 +1525,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "support:14",
         "support:15",
@@ -1666,7 +1666,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "nature:3",
         "nature:8"
@@ -1812,7 +1812,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "support:16",
         "nature:9",
@@ -1929,7 +1929,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "nature:16",
         "nature:19",
@@ -1975,7 +1975,7 @@
       "kind": "notable",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 5,
+      "amount": 14,
       "neighbors": [
         "nature:19",
         "nature:22",
@@ -2006,7 +2006,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "ice:5",
         "ice:2",
@@ -2116,7 +2116,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "ice:3",
         "ice:4",
@@ -2165,7 +2165,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "ice:6",
         "ice:7",
@@ -2265,7 +2265,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "ice:13",
         "ice:21",
@@ -2376,7 +2376,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "ice:19",
         "ice:20",
@@ -2392,7 +2392,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:5",
         "defense:2",
@@ -2422,7 +2422,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:2",
         "defense:7",
@@ -2438,7 +2438,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "defense:3",
         "defense:8"
@@ -2502,7 +2502,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:3",
         "defense:4",
@@ -2519,7 +2519,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:5",
         "defense:13",
@@ -2551,7 +2551,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:6",
         "defense:7",
@@ -2584,7 +2584,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "ice:16",
         "defense:9",
@@ -2634,7 +2634,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:11",
         "defense:12",
@@ -2651,7 +2651,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:13",
         "defense:21",
@@ -2683,7 +2683,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:14",
         "defense:15",
@@ -2701,7 +2701,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "defense:16",
         "defense:19",
@@ -2747,7 +2747,7 @@
       "kind": "notable",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 5,
+      "amount": 14,
       "neighbors": [
         "defense:19",
         "defense:22",
@@ -2762,7 +2762,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:19",
         "defense:20",
@@ -2808,7 +2808,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:2",
         "vitality:7",
@@ -2838,7 +2838,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:8",
         "vitality:1",
@@ -2905,7 +2905,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:5",
         "vitality:13",
@@ -2955,7 +2955,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "vitality:8",
         "vitality:11",
@@ -3004,7 +3004,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "vitality:11",
         "vitality:14",
@@ -3020,7 +3020,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:11",
         "vitality:12",
@@ -3069,7 +3069,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:14",
         "vitality:15",
@@ -3102,7 +3102,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "defenseFlat",
-      "amount": 1,
+      "amount": 4,
       "neighbors": [
         "defense:24",
         "vitality:17",
@@ -3210,7 +3210,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "shadow:3",
         "shadow:8"
@@ -3224,7 +3224,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:8",
         "shadow:1",
@@ -3341,7 +3341,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "shadow:8",
         "shadow:11",
@@ -3356,7 +3356,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:16",
         "shadow:9",
@@ -3390,7 +3390,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "shadow:11",
         "shadow:14",
@@ -3473,7 +3473,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "shadow:16",
         "shadow:19",
@@ -3488,7 +3488,7 @@
       "kind": "small",
       "cost": 1,
       "stat": "evasionFlat",
-      "amount": 1,
+      "amount": 7,
       "neighbors": [
         "vitality:24",
         "shadow:17",
@@ -3519,7 +3519,7 @@
       "kind": "notable",
       "cost": 1,
       "stat": "accuracyFlat",
-      "amount": 5,
+      "amount": 14,
       "neighbors": [
         "shadow:19",
         "shadow:22",
@@ -3564,7 +3564,7 @@
       "overrides": {
         "physical:9": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:10": {
           "stat": "damageReductionBps",
@@ -3580,7 +3580,7 @@
         },
         "physical:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:14": {
           "stat": "retaliationBps",
@@ -3588,11 +3588,11 @@
         },
         "physical:15": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:16": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:17": {
           "stat": "maxHpFlat",
@@ -3608,11 +3608,11 @@
         },
         "physical:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:21": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:22": {
           "stat": "physicalDamageBps",
@@ -3620,7 +3620,7 @@
         },
         "physical:23": {
           "stat": "defenseFlat",
-          "amount": 5
+          "amount": 12
         },
         "physical:24": {
           "stat": "maxHpFlat",
@@ -3636,15 +3636,15 @@
         },
         "defense:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:12": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "defense:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:14": {
           "stat": "damageReductionBps",
@@ -3660,7 +3660,7 @@
         },
         "defense:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:18": {
           "stat": "retaliationBps",
@@ -3668,11 +3668,11 @@
         },
         "defense:19": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "defense:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:21": {
           "stat": "maxHpFlat",
@@ -3688,11 +3688,11 @@
         },
         "defense:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:9": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "vitality:10": {
           "stat": "physicalDamageBps",
@@ -3700,7 +3700,7 @@
         },
         "vitality:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:12": {
           "stat": "maxHpFlat",
@@ -3716,15 +3716,15 @@
         },
         "vitality:15": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:16": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "vitality:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:18": {
           "stat": "damageReductionBps",
@@ -3740,7 +3740,7 @@
         },
         "vitality:21": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:22": {
           "stat": "retaliationBps",
@@ -3748,15 +3748,15 @@
         },
         "vitality:23": {
           "stat": "accuracyFlat",
-          "amount": 5
+          "amount": 14
         },
         "vitality:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:1": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:2": {
           "stat": "damageReductionBps",
@@ -3768,7 +3768,7 @@
         },
         "defense:4": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:5": {
           "stat": "maxHpFlat",
@@ -3846,7 +3846,7 @@
       "overrides": {
         "support:9": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:10": {
           "stat": "shieldStrengthBps",
@@ -3862,7 +3862,7 @@
         },
         "support:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:14": {
           "stat": "wardBps",
@@ -3874,7 +3874,7 @@
         },
         "support:16": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:17": {
           "stat": "maxHpFlat",
@@ -3890,7 +3890,7 @@
         },
         "support:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:21": {
           "stat": "maxHpFlat",
@@ -3902,7 +3902,7 @@
         },
         "support:23": {
           "stat": "defenseFlat",
-          "amount": 5
+          "amount": 12
         },
         "support:24": {
           "stat": "maxHpFlat",
@@ -3918,7 +3918,7 @@
         },
         "defense:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:12": {
           "stat": "maxHpFlat",
@@ -3926,7 +3926,7 @@
         },
         "defense:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:14": {
           "stat": "shieldStrengthBps",
@@ -3942,7 +3942,7 @@
         },
         "defense:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:18": {
           "stat": "wardBps",
@@ -3954,7 +3954,7 @@
         },
         "defense:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:21": {
           "stat": "maxHpFlat",
@@ -3970,7 +3970,7 @@
         },
         "defense:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:9": {
           "stat": "maxHpFlat",
@@ -3982,7 +3982,7 @@
         },
         "vitality:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:12": {
           "stat": "maxHpFlat",
@@ -3998,7 +3998,7 @@
         },
         "vitality:15": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:16": {
           "stat": "maxHpFlat",
@@ -4006,7 +4006,7 @@
         },
         "vitality:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:18": {
           "stat": "shieldStrengthBps",
@@ -4022,7 +4022,7 @@
         },
         "vitality:21": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:22": {
           "stat": "wardBps",
@@ -4034,7 +4034,7 @@
         },
         "vitality:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:1": {
           "stat": "maxHpFlat",
@@ -4046,7 +4046,7 @@
         },
         "vitality:3": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:4": {
           "stat": "maxHpFlat",
@@ -4054,7 +4054,7 @@
         },
         "vitality:5": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:6": {
           "stat": "retaliationBps",
@@ -4128,7 +4128,7 @@
       "overrides": {
         "defense:9": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:10": {
           "stat": "damageReductionBps",
@@ -4156,7 +4156,7 @@
         },
         "defense:16": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:17": {
           "stat": "healingPowerFlat",
@@ -4184,7 +4184,7 @@
         },
         "defense:23": {
           "stat": "defenseFlat",
-          "amount": 5
+          "amount": 12
         },
         "defense:24": {
           "stat": "healingPowerFlat",
@@ -4208,7 +4208,7 @@
         },
         "vitality:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:14": {
           "stat": "damageReductionBps",
@@ -4236,7 +4236,7 @@
         },
         "vitality:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:21": {
           "stat": "healingPowerFlat",
@@ -4264,7 +4264,7 @@
         },
         "shadow:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "shadow:12": {
           "stat": "healingPowerFlat",
@@ -4288,7 +4288,7 @@
         },
         "shadow:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "shadow:18": {
           "stat": "damageReductionBps",
@@ -4316,7 +4316,7 @@
         },
         "shadow:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "shadow:1": {
           "stat": "maxHpFlat",
@@ -4348,7 +4348,7 @@
         },
         "shadow:8": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         }
       },
       "links": [
@@ -4426,7 +4426,7 @@
         },
         "physical:13": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:14": {
           "stat": "iceDamageBps",
@@ -4434,7 +4434,7 @@
         },
         "physical:15": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:16": {
           "stat": "attackFlat",
@@ -4454,11 +4454,11 @@
         },
         "physical:20": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:21": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:22": {
           "stat": "critChanceBps",
@@ -4482,11 +4482,11 @@
         },
         "nature:11": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:12": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:13": {
           "stat": "attackFlat",
@@ -4506,7 +4506,7 @@
         },
         "nature:17": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:18": {
           "stat": "iceDamageBps",
@@ -4514,7 +4514,7 @@
         },
         "nature:19": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:20": {
           "stat": "attackFlat",
@@ -4534,11 +4534,11 @@
         },
         "nature:24": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "ice:9": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "ice:10": {
           "stat": "critChanceBps",
@@ -4562,11 +4562,11 @@
         },
         "ice:15": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "ice:16": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "ice:17": {
           "stat": "attackFlat",
@@ -4586,7 +4586,7 @@
         },
         "ice:21": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "ice:22": {
           "stat": "iceDamageBps",
@@ -4594,7 +4594,7 @@
         },
         "ice:23": {
           "stat": "evasionFlat",
-          "amount": 5
+          "amount": 14
         },
         "ice:24": {
           "stat": "attackFlat",
@@ -4610,11 +4610,11 @@
         },
         "nature:3": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:4": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:5": {
           "stat": "attackFlat",
@@ -4692,7 +4692,7 @@
       "overrides": {
         "physical:9": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:10": {
           "stat": "damageReductionBps",
@@ -4716,11 +4716,11 @@
         },
         "physical:15": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:16": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:17": {
           "stat": "attackFlat",
@@ -4740,7 +4740,7 @@
         },
         "physical:21": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:22": {
           "stat": "critChanceBps",
@@ -4748,7 +4748,7 @@
         },
         "physical:23": {
           "stat": "defenseFlat",
-          "amount": 5
+          "amount": 12
         },
         "physical:24": {
           "stat": "attackFlat",
@@ -4768,11 +4768,11 @@
         },
         "defense:12": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "defense:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:14": {
           "stat": "damageReductionBps",
@@ -4796,11 +4796,11 @@
         },
         "defense:19": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "defense:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:21": {
           "stat": "attackFlat",
@@ -4820,7 +4820,7 @@
         },
         "vitality:9": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "vitality:10": {
           "stat": "critChanceBps",
@@ -4828,7 +4828,7 @@
         },
         "vitality:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:12": {
           "stat": "attackFlat",
@@ -4848,11 +4848,11 @@
         },
         "vitality:16": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "vitality:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "vitality:18": {
           "stat": "damageReductionBps",
@@ -4876,11 +4876,11 @@
         },
         "vitality:23": {
           "stat": "accuracyFlat",
-          "amount": 5
+          "amount": 14
         },
         "vitality:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "physical:1": {
           "stat": "attackFlat",
@@ -4912,7 +4912,7 @@
         },
         "physical:8": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         }
       },
       "links": [
@@ -4982,7 +4982,7 @@
         },
         "fire:11": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "fire:12": {
           "stat": "attackFlat",
@@ -4998,7 +4998,7 @@
         },
         "fire:15": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "fire:16": {
           "stat": "attackFlat",
@@ -5006,7 +5006,7 @@
         },
         "fire:17": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "fire:18": {
           "stat": "hasteBps",
@@ -5022,7 +5022,7 @@
         },
         "fire:21": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "fire:22": {
           "stat": "critChanceBps",
@@ -5034,7 +5034,7 @@
         },
         "fire:24": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "arcane:9": {
           "stat": "attackFlat",
@@ -5050,7 +5050,7 @@
         },
         "arcane:12": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "arcane:13": {
           "stat": "attackFlat",
@@ -5062,7 +5062,7 @@
         },
         "arcane:15": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "arcane:16": {
           "stat": "attackFlat",
@@ -5078,7 +5078,7 @@
         },
         "arcane:19": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "arcane:20": {
           "stat": "attackFlat",
@@ -5086,7 +5086,7 @@
         },
         "arcane:21": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "arcane:22": {
           "stat": "hasteBps",
@@ -5102,7 +5102,7 @@
         },
         "shadow:9": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:10": {
           "stat": "critChanceBps",
@@ -5114,7 +5114,7 @@
         },
         "shadow:12": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:13": {
           "stat": "attackFlat",
@@ -5130,7 +5130,7 @@
         },
         "shadow:16": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:17": {
           "stat": "attackFlat",
@@ -5142,7 +5142,7 @@
         },
         "shadow:19": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:20": {
           "stat": "attackFlat",
@@ -5158,7 +5158,7 @@
         },
         "shadow:23": {
           "stat": "evasionFlat",
-          "amount": 5
+          "amount": 14
         },
         "shadow:24": {
           "stat": "attackFlat",
@@ -5174,7 +5174,7 @@
         },
         "arcane:3": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "arcane:4": {
           "stat": "maxHpFlat",
@@ -5194,7 +5194,7 @@
         },
         "arcane:8": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         }
       },
       "links": [
@@ -5256,7 +5256,7 @@
       "overrides": {
         "physical:9": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:10": {
           "stat": "critChanceBps",
@@ -5264,7 +5264,7 @@
         },
         "physical:11": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:12": {
           "stat": "attackFlat",
@@ -5272,7 +5272,7 @@
         },
         "physical:13": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:14": {
           "stat": "physicalDamageBps",
@@ -5284,11 +5284,11 @@
         },
         "physical:16": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:17": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:18": {
           "stat": "shadowDamageBps",
@@ -5300,7 +5300,7 @@
         },
         "physical:20": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:21": {
           "stat": "attackFlat",
@@ -5312,11 +5312,11 @@
         },
         "physical:23": {
           "stat": "evasionFlat",
-          "amount": 5
+          "amount": 14
         },
         "physical:24": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:9": {
           "stat": "attackFlat",
@@ -5328,7 +5328,7 @@
         },
         "nature:11": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:12": {
           "stat": "attackFlat",
@@ -5336,7 +5336,7 @@
         },
         "nature:13": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:14": {
           "stat": "critChanceBps",
@@ -5344,7 +5344,7 @@
         },
         "nature:15": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:16": {
           "stat": "attackFlat",
@@ -5352,7 +5352,7 @@
         },
         "nature:17": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:18": {
           "stat": "physicalDamageBps",
@@ -5364,11 +5364,11 @@
         },
         "nature:20": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:21": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "nature:22": {
           "stat": "shadowDamageBps",
@@ -5380,7 +5380,7 @@
         },
         "nature:24": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:9": {
           "stat": "attackFlat",
@@ -5392,11 +5392,11 @@
         },
         "shadow:11": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:12": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:13": {
           "stat": "attackFlat",
@@ -5408,7 +5408,7 @@
         },
         "shadow:15": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:16": {
           "stat": "attackFlat",
@@ -5416,7 +5416,7 @@
         },
         "shadow:17": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:18": {
           "stat": "critChanceBps",
@@ -5424,7 +5424,7 @@
         },
         "shadow:19": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:20": {
           "stat": "attackFlat",
@@ -5432,7 +5432,7 @@
         },
         "shadow:21": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "shadow:22": {
           "stat": "physicalDamageBps",
@@ -5444,11 +5444,11 @@
         },
         "shadow:24": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:3": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:1": {
           "stat": "attackFlat",
@@ -5464,7 +5464,7 @@
         },
         "physical:5": {
           "stat": "accuracyFlat",
-          "amount": 1
+          "amount": 7
         },
         "physical:6": {
           "stat": "critChanceBps",
@@ -5476,7 +5476,7 @@
         },
         "physical:8": {
           "stat": "evasionFlat",
-          "amount": 1
+          "amount": 7
         }
       },
       "links": [
@@ -5550,7 +5550,7 @@
         },
         "fire:12": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "fire:13": {
           "stat": "healingPowerFlat",
@@ -5578,7 +5578,7 @@
         },
         "fire:19": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "fire:20": {
           "stat": "healingPowerFlat",
@@ -5602,7 +5602,7 @@
         },
         "support:9": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:10": {
           "stat": "healingPowerBps",
@@ -5630,7 +5630,7 @@
         },
         "support:16": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:17": {
           "stat": "healingPowerFlat",
@@ -5658,7 +5658,7 @@
         },
         "support:23": {
           "stat": "defenseFlat",
-          "amount": 5
+          "amount": 12
         },
         "support:24": {
           "stat": "healingPowerFlat",
@@ -5682,7 +5682,7 @@
         },
         "defense:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:14": {
           "stat": "healingPowerBps",
@@ -5710,7 +5710,7 @@
         },
         "defense:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:21": {
           "stat": "healingPowerFlat",
@@ -5836,7 +5836,7 @@
         },
         "support:13": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:14": {
           "stat": "hasteBps",
@@ -5864,7 +5864,7 @@
         },
         "support:20": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:21": {
           "stat": "maxHpFlat",
@@ -5892,7 +5892,7 @@
         },
         "nature:11": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "nature:12": {
           "stat": "maxHpFlat",
@@ -5916,7 +5916,7 @@
         },
         "nature:17": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "nature:18": {
           "stat": "hasteBps",
@@ -5944,7 +5944,7 @@
         },
         "nature:24": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:9": {
           "stat": "maxHpFlat",
@@ -5972,7 +5972,7 @@
         },
         "defense:15": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:16": {
           "stat": "maxHpFlat",
@@ -5996,7 +5996,7 @@
         },
         "defense:21": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "defense:22": {
           "stat": "hasteBps",
@@ -6020,7 +6020,7 @@
         },
         "support:3": {
           "stat": "defenseFlat",
-          "amount": 1
+          "amount": 4
         },
         "support:4": {
           "stat": "maxHpFlat",

@@ -251,7 +251,15 @@ function VeldrynApp(){
   const [goalRegionId,setGoalRegionId]=useState<string|undefined>();
   const [goalDungeonId,setGoalDungeonId]=useState<string|undefined>();
   const [pendingGoalDestination,setPendingGoalDestination]=useState<WorkingTowardDestination|undefined>();
-  const pendingTravelOwner=useRef<string|undefined>();
+  const pendingTravelOwner=useRef<string|undefined>(undefined);
+  const [quickResourceTravel,setQuickResourceTravel]=useState(false);
+  const quickResourceTravelTouched=useRef(false);
+  useEffect(()=>{let mounted=true;void AsyncStorage.getItem('veldryn:quick-resource-travel:v1').then(value=>{if(mounted&&!quickResourceTravelTouched.current)setQuickResourceTravel(value==='1');}).catch(()=>{});return()=>{mounted=false;};},[]);
+  async function changeQuickResourceTravel(value:boolean){
+    quickResourceTravelTouched.current=true;
+    try{await AsyncStorage.setItem('veldryn:quick-resource-travel:v1',value?'1':'0');setQuickResourceTravel(value);}
+    catch{showAlert('Setting not saved','Please try again.');}
+  }
   const travelObjectiveInFlight=useRef(false);
   const [travelObjectiveBusy,setTravelObjectiveBusy]=useState(false);
   const inventoryViews=useRef<Record<string,InventoryScreenState>>({});
@@ -920,7 +928,11 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(travelObjectiveInFlight.current)return;
     const current=stateRef.current;
     if(current?.character&&(destination.kind==='combat'||destination.kind==='skills')&&destination.regionId&&destination.regionId!==resolveCurrentTravelRegion(current)){
-      pendingTravelOwner.current=current.character.id;setPendingGoalDestination(destination);setGoalRegionId(destination.regionId);setTab('World');return;
+      pendingTravelOwner.current=current.character.id;setPendingGoalDestination(destination);setGoalRegionId(destination.regionId);
+      if(quickResourceTravel&&destination.kind==='skills'&&destination.quickTravelEligible&&contextualTravelObjective(current,destination)?.canStart){
+        void handleWorldTravel(destination.regionId,true,destination);return;
+      }
+      setTab('World');return;
     }
     openGoalAtCurrentRegion(destination);
   }
@@ -933,10 +945,10 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(travelObjectiveInFlight.current)return;
     pendingTravelOwner.current=undefined;setPendingGoalDestination(undefined);setGoalRegionId(undefined);goBack();
   }
-  async function handleWorldTravel(regionId:string,startSelected=false){
+  async function handleWorldTravel(regionId:string,startSelected=false,explicitDestination?:WorkingTowardDestination){
     const current=stateRef.current,owner=current?.character?.id;
     if(!current||!owner||travelObjectiveInFlight.current)return;
-    const destination=pendingTravelOwner.current===owner?pendingGoalDestination:undefined;
+    const destination=pendingTravelOwner.current===owner?(explicitDestination??pendingGoalDestination):undefined;
     const objective=contextualTravelObjective(current,destination);
     const matches=!!destination&&objective?.region.id===regionId;
     if(startSelected&&(!matches||!objective?.canStart))return;
@@ -948,14 +960,15 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
       }
       const arrived=stateRef.current;
       if(!arrived||arrived.character?.id!==owner||resolveCurrentTravelRegion(arrived)!==regionId)return;
-      if(!matches||!destination)return;
+      if(!matches||!destination){if(!destination)setGoalRegionId(undefined);return;}
       // Travel is a separate confirmed command. Recheck the exact target in the
       // resulting state before replacing any activity; never start on a failed trip.
       if(startSelected){
         const fresh=contextualTravelObjective(arrived,destination);
         if(!fresh?.canStart||!fresh.action){showAlert('Cannot start activity',fresh?.reason??'The selected activity is no longer available.');return;}
         const next=fresh.action;
-        if(arrived.activity?.targetId!==next.id){
+        const running=arrived.activity?.targetId===next.id&&(next.kind==='combat'?arrived.activity.kind==='combat':['mining','woodcutting','fishing','herbalism'].includes(arrived.activity.kind));
+        if(!running){
           if(serverGameplayEnabled){if(!await perform({type:'start',args:{kind:next.kind,id:next.id}},false))return;}
           else{const launched=transitionActivity(arrived,Date.now(),next);await commit(launched.state,{confirmSaved:true});}
         }
@@ -1135,7 +1148,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   setSkillsMode(activity==='gathering'?'gathering':'crafting');
   setTab('Skills');
  }}/>}  onTokenRewardsChanged={()=>online.refresh()} onlinePve={<OnlineGuildPve initialEncounterKind={guildInitialPve?'event':'weekly'} state={state} onCombat={()=>setTab('Combat')} onRewardsChanged={()=>online.refresh()} authoritative={serverGameplayEnabled} numberMode={state.settings.numberMode}/>} onlineChat={<GuildChat language={state.settings.language} currentPlayerName={state.character?.name} unlockedEmoteIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onTrayChange={ids=>commit({...state,settings:{...state.settings,chatEmoteTrayIds:ids}})} onManageEmotes={openChatEmoteSettings} firstUnreadMessageId={notificationCounts.guildFirstUnreadMessageId} onRead={()=>void refreshSocialNotifications()}/>} onlineChatUnread={notificationCounts.guildChatUnread} onlineChatMentions={notificationCounts.guildChatMentions} onlineHall={<OnlineGuildHallPanel/>} onlineCustomize={<OnlineGuildCustomizationPanel/>}/>}
-    {tab==='Settings'&&<SettingsScreen onOpenUpdates={()=>setShowWhatsNew(true)} initialSection={settingsSection} focusChatEmotes={focusChatEmotes} onChatEmotesFocusHandled={()=>setFocusChatEmotes(false)} onSectionChange={setSettingsSection} onStartMainScreenTour={()=>{setSettingsSection(undefined);setMainScreenTourIndex(0);setTab('Home')}} onNavigateGuide={destination=>{if(destination==='Skills')setSelectedSkill(undefined);setTab(destination)}} online={serverGameplayEnabled} state={state} onChange={commit} onUiThemeChange={selectUiTheme} uiThemeId={displayedThemeId} onExport={exportSave} onImport={importSave} onOpenCoopUiGallery={__DEV__?()=>setShowCoopUiGallery(true):undefined} onLanguage={language=>commit({...state,settings:{...state.settings,language}})} onReset={()=>serverGameplayEnabled?showAlert('Online save','Your online character is saved on the server.'):showAlert('Reset local save?','This deletes prototype progress only.',[{text:'Cancel'},{text:'Reset',style:'destructive',onPress:async()=>{await repo.reset();setState(newGame(Date.now()));setCurrentTab('Home');setTabHistory([])}}])}/>}
+    {tab==='Settings'&&<SettingsScreen quickResourceTravel={quickResourceTravel} onQuickResourceTravelChange={changeQuickResourceTravel} onOpenUpdates={()=>setShowWhatsNew(true)} initialSection={settingsSection} focusChatEmotes={focusChatEmotes} onChatEmotesFocusHandled={()=>setFocusChatEmotes(false)} onSectionChange={setSettingsSection} onStartMainScreenTour={()=>{setSettingsSection(undefined);setMainScreenTourIndex(0);setTab('Home')}} onNavigateGuide={destination=>{if(destination==='Skills')setSelectedSkill(undefined);setTab(destination)}} online={serverGameplayEnabled} state={state} onChange={commit} onUiThemeChange={selectUiTheme} uiThemeId={displayedThemeId} onExport={exportSave} onImport={importSave} onOpenCoopUiGallery={__DEV__?()=>setShowCoopUiGallery(true):undefined} onLanguage={language=>commit({...state,settings:{...state.settings,language}})} onReset={()=>serverGameplayEnabled?showAlert('Online save','Your online character is saved on the server.'):showAlert('Reset local save?','This deletes prototype progress only.',[{text:'Cancel'},{text:'Reset',style:'destructive',onPress:async()=>{await repo.reset();setState(newGame(Date.now()));setCurrentTab('Home');setTabHistory([])}}])}/>}
     {tab==='Store'&&<StoreScreen state={state} onChange={commit} online={serverGameplayEnabled} onRefreshCommerce={serverGameplayEnabled?online.refreshCommerce:undefined} onRedeemCode={serverGameplayEnabled?async code=>{const message=await redeemCode(code);await online.refresh();return message}:undefined}/>}
     {tab==='NewUnlocks'&&<NewUnlocksScreen language={state.settings.language} entries={unlockInbox} onBack={()=>setTab('More')} onCustomize={()=>{setProfileCustomizeSection('Look');setTab('ProfileCustomize')}}/>}
     {tab==='More'&&<MoreScreen character={state.character} accountStatus={serverGameplayEnabled?(auth.session?(accountLinkStep(auth.session.user)==='linked'?'linked':accountLinkStep(auth.session.user)==='guest'?'guest':'pending'):'guest'):'local'} onOpenUpdates={mode=>{setReleaseNoteMode(mode);setShowWhatsNew(true)}} onOpenRoadmap={()=>setTab('Roadmap')} onOpenFeaturePreview={FEATURE_HUB_QA_ENABLED?route=>setTab(route):undefined} newReleaseAvailable={hasUnseenUpdate} language={state.settings.language} onNavigate={destination=>{if(destination==='Dungeon'){setTab('Coop');return;}if(destination==='Quests'){openQuestMode('story');return;}if(destination==='Settings'){setSettingsSection(undefined);}setTab(destination)}} lockedDestinations={lockedAccountDestinations} companionUnlocked={companionsUnlocked} companionAttention={earlyFeatureUnlocked(state,'companions')&&companionAttention.hasAttention} dailySuppliesAttention={dailySuppliesReady} questRewardCount={questClaims.total} friendRequestCount={notificationCounts.friendRequests} guildAttentionCount={notificationCounts.guild+notificationCounts.guildChatUnread+notificationCounts.guildProjectRewards} guildProjectRewardCount={guildUnlocked?notificationCounts.guildProjectRewards:0} onOpenGuildProjects={openClaimableGuildProjects} socialAttentionCount={notificationCounts.partyInvites+notificationCounts.partyChatUnread} newUnlockCount={unreadUnlockCount(unlockInbox)} onOpenAdminQa={adminQa||(__DEV__&&!serverGameplayEnabled)?()=>setShowAdminQa(true):undefined}/>}

@@ -62,7 +62,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     if(active)return;
     if(readyHere){onGather(activity.id);return;}
     if(travelReady){
-     onNavigate?.({kind:'skills',skillId,mode:'gathering',actionId:activity.id,regionId:activity.zoneId,
+     onNavigate?.({kind:'skills',skillId,mode:'gathering',actionId:activity.id,regionId:activity.zoneId,quickTravelEligible:true,
       button:gt('Travel to {region}',{region:gl(zone?.name??activity.zoneId)}),
       detail:gt('Travel here to gather {name}.',{name:gl(activity.name)})});
      return;
@@ -90,7 +90,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     :readyHere?gt('Gather {name}',{name:activityName})
     :travelReady?gt('Travel to {region} to gather {name}',{region:regionName,name:activityName})
     :gt('{name} is locked. {reason}',{name:activityName,reason:detail});
-   return <View key={activity.id} style={[s.card,readyHere&&s.cardReady,travelReady&&s.cardTravel,active&&s.cardActive]}>
+   return <View key={activity.id} style={[s.card,readyHere&&s.cardReady,travelReady&&s.cardTravel,active&&s.cardActive,readyHere&&!active&&activity.id===preferredActionId&&s.cardPreferred]}>
     <View style={s.cardRow}>
      <Pressable accessibilityRole="button" accessibilityLabel={actionLabel}
       accessibilityState={{disabled:!canTap,busy:starting,selected:active}}
@@ -107,6 +107,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
         <Text numberOfLines={1} style={s.locationMeta}>{area?gl(area.name):inCurrentRegion?gt('Here'):regionName}</Text>
        </View>
        <Text numberOfLines={3} style={[s.meta,(active||readyHere)&&s.activeMeta]}>{detail}</Text>
+       {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
      <DisclosureControl label={gt('Drops')} expanded={expanded}
@@ -146,6 +147,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  summaryLocked:{fontSize:11,fontWeight:'700',color:C.muted},
  card:{minHeight:64,paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  cardReady:{borderColor:C.good,backgroundColor:C.goodSurface},cardTravel:{borderColor:C.info,backgroundColor:C.infoSurface},cardActive:{borderColor:C.good,backgroundColor:C.goodSurface},
+ cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
  cardRow:{flexDirection:'row',alignItems:'center',gap:8}, 
  activityTap:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:10},
  cardLocked:{opacity:.75},pressed:{opacity:.76},

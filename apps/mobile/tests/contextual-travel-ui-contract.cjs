@@ -12,4 +12,8 @@ assert.ok(helper.includes('gatheringNodeAvailability(state,node)'),'shared gathe
 assert.ok(helper.includes('!monster.boss'),'do not auto-start boss challenges');
 assert.ok(navigator.includes('goalRegionId===zone.id&&s.destGoal'),'highlight exact sibling region');
 assert.ok(card.includes("gt('Travel Only')")&&card.includes('onPress={onStart}'));
+assert.ok(app.includes('quickResourceTravel&&destination.kind===\'skills\'&&destination.quickTravelEligible'));
+assert.ok(src('src/components/GatheringActivityList.tsx').includes('quickTravelEligible:true'));
+assert.ok(src('src/screens/SettingsScreen.tsx').includes("gt('Guided travel')"));
+assert.ok(src('src/components/GatheringActivityList.tsx').includes('s.cardPreferred'));
 console.log('contextual travel UI contract passed');

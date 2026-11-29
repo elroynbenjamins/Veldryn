@@ -9,6 +9,11 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Resource travel behavior":["Resource travel behavior","Reiseverhalten beim Sammeln","Comportamiento de viaje para recursos","Reisgedrag voor grondstoffen","Modalità di viaggio per risorse","Mode de voyage pour les ressources"],
+ "Guided travel":["Guided travel","Geführte Reise","Viaje guiado","Begeleid reizen","Viaggio guidato","Voyage guidé"],
+ "Quick travel":["Quick travel","Schnellreise","Viaje rápido","Snel reizen","Viaggio rapido","Voyage rapide"],
+ "Selecting a travel-ready gathering resource travels and starts it immediately.":["Selecting a travel-ready gathering resource travels and starts it immediately.","Ein erreichbarer Sammelort wird sofort bereist und die Aktivität gestartet.","Al seleccionar un recurso disponible, viajas e inicias la recolección de inmediato.","Een bereikbare grondstof selecteren reist er direct naartoe en start het verzamelen.","Selezionando una risorsa raggiungibile, viaggi e inizi subito a raccogliere.","Choisir une ressource accessible lance immédiatement le voyage et la récolte."],
+ "Review the exact destination before travelling. This is the default.":["Review the exact destination before travelling. This is the default.","Prüfe das genaue Ziel vor der Reise. Dies ist die Standardeinstellung.","Revisa el destino exacto antes de viajar. Es la opción predeterminada.","Bekijk de exacte bestemming voordat je reist. Dit is de standaardinstelling.","Controlla la destinazione prima di viaggiare. È l'opzione predefinita.","Vérifiez la destination exacte avant le voyage. C’est le réglage par défaut."],
  "Travel objective":["Travel objective","Reiseziel","Objetivo de viaje","Reisdoel","Destinazione di viaggio","Objectif de voyage"],
  "Cancel travel objective":["Cancel travel objective","Reiseziel abbrechen","Cancelar destino","Reisdoel annuleren","Annulla destinazione","Annuler la destination"],
  "Travel & Mine":["Travel & Mine","Reisen & abbauen","Viajar y minar","Reizen & mijnen","Viaggia e mina","Voyager et miner"],

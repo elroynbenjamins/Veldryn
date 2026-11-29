@@ -99,3 +99,48 @@ export function itemDetailContent(language:Language,value:string,localize:(value
  }
  return localize(value);
 }
+
+// The Codex assembles these descriptions from authoritative source metadata.
+// Keep this German-only adapter scoped to authored Codex copy; do not apply
+// these patterns to player text or change source identifiers/availability.
+export function codexDetailContent(language:Language,value:string,localize:(value:string)=>string):string{
+ if(language!=='de')return value;
+ const exact=localize(value);
+ if(exact!==value)return exact;
+ const name=(source:string)=>localize(source);
+ const percent=(source:string)=>source.replace('.',',')+' %';
+ const skill=(source:string)=>({
+  Mining:'Bergbau',Woodcutting:'Holzfällen',Fishing:'Angeln',Herbalism:'Kräuterkunde',
+  Hunting:'Jagen',Smithing:'Schmieden',Tailoring:'Schneiderei',Cooking:'Kochen',
+  Alchemy:'Alchemie',Enchanting:'Verzauberkunst',Faith:'Glaube',
+ } as Record<string,string>)[source]??name(source);
+ const number=(source:string)=>Number(source).toLocaleString('de-DE');
+ let m:RegExpExecArray|null;
+ if((m=/^(.+) in (.+) · (\d+(?:–\d+)?)\/action\.$/.exec(value)))return name(m[1])+' in '+name(m[2])+' · '+m[3]+' pro Aktion.';
+ if((m=/^(.+) in (.+) · ([\d.]+)% drop · (\d+(?:–\d+)?) on hit\.$/.exec(value)))return name(m[1])+' in '+name(m[2])+' · '+percent(m[3])+' Beutechance · '+m[4]+' bei erfolgreichem Fund.';
+ if((m=/^(.+) · makes (\d+) per craft · (.+) Lv (\d+)\.$/.exec(value)))return name(m[1])+' · '+number(m[2])+' pro Herstellung · '+skill(m[3])+' Stufe '+m[4]+'.';
+ if((m=/^(.+) · ([\d.]+)% boss reward chance\.$/.exec(value)))return name(m[1])+' · '+percent(m[2])+' Chance auf eine Bossbelohnung.';
+ if((m=/^(.+) is a rare secondary find from Herbalism in (.+)\. Careful Harvest improves the chance\.$/.exec(value)))return name(m[1])+' ist ein seltener Nebenfund bei der Kräuterkunde in '+name(m[2])+'. Sorgfältiges Ernten erhöht die Chance.';
+ if((m=/^Rare (.+) from Mining at (.+) in (.+) · ([\d.]+)% base chance per completed action\.$/.exec(value)))return 'Seltener Bergbaufund: '+name(m[1].replace(/\b\w/g,c=>c.toUpperCase()))+' bei '+name(m[2])+' in '+name(m[3])+' · '+percent(m[4])+' Grundchance pro abgeschlossener Aktion.';
+ if((m=/^Dismantle spare refined gems in Inventory → Gem Pouch to obtain Gem Dust \((G\d+: \d+(?: · G\d+: \d+)*) Dust per gem\)\. Socketed gems cannot be dismantled\.$/.exec(value)))return 'Zerlege überschüssige veredelte Edelsteine im Inventar → Edelsteinbeutel, um Edelsteinstaub zu erhalten ('+m[1]+' Staub pro Edelstein). Eingesetzte Edelsteine können nicht zerlegt werden.';
+ if((m=/^Requires Level (\d+|\?)\.$/.exec(value)))return 'Benötigt Charakterstufe '+m[1]+'.';
+ if((m=/^Requires (Mining|Woodcutting|Fishing|Herbalism|Hunting|Smithing|Tailoring|Cooking|Alchemy|Enchanting|Faith) (\d+)\.$/.exec(value)))return 'Benötigt '+skill(m[1])+' Stufe '+m[2]+'.';
+ if((m=/^Travel to (.+) first\.$/.exec(value)))return 'Reise zuerst nach '+name(m[1])+'.';
+ if((m=/^Find (.+) first\.$/.exec(value)))return 'Finde zuerst '+(m[1]==='the required blueprint'?'den benötigten Bauplan':name(m[1]))+'.';
+ if((m=/^Only (.+) characters can use this recipe\.$/.exec(value)))return 'Dieses Rezept ist nur für Charaktere der Klasse '+name(m[1].replace(/\b\w/g,c=>c.toUpperCase()))+' verfügbar.';
+ if((m=/^(.+) \((rotation-dependent|chance-based)\)\.$/.exec(value)))return m[1].split(' · ').map(name).join(' · ')+' ('+(m[2]==='rotation-dependent'?'abhängig von der Rotation':'zufallsabhängig')+').';
+ // Resource consumers are emitted as a dot-separated list of authored labels.
+ const use=(part:string):string|undefined=>{
+  let match:RegExpExecArray|null;
+  if((match=/^(.+) ascensions$/.exec(part)))return 'Aufstiege: '+name(match[1]);
+  if((match=/^(.+) Ascension (\d+)$/.exec(part)))return 'Aufstieg '+match[2]+': '+name(match[1]);
+  if((match=/^(.+) Mastery$/.exec(part)))return 'Meisterschaft: '+name(match[1]);
+  if((match=/^(.+) upgrade$/.exec(part)))return 'Verbesserung: '+name(match[1]);
+  if((match=/^\+(\d+) more$/.exec(part)))return '+'+number(match[1])+' weitere';
+  if(part==='Sanctuary Expedition provisions')return 'Vorräte für Heiligtumsexpeditionen';
+  return undefined;
+ };
+ const parts=value.split(' · ').map(use);
+ if(parts.every(part=>part!==undefined))return parts.join(' · ');
+ return itemDetailContent(language,value,localize);
+}

@@ -87,6 +87,27 @@ assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalRep
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 
 const {localizedCompactDuration,localizedXpUnit}=load(path.join(root,'src/i18n/duration-format.ts'));
+
+const {codexLayout}=load(path.join(root,'src/i18n/codex-layout.ts'));
+for(const [width,fontScale,textScale,columns,wrapHeader] of [[290,1,1,2,true],[320,1,1,3,true],[360,1,1,3,true],[390,1,1,3,false],[420,1,1,3,false],[430,1,1,4,false],[360,1.2,1,2,true],[430,1,1.5,2,true]]){
+ const layout=codexLayout('de',width,fontScale,textScale);
+ assert.equal(layout.columns,columns);
+ assert.equal(layout.wrapHeader,wrapHeader);
+ assert.equal(layout.titleLines,3);
+ assert.ok(layout.tileHeight>=133);
+ for(const language of ['en','es','nl','it','fr','ru','tr']){
+  const legacy=fontScale>=1.5||textScale>=1.5?2:width<300||fontScale>=1.2||textScale>=1.2?3:4;
+  assert.deepEqual(codexLayout(language,width,fontScale,textScale),{columns:legacy,titleLines:2,tileHeight:118,wrapHeader:false});
+ }
+}
+for(const screen of ['ResourceCodexScreen.tsx','RecipeCodexPanel.tsx']){
+ const ui=fs.readFileSync(path.join(root,'src/screens',screen),'utf8');
+ assert.ok(ui.includes('codexLayout(language,width,fontScale,state.settings.textScale)'));
+ assert.ok(ui.includes('numberOfLines={titleLines}'));
+ assert.ok(ui.includes('height:tileHeight'));
+ assert.ok(ui.includes("wrapHeader&&{flexWrap:'wrap'}"));
+}
+
 for(const [input,german] of [['0s','0 s'],['30s','30 s'],['15m','15 Min.'],['15m 20s','15 Min. 20 s'],['2h 35m','2 h 35 Min.'],['24h 0m','24 h 0 Min.'],['unknown text','unknown text'],['12ms','12ms']]){
  assert.equal(localizedCompactDuration('de',input),german);
  for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localizedCompactDuration(language,input),input);

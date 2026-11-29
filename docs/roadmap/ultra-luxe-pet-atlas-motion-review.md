@@ -19,3 +19,7 @@ All six actual bundled WebP atlases were visually inspected on the animation-qua
 
 ## Runtime pass
 Celestial, Draconic, Abyssal and Paradox now have bounded matching-pet body movement on the existing tap reaction value, in addition to their localized light response. Sakura and Stormforged have distinct posture accents on their parent clock and an earlier signature accent. All preserve the existing static fallback and no additional ambient loop. These changes do not replace the required art pass.
+
+## November 29 review candidate pass
+- Vharaxis exact-head CI run 46116638107 passed: 36 unique decoded frames, 996 vs 719 peak changed native pixels (+38.5%), zero loop seam pixels, 325302 vs 305028 bytes (+6.6%). No asset acceptance or replacement yet. [Comparison artifacts](https://github.com/elroynbenjamins/Veldryn/actions/runs/46116638107).
+- Aetherion: distinct local head/crown/mane/tail envelopes on the existing 48-frame 112×159-cell contract. Generate from original stag artwork with fixed lower cell/platform, field Jacobian guard, alpha padding, 70×99 native box comparison, seam and compressed-size gates. New review-only script/workflow; no asset mapping changes. This is a local deformation prototype, not a fully redrawn pose atlas. Exact CI and visual acceptance pending.

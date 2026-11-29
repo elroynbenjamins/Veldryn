@@ -13,7 +13,8 @@ import {strict as assert} from 'node:assert';
 import type {CombatInput,CombatResult} from '../../types';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
 import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-checks';
-import {CLASS_NAMES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
+import {CLASS_NAMES_V2,SPECIALIZATIONS_V2,SKILLS_V2,skillIdV2,variantIdV2} from '../skill-catalog';
+import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {observeRoleCalibrationV2,summarizeRoleCalibrationV2,type RoleCalibrationObservationV2} from '../role-power-calibration-review';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {listPartySynchronizationsV2} from '../party-synchronization';
@@ -30,7 +31,7 @@ import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 const args=process.argv.slice(2);
 const seedArgs=args.filter(a=>a.startsWith('--seed-batch='));
-assert.ok(args.every(a=>a==='--action-stream-review'||a==='--full-range-review'||a==='--long-window-review'||/^--seed-batch=[123]$/.test(a))&&
+assert.ok(args.every(a=>a==='--action-stream-review'||a==='--full-range-review'||a==='--long-window-review'||a==='--hex-build-review'||/^--seed-batch=[123]$/.test(a))&&
  !(args.includes('--action-stream-review')&&args.includes('--full-range-review'))&&
  new Set(args).size===args.length&&seedArgs.length<=1,'unknown or duplicate matrix argument');
 const seedBatch=seedArgs.length?Number(seedArgs[0].slice('--seed-batch='.length)):0;
@@ -38,6 +39,14 @@ const rngReviewPolicy=args.includes('--full-range-review')?ACTION_STREAM_RNG_QA_
  args.includes('--action-stream-review')?ACTION_STREAM_RNG_QA_V1:undefined;
 const rngEvidencePolicy=rngReviewPolicy??'legacy-cursor';
 const reviewWindowMs=args.includes('--long-window-review')?30000:9000;
+const hexBuildReview=args.includes('--hex-build-review');
+if(hexBuildReview)assert.ok(reviewWindowMs===30000&&rngReviewPolicy===ACTION_STREAM_RNG_QA_V2,'Hexweaver review requires matched full-range long-window policy');
+const hexRows:{caseId:string;boss:string;specIndex:number;arm:string;baselineDps:number;candidateDps:number;baselinePartyDps:number;candidatePartyDps:number;baselineInterrupts:number;candidateInterrupts:number;baselineVictory:boolean;candidateVictory:boolean;baselineHp:number;candidateHp:number}[]=[];
+const hexArms=[
+ {id:'sustained_thread_needle',skills:[['Black Thread','Deep Hex'],['Arcane Needle','Lingering']]},
+ {id:'control_needle',skills:[['Null Script','Silence Script'],['Arcane Needle','Focused']]},
+ {id:'detonation',skills:[['Black Thread','Deep Hex'],['Hex Detonation','Voidburst']]},
+] as const;
 const matchedVictoryTempoRatios:number[]=[];
 const tempoOutliers:{caseId:string;ratio:number}[]=[];
 const victoryTransitions:{caseId:string;seed:string;boss:string;classes:ClassIdV2[];links:string[];baseline:{reason:string;durationMs:number;enemyHp:number;playerHp:number};synchronized:{reason:string;durationMs:number;enemyHp:number;playerHp:number}}[]=[];
@@ -158,6 +167,43 @@ for(const specIndex of [0,1] as const)
 
     const base=simulateUnifiedEquipmentPersistedPartyCombatV2(
       input,builds,runtime,party,true,false,'tactical',rngReviewPolicy);
+    if(hexBuildReview){
+      const index=ids.indexOf('HEXWEAVER');
+      if(index>=0){
+        const original=base.combat.players[index];
+        const perSecond=(amount:number,durationMs:number)=>amount/(durationMs/1000);
+        for(const arm of hexArms){
+          const selectedSkills=arm.skills.map(([skill,variant])=>({
+            skillId:skillIdV2('HEXWEAVER',skill),variantId:variantIdV2('HEXWEAVER',skill,variant),
+          }));
+          if(selectedSkills.some(selection=>!SKILLS_V2.some(skill=>skill.id===selection.skillId&&skill.unlockLevel<=boss.level)))continue;
+          const alternateBuilds=builds.map((build,i)=>i===index?{...build,selected:{...build.selected,activeSkills:selectedSkills}}:build);
+          // Review fixture only: alternate selections get distinct frozen loadout
+          // identities. Exact item receipts, teammates and boss seed are unchanged.
+          const snapshotHash=enemyV2SnapshotDigest({review:'hex-build',original:roster[index].loadoutSnapshotHash,selectedSkills});
+          const alternateRoster=roster.map((row,i)=>i===index?{...row,loadoutSnapshotHash:snapshotHash}:row);
+          const alternateFrozen=frozenRoster.map((row,i)=>i===index?{...row,snapshotHash}:row);
+          const alternateParty={...party,readyCheck:{...readyCheck,roster:alternateRoster},frozenRoster:alternateFrozen};
+          const alternate=simulateUnifiedEquipmentPersistedPartyCombatV2(input,alternateBuilds,runtime,alternateParty,true,false,'tactical',rngReviewPolicy);
+          assert.deepEqual(alternate.combat.players.map(p=>p.definition.stats),base.combat.players.map(p=>p.definition.stats));
+          assert.deepEqual(alternate.equipmentEvidence.map(e=>[e.baseSources,e.setEffects,e.affixSources]),base.equipmentEvidence.map(e=>[e.baseSources,e.setEffects,e.affixSources]));
+          assert.deepEqual(alternate.enemyMechanicLabels,base.enemyMechanicLabels);
+          assert.notEqual(alternate.partyPersistenceReview?.binding.combatInputDigest,base.partyPersistenceReview?.binding.combatInputDigest);
+          const actor=alternate.combat.players[index];
+          assert.equal(actor.definition.id,original.definition.id);
+          const row={caseId,boss:boss.id,specIndex,arm:arm.id,
+            baselineDps:perSecond(original.damageDone,base.combat.durationMs),
+            candidateDps:perSecond(actor.damageDone,alternate.combat.durationMs),
+            baselinePartyDps:perSecond(partyDamage(base.combat),base.combat.durationMs),
+            candidatePartyDps:perSecond(partyDamage(alternate.combat),alternate.combat.durationMs),
+            baselineInterrupts:original.interrupts,candidateInterrupts:actor.interrupts,
+            baselineVictory:base.combat.victory,candidateVictory:alternate.combat.victory,
+            baselineHp:partyHp(base.combat),candidateHp:partyHp(alternate.combat)};
+          assert.ok(Object.values(row).filter(v=>typeof v==='number').every(Number.isFinite));
+          hexRows.push(row);
+        }
+      }
+    }
     // Personal calibration uses only the synchronized-OFF baseline. Reuse
     // actual engine results rather than adding another expensive simulation.
     for(const [i,classId] of ids.entries()){
@@ -232,6 +278,27 @@ for(const specIndex of [0,1] as const)
 
 assert.equal(cases,36*6*2);
 assert.equal(overall.cases,432);
+if(hexBuildReview){
+ assert.equal(hexRows.length,576);
+ for(const arm of hexArms){
+  const rows=hexRows.filter(row=>row.arm===arm.id);
+  assert.equal(rows.length,arm.id==='detonation'?144:216);
+  const mean=(values:number[])=>values.reduce((n,x)=>n+x,0)/values.length;
+  for(const specIndex of [0,1]){
+   const selected=rows.filter(row=>row.specIndex===specIndex);
+   const ratio=(candidate:number[],baseline:number[])=>mean(baseline)>0?mean(candidate)/mean(baseline):null;
+   console.log('HEX_BUILD_REVIEW '+JSON.stringify({seedBatch,arm:arm.id,specIndex,cases:selected.length,
+    damageRatio:ratio(selected.map(r=>r.candidateDps),selected.map(r=>r.baselineDps)),
+    partyDamageRatio:ratio(selected.map(r=>r.candidatePartyDps),selected.map(r=>r.baselinePartyDps)),
+    baselineInterrupts:mean(selected.map(r=>r.baselineInterrupts)),candidateInterrupts:mean(selected.map(r=>r.candidateInterrupts)),
+    victoryGains:selected.filter(r=>!r.baselineVictory&&r.candidateVictory).length,
+    victoryLosses:selected.filter(r=>r.baselineVictory&&!r.candidateVictory).length,
+    baselineHp:mean(selected.map(r=>r.baselineHp)),candidateHp:mean(selected.map(r=>r.candidateHp)),
+    scope:'synthetic_matched_skill_selection',releaseApproved:false}));
+  }
+ }
+ console.log('HEX_BUILD_CASES '+JSON.stringify({seedBatch,rows:hexRows,releaseApproved:false}));
+}
 assert.ok([...byBoss.values()].every(x=>x.cases===72));
 assert.ok(maxLinks<=6);
 // Victory-loss fence remains mandatory below, after diagnostic emission.

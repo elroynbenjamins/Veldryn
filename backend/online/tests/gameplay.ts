@@ -444,6 +444,24 @@ async function main(){
  }
  assert.equal((await request({type:'chat_dock_lines',args:{lines:1,gold:100}},'chat-injection-1',version)).status,400);
  assert.equal(commits,beforeChat+3,'Invalid chat preference requests cannot commit');
+ // Presentation changes are independent of unrelated stored preferences.
+ const presentationFixture=createCharacter(newGame(clock),'IRONWARDEN','Presentation Fixture');
+ state={...presentationFixture,settings:{...presentationFixture.settings,defaultWorldChat:99 as unknown as 1,autoEatThresholdPct:40}};
+ const beforePresentation=commits;
+ const presentationChanges=[{language:'de'},{uiTheme:'ember'},{numberMode:'exact'},{textScale:1.3},{reduceMotion:true},{autoJoinWorldChat:false},{defaultWorldChat:2},{chatEmoteTrayIds:[]}];
+ for(const [index,args] of presentationChanges.entries()){
+  const response=await request({type:'presentation_preferences',args},'presentation-valid-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  for(const [key,value] of Object.entries(args))assert.deepEqual(payload.state.settings[key],value);
+  assert.equal(payload.state.settings.autoEatThresholdPct,40);
+  assert.equal(payload.state.character.gold,presentationFixture.character!.gold);
+ }
+ assert.equal(commits,beforePresentation+presentationChanges.length);
+ for(const [index,args] of [{},{language:'xx'},{uiTheme:'unknown'},{numberMode:'compact'},{textScale:2},{reduceMotion:1},{autoJoinWorldChat:'false'},{defaultWorldChat:3},{chatEmoteTrayIds:['unknown']},{chatEmoteTrayIds:null},{gold:999},{autoTravelQueuedActivities:true},{lockedItemIds:[]}].entries()){
+  assert.equal((await request({type:'presentation_preferences',args},'presentation-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePresentation+presentationChanges.length,'Invalid preference patches cannot commit');
  // Gameplay settings must also be isolated from unrelated legacy preferences.
  const gameplayFixture=createCharacter(newGame(clock),'IRONWARDEN','Preference Fixture');
  state={...gameplayFixture,settings:{...gameplayFixture.settings,defaultWorldChat:99 as unknown as 1,autoTravelQueuedActivities:false}};

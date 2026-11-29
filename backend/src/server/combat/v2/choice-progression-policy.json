@@ -3,40 +3,40 @@
   "releaseEnabled": false,
   "starts": {
     "IRONWARDEN": [
-      "physical",
-      "defense"
+      "defense:1",
+      "defense:2"
     ],
     "BASTION": [
-      "defense",
-      "vitality"
+      "vitality:1",
+      "vitality:2"
     ],
     "DREADGUARD": [
-      "shadow",
-      "vitality"
+      "shadow:1",
+      "shadow:2"
     ],
     "WAYFINDER": [
-      "physical",
-      "nature"
+      "nature:1",
+      "nature:2"
     ],
     "RAVAGER": [
-      "physical",
-      "vitality"
+      "physical:1",
+      "physical:2"
     ],
     "HEXWEAVER": [
-      "shadow",
-      "arcane"
+      "arcane:1",
+      "arcane:2"
     ],
     "KNIFE_DANCER": [
-      "physical",
-      "shadow"
+      "physical:3",
+      "physical:4"
     ],
     "DAWNKEEPER": [
-      "fire",
-      "support"
+      "fire:1",
+      "fire:2"
     ],
     "STONECALLER": [
-      "nature",
-      "support"
+      "support:1",
+      "support:2"
     ]
   },
   "caps": {

@@ -20,6 +20,8 @@ const owned=[
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,resolveJsonModule:true}}).outputText,filename);
 const {companionCatalogs,companionTranslationRows,companionContent,companionMessage,companionError,translateCompanion,companionUnlockRequirement}=require('../src/i18n/companions.ts');
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const combatGatheringLabels={"en":"Combat & Gathering Speed","de":"Kampf- & Sammelgeschwindigkeit","es":"Velocidad de combate y recolección","nl":"Gevechts- en verzamelsnelheid","it":"Velocità di combattimento e raccolta","fr":"Vitesse de combat et de récolte","ru":"Скорость боя и сбора","tr":"Savaş ve toplama hızı"};
+for(const language of SUPPORTED_LANGUAGES)assert.equal(translateCompanion(language,"Combat & Gathering Speed"),combatGatheringLabels[language],'Collectible speed label '+language);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(match=>match[1]).sort();
 const keys=Object.keys(companionTranslationRows).sort();
 const knownGaps=require('./companions-localization-gaps.json');

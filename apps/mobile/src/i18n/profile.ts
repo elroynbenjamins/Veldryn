@@ -619,6 +619,7 @@ export const profileTranslationRows = {
   "Ordinary gathered materials": ["Gewöhnliche Sammelmaterialien","Materiales recolectados normales","Gewone verzamelde materialen","Materiali raccolti normali","Matériaux récoltés ordinaires"],
   "Ordinary drop chance": ["Gewöhnliche Beutechance","Probabilidad de botín normal","Gewone buitkans","Probabilità bottino normale","Chance de butin ordinaire"],
   "Action speed": ["Aktionstempo","Velocidad de acción","Actiesnelheid","Velocità azione","Vitesse d'action"],
+  "Combat & Gathering Speed": ["Kampf- & Sammelgeschwindigkeit","Velocidad de combate y recolección","Gevechts- en verzamelsnelheid","Velocità di combattimento e raccolta","Vitesse de combat et de récolte"],
   "Cooking speed": ["Kochtempo","Velocidad de cocina","Kooksnelheid","Velocità cucina","Vitesse de cuisine"],
   "Herbalism speed": ["Kräuterkundetempo","Velocidad de herboristería","Kruidenkundesnelheid","Velocità erboristeria","Vitesse d'herboristerie"],
   "Healing effectiveness": ["Heilwirkung","Eficacia de curación","Genezingskracht","Efficacia cure","Efficacité des soins"],

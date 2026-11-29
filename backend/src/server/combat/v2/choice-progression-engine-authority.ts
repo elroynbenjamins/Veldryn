@@ -34,7 +34,7 @@ export interface ChoiceEnemySource{
  readonly actorId:string;readonly kitId:string;readonly revision:number;
  readonly resistanceBps:ChannelMap;
 }
-interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap}
+interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number}
 const brand:unique symbol=Symbol('choice-progression-private');
 export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
 interface Scope{readonly digest:string;readonly profiles:ReadonlyMap<string,ChannelProfile>}
@@ -44,7 +44,7 @@ const mult=(nodes:Nodes,key:string)=>1+get(nodes,key)/10000;
 function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
  if(!Object.keys(nodes).length)return actor;
  const s=actor.stats;
- return {...actor,stats:{...s,maxHp:s.maxHp*mult(nodes,'maxHpBps'),defense:s.defense*mult(nodes,'defenseBps'),healingPower:s.healingPower*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,haste:s.haste+get(nodes,'hasteBps')/10000},
+ return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,haste:s.haste+get(nodes,'hasteBps')/10000},
   // Ward and shield modifiers combine with the existing verified equipment
   // effects in the same channel, rather than installing a second Ward pass.
   combatV2:{...actor.combatV2!,equipmentEffects:{
@@ -70,13 +70,13 @@ export function prepareChoiceEncounterV2(input:CombatInput,players:readonly Choi
   const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
   const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
   for(const ch of channels){outgoing[ch]=get(nodes,ch+'DamageBps');resistance[ch]=ch==='physical'?0:get(nodes,ch+'ResistanceBps');}
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance)}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps')}));
   return applyStats(a,nodes);
  });
  for(const a of input.enemies){
   const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];
   if(matches.length!==1||!e||a.team!=='enemies'||!id(e.kitId)||!Number.isSafeInteger(e.revision)||e.revision<1||!e.resistanceBps||Object.entries(e.resistanceBps).some(([k,v])=>!channels.includes(k as Channel)||k==='physical'||typeof v!=='number'||!Number.isSafeInteger(v)||v< -2000||v>3000))fail('enemy_source');
-  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps})}));
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0}));
  }
  const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
  let verified=false;try{verified=verify(input,players,enemies,digest)===true;}catch{}
@@ -95,5 +95,5 @@ export function choiceDamageMultiplierV2(profiles:ReadonlyMap<string,ChannelProf
  // True damage, secondary procs and undefined legacy damage do not enter this channel.
  if(!type||!channels.includes(type as Channel)||abilityId.startsWith('V2_')||abilityId.startsWith('GEM_')||abilityId.startsWith('COMPANION_'))return 1;
  const ch=type as Channel;
- return (1+(profiles.get(sourceId)?.outgoing[ch]??0)/10000)*(1-(profiles.get(targetId)?.resistance[ch]??0)/10000);
+ return (1+(profiles.get(sourceId)?.outgoing[ch]??0)/10000)*(1-(profiles.get(targetId)?.resistance[ch]??0)/10000)*(1-(profiles.get(targetId)?.damageReductionBps??0)/10000);
 }

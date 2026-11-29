@@ -48,7 +48,7 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
   // Ward and shield modifiers combine with the existing verified equipment
   // effects in the same channel, rather than installing a second Ward pass.
   combatV2:{...actor.combatV2!,equipmentEffects:{
-   accuracyPp:0,evasionPp:0,penetrationPp:0,wardPp:0,shieldStrengthPct:0,hexPotencyPct:0,
+   accuracyPp:0,evasionPp:0,penetrationPp:0,hexPotencyPct:0,
    ...actor.combatV2?.equipmentEffects,
    wardPp:Math.min(1,(actor.combatV2?.equipmentEffects?.wardPp??0)+get(nodes,'wardBps')/10000),
    shieldStrengthPct:(actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000,

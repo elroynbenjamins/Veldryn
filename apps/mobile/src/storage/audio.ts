@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {AppState} from 'react-native';
 import {useEffect,useState} from 'react';
+import {gameAlert} from '../core/game-alerts';
 import {MUSIC_TRACK_ASSETS,SOUND_EFFECT_ASSETS,type MusicTrackId,type SoundEffectId} from '../theme/audio-assets';
 
 /**
@@ -39,7 +40,7 @@ function ensureMode(m:AudioModule){
 let prefs:AudioPreferences={...DEFAULT_AUDIO_PREFERENCES,musicContexts:{}},loaded=false;
 let preferenceLoad:Promise<AudioPreferences>|undefined;
 let remembered:AudioPreferences={...DEFAULT_AUDIO_PREFERENCES,musicContexts:{}};
-let saveQueue:Promise<void>=Promise.resolve();
+let saveQueue:Promise<void>=Promise.resolve(),saveRevision=0;
 const listeners=new Set<(value:AudioPreferences)=>void>();
 export function loadAudioPreferences():Promise<AudioPreferences>{
  if(loaded)return Promise.resolve(prefs);
@@ -71,8 +72,12 @@ export async function setAudioPreferences(next:AudioPreferences):Promise<void>{
  if(prefs.effects===0)releaseEffectPlayers();
  const serialized=JSON.stringify(prefs),savedAudible=JSON.stringify(remembered);
  // Serialize rapid changes; never restore an older context/volume over the last tap.
- saveQueue=saveQueue.catch(()=>{}).then(()=>AsyncStorage.multiSet([[KEY,serialized],[REMEMBERED_KEY,savedAudible]])).then(()=>{},()=>{});
- await saveQueue;
+ const revision=++saveRevision;
+ const write=saveQueue.catch(()=>{}).then(()=>AsyncStorage.multiSet([[KEY,serialized],[REMEMBERED_KEY,savedAudible]]));
+ saveQueue=write;
+ try{await write;}catch{
+  if(revision===saveRevision)gameAlert.alert('Setting not saved','Audio settings changed for this session, but could not be saved to your device. Please try again.');
+ }
 }
 /** One-tap mute remembers the previous audible level; area remapping stays intact. */
 export function toggleAudioMute(channel:AudioChannel):AudioPreferences[AudioChannel]{

@@ -3,7 +3,7 @@
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatInput,CombatStats,CombatantDefinition,DamageType} from '../../types';
-import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
+import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2,variantIdV2} from '../skill-catalog';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
 import {choiceClassStatsAtLevelV2} from '../choice-progression-class-curve';
 import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../choice-progression-engine-authority';
@@ -12,6 +12,7 @@ import type {VerifiedSkillBuildV2} from '../skill-effects';
 import type {ServerAffixPolicyV2,TrustedEquipmentItemAffixesV2} from '../equipment-affixes';
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equipment-base-stats';
 import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
+import {CHOICE_ELEMENTAL_VARIANTS_V2} from '../choice-elemental-variants';
 import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-review';
 
 const tiers=[1,2,3,4,5] as const;
@@ -50,8 +51,20 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
    const level=levels[tier-1],m=scale[tier-1],gearTier=`T${tier}` as const;
    const actor={...launchPlayer(CLASS_NAMES_V2[classId],level),id:'QA_PLAYER_'+classId};
    const classStart=statsFor(role),classStats=choiceClassStatsAtLevelV2(classStart,level);
-   const skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId&&SKILLS_V2.some(x=>x.id===s.id&&x.unlockLevel<=level)).slice(0,3);
-   assert.ok(skills.length>0);
+   const unlocked=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId&&SKILLS_V2.some(x=>x.id===s.id&&x.unlockLevel<=level));
+   const skills=unlocked.slice(0,3);
+   const classSpecs=SPECIALIZATIONS_V2.filter(s=>s.classId===classId);
+   // Second specialization samples an eligible elemental variant when present.
+   // Preserve the first two core skills; the alternate third slot is fixed
+   // across all allocation arms. Never bypass level/variant unlock gates.
+   const candidate=classSpecs[1]?.id===spec.id?CHOICE_ELEMENTAL_VARIANTS_V2.filter(r=>r.classId===classId&&unlocked.some(s=>s.name===r.skill&&
+    (level>=20||s.variants[0].id===variantIdV2(r.classId,r.skill,r.variant)))).at(-1):undefined;
+   if(candidate&&!skills.some(s=>s.name===candidate.skill)){
+    const alternate=unlocked.find(s=>s.name===candidate.skill)!;
+    skills.splice(Math.min(2,skills.length),1,alternate);
+   }
+   const selectedSkills=skills.map(s=>({skillId:s.id,variantId:candidate&&s.name===candidate.skill?variantIdV2(candidate.classId,candidate.skill,candidate.variant):s.variants[0].id}));
+   assert.ok(skills.length>0&&skills.length<=3);
    const characterId='QA_CHAR_'+classId;
    for(const quality of [25,75]){
     const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
@@ -64,7 +77,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity:'common',quality,affixes:[]};
     }
     const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((id):id is string=>typeof id==='string'))},selected:{
-     specializationId:spec.id,equipment,activeSkills:skills.map(s=>({skillId:s.id,variantId:s.variants[0].id})),
+     specializationId:spec.id,equipment,activeSkills:selectedSkills,
      talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById,setsById:{}};
     const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,
      classBaselinePolicy:{version:'choice-matrix-independent-synthetic-role-stats',profiles:{[classId]:{classId,minLevel:1,maxLevel:75,
@@ -92,7 +105,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const baseline=run([]),base=baseline.combat.players[0].definition.stats;
      const channels=new Set<DamageType>(['physical']);
      for(const a of baseline.combat.players[0].definition.abilities)for(const e of a.effects)
-      if((e.kind==='damage'||e.kind==='dot')&&e.damageType)channels.add(e.damageType);
+      if(e.kind==='damage'||e.kind==='dot')channels.add(e.damageType??'physical');
      const allocations=PATHS.map(path=>chooseReviewPath(classId,level,role,path,base,channels,channel));
      if(new Set(allocations.map(a=>[...a.ids].sort().join(','))).size===3)distinctAllocations++;
      for(const [index,arm] of arms.entries()){

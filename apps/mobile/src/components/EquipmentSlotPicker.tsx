@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,GearSlot} from '../core/types';
 import {availableEquipmentChoicesForSlot} from '../core/equipment-slot-picker';
-import {previewEquipment} from '../core/equipment-preview';
+import {previewEquipmentForComparison} from '../core/equipment-preview';
 import {effectiveStats} from '../core/game';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
@@ -45,7 +45,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  const instances=useMemo(()=>new Map<string,import('../core/types').CraftedGearInstance>(craftedGearInstances(state).map(row=>[row.id,row] as const)),[state.account.craftedGearInstances]);
  const choices=useMemo(()=>availableEquipmentChoicesForSlot(state,slot).flatMap(choice=>{
   try{
-  const projected=previewEquipment(state,choice.itemId,choice.instanceId,choice.source);
+  const projected=previewEquipmentForComparison(state,choice.itemId,choice.instanceId,choice.source);
   const after=effectiveStats(projected),item=itemDef(choice.itemId);
   const instance=choice.instanceId?instances.get(choice.instanceId):undefined;
   return [{...choice,item,instance,after,projected,key:choice.instanceId?'copy:'+choice.instanceId:'legacy:'+choice.source+':'+choice.itemId,

@@ -109,13 +109,17 @@ export function codexDetailContent(language:Language,value:string,localize:(valu
  if(exact!==value)return exact;
  const name=(source:string)=>localize(source);
  const percent=(source:string)=>source.replace('.',',')+' %';
- const skill=(source:string)=>({
+ const skill=(source:string)=>name(source)!==source?name(source):({
   Mining:'Bergbau',Woodcutting:'Holzfällen',Fishing:'Angeln',Herbalism:'Kräuterkunde',
   Hunting:'Jagen',Smithing:'Schmieden',Tailoring:'Schneiderei',Cooking:'Kochen',
   Alchemy:'Alchemie',Enchanting:'Verzauberkunst',Faith:'Glaube',
  } as Record<string,string>)[source]??name(source);
  const number=(source:string)=>Number(source).toLocaleString('de-DE');
  let m:RegExpExecArray|null;
+ if((m=/^(.+) is still in development$/.exec(value)))return name(m[1])+' ist noch in Entwicklung';
+ if((m=/^Reach Level (\d+) to travel to (.+)$/.exec(value)))return 'Erreiche Charakterstufe '+m[1]+', um nach '+name(m[2])+' zu reisen';
+ if((m=/^Defeat the Fallen Knight to unlock (.+)$/.exec(value)))return 'Besiege den Gefallenen Ritter, um '+name(m[1])+' freizuschalten';
+ if((m=/^Complete (.+) scouting to discover the route to (.+)$/.exec(value)))return 'Schließe die Erkundung von '+name(m[1])+' ab, um den Weg nach '+name(m[2])+' zu entdecken';
  if((m=/^(.+) in (.+) · (\d+(?:–\d+)?)\/action\.$/.exec(value)))return name(m[1])+' in '+name(m[2])+' · '+m[3]+' pro Aktion.';
  if((m=/^(.+) in (.+) · ([\d.]+)% drop · (\d+(?:–\d+)?) on hit\.$/.exec(value)))return name(m[1])+' in '+name(m[2])+' · '+percent(m[3])+' Beutechance · '+m[4]+' bei erfolgreichem Fund.';
  if((m=/^(.+) · makes (\d+) per craft · (.+) Lv (\d+)\.$/.exec(value)))return name(m[1])+' · '+number(m[2])+' pro Herstellung · '+skill(m[3])+' Stufe '+m[4]+'.';

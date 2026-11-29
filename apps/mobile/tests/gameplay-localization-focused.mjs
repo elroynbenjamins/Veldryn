@@ -85,6 +85,15 @@ const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/Region
 assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes('Garantiert nach spätestens einem gewerteten Sieg'));
 
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
+
+const {localizedCompactDuration,localizedXpUnit}=load(path.join(root,'src/i18n/duration-format.ts'));
+for(const [input,german] of [['0s','0 s'],['30s','30 s'],['15m','15 Min.'],['15m 20s','15 Min. 20 s'],['2h 35m','2 h 35 Min.'],['24h 0m','24 h 0 Min.'],['unknown text','unknown text'],['12ms','12ms']]){
+ assert.equal(localizedCompactDuration('de',input),german);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localizedCompactDuration(language,input),input);
+}
+assert.equal(localizedXpUnit('de'),'EP');
+for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localizedXpUnit(language),'XP');
+
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
 
 // Dynamic Codex descriptions use authoritative values and German-only presentation.

@@ -56,6 +56,7 @@ jobs:
         id: edge_parity
         run: node tools/verify-gameplay-edge.mjs
       - name: Produce review-only regeneration on stale artifact
+        id: regenerate_review
         if: ${{ failure() && steps.edge_parity.outcome == 'failure' && github.event_name == 'pull_request' }}
         run: |
           pnpm --dir backend build:online
@@ -64,8 +65,12 @@ jobs:
           cp backend/supabase/functions/gameplay/index.ts /tmp/v2-edge-review/gameplay.ts
           cp backend/supabase/functions/coop/index.ts /tmp/v2-edge-review/coop.ts
           (cd /tmp/v2-edge-review && sha256sum gameplay.ts coop.ts > SHA256SUMS)
+          printf 'checkout_sha=%s\nhead_sha=%s\nbase_sha=%s\nrun_id=%s\n' "$(git rev-parse HEAD)" "$PR_HEAD_SHA" "$PR_BASE_SHA" "$GITHUB_RUN_ID" > /tmp/v2-edge-review/PROVENANCE
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - name: Retain isolated regenerated bundles for review (no deploy)
-        if: ${{ failure() && steps.edge_parity.outcome == 'failure' && github.event_name == 'pull_request' }}
+        if: ${{ failure() && steps.edge_parity.outcome == 'failure' && steps.regenerate_review.outcome == 'success' && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@v4
         with:
           name: isolated-edge-review-${{ github.sha }}

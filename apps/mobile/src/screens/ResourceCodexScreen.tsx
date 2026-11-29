@@ -1,3 +1,4 @@
+import {codexLayout} from '../i18n/codex-layout';
 import {memo,useCallback,useMemo,useState} from 'react';
 import {FlatList,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ListRenderItem} from 'react-native';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
@@ -31,10 +32,10 @@ function ResourceArt({entry,size=46}:{entry:ResourceCodexEntry;size?:number}){
 }
 
 /** Pure row: opening details or changing balances never repaints unchanged item artwork. */
-const ResourceTile=memo(function ResourceTile({entry,width,artSize,C,s,onOpen,language}:{language:Language;entry:ResourceCodexEntry;width:number;artSize:number;C:ThemeColors;s:ReturnType<typeof makeStyles>;onOpen:(id:string)=>void}){
+const ResourceTile=memo(function ResourceTile({entry,width,artSize,C,s,onOpen,language,titleLines,tileHeight}:{titleLines:number;tileHeight:number;language:Language;entry:ResourceCodexEntry;width:number;artSize:number;C:ThemeColors;s:ReturnType<typeof makeStyles>;onOpen:(id:string)=>void}){
  const rarity=rarityMeta(entry.rarity),color=rarityNameColor(entry.rarity,C.dark,C.text);
- return <Pressable onPress={()=>onOpen(entry.id)} accessibilityRole="button" accessibilityLabel={resourceName(language,entry)+', '+codexText(language,rarity.label)} accessibilityHint={codexText(language,'Show where this resource can be found')} style={({pressed})=>[s.tile,{width},pressed&&s.pressed]}>
-  <Text style={s.tileName} numberOfLines={2}>{resourceName(language,entry)}</Text>
+ return <Pressable onPress={()=>onOpen(entry.id)} accessibilityRole="button" accessibilityLabel={resourceName(language,entry)+', '+codexText(language,rarity.label)} accessibilityHint={codexText(language,'Show where this resource can be found')} style={({pressed})=>[s.tile,{width,height:tileHeight},pressed&&s.pressed]}>
+  <Text style={s.tileName} numberOfLines={titleLines}>{resourceName(language,entry)}</Text>
   <View style={[s.artFrame,{borderColor:rarity.color}]}><ResourceArt entry={entry} size={artSize}/></View>
   <Text style={[s.rarity,{color}]} numberOfLines={1}>{codexText(language,rarity.label)}</Text>
  </Pressable>;
@@ -47,7 +48,7 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
  const [activeView,setActiveView]=useState<'Resources'|'Recipes'>('Resources');
  const [ingredientFilterId,setIngredientFilterId]=useState<string|undefined>();
  // Four columns for normal mobile layouts, with measured fallbacks for compact devices and larger text.
- const columns=fontScale>=1.5||state.settings.textScale>=1.5?2:width<300||fontScale>=1.2||state.settings.textScale>=1.2?3:4;
+ const {columns,titleLines,tileHeight,wrapHeader}=codexLayout(language,width,fontScale,state.settings.textScale);
  const screenWidth=Math.min(width,960),cardWidth=Math.max(0,(screenWidth-spacing.md*2-6*(columns-1))/columns);
  const artSize=Math.min(46,Math.max(30,cardWidth-16));
  const needle=query.trim().toLocaleLowerCase(language);
@@ -59,7 +60,7 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
  const selected=selectedId?byId.get(selectedId):undefined;
  const onOpen=useCallback((id:string)=>setSelectedId(id),[]);
  const onClose=useCallback(()=>setSelectedId(null),[]);
- const renderItem=useCallback<ListRenderItem<ResourceCodexEntry>>(({item})=><ResourceTile entry={item} width={cardWidth} artSize={artSize} C={C} s={s} onOpen={onOpen} language={language}/>,[cardWidth,artSize,C,s,onOpen,language]);
+ const renderItem=useCallback<ListRenderItem<ResourceCodexEntry>>(({item})=><ResourceTile entry={item} width={cardWidth} artSize={artSize} C={C} s={s} onOpen={onOpen} language={language} titleLines={titleLines} tileHeight={tileHeight}/>,[cardWidth,artSize,C,s,onOpen,language,titleLines,tileHeight]);
  // Only inspect acquisition sources for the currently selected resource.
  const sources=useMemo(()=>selected?resourceCodexSources(state,selected):[],[selected,state]);
  const quantity=useMemo(()=>selected?resourceCodexQuantity(state,selected):0,[selected,state.inventory.stacks,state.bank.stacks,state.account.companionMaterials,state.account.companionEssence,state.account.bondstones]);
@@ -71,14 +72,14 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
   {activeView==='Recipes'?<RecipeCodexPanel state={state} onNavigateSource={onNavigateSource} onOpenResource={id=>{if(!byId.has(id))return;setSelectedId(id);setActiveView('Resources');}} ingredientFilterId={ingredientFilterId} onClearIngredientFilter={()=>setIngredientFilterId(undefined)}/>:<FlatList key={columns} data={filtered} numColumns={columns} keyExtractor={keyOf} renderItem={renderItem} keyboardShouldPersistTaps="handled" columnWrapperStyle={s.row} initialNumToRender={16} maxToRenderPerBatch={12} updateCellsBatchingPeriod={40} windowSize={5} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}
    contentContainerStyle={s.content}
    ListHeaderComponent={<View style={s.header}>
-    <View style={s.headingRow}>
-     <View style={s.headingText}><Text accessibilityRole="header" style={s.title}>{a('Resource Codex')}</Text><Text style={s.hint}>{a('Discover materials and where to obtain them.')}</Text></View>
-     <Pressable accessibilityRole="button" accessibilityLabel={a('Filter resources')} accessibilityState={{expanded:showFilters}} onPress={()=>setShowFilters(value=>!value)} style={s.filterButton}><UiIcon name="filter" size={19}/><Text numberOfLines={1} style={s.filterButtonText}>{a(category)}</Text></Pressable>
+    <View style={[s.headingRow,wrapHeader&&{flexWrap:'wrap'}]}>
+     <View style={[s.headingText,wrapHeader&&{flexBasis:'100%'}]}><Text accessibilityRole="header" style={s.title}>{a('Resource Codex')}</Text><Text style={s.hint}>{a('Discover materials and where to obtain them.')}</Text></View>
+     <Pressable accessibilityRole="button" accessibilityLabel={a('Filter resources')} accessibilityState={{expanded:showFilters}} onPress={()=>setShowFilters(value=>!value)} style={s.filterButton}><UiIcon name="filter" size={19}/><Text numberOfLines={language==='de'?2:1} style={s.filterButtonText}>{a(category)}</Text></Pressable>
      <Pressable accessibilityRole="button" accessibilityLabel={a('Search resources')} accessibilityState={{expanded:showSearch}} onPress={()=>{setShowSearch(value=>!value);setQuery('');}} style={s.iconButton}><UiIcon name="search" size={24}/></Pressable>
     </View>
     {showSearch?<GameTextInput autoFocus autoCorrect={false} value={query} onChangeText={setQuery} placeholder={a('Search resources…')} accessibilityLabel={a('Search resources')}/>:null}
     {showFilters?<View style={s.filterMenu}>{RESOURCE_CATEGORIES.map(label=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected:category===label}} onPress={()=>{setCategory(label);setShowFilters(false);}} style={[s.filterOption,category===label&&s.chipActive]}><Text style={[s.chipText,category===label&&s.chipTextActive]}>{a(label)}</Text></Pressable>)}</View>:null}
-    <View style={s.summaryRow}><Text style={s.summary}>{language==='de'?filtered.length.toLocaleString('de-DE')+' '+(filtered.length===1?'Ressource':'Ressourcen'):filtered.length+' '+a('resources')}</Text><Text style={s.summary}>{a('Tap for sources')}</Text></View>
+    <View style={[s.summaryRow,language==='de'&&{flexWrap:'wrap',rowGap:4,columnGap:8}]}><Text style={s.summary}>{language==='de'?filtered.length.toLocaleString('de-DE')+' '+(filtered.length===1?'Ressource':'Ressourcen'):filtered.length+' '+a('resources')}</Text><Text style={s.summary}>{a('Tap for sources')}</Text></View>
    </View>}
    ListEmptyComponent={<View style={s.empty}><Text style={s.body}>{a('No resources match your search.')}</Text><Pressable onPress={()=>{setQuery('');setCategory('All');}} accessibilityRole="button" style={s.secondaryAction}><Text style={s.secondaryText}>{a('Clear filters')}</Text></Pressable></View>}
   />}

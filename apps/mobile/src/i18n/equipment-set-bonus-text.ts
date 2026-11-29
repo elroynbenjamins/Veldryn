@@ -10,7 +10,7 @@ const labels:Readonly<Record<string,string>>={
  'healing power':'Heilkraft',
 };
 const term=String.raw`\+\d+(?:\.\d+)?%\s+(?:Max HP|Armor|Ward|Tenacity|Haste|Power|Attack|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion|Ability Damage|Healing Power)`;
-const allTerms=new RegExp('^'+term+'(?:\\s*(?:,|;|·|/|\\band\\b|\\+)\\s*'+term+')*$','i');
+const allTerms=new RegExp('^'+term+'(?:(?:\\s*(?:,|;|·|/|\\band\\b)\\s*|\\s+)'+term+')*$','i');
 const termPattern=/\+(\d+(?:\.\d+)?)%\s+(Max HP|Armor|Ward|Tenacity|Haste|Power|Attack|Accuracy|Penetration|Potency|Crit Rate|Crit Damage|Evasion|Ability Damage|Healing Power)/gi;
 export function equipmentSetBonusText(language:Language,source:string,fallback:(value:string)=>string):string{
  if(language!=='de')return fallback(source);

@@ -10,6 +10,7 @@
  * Remaining reactive passives fail closed until exact mechanics are available.
  */
 import {simulateCombat} from '../engine';
+import {applyChoiceElementalVariantV2} from './choice-elemental-variants';
 import {RESOURCE_BY_CLASS_V2} from './resource-runtime';
 import {extraAbilityDefinitionV2,extraVariantRecipesV2} from './extra-active-skills';
 import {applyPassiveAbilityRulesV2,passiveAbilityRuleIdsV2} from './passive-ability-rules';
@@ -245,7 +246,7 @@ function modifiersFor(verified:VerifiedCharacterV2,selected:BuildSelectionV2):Mu
   return out;
 }
 /** Construct an immutable encounter-ready actor with server-owned effects. */
-export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSkillBuildV2):CombatantDefinition {
+export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSkillBuildV2,choiceElementalVariants=false):CombatantDefinition {
   if(!serverEnabled)return input.actor;
   const {actor,verified,selected}=input;
   if(actor.team!=='players'||actor.classId!==CLASS_NAMES_V2[verified.classId]&&actor.classId!==verified.classId
@@ -281,7 +282,8 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
       'Hex Detonation':'all','Final Dance':'all','Solar Hymn':'all',
       'Resonance Burst':'all',
     };
-    return {...upgraded,id:base.id+':v2:'+index,
+    const typed=choiceElementalVariants?applyChoiceElementalVariantV2(verified.classId,slot.variantId,upgraded):upgraded;
+    return {...typed,id:base.id+':v2:'+index,
       ...(spenders[record.name]?{combatV2:{spend:spenders[record.name],bonusPerStack:.055}}:{})};
   });
   const s=actor.stats;

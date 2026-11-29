@@ -398,6 +398,11 @@ jobs:
           mkdir -p /tmp/v2-role-pressure
           set -o pipefail
           node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js --full-range-review --matched-loadouts --balanced-role-review 2>&1 | tee /tmp/v2-role-pressure/full-range-matched-loadouts.log
+      - name: Compare matched tank and support protection builds across severe bosses
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js --full-range-review --protection-review 2>&1 | tee /tmp/v2-role-pressure/matched-protection.log
       - name: Audit authored Forge rarity and quality across all canonical pieces
         run: |
           mkdir -p /tmp/v2-role-pressure

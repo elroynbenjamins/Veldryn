@@ -1,0 +1,67 @@
+// Isolated 2.0 fixture. NOT a reward issuer, authenticated receipt, runtime import or DB adapter.
+import {createHmac} from 'node:crypto';
+import {catalogue,gatheringReviewView} from './gathering-v2-resource-review.mjs';
+const sources=new Map(catalogue.resources.filter(r=>r.source.kind==='targeted_node').map(r=>[r.source.candidateNodeId,r]));
+const MAX_MS=24*60*60*1000;
+const validId=x=>typeof x==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
+const safe=x=>Number.isSafeInteger(x)&&x>=0;
+const deny=reason=>({reason,releaseEnabled:false,mayGrant:false,mayCommit:false,mayTrade:false,sourceVerified:false});
+const methods=Object.freeze({
+ balanced:Object.freeze({time:10000,yield:10000,rare:10000}),
+ quick:Object.freeze({time:8500,yield:9000,rare:7500}),
+ careful:Object.freeze({time:11800,yield:10000,rare:15000}),
+ bountiful:Object.freeze({time:11200,yield:12000,rare:10000})
+});
+const methodFloors={balanced:1,quick:20,careful:45,bountiful:70};
+const snapshots=new WeakSet();
+// A trusted-service-shaped fixture constructor. Nothing here authenticates a real player.
+export function makeReviewSnapshot(input){
+ if(!input||!validId(input.accountId)||!validId(input.characterId)||!validId(input.activityId)||!validId(input.nodeId)||!safe(input.startedAtMs)||!safe(input.revision)||!safe(input.professionLevel)||input.professionLevel<1)return deny('invalid_snapshot');
+ const r=sources.get(input.nodeId);if(!r)return deny('unknown_node');
+ const loc=r.source.authoredLocation??r.source.locationCandidate;
+ if(input.skillId!==r.skill||input.zoneId!==loc.zoneId||(input.areaId??null)!==loc.areaId)return deny('source_mismatch');
+ if(input.professionLevel<loc.unlockLevel)return deny('profession_level');
+ const method=input.method??'balanced';
+ if(!Object.hasOwn(methods,method)||input.professionLevel<methodFloors[method]||(r.skill!=='herbalism'&&method!=='balanced'))return deny('method_locked');
+ const rule=methods[method],cycleMs=Math.round(r.preview.seconds*1000*rule.time/10000);
+ const rare=gatheringReviewView(r.skill,r.tier).find(x=>x.source.kind==='bonus_discovery');
+ const snapshot=Object.freeze({accountId:input.accountId,characterId:input.characterId,activityId:input.activityId,nodeId:input.nodeId,skillId:r.skill,itemId:r.itemId,rareId:rare.itemId,startedAtMs:input.startedAtMs,lastClaimAtMs:input.startedAtMs,revision:input.revision,ordinal:0,remainderMs:0,yieldRemainder:0,method,cycleMs,min:r.preview.quantityMin,max:r.preview.quantityMax,rareBp:Math.round(rare.preview.bonusChance*rule.rare),yieldBp:rule.yield});
+ snapshots.add(snapshot);
+ return {...deny('review_only'),snapshot};
+}
+function randomBp(secret,s,ordinal,kind){
+ const key=JSON.stringify([s.accountId,s.characterId,s.activityId,s.nodeId,s.startedAtMs,ordinal,kind]);
+ return createHmac('sha256',secret).update(key).digest().readUInt32BE(0)/4294967296;
+}
+// Preview complete actions only. Use immutable, source-owned snapshot + absolute ordinal
+// so splitting a claim cannot reroll an action. Excess capped time is consumed.
+export function previewClaim(snapshot,nowMs,fixtureSecret){
+ if(!snapshot||!snapshots.has(snapshot))return deny('untrusted_snapshot');
+ if(typeof fixtureSecret!=='string'||fixtureSecret.length<16||fixtureSecret.length>256)return deny('invalid_fixture_secret');
+ if(!safe(nowMs)||nowMs<snapshot.lastClaimAtMs)return deny('invalid_claim_time');
+ const delta=nowMs-snapshot.lastClaimAtMs,eligible=Math.min(delta,MAX_MS);
+ const progress=snapshot.remainderMs+eligible,actions=Math.floor(progress/snapshot.cycleMs);
+ if(!safe(snapshot.ordinal+actions)||!safe(snapshot.revision+1))return deny('counter_overflow');
+ let raw=0,rare=0;
+ for(let i=0;i<actions;i++){
+  const ordinal=snapshot.ordinal+i;
+  raw+=snapshot.min+Math.floor(randomBp(fixtureSecret,snapshot,ordinal,'yield')*(snapshot.max-snapshot.min+1));
+  if(randomBp(fixtureSecret,snapshot,ordinal,'rare')<snapshot.rareBp/10000)rare++;
+ }
+ const scaled=raw*snapshot.yieldBp+snapshot.yieldRemainder,quantity=Math.floor(scaled/10000);
+ const next=Object.freeze({...snapshot,lastClaimAtMs:nowMs,revision:snapshot.revision+1,ordinal:snapshot.ordinal+actions,remainderMs:progress%snapshot.cycleMs,yieldRemainder:scaled%10000});
+ snapshots.add(next);
+ return {...deny('review_only'),expectedRevision:snapshot.revision,elapsedMs:eligible,discardedMs:delta-eligible,actions,previewItems:[...(quantity?[{itemId:snapshot.itemId,quantity}]:[]),...(rare?[{itemId:snapshot.rareId,quantity:rare}]:[])],next};
+}
+// Simulates ONLY a single compare-and-swap boundary. No database or real state writes.
+// Replaying a previously consumed revision is denied, even with a matching fixture.
+export function makeFixtureLedger(initial){
+ if(!snapshots.has(initial))throw Error('untrusted_snapshot');
+ let current=initial;
+ return Object.freeze({read:()=>current,previewAndAdvance(expectedRevision,nowMs,secret){
+  if(expectedRevision!==current.revision)return deny('stale_revision');
+  const result=previewClaim(current,nowMs,secret);
+  if(result.next)current=result.next;
+  return result;
+ }});
+}

@@ -34,8 +34,8 @@ assert(sheet.includes("model.craftedCopies>0&&!instanceId?<Text style={s.warning
   'Expanded Gear Check must also fail closed for unspecified physical copies');
 assert(model.includes('previewEquipment(state,itemId,selectedCopy?.id,source)'),
   'Compact impact must reuse the canonical equip projection with the exact receipt');
-assert(sheet.includes('gearDecision.loadoutDelta.power')&&sheet.includes('displayStat(gearDecision.loadoutDelta.power)'),
-  'Displayed combat power delta uses existing scale and signed projection');
+assert(sheet.includes('signedCombatPower(gearDecision.combatPower.delta,language)')&&!sheet.includes('displayStat(gearDecision.combatPower.delta)'),
+  'Displayed CP uses the canonical integer rating without legacy stat scaling');
 assert(sheet.includes('gearDecision.set.currentPieces')&&sheet.includes('gearDecision.set.previewPieces'),
   'Set progress uses real before/after equipped piece counts');
 assert(sheet.includes('gearDecision.alreadyEquipped?gt(\'Currently equipped · loadout change is zero.\')'),
@@ -101,4 +101,10 @@ for(const key of ['Selected equipment','Choose equipment','Character power']){
   const start=language.indexOf(marker);
   assert(start>=0&&((language.slice(start,language.indexOf('],',start)+2).match(/","/g)||[]).length>=6),'Missing localized comparison label: '+key);
 }
+assert(picker.includes('combatPowerRating(projected).total')&&picker.includes('powerDelta:afterCP-beforeCP')&&picker.includes('signedCombatPower(choice.powerDelta,language)'),
+  'Slot picker must sort and display the canonical CP delta, unscaled');
+assert(compare.includes('combatPowerRating(projected).total')&&compare.includes('signedCombatPower(afterCP-beforeCP,language)'),
+  'Inventory and pouch comparison must use identical CP logic');
+assert(model.includes('combatPower:{before:beforeCP,after:afterCP,delta:afterCP-beforeCP,maxGain:maxCP-afterCP}'),
+  'Inspector and max-rank preview must use CP on each actual projection');
 console.log('PASS Compare & Swap exact-copy item details, responsive selection, explicit affix losses and projected character impact');

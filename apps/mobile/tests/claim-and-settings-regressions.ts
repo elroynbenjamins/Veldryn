@@ -1,5 +1,5 @@
 import {newGame} from '../src/core/game';
-import {executeGameCommand,settingsForOnlineCommand,validateGameSettings} from '../src/core/game-commands';
+import {executeGameCommand,PATCHABLE_SETTINGS,settingsPatchBetween,settingsPatchMatches,settingsForOnlineCommand,validateGameSettings,validateSettingsPatch} from '../src/core/game-commands';
 import {DEFAULT_QUICK_NAV_DESTINATIONS,normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from '../src/core/quick-navigation';
 
 function assert(ok:unknown,message:string){if(!ok)throw new Error(message)}
@@ -35,4 +35,23 @@ assert(!('retiredChatSetting' in valid),'Retired settings must not be persisted'
 let rejected=false;
 try{validateGameSettings({...legacy,defaultWorldChat:99})}catch{rejected=true}
 assert(rejected,'Invalid supported chat settings must still be rejected');
-console.log('PASS: legacy chat settings, strict validation, and default navigation');
+const cases=[
+ {language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},
+ {autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},
+ {defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},
+ {quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}
+];
+assert(cases.length===PATCHABLE_SETTINGS.length,'Every synced preference has a regression');
+for(const input of cases){
+ const patch=validateSettingsPatch(input);
+ const legacyState={...state,settings:{...state.settings,defaultWorldChat:99 as unknown as 1,seenItemIds:Array(1001).fill('legacy')}};
+ const result=executeGameCommand(legacyState,{type:'settings_patch',args:{patch}},0).state;
+ assert(settingsPatchMatches(result.settings,patch),'Patch must be reflected in the saved state');
+ assert(JSON.stringify(result.settings)===JSON.stringify({...legacyState.settings,...patch}),'Unrelated preference values remain untouched');
+ assert(settingsPatchMatches({...state.settings,...patch},settingsPatchBetween(state.settings,{...state.settings,...patch})),'Patch diff matches candidate');
+}
+for(const patch of [null,[],{}, {gold:100},{favoriteItemIds:[]},{language:'xx'},{uiTheme:'invalid'},{numberMode:'invalid'},{textScale:9},{reduceMotion:1},{autoEatThresholdPct:99},{autoTravelQueuedActivities:'true'},{stopCombatWhenOutOfFood:0},{autoJoinWorldChat:'true'},{defaultWorldChat:0},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{quickNavDestinations:['Guild']},{reduceMotion:true,gold:100}]){
+ let rejected=false;try{validateSettingsPatch(patch)}catch{rejected=true}
+ assert(rejected,'Malformed setting or forbidden field must be rejected');
+}
+console.log('PASS: legacy settings, all 13 field-level preferences, malformed input, and default navigation');

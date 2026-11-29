@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -247,3 +247,36 @@ for(const offset of [0,3]){
 ok(renderer.includes('signatureSprite(art.motionProfile,i')&&renderer.includes('signatureSprite(runtime.motionProfile,i')&&renderer.includes('size*4,height:size,transform:[{translateX:sprite.translateX}]'),'both native scene paths use clipped sprite strips');
 ok(renderer.includes('samplePresentedCosmeticGlow(art.motionProfile')&&renderer.includes('samplePresentedCosmeticGlow(runtime.motionProfile'),'both native border paths use themed sweeps');
 console.log('PASS eight unique transparent signature atlases, real frames, closed native timeline and bounded border motion');
+
+ // Phone-sized signature sprites reserve their larger footprint before sampling.
+const momentShapes=new Set<string>();
+for(const profile of signatureProfiles){
+ const moment=MOTION_STEPS.map(f=>standardSignatureMoment(profile,f));
+ ok(moment[0]===0&&moment[120]===0&&Math.max(...moment)>.95,profile+' bounded finite signature accent');
+ ok(moment.every(v=>v>=0&&v<=1),profile+' signature moment range');
+ momentShapes.add(moment.map(v=>v.toFixed(5)).join(','));
+ for(const [w,h] of [[48,48],[64,64],[104,72],[260,174],[340,205],[480,270]]){
+  const baseTrack:MotionTrack={points:[[.02,.08],[.17,.35],[.86,.94]],phase:36,width:.034,maxDp:16,opacity:.56,rotation:90,cycles:1.15};
+  for(const index of [5,6]){
+   const samples=MOTION_STEPS.map(f=>samplePresentedCosmeticTrack(profile,baseTrack,f,w,h,index));
+   ok(JSON.stringify(samples[0])===JSON.stringify(samples[120]),profile+' compact signature closes');
+   ok(samples.every(p=>p.width<=22&&p.width<=Math.min(w,h)*.18+1e-6&&p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.opacity>=0&&p.opacity<=.88&&p.scale>=.68&&p.scale<=1),profile+' compact reserved footprint and bounds');
+   ok(samples[0].width>=Math.min(9,Math.min(w,h)*.18)-1e-6,profile+' minimum readable signature footprint');
+  }
+ }
+ for(const d of [4,6,9,16]){
+  const animated=Array.from({length:8},(_,i)=>i).filter(i=>standardOrnamentFrame(profile,i,d));
+  ok(animated.join(',')===(d>=6?'0,4':''),profile+' maximum two ornaments with compact fallback');
+ }
+}
+ok(momentShapes.size===8,'each standard collection has distinct signature timing');
+for(const premium of ['celestial','draconic','abyssal','paradox'] as const){
+ ok(standardSignatureMoment(premium,.5)===0&&!standardOrnamentFrame(premium,0,20),'premium motion excluded');
+}
+for(const offset of [0,3]){
+ const slow=signatureFrameTimeline(offset,4);
+ ok(slow.inputRange.length===49&&slow.frames[0]===slow.frames[48]&&new Set(slow.frames).size===4,'ornament uses slower closed frame timeline');
+}
+ok(renderer.includes('signatureSprite(art.motionProfile,index,diameter,clock,true)')&&renderer.includes('signatureSprite(runtime.motionProfile,index,bounds.width,clock,true)')&&renderer.includes('reduceMotion||pieces.length!==1?undefined')&&renderer.includes('reduceMotion||!bounds?undefined'),'both ornament renderers preserve clipping and reduced-motion gates');
+ok(renderer.includes('samplePresentedCosmeticTrack(art.motionProfile,t,f,size.width,size.height,i)')&&renderer.includes('samplePresentedCosmeticTrack(runtime.motionProfile,t,f,size.width,size.height,i)'),'both scene renderers use compact signature sizing');
+console.log('PASS distinct signature accents, compact footprints and bounded animated frame ornaments');

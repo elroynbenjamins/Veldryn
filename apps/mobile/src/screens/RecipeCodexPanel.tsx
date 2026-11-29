@@ -7,7 +7,7 @@ import {UiIcon} from '../components/UiIcon';
 import {localizeGameplay} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {localizedRecipeName,recipeMatchesLocalizedSearch} from '../i18n/crafting-recipe-names';
-import {itemDetailContent} from '../i18n/item-details';
+import {codexDetailContent} from '../i18n/item-details';
 import type {Language} from '../i18n/languages';
 import {accountText} from '../i18n/account';
 import {resourceCodexEntries} from '../core/resource-codex';
@@ -21,7 +21,7 @@ import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 const resourceIds=new Set(resourceCodexEntries().map(entry=>entry.id));
 const keyOf=(entry:RecipeCodexEntry)=>entry.id;
 const label=(name:string)=>name.slice(0,1).toUpperCase()+name.slice(1);
-const codexText=(language:Language,value:string)=>language==='de'?itemDetailContent(language,value,source=>{const translated=localizeGameplay(language,source);return translated!==source?translated:accountText(language,source);}):value;
+const codexText=(language:Language,value:string)=>codexDetailContent(language,value,source=>{const translated=localizeGameplay(language,source);return translated!==source?translated:accountText(language,source);});
 const recipeName=(language:Language,entry:RecipeCodexEntry)=>language==='de'?localizedRecipeName(language,entry.recipe):entry.name;
 const outputName=(language:Language,entry:RecipeCodexEntry)=>language==='de'?localizedItemName(language,entry.outputId):entry.outputName;
 const RecipeTile=memo(function RecipeTile({entry,width,artSize,C,s,onOpen,language}:{language:Language;entry:RecipeCodexEntry;width:number;artSize:number;C:ThemeColors;s:ReturnType<typeof makeStyles>;onOpen:(id:string)=>void}){

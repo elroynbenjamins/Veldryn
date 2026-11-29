@@ -30,3 +30,36 @@ export function cosmeticGlowOpacity(profile:MotionProfile,clock:number,periodMs:
 export function cosmeticViewportVisible(sceneTop:number,sceneHeight:number,scrollTop:number,viewportHeight:number){
  return [sceneTop,sceneHeight,scrollTop,viewportHeight].every(Number.isFinite)&&sceneHeight>0&&viewportHeight>0&&sceneTop+sceneHeight>scrollTop&&sceneTop<scrollTop+viewportHeight;
 }
+
+/** Standard-tier presentation only. Authored registries and premium motion remain unchanged. */
+type StandardProfile=Exclude<MotionProfile,'celestial'|'draconic'|'abyssal'|'paradox'>;
+type Signature={paths:readonly [MotionTrack['points'],MotionTrack['points']];sources:readonly [number,number];turns:readonly [number,number];pulse:number;growth:number};
+const STANDARD_SIGNATURES:Record<StandardProfile,Signature>={
+ gloamward:{paths:[[[.08,.72],[.15,.42],[.25,.25],[.38,.19]],[[.93,.78],[.83,.56],[.91,.37],[.76,.18]]],sources:[0,4],turns:[140,-90],pulse:2,growth:.26},
+ frostbound:{paths:[[[.08,-.06],[.16,.22],[.08,.53],[.19,.94]],[[.94,.04],[.84,.32],[.92,.59],[.83,.99]]],sources:[0,2],turns:[240,-220],pulse:1,growth:.18},
+ amberglass:{paths:[[[.09,.98],[.16,.75],[.12,.47],[.27,.20]],[[.91,.96],[.83,.74],[.92,.46],[.78,.19]]],sources:[0,3],turns:[-95,85],pulse:2,growth:.32},
+ briarbound:{paths:[[[.06,.12],[.18,.38],[.09,.63],[.25,.89]],[[.94,.83],[.85,.64],[.91,.37],[.78,.15]]],sources:[0,4],turns:[270,0],pulse:1,growth:.22},
+ tideborne:{paths:[[[.06,.95],[.12,.68],[.07,.42],[.19,.13]],[[.93,.92],[.82,.81],[.91,.67],[.76,.60]]],sources:[0,3],turns:[0,20],pulse:1,growth:.30},
+ clockwork:{paths:[[[.08,.72],[.08,.38],[.22,.38],[.22,.14]],[[.92,.78],[.79,.78],[.79,.42],[.92,.22]]],sources:[0,1],turns:[360,-45],pulse:2,growth:.16},
+ stormforged:{paths:[[[.06,.82],[.18,.61],[.10,.42],[.26,.15]],[[.94,.16],[.83,.34],[.92,.49],[.77,.76]]],sources:[0,2],turns:[30,-65],pulse:3,growth:.23},
+ 'crimson-oath':{paths:[[[.07,.06],[.18,.29],[.09,.56],[.23,.90]],[[.94,.87],[.84,.66],[.92,.41],[.78,.16]]],sources:[0,3],turns:[-180,90],pulse:1,growth:.25},
+};
+export function isStandardCosmeticMotion(profile:MotionProfile):profile is StandardProfile{
+ return Object.prototype.hasOwnProperty.call(STANDARD_SIGNATURES,profile);
+}
+/** Two quieter edge sprites reuse the collection's own particle assets/kinds, not a second clock. */
+export function standardCosmeticTracks<T extends MotionTrack>(profile:MotionProfile,tracks:readonly T[]):readonly T[]{
+ if(!isStandardCosmeticMotion(profile)||tracks.length!==5)return tracks;
+ const signature=STANDARD_SIGNATURES[profile];
+ return [...tracks,...signature.paths.map((points,i)=>({...tracks[signature.sources[i]],points,phase:i===0?36:89,width:i===0?.034:.029,maxDp:i===0?16:14,opacity:i===0?.56:.49,rotation:signature.turns[i],cycles:i===0?1.15:.9}))];
+}
+/** Enlarged sprite footprint, animated scale and a theme-specific smooth secondary pulse.
+ * Scale never exceeds the reserved footprint. Reduced motion uses a fixed sample. */
+export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number){
+ if(!isStandardCosmeticMotion(profile))return {...sampleCosmeticTrack(t,clock,width,height),scale:1};
+ const sig=STANDARD_SIGNATURES[profile],f=periodicCosmeticPhase(clock,t.cycles,t.phase/120);
+ const p=sampleCosmeticTrack({...t,width:t.width*1.22,maxDp:Math.min(22,t.maxDp*1.22)},clock,width,height);
+ const envelope=Math.sin(Math.PI*f);
+ const accent=Math.sin(sig.pulse*Math.PI*f)**2;
+ return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)),scale:1-sig.growth+sig.growth*(.65*envelope+.35*accent)};
+}

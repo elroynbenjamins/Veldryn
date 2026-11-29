@@ -14,7 +14,9 @@
     "legacyIdsPreserved": true,
     "legacyStockMigrationAuthorized": false,
     "mayGrant": false,
-    "mayTrade": false
+    "mayTrade": false,
+    "tierLevelNote": "1/12/26/40/46 are catalogue review grouping floors, not final gathering or crafting unlocks. Existing nodes and previously authored hidden source candidates keep their original level/location. Resolve independent-career, tools and travel gates before activation.",
+    "candidatePaceNote": "Illustrative expected rates only; do not override existing node durations, XP, loot, methods or rare essence rolls."
   },
   "tiers": [
     {
@@ -63,7 +65,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "DEWLEAF_PATCH",
         "existingNodeId": "DEWLEAF_PATCH",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -90,7 +98,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_MOSS_FIBER",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "tailoring",
@@ -117,7 +131,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_AMBER_SAP",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "alchemy",
@@ -145,7 +165,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_EARTHROOT",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "alchemy",
@@ -172,7 +198,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -199,7 +227,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "RIVER_MINT_BED",
         "existingNodeId": "RIVER_MINT_BED",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -224,9 +258,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_THORN_FIBRE",
+        "candidateNodeId": "EQ2_THORN_FIBRE_PATCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "authoredLocation": null
       },
       "uses": [
         "tailoring",
@@ -253,7 +293,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_THORN_RESIN",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
       },
       "uses": [
         "alchemy",
@@ -281,7 +327,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONROOT",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
       },
       "uses": [
         "alchemy",
@@ -308,7 +360,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -335,7 +389,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "SUNSCALE_BLOOM",
         "existingNodeId": "SUNSCALE_BLOOM",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -360,9 +420,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_DUNE_FIBRE",
+        "candidateNodeId": "EQ2_DUNE_FIBRE_PATCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "authoredLocation": null
       },
       "uses": [
         "tailoring",
@@ -389,7 +455,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GOLDEN_RESIN",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "alchemy",
@@ -417,7 +489,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUNROOT",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "alchemy",
@@ -444,7 +522,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -471,7 +551,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_MIRAGE_SAGE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "alchemy",
@@ -496,9 +582,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_SOUL_FIBRE",
+        "candidateNodeId": "EQ2_SOUL_FIBRE_PATCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_007",
+          "unlockLevel": 34
+        },
+        "authoredLocation": null
       },
       "uses": [
         "tailoring",
@@ -525,7 +617,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSBARK_SAP",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "alchemy",
@@ -553,7 +651,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLOOMROOT",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "alchemy",
@@ -580,7 +684,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -607,7 +713,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "WINTERMINT_PATCH",
         "existingNodeId": "WINTERMINT_PATCH",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 48
+        },
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -632,9 +744,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_T5_FROSTFLAX",
+        "candidateNodeId": "EQ2_T5_FROSTFLAX_PATCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "authoredLocation": null
       },
       "uses": [
         "tailoring",
@@ -661,7 +779,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLACIAL_SAP",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "alchemy",
@@ -689,7 +813,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SNOWCAP",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "alchemy",
@@ -716,7 +846,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "alchemy",
@@ -743,7 +875,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "GREENFIELDS_COPPER_OUTCROP",
         "existingNodeId": "GREENFIELDS_COPPER_OUTCROP",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -770,7 +908,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FIELDSTONE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "equipment",
@@ -797,7 +941,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_CLEAR_QUARTZ",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "enchanting",
@@ -824,7 +974,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_CHALK",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "alchemy",
@@ -851,7 +1007,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "enchanting",
@@ -878,7 +1036,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "ASTER_IRON_VEIN",
         "existingNodeId": "ASTER_IRON_VEIN",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "OLD_MINES",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -903,9 +1067,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_THORNSTONE",
+        "candidateNodeId": "EQ2_THORNSTONE_FIND",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "authoredLocation": null
       },
       "uses": [
         "equipment",
@@ -932,7 +1102,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "ECHO_QUARTZ_GEODE",
         "existingNodeId": "ECHO_QUARTZ_GEODE",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "OLD_MINES",
+          "areaId": null,
+          "unlockLevel": 20
+        },
+        "locationCandidate": null
       },
       "uses": [
         "enchanting",
@@ -959,7 +1135,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRON_SULPHUR",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
       },
       "uses": [
         "alchemy",
@@ -986,7 +1168,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "enchanting",
@@ -1013,7 +1197,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "SUNSTONE_OUTCROP",
         "existingNodeId": "SUNSTONE_OUTCROP",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -1040,7 +1230,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_DUNE_SLATE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "equipment",
@@ -1067,7 +1263,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUN_CRYSTAL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "enchanting",
@@ -1094,7 +1296,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SALT_MINERAL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "alchemy",
@@ -1121,7 +1329,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "enchanting",
@@ -1148,7 +1358,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSBOUND_ORE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "smithing",
@@ -1173,9 +1389,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_GLASSBOUND_SHARD",
+        "candidateNodeId": "EQ2_GLASSBOUND_SHARD_SEAM",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_007",
+          "unlockLevel": 34
+        },
+        "authoredLocation": null
       },
       "uses": [
         "equipment",
@@ -1202,7 +1424,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASS_CRYSTAL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "enchanting",
@@ -1227,9 +1455,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_GLASSBOUND_DUST",
+        "candidateNodeId": "EQ2_GLASSBOUND_DUST_SEAM",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_007",
+          "unlockLevel": 34
+        },
+        "authoredLocation": null
       },
       "uses": [
         "alchemy",
@@ -1256,7 +1490,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "enchanting",
@@ -1283,7 +1519,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "FROSTIRON_VEIN",
         "existingNodeId": "FROSTIRON_VEIN",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -1310,7 +1552,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_RIME_SLATE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "equipment",
@@ -1337,7 +1585,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_ICE_QUARTZ",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "enchanting",
@@ -1364,7 +1618,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROST_SALT",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "alchemy",
@@ -1391,7 +1651,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "enchanting",
@@ -1418,7 +1680,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "GREENWOOD_TREE",
         "existingNodeId": "GREENWOOD_TREE",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -1446,7 +1714,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GREENWOOD_BARK",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "tailoring",
@@ -1473,7 +1747,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SPRINGWOOD_BRANCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "equipment",
@@ -1500,7 +1780,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GREENWOOD_PITCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "equipment",
@@ -1527,7 +1813,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -1554,7 +1842,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "IRONWOOD_TREE",
         "existingNodeId": "IRONWOOD_TREE",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 7
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -1582,7 +1876,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONBARK",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
       },
       "uses": [
         "tailoring",
@@ -1609,7 +1909,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "CROWNWOOD_TREE",
         "existingNodeId": "CROWNWOOD_TREE",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 15
+        },
+        "locationCandidate": null
       },
       "uses": [
         "equipment",
@@ -1636,7 +1942,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONWOOD_PITCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
       },
       "uses": [
         "equipment",
@@ -1663,7 +1975,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -1690,7 +2004,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "DUNEWOOD_TREE",
         "existingNodeId": "DUNEWOOD_TREE",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -1718,7 +2038,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_DUNEBARK",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "tailoring",
@@ -1745,7 +2071,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_OASIS_BRANCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "equipment",
@@ -1772,7 +2104,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUNWOOD_PITCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "equipment",
@@ -1799,7 +2137,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -1826,7 +2166,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_LOG",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "smithing",
@@ -1854,7 +2200,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_BARK",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "tailoring",
@@ -1881,7 +2233,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_MIRAGE_BRANCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "equipment",
@@ -1908,7 +2266,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_PITCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "equipment",
@@ -1935,7 +2299,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -1962,7 +2328,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "WHITEPINE_TREE",
         "existingNodeId": "WHITEPINE_TREE",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "locationCandidate": null
       },
       "uses": [
         "smithing",
@@ -1990,7 +2362,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_WHITEPINE_BARK",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "tailoring",
@@ -2017,7 +2395,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROSTPINE_BRANCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "equipment",
@@ -2044,7 +2428,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_WHITEPINE_PITCH",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "equipment",
@@ -2071,7 +2461,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -2098,7 +2490,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "MEADOW_PERCH_POOL",
         "existingNodeId": "MEADOW_PERCH_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking"
@@ -2124,7 +2522,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "SILVERBROOK_SHOAL",
         "existingNodeId": "SILVERBROOK_SHOAL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking",
@@ -2149,9 +2553,15 @@
       "identityKind": "existing_hidden_identity",
       "source": {
         "kind": "targeted_node",
-        "candidateNodeId": "EQ2_GATHER_NODE_RIVERSTONE",
+        "candidateNodeId": "EQ2_RIVERSTONE_FIND",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "authoredLocation": null
       },
       "uses": [
         "equipment",
@@ -2178,7 +2588,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_BROOK_MUSSEL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
       },
       "uses": [
         "cooking",
@@ -2205,7 +2621,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -2232,7 +2650,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "CROWN_CARP_POOL",
         "existingNodeId": "CROWN_CARP_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "KINGS_ROAD",
+          "areaId": null,
+          "unlockLevel": 20
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking"
@@ -2258,7 +2682,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "RIVER_EEL_POOL",
         "existingNodeId": "RIVER_EEL_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking",
@@ -2285,7 +2715,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "OATHSCALE_POOL",
         "existingNodeId": "OATHSCALE_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 16
+        },
+        "locationCandidate": null
       },
       "uses": [
         "equipment",
@@ -2312,7 +2748,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONBANK_CLAM",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
       },
       "uses": [
         "cooking",
@@ -2339,7 +2781,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -2366,7 +2810,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "OASIS_CARP_POOL",
         "existingNodeId": "OASIS_CARP_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking"
@@ -2392,7 +2842,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_DUNE_EEL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "cooking",
@@ -2419,7 +2875,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_OASIS_REED",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "equipment",
@@ -2446,7 +2908,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUNSCAR_CRAB",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
       },
       "uses": [
         "cooking",
@@ -2473,7 +2941,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -2500,7 +2970,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "GLASSFIN_POOL",
         "existingNodeId": "GLASSFIN_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 36
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking"
@@ -2526,7 +3002,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_MIRAGE_EEL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "cooking",
@@ -2553,7 +3035,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSSCALE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "equipment",
@@ -2580,7 +3068,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWATER_CLAM",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
       },
       "uses": [
         "cooking",
@@ -2607,7 +3101,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -2634,7 +3130,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "ICEFISH_POOL",
         "existingNodeId": "ICEFISH_POOL",
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "locationCandidate": null
       },
       "uses": [
         "cooking"
@@ -2660,7 +3162,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROST_EEL",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "cooking",
@@ -2687,7 +3195,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_RIME_SCALE",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "equipment",
@@ -2714,7 +3228,13 @@
         "kind": "targeted_node",
         "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SNOWCRAB",
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
       },
       "uses": [
         "cooking",
@@ -2741,7 +3261,9 @@
         "kind": "bonus_discovery",
         "candidateNodeId": null,
         "existingNodeId": null,
-        "requiresSourceRegistration": true
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
       },
       "uses": [
         "rare_equipment",
@@ -2770,7 +3292,7 @@
         "VERDANT_BINDING_RESIN",
         "DEWLEAF_DRAUGHT"
       ],
-      "status": "existing_identity_review"
+      "status": "reference_targets_not_recipe_changes"
     },
     {
       "tier": 2,
@@ -2783,7 +3305,7 @@
         "IRONWOOD_BINDING_RESIN",
         "RIVERHEART_DRAUGHT"
       ],
-      "status": "existing_identity_review"
+      "status": "reference_targets_not_recipe_changes"
     },
     {
       "tier": 3,
@@ -2796,7 +3318,7 @@
         "SUNSCAR_DUNE_BINDER",
         "GREATER_VIGOR_TONIC"
       ],
-      "status": "existing_identity_review"
+      "status": "reference_targets_not_recipe_changes"
     },
     {
       "tier": 4,
@@ -2810,7 +3332,7 @@
         "EQ2_GLASSBOUND_ALLOY_BAR",
         "GLASSBOUND_BINDER"
       ],
-      "status": "existing_identity_review"
+      "status": "reference_targets_not_recipe_changes"
     },
     {
       "tier": 5,
@@ -2820,9 +3342,11 @@
       ],
       "outputRefs": [
         "RIMEWARD_DISTILLATE",
-        "OATH_VIGOR_TONIC"
+        "OATH_VIGOR_TONIC",
+        "EQ2_T5_FROSTWEAVE_CLOTH",
+        "EQ2_T5_BINDING_RESIN"
       ],
-      "status": "existing_identity_review"
+      "status": "reference_targets_not_recipe_changes"
     }
   ],
   "legacyPreservation": {

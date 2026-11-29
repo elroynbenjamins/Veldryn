@@ -15,6 +15,8 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Memberships": ["Подписки","Üyelikler"],
+  "New purchases are not available in this iOS test build. Your existing account benefits remain active.": ["Новые покупки недоступны в этой тестовой версии для iOS. Действующие преимущества вашего аккаунта сохраняются.","Bu iOS test sürümünde yeni satın alımlar yapılamaz. Mevcut hesap avantajların etkin kalır."],
   "Static cosmetics": ["Статические косметические предметы","Statik kozmetikler"],
   "Premium animated sets": ["Премиальные анимированные наборы","Premium animasyonlu setler"],
   "Animated sets": ["Анимированные наборы","Animasyonlu setler"],

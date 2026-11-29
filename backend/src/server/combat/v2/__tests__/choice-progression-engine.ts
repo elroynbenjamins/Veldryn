@@ -1,5 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {simulateCombat} from '../../engine';
+import {compileElementalGearV2,ELEMENTAL_EQUIPMENT_VERSION,type StoredElementalRollV2} from '../choice-elemental-equipment';
+import type {ServerAffixPolicyV2} from '../equipment-affixes';
 import {CombatRng} from '../../deterministic-rng';
 import {hitChance} from '../../calculations';
 import {launchPlayer} from '../../content/launch-combat';
@@ -119,6 +121,25 @@ for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
 }
 assert.equal(allIds.size,1944);assert.equal(signatures.size,9);
 assert.throws(()=>prepareChoiceEncounterV2(i,[{...source([]),policyVersion:'old'}],[foe()],()=>true),/policy_version/);
+// Exact-copy elemental gear shares one typed channel with passive nodes.
+// Match seed and skill; the element-only roll changes no base stats.
+const typedRoll:StoredElementalRollV2={version:ELEMENTAL_EQUIPMENT_VERSION,instanceId:'w',itemId:'fixture_weapon',ownerCharacterId:'C',tier:'T1',rarity:'rare',quality:50,element:'fire',kind:'damage',bps:200};
+const typedGear=compileElementalGearV2('P','C',{weapon:'w'},
+ {w:{id:'w',itemId:'fixture_weapon',ownerCharacterId:'C',tier:'T1',rarity:'rare',quality:50}},
+ {fixture_weapon:{itemId:'fixture_weapon',slot:'weapon',tier:'T1',primaryStats:{attackPower:1}}},
+ {w:{instanceId:'w',slot:'weapon',tier:'T1',rarity:'rare',quality:50,affixes:[]}},
+ {limits:{} as ServerAffixPolicyV2['limits'],countsByTierRarity:{'T1:rare':1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:3},{w:typedRoll});
+let effectA='',effectB='';
+const nodes=['fire:1','fire:2'];
+const noGear=prepareChoiceEncounterV2(i,[source(nodes)],[foe({fire:-1000})],(_i,_p,_e,_d,_g,effect)=>{effectA=effect;return true;});
+const withGear=prepareChoiceEncounterV2(i,[source(nodes)],[foe({fire:-1000})],(_i,_p,_e,_d,g,effect)=>{effectB=effect;assert.equal(g[0].outgoing.fire,200);return true;},[typedGear]);
+assert.deepEqual(noGear.input,withGear.input);assert.notEqual(effectA,effectB);
+const withProfile=authorizeChoiceEngineV2(withGear.input,withGear.authority);
+assert.ok(Math.abs(choiceDamageMultiplierV2(withProfile,'P','E','fire','TEST_TYPED')-1.03*1.1)<1e-12);
+assert.ok(Math.abs(damage(run(withGear))-damage(run(noGear))*1.03/1.01)<.15);
+assert.equal(choiceDamageMultiplierV2(withProfile,'P','E','ice','TEST_TYPED'),1);
+assert.throws(()=>prepareChoiceEncounterV2(i,[source(nodes)],[foe()],()=>true,[{...typedGear}]),/gear_identity/);
+assert.throws(()=>prepareChoiceEncounterV2(i,[{...source(nodes),characterId:'OTHER'}],[foe()],()=>true,[typedGear]),/gear_identity/);
 const original=JSON.stringify(i);
 const prepared=prepare(i,['fire:1']);
 assert.equal(JSON.stringify(i),original);

@@ -1,0 +1,1404 @@
+{
+  "count": 49,
+  "canvas": 512,
+  "target_span": 470,
+  "artwork_redrawn": false,
+  "icons": [
+    {
+      "id": "class:IRONWARDEN",
+      "original_source": "apps/mobile/assets/profile-icons-v1/ironwarden.webp",
+      "original_source_sha256": "071ba854495836693e19359c8844db6d85111a777cfebaa919074119b481145e",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        59,
+        18,
+        453,
+        497
+      ],
+      "original_visible_span": 0.9355,
+      "runtime_asset": "class__IRONWARDEN.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        61,
+        21,
+        449,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "8f111f28654af43f70fed82f90474d84d354870c50765b965f49c510f3789502"
+    },
+    {
+      "id": "class:BASTION",
+      "original_source": "apps/mobile/assets/profile-icons-v1/bastion.webp",
+      "original_source_sha256": "0d8b93b116f680976847a70a0d20cf29eeeda4be79a62f3be5e4e617d39151f7",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        25,
+        8,
+        488,
+        508
+      ],
+      "original_visible_span": 0.9766,
+      "runtime_asset": "class__BASTION.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        38,
+        21,
+        473,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "a7879ef5168541de846e4dc235e2ff3e68b5f70df985f835827df20faf9c72b9"
+    },
+    {
+      "id": "class:DREADGUARD",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dreadguard.webp",
+      "original_source_sha256": "f7af54d458847dcaf9c027df17c6f51d755a037b088d5484178fdeda5979c479",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        35,
+        4,
+        477,
+        503
+      ],
+      "original_visible_span": 0.9746,
+      "runtime_asset": "class__DREADGUARD.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        47,
+        21,
+        465,
+        492
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "aa7652df250db7e1729bf4d1d7f654ffc1001eb2b4173300f4c8e42268eb1218"
+    },
+    {
+      "id": "class:DAWNKEEPER",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dawnkeeper.webp",
+      "original_source_sha256": "6c5d2d91d436bda5af4ac411b8ad59cb78330e6664b82fb9514d5d680730805e",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        6,
+        6,
+        506,
+        505
+      ],
+      "original_visible_span": 0.9766,
+      "runtime_asset": "class__DAWNKEEPER.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        20,
+        21,
+        491,
+        491
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "be020f43a13a397f65a3969bb31c45ca5c446c4b9ed0be1debf46758a7c3fec4"
+    },
+    {
+      "id": "class:WAYFINDER",
+      "original_source": "apps/mobile/assets/profile-icons-v1/wayfinder.webp",
+      "original_source_sha256": "c1234d46ff43cf4d5d376ee1fc80ae753deac351dc60dfcb4f3b8bfc546dc521",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        16,
+        12,
+        496,
+        500
+      ],
+      "original_visible_span": 0.9531,
+      "runtime_asset": "class__WAYFINDER.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        25,
+        21,
+        487,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "a78a13f21cf96c37b0d5437040bc9df2fd2492cc29c734f7c212ea8bdfc4859b"
+    },
+    {
+      "id": "class:RAVAGER",
+      "original_source": "apps/mobile/assets/profile-icons-v1/ravager.webp",
+      "original_source_sha256": "0b5c06b54162c2d12473c0277ce2b8823e742e1d382c4150c8e23d1e5b38ff0e",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        27,
+        14,
+        484,
+        499
+      ],
+      "original_visible_span": 0.9473,
+      "runtime_asset": "class__RAVAGER.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        34,
+        21,
+        477,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "fbba0c5d8461d73c81269fc77cca2a9bb5063826f902bb19ca919ef1284dc9e6"
+    },
+    {
+      "id": "class:HEXWEAVER",
+      "original_source": "apps/mobile/assets/profile-icons-v1/hexweaver.webp",
+      "original_source_sha256": "1f24adaed4dacf057c6bce296731838a334ea9ea09501be0c6a1cbc8f9f79055",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        12,
+        11,
+        500,
+        500
+      ],
+      "original_visible_span": 0.9551,
+      "runtime_asset": "class__HEXWEAVER.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        21,
+        490,
+        492
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "fafb0e44076d3b02da736238e9700a51db5dc8b519574fd5145cff8950231930"
+    },
+    {
+      "id": "class:KNIFE_DANCER",
+      "original_source": "apps/mobile/assets/profile-icons-v1/knife_dancer.webp",
+      "original_source_sha256": "b0c086b547aa0ae598f9df5a427490e5a35c245a86e893ac2ba3886bf30f5ab8",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        20,
+        19,
+        494,
+        497
+      ],
+      "original_visible_span": 0.9336,
+      "runtime_asset": "class__KNIFE_DANCER.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        23,
+        21,
+        489,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "cb3e3f5894195256ec1a5d48b05b7a5dc4d30cfccd441ff1d1ec07c1fb55cc82"
+    },
+    {
+      "id": "class:STONECALLER",
+      "original_source": "apps/mobile/assets/profile-icons-v1/stonecaller.webp",
+      "original_source_sha256": "b88eb58d956a11e78dc5b991595ef4932da514a7d67245feb0ee556d01357407",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        43,
+        24,
+        469,
+        492
+      ],
+      "original_visible_span": 0.9141,
+      "runtime_asset": "class__STONECALLER.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        42,
+        21,
+        470,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "63d7862588b71d0a7413f1a1155ac6605ca6093e2ba08e500ecccdc7f180fc02"
+    },
+    {
+      "id": "ascendant-celestial-crown-icon",
+      "original_source": "apps/mobile/assets/ascendant/shared/celestial_crown.webp",
+      "original_source_sha256": "ad81c8ab8e8d7f59b94614917ec59b849af21ed468f1dd7107a97222ec28082a",
+      "original_pixels": [
+        48,
+        48
+      ],
+      "original_bounds": [
+        1,
+        8,
+        47,
+        39
+      ],
+      "original_visible_span": 0.9583,
+      "runtime_asset": "ascendant-celestial-crown-icon.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        97,
+        491,
+        414
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "cda144e99a0ea50960e1fb9e611591ea38c0d6baaea70372fd90b348158e8912"
+    },
+    {
+      "id": "ascendant-draconic-ruby-icon",
+      "original_source": "apps/mobile/assets/ascendant/shared/draconic_ruby.webp",
+      "original_source_sha256": "3a3d4de17de40693044212b1b38a5522ffb68a4217386dc90cee6362a498dbfa",
+      "original_pixels": [
+        48,
+        48
+      ],
+      "original_bounds": [
+        1,
+        5,
+        47,
+        41
+      ],
+      "original_visible_span": 0.9583,
+      "runtime_asset": "ascendant-draconic-ruby-icon.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        72,
+        491,
+        440
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "2631d810c510b568c853215b89813c9d2d1ca13d98e30f020083ea050d91b9e2"
+    },
+    {
+      "id": "starter:hooded-ranger",
+      "original_source": "apps/mobile/assets/profile-icons-v1/hooded-ranger.webp",
+      "original_source_sha256": "10826645a79eacb777cb3437ed1c3bc7f09097cf7dd9df3676ede404da6d0105",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        15,
+        11,
+        502,
+        512
+      ],
+      "original_visible_span": 0.9785,
+      "runtime_asset": "starter__hooded-ranger.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        27,
+        21,
+        485,
+        492
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "acc4209ba893a006540cc3a605c9ea308f9f0d555c5c779b7aa578e2c1ec6837"
+    },
+    {
+      "id": "starter:armored-sentinel",
+      "original_source": "apps/mobile/assets/profile-icons-v1/armored-sentinel.webp",
+      "original_source_sha256": "232d52f8250cdeccfe9b3e6b4413b7ac39c33f044b916a03764aa275b9d4051d",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        3,
+        13,
+        510,
+        505
+      ],
+      "original_visible_span": 0.9902,
+      "runtime_asset": "starter__armored-sentinel.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        20,
+        28,
+        492,
+        484
+      ],
+      "normalized_visible_span": 0.9219,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "3ed43accd34bce61feec2a6fab9c30d4d3aa033a3a5f281953487b01769e20b4"
+    },
+    {
+      "id": "starter:masked-spellcaster",
+      "original_source": "apps/mobile/assets/profile-icons-v1/masked-spellcaster.webp",
+      "original_source_sha256": "a4c15d2af73176d0c8007d91d2b4dae38dd15e9b4585b332a8c6249df17b3545",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        2,
+        0,
+        510,
+        512
+      ],
+      "original_visible_span": 1.0,
+      "runtime_asset": "starter__masked-spellcaster.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        23,
+        21,
+        489,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "319018b2f619804145382c23ddf8ccbb84484d97b3d881b985bb075837b7bbb5"
+    },
+    {
+      "id": "starter:traveling-alchemist",
+      "original_source": "apps/mobile/assets/profile-icons-v1/traveling-alchemist.webp",
+      "original_source_sha256": "7698f3050d8fb9b4a4f0b23d363a51b34fc4aeaaf383dcd37ab639c35bb89100",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        10,
+        8,
+        498,
+        512
+      ],
+      "original_visible_span": 0.9844,
+      "runtime_asset": "starter__traveling-alchemist.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        28,
+        22,
+        483,
+        492
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "ecc58a3cc63ce89a072eaf623a1a07f2dad6f9136fc2b421c3b71a65b19fc29f"
+    },
+    {
+      "id": "starter:dawn-priestess",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dawn-priestess.webp",
+      "original_source_sha256": "24d21ca8a73b389867b30e36d5573b616cc7fb25192ee8789c354e79800dd5f9",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        16,
+        6,
+        500,
+        508
+      ],
+      "original_visible_span": 0.9805,
+      "runtime_asset": "starter__dawn-priestess.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        29,
+        21,
+        482,
+        492
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "3355f61d9851e8a3b7991583e58c4693ce09cfbf7f3e5b05a86d9760ae3c745a"
+    },
+    {
+      "id": "starter:stonebound-explorer",
+      "original_source": "apps/mobile/assets/profile-icons-v1/stonebound-explorer.webp",
+      "original_source_sha256": "662aa60650993fb0db13cbb1e3214e509240bb506bb7ee41d01e75bc601130ca",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        4,
+        5,
+        506,
+        509
+      ],
+      "original_visible_span": 0.9844,
+      "runtime_asset": "starter__stonebound-explorer.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        22,
+        21,
+        491,
+        492
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "e4e730513142e4e5a30f99ab6a0ae0094420acef61bb254a187b5f090af2f811"
+    },
+    {
+      "id": "starter:gilded-duelist",
+      "original_source": "apps/mobile/assets/profile-icons-v1/gilded-duelist.webp",
+      "original_source_sha256": "5066f4c3e6266e84950495d686c029740a2cb671c5c3403a02dbfa6b0afba585",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        68,
+        65,
+        453,
+        456
+      ],
+      "original_visible_span": 0.7637,
+      "runtime_asset": "starter__gilded-duelist.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        24,
+        20,
+        488,
+        491
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "9dce45b506c09f3ae1ef4aacabcde22b6538ff49553705d3f34aeec04d3c3e91"
+    },
+    {
+      "id": "starter:runic-scholar",
+      "original_source": "apps/mobile/assets/profile-icons-v1/runic-scholar.webp",
+      "original_source_sha256": "84a8fe7a1f576f857c89e2cbf536a3050bc271672f24c5f29269c74c00e4c385",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        60,
+        56,
+        444,
+        458
+      ],
+      "original_visible_span": 0.7852,
+      "runtime_asset": "starter__runic-scholar.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        31,
+        20,
+        481,
+        491
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "fdfc40a4d8cdc9ef1f80f78f3f4beb1431cacf24f392bf4612fa1315ffa09b54"
+    },
+    {
+      "id": "starter:dune-warden",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dune-warden.webp",
+      "original_source_sha256": "6c90865ec1b7ff3f04c8415614c91445381fc3df8255bbf000533106291b5eb2",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        66,
+        52,
+        446,
+        460
+      ],
+      "original_visible_span": 0.7969,
+      "runtime_asset": "starter__dune-warden.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        37,
+        20,
+        475,
+        491
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "ab2c7f6284d5b25144a2643cab7c5f05ce96d2ffd853663f3ec2327fe79995dd"
+    },
+    {
+      "id": "creature:MOSS_RAT",
+      "original_source": "apps/mobile/assets/profile-icons-v1/moss-rat.webp",
+      "original_source_sha256": "0495467dfee42e6fdbd5cbff9b9c2d274ae7e418e9c0d4b04e5802a4001eac5a",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        0,
+        19,
+        508,
+        512
+      ],
+      "original_visible_span": 0.9922,
+      "runtime_asset": "creature__MOSS_RAT.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        20,
+        29,
+        491,
+        485
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "eb9c799151e826c12a7db2f377e6e84cc1b9f58a0a3295080b1be978835a512a"
+    },
+    {
+      "id": "creature:IRONWOOD_WOLF",
+      "original_source": "apps/mobile/assets/profile-icons-v1/ironwood-wolf.webp",
+      "original_source_sha256": "4259750ba7c50c4157b1b4418f49484d61e565d84a78a3e316156c3f42f35c5c",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        3,
+        10,
+        501,
+        512
+      ],
+      "original_visible_span": 0.9805,
+      "runtime_asset": "creature__IRONWOOD_WOLF.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        22,
+        22,
+        489,
+        492
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "9db969730fe2253e7d006446ca110c7abe0c134502ca07c4a405efb3588e13a0"
+    },
+    {
+      "id": "creature:FALLEN_KNIGHT",
+      "original_source": "apps/mobile/assets/profile-icons-v1/fallen-knight.webp",
+      "original_source_sha256": "9a5eb7b71df889b0bf3a82ba81839e03632f780f1db1b5db4a8167825272b814",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        0,
+        1,
+        512,
+        512
+      ],
+      "original_visible_span": 1.0,
+      "runtime_asset": "creature__FALLEN_KNIGHT.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        22,
+        491,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "7fbc12d9868adc60840a1fc25618818020b5fbdd09c5519b0b20606575f8a23d"
+    },
+    {
+      "id": "event:spirit-lantern",
+      "original_source": "apps/mobile/assets/profile-icons-v1/spirit-lantern.webp",
+      "original_source_sha256": "18f2fb08cdd3aded85fa82a8b03ef7e5b1cbd969a76a8e09b8babdb92a97a55c",
+      "original_pixels": [
+        1254,
+        1254
+      ],
+      "original_bounds": [
+        235,
+        7,
+        1071,
+        1247
+      ],
+      "original_visible_span": 0.9888,
+      "runtime_asset": "event__spirit-lantern.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        97,
+        20,
+        414,
+        492
+      ],
+      "normalized_visible_span": 0.9219,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "30096890274f3d7fce33af49451ce60e0529cd518233020032da78bd392332aa"
+    },
+    {
+      "id": "event:veilbreak-2026-lantern-warden",
+      "original_source": "apps/mobile/assets/profile-icons-v1/veilbreak-2026-lantern-warden_runtime.webp",
+      "original_source_sha256": "d02c091cee64bcc88b6a5f347ffa87f1178c75d27119ae36293f08b25e30467b",
+      "original_pixels": [
+        1254,
+        1254
+      ],
+      "original_bounds": [
+        9,
+        8,
+        1233,
+        1254
+      ],
+      "original_visible_span": 0.9936,
+      "runtime_asset": "event__veilbreak-2026-lantern-warden.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        25,
+        20,
+        486,
+        491
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "79402847af8124cebad780b131bc6429760a3c6985c879afa20622152cbb8a38"
+    },
+    {
+      "id": "event:veilbreak-2026-pumpkin-moon",
+      "original_source": "apps/mobile/assets/profile-icons-v1/veilbreak-2026-pumpkin-moon_runtime.webp",
+      "original_source_sha256": "74ff43d5452d79565fe00b5f80635d6cdeefe99dc50355c9943d94065b2c4dc1",
+      "original_pixels": [
+        1254,
+        1254
+      ],
+      "original_bounds": [
+        97,
+        54,
+        1170,
+        1214
+      ],
+      "original_visible_span": 0.925,
+      "runtime_asset": "event__veilbreak-2026-pumpkin-moon.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        38,
+        21,
+        474,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "52354dfc6966d0c304588375de7c1c103218f7159c845b91448d0d68c555c8b5"
+    },
+    {
+      "id": "event:frostfall-2026-snowbell",
+      "original_source": "apps/mobile/assets/profile-icons-v1/frostfall-2026-snowman.webp",
+      "original_source_sha256": "72caa6f23f8c1e65409fd49823438ba3dcbac88268f09323fe216edb6aaf8326",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        27,
+        12,
+        456,
+        502
+      ],
+      "original_visible_span": 0.957,
+      "runtime_asset": "event__frostfall-2026-snowbell.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        50,
+        21,
+        461,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "c79875678c2a9f2e1532590f97686094448d270a8b0bb9f0950be055a7d3ef1e"
+    },
+    {
+      "id": "event:frostfall-2026-maiden",
+      "original_source": "apps/mobile/assets/profile-icons-v1/frostfall-2026-maiden.webp",
+      "original_source_sha256": "82bfb1d09b7446d267b3e898a98e43805ae3266ec2f6535bb361090195587388",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        27,
+        14,
+        493,
+        502
+      ],
+      "original_visible_span": 0.9531,
+      "runtime_asset": "event__frostfall-2026-maiden.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        31,
+        21,
+        480,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "cfbdfb0fbcd3dc95043b5753bb7fda390322a9adce9ad2e2fca185e0fb8b42be"
+    },
+    {
+      "id": "event:frostfall-2026-adventurer",
+      "original_source": "apps/mobile/assets/profile-icons-v1/frostfall-2026-adventurer.webp",
+      "original_source_sha256": "19abb9b8a0cbcee7b314155c446be2cb0d22ef6a76a41af90bb4783365137b84",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        11,
+        12,
+        500,
+        502
+      ],
+      "original_visible_span": 0.957,
+      "runtime_asset": "event__frostfall-2026-adventurer.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        21,
+        490,
+        492
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "65140e70c4442b9194d0d70fcbaf52bf4afd96f986d395259c50b682f4464bdf"
+    },
+    {
+      "id": "guild:stormwatch-crest",
+      "original_source": "apps/mobile/assets/profile-icons-v1/guild-stormwatch-crest.png",
+      "original_source_sha256": "4b044597e5ad1734c910f38cff9a0af0efdb8cc7d4c9b1f601cef2ca3bf9f3bc",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        0,
+        0,
+        128,
+        125
+      ],
+      "original_visible_span": 1.0,
+      "runtime_asset": "guild__stormwatch-crest.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        23,
+        491,
+        482
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "c1c91b54ae9f4d408d950537518ebbf61453ad0e062053823e89e7e46cdb0334"
+    },
+    {
+      "id": "dungeon:asterfall:wardens-lantern",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dungeon-asterfall-wardens-lantern.webp",
+      "original_source_sha256": "3b1e9bbc946c37d2da0454146763c04a221d0a2305ed44ea844b1818ff4a4a73",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        16,
+        19,
+        483,
+        488
+      ],
+      "original_visible_span": 0.916,
+      "runtime_asset": "dungeon__asterfall__wardens-lantern.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        22,
+        21,
+        490,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "b854fecee3f01d8ef98331a133f2f728f5dd5659c5b0ebb3a327d04593034eff"
+    },
+    {
+      "id": "dungeon:sunscar:solar-vault-key",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dungeon-sunscar-solar-vault-key.webp",
+      "original_source_sha256": "0963cc3bf00fc59a2521d8f1fb65f4f6aab2be898d87d240459f173ff182ec19",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        27,
+        21,
+        485,
+        488
+      ],
+      "original_visible_span": 0.9121,
+      "runtime_asset": "dungeon__sunscar__solar-vault-key.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        25,
+        21,
+        486,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "cb930ab92c1021878b2e07bac593939b9ab16e3c6e396f0c59a2653d05ac7679"
+    },
+    {
+      "id": "dungeon:frostmarch:resonant-bell",
+      "original_source": "apps/mobile/assets/profile-icons-v1/dungeon-frostmarch-resonant-bell.webp",
+      "original_source_sha256": "e3d37e8cc2ccaf657a41fb969283fece28e346bc889aaec4c79bf29b774ce690",
+      "original_pixels": [
+        512,
+        512
+      ],
+      "original_bounds": [
+        27,
+        16,
+        493,
+        493
+      ],
+      "original_visible_span": 0.9316,
+      "runtime_asset": "dungeon__frostmarch__resonant-bell.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        25,
+        21,
+        485,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": false,
+      "runtime_asset_sha256": "c057754634f18f95a6ee039c49498970f57b4c0351ae874f090fd3d396274a66"
+    },
+    {
+      "id": "cosmetic:gloamward:portrait-seer",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        11,
+        10,
+        116,
+        118
+      ],
+      "original_visible_span": 0.8438,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        0,
+        0
+      ],
+      "normalized_bounds": [
+        28,
+        21,
+        484,
+        490
+      ],
+      "normalized_visible_span": 0.916,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:gloamward:portrait-magus",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        9,
+        9,
+        121,
+        118
+      ],
+      "original_visible_span": 0.875,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        1,
+        0
+      ],
+      "normalized_bounds": [
+        20,
+        27,
+        491,
+        485
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:frostbound:portrait-oracle",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        18,
+        14,
+        111,
+        116
+      ],
+      "original_visible_span": 0.7969,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        2,
+        0
+      ],
+      "normalized_bounds": [
+        41,
+        21,
+        470,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:frostbound:portrait-warden",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        8,
+        10,
+        121,
+        120
+      ],
+      "original_visible_span": 0.8828,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        3,
+        0
+      ],
+      "normalized_bounds": [
+        20,
+        27,
+        491,
+        485
+      ],
+      "normalized_visible_span": 0.9199,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:amberglass:portrait-duelist",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        15,
+        10,
+        114,
+        117
+      ],
+      "original_visible_span": 0.8359,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        0,
+        1
+      ],
+      "normalized_bounds": [
+        39,
+        21,
+        473,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:amberglass:portrait-vanguard",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        11,
+        8,
+        116,
+        118
+      ],
+      "original_visible_span": 0.8594,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        1,
+        1
+      ],
+      "normalized_bounds": [
+        32,
+        21,
+        480,
+        490
+      ],
+      "normalized_visible_span": 0.916,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:briarbound:portrait-ranger",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        7,
+        7,
+        121,
+        121
+      ],
+      "original_visible_span": 0.8906,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        2,
+        1
+      ],
+      "normalized_bounds": [
+        21,
+        21,
+        491,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:briarbound:portrait-warden",
+      "original_source": "apps/mobile/assets/profile-icons-v1/standard-set-portraits-atlas.webp",
+      "original_source_sha256": "c91f9a5e6153574a62009eb9461d22e6165f60d1f3cd4b450262c8f1bee57537",
+      "original_pixels": [
+        128,
+        128
+      ],
+      "original_bounds": [
+        7,
+        6,
+        121,
+        120
+      ],
+      "original_visible_span": 0.8906,
+      "runtime_asset": "standard-set-portraits-atlas.webp",
+      "atlas_cell": [
+        3,
+        1
+      ],
+      "normalized_bounds": [
+        21,
+        21,
+        491,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": true,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "74d90a5a03f9bdd0d67bfc294d757e99847dec795c3a2aa72fe9ebf0fce90f1d"
+    },
+    {
+      "id": "cosmetic:tideborne:portrait-siren",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/tideborne/siren.png",
+      "original_source_sha256": "ed333dac9ca978c7204a9cc2fba195e6219bade26838c47abc29055470c14a20",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        4,
+        9,
+        251,
+        255
+      ],
+      "original_visible_span": 0.9648,
+      "runtime_asset": "cosmetic__tideborne__portrait-siren.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        23,
+        491,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "47c7860e044b51008703396f3e49e19c41fb4659e6226c228815ae2daf5f2c04"
+    },
+    {
+      "id": "cosmetic:tideborne:portrait-corsair",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/tideborne/corsair.png",
+      "original_source_sha256": "a08d7014f2a44926426b584a9051d3716451cd074fef08c9d0ff366877b2a71b",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        4,
+        10,
+        252,
+        256
+      ],
+      "original_visible_span": 0.9688,
+      "runtime_asset": "cosmetic__tideborne__portrait-corsair.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        21,
+        25,
+        491,
+        491
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "1a8b0a44dd305ef98c8f44c7b472362ce5cc0d0431d7d07007cf5ae0390babf3"
+    },
+    {
+      "id": "cosmetic:clockwork:portrait-artificer",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/clockwork/artificer.png",
+      "original_source_sha256": "0628d84629c390eaa8dad65301afb8e421c6eee0b664f5f777f080a0cb3e299f",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        6,
+        8,
+        250,
+        256
+      ],
+      "original_visible_span": 0.9688,
+      "runtime_asset": "cosmetic__clockwork__portrait-artificer.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        25,
+        23,
+        487,
+        493
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "629365846529ecc320947600eaa59d546c8adc4ac6ef79c8307eb8fe29556b25"
+    },
+    {
+      "id": "cosmetic:clockwork:portrait-engineer",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/clockwork/engineer.png",
+      "original_source_sha256": "8e3540e6d8244cfbdd1add0994f2c7dc6b6b5d3bcba9e94ccb075447d1ed1603",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        4,
+        8,
+        251,
+        256
+      ],
+      "original_visible_span": 0.9688,
+      "runtime_asset": "cosmetic__clockwork__portrait-engineer.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        22,
+        23,
+        490,
+        493
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "8e466fe107280ece3880300d1736accfc9cd4eb87660e0e55d3863cfa0f02943"
+    },
+    {
+      "id": "cosmetic:stormforged:portrait-tempest",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/stormforged/tempest.png",
+      "original_source_sha256": "a206ef782b8ac796a9bdbebc3dd4b3f4e66f34e2228d9259f602c1b872c79083",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        8,
+        8,
+        248,
+        255
+      ],
+      "original_visible_span": 0.9648,
+      "runtime_asset": "cosmetic__stormforged__portrait-tempest.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        28,
+        22,
+        484,
+        492
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "6c35fb0a7e62ade87f40b03969b6dc72f647df4f6cefedb693608e4750b4668d"
+    },
+    {
+      "id": "cosmetic:stormforged:portrait-sentinel",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/stormforged/sentinel.png",
+      "original_source_sha256": "1ce308e33d4810d43628e68efc59b780d55f786719744c61616da2d0387fb907",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        5,
+        8,
+        251,
+        256
+      ],
+      "original_visible_span": 0.9688,
+      "runtime_asset": "cosmetic__stormforged__portrait-sentinel.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        23,
+        23,
+        489,
+        493
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "875090cd3482a6b8a0759f8878b87a94f34e1ea1f07b1830ceb0edaa9d85702b"
+    },
+    {
+      "id": "cosmetic:crimson-oath:portrait-justicar",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/crimson-oath/justicar.png",
+      "original_source_sha256": "f14624c3e1f75c148d5bedb753a0d9b7922508c06bc6df3c8c87864faacc7541",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        1,
+        2,
+        248,
+        255
+      ],
+      "original_visible_span": 0.9883,
+      "runtime_asset": "cosmetic__crimson-oath__portrait-justicar.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        26,
+        22,
+        484,
+        492
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "2bbbb8d90741ea96816a6c9d5f0add88d87fdd5a190995c30db785230c2cf308"
+    },
+    {
+      "id": "cosmetic:crimson-oath:portrait-knight",
+      "original_source": "apps/mobile/assets/profile-cosmetics-wave2/crimson-oath/knight.png",
+      "original_source_sha256": "ed1824ae26b4ce19f921b20f50cacbca2eef7163053bc826cde473b75d452b48",
+      "original_pixels": [
+        256,
+        256
+      ],
+      "original_bounds": [
+        1,
+        0,
+        254,
+        255
+      ],
+      "original_visible_span": 0.9961,
+      "runtime_asset": "cosmetic__crimson-oath__portrait-knight.webp",
+      "atlas_cell": null,
+      "normalized_bounds": [
+        22,
+        20,
+        488,
+        490
+      ],
+      "normalized_visible_span": 0.918,
+      "redraw_priority": false,
+      "native_resolution_below_target": true,
+      "runtime_asset_sha256": "9a23e980879705b0eb08ab2c4b331fc0c6e82d1c8c86c9fbfcbaadcc847a1f56"
+    }
+  ]
+}

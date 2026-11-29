@@ -55,13 +55,17 @@ export function standardCosmeticTracks<T extends MotionTrack>(profile:MotionProf
 }
 /** Enlarged sprite footprint, animated scale and a theme-specific smooth secondary pulse.
  * Scale never exceeds the reserved footprint. Reduced motion uses a fixed sample. */
-export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number){
+export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number,index=-1){
  if(!isStandardCosmeticMotion(profile))return {...sampleCosmeticTrack(t,clock,width,height),scale:1};
  const sig=STANDARD_SIGNATURES[profile],f=periodicCosmeticPhase(clock,t.cycles,t.phase/120);
- const p=sampleCosmeticTrack({...t,width:t.width*1.22,maxDp:Math.min(22,t.maxDp*1.22)},clock,width,height);
+ const signature=index===5||index===6;
+ // Compact cards need a readable silhouette; reserve the space before clamping the path.
+ const signatureSize=Math.min(22,Math.min(width,height)*.18,Math.max(9,width*.052));
+ const p=sampleCosmeticTrack({...t,width:signature&&width>0?signatureSize/width:t.width*1.22,maxDp:signature?signatureSize:Math.min(22,t.maxDp*1.22)},clock,width,height);
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
- return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)),scale:clamp(1-sig.growth+sig.growth*(.65*envelope+.35*accent),.68,1)};
+ const moment=signature?standardSignatureMoment(profile,f):0;
+ return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)+.22*moment*envelope),scale:clamp(1-sig.growth+sig.growth*(.65*envelope+.35*accent)+.18*moment,.68,1)};
 }
 
 /** A slow, set-specific ornament sweep layered over the existing local glow.
@@ -81,10 +85,30 @@ export function samplePresentedCosmeticGlow(profile:MotionProfile,clock:number,p
 }
 /** Native interpolation uses held frame positions with a sub-millisecond transition.
  * Eight complete ping-pong cycles per clock; exact endpoint avoids a reset jump. */
-export function signatureFrameTimeline(offset=0){
- const order=[0,1,2,3,2,1],count=48;
+export function signatureFrameTimeline(offset=0,cycles=8){
+ const order=[0,1,2,3,2,1],count=6*Math.max(1,Math.min(8,Math.round(cycles)));
  const frame=(i:number)=>order[((i+offset)%order.length+order.length)%order.length];
  const inputRange=[0],frames=[frame(0)];
  for(let i=1;i<=count;i++){const t=i/count;inputRange.push(t-.00004,t);frames.push(frame(i-1),frame(i));}
  return {inputRange,frames};
+}
+
+/** Distinct finite signature accents, independent of the frame-swap clock.
+ * Phase is the local particle lifetime; endpoints return to rest. */
+const MOMENT_WINDOWS:Record<StandardProfile,readonly [number,number,number]>={
+ gloamward:[.45,.29,1],frostbound:[.36,.25,1],amberglass:[.53,.32,2],briarbound:[.62,.34,1],
+ tideborne:[.48,.36,1],clockwork:[.42,.32,2],stormforged:[.55,.29,2],'crimson-oath':[.58,.27,2],
+};
+export function standardSignatureMoment(profile:MotionProfile,phase:number){
+ if(!isStandardCosmeticMotion(profile))return 0;
+ const [center,radius,beats]=MOMENT_WINDOWS[profile];
+ const u=(phase-center)/radius;
+ if(Math.abs(u)>=1)return 0;
+ const envelope=Math.cos(Math.PI*u/2)**2;
+ return envelope*(beats===1?1:.72+.28*Math.cos(Math.PI*u*2)**2);
+}
+/** Only two authored border ornaments receive changing artwork. Other glows
+ * keep their existing art. On small footprints the static highlight reads better. */
+export function standardOrnamentFrame(profile:MotionProfile,index:number,diameter:number){
+ return isStandardCosmeticMotion(profile)&&(index===0||index===4)&&diameter>=6;
 }

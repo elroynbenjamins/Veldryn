@@ -10,13 +10,15 @@ for (const skill of ['herbalism','mining','woodcutting','fishing']) for (const t
  const group=gatheringReviewView(skill,tier.tier);
  assert.equal(group.length,5);
  for(const r of group) {
-  const view=previewGathering(r.itemId,tier.reviewLevel);
+  const floor=(r.source.authoredLocation??r.source.locationCandidate)?.unlockLevel??tier.reviewLevel;
+  const view=previewGathering(r.itemId,floor);
   assert.equal(view.mayGrant,false);assert.equal(view.mayStartActivity,false);assert.equal(view.mayTrade,false);assert.equal(view.releaseEnabled,false);
   if(r.source.kind==='targeted_node'){
    assert.equal(view.reason,'review_only');assert.equal(view.requiresAuthoritativeTravelEntitlement,true);
    assert.ok(view.expectedBaseUnitsPerHour>0);assert.ok(view.bonusDiscovery.expectedUnitsPerHour>0);
    assert.equal(view.bonusDiscovery.itemId,group.find(x=>x.source.kind==='bonus_discovery').itemId);
-   if(tier.reviewLevel>1)assert.equal(previewGathering(r.itemId,tier.reviewLevel-1).reason,'provisional_profession_floor');
+   if(floor>1)assert.equal(previewGathering(r.itemId,floor-1).reason,'provisional_profession_floor');
+   assert.equal(view.professionLevelCandidate,floor);
   } else assert.equal(view.reason,'rare_discovery_not_targetable');
  }
 }
@@ -40,4 +42,12 @@ mutate(c=>c.resources[0].preview.seconds=0,'target_preview');
 mutate(c=>c.resources[0].uses=[],'missing_sink');
 mutate(c=>c.resources.pop(),'group_coverage');
 mutate(c=>c.equipmentAlchemyHandoff[0].materials.push('FAKE'),'bad_handoff');
+assert.equal(catalogue.recipeReview.plans.length,55);
+assert.equal(new Set(catalogue.recipeReview.plans.flatMap(p=>p.inputs.map(i=>i.itemId))).size,100);
+assert.equal(previewGathering('EQ2_THORN_FIBRE',8).sourceId,'EQ2_THORN_FIBRE_PATCH');
+assert.equal(previewGathering('ASTER_IRON_ORE',8).location.zoneId,'OLD_MINES');
+mutate(c=>c.resources[0].source.authoredLocation.unlockLevel=0,'location_identity');
+mutate(c=>c.recipeReview.plans[0].mayCraft=true,'recipe_fence');
+mutate(c=>c.recipeReview.plans[0].inputs[0].itemId='FAKE','recipe_input');
+mutate(c=>c.recipeReview.plans.find(p=>p.optionalRare).optionalRare=false,'rare_recipe_boundary');
 console.log('Gathering 2.0 hidden catalogue: 100 resources, 80 targeted candidates, 20 discoveries; all authorization fences and regression checks passed.');

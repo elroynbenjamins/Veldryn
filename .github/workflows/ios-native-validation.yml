@@ -1,0 +1,83 @@
+name: iOS native validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/app.json'
+      - 'apps/mobile/eas.json'
+      - 'apps/mobile/package.json'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'apps/mobile/plugins/**'
+      - 'apps/mobile/modules/**'
+      - 'apps/mobile/src/components/OnlineAccountPanel.tsx'
+      - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
+      - 'apps/mobile/tests/ios-release-foundation.cjs'
+      - '.github/workflows/ios-native-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-native-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ios-simulator-release:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      CI: 'true'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            apps/mobile
+            backend/src
+            packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - name: Load staging-only public environment
+        run: node -e "const e=require('./eas.json').build.staging.env; for(const [k,v] of Object.entries(e)) if(k.startsWith('EXPO_PUBLIC_')) require('fs').appendFileSync(process.env.GITHUB_ENV,k+'='+v+'\\n');"
+      - name: Check Xcode and simulator SDK
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          test "${sdk%%.*}" -ge 26
+      - name: Install mobile dependencies
+        run: pnpm install --frozen-lockfile --prod=false
+      - name: Check platform configuration and Expo dependencies
+        run: |
+          node tests/ios-release-foundation.cjs
+          pnpm exec expo install --check
+      - name: Verify release image integrity and build provenance
+        run: |
+          node scripts/repair-frostfall-currency-images.cjs
+          node scripts/repair-frostfall-currency-images.cjs --verify
+          node scripts/write-build-source.mjs
+      - name: Generate iOS native project
+        run: pnpm exec expo prebuild --platform ios --clean --no-install
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: pod install
+      - name: Compile unsigned release simulator app
+        working-directory: apps/mobile/ios
+        run: |
+          set -euo pipefail
+          workspace="$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          xcodebuild -workspace "$workspace" -list -json > /tmp/veldryn-ios-schemes.json
+          scheme="$(node -e 'const s=require("/tmp/veldryn-ios-schemes.json").workspace.schemes;const a=s.find(x=>x.toLowerCase()==="veldryn");if(!a)throw Error("VELDRYN scheme missing: "+s);console.log(a)')"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/veldryn-ios" CODE_SIGNING_ALLOWED=NO build
+          app="$(find "$RUNNER_TEMP/veldryn-ios/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          test -f "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.elroybenjamins.veldryn
+          test -s "$app/main.jsbundle"
+          echo "Unsigned iOS simulator app compiled successfully."

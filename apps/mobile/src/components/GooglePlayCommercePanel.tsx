@@ -66,6 +66,7 @@ function NonAndroidCommercePanel({language:languageOverride}:{language:Language}
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+  if(Platform.OS==='ios')return <Panel><Text style={s.title}>{a("Memberships")}</Text><Text style={s.body}>{a("New purchases are not available in this iOS test build. Your existing account benefits remain active.")}</Text></Panel>;
   return <Panel><Text style={s.title}>{a("Google Play purchases")}</Text><Text style={s.body}>{a("VIP, VIP+ and Supporter purchases are available in the Android Google Play build.")}</Text></Panel>;
 }
 

@@ -1,4 +1,4 @@
-name: Shortcut settings canonical build (temporary)
+name: All settings canonical build (temporary)
 on:
   push:
     branches: [fix/quick-navigation-save-confirmation]
@@ -15,6 +15,8 @@ jobs:
         with:
           ref: fix/quick-navigation-save-confirmation
           fetch-depth: 0
+      - name: Require exact triggering head
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -31,7 +33,10 @@ jobs:
         run: |
           node tools/verify-gameplay-edge.mjs
           node backend/dist/online/backend/online/tests/gameplay.js
-          node tools/run-mobile-tests.mjs claim-and-settings-regressions
+          node tools/run-mobile-tests.mjs claim-and-settings-regressions quick-navigation chat-collapsed-dock-emotes-contract
+          node apps/mobile/tests/settings-simplicity-ui.cjs
+          node apps/mobile/tests/chat-emote-settings-navigation.cjs
+          node --test apps/mobile/tests/audio-settings-polish.cjs
           pnpm --dir apps/mobile typecheck
       - name: Commit only canonical Edge artifacts to isolated fix branch
         run: |
@@ -41,4 +46,6 @@ jobs:
           git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'build(edge): regenerate canonical shortcut preference bundles'
+          git fetch origin fix/quick-navigation-save-confirmation
+          test "$(git rev-parse HEAD^)" = "$(git rev-parse origin/fix/quick-navigation-save-confirmation)"
           git push origin HEAD:refs/heads/fix/quick-navigation-save-confirmation

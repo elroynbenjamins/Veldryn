@@ -136,6 +136,10 @@ def main():
     minimum_jacobian=check_field()
     base=base_pose(source)
     frames=[warp(base,pose(i/N)) for i in range(N)]
+    # Pillow's RGBA interpolation can round even identity-mapped pixels.
+    # Copy the stationary zone from the source rather than resampling it.
+    for frame in frames:
+        frame.paste(base.crop((0,112,W,H)),(0,112))
     bounds=validate_frames(frames)
     fixed=base.crop((0,112,W,H)).tobytes()
     if any(f.crop((0,112,W,H)).tobytes()!=fixed for f in frames):

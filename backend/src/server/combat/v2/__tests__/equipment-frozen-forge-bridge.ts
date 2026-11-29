@@ -2737,13 +2737,19 @@ runRegionalCompletionLedgerReviewV2();
     if(row.classId==='IRONWARDEN'&&row.spec===0&&seedIndex===0&&row.gear==='pinned_reference'&&arm==='mechanics'){
      const reservation=Object.freeze({...receiptIdentity,actorId:actor.id,receiptId:'QA_RC_'+profile.id,
       bossId:profile.id,inputDigest:enemyV2SnapshotDigest(input),startedAtMs:1000000+profile.level*100000,revision:1});
-     const verify=(r:typeof reservation)=>enemyV2SnapshotDigest(r)===enemyV2SnapshotDigest(reservation);
+     const verify:Parameters<typeof replayRegionalCompletionReceiptReviewV2>[2]=r=>
+      enemyV2SnapshotDigest(r)===enemyV2SnapshotDigest(reservation);
      const receipt=replayRegionalCompletionReceiptReviewV2(reservation,input,verify);
      assert.equal(receipt.eventDigest,completionEventDigestReviewV2(result));
      assert.deepEqual(replayRegionalCompletionReceiptReviewV2(reservation,input,verify),receipt);
      assert.throws(()=>replayRegionalCompletionReceiptReviewV2(reservation,{...input,seed:input.seed+'_changed'},verify),/reservation_mismatch/);
      assert.throws(()=>replayRegionalCompletionReceiptReviewV2(reservation,input,()=>false),/reservation_unverified/);
      assert.throws(()=>replayRegionalCompletionReceiptReviewV2({...reservation,characterId:'QA_OTHER'},input,verify),/reservation_unverified/);
+     assert.throws(()=>replayRegionalCompletionReceiptReviewV2({...reservation,revision:2},input,verify),/reservation_unverified/);
+     assert.throws(()=>replayRegionalCompletionReceiptReviewV2({...reservation,revision:0},input,verify),/reservation_mismatch/);
+     assert.throws(()=>replayRegionalCompletionReceiptReviewV2({...reservation,receiptId:'QA_OTHER_RECEIPT'},input,verify),/reservation_unverified/);
+     assert.ok(result.events.length>1);
+     assert.notEqual(completionEventDigestReviewV2({...result,events:[...result.events].reverse()}),receipt.eventDigest);
      const verifyReceipt=(r:typeof receipt)=>enemyV2SnapshotDigest(r)===enemyV2SnapshotDigest(receipt);
      assert.throws(()=>reviewCompletionVictoryV2(receiptLedger,{...receipt,eventDigest:'0'.repeat(64)},verifyReceipt),/unverified_completion_victory/);
      const applied=reviewCompletionVictoryV2(receiptLedger,receipt,verifyReceipt);

@@ -80,7 +80,7 @@ for(const mission of COMPANION_MISSIONS){
  const prior=legacyMissionRewards[mission.id];ok(!!prior,`${mission.id} has no reviewed baseline`);
  const [hours,cost,essence,gold,xp,bond,bonusEssence]=prior;
  ok(mission.durationMs===hours*3_600_000&&mission.costs.gold===cost,`${mission.id} duration/dispatch cost drifted`);
- ok(mission.baseRewards.companionEssence===2*essence&&mission.baseRewards.gold===Math.round(gold*1.6)&&mission.baseRewards.companionXp===Math.round(xp*1.5)&&mission.baseRewards.bondXp===2*bond&&mission.bonusRewards.companionEssence===2*bonusEssence,`${mission.id} exact reward uplift drifted`);
+ ok(mission.baseRewards.companionEssence===2*essence&&mission.baseRewards.gold===Math.round(gold*1.6)&&mission.baseRewards.companionXp===Math.round(xp*1.5)&&mission.baseRewards.bondXp===2*bond&&mission.bonusRewards?.companionEssence===2*bonusEssence,`${mission.id} exact reward uplift drifted`);
  const dailyRuns=3*(86_400_000/mission.durationMs);
  ok(dailyRuns*mission.baseRewards.companionEssence<=280,`${mission.id} passive base Essence/day too high`);
  ok(dailyRuns*(mission.baseRewards.gold-mission.costs.gold)<=5600,`${mission.id} passive base net Gold/day too high`);

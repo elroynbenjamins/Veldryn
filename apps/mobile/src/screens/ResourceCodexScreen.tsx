@@ -7,7 +7,7 @@ import {ResourceIcon} from '../components/ResourceIcon';
 import {UiIcon} from '../components/UiIcon';
 import {localizeGameplay} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
-import {itemDetailContent} from '../i18n/item-details';
+import {codexDetailContent} from '../i18n/item-details';
 import type {Language} from '../i18n/languages';
 import {accountText} from '../i18n/account';
 import {RecipeCodexPanel} from './RecipeCodexPanel';
@@ -22,7 +22,7 @@ import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 const entries=resourceCodexEntries();
 const byId=new Map(entries.map(entry=>[entry.id,entry]));
 const keyOf=(entry:ResourceCodexEntry)=>entry.id;
-const codexText=(language:Language,value:string)=>language==='de'?itemDetailContent(language,value,source=>{const translated=localizeGameplay(language,source);return translated!==source?translated:accountText(language,source);}):value;
+const codexText=(language:Language,value:string)=>codexDetailContent(language,value,source=>{const translated=localizeGameplay(language,source);return translated!==source?translated:accountText(language,source);});
 const resourceName=(language:Language,entry:ResourceCodexEntry)=>language==='de'?(entry.virtual?codexText(language,entry.name):localizedItemName(language,entry.id)):entry.name;
 function ResourceArt({entry,size=46}:{entry:ResourceCodexEntry;size?:number}){
  if(entry.id==='essence'||entry.id==='bondstones')return <ResourceIcon resourceId={entry.id} size={size}/>;

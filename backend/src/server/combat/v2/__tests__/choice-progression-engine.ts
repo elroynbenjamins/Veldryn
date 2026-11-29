@@ -1,5 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {simulateCombat} from '../../engine';
+import {CombatRng} from '../../deterministic-rng';
+import {hitChance} from '../../calculations';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatantDefinition,CombatInput,DamageType} from '../../types';
 import {compileChoiceNodesV2,prepareChoiceEncounterV2,classChoiceTreeV2,CHOICE_POLICY_VERSION,type ChoicePlayerSource,type ChoiceEnemySource,type ChoiceEngineAuthority} from '../choice-progression-engine-authority';
@@ -8,6 +10,18 @@ import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
 import type {ApprovedClassBaselinePolicyV2,ApprovedClassProfileV2} from '../class-baseline';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
+// Same entropy and draw order; only the explicitly authorized ruleset uses
+// the correct 52-bit denominator. Ordinary released RNG remains exact.
+const legacyRolls=new CombatRng('choice-rng-regression'),fullRolls=new CombatRng('choice-rng-regression',true);
+let misses=0,crits=0,maxRoll=0;
+for(let n=0;n<4096;n++){
+ const old=legacyRolls.next('probe'),next=fullRolls.next('probe');
+ assert.ok(old>=0&&old<=.5&&next>=0&&next<1);
+ assert.ok(Math.abs(next-old*2)<1e-14);
+ if(next>.75)misses++;if(next<.05)crits++;maxRoll=Math.max(maxRoll,next);
+}
+assert.ok(maxRoll>.99);assert.ok(misses>850&&misses<1200);assert.ok(crits>140&&crits<280);
+assert.ok(Math.abs(hitChance(357,350,1400)-hitChance(350,350,1400)-.005)<1e-10);
 const skill=(type:DamageType,dot=false):AbilityDefinition=>({id:'TEST_TYPED',name:'Test',cooldownMs:2000,castTimeMs:0,target:'current_target',priority:100,
  effects:[{kind:dot?'dot':'damage',coeff:1,damageType:type,...(dot?{durationMs:1500,tickMs:500}:{})}]});
 const actor=(type:DamageType,dot=false):CombatantDefinition=>{

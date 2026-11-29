@@ -12,7 +12,7 @@ ok(playerBadgeIds(snapshot(null,true),now).join(',')==='supporter','legacy Suppo
 ok(playerBadgeIds(snapshot(null,false),now).length===0,'ordinary player has no badge');
 ok(playerBadgeIds(snapshot('admin',true),2000).length===0,'expired cache fails closed');
 ok(MAX_EQUIPPED_PLAYER_BADGES===1,'one elective badge by design');
-ok(COLLECTIBLE_PLAYER_BADGE_IDS.length===9,'five ordinary and four private earned badge IDs exist');
+ok(COLLECTIBLE_PLAYER_BADGE_IDS.length===11,'five ordinary and six private earned badge IDs exist');
 ok(visibleCollectiblePlayerBadgeIds().length===5&&!visibleCollectiblePlayerBadgeIds().includes('ascendant_sovereign_of_stars'),'unowned ultra-luxe badge is absent from player-facing badge settings');
 ok(visibleCollectiblePlayerBadgeIds(['ascendant_sovereign_of_stars']).includes('ascendant_sovereign_of_stars'),'granted ultra-luxe badge becomes visible only to its owner');
 for(const id of COLLECTIBLE_PLAYER_BADGE_IDS.filter(id=>id.startsWith('ascendant_'))){ok(!visibleCollectiblePlayerBadgeIds().includes(id),'private badge hidden without grant '+id);ok(visibleCollectiblePlayerBadgeIds([id]).includes(id),'verified ownership exposes exactly that badge '+id);}
@@ -185,3 +185,11 @@ ok(badgeComponent.includes('size={size} showLabel={showLabels} interactive/>')&&
 ok(badgeComponent.includes('nativeEvent.pageX')&&badgeComponent.includes('nativeEvent.pageY')&&badgeComponent.includes('setAnchor(null)')&&badgeComponent.includes('onRequestClose'),'badge bubble anchors to the pressed icon and dismisses on tap outside or Android back');
 ok(badgeComponent.includes('event.stopPropagation()'),'tapping a badge inside a chat name does not also open that player profile');
 console.log('PASS: one badge beside the name, three on the profile, automatic staff, supporter 0/3/6/12 tiers, artwork, authenticated tenure and old-client compatibility');
+
+for(const badge of ['ascendant_sakura_blossom_crest','ascendant_stormforged_wolf_crest'] as const){
+ ok(!visibleCollectiblePlayerBadgeIds().includes(badge)&&visibleCollectiblePlayerBadgeIds([badge]).includes(badge),'new crest is private until owned: '+badge);
+ ok(playerBadgeIds(normalizePlayerBadges({staff:null,supporter:false,equippedBadgeId:badge,extras:[badge],validUntilMs:2000}),now).includes(badge),'new crest renders on verified name row');
+ ok(profileBadgeIds(normalizePlayerBadges({staff:null,supporter:false,featured:[badge],validUntilMs:2000}),now).includes(badge),'new crest renders on profile shelf');
+ ok(playerBadgeIds(normalizePlayerBadges({staff:null,supporter:false,equippedBadgeId:badge,extras:[],validUntilMs:2000}),now).length===0,'new crest without verified extras stays hidden');
+ ok(!!PLAYER_BADGE_LABELS[badge]&&!!PLAYER_BADGE_DESCRIPTIONS[badge],'new crest has label and description');
+}

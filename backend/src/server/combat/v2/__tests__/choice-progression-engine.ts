@@ -4,7 +4,7 @@ import {CombatRng} from '../../deterministic-rng';
 import {hitChance} from '../../calculations';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatantDefinition,CombatInput,DamageType} from '../../types';
-import {compileChoiceNodesV2,prepareChoiceEncounterV2,classChoiceTreeV2,CHOICE_POLICY_VERSION,type ChoicePlayerSource,type ChoiceEnemySource,type ChoiceEngineAuthority} from '../choice-progression-engine-authority';
+import {compileChoiceNodesV2,prepareChoiceEncounterV2,classChoiceTreeV2,CHOICE_POLICY_VERSION,authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoicePlayerSource,type ChoiceEnemySource,type ChoiceEngineAuthority} from '../choice-progression-engine-authority';
 import {choiceClassStatsAtLevelV2,candidateChoiceClassPolicyV2} from '../choice-progression-class-curve';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
@@ -56,6 +56,27 @@ for(const type of ['fire','ice','shadow','arcane','nature','physical','true'] as
 }
 const i=input('fire'),baseline=run(prepare(i,['fire:1'])),resistance=run(prepare(i,['fire:1','fire:6']));
 assert.ok(Math.abs(incoming(resistance)-incoming(baseline)*.99)<.15);
+// Authored enemy abilities can use the V2_ENEMY_ prefix. Generated
+// events still bypass the passive multiplier; true damage stays true.
+const namedEnemy={...i.enemies[0],abilities:[{...i.enemies[0].abilities[0],id:'V2_ENEMY_FIRE_PROBE'}]};
+const namedInput={...i,enemies:[namedEnemy]};
+const namedBase=run(prepare(namedInput,['fire:1'])),namedResist=run(prepare(namedInput,['fire:1','fire:6']));
+const namedIncoming=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='E'&&e.abilityId==='V2_ENEMY_FIRE_PROBE'&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
+assert.ok(namedIncoming(namedBase)>0);
+assert.ok(Math.abs(namedIncoming(namedResist)-namedIncoming(namedBase)*.99)<.15);
+const authored=prepare(namedInput,['fire:1','fire:6']);
+const profiles=authorizeChoiceEngineV2(authored.input,authored.authority);
+assert.equal(choiceDamageMultiplierV2(profiles,'E','P','fire','V2_ENEMY_FIRE_PROBE'),.99);
+assert.equal(choiceDamageMultiplierV2(profiles,'E','P','fire','V2_COUNTER:fake'),1);
+assert.equal(choiceDamageMultiplierV2(profiles,'E','P','true','V2_ENEMY_FIRE_PROBE'),1);
+const physicalActor={...launchPlayer('Ravager',25),id:'P',abilities:[{...skill('physical'),effects:[{kind:'damage' as const,coeff:1}]}],
+ combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.RAVAGER,specializationId:'test'}};
+const physicalInput={...i,players:[physicalActor]};
+const physical=prepareChoiceEncounterV2(physicalInput,[source(['physical:2'],'RAVAGER')],[foe()],()=>true);
+const physicalProfiles=authorizeChoiceEngineV2(physical.input,physical.authority);
+assert.equal(choiceDamageMultiplierV2(physicalProfiles,'P','E',undefined,'TEST_TYPED'),1.01);
+assert.equal(choiceDamageMultiplierV2(physicalProfiles,'P','E','physical','BASIC'),1.01);
+assert.equal(choiceDamageMultiplierV2(physicalProfiles,'P','E',undefined,'V2_CAPSTONE:fake'),1);
 const healer=launchPlayer('Stonecaller',25);
 const healerInput={...i,players:[{...healer,id:'P',combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.STONECALLER,specializationId:'test'}}]};
 const healing=prepareChoiceEncounterV2(healerInput,[source(['support:1'],'STONECALLER')],[foe()],()=>true);

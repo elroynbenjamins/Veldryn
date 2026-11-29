@@ -24,7 +24,9 @@ import {progressionEnvironmentText} from '../i18n/progression';
 import {liveHealthState} from '../core/live-health';
 import type {GameCommand} from '../core/game-commands';
 import type {ActiveActivity} from '../core/types';
-import {QuickFoodSheet} from './QuickFoodSheet';
+import {QuickFoodSheet,type FoodTutorialControls} from './QuickFoodSheet';
+import {TutorialBeacon,TutorialHighlightProvider} from './TutorialBeacon';
+import {creationText} from '../i18n/creation';
 import {useGameplayText} from '../i18n/gameplay';
 
 
@@ -39,13 +41,14 @@ type Props={
   onOpenActivity:()=>void;
   onRecoverCombat?:()=>void;
   onFoodCommand?:(command:GameCommand)=>Promise<void>;
+  foodTutorial?:FoodTutorialControls;
   attention?:Partial<Record<QuickNavDestination,NavigationBadge>>;
   online?:boolean;
   showActivityBar?:boolean;
   compactActivityBar?:boolean;
 };
 
-export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
+export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,foodTutorial,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
   const {gt}=useGameplayText();
   const [foodOpen,setFoodOpen]=useState(false),[recoveryHunt,setRecoveryHunt]=useState<ActiveActivity|null>(null);
   // Expensive offline-combat sim runs on bucketed time to keep per-second ticks cheap.
@@ -84,20 +87,21 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
   async function save(){if(!canSave)return;setSaving(true);try{await onChangeDestinations(draft);setCustomizing(false)}finally{setSaving(false)}}
   return <>
     <View style={styles.shell}>
-      <Pressable accessibilityRole="button" accessibilityState={{expanded:environmentOpen}} accessibilityLabel={`${progressionEnvironmentText(state.settings.language,environment.seasonName)}, ${progressionEnvironmentText(state.settings.language,environment.weatherName)}`} accessibilityHint={tr("Shows season, weather, and activity effects")} onPress={()=>setEnvironmentOpen(true)} style={({pressed})=>[styles.environmentButton,{borderColor:environment.weatherColor},pressed&&styles.pressed]}>
+      <Pressable disabled={!!foodTutorial} accessibilityRole="button" accessibilityState={{expanded:environmentOpen}} accessibilityLabel={`${progressionEnvironmentText(state.settings.language,environment.seasonName)}, ${progressionEnvironmentText(state.settings.language,environment.weatherName)}`} accessibilityHint={tr("Shows season, weather, and activity effects")} onPress={()=>setEnvironmentOpen(true)} style={({pressed})=>[styles.environmentButton,{borderColor:environment.weatherColor},pressed&&styles.pressed]}>
         <EnvironmentArtwork type="season" id={environment.seasonId} size={24}/><View style={styles.environmentDivider}/><EnvironmentArtwork type="weather" id={environment.weatherId} size={24}/><View style={[styles.seasonStrip,{backgroundColor:environment.seasonColor}]}/>{activity&&<View style={styles.lockedDot}/>} 
       </Pressable>
       <Pressable accessibilityRole="button" disabled={!onFoodCommand} onPress={openFood} style={({pressed})=>[styles.hpBlock,{borderColor:hpColor},pressed&&styles.pressed]} accessibilityHint={gt('Food & potions')} accessibilityLabel={tr('{current} of {max} health',{current:displayStat(Math.floor(currentHp)),max:displayStat(Math.floor(maxHp))})+', auto-eat '+state.settings.autoEatThresholdPct+'%'}>
-        <View style={styles.hpHeading}><Text style={[styles.hpLabel,{color:hpColor}]}>{tr("HP")}</Text><View style={styles.hpHeadingRight}><Text style={styles.hpAuto}>AUTO {state.settings.autoEatThresholdPct}%</Text><Text style={styles.hpValue}>{displayStat(Math.floor(currentHp))}/{displayStat(Math.floor(maxHp))}</Text></View></View>
-        <View style={styles.hpTrack}><View style={[styles.hpFill,{width:hpPercent,backgroundColor:hpColor}]}/></View>
+        <TutorialHighlightProvider active={foodTutorial&&!foodOpen?"starter-hp":null}><TutorialBeacon id="starter-hp" reduceMotion={state.settings.reduceMotion}><View style={styles.hpHeading}><Text style={[styles.hpLabel,{color:hpColor}]}>{tr("HP")}</Text><View style={styles.hpHeadingRight}><Text style={styles.hpAuto}>AUTO {state.settings.autoEatThresholdPct}%</Text><Text style={styles.hpValue}>{displayStat(Math.floor(currentHp))}/{displayStat(Math.floor(maxHp))}</Text></View></View>
+        <View style={styles.hpTrack}><View style={[styles.hpFill,{width:hpPercent,backgroundColor:hpColor}]}/></View></TutorialBeacon></TutorialHighlightProvider>
       </Pressable>
       <View accessible accessibilityRole="text" accessibilityLabel={(online?tr('Online')+' · ':'')+tr('{amount} gold',{amount:formatGameNumber(state.character?.gold??0,state.settings.numberMode,state.settings.language)})} style={styles.goldBlock}><Text style={styles.goldLabel}>{tr("GOLD")}</Text><View style={styles.goldValueRow}>{online?<View accessible={false} style={styles.onlineDot}/>:null}<GoldIcon size={14}/><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.78} style={styles.goldValue}>{formatGameNumber(state.character?.gold??0,state.settings.numberMode,state.settings.language)}</Text></View></View>
-      <Pressable accessibilityRole="button" accessibilityLabel={attentionTotal?tr('Open quick navigation, {count} need attention',{count:attentionTotal}):tr('Open quick navigation')} accessibilityHint={tr("Opens five customizable navigation shortcuts")} onPress={()=>setOpen(true)} style={({pressed})=>[styles.menuButton,pressed&&styles.pressed]}>
+      <Pressable disabled={!!foodTutorial} accessibilityRole="button" accessibilityLabel={attentionTotal?tr('Open quick navigation, {count} need attention',{count:attentionTotal}):tr('Open quick navigation')} accessibilityHint={tr("Opens five customizable navigation shortcuts")} onPress={()=>setOpen(true)} style={({pressed})=>[styles.menuButton,pressed&&styles.pressed]}>
         <View style={styles.menuLine}/><View style={styles.menuLine}/><View style={styles.menuLine}/>{attentionTotal>0?<View style={styles.menuBadge}><Text style={styles.menuBadgeText}>{attentionTotal>9?'9+':attentionTotal}</Text></View>:null}
       </Pressable>
     </View>
-    {showActivityBar&&<ActiveActivityBar state={state} nowMs={nowMs} reward={combatReward} onOpen={onOpenActivity} onRecoverCombat={onFoodCommand?openFood:onRecoverCombat} compact={compactActivityBar}/>}
-    {foodOpen&&onFoodCommand?<QuickFoodSheet key={state.character?.id} state={healthState} hunt={recoveryHunt} stopped={!!combatReward?.stoppedReason} onCommand={onFoodCommand} onClose={()=>setFoodOpen(false)} onInventory={()=>{setFoodOpen(false);if(onRecoverCombat)onRecoverCombat();else onNavigate('Inventory');}}/>:null}
+    {foodTutorial&&!foodOpen?<View style={{padding:9,backgroundColor:C.panel,borderBottomWidth:1,borderColor:C.accent}}><Text accessibilityRole="alert" style={{color:C.accent,textAlign:'center',fontWeight:'800'}}>↑ {creationText(state.settings.language,'Tap the HP bar to equip healing food.')}</Text></View>:null}
+    {showActivityBar&&!foodTutorial&&<ActiveActivityBar state={state} nowMs={nowMs} reward={combatReward} onOpen={onOpenActivity} onRecoverCombat={onFoodCommand?openFood:onRecoverCombat} compact={compactActivityBar}/>}
+    {foodOpen&&onFoodCommand?<QuickFoodSheet key={state.character?.id} state={healthState} hunt={recoveryHunt} stopped={!!combatReward?.stoppedReason} onCommand={onFoodCommand} tutorial={foodTutorial} onClose={()=>setFoodOpen(false)} onInventory={()=>{setFoodOpen(false);if(onRecoverCombat)onRecoverCombat();else onNavigate('Inventory');}}/>:null}
     <EnvironmentDetailsModal visible={environmentOpen} environment={environment} nowMs={nowMs} locked={!!activity} activityKind={activity?.kind} reduceMotion={state.settings.reduceMotion} onClose={()=>setEnvironmentOpen(false)}/>
     <GameModalSurface visible={open} reduceMotion={state.settings.reduceMotion} onClose={close} backdropLabel={tr("Close quick navigation")} surfaceStyle={styles.sheet}>
           <GameModalHeader eyebrow={tr("PLAYER SHORTCUTS")} title={customizing?tr("Choose five destinations"):tr("Quick navigation")} onClose={close} closeDisabled={saving}/>

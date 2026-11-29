@@ -9,8 +9,9 @@ export function FirstSessionTutorialPopup({step,onLater,onOpen}:{step?:FirstSess
  const language=useGameLanguage();
  const C=useGameTheme();
  if(!step)return null;
- return <OnboardingModalShell onClose={onLater} footer={<View style={s.actions}>
-  <Pressable accessibilityRole="button" onPress={onLater} style={({pressed})=>[s.secondary,{borderColor:C.line},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.muted}]}>{creationT(language,"Later")}</Text></Pressable>
+ const required=step.id==='food_setup';
+ return <OnboardingModalShell onClose={required?()=>{}:onLater} footer={<View style={s.actions}>
+  {!required&&<Pressable accessibilityRole="button" onPress={onLater} style={({pressed})=>[s.secondary,{borderColor:C.line},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.muted}]}>{creationT(language,"Later")}</Text></Pressable>}
   <Pressable accessibilityRole="button" onPress={onOpen} style={({pressed})=>[s.primary,{backgroundColor:C.accent},pressed&&s.pressed]}><Text style={[s.primaryText,{color:C.bg}]}>{creationText(language,step.actionLabel)}</Text></Pressable>
  </View>}>
   <Text style={[s.eyebrow,{color:C.accent}]}>{creationText(language,step.eyebrow)}</Text>

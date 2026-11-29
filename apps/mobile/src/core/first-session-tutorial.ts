@@ -1,11 +1,12 @@
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
- character:{level:number}|null;
+ character:{level:number;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
+ inventory?:{stacks:readonly {itemId:string;quantity:number}[]};
  quests:readonly {questId:string;status:'locked'|'active'|'complete'|'claimed';progress:number}[];
  activity?:{kind:string;targetId:string}|null;
  currentRegionId?:string;
 }
-export type FirstSessionTutorialId='first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
+export type FirstSessionTutorialId='food_setup'|'food_primary'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
 export type FirstSessionTutorialDestination='World'|'Combat'|'Skills'|'Inventory'|'More'|'Home'|'Quests';
 export interface FirstSessionTutorialStep{
  id:FirstSessionTutorialId;questId:string;eyebrow:string;title:string;body:string;hint:string;actionLabel:string;
@@ -16,6 +17,7 @@ export interface FirstSessionTutorialStep{
  highlightBeacon?:string;
 }
 const STEPS:readonly FirstSessionTutorialStep[]=[
+ {id:'food_setup',questId:'QST_001',eyebrow:'PREPARE FOR COMBAT',title:'Set up automatic healing',body:'You have received 10 Travel Rations and 10 Cooked Meadow Perch. Food restores health automatically during ordinary hunts.',hint:'Tap the HP bar at the top of the screen and follow the highlighted actions.',actionLabel:'Show HP bar',destination:'Combat'},
  {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt.',hint:'Open Combat, choose Moss Rat in Greenfields, then start the hunt.',actionLabel:'Show Combat',destination:'Combat'},
  {id:'first_hunt_collect',questId:'QST_001',eyebrow:'YOUR HUNT IS RUNNING',title:'Collect your progress',body:'Hunt rewards update your XP, items and quest progress when collected.',hint:'Use Collect on the activity screen when rewards are available. Keep hunting until all 5 rats are counted.',actionLabel:'Show activity',destination:'Home'},
  {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Reach level 2 in an available guided gathering skill.',hint:'Open Skills, choose an available gathering activity and start it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
@@ -28,7 +30,7 @@ const STEPS:readonly FirstSessionTutorialStep[]=[
  {id:'level_ten',questId:'QST_005',eyebrow:'YOUR NEXT MILESTONE',title:'Reach character Level 10',body:'This objective uses your character level, not the total of your skill levels.',hint:'Continue safe hunts and collect combat rewards. Better equipment and food help you keep going.',actionLabel:'Show World',destination:'World',highlightPrimary:'World'},
  ...(['QST_001','QST_002','QST_003','QST_004','QST_005'] as const).map((questId,index):FirstSessionTutorialStep=>({id:`claim_qst00${index+1}` as FirstSessionTutorialId,questId,eyebrow:'OBJECTIVE COMPLETE',title:'Claim your story reward',body:'You have finished this objective. Claim its reward to continue the story.',hint:'Open the Asterfall Journal and claim the completed story quest.',actionLabel:'Open Asterfall Journal',destination:'Quests'})),
 ];
-const IDS=new Set<string>([...STEPS.map(row=>row.id),'ironwood_hunt','core_loop_complete']);
+const IDS=new Set<string>([...STEPS.map(row=>row.id),'ironwood_hunt','core_loop_complete','food_primary']);
 export function normalizeFirstSessionTutorialCompleted(value:unknown):FirstSessionTutorialId[]{
  return Array.isArray(value)?[...new Set(value.filter((id):id is FirstSessionTutorialId=>typeof id==='string'&&IDS.has(id)))]:[];
 }
@@ -39,6 +41,7 @@ export function firstSessionTutorialStep(state:FirstSessionTutorialHost,complete
  if(!questId)return undefined; // No extra Account tour on top of the QST_005 feature unlocks.
  const quest=state.quests.find(row=>row.questId===questId);
  if(!quest||quest.status==='locked')return undefined;
+ if(questId==='QST_001'&&quest.status==='active'&&quest.progress===0&&!state.activity&&state.character.starterFoodTutorial&&!completed.includes('food_setup')&&['TRAVEL_RATION','COOKED_MEADOW_PERCH'].every(id=>state.inventory?.stacks.some(stack=>stack.itemId===id&&stack.quantity>0)))return STEPS.find(row=>row.id==='food_setup');
  let id:FirstSessionTutorialId;
  if(quest.status==='complete')id=`claim_qst00${sequence.indexOf(questId)+1}` as FirstSessionTutorialId;
  else if(questId==='QST_001')id=state.activity?.kind==='combat'&&state.activity.targetId==='MOSS_RAT'?'first_hunt_collect':'first_hunt';

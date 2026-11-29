@@ -58,6 +58,8 @@ export interface CharacterState {
   savedToolIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<1|2|3|4,string>>>>;
   /** Immutable crafted-copy receipt for the reserve; absent for pre-affix legacy tools. */
   savedToolInstanceIdsByTier?:Partial<Record<GatheringSkillId,Partial<Record<1|2|3|4,string>>>>;
+  /** Set only on newly created characters eligible for the starter food walkthrough. */
+  starterFoodTutorial?:boolean;
   equippedFoodId?:string;
   /** Auto-eat backup order (up to four different food types); never consumes bank food. */
   foodQueueIds?:string[];

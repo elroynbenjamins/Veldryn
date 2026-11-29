@@ -440,7 +440,8 @@ const common={
  "Damage reduction":["Damage reduction","Schadensreduktion","Reducción de daño","Schadevermindering","Riduzione del danno","Réduction des dégâts"],
  "Recovery bonus":["Recovery bonus","Erholungsbonus","Bono de recuperación","Herstelbonus","Bonus recupero","Bonus de récupération"],
  "Equipment Pouch":["Equipment Pouch","Ausrüstungsbeutel","Bolsa de equipo","Uitrustingszak","Sacca equipaggiamento","Sac d’équipement"],
- // Mid-hunt weapon comparison: explain continuity and avoid implying a free heal.
+ // Mid-hunt equipment comparison: explain continuity and avoid implying a free heal.
+ "Equipment swaps keep your hunt running. Health is not restored.":["Equipment swaps keep your hunt running. Health is not restored.","Ausrüstungswechsel unterbrechen die Jagd nicht und stellen keine Lebenspunkte wieder her.","Cambiar de equipo no interrumpe la caza ni restaura salud.","Uitrusting wisselen onderbreekt de jacht niet en herstelt geen levenspunten.","Cambiare equipaggiamento non interrompe la caccia e non ripristina salute.","Changer d’équipement ne coupe pas la chasse et ne restaure pas la santé."],
  "Weapon swaps keep your hunt running. Health is not restored.":["Weapon swaps keep your hunt running. Health is not restored.","Waffenwechsel setzen die Jagd fort. Lebenspunkte werden nicht wiederhergestellt.","Cambiar de arma no interrumpe la caza ni restaura salud.","Wisselen van wapen onderbreekt de jacht niet en herstelt geen levenspunten.","Cambiare arma non interrompe la caccia e non ripristina salute.","Changer d'arme ne coupe pas la chasse et ne restaure pas la santé."],
  "No spare equipment in Inventory or Equipment Pouch.":["No spare equipment in Inventory or Equipment Pouch.","Keine Ersatzausrüstung im Inventar oder in der Ausrüstungstasche.","No hay equipo de repuesto en el inventario ni en la bolsa de equipo.","Geen reserve-uitrusting in je inventaris of uitrustingstas.","Nessun equipaggiamento di riserva nell'inventario o nella borsa dell'equipaggiamento.","Aucun équipement de rechange dans l'inventaire ou la sacoche d'équipement."],
  // Equipment swap mobile UI: English / German / Spanish / Dutch / Italian / French.
@@ -1937,6 +1938,7 @@ for(const [english,pair] of Object.entries(toolDetailsEarlyLocales)){
 }
 // Current Activity shortcuts and Faith effects in the remaining supported locales.
 const activityShortcutLocales={
+ "Equipment swaps keep your hunt running. Health is not restored.":["Смена снаряжения не прерывает охоту и не восстанавливает здоровье.","Ekipman değiştirmek avı durdurmaz ve can yenilemez."],
  "CURRENT ACTIVITY":["ТЕКУЩЕЕ ЗАНЯТИЕ","MEVCUT ETKİNLİK"],
  "AFK FULL":["АФК ЛИМИТ","AFK DOLU"],
  "+{percent}% Damage":["+{percent}% урона","+%{percent} hasar"],

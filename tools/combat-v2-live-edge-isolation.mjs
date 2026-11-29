@@ -102,7 +102,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'enemy-v2-prototype-1','issueEnemyV2EngineAuthority',
   'prepareSoloEnemyKitsV2','SoloEncounterPersistenceServiceV2',
   'issueEquipmentV2TraitAuthority','compileExactEquipmentTraitSourceV2',
-  'prepareChoiceEncounterV2','choice-progression-review-v1','choice-progression-review-v2-spiderweb','choice-progression-review-v3-class-webs','choice-progression-review-v4-tier-calibration','choice-progression-review-v5-elemental-polish','applyChoiceElementalVariantV2','choice_elemental_variant_identity','combat_v2_choice_',
+  'prepareChoiceEncounterV2','choice-progression-review-v1','choice-progression-review-v2-spiderweb','choice-progression-review-v3-class-webs','choice-progression-review-v4-tier-calibration','choice-progression-review-v5-elemental-polish','choice-progression-review-v6-equipment-elements','compileElementalGearV2','choice-elemental-equipment-v1','applyChoiceElementalVariantV2','choice_elemental_variant_identity','combat_v2_choice_',
  ]){
   if(js.includes(forbidden))
    throw Error('combat_v2_edge_private_token_in_bundle:'+outputName+':'+forbidden);

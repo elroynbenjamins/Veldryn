@@ -110,18 +110,21 @@ if(upgradedPreview.character?.equipmentInstanceIds?.weapon!=='COPY_HIGH'
  ||effectiveStats(upgradedPreview).attack<=effectiveStats(equippedLow).attack)
  throw new Error('Replacing an equipped Forge copy must use the selected copy and keep the original unchanged');
 // Identical item, rarity, quality and enhancement: only valid rolled Crit Rate differs.
-const critRange=weaponBonusRange(1,'critRate',WEAPON_BONUS_ROLL_VERSION,'rare')!;
-const affixFixture={...equippedLow,account:{...equippedLow.account,craftedGearInstances:[
- {...makeCopy('COPY_LOW',50),weaponBonusRollVersion:WEAPON_BONUS_ROLL_VERSION,weaponBonuses:[{stat:'critRate' as const,basisPoints:critRange[0]}]},
- {...makeCopy('COPY_HIGH',50),weaponBonusRollVersion:WEAPON_BONUS_ROLL_VERSION,weaponBonuses:[{stat:'critRate' as const,basisPoints:critRange[1]}]},
-]}};
-const affixProjection=previewEquipment(affixFixture,forgeWeapon.id,'COPY_HIGH');
+// T2 avoids a sub-one-point rating change rounding to the same integer.
+const cpWeapon=EQUIPMENT_ITEMS_V33.find(item=>item.classRestriction==='IRONWARDEN'&&item.slot==='weapon'&&item.id.startsWith('T2'));
+if(!cpWeapon)throw new Error('Missing T2 CP fixture weapon');
+const critRange=weaponBonusRange(2,'critRate',WEAPON_BONUS_ROLL_VERSION,'rare')!;
+const cpCopy=(id:string,basisPoints:number):CraftedGearInstance=>({...makeCopy(id,50),itemId:cpWeapon.id,weaponBonusRollVersion:WEAPON_BONUS_ROLL_VERSION,weaponBonuses:[{stat:'critRate',basisPoints}]});
+const affixFixture={...state,character:{...state.character!,level:Math.max(state.character!.level,cpWeapon.requiredLevel??1),equipment:{weapon:cpWeapon.id},equipmentInstanceIds:{weapon:'CP_LOW'}},
+ account:{...state.account,craftedGearInstances:[cpCopy('CP_LOW',critRange[0]),cpCopy('CP_HIGH',critRange[1])]},
+ inventory:{...state.inventory,stacks:[...state.inventory.stacks,{itemId:cpWeapon.id,quantity:1,instanceId:'CP_HIGH'}]}};
+const affixProjection=previewEquipment(affixFixture,cpWeapon.id,'CP_HIGH');
 const affixBefore=effectiveStats(affixFixture),affixAfter=effectiveStats(affixProjection);
 if(affixBefore.power!==affixAfter.power||affixAfter.critChance<=affixBefore.critChance)
  throw new Error('Expected only actual Crit Rate to change, not simplified Power');
 const cpBefore=combatPowerRating(affixFixture).total,cpAfter=combatPowerRating(affixProjection).total;
 if(cpAfter<=cpBefore)throw new Error('Full Combat Power must value the stronger valid Crit Rate roll');
-const affixInspect=itemInspectModel(affixFixture,forgeWeapon.id,'COPY_HIGH').gearDecision;
+const affixInspect=itemInspectModel(affixFixture,cpWeapon.id,'CP_HIGH').gearDecision;
 if(!affixInspect?.previewAvailable||affixInspect.combatPower.before!==cpBefore||affixInspect.combatPower.after!==cpAfter||affixInspect.combatPower.delta!==cpAfter-cpBefore)
  throw new Error('Exact-copy inspector must match Character Combat Power before and after');
 const affixMoment=equipmentChangeFeedback(equipmentFeedbackSnapshot(affixFixture),equipmentFeedbackSnapshot(affixProjection));

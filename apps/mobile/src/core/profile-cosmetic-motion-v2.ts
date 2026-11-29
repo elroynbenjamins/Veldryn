@@ -61,5 +61,30 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  const p=sampleCosmeticTrack({...t,width:t.width*1.22,maxDp:Math.min(22,t.maxDp*1.22)},clock,width,height);
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
- return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)),scale:1-sig.growth+sig.growth*(.65*envelope+.35*accent)};
+ return {...p,opacity:Math.min(.88,t.opacity*1.16*envelope**1.05*(.78+.22*accent)),scale:clamp(1-sig.growth+sig.growth*(.65*envelope+.35*accent),.68,1)};
+}
+
+/** A slow, set-specific ornament sweep layered over the existing local glow.
+ * No extra glow nodes, no full-frame flashes, scale is contained in the original clipping box. */
+const BORDER_SIGNATURE:Record<StandardProfile,readonly [number,number,number,number]>={
+ gloamward:[1,1,2,.24],frostbound:[1,-1,1,.26],amberglass:[2,1,1,.23],briarbound:[1,-1,2,.22],
+ tideborne:[2,-1,1,.25],clockwork:[2,1,2,.26],stormforged:[1,1,3,.28],'crimson-oath':[1,-1,3,.23],
+};
+export function samplePresentedCosmeticGlow(profile:MotionProfile,clock:number,periodMs:number,phaseMs:number,peak:number,x:number,y:number,lantern=false){
+ const base=cosmeticGlowOpacity(profile,clock,periodMs,phaseMs,peak,lantern);
+ if(!isStandardCosmeticMotion(profile))return {opacity:base,scale:1};
+ const [laps,direction,beats,mix]=BORDER_SIGNATURE[profile];
+ const angle=(Math.atan2(y-.5,x-.5)/(2*Math.PI)+1)%1;
+ const f=periodicCosmeticPhase(clock,laps,angle*direction);
+ const crest=Math.sin(Math.PI*f)**4*(.72+.28*Math.sin(beats*Math.PI*f)**2);
+ return {opacity:clamp(base+(peak-base)*mix*crest,0,peak),scale:clamp(.76+.24*crest+.16*base/Math.max(peak,.001),.76,1)};
+}
+/** Native interpolation uses held frame positions with a sub-millisecond transition.
+ * Eight complete ping-pong cycles per clock; exact endpoint avoids a reset jump. */
+export function signatureFrameTimeline(offset=0){
+ const order=[0,1,2,3,2,1],count=48;
+ const frame=(i:number)=>order[((i+offset)%order.length+order.length)%order.length];
+ const inputRange=[0],frames=[frame(0)];
+ for(let i=1;i<=count;i++){const t=i/count;inputRange.push(t-.00004,t);frames.push(frame(i-1),frame(i));}
+ return {inputRange,frames};
 }

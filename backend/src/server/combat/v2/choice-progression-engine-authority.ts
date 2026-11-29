@@ -9,16 +9,36 @@ const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
 type Channel=typeof channels[number];
 type ChannelMap=Readonly<Partial<Record<Channel,number>>>;
 type Nodes=Readonly<Record<string,number>>;
-const map=new Map(policy.nodes.map(n=>[n.id,n]));
+
 const caps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
-const starts:Readonly<Record<string,readonly string[]>>=Object.freeze(policy.starts);
+
 const fail=(reason:string):never=>{throw Error('combat_v2_choice_'+reason);};
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
+interface ClassTreeProfile{readonly name:string;readonly paths:readonly string[];readonly roots:readonly string[];readonly rotationSpokes:number;readonly overrides:Readonly<Record<string,{stat:string;amount:number}>>;readonly links:readonly (readonly string[])[]}
+const profiles:Readonly<Record<ClassIdV2,ClassTreeProfile>>=policy.classTrees;
+const scopedId=(cls:ClassIdV2,localId:string)=>cls+':'+localId;
+/** One immutable, class-owned graph. Common lattice is content reuse, not a shared player tree. */
+export function classChoiceTreeV2(classId:ClassIdV2){
+ if(!Object.hasOwn(CLASS_ROLES_V2,classId))return fail('budget_or_class');
+ const profile=profiles[classId],local=new Map(policy.nodes.map(n=>[n.id,{...n,...profile.overrides[n.id],neighbors:[...n.neighbors]}]));
+ for(const [a,b] of profile.links){
+  const one=local.get(a),two=local.get(b);
+  if(!one||!two||a===b||one.neighbors.includes(b)||two.neighbors.includes(a))return fail('invalid_class_tree');
+  one.neighbors.push(b);two.neighbors.push(a);
+ }
+ const nodes=Object.freeze([...local.values()].map(n=>Object.freeze({...n,id:scopedId(classId,n.id),spoke:(n.spoke+profile.rotationSpokes)%36,neighbors:Object.freeze(n.neighbors.map(v=>scopedId(classId,v)))})));
+ return Object.freeze({classId,version:CHOICE_POLICY_VERSION,name:profile.name,paths:Object.freeze([...profile.paths]),roots:Object.freeze(profile.roots.map(v=>scopedId(classId,v))),nodes});
+}
+const classTrees=new Map((Object.keys(CLASS_ROLES_V2) as ClassIdV2[]).map(cls=>{
+ const tree=classChoiceTreeV2(cls);
+ return [cls,{tree,map:new Map(tree.nodes.map(n=>[n.id,n]))}] as const;
+}));
 export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:readonly string[]):Nodes{
  if(!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>100||!Array.isArray(selected)||selected.length>level-1)fail('budget_or_class');
+ const {tree,map}=classTrees.get(classId)!;
  const ids=new Set(selected);
  if(ids.size!==selected.length||selected.some(n=>typeof n!=='string'||!map.has(n)))fail('node_identity');
- const reached=new Set<string>(),pending=starts[classId].filter(n=>ids.has(n));
+ const reached=new Set<string>(),pending=tree.roots.filter(n=>ids.has(n));
  while(pending.length){const n=pending.pop()!;if(reached.has(n))continue;reached.add(n);for(const other of map.get(n)!.neighbors)if(ids.has(other)&&!reached.has(other))pending.push(other);}
  if(reached.size!==ids.size)fail('disconnected_nodes');
  const result:Record<string,number>=Object.create(null);

@@ -1,4 +1,6 @@
 import {useSocialText} from '../i18n/social';
+import {recentScreenText} from '../i18n/recent-screens';
+import {gameAlerts} from '../core/game-alerts';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from './GameButton';
@@ -30,7 +32,7 @@ export function ChatEmotePicker({onPick,unlockedIds=[],trayIds=[],bodyPresentati
       <View style={s.quickGrid}>{draft.map((id,index)=><EmoteButton key={id} emote={byId.get(id)} id={id} labelPrefix={st('Slot {slot}: ',{slot:index+1})} selected disabled={saving} onPress={()=>toggle(id)}/>)}</View>
       <Text style={s.help}>{st("Tap selected emotes to remove them, then choose replacements below. Save becomes available when all 5 slots are filled.")}</Text>
       <ScrollView nestedScrollEnabled showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} style={s.catalogScroll} contentContainerStyle={s.catalog}>{available.map(emote=><EmoteButton key={emote.id} emote={emote} id={emote.id} selected={draft.includes(emote.id)} disabled={saving||(!draft.includes(emote.id)&&draft.length>=CHAT_EMOTE_TRAY_SIZE)} onPress={()=>toggle(emote.id)}/>)}</ScrollView>
-      {saveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:C.bad,fontSize:12}}>{st('Emote tray could not be saved. Please try again.')}</Text>:null}
+      {saveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:C.bad,fontSize:12}}>{recentScreenText(gameAlerts.getSnapshot().language,'Emote tray could not be saved. Please try again.')}</Text>:null}
       <View style={[s.actions,stackControls&&s.actionsStack]}><View style={[s.action,stackControls&&s.actionStack]}><GameButton compact title={st("Reset")} tone="secondary" disabled={saving} onPress={reset}/></View><View style={[s.action,stackControls&&s.actionStack]}><GameButton compact title={st("Save 5")} loading={saving} disabled={saving||draft.length!==CHAT_EMOTE_TRAY_SIZE} onPress={()=>save()}/></View></View>
     </>}
   </View>}

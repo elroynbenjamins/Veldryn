@@ -8,6 +8,7 @@
  * PRODUCTION OFF: no router imports this module.
  */
 import {simulateCombat} from '../engine';
+import {compileElementalGearV2,type StoredElementalRollV2,type ElementalGearEvidenceV2} from './choice-elemental-equipment';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import {issueEquipmentV2TraitAuthority} from './equipment-trait-engine-authority';
 import {
@@ -44,6 +45,8 @@ export interface TrustedEquipmentRuntimeV2 {
  /** Only from a versioned, approved server item catalogue. */
  readonly definitionsByItemId:Readonly<Record<string,EquipmentBaseDefinitionV2>>;
  readonly affixesByInstanceId:Readonly<Record<string,TrustedEquipmentItemAffixesV2>>;
+ /** Optional typed rolls from the same trusted item reader, sharing the ordinary roll budget. */
+ readonly elementalRollsByInstanceId?:Readonly<Record<string,StoredElementalRollV2>>;
  readonly basePolicy:ApprovedEquipmentBasePolicyV2;
  /** Server-approved rarity order + multipliers. Mandatory on v2. */
  readonly rarityPolicy:ApprovedRarityLadderV2;
@@ -68,6 +71,7 @@ export interface EquipmentEncounterEvidenceV2 {
  readonly baseSources:readonly BaseEquipmentSourceV2[];
  readonly setEffects:readonly ResolvedSetEffectV2[];
  readonly affixSources:readonly AppliedEquipmentAffixV2[];
+ readonly elementalGear?:ElementalGearEvidenceV2;
  readonly composition?:PowerCompositionDiagnosticV2;
 }
 /** Trusted server-only storage dependency. Callbacks and snapshots must never
@@ -165,6 +169,7 @@ export function simulateUnifiedEquipmentCombatV2(
  traitPort?:TrustedEquipmentTraitReceiptPortV2,
  choicePort?:TrustedChoiceReviewPortV2,
 ):UnifiedEquipmentEncounterResultV2{
+ if(!choicePort&&runtime.some(r=>Object.keys(r.elementalRollsByInstanceId??{}).length))throw Error('choice_elemental_equipment_requires_choice');
  if(!serverEnabled){
   if(choicePort)throw Error('combat_v2_choice_requires_complete_v2');
   if(traitPort)throw Error('combat_v2_trait_port_requires_complete_v2');
@@ -215,10 +220,11 @@ export function simulateUnifiedEquipmentCombatV2(
    const gear=gearById.get(source.actorId);
    if(!gear||gear.characterId!==source.characterId)throw Error('combat_v2_choice_owner_mismatch');
   }
-  const prepared=prepareChoiceEncounterV2(base,choicePort.players,choicePort.enemies,choicePort.verify);
+  const typedGear=runtime.map(r=>compileElementalGearV2(r.actorId,r.characterId,byId.get(r.actorId)!.selected.equipment,r.instancesById,r.definitionsByItemId,r.affixesByInstanceId,r.affixPolicy,r.elementalRollsByInstanceId));
+  const prepared=prepareChoiceEncounterV2(base,choicePort.players,choicePort.enemies,choicePort.verify,typedGear);
   for(let i=0;i<evidence.length;i++){
    const row=evidence[i],actor=prepared.input.players.find(p=>p.id===row.actorId)!;
-   evidence[i]={...row,statStages:{...row.statStages,afterChoices:{...actor.stats}}};
+   evidence[i]={...row,elementalGear:typedGear.find(g=>g.actorId===row.actorId),statStages:{...row.statStages,afterChoices:{...actor.stats}}};
   }
   return prepared;
  };

@@ -170,4 +170,25 @@ ok(companionLabel('de','Guild')==='Gilde','Guild pet region label must be German
 ok(companionContent('de','Pebblemole')==='Pebblemole','Canonical pet names must remain stable');
 ok(companionContent('de','Unknown pet source {player}')==='Unknown pet source {player}','Unknown free-form content must not be rewritten');
 
+// German authored transaction warnings and Codex content must use the runtime path.
+for(const [english,german] of [
+ ['Sell this gathering tool?','Dieses Sammelwerkzeug verkaufen?'],
+ ['Sell this copy','Dieses Exemplar verkaufen'],
+ ['Salvage this copy','Dieses Exemplar zerlegen'],
+ ['Updating equipment lock…','Ausrüstungssperre wird aktualisiert…'],
+ ['LOOT GATHERED','GESAMMELTE BEUTE'],
+ ['Show where this resource can be found','Anzeigen, wo diese Ressource zu finden ist'],
+ ['View ingredients and crafting requirements','Zutaten und Herstellungsanforderungen anzeigen'],
+ ['Equipment gem sockets and gem progression.','Edelsteinsockel der Ausrüstung und Edelsteinfortschritt.'],
+] as const){
+ ok(localizeGameplay('de',english)===german,'Missing German inventory/Codex text: '+english);
+ ok(localizeGameplay('en',english)===english,'English fallback changed: '+english);
+}
+const resourceCodexUi=fs.readFileSync('src/screens/ResourceCodexScreen.tsx','utf8');
+const recipeCodexUi=fs.readFileSync('src/screens/RecipeCodexPanel.tsx','utf8');
+ok(resourceCodexUi.includes('localizedItemName(language,entry.id)')&&resourceCodexUi.includes('[entry.name,resourceName(language,entry)]'),'Resource Codex German display and search must share item names');
+ok(recipeCodexUi.includes('localizedRecipeName(language,entry.recipe)')&&recipeCodexUi.includes('recipeMatchesLocalizedSearch(language,entry.recipe,needle)')&&recipeCodexUi.includes('localizedItemName(language,input.itemId)'),'Recipe Codex German search must include recipes, output names and ingredients');
+ok(fs.readFileSync('src/screens/InventoryScreen.tsx','utf8').includes('title={gl("Sell this gathering tool?")}'),'Exact-copy destructive confirmation must use translated copy');
+ok(fs.readFileSync('src/components/RewardPopup.tsx','utf8').includes("gl('LOOT GATHERED')"),'Offline reward heading must use localized display text');
+
 console.log(`Localization tests passed (${SUPPORTED_LANGUAGES.length} languages, ${MESSAGE_COUNT} shared and ${OPERATIONAL_MESSAGE_COUNT} operational messages each).`);

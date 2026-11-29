@@ -100,8 +100,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   // The equipment trait runtime is activated solely by a scoped server-issued
   // source token. A missing token preserves every legacy / V2 skill replay.
   const equipmentSources=authorizeEquipmentV2TraitEngine(input,equipmentTraitAuthority);
-  const equipmentTraitRuntime=equipmentTraitAuthority
-    ?new EquipmentTraitRuntimeV2(equipmentSources):undefined;
+  const passiveRetaliation=new Map([...choiceProfiles].filter(([,p])=>p.retaliationBps>0).map(([id,p])=>[id,p.retaliationBps]));
+  const equipmentTraitRuntime=equipmentTraitAuthority||passiveRetaliation.size>0
+    ?new EquipmentTraitRuntimeV2(equipmentSources,passiveRetaliation):undefined;
   const maxMs=input.maxDurationMs ?? 180_000; const tick=input.tickMs ?? 100; const mitigationConstant=input.mitigationConstant ?? 1200; const accuracyScale=input.accuracyScale ?? 1400;
   const players=input.players.map(def=>init(def,input.initialPlayerState?.[def.id])), enemies=input.enemies.map(def=>init(def)), all=[...players,...enemies];
   const v2Encounter=players.some(player=>Boolean(player.definition.combatV2));
@@ -255,8 +256,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // Direct true damage retains its legacy shield interaction.
     const bypassShield=eventType==='dot_tick'&&effect.damageType==='true';
     const absorbed=bypassShield?0:Math.min(target.shield,raw); target.shield-=absorbed;
+    const hpLost=Math.max(0,Math.min(target.hp,raw-absorbed));
     const dealt=Math.max(0,source.combatV2&&eventType==='damage'
-      ?Math.min(target.hp,raw-absorbed):raw-absorbed);
+      ?hpLost:raw-absorbed);
     target.hp=Math.max(0,target.hp-dealt); source.damageDone+=dealt; target.damageTaken+=dealt;
     // Echoing Strike is the only extra direct-skill damage hook in this pass.
     // It is applied ONCE as tagged secondary HP loss, not via applyDamage,
@@ -325,13 +327,13 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       (!source.definition.boss||abilityId==='BASIC')&&
       !abilityId.startsWith('V2_')&&!abilityId.startsWith('COMPANION_REFLECT')){
       const outcome=equipmentTraitRuntime.retaliation(now,target.definition.id,
-        source.definition.id,dealt,target.definition.stats.maxHp,
+        source.definition.id,hpLost,target.definition.stats.maxHp,
         source.definition.stats.maxHp,Boolean(source.definition.boss));
       if(outcome){
         const bonus=Math.min(source.hp,outcome.amount);
         if(bonus>0){source.hp-=bonus;source.damageTaken+=bonus;target.damageDone+=bonus;
-          events.push({atMs:now,type:'equipment_trait_trigger',actorId:target.definition.id,
-            targetId:source.definition.id,abilityId:'V2_EQUIPMENT_TRAIT:'+outcome.traitId,
+          events.push({atMs:now,type:outcome.traitId==='passive_retaliation'?'passive_trigger':'equipment_trait_trigger',actorId:target.definition.id,
+            targetId:source.definition.id,abilityId:outcome.traitId==='passive_retaliation'?'V2_PASSIVE:RETALIATION':'V2_EQUIPMENT_TRAIT:'+outcome.traitId,
             amount:Math.round(bonus*100)/100,detail:'retaliation_no_recursive_trigger'});
           if(source.hp<=0&&source.alive){source.alive=false;
             events.push({atMs:now,type:'death',targetId:source.definition.id,

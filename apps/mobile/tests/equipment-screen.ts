@@ -4,7 +4,7 @@ import {executeGameCommand} from '../src/core/game-commands';
 import {previewCombatEquipmentCommand} from '../src/core/combat-equipment-optimistic';
 import {equipmentComparison} from '../src/core/equipment-comparison';
 import {itemDef,ITEMS} from '../src/content/items';
-import {previewEquipment} from '../src/core/equipment-preview';
+import {previewEquipment,previewEquipmentForComparison} from '../src/core/equipment-preview';
 import {itemInspectModel} from '../src/core/item-inspect';
 import {enhancedGearStats} from '../src/core/equipment-enhancement';
 import {displayPercent,DISPLAY_STAT_MULTIPLIER} from '../src/core/stat-display';
@@ -217,6 +217,31 @@ const nonWeaponForged={...nonWeaponLegacy,account:{...nonWeaponLegacy.account,
 let blockedForged=false;
 try{equipCraftedGearInstance(nonWeaponForged,nonWeaponCopy.id)}catch{blockedForged=true}
 if(!blockedForged)throw new Error('In-combat non-weapon forged swaps must remain restricted');
+
+ // The slot picker can compare non-weapon copies during combat, without
+ // authorizing an actual equip or altering the live character/activity.
+const compareSlot=otherGear.slot;
+if(!compareSlot)throw new Error('Missing comparison slot');
+const nonWeaponPouch={...nonWeaponForged,
+ character:{...nonWeaponForged.character!,equipmentPouch:{capacity:30,stacks:[{itemId:otherGear.id,quantity:1,instanceId:nonWeaponCopy.id}]}},
+ inventory:{...nonWeaponForged.inventory,stacks:nonWeaponForged.inventory.stacks.filter(row=>row.instanceId!==nonWeaponCopy.id)}};
+for(const [fixture,source] of [[nonWeaponForged,'inventory'],[nonWeaponPouch,'equipment_pouch']] as const){
+ const snapshot=JSON.stringify(fixture);
+ const choice=availableEquipmentChoicesForSlot(fixture,compareSlot).find(row=>row.instanceId===nonWeaponCopy.id&&row.source===source);
+ if(!choice)throw new Error('Owned non-weapon copy must be discoverable during combat');
+ const projection=previewEquipmentForComparison(fixture,choice.itemId,choice.instanceId,choice.source);
+ if(projection.character?.equipmentInstanceIds?.[compareSlot]!==nonWeaponCopy.id||projection.activity!==fixture.activity||JSON.stringify(fixture)!==snapshot)
+  throw new Error('Combat comparison must preserve exact copy, hunt and original snapshot');
+ let rejected=false;try{equipCraftedGearInstance(fixture,nonWeaponCopy.id)}catch{rejected=true}
+ if(!rejected)throw new Error('Read-only comparison must not bypass actual equip guards');
+}
+const legacyComparison=previewEquipmentForComparison(nonWeaponLegacy,otherGear.id);
+if(legacyComparison.character?.equipment[compareSlot]!==otherGear.id||legacyComparison.activity!==nonWeaponLegacy.activity)
+ throw new Error('Legacy non-weapon comparison must remain visible during combat');
+let missingComparisonRejected=false;
+try{previewEquipmentForComparison(nonWeaponForged,otherGear.id,'MISSING_COPY')}catch{missingComparisonRejected=true}
+if(!missingComparisonRejected)throw new Error('Comparison must not invent missing exact copies');
+
 
 // Compare-only UI projection and successful combat swaps must never increase HP.
 const damagedWeapon={...combatGearState,character:{...combatGearState.character!,currentHp:1}};

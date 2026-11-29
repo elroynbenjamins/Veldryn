@@ -10,7 +10,7 @@ import type {ReactNode} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameModalSurface} from './GameModalSurface';
 import {StatHelpDisclosure,type StatHelpEntry} from './StatHelpDisclosure';
-import {weaponBonusStatText} from '../i18n/weapon-bonus-ux';
+import {germanPercentSpacing,weaponBonusStatText} from '../i18n/weapon-bonus-ux';
 import {GameState} from '../core/types';
 import {itemInspectModel} from '../core/item-inspect';
 import {companionMaterialUseLabels} from '../core/resource-codex';
@@ -150,8 +150,8 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
             {rollHelpEntries.length?<StatHelpDisclosure key={itemId+':'+instanceId+':rolls'} label={ui('RANDOM BONUS ROLLS')} entries={rollHelpEntries}/>:<Text style={s.statHeading}>{ui('RANDOM BONUS ROLLS')}</Text>}
             <View style={[s.bonusPanel,{borderColor:rarity.color,backgroundColor:rarity.surface}]}>
               {bonusRows.map(roll=><View key={roll.id} style={s.bonusRow}>
-                <Text style={s.bonusLabel}>{contentText(roll.label)}</Text>
-                <Text style={[s.bonusValue,{color:rarityNameColor(model.rarityId,C.dark,C.good)}]}>{roll.value}</Text>
+                <Text style={s.bonusLabel}>{language==='de'&&rollHelpMap.some(row=>row.name===roll.label)?weaponBonusStatText(language,rollHelpMap.find(row=>row.name===roll.label)!.stat):contentText(roll.label)}</Text>
+                <Text style={[s.bonusValue,{color:rarityNameColor(model.rarityId,C.dark,C.good)}]}>{germanPercentSpacing(language,roll.value)}</Text>
               </View>)}
             </View>
           </View>:null}

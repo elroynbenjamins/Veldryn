@@ -2,7 +2,7 @@ import {strict as assert} from 'node:assert';
 import {simulateCombat} from '../../engine';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatantDefinition,CombatInput,DamageType} from '../../types';
-import {compileChoiceNodesV2,prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource,type ChoiceEngineAuthority} from '../choice-progression-engine-authority';
+import {compileChoiceNodesV2,prepareChoiceEncounterV2,classChoiceTreeV2,CHOICE_POLICY_VERSION,type ChoicePlayerSource,type ChoiceEnemySource,type ChoiceEngineAuthority} from '../choice-progression-engine-authority';
 import {choiceClassStatsAtLevelV2,candidateChoiceClassPolicyV2} from '../choice-progression-class-curve';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
@@ -19,17 +19,18 @@ const actor=(type:DamageType,dot=false):CombatantDefinition=>{
 const enemy=(type:DamageType='fire'):CombatantDefinition=>({id:'E',name:'Fixture',team:'enemies',role:'enemy',level:25,
  stats:{maxHp:1e8,attackPower:100,healingPower:0,defense:0,accuracy:99999,evasion:0,critChance:0,critMultiplier:1.5,haste:0},
  abilities:[skill(type)],basicAttackMs:999999,basicAttackCoeff:0});
-const source=(nodes:string[]):ChoicePlayerSource=>({actorId:'P',accountId:'A',characterId:'C',classId:'DAWNKEEPER',level:25,revision:1,selectedNodeIds:nodes});
+const scope=(cls:ClassIdV2,nodes:string[])=>nodes.map(n=>cls+':'+n);
+const source=(nodes:string[],cls:ClassIdV2='DAWNKEEPER'):ChoicePlayerSource=>({actorId:'P',accountId:'A',characterId:'C',classId:cls,level:25,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:scope(cls,nodes)});
 const foe=(resistanceBps:ChoiceEnemySource['resistanceBps']={}):ChoiceEnemySource=>({actorId:'E',kitId:'fixture',revision:1,resistanceBps});
 const input=(type:DamageType,dot=false):CombatInput=>({seed:'choice-engine-same-seed',players:[actor(type,dot)],enemies:[enemy()],maxDurationMs:8500});
 const prepare=(i:CombatInput,nodes:string[],res:ChoiceEnemySource['resistanceBps']={})=>prepareChoiceEncounterV2(i,[source(nodes)],[foe(res)],()=>true);
 const run=(p:ReturnType<typeof prepare>)=>simulateCombat(p.input,undefined,undefined,p.authority);
 const damage=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='P'&&e.abilityId==='TEST_TYPED'&&(e.type==='damage'||e.type==='dot_tick')).reduce((n,e)=>n+(e.amount??0),0);
 const incoming=(r:ReturnType<typeof run>)=>r.events.filter(e=>e.actorId==='E'&&e.abilityId==='TEST_TYPED'&&e.type==='damage').reduce((n,e)=>n+(e.amount??0),0);
-const fire=compileChoiceNodesV2('DAWNKEEPER',25,['fire:1','fire:2','fire:6']);
+const fire=compileChoiceNodesV2('DAWNKEEPER',25,scope('DAWNKEEPER',['fire:1','fire:2','fire:6']));
 assert.equal(fire.attackFlat,1);assert.equal(fire.fireDamageBps,100);assert.equal(fire.fireResistanceBps,100);
-assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',25,['fire:8']),/disconnected/);
-assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',1,['fire:1']),/budget/);
+assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',25,scope('DAWNKEEPER',['fire:8'])),/disconnected/);
+assert.throws(()=>compileChoiceNodesV2('DAWNKEEPER',1,scope('DAWNKEEPER',['fire:1'])),/budget/);
 for(const type of ['fire','ice','shadow','arcane','nature','physical','true'] as const){
  for(const dot of [false,true]){
   const i=input(type,dot),baseline=run(prepare(i,['fire:1'])),resisted=run(prepare(i,['fire:1'],{fire:2000})),boosted=run(prepare(i,['fire:1','fire:2']));
@@ -43,7 +44,7 @@ const i=input('fire'),baseline=run(prepare(i,['fire:1'])),resistance=run(prepare
 assert.ok(Math.abs(incoming(resistance)-incoming(baseline)*.99)<.15);
 const healer=launchPlayer('Stonecaller',25);
 const healerInput={...i,players:[{...healer,id:'P',combatV2:{version:2 as const,resource:RESOURCE_BY_CLASS_V2.STONECALLER,specializationId:'test'}}]};
-const healing=prepareChoiceEncounterV2(healerInput,[{...source(['support:1']),classId:'STONECALLER'}],[foe()],()=>true);
+const healing=prepareChoiceEncounterV2(healerInput,[source(['support:1'],'STONECALLER')],[foe()],()=>true);
 assert.equal(healing.input.players[0].stats.healingPower,healer.stats.healingPower+1);
 const root=prepare(i,['fire:1']);
 assert.equal(root.input.players[0].stats.attackPower,i.players[0].stats.attackPower+1);
@@ -54,7 +55,7 @@ const tankActor:CombatantDefinition={...tank,id:'P',abilities:[],basicAttackCoef
  combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2.IRONWARDEN,specializationId:'test'},
  stats:{...tank.stats,maxHp:100000,accuracy:99999,evasion:0,critChance:0,haste:0}};
 const tankInput={...i,players:[tankActor]};
-const tankRun=(nodes:string[])=>run(prepareChoiceEncounterV2(tankInput,[{...source(nodes),classId:'IRONWARDEN'}],[foe()],()=>true));
+const tankRun=(nodes:string[])=>run(prepareChoiceEncounterV2(tankInput,[source(nodes,'IRONWARDEN')],[foe()],()=>true));
 const tankBase=tankRun(['defense:1']),reduced=tankRun(['defense:1','defense:2']);
 assert.ok(Math.abs(incoming(reduced)-incoming(tankBase)*.99)<.15);
 const reflected=tankRun(['defense:1','defense:6']);
@@ -62,6 +63,27 @@ const retaliation=reflected.events.filter(e=>e.abilityId==='V2_PASSIVE:RETALIATI
 assert.ok(retaliation>0);
 assert.ok(Math.abs(retaliation-incoming(reflected)*.01)<.15);
 assert.equal(tankBase.events.some(e=>e.abilityId==='V2_PASSIVE:RETALIATION'),false);
+const allIds=new Set<string>(),signatures=new Set<string>();
+for(const cls of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+ const tree=classChoiceTreeV2(cls),by=new Map(tree.nodes.map(n=>[n.id,n]));
+ assert.equal(tree.nodes.length,216);assert.equal(tree.version,CHOICE_POLICY_VERSION);
+ assert.equal(tree.nodes.filter(n=>n.stat.endsWith('Flat')).length,153);
+ assert.equal(tree.nodes.reduce((n,x)=>n+x.neighbors.length,0)/2,450);
+ assert.ok(Object.isFrozen(tree)&&Object.isFrozen(tree.nodes));
+ const q=[...tree.roots],seen=new Set<string>();
+ while(q.length){const node=q.shift()!;if(seen.has(node))continue;seen.add(node);q.push(...by.get(node)!.neighbors);}
+ assert.equal(seen.size,216);
+ const chosen=[...seen].slice(0,74);
+ assert.ok(Object.keys(compileChoiceNodesV2(cls,75,chosen)).length>0);
+ for(const n of tree.nodes){assert.ok(!allIds.has(n.id));allIds.add(n.id);}
+ signatures.add(JSON.stringify(tree.nodes.map(n=>[n.stat,n.amount,n.neighbors.map(id=>id.slice(cls.length+1))])));
+ for(const other of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
+  if(other!==cls)assert.throws(()=>compileChoiceNodesV2(cls,75,[classChoiceTreeV2(other).roots[0]]),/node_identity/);
+ }
+ assert.throws(()=>compileChoiceNodesV2(cls,75,[tree.roots[0].slice(cls.length+1)]),/node_identity/);
+}
+assert.equal(allIds.size,1944);assert.equal(signatures.size,9);
+assert.throws(()=>prepareChoiceEncounterV2(i,[{...source([]),policyVersion:'old'}],[foe()],()=>true),/policy_version/);
 const original=JSON.stringify(i);
 const prepared=prepare(i,['fire:1']);
 assert.equal(JSON.stringify(i),original);

@@ -72,6 +72,8 @@ jobs:
           pnpm exec tsc -p tsconfig.core.json --outDir .core-build
           node .core-build/apps/mobile/tests/party-social-v16.js
           node .core-build/apps/mobile/tests/social-recruitment-ui-contract.js
+      - name: Verify contextual travel UI and availability gates
+        run: node tests/contextual-travel-ui-contract.cjs && pnpm test:gathering-drops
       - name: Validate compact gathering tool rows and vault safety
         run: node tests/compact-gathering-tools-redesign-ui.cjs
       - name: Verify hidden World Boss, Party Event and Market UI routes

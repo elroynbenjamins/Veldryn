@@ -1,0 +1,25 @@
+name: Music loop review
+on:
+  pull_request:
+    paths:
+      - 'tools/audio/review-music-loops.py'
+      - '.github/workflows/music-loop-review.yml'
+      - 'apps/mobile/assets/audio/music/**'
+      - 'apps/mobile/assets/audio/manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install audio tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Audit and render review candidates
+        run: python3 tools/audio/review-music-loops.py --out /tmp/music-loop-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-loop-review
+          path: /tmp/music-loop-review/
+          retention-days: 14

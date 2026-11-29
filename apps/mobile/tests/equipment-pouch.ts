@@ -9,6 +9,7 @@ import {equipmentPouchSaleCandidates,equipmentPouchSaleId,equipmentPouchQuickSel
 import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {itemRarity} from '../src/core/item-rarity';
 import {auditCraftedGearOwnership,equipCraftedGearInstance,moveCraftedGearInstance,unequipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+import {characterTotalXpAtLevel} from '../src/core/progression';
 import {previewEquipment} from '../src/core/equipment-preview';
 import {previewCombatEquipmentCommand} from '../src/core/combat-equipment-optimistic';
 import {bulkSelectionSummary,bulkTransferSelected} from '../src/core/inventory-bulk';
@@ -71,7 +72,7 @@ if(!armorRecipe)throw new Error('T1 Bastion chest fixture missing');
 const armorId=armorRecipe.output.itemId;
 const armorRecord=draftCraftedGearInstance({itemId:armorId,ownerCharacterId:base.character!.id,jobId:'active-hunt-armor',createdAtMs:1000,roll:.003});
 const huntStarted=executeGameCommand(base,{type:'start',args:{kind:'combat',id:'MOSS_RAT'}},1000).state;
-const hunt:GameState={...huntStarted,character:{...huntStarted.character!,level:100}};
+const hunt:GameState={...huntStarted,character:{...huntStarted.character!,level:100,xp:characterTotalXpAtLevel(100)}};
 for(const source of ['inventory','equipment_pouch'] as const){
  for(const exact of [false,true]){
   const stack={itemId:armorId,quantity:1,...(exact?{instanceId:armorRecord.id}:{})};

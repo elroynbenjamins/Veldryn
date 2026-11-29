@@ -11,12 +11,13 @@ assert.ok(PASSIVE_GRID.some(n=>n.stat==='hasteBps'&&n.amount===100));
 for(const n of PASSIVE_GRID){assert.ok(n.ring>=1&&n.ring<=6&&n.spoke>=0&&n.spoke<36);assert.equal(n.cost,1);assert.ok(n.amount>0);for(const id of n.neighbors)assert.ok(nodes.get(id).neighbors.includes(n.id));}
 for(const [cls,starts] of Object.entries(CLASS_STARTS)){
  assert.equal(reviewPassiveAllocation(cls,1,[]).budget,0);
- assert.equal(reviewPassiveAllocation(cls,1,[starts[0]+':1']).reason,'invalid_budget_or_class');
- const one=reviewPassiveAllocation(cls,2,[starts[0]+':1']),two=reviewPassiveAllocation(cls,2,[starts[1]+':1']);
+ assert.equal(reviewPassiveAllocation(cls,1,[starts[0]]).reason,'invalid_budget_or_class');
+ const one=reviewPassiveAllocation(cls,2,[starts[0]]),two=reviewPassiveAllocation(cls,2,[starts[1]]);
  assert.equal(one.spent,1);assert.equal(two.spent,1);assert.notEqual(starts[0],starts[1]);
- assert.equal(reviewPassiveAllocation(cls,75,[starts[0]+':8']).reason,'disconnected_nodes');
- assert.equal(reviewPassiveAllocation(cls,75,[starts[0]+':1',starts[0]+':1']).reason,'invalid_node_identity');
- const queue=starts.map(c=>c+':1'),seen=new Set(),order=[];
+ assert.equal(reviewPassiveAllocation(cls,75,[starts[0].split(':')[0]+':24']).reason,'disconnected_nodes');
+ assert.equal(reviewPassiveAllocation(cls,75,[starts[0],starts[0]]).reason,'invalid_node_identity');
+ assert.ok(nodes.get(starts[0]).neighbors.includes(starts[1]));
+ const queue=[...starts],seen=new Set(),order=[];
  while(queue.length){const id=queue.shift();if(seen.has(id))continue;seen.add(id);order.push(id);queue.push(...nodes.get(id).neighbors);}
  assert.equal(seen.size,216);
  for(const level of [10,25,50,75,100]){

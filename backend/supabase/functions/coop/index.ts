@@ -43528,7 +43528,7 @@ var RECIPES = [
     gold: 30,
     seconds: 40,
     repeatableTraining: true,
-    inputs: [{ itemId: "MOSS_FIBER", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
+    inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
   ...NOVICE_RECIPES,
@@ -45709,6 +45709,10 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
 // ../apps/mobile/src/core/winter-hearth-2026.ts
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
 
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
 var ZERO = Object.freeze({

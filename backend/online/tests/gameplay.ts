@@ -337,6 +337,19 @@ async function main(){
  const forgedLegacy=await request({type:'seasonal',args:{period:'daily',id:'DAILY_2026-11-14_1'}},'online-legacy-no-history-1',version);
  assert.equal(forgedLegacy.status,400,'No old historical claims means no entitlement');
  assert.equal(commits,beforeLegacy+1,'Forged migration cannot commit');
+ // Production 1.0.13 sends full settings with the expanded More menu IDs.
+ state=createCharacter(newGame(clock),'IRONWARDEN','Shortcut Fixture');
+ const beforeShortcut=commits;
+ const selections=[['Guild','Quests','ResourceCodex','Party','Activity'],['Forge','Pets','Collections','Events','Dungeon'],['Quests','Dungeon','Companions','Guild','Settings']];
+ for(const [index,quickNavDestinations] of selections.entries()){
+  const response=await request({type:'settings',args:{settings:{...state.settings,quickNavDestinations}}},'shortcut-compat-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings.quickNavDestinations,quickNavDestinations);
+ }
+ const rejectedShortcut=await request({type:'settings',args:{settings:{...state.settings,quickNavDestinations:['not_a_destination']}}},'shortcut-compat-invalid',version);
+ assert.equal(rejectedShortcut.status,400);
+ assert.equal(commits,beforeShortcut+3);
  console.log('PASS authenticated gameplay HTTP, input authority, Admin QA authorization, canonical replay, stale version, lost-response recovery and aggregate command telemetry');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

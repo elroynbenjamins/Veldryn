@@ -38,6 +38,12 @@ assert.equal(initial(herb,'balanced',{skillId:'mining'}).reason,'source_mismatch
 assert.equal(initial(herb,'balanced',{nodeId:'FAKE'}).reason,'unknown_node');
 assert.equal(initial(herb,'balanced',{characterId:'__proto__'}).reason,'invalid_snapshot');
 assert.equal(makeReviewSnapshot({},'x').reason,'invalid_fixture_secret');
+const boosted=initial(herb,'careful',{specialization:'wildseeker',weather:'bloomwind',season:'spring',activeTools:[{definitionId:'EQ2_GATHER_TOOL_HERBALISM_T1',copyId:'tool1',slot:'active',roll:{kind:'rare',value:4}}]}).snapshot;
+assert.ok(boosted);assert.equal(boosted.bonusesBps.rare,4400);assert.equal(boosted.rareBp,324);assert.equal(boosted.yieldBp,10500);assert.ok(Object.isFrozen(boosted.bonusesBps));
+const boostWhole=previewClaim(boosted,3601000),boostPart=previewClaim(boosted,1900000),boostRest=previewClaim(boostPart.next,3601000);
+assert.deepEqual(aggregate([boostPart,boostRest]),aggregate([boostWhole]));
+assert.equal(initial(herb,'balanced',{specialization:'gemseeker'}).reason,'specialization_locked');
+assert.equal(initial(herb,'balanced',{activeTools:[{definitionId:'EQ2_GATHER_TOOL_MINING_T1',copyId:'tool1',slot:'active'}]}).reason,'tool_identity');
 const audit=economyAudit();assert.equal(audit.recipes.length,55);assert.equal(audit.balanceApproved,false);
 for(const t of audit.tiers){assert.equal(t.regularRoutes,7);assert.equal(t.optionalRareRoutes,4);assert.ok(t.standardMinMinutes>0);assert.ok(t.rareMaxMinutes>t.standardMaxMinutes);}
 for(const p of catalogue.recipeReview.plans){const a=estimateRecipeEffort(p.candidateRecipeId),b=estimateRecipeEffort(p.candidateRecipeId,10);assert.ok(a.totalGatherHours>0);assert.ok(Math.abs(b.totalGatherHours-a.totalGatherHours*10)<1e-8);assert.equal(a.mayCraft,false);assert.equal(a.processingTimeIncluded,false);if(p.optionalRare)assert.ok(a.inputs.some(x=>x.kind==='rare_residual'));}

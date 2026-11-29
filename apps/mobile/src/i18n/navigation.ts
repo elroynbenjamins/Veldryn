@@ -18,6 +18,7 @@ export const NAVIGATION_MESSAGES={
  'Choose five destinations':['Fünf Ziele wählen','Elige cinco destinos','Kies vijf bestemmingen','Scegli cinque destinazioni','Choisis cinq destinations'],
  'Quick navigation':['Schnellnavigation','Navegación rápida','Snelle navigatie','Navigazione rapida','Navigation rapide'],
  '{count}/5 selected':['{count}/5 ausgewählt','{count}/5 seleccionados','{count}/5 geselecteerd','{count}/5 selezionati','{count}/5 sélectionnés'],
+ 'Shortcuts could not be saved. Please try again.':['Verknüpfungen konnten nicht gespeichert werden. Bitte erneut versuchen.','No se pudieron guardar los accesos. Inténtalo de nuevo.','Snelkoppelingen konden niet worden opgeslagen. Probeer het opnieuw.','Impossibile salvare le scorciatoie. Riprova.','Impossible d’enregistrer les raccourcis. Réessaie.'],
  'Save five':['Fünf speichern','Guardar cinco','Vijf opslaan','Salva cinque','Enregistrer les cinq'],
  '{name}, needs attention':['{name}, benötigt Aufmerksamkeit','{name}, requiere atención','{name}, vraagt aandacht','{name}, richiede attenzione','{name}, nécessite ton attention'],
  'NEEDS ATTENTION':['BENÖTIGT AUFMERKSAMKEIT','REQUIERE ATENCIÓN','VRAAGT AANDACHT','RICHIEDE ATTENZIONE','NÉCESSITE TON ATTENTION'],

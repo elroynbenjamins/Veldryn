@@ -18,7 +18,7 @@ export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:rea
  if(!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>100||!Array.isArray(selected)||selected.length>level-1)fail('budget_or_class');
  const ids=new Set(selected);
  if(ids.size!==selected.length||selected.some(n=>typeof n!=='string'||!map.has(n)))fail('node_identity');
- const reached=new Set<string>(),pending=starts[classId].map(c=>c+':1').filter(n=>ids.has(n));
+ const reached=new Set<string>(),pending=starts[classId].filter(n=>ids.has(n));
  while(pending.length){const n=pending.pop()!;if(reached.has(n))continue;reached.add(n);for(const other of map.get(n)!.neighbors)if(ids.has(other)&&!reached.has(other))pending.push(other);}
  if(reached.size!==ids.size)fail('disconnected_nodes');
  const result:Record<string,number>=Object.create(null);

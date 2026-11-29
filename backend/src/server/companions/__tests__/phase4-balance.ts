@@ -51,9 +51,40 @@ ok((buildCompanionTrialEncounter(30)[0].phases?.length??0)>=2,'Floor 30 should h
 // Repeat Trials remain useful for combat XP/Bond but are not an infinite Essence faucet.
 for(const f of [1,10,20,30]){const r=companionTrialReward(f,false,f%5===0);ok(r.companionEssence===0,'Repeat Trial Essence faucet returned');ok(r.bondstones===0,'Repeat Trial Bondstones returned');ok(r.gold<=120,'Repeat Trial Gold too high');}
 
-// Sanctuary missions are a slow passive supplement. At C grade with three Pens,
-// nonstop use of any one mission stays near ~100-135 Essence/day rather than 500+.
-for(const mission of COMPANION_MISSIONS){const perDay=3*(86_400_000/mission.durationMs)*mission.baseRewards.companionEssence;ok(perDay<=140,`${mission.id} passive Essence/day too high: ${perDay}`);ok(mission.baseRewards.gold<=mission.costs.gold,`${mission.id} is a base-grade net Gold faucet`);}
+// Interim 1.x reward uplift: keep a pinned pre-uplift catalogue baseline, not a
+// self-derived expected value. Three pens running the same mission continuously
+// at unmodified base rewards are bounded at 280 Essence and 5,600 net Gold/day.
+// This intentionally replaces the previous no-net-base-Gold policy; grade,
+// specialty and actual rotation are independent of this theoretical ceiling.
+const legacyMissionRewards:Record<string,readonly [number,number,number,number,number,number,number]>={
+ MISSION_SCOUT_2H:[2,300,3,280,85,12,2],
+ MISSION_APPRENTICE_3H:[3,430,5,390,120,16,2],
+ MISSION_SILVERBROOK_4H:[4,600,7,520,155,20,3],
+ MISSION_SUNSCAR_4H:[4,650,7,600,160,20,4],
+ MISSION_FROST_SCOUT_4H:[4,690,7,610,165,21,4],
+ MISSION_ASTERFALL_SHRINE_8H:[8,1050,14,900,250,30,7],
+ MISSION_SUNSCAR_RUINS_8H:[8,1200,15,1025,285,34,7],
+ MISSION_FROST_8H:[8,1100,15,950,270,32,7],
+ MISSION_ASH_RESCUE_8H:[8,1280,15,1080,300,36,7],
+ MISSION_ASH_12H:[12,1600,22,1350,400,44,10],
+ MISSION_GREENFIELDS_FORAGE_2H:[2,260,2,230,80,10,2],
+ MISSION_IRONWOOD_TRACK_4H:[4,520,5,470,150,18,3],
+ MISSION_SUNSCAR_RELIC_6H:[6,900,7,760,215,26,5],
+ MISSION_FROST_RESONANCE_6H:[6,940,8,800,225,28,5],
+ MISSION_ASHLANDS_SALVAGE_8H:[8,1250,12,1050,310,36,7],
+ MISSION_OLD_FRIENDS_8H:[8,950,10,820,280,38,8],
+ MISSION_PRESTIGE_VIGIL_12H:[12,1750,18,1450,420,48,12],
+};
+ok(COMPANION_MISSIONS.length===Object.keys(legacyMissionRewards).length,'Mission catalogue changed without balance review');
+for(const mission of COMPANION_MISSIONS){
+ const prior=legacyMissionRewards[mission.id];ok(!!prior,`${mission.id} has no reviewed baseline`);
+ const [hours,cost,essence,gold,xp,bond,bonusEssence]=prior;
+ ok(mission.durationMs===hours*3_600_000&&mission.costs.gold===cost,`${mission.id} duration/dispatch cost drifted`);
+ ok(mission.baseRewards.companionEssence===2*essence&&mission.baseRewards.gold===Math.round(gold*1.6)&&mission.baseRewards.companionXp===Math.round(xp*1.5)&&mission.baseRewards.bondXp===2*bond&&mission.bonusRewards.companionEssence===2*bonusEssence,`${mission.id} exact reward uplift drifted`);
+ const dailyRuns=3*(86_400_000/mission.durationMs);
+ ok(dailyRuns*mission.baseRewards.companionEssence<=280,`${mission.id} passive base Essence/day too high`);
+ ok(dailyRuns*(mission.baseRewards.gold-mission.costs.gold)<=5600,`${mission.id} passive base net Gold/day too high`);
+}
 
 // Bond thresholds are cumulative and shared with the mobile model.
 let bond:OwnedCompanionSnapshot={companionId:'UNIT_001',level:1,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false};bond=awardCompanionBondXpServer(bond,269);ok(bond.bondLevel===1&&bond.bondXp===269&&bond.bondCurveVersion===2,'Bond advanced early or failed to migrate');bond=awardCompanionBondXpServer(bond,1);ok(bond.bondLevel===2&&bond.bondXp===270,'Bond 2 cumulative threshold wrong');bond=awardCompanionBondXpServer(bond,360);ok(bond.bondLevel===3&&bond.bondXp===630,'Bond 3 cumulative threshold wrong');

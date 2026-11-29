@@ -888,9 +888,75 @@ export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((langu
 ])) as Record<Language,Record<ProfileKey,string>>;
 export const profileT = createTranslator(profileCatalogs);
 
+/** German-only authored cosmetic preview and shop copy; no commerce state or identifiers. */
+export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
+  "Profile Cosmetics": "Profilkosmetik",
+  "Standard cosmetic sets · Account-wide ownership · Per-character equipment": "Standard-Kosmetiksets · Kontoweiter Besitz · Pro Charakter ausrüstbar",
+  "CHECKOUT OFF": "KAUF DEAKTIVIERT",
+  "These smaller collections are sold only as complete sets. Each set unlocks four cosmetics together: the animated border, showcase effect and two human portrait icons. All four remain independently equippable afterward.": "Diese kleineren Sammlungen gibt es nur als komplette Sets. Jedes Set schaltet vier Designs gemeinsam frei: den animierten Rahmen, den Showeffekt und zwei menschliche Profilsymbole. Danach kannst du alle vier einzeln ausrüsten.",
+  "Cosmetic sets": "Kosmetiksets",
+  "STANDARD COSMETIC SET": "STANDARD-KOSMETIKSET",
+  "SET ONLY": "NUR ALS SET",
+  "The Store does not sell any of the four set contents separately.": "Keiner der vier Setbestandteile ist einzeln im Shop erhältlich.",
+  "BORDER": "RAHMEN",
+  "SHOWCASE EFFECT": "SHOWEFFEKT",
+  "PROFILE ICON": "PROFILSYMBOL",
+  "OWNED": "IM BESITZ",
+  "INCLUDED": "ENTHALTEN",
+  "Once owned, the border, effect and either portrait icon can be equipped independently and mixed with other compatible profile cosmetics.": "Nach dem Freischalten kannst du Rahmen, Effekt und die beiden Profilsymbole einzeln ausrüsten und mit anderen kompatiblen Designs kombinieren.",
+  "Price and checkout are intentionally not registered in this build.": "Preis und Kaufabwicklung sind in dieser Version bewusst noch nicht eingerichtet.",
+  "Prepared, not released": "Vorbereitet, noch nicht veröffentlicht",
+  "This catalog performs no purchase, grant, restore or entitlement write. Google Play set products will be connected only after native QA and server migration approval.": "Dieser Katalog führt keine Käufe, Freischaltungen oder Wiederherstellungen durch und ändert keine Berechtigungen. Die Setprodukte werden erst nach Tests auf Mobilgeräten und Freigabe der Servermigration mit Google Play verbunden.",
+  "Purple crystal light, subtle lantern pulses and drifting arcane sparks.": "Violettes Kristalllicht, sanft pulsierende Laternen und schwebende arkane Funken.",
+  "Icy glints with slow rotating snowflakes descending from the upper profile edge.": "Eisiges Glitzern und langsam rotierende Schneeflocken, die vom oberen Profilrand herabfallen.",
+  "Warm amber highlights with sparse glowing shards rising through the profile scene.": "Warme Bernsteintöne und vereinzelte leuchtende Splitter, die durch die Profilszene aufsteigen.",
+  "Emerald accents, drifting leaves and quiet fireflies moving across the scene.": "Smaragdgrüne Akzente, schwebende Blätter und sanft umherziehende Glühwürmchen.",
+  "Pearl glints, sea-glass rails and drifting bubbles.": "Perlmuttglanz, Elemente aus Meerglas und schwebende Luftblasen.",
+  "Brass mechanisms and mint-aether sparks.": "Messingmechanismen und mintfarbene Ätherfunken.",
+  "Restrained lightning sparks and steel glints.": "Dezente Blitzfunken und stählernes Glitzern.",
+  "Silver ornaments, ruby pulses and falling petals.": "Silberornamente, rubinrotes Pulsieren und fallende Blütenblätter.",
+  "Arcane lanternlight": "Arkanes Laternenlicht",
+  "Winter crystal hush": "Stille Winterkristalle",
+  "Emberlit gold": "Glutgold",
+  "Living woodland": "Lebendiger Wald",
+  "Coastal sea magic": "Meeresmagie der Küste",
+  "Ancient machinery": "Uralte Mechanik",
+  "Stormsteel": "Sturmstahl",
+  "Royal crimson": "Königliches Karminrot",
+  "Store categories": "Shopkategorien",
+  "Memberships": "Mitgliedschaften",
+  "Cosmetics": "Kosmetik",
+  "Seasonal Collections": "Saisonale Sammlungen",
+  "CONCEPT ONLY": "NUR KONZEPT",
+  "A future home for rotating cosmetics. Nothing on this page can be purchased or claimed yet.": "Hier sollen künftig wechselnde Designs angeboten werden. Noch kannst du auf dieser Seite nichts kaufen oder abholen.",
+  "Collection seasons": "Jahreszeiten der Sammlungen",
+  "Spring": "Frühling",
+  "Summer": "Sommer",
+  "Autumn": "Herbst",
+  "Winter": "Winter",
+  "collection preview": "Sammlungsvorschau",
+  "COLLECTION PREVIEW": "SAMMLUNGSVORSCHAU",
+  "New beginnings": "Neuanfang",
+  "Golden festivities": "Goldene Festtage",
+  "Fallen leaves": "Herbstlaub",
+  "Winter twilight": "Winterdämmerung",
+  "Possible cosmetic collection theme. Item lineup and acquisition methods are not final.": "Mögliches Thema einer Kosmetiksammlung. Inhalte und Freischaltwege stehen noch nicht fest.",
+  "ILLUSTRATIVE COSMETIC CATEGORIES": "BEISPIELE FÜR KOSMETIKKATEGORIEN",
+  "BASIC": "BASIS",
+  "RARE": "SELTEN",
+  "PRESTIGE": "PRESTIGE",
+  "Profile border": "Profilrahmen",
+  "Profile icon": "Profilsymbol",
+  "Emote set": "Emote-Set",
+  "Not available yet": "Noch nicht verfügbar",
+  "These are examples, not registered catalogue items. No prices, paid currency, entitlements or purchase actions have been added. A future annual pet could be considered separately.": "Dies sind Beispiele, keine registrierten Kataloggegenstände. Preise, kostenpflichtige Währung, Berechtigungen und Kaufaktionen sind noch nicht eingerichtet. Ein künftiges Jahrestier könnte separat geplant werden.",
+  "Ultra Luxe sets also equip their animated account name. Badges stay unchanged.": "Ultra-Luxe-Sets aktivieren zusätzlich den animierten Kontonamen. Abzeichen bleiben unverändert.",
+};
+
 /** Only use with authored content fields; proper names and unknown content pass through. */
 export function profileText(language:Language,source:string):string{
   if(language==='en')return source;
+  if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   // Preserve capitalization-specific variants such as Character vs CHARACTER.
   // The old lowercase-only lookup could accidentally select an all-caps badge.
   if(Object.prototype.hasOwnProperty.call(profileTranslationRows,source))return profileT(language,source as ProfileKey);

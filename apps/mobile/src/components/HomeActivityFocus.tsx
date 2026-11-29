@@ -104,7 +104,7 @@ export function HomeActivityFocus(props:Props){
    {kind==='combat'&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly/>:null}
    <View style={s.identity}>
     <View style={s.art}>{monster?<MonsterPortraitFrame monster={monster} size={44} framed={false} reduceMotion/>:<ActivityArtwork id={iconId} size={38}/>}</View>
-    <View style={s.copy}><Text numberOfLines={2} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl(kindNames[kind])} · {gl('Rewards since last collection')}</Text></View>
+    <View style={s.copy}><Text testID={'current-activity-'+activity.targetId} numberOfLines={2} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl(kindNames[kind])} · {gl('Rewards since last collection')}</Text></View>
     <Pressable accessibilityRole="button" accessibilityLabel={gl('Activity rates and details')} onPress={()=>setDetailOpen(true)} style={({pressed})=>[s.info,pressed&&s.pressed]}><Text style={s.infoText}>⌕</Text></Pressable>
    </View>
    {stop?<Text accessibilityRole="alert" style={[s.warning,{color:C.bad}]}>{gl(stop.title)} · {gl(preview.stoppedReason??'')}</Text>:null}

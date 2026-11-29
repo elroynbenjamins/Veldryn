@@ -1,0 +1,125 @@
+appId: com.elroybenjamins.veldryn
+name: iOS guest creation and first combat/gathering activities (staging)
+---
+# Run only on a fresh disposable CI simulator. Clearing keychain is not suitable
+# for a developer's personal device or an existing simulator with other data.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Continue your journey"
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      text: "Continue as guest"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Continue as guest"
+- extendedWaitUntil:
+    visible:
+      id: creation-next-welcome
+    timeout: 90000
+- tapOn:
+    id: creation-next-welcome
+- extendedWaitUntil:
+    visible:
+      id: creation-next-class
+    timeout: 15000
+- tapOn:
+    id: creation-next-class
+- scrollUntilVisible:
+    element:
+      id: creation-name
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: creation-name
+- inputText: "${SMOKE_NAME}"
+- hideKeyboard
+- tapOn:
+    id: creation-next-identity
+- extendedWaitUntil:
+    visible:
+      id: creation-next-review
+    timeout: 15000
+- assertVisible: "${SMOKE_NAME}"
+- tapOn:
+    id: creation-next-review
+- tapOn: "Enter Asterfall"
+- extendedWaitUntil:
+    visible: "Begin Journey"
+    timeout: 90000
+- tapOn: "Begin Journey"
+- scrollUntilVisible:
+    element:
+      id: hunt-MOSS_RAT
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: hunt-MOSS_RAT
+- extendedWaitUntil:
+    visible:
+      id: tutorial-open-first_hunt_collect
+    timeout: 60000
+- tapOn:
+    id: tutorial-open-first_hunt_collect
+- extendedWaitUntil:
+    visible:
+      id: current-activity-MOSS_RAT
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Collect rewards"
+    timeout: 180000
+- tapOn: "Collect rewards"
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 60000
+- tapOn: "Continue"
+- takeScreenshot: ios-combat-collected
+# This smoke proves the first genuine hunt/claim, not all five story quests.
+# A quest-completion prompt may appear after the first claim, depending on pace.
+- runFlow:
+    when:
+      visible:
+        id: tutorial-later-claim_qst001
+    commands:
+      - tapOn:
+          id: tutorial-later-claim_qst001
+- runFlow:
+    when:
+      visible:
+        id: tutorial-later-first_skill
+    commands:
+      - tapOn:
+          id: tutorial-later-first_skill
+- tapOn:
+    id: primary-Skills
+- scrollUntilVisible:
+    element:
+      id: skill-mining
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: skill-mining
+- scrollUntilVisible:
+    element:
+      id: gather-GREENFIELDS_COPPER_OUTCROP
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: gather-GREENFIELDS_COPPER_OUTCROP
+# Actual gathering must be confirmed by the active resource row; selecting the
+# Mining tab alone is not proof of a server-accepted start.
+- extendedWaitUntil:
+    visible: "Copper Outcrop is currently gathering"
+    timeout: 60000
+- takeScreenshot: ios-gathering-active
+# Restart without clearing data; the existing guest must not return to login.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: primary-Character
+    timeout: 90000
+- assertNotVisible: "Continue as guest"
+- takeScreenshot: ios-session-restored

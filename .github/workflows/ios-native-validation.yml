@@ -15,8 +15,21 @@ on:
       - 'apps/mobile/src/components/OnlineAccountPanel.tsx'
       - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
       - 'apps/mobile/tests/ios-release-foundation.cjs'
+      - 'apps/mobile/tests/ios-e2e/**'
+      - 'apps/mobile/src/screens/ClassSelectScreen.tsx'
+      - 'apps/mobile/src/components/RegionEncounterList.tsx'
+      - 'apps/mobile/src/components/GatheringActivityList.tsx'
+      - 'apps/mobile/src/components/FirstSessionTutorialPopup.tsx'
+      - 'apps/mobile/src/components/HomeActivityFocus.tsx'
+      - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/components/GameButton.tsx'
       - '.github/workflows/ios-native-validation.yml'
   workflow_dispatch:
+    inputs:
+      gameplay_smoke:
+        description: 'Create one disposable guest and test gameplay on staging only'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -25,7 +38,7 @@ concurrency:
 jobs:
   ios-simulator-release:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: apps/mobile
@@ -108,6 +121,41 @@ jobs:
           sleep 20
           kill -0 "$pid"
           xcrun simctl io "$device" screenshot "$RUNNER_TEMP/veldryn-ios-smoke/startup.png"
+      # A single authorized staging guest per run, never fork PRs or normal PRs.
+      - name: Verify staging-only gameplay test configuration
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ios/gameplay-smoke') }}
+        run: |
+          set -euo pipefail
+          test "$EXPO_PUBLIC_RELEASE_CHANNEL" = staging
+          test "$EXPO_PUBLIC_SUPABASE_URL" = https://iqfmmpvwanvvmxcftfxw.supabase.co
+          test "$EXPO_PUBLIC_COOP_API_URL" = https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/coop
+          test "$EXPO_PUBLIC_SERVER_GAMEPLAY" = true
+          test -n "$VELDRYN_SIM_DEVICE"
+          node -e "const e=require('./eas.json').build; if(e.staging.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!==process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY||e.production.env.EXPO_PUBLIC_SUPABASE_ANON_KEY===process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)throw Error('Not staging credentials')"
+      - uses: actions/setup-java@v5
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ios/gameplay-smoke') }}
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Maestro CLI
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ios/gameplay-smoke') }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error https://get.maestro.mobile.dev -o "$RUNNER_TEMP/install-maestro.sh"
+          MAESTRO_VERSION=2.11.0 bash "$RUNNER_TEMP/install-maestro.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Exercise guest onboarding and first activities on iPhone
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ios/gameplay-smoke') }}
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 'true'
+        run: |
+          set -euo pipefail
+          maestro --version
+          evidence="$RUNNER_TEMP/veldryn-ios-smoke/gameplay"
+          mkdir -p "$evidence"
+          # Fresh simulator, one new anonymous staging account; no real user credentials.
+          suffix="$(printf '%s' "$GITHUB_RUN_ID$GITHUB_RUN_ATTEMPT" | tail -c 10)"
+          maestro --device "$VELDRYN_SIM_DEVICE" test --format junit --output "$evidence/results.xml" --debug-output "$evidence/debug" -e "SMOKE_NAME=IosSmoke$suffix" tests/ios-e2e/guest-first-activities.yaml
       - name: Retain iOS simulator startup evidence
         if: always()
         uses: actions/upload-artifact@v4

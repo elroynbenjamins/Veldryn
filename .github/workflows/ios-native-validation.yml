@@ -84,6 +84,7 @@ jobs:
       - name: Check platform configuration and Expo dependencies
         run: |
           node tests/ios-release-foundation.cjs
+          node --test tests/ios-e2e/staging-guest-cleanup.test.mjs
           pnpm exec expo install --check
       - name: Verify release image integrity and build provenance
         run: |

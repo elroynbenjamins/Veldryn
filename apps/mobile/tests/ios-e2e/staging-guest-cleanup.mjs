@@ -30,7 +30,7 @@ if(command==='prepare'){
 }else{
  const cutoff=process.env.IOS_SMOKE_CUTOFF;
  assert.match(cutoff??'',/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
- const guard=`${tagged} and created_at >= '${cutoff}'::timestamptz and is_anonymous is true and coalesce(email,'')='' and coalesce(phone,'')='' and not exists(select 1 from auth.identities i where i.user_id=auth.users.id and i.provider <> 'anonymous')`;
+ const guard=`${tagged} and created_at >= '${cutoff}'::timestamptz and is_anonymous is true and coalesce(email,'')='' and coalesce(phone,'')='' and coalesce(email_change,'')='' and coalesce(phone_change,'')='' and not exists(select 1 from auth.identities i where i.user_id=auth.users.id and i.provider <> 'anonymous')`;
  const rows=await sql(`select id::text as id, (${guard}) as eligible from auth.users where ${tagged}`,true);
  if(rows.length===0){console.log('Cleanup verified: no tagged staging guest exists.');process.exit(0);}
  assert.equal(rows.length,1,'Multiple matching users; refusing deletion.');
@@ -40,7 +40,7 @@ if(command==='prepare'){
  // anonymous auth user; FK cascades remove associated gameplay rows. No broad deletes.
  const deleted=await sql(`delete from auth.users where id='${id}'::uuid and ${guard} and (select count(*) from auth.users where ${tagged})=1 returning id::text as id`,false);
  assert.equal(deleted.length,1);assert.equal(deleted[0].id,id);
- const verify=await sql(`select (select count(*)::int from auth.users where id='${id}'::uuid or ${tagged}) as users, (select count(*)::int from public.characters where account_id='${id}'::uuid) as characters, (select count(*)::int from public.online_game_states where account_id='${id}'::uuid) as saves, (select count(*)::int from auth.sessions where user_id='${id}'::uuid) as sessions`,true);
- assert.deepEqual(verify,[{users:0,characters:0,saves:0,sessions:0}]);
- console.log('Cleanup verified: disposable guest, character, save and sessions removed.');
+ const verify=await sql(`select (select count(*)::int from auth.users where id='${id}'::uuid or ${tagged}) as users, (select count(*)::int from public.characters where account_id='${id}'::uuid) as characters, (select count(*)::int from public.online_game_states where account_id='${id}'::uuid) as saves, (select count(*)::int from auth.sessions where user_id='${id}'::uuid) as sessions, (select count(*)::int from auth.identities where user_id='${id}'::uuid) as identities`,true);
+ assert.deepEqual(verify,[{users:0,characters:0,saves:0,sessions:0,identities:0}]);
+ console.log('Cleanup verified: disposable guest, character, save, sessions and identities removed.');
 }

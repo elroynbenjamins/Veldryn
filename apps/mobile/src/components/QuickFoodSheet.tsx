@@ -18,7 +18,7 @@ import {GameButton} from './GameButton';
 import {ItemArtwork} from './ItemArtwork';
 import {TutorialBeacon,TutorialHighlightProvider} from './TutorialBeacon';
 import {creationText} from '../i18n/creation';
-export interface FoodTutorialControls{primaryConfirmed:boolean;onPrimary:()=>void;onComplete:()=>void;}
+export interface FoodTutorialControls{reduceMotion:boolean;primaryConfirmed:boolean;onPrimary:()=>void;onComplete:()=>void;}
 
 const displayHealHp=(value:number)=>displayStat(Math.max(0,Math.round(value)));
 
@@ -53,17 +53,48 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   void rememberDungeonTonic(state.character.id,next);
  }
  if(tutorial){
-  const primaryId='TRAVEL_RATION',backupId='COOKED_MEADOW_PERCH',hasPrimary=equippedFoodId===primaryId&&tutorial.primaryConfirmed,hasBackup=hasPrimary&&queuedFoodIds.includes(backupId);
+  const primaryId='TRAVEL_RATION',backupId='COOKED_MEADOW_PERCH';
+  const hasPrimary=equippedFoodId===primaryId&&tutorial.primaryConfirmed,hasBackup=hasPrimary&&queuedFoodIds.includes(backupId);
   const phase=hasBackup?'threshold':hasPrimary?'backup':'primary';
-  const itemId=phase==='primary'?primaryId:backupId;
-  const copy=(key:string)=>creationText(language,key);
-  const target='starter-food-action';
-  return <GameModalSurface visible onClose={()=>{}} dismissOnBackdrop={false} reduceMotion={state.settings.reduceMotion} surfaceStyle={{gap:12}}>
-   <GameModalHeader eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={()=>{}} closeDisabled/>
-   <Text style={{color:C.accent,fontWeight:'900'}}>{phase==='primary'?'1 / 3':phase==='backup'?'2 / 3':'3 / 3'}</Text>
-   <Text style={{color:C.text,fontSize:15,lineHeight:21}}>{copy(phase==='primary'?'Select your Travel Rations as primary food.':phase==='backup'?'Add Cooked Meadow Perch as a backup. It takes over when your primary food runs out.':'Choose when to auto-eat. We recommend 40% HP for your first hunts.')}</Text>
+  const copy=(key:string)=>creationText(language,key),target='starter-food-action',reduceMotion=tutorial.reduceMotion;
+  const itemName=(id:string)=>itemDef(id).name;
+  const count=(id:string)=>foods.find(stack=>stack.itemId===id)?.quantity??0;
+  const selectPrimary=async()=>{if(await run({type:'food',args:{id:primaryId}}))tutorial.onPrimary();};
+  const addBackup=async()=>{await run({type:'food_queue',args:{ids:[backupId,...queuedFoodIds.filter(id=>id!==backupId)].slice(0,MAX_FOOD_BACKUPS)}});};
+  const confirmThreshold=async()=>{if(await run({type:'settings',args:{settings:{...state.settings,autoEatThresholdPct:40}}})){tutorial.onComplete();onClose();}};
+  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={false} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
+   <GameModalHeader eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={onClose} closeDisabled={busy}/>
+   <View style={[s.queueCard,{borderColor:C.accent,gap:6}]}>
+    <View style={s.cardHeading}><Text style={[s.queueTitle,{color:C.accent}]}>{copy('Set up automatic healing')}</Text><Text style={s.queueCount}>{phase==='primary'?'2 / 4':phase==='backup'?'3 / 4':'4 / 4'}</Text></View>
+    <View style={{flexDirection:'row',gap:4}}>{[1,2,3,4].map(n=><View key={n} style={{flex:1,height:4,borderRadius:4,backgroundColor:n<=(phase==='primary'?2:phase==='backup'?3:4)?C.accent:C.line}}/>)}</View>
+    <Text accessibilityLiveRegion="polite" style={{color:C.text,fontSize:14,lineHeight:20}}>{copy(phase==='primary'?'Select your Travel Rations as primary food.':phase==='backup'?'Add Cooked Meadow Perch as a backup. It takes over when your primary food runs out.':'Choose when to auto-eat. We recommend 40% HP for your first hunts.')}</Text>
+   </View>
    {error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
-   {phase!=='threshold'?<View style={s.queueCard}><View style={s.rotationRow}><ItemArtwork itemId={itemId} size={36}/><View style={s.foodCopy}><Text style={s.foodName}>{itemDef(itemId).name}</Text><Text style={s.foodHeal}>×{foods.find(stack=>stack.itemId===itemId)?.quantity??0} · +{displayHealHp(foodHealingAmount(state,itemId))} HP</Text></View></View><TutorialHighlightProvider active={target}><TutorialBeacon id={target} reduceMotion={state.settings.reduceMotion}><GameButton title={phase==='primary'?gt('Set primary'):gt('Add as backup')} disabled={busy} onPress={()=>{void (async()=>{if(phase==='primary'){if(await run({type:'food',args:{id:primaryId}}))tutorial.onPrimary();}else await run({type:'food_queue',args:{ids:[backupId,...queuedFoodIds.filter(id=>id!==backupId)].slice(0,MAX_FOOD_BACKUPS)}});})();}}/></TutorialBeacon></TutorialHighlightProvider></View>:<View style={s.autoCard}><View style={s.rotationRow}><ItemArtwork itemId={primaryId} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{gt('PRIMARY')} · {itemDef(primaryId).name}</Text></View></View><View style={s.rotationRow}><ItemArtwork itemId={backupId} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{gt('BACKUP')} · {itemDef(backupId).name}</Text></View></View><TutorialHighlightProvider active={target}><TutorialBeacon id={target} reduceMotion={state.settings.reduceMotion}><GameButton title={copy('Use 40% HP and finish')} disabled={busy} onPress={()=>{void (async()=>{if(await run({type:'settings',args:{settings:{...state.settings,autoEatThresholdPct:40}}})){tutorial.onComplete();onClose();}})();}}/></TutorialBeacon></TutorialHighlightProvider><Text style={s.queueHint}>{copy('You can change your food and healing threshold anytime by tapping the HP bar.')}</Text></View>}
+   <ScrollView style={s.foodScroll} contentContainerStyle={s.foodList} keyboardShouldPersistTaps="handled">
+    <View style={s.queueCard}>
+     <View style={s.cardHeading}><Text style={s.queueTitle}>{gt('FOOD ROTATION')}</Text><Text style={s.queueCount}>{hasBackup?'1':'0'}/{MAX_FOOD_BACKUPS} {gt('BACKUP')}</Text></View>
+     {hasPrimary?<View style={[s.rotationRow,s.primaryRow]}><ItemArtwork itemId={primaryId} size={34}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')} · ✓</Text><Text style={s.foodName}>{itemName(primaryId)}</Text><Text style={s.foodHeal}>×{count(primaryId)} · +{displayHealHp(foodHealingAmount(state,primaryId))} HP</Text></View></View>:<Text style={s.empty}>{gt('Set primary')}</Text>}
+     {hasBackup?<View style={s.rotationRow}><ItemArtwork itemId={backupId} size={32}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('BACKUP')} 1 · ✓</Text><Text style={s.foodName}>{itemName(backupId)}</Text><Text style={s.foodHeal}>×{count(backupId)} · +{displayHealHp(foodHealingAmount(state,backupId))} HP</Text></View></View>:null}
+     {phase!=='threshold'?<Text style={s.queueHint}>{gt('Uses the selected food first, then each backup in order when it runs out. Only food carried in Inventory is used.')}</Text>:null}
+    </View>
+    {phase!=='threshold'?<View style={s.queueCard}>
+     <Text style={s.queueTitle}>{gt('AVAILABLE FOOD')}</Text>
+     {([primaryId,backupId] as const).filter(id=>id!==primaryId||!hasPrimary).map(id=>{
+      const active=phase==='primary'?id===primaryId:id===backupId;
+      return <View key={id} style={[s.rotationRow,!active&&{opacity:.42}]}>
+       <ItemArtwork itemId={id} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{itemName(id)}</Text><Text style={s.foodHeal}>×{count(id)} · +{displayHealHp(foodHealingAmount(state,id))} HP</Text></View>
+       <TutorialHighlightProvider active={active?target:null}><TutorialBeacon id={target} disabled={busy} reduceMotion={reduceMotion}>
+        {phase==='primary'?<GameButton compact title={gt('Set primary')} disabled={busy||!active||count(id)<1} onPress={selectPrimary} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||!active||count(id)<1}} disabled={busy||!active||count(id)<1} onPress={()=>void addBackup()} style={[s.addAction,(busy||!active||count(id)<1)&&s.iconDisabled]}><Text style={s.addText}>+</Text></Pressable>}
+       </TutorialBeacon></TutorialHighlightProvider>
+      </View>;
+     })}
+    </View>:<View style={s.autoCard}>
+     <Text style={s.queueTitle}>{accountText(language,'AUTO-EAT')}</Text>
+     <TutorialHighlightProvider active={target}><TutorialBeacon id={target} reduceMotion={reduceMotion} disabled={busy}><View style={s.thresholds}>{([20,40,60,80] as const).map(threshold=><Pressable key={threshold} accessibilityRole="radio" accessibilityState={{selected:state.settings.autoEatThresholdPct===threshold,disabled:busy||threshold!==40}} disabled={busy||threshold!==40} onPress={()=>void confirmThreshold()} style={[s.threshold,state.settings.autoEatThresholdPct===threshold&&s.thresholdSelected,threshold===40&&{borderColor:C.accent,borderWidth:2},threshold!==40&&{opacity:.45}]}><Text style={[s.thresholdText,state.settings.autoEatThresholdPct===threshold&&s.thresholdTextSelected]}>{threshold}%</Text></Pressable>)}</View></TutorialBeacon></TutorialHighlightProvider>
+     <Text style={s.queueHint}>{copy('You can change your food and healing threshold anytime by tapping the HP bar.')}</Text>
+    </View>}
+   </ScrollView>
+   {busy?<Text accessibilityLiveRegion="polite" style={s.queueHint}>{gt('Saving…')}</Text>:null}
   </GameModalSurface>;
  }
  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.surface}>

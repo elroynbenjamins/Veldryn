@@ -1,6 +1,8 @@
 import {newGame} from '../src/core/game';
-import {validateGameSettings} from '../src/core/game-commands';
+import {validateGameSettings,validateGameCommand,validatePresentationPreferences} from '../src/core/game-commands';
 import {DEFAULT_QUICK_NAV_DESTINATIONS,normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from '../src/core/quick-navigation';
+
+import {defaultChatEmoteTray} from '../src/core/chat-emotes';
 
 function assert(ok:unknown,message:string){if(!ok)throw new Error(message)}
 const state=newGame(0);
@@ -19,3 +21,13 @@ let rejected=false;
 try{validateGameSettings({...legacy,defaultWorldChat:99})}catch{rejected=true}
 assert(rejected,'Invalid supported chat settings must still be rejected');
 console.log('PASS: legacy chat settings, strict validation, and default navigation');
+
+const tray=defaultChatEmoteTray();
+const patch=validatePresentationPreferences({uiTheme:'ivory',language:'de',numberMode:'exact',chatEmoteTrayIds:tray});
+assert(patch.chatEmoteTrayIds?.join(',')===tray.join(','),'Valid five-emote tray keeps its order');
+assert(Object.keys(patch).length===4,'Patch never inserts unrelated settings defaults');
+for(const args of [{},{language:null},{textScale:1.2},{reduceMotion:'false'},{defaultWorldChat:4},{chatEmoteTrayIds:Array(5).fill(tray[0])},{chatEmoteTrayIds:['unknown']},{favoriteItemIds:[]},{autoEatThresholdPct:80}]){
+ let rejected=false;try{validateGameCommand({type:'presentation_preferences',args})}catch{rejected=true}
+ assert(rejected,'Invalid presentation patch must be rejected: '+JSON.stringify(args));
+}
+console.log('PASS: isolated presentation settings validation and emote order');

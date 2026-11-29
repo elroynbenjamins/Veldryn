@@ -301,6 +301,10 @@ export const germanGameplayCoverage: Readonly<Record<string,string>>={
   "Victory recorded. Gem pity progress updated.": "Sieg erfasst. Fortschritt der Edelsteingarantie aktualisiert.",
   "Rewards are granted automatically after a victory.": "Belohnungen werden nach einem Sieg automatisch gewährt.",
   // Authored class disciplines and Skill Guide descriptions. Display-only: IDs stay canonical.
+  'Damage Warding':'Schadensabwehr',
+  'Armor Penetration':'Rüstungsdurchdringung',
+  'Hex Potency':'Fluchstärke',
+  'Class Healing':'Klassenheilung',
   'Guardcraft':'Schutzkunst',
   'Physical protection':'Physischer Schutz',
   'Warding':'Schutzmagie',

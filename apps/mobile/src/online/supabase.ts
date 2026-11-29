@@ -18,6 +18,8 @@ const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??(!__DEV__?PRODUCTION_SUPABA
 export const supabasePublicEndpoint=url;
 export const supabasePublicKey=key;
 export const iosSmokeSignupMetadata=iosSmokeGuestMetadata(Platform?.OS,process.env.EXPO_PUBLIC_RELEASE_CHANNEL,url,process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID);
+// A marked QA binary must never fall back to an untagged signup or production.
+if(process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID&&!iosSmokeSignupMetadata)throw new Error('Invalid iOS staging smoke configuration');
 
 const secureStorage={
   getItem:(storageKey:string)=>SecureStore.getItemAsync(storageKey),

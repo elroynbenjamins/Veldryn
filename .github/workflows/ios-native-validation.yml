@@ -208,6 +208,18 @@ jobs:
           curl --fail --location --retry 3 --silent --show-error https://get.maestro.mobile.dev -o "$RUNNER_TEMP/install-maestro.sh"
           MAESTRO_VERSION=2.11.0 bash "$RUNNER_TEMP/install-maestro.sh"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Check staging anonymous authentication configuration
+        run: |
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const e=JSON.parse(readFileSync("eas.json")).build.staging.env;
+            if(e.EXPO_PUBLIC_SUPABASE_URL!==process.env.EXPO_PUBLIC_SUPABASE_URL)throw Error("Staging mismatch");
+            const r=await fetch(e.EXPO_PUBLIC_SUPABASE_URL+"/auth/v1/settings",{headers:{apikey:e.EXPO_PUBLIC_SUPABASE_ANON_KEY},signal:AbortSignal.timeout(20000)});
+            if(!r.ok)throw Error("Staging Auth settings HTTP "+r.status);
+            const settings=await r.json();
+            if(settings.external?.anonymous===false||settings.disable_signup===true)throw Error("Staging anonymous signup is disabled");
+            console.log("Staging Auth settings reachable; anonymous provider:",typeof settings.external?.anonymous==="boolean"?settings.external.anonymous:"not advertised");
+          '
       - name: Check cleanup access before allowing any account creation
         id: cleanup_preflight
         env:

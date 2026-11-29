@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -10,6 +10,7 @@ import {PREMIUM_PROFILE_COSMETICS} from '../src/core/profile-premium-cosmetics';
 import type {WardrobeRow} from '../src/core/profile-wardrobe';
 import {existsSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {inflateSync} from 'node:zlib';
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
 type Glow={periodMs:number;phaseMs:number;peakOpacity:number};
 type ManifestGlow=Glow&{sourceRect?:number[]};
@@ -198,3 +199,51 @@ for(const g of crimson.glows){
 const profileIcon=readFileSync('src/components/ProfileIcon.tsx','utf8');
 ok(!profileIcon.includes('ProfileFrameOverlay')&&!profileIcon.includes('profileBorderSourceById')&&!profileIcon.includes('profileBorderId'),'portrait renderer stays independent of equipped scene frames');
 console.log('PASS Crimson authoring motion parity and independent icon renderer; artwork still requires review');
+
+ // New atlas sprites are actual bundled frames, not opacity-only animation.
+const signatureProfiles=['gloamward','frostbound','amberglass','briarbound','tideborne','clockwork','stormforged','crimson-oath'] as const;
+const renderer=readFileSync('src/components/ProfileCosmeticMotion.tsx','utf8');
+const spriteHashes=new Set<string>();
+for(const profile of signatureProfiles){
+ const png=readFileSync('assets/profile-cosmetics-signatures/'+profile+'.png');
+ ok(png.readUInt32BE(16)===96&&png.readUInt32BE(20)===24&&png[24]===4&&png[25]===3,profile+' four 24px indexed frames');
+ let pos=8,alpha=false;const idat:Buffer[]=[];
+ while(pos+12<=png.length){
+  const length=png.readUInt32BE(pos),tag=png.toString('ascii',pos+4,pos+8),data=png.subarray(pos+8,pos+8+length);
+  if(tag==='tRNS')alpha=data[0]===0;
+  if(tag==='IDAT')idat.push(data);
+  pos+=length+12;
+ }
+ ok(alpha,profile+' atlas transparent background');
+ const raw=inflateSync(Buffer.concat(idat));
+ ok(raw.length===24*49,profile+' expected decoded pixel rows');
+ const frames=Array.from({length:4},()=>[] as number[]);
+ for(let y=0;y<24;y++){
+  ok(raw[y*49]===0,profile+' unfiltered scanline');
+  for(let x=0;x<96;x++){
+   const packed=raw[y*49+1+Math.floor(x/2)],pixel=x%2?packed&15:packed>>4;
+   frames[Math.floor(x/24)].push(pixel);
+   if(x%24===0||x%24===23||y===0||y===23)ok(pixel===0,profile+' transparent frame gutter');
+  }
+ }
+ ok(new Set(frames.map(f=>f.join(','))).size===4,profile+' all four artwork frames differ');
+ ok(frames.every(f=>f.filter(Boolean).length>=30),profile+' visible frame artwork');
+ ok(renderer.includes('profile-cosmetics-signatures/'+profile+'.png'),profile+' bundled native source');
+ spriteHashes.add(createHash('sha256').update(png).digest('hex'));
+ for(const [x,y] of [[.1,.1],[.9,.1],[.9,.9],[.1,.9]]){
+  const samples=MOTION_STEPS.map(f=>samplePresentedCosmeticGlow(profile,f,3200,550,.86,x,y));
+  ok(JSON.stringify(samples[0])===JSON.stringify(samples[samples.length-1]),profile+' border sweep seamless');
+  ok(samples.every(p=>p.opacity>=0&&p.opacity<=.86&&p.scale>=.76&&p.scale<=1),profile+' border sweep contained');
+  ok(samples.slice(1).every((p,i)=>Math.abs(p.opacity-samples[i].opacity)<.22),profile+' no abrupt border flash');
+ }
+}
+ok(spriteHashes.size===8,'eight distinct signature atlases');
+for(const offset of [0,3]){
+ const {inputRange,frames}=signatureFrameTimeline(offset);
+ ok(inputRange.length===97&&frames.length===97&&inputRange[0]===0&&inputRange[96]===1,'native frame timeline covers one loop');
+ ok(frames[0]===frames[96]&&new Set(frames).size===4,'frame cycle closes and uses all four frames');
+ ok(inputRange.slice(1).every((t,i)=>t>inputRange[i]),'frame timeline strictly increasing');
+}
+ok(renderer.includes('signatureSprite(art.motionProfile,i')&&renderer.includes('signatureSprite(runtime.motionProfile,i')&&renderer.includes('size*4,height:size,transform:[{translateX:sprite.translateX}]'),'both native scene paths use clipped sprite strips');
+ok(renderer.includes('samplePresentedCosmeticGlow(art.motionProfile')&&renderer.includes('samplePresentedCosmeticGlow(runtime.motionProfile'),'both native border paths use themed sweeps');
+console.log('PASS eight unique transparent signature atlases, real frames, closed native timeline and bounded border motion');

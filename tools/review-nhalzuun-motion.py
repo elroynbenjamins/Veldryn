@@ -128,7 +128,7 @@ def main():
     atlas=assemble(frames)
     target=args.out/"nhalzuun_pose_candidate.webp"
     budget=math.ceil(args.source.stat().st_size*1.10)
-    for quality in (94,92,90,88):
+    for quality in (94,92,90,88,86,84,82,80):
         atlas.save(target,format="WEBP",quality=quality,method=6,alpha_quality=100)
         if target.stat().st_size<=budget:
             break

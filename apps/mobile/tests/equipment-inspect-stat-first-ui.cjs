@@ -88,7 +88,7 @@ assert(picker.includes('rollChanges.map(row=>')&&picker.includes('row.before/100
   'List explicit rolled percentage gains and losses, including missing stats');
 assert(picker.includes('previewEquipmentForComparison(state,choice.itemId,choice.instanceId,choice.source)')&&picker.includes('equipmentComparison(state,selected.projected)'),
   'Final character impact must use the canonical read-only equip projection');
-assert(picker.includes("const selected=selectedKey===null?choices[0]:choices.find")&&picker.includes('if(!selected||same||pending.current||blocked||choosing)return;'),
+assert(picker.includes("const selected=selectedKey===null?choices[0]:choices.find")&&picker.includes('if(!selected||same||pending.current||choosing)return;')&&!picker.includes("const blocked=state.activity?.kind==='combat'"),
   'Stale selections must not silently equip a different copy; choosing mode cannot equip');
 assert(picker.indexOf('style={s.pickerToggle}')<picker.indexOf('itemPanel(state,old,oldInstance??undefined'),
   'The chooser must remain before the detailed comparison, not below the list');

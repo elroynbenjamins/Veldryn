@@ -28,7 +28,8 @@ for(const slot of ['weapon','offhand','amulet','ring'] as const){
  ordinary[slot]={instanceId:slot,slot,tier:'T5',rarity:'rare',quality:50,affixes:[]};
  rolls[slot]={version:ELEMENTAL_EQUIPMENT_VERSION,instanceId:slot,itemId:slot,ownerCharacterId:'C',tier:'T5',rarity:'rare',quality:50,element:'fire',kind:'damage',bps:400};
 }
-assert.throws(()=>compileElementalGearV2('P','C',selected,instances,definitions,ordinary,policy,rolls),/gear_channel_cap/);
+const overCap=compileElementalGearV2('P','C',selected,instances,definitions,ordinary,policy,rolls);
+assert.equal(overCap.outgoing.fire,1200);assert.equal(overCap.rawOutgoing.fire,1600);assert.equal(overCap.sources.length,4);
 delete rolls.ring;
 assert.equal(compileElementalGearV2('P','C',selected,instances,definitions,ordinary,policy,rolls).outgoing.fire,1200);
 let profiles=0;

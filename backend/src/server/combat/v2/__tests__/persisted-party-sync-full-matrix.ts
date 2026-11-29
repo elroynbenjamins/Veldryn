@@ -171,6 +171,15 @@ for(const specIndex of [0,1] as const)
       const index=ids.indexOf('HEXWEAVER');
       if(index>=0){
         const original=base.combat.players[index];
+        // Check the candidate is applied before item and set power, not as a
+        // second multiplier on final gear. Both specialization identities keep
+        // the same class-only baseline and exact equipment custody.
+        const stages=base.equipmentEvidence.find(e=>e.actorId===original.definition.id)?.statStages;
+        assert.ok(stages,'missing Hexweaver stat provenance');
+        assert.ok(Math.abs(stages.afterSkills.attackPower-stages.classOnly.attackPower*1.06)<=1e-6,
+          'Hexweaver candidate must add exactly six percent to class-only attack');
+        assert.equal(stages.afterSkills.maxHp,stages.classOnly.maxHp);
+        assert.equal(stages.afterSkills.defense,stages.classOnly.defense);
         const perSecond=(amount:number,durationMs:number)=>amount/(durationMs/1000);
         for(const arm of hexArms){
           const selectedSkills=arm.skills.map(([skill,variant])=>({

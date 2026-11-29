@@ -16,4 +16,8 @@ assert.ok(app.includes('quickResourceTravel&&destination.kind===\'skills\'&&dest
 assert.ok(src('src/components/GatheringActivityList.tsx').includes('quickTravelEligible:true'));
 assert.ok(src('src/screens/SettingsScreen.tsx').includes("gt('Guided travel')"));
 assert.ok(src('src/components/GatheringActivityList.tsx').includes('s.cardPreferred'));
+assert.ok(app.includes("if(explicitDestination&&!completed&&stateRef.current?.character?.id===owner)setTab('World')"),'quick-travel failure recovers to guided objective');
+assert.ok(card.includes("gt('You are at the destination')")&&card.includes("gt('Travel in progress')"),'arrival and in-flight status');
+assert.ok(card.includes('<MonsterPortraitFrame'),'combat targets show existing enemy art');
+assert.ok(card.includes('accessibilityLabel={gt(\'Cancel travel objective\')}'),'compact accessible cancel');
 console.log('contextual travel UI contract passed');

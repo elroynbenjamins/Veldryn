@@ -20,11 +20,11 @@ export function contextualTravelObjective(state:GameState,destination:WorkingTow
  const area=regionalArea(region.id,node?.areaId??monster?.areaId);
  const canTravel=!!state.character&&regionTravelAvailability(state,region)==='available';
  const availability=node?gatheringNodeAvailability(state,node):undefined;
- const ready=!!availability&&(availability.readyHere||availability.travelReady||availability.active);
+ const ready=!!availability&&availability.skillReady&&availability.areaReady&&(availability.readyHere||availability.travelReady||availability.active);
  const combatReady=!!monster&&!monster.boss&&state.unlockedMonsterIds.includes(monster.id)&&(!area||(state.character?.level??0)>=area.minLevel);
  const action=node?{kind:'gathering' as const,id:node.id}:combatReady&&monster?{kind:'combat' as const,id:monster.id}:undefined;
  const canStart=canTravel&&!!action&&(node?ready:combatReady);
  return {region,current,chapter:worldChapterForRegionId(region.id),area,node,monster,action,canTravel,canStart,atDestination:current?.id===region.id,
   title:node?.name??monster?.name??region.name,
-  reason:!canTravel?(regionTravelLockReason(state,region)??'Region not unlocked'):availability&&!ready?(!availability.skillReady?`Requires ${node!.skillId} level ${node!.unlockLevel}`:!availability.areaReady?`Requires Level ${area?.minLevel??1}.`:destination.detail):undefined};
+  reason:!canTravel?(regionTravelLockReason(state,region)??'Region not unlocked'):availability&&!ready?(!availability.skillReady?`Requires ${node!.skillId} level ${node!.unlockLevel}`:!availability.areaReady?`Requires Level ${area?.minLevel??1}.`:destination.detail):monster&&!combatReady&&!monster.boss?destination.detail:undefined};
 }

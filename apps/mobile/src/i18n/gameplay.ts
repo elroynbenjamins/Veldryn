@@ -9,6 +9,13 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "You are at the destination":["You are at the destination","Du bist am Ziel","Estás en el destino","Je bent op de bestemming","Sei a destinazione","Vous êtes à destination"],
+ "Travel in progress":["Travel in progress","Reise läuft","Viaje en curso","Reis bezig","Viaggio in corso","Voyage en cours"],
+ "Travel available":["Travel available","Reise verfügbar","Viaje disponible","Reizen beschikbaar","Viaggio disponibile","Voyage disponible"],
+ "Destination locked":["Destination locked","Ziel gesperrt","Destino bloqueado","Bestemming vergrendeld","Destinazione bloccata","Destination verrouillée"],
+ "The selected destination is here.":["The selected destination is here.","Das gewählte Ziel ist hier.","El destino seleccionado está aquí.","De gekozen bestemming is hier.","La destinazione scelta è qui.","La destination choisie est ici."],
+ "Travel stops regional activities.":["Travel stops regional activities.","Reisen beendet regionale Aktivitäten.","Viajar detiene las actividades regionales.","Reizen stopt regionale activiteiten.","Viaggiare interrompe le attività regionali.","Voyager arrête les activités régionales."],
+ "Travel is instant.":["Travel is instant.","Reisen erfolgt sofort.","El viaje es instantáneo.","Reizen is direct.","Il viaggio è istantaneo.","Le voyage est instantané."],
  "Travel stops regional activities; starting replaces your current activity.":["Travel stops regional activities; starting replaces your current activity.","Reisen beendet regionale Aktivitäten; der Start ersetzt deine aktuelle Aktivität.","Viajar detiene las actividades regionales; iniciar reemplaza tu actividad actual.","Reizen stopt regionale activiteiten; starten vervangt je huidige activiteit.","Viaggiare interrompe le attività regionali; avviare sostituisce l’attività attuale.","Voyager arrête les activités régionales ; démarrer remplace votre activité actuelle."],
  "Resource travel behavior":["Resource travel behavior","Reiseverhalten beim Sammeln","Comportamiento de viaje para recursos","Reisgedrag voor grondstoffen","Modalità di viaggio per risorse","Mode de voyage pour les ressources"],
  "Guided travel":["Guided travel","Geführte Reise","Viaje guiado","Begeleid reizen","Viaggio guidato","Voyage guidé"],

@@ -104,7 +104,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        </View>
        <View style={s.metaLine}>
         <Text style={[s.statusTag,(active||readyHere)&&s.statusReady,travelReady&&s.statusTravel,locked&&s.statusLocked]}>{statusLabel}</Text>
-        <Text numberOfLines={1} style={s.locationMeta}>{area?gl(area.name):inCurrentRegion?gt('Here'):regionName}</Text>
+        <Text numberOfLines={1} style={s.locationMeta}>{area?(inCurrentRegion?gl(area.name):regionName+' · '+gl(area.name)):inCurrentRegion?gt('Here'):regionName}</Text>
        </View>
        <Text numberOfLines={3} style={[s.meta,(active||readyHere)&&s.activeMeta]}>{detail}</Text>
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}

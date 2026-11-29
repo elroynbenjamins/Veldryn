@@ -479,6 +479,7 @@ function VeldrynApp(){
     setFocusChatEmotes(true);
   },[setTab]);
   const goBack=useCallback(()=>{
+    if(travelObjectiveInFlight.current)return true;
     if(showChatOverlay){setShowChatOverlay(false);return true;}
     if(showAdminQa){setShowAdminQa(false);return true;}
     if(showCoopUiGallery){setShowCoopUiGallery(false);return true;}
@@ -953,6 +954,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     const matches=!!destination&&objective?.region.id===regionId;
     if(startSelected&&(!matches||!objective?.canStart))return;
     travelObjectiveInFlight.current=true;setTravelObjectiveBusy(true);
+    let completed=false;
     try{
       if(resolveCurrentTravelRegion(current)!==regionId){
         if(serverGameplayEnabled){if(!await perform({type:'travel',args:{id:regionId}}))return;}
@@ -976,9 +978,14 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
         if(active?.character?.id!==owner||active.activity?.targetId!==next.id)return;
       }
       setSelectedRegionalAreaId(objective?.area?.id);
-      openGoalAtCurrentRegion(destination);
+      completed=true;openGoalAtCurrentRegion(destination);
     }catch(error){showAlert('Cannot travel',error instanceof Error?error.message:'Please try again.');}
-    finally{travelObjectiveInFlight.current=false;setTravelObjectiveBusy(false);}
+    finally{
+      travelObjectiveInFlight.current=false;setTravelObjectiveBusy(false);
+      // A quick trip may arrive successfully but fail to start. Recover into the
+      // guided card (with Start instead of Travel) rather than silently losing it.
+      if(explicitDestination&&!completed&&stateRef.current?.character?.id===owner)setTab('World');
+    }
   }
   async function quickFoodCommand(command:GameCommand){
     if(serverGameplayEnabled){if(!await perform(command,false))throw new Error('Action failed. Please try again.');return;}

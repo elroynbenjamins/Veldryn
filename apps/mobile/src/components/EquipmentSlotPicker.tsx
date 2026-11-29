@@ -68,7 +68,6 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  const trade=selected?equipmentTradeOff(before,selected.after):undefined;
  const oldInstance=state.character?.equipmentInstanceIds?.[slot];
  const same=selected&&oldId===selected.itemId&&(selected.instanceId?oldInstance===selected.instanceId:!oldInstance);
- const blocked=state.activity?.kind==='combat'&&slot!=='weapon'?gl('Stop combat before equipping'):undefined;
   const socket=selected?gemSocketState(selected.projected,selected.itemId):undefined;
   const sets=comparison?.sets??[];
  const changes=selected?[
@@ -124,7 +123,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  const rollChanges=rollKeys.map(stat=>({stat,before:currentRolls.find(roll=>roll.stat===stat)?.basisPoints??0,after:nextRolls.find(roll=>roll.stat===stat)?.basisPoints??0})).filter(row=>row.before!==row.after);
  const close=()=>{if(!pending.current)onClose()};
  async function equip(){
-  if(!selected||same||pending.current||blocked||choosing)return;
+  if(!selected||same||pending.current||choosing)return;
   if(selected.instanceId&&!onEquipInstance){onInventory?.();return;}
   pending.current=true;setBusy(true);setError('');
   try{
@@ -148,7 +147,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
     {itemPanel(state,old,oldInstance??undefined,gl('CURRENTLY EQUIPPED'),beforeCP,oldRarity?.id)}
     {selected?itemPanel(selected.projected,selected.item,selected.instanceId,ui('Selected equipment'),selected.afterCP):null}
    </View>:null}
-   {slot==='weapon'&&state.activity?.kind==='combat'?<Text style={s.huntHint}>{gt('Weapon swaps keep your hunt running. Health is not restored.')}</Text>:null}
+   {state.activity?.kind==='combat'?<Text style={s.huntHint}>{gt('Equipment swaps keep your hunt running. Health is not restored.')}</Text>:null}
    {choosing&&choices.length>0?<View style={s.sortRow}>{(['power','quality','rarity'] as const).map(mode=><Pressable key={mode} accessibilityRole="button" accessibilityState={{selected:sort===mode}} onPress={()=>setSort(mode)} style={[s.sortButton,sort===mode&&s.choiceActive]}><Text style={s.moreText}>{mode==='power'?'CP':gl(mode==='quality'?'Quality':'Rarity')}</Text></Pressable>)}</View>:null}
    {choices.length?(choosing?sortedChoices.map(choice=>{
     const rarity=rarityMeta(choice.instance?.rarity??itemRarity(choice.item)),rank=gearEnhancement(choice.projected,choice.itemId).rank;
@@ -200,9 +199,8 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
   </ScrollView>
   <View style={s.footer}>
    {!!error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
-   {!!blocked?<Text style={s.warning}>{blocked}</Text>:null}
    {selected&&!choosing?<GameButton title={same?gl('Currently equipped'):selected.instanceId&&!onEquipInstance?gl('View in Inventory'):busy?gl('Equipping…'):old?gl('Swap Equipment'):gt('Equip {slot}',{slot:gl(slot)})}
-     loading={busy} disabled={!!same||!!blocked||busy} onPress={()=>void equip()}/>:null}
+     loading={busy} disabled={!!same||busy} onPress={()=>void equip()}/>:null}
    {choosing||!selected&&choices.length>0?<Text style={s.footerHint}>{gl('Choose equipment to preview before equipping.')}</Text>:null}
   </View>
  </GameModalSurface>;

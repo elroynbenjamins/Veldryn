@@ -52,6 +52,7 @@ jobs:
       - name: Exercise actual combat and complete gear compilation
         run: |
           node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
+          node backend/dist/server/combat/v2/__tests__/choice-elemental-variants.js
           node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
           node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js
           node backend/dist/server/combat/__tests__/combat-smoke.js

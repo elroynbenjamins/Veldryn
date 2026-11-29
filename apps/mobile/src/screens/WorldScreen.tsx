@@ -4,6 +4,8 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionText} from '../i18n/progression';
 import type {GameState} from '../core/types';
 import {currentRegionId} from '../core/combat-region';
+import {ContextualTravelCard} from '../components/ContextualTravelCard';
+import type {WorkingTowardDestination} from '../core/working-toward';
 import {WorldChapterNavigator} from '../components/WorldChapterNavigator';
 import {RegionalCombatPanel} from '../components/RegionalCombatPanel';
 import {RegionalJournalPanel} from '../components/RegionalJournalPanel';
@@ -20,9 +22,13 @@ type Props={
   onOpenSkills:(areaId?:string)=>void;
   onRegionalRewardsChanged?:()=>Promise<void>|void;
   goalRegionId?:string;
+  travelObjective?:WorkingTowardDestination;
+  travelBusy?:boolean;
+  onStartTravelObjective:()=>unknown;
+  onCancelTravelObjective:()=>void;
 };
 
-export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId}:Props){
+export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -46,6 +52,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
   // World is only for regions, combat, gathering, and exploration.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text accessibilityRole="header" style={s.heading}>{p('World')}</Text>
+    {travelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills}

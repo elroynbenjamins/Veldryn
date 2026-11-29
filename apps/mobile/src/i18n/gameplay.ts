@@ -9,6 +9,19 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Travel objective":["Travel objective","Reiseziel","Objetivo de viaje","Reisdoel","Destinazione di viaggio","Objectif de voyage"],
+ "Cancel travel objective":["Cancel travel objective","Reiseziel abbrechen","Cancelar destino","Reisdoel annuleren","Annulla destinazione","Annuler la destination"],
+ "Travel & Mine":["Travel & Mine","Reisen & abbauen","Viajar y minar","Reizen & mijnen","Viaggia e mina","Voyager et miner"],
+ "Travel & Chop":["Travel & Chop","Reisen & Holz fällen","Viajar y talar","Reizen & houthakken","Viaggia e taglia","Voyager et couper du bois"],
+ "Travel & Fish":["Travel & Fish","Reisen & angeln","Viajar y pescar","Reizen & vissen","Viaggia e pesca","Voyager et pêcher"],
+ "Travel & Gather":["Travel & Gather","Reisen & sammeln","Viajar y recolectar","Reizen & verzamelen","Viaggia e raccogli","Voyager et récolter"],
+ "Travel & Fight":["Travel & Fight","Reisen & kämpfen","Viajar y luchar","Reizen & vechten","Viaggia e combatti","Voyager et combattre"],
+ "Travel Only":["Travel Only","Nur reisen","Solo viajar","Alleen reizen","Solo viaggio","Voyager uniquement"],
+ "Start selected activity":["Start selected activity","Gewählte Aktivität starten","Iniciar actividad seleccionada","Gekozen activiteit starten","Avvia attività selezionata","Démarrer l’activité choisie"],
+ "Open selected destination":["Open selected destination","Gewähltes Ziel öffnen","Abrir destino seleccionado","Gekozen bestemming openen","Apri destinazione selezionata","Ouvrir la destination choisie"],
+ "Travel and start will replace your current activity.":["Travel and start will replace your current activity.","Reisen und Starten ersetzt deine aktuelle Aktivität.","Viajar e iniciar reemplazará tu actividad actual.","Reizen en starten vervangt je huidige activiteit.","Viaggiare e iniziare sostituirà l’attività attuale.","Voyager et démarrer remplacera votre activité actuelle."],
+ "Open the selected destination after travel.":["Open the selected destination after travel.","Öffne nach der Reise das gewählte Ziel.","Abre el destino seleccionado después de viajar.","Open de gekozen bestemming na de reis.","Apri la destinazione selezionata dopo il viaggio.","Ouvrir la destination choisie après le voyage."],
+ "Selected destination":["Selected destination","Gewähltes Ziel","Destino seleccionado","Gekozen bestemming","Destinazione selezionata","Destination choisie"],
  // Compact activity and Faith selection labels.
  "CURRENT ACTIVITY":["CURRENT ACTIVITY","AKTUELLE AKTIVITÄT","ACTIVIDAD ACTUAL","HUIDIGE ACTIVITEIT","ATTIVITÀ ATTUALE","ACTIVITÉ EN COURS"],
  "AFK FULL":["AFK FULL","AFK VOLL","AFK LLENO","AFK VOL","AFK PIENO","AFK PLEIN"],

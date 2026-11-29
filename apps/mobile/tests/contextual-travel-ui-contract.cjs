@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const src=relative=>fs.readFileSync(path.join(__dirname,'..',relative),'utf8');
+const app=src('App.tsx'),world=src('src/screens/WorldScreen.tsx'),card=src('src/components/ContextualTravelCard.tsx'),helper=src('src/core/contextual-travel.ts'),navigator=src('src/components/WorldChapterNavigator.tsx');
+assert.ok(world.indexOf('<ContextualTravelCard')<world.indexOf('<WorldChapterNavigator'),'objective appears before region list');
+assert.ok(app.includes('pendingTravelOwner.current===owner'),'scope objective to character');
+assert.ok(app.includes("if(startSelected&&(!matches||!objective?.canStart))return"));
+assert.ok(app.indexOf("await perform({type:'travel',args:{id:regionId}})")<app.indexOf("await perform({type:'start',args:{kind:next.kind,id:next.id}}"));
+assert.ok(app.includes('const fresh=contextualTravelObjective(arrived,destination)'),'recheck after travel');
+assert.ok(helper.includes('gatheringNodeAvailability(state,node)'),'shared gathering gates');
+assert.ok(helper.includes('!monster.boss'),'do not auto-start boss challenges');
+assert.ok(navigator.includes('goalRegionId===zone.id&&s.destGoal'),'highlight exact sibling region');
+assert.ok(card.includes("gt('Travel Only')")&&card.includes('onPress={onStart}'));
+console.log('contextual travel UI contract passed');

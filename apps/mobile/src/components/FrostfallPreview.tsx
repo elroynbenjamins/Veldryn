@@ -107,7 +107,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {starts
 
 const s = StyleSheet.create({
   wrapper: {gap: 11},
-  hero: {borderWidth:1,borderColor:'#79b6ce',minHeight: 184, borderRadius: 13, overflow: 'hidden', justifyContent: 'flex-end'},
+  hero: {minHeight: 184,borderWidth:1,borderColor:'#79b6ce', borderRadius: 13, overflow: 'hidden', justifyContent: 'flex-end'},
   heroImage: {opacity: .83},
   shade: {...StyleSheet.absoluteFill, backgroundColor: 'rgba(6, 20, 35, .37)'},
   heroContent: {gap: 5, padding: 15},

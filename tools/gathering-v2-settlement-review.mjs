@@ -1,6 +1,7 @@
 // Isolated 2.0 fixture. NOT a reward issuer, authenticated receipt, runtime import or DB adapter.
 import {createHmac} from 'node:crypto';
 import {catalogue,gatheringReviewView} from './gathering-v2-resource-review.mjs';
+import {settleFractionalYield} from './gathering-v2-yield-review.mjs';
 import {reviewModifiers} from './gathering-v2-modifier-review.mjs';
 const sources=new Map(catalogue.resources.filter(r=>r.source.kind==='targeted_node').map(r=>[r.source.candidateNodeId,r]));
 const MAX_MS=24*60*60*1000;
@@ -54,8 +55,8 @@ export function previewClaim(snapshot,nowMs){
   raw+=snapshot.min+Math.floor(randomBp(fixtureSecret,snapshot,ordinal,'yield')*(snapshot.max-snapshot.min+1));
   if(randomBp(fixtureSecret,snapshot,ordinal,'rare')<snapshot.rareBp/10000)rare++;
  }
- const scaled=raw*snapshot.yieldBp+snapshot.yieldRemainder,quantity=Math.floor(scaled/10000);
- const next=Object.freeze({...snapshot,lastClaimAtMs:nowMs,revision:snapshot.revision+1,ordinal:snapshot.ordinal+actions,remainderMs:progress%snapshot.cycleMs,yieldRemainder:scaled%10000});
+ const {quantity,remainderBps}=settleFractionalYield(raw,snapshot.yieldBp,snapshot.yieldRemainder);
+ const next=Object.freeze({...snapshot,lastClaimAtMs:nowMs,revision:snapshot.revision+1,ordinal:snapshot.ordinal+actions,remainderMs:progress%snapshot.cycleMs,yieldRemainder:remainderBps});
  snapshots.set(next,fixtureSecret);
  return {...deny('review_only'),expectedRevision:snapshot.revision,elapsedMs:eligible,discardedMs:delta-eligible,actions,previewItems:[...(quantity?[{itemId:snapshot.itemId,quantity}]:[]),...(rare?[{itemId:snapshot.rareId,quantity:rare}]:[])],next};
 }
@@ -64,10 +65,23 @@ export function previewClaim(snapshot,nowMs){
 export function makeFixtureLedger(initial){
  if(!snapshots.has(initial))throw Error('untrusted_snapshot');
  let current=initial;
+ const carries=new Map(),usedActivities=new Set([initial.activityId]);
  return Object.freeze({read:()=>current,previewAndAdvance(expectedRevision,nowMs){
   if(expectedRevision!==current.revision)return deny('stale_revision');
   const result=previewClaim(current,nowMs);
-  if(result.next)current=result.next;
+  if(result.next){current=result.next;carries.set(current.itemId,current.yieldRemainder);}
   return result;
+ },previewAndSwitch(expectedRevision,nowMs,request){
+  if(expectedRevision!==current.revision)return deny('stale_revision');
+  if(!request||request.accountId!==current.accountId||request.characterId!==current.characterId||usedActivities.has(request.activityId))return deny('activity_identity');
+  const settled=previewClaim(current,nowMs);
+  if(!settled.next)return settled;
+  // Validate target before advancing either snapshot or remainder ledger.
+  const proposed=makeReviewSnapshot({...request,startedAtMs:nowMs,revision:settled.next.revision},snapshots.get(current));
+  if(!proposed.snapshot)return proposed;
+  carries.set(current.itemId,settled.next.yieldRemainder);
+  const next=Object.freeze({...proposed.snapshot,yieldRemainder:carries.get(proposed.snapshot.itemId)??0});
+  snapshots.set(next,snapshots.get(current));usedActivities.add(next.activityId);current=next;
+  return {...settled,next,previousItemId:settled.next.itemId};
  }});
 }

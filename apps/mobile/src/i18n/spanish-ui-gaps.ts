@@ -3,6 +3,10 @@
  * Never pass player-authored text, server IDs or gameplay command fields to this adapter.
  */
 export const SPANISH_UI_GAPS = {
+  "New features and major improvements": "Novedades y mejoras importantes",
+  "Update Highlights": "Novedades destacadas",
+  "Full changes, balancing and fixes": "Todos los cambios, ajustes de equilibrio y correcciones",
+  "Detailed Patch Notes": "Notas detalladas del parche",
   "Haptic feedback": "Respuesta háptica",
   "Sound": "Sonido",
   "Music": "Música",

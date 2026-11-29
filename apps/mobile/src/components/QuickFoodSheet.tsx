@@ -94,7 +94,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      <Text style={s.queueHint}>{copy('You can change your food and healing threshold anytime by tapping the HP bar.')}</Text>
     </View>}
    </ScrollView>
-   {busy?<Text accessibilityLiveRegion="polite" style={s.queueHint}>{gt('Saving…')}</Text>:null}
+   {busy?<Text accessibilityLiveRegion="polite" style={s.queueHint}>{accountText(language,'Saving…')}</Text>:null}
   </GameModalSurface>;
  }
  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.surface}>

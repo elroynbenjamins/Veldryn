@@ -60,7 +60,9 @@ test('stored mute memory is race-safe, while context volume edits are serialized
  const storage=read('src/storage/audio.ts');
  assert.match(storage,/veldryn\.device\.audio\.last-audible\.v1/);
  assert.match(storage,/AsyncStorage\.multiSet\(/);
- assert.match(storage,/saveQueue=saveQueue\.catch/);
+ assert.match(storage,/const write=saveQueue\.catch/);
+ assert.match(storage,/saveQueue=write/);
+ assert.match(storage,/if\(revision===saveRevision\)gameAlert\.alert/);
  assert.match(storage,/if\(!loaded\)/);
  assert.match(storage,/resolveTrack\(\)/);
  assert.match(storage,/export function toggleAudioMute\(/);

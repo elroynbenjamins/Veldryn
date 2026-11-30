@@ -17,7 +17,7 @@ export const chapterOneActCopy={
   "name": [
     "Whispers in the Green",
     "Flüstern im Grünen",
-    "Susurros en el verdor",
+    "Susurros entre el verdor",
     "Gefluister in het groen",
     "Sussurri nel verde",
     "Murmures dans la verdure",
@@ -27,7 +27,7 @@ export const chapterOneActCopy={
   "subtitle": [
     "Earn a name beyond the safety of the first road.",
     "Mache dir jenseits des sicheren ersten Weges einen Namen.",
-    "Gánate un nombre más allá de la seguridad del primer camino.",
+    "Hazte un nombre más allá de la seguridad del primer camino.",
     "Maak naam buiten de veiligheid van de eerste weg.",
     "Fatti un nome oltre la sicurezza della prima strada.",
     "Faites-vous un nom au-delà de la sécurité de la première route.",
@@ -61,7 +61,7 @@ export const chapterOneQuestCopy={
     "story": [
       "The local ledger has more missing names than living ones. A simple rat cull is hardly heroic, but it is the first chance to prove you can return from the road.",
       "Im örtlichen Register stehen mehr Vermisste als Lebende. Ein paar Ratten zu beseitigen ist kaum heldenhaft, aber es ist deine erste Chance zu beweisen, dass du von der Straße zurückkehren kannst.",
-      "El registro local contiene más nombres de desaparecidos que de vivos. Acabar con unas ratas no parece heroico, pero es tu primera oportunidad de demostrar que puedes volver del camino.",
+      "En el registro local figuran más desaparecidos que vivos. Eliminar unas cuantas ratas no tiene nada de heroico, pero es tu primera oportunidad de demostrar que puedes regresar del camino con vida.",
       "In het plaatselijke register staan meer vermisten dan levenden. Een paar ratten uitroeien is niet bepaald heldhaftig, maar het is je eerste kans om te bewijzen dat je van de weg kunt terugkeren.",
       "Nel registro locale ci sono più nomi di dispersi che di vivi. Eliminare qualche ratto non è certo eroico, ma è la prima occasione per dimostrare che sai tornare dalla strada.",
       "Le registre local compte plus de disparus que de vivants. Éliminer quelques rats n'a rien d'héroïque, mais c'est une première occasion de prouver que vous pouvez revenir de la route.",
@@ -93,7 +93,7 @@ export const chapterOneQuestCopy={
     "story": [
       "Steel alone will not carry you through Asterfall. The camp quartermaster sends you to learn the land, gather what it gives, and stop depending on supplies brought from safer places.",
       "Stahl allein bringt dich nicht durch Asterfall. Der Quartiermeister schickt dich los, das Land kennenzulernen, seine Rohstoffe zu sammeln und nicht länger von Vorräten aus sicheren Gegenden abhängig zu sein.",
-      "El acero por sí solo no te llevará a través de Asterfall. El intendente del campamento te envía a conocer la tierra, recoger sus recursos y dejar de depender de suministros de lugares más seguros.",
+      "El acero no bastará para recorrer Asterfall. El intendente del campamento te envía a conocer estas tierras, aprovechar sus recursos y dejar de depender de los víveres que llegan de lugares más seguros.",
       "Met alleen staal kom je niet door Asterfall. De kwartiermeester stuurt je eropuit om het land te leren kennen, grondstoffen te verzamelen en niet langer te vertrouwen op voorraden uit veiligere gebieden.",
       "Il solo acciaio non ti basterà per attraversare Asterfall. Il quartiermastro ti manda a conoscere la terra, raccoglierne le risorse e smettere di dipendere dai rifornimenti delle zone più sicure.",
       "L'acier seul ne suffira pas à traverser Asterfall. L'intendant du camp vous envoie découvrir la région, récolter ses ressources et ne plus dépendre des provisions venues de lieux plus sûrs.",
@@ -125,7 +125,7 @@ export const chapterOneQuestCopy={
     "story": [
       "The wardens have found wolf tracks along the Ironwood verge, but no reliable path to the pack. Travel to the forest first, then trace its old trails to reveal where the wolves are hunting and open the road for future expeditions.",
       "Die Waldhüter fanden Wolfsspuren am Rand von Ironwood, aber keinen sicheren Weg zum Rudel. Reise zuerst in den Wald, erkunde seine alten Pfade und finde heraus, wo die Wölfe jagen. So öffnest du den Weg für spätere Expeditionen.",
-      "Los guardianes encontraron huellas de lobo en los límites de Ironwood, pero ninguna ruta segura hasta la manada. Ve primero al bosque y sigue sus antiguos senderos para hallar la zona de caza y abrir el camino a futuras expediciones.",
+      "Los guardianes han encontrado huellas de lobo en los lindes de Ironwood, pero ninguna ruta fiable hasta la manada. Viaja primero al bosque y recorre sus antiguos senderos para descubrir dónde cazan los lobos y abrir el camino a futuras expediciones.",
       "De wachters vonden wolvensporen aan de rand van Ironwood, maar geen betrouwbare route naar de roedel. Reis eerst naar het bos en verken de oude paden om het jachtgebied te vinden en de weg voor toekomstige expedities vrij te maken.",
       "I guardiani hanno trovato tracce di lupi ai margini di Ironwood, ma nessun sentiero sicuro verso il branco. Raggiungi la foresta e segui gli antichi percorsi per trovare la zona di caccia e aprire la strada alle future spedizioni.",
       "Les gardiens ont repéré des traces de loups à la lisière d'Ironwood, mais aucune piste fiable vers la meute. Gagnez la forêt, puis suivez ses anciens sentiers pour découvrir où chassent les loups et ouvrir la voie aux prochaines expéditions.",
@@ -157,7 +157,7 @@ export const chapterOneQuestCopy={
     "story": [
       "The smith laughs at the state of your equipment and refuses to call luck a fighting style. If you intend to push deeper, you will need a kit built for more than field vermin.",
       "Der Schmied lacht über den Zustand deiner Ausrüstung. Glück will er nicht als Kampfstil gelten lassen. Wenn du tiefer vordringen willst, brauchst du Ausrüstung, die mehr aushält als ein paar Feldschädlinge.",
-      "El herrero se ríe del estado de tu equipo y se niega a llamar estilo de combate a la suerte. Si quieres adentrarte más, necesitarás equipo preparado para algo peor que las alimañas del campo.",
+      "El herrero se burla del estado de tu equipo: la suerte, dice, no es un estilo de combate. Si pretendes adentrarte más, necesitarás equipo capaz de hacer frente a algo más que las alimañas del campo.",
       "De smid lacht om de staat van je uitrusting en weigert geluk een vechtstijl te noemen. Als je verder wilt trekken, heb je spullen nodig die tegen meer bestand zijn dan ongedierte op het veld.",
       "Il fabbro ride delle condizioni del tuo equipaggiamento e si rifiuta di chiamare la fortuna uno stile di combattimento. Per spingerti oltre, ti servirà qualcosa di più adatto ai parassiti dei campi.",
       "Le forgeron rit de l'état de votre équipement et refuse de considérer la chance comme une technique de combat. Pour aller plus loin, il vous faudra du matériel capable d'affronter autre chose que les nuisibles des champs.",
@@ -189,7 +189,7 @@ export const chapterOneQuestCopy={
     "story": [
       "Rumours from the forest no longer sound like frightened farmers exaggerating. Something beneath the roots is stirring, and the wardens will only open the deeper paths to adventurers who have survived long enough to matter.",
       "Die Gerüchte aus dem Wald klingen nicht mehr nach Übertreibungen verängstigter Bauern. Unter den Wurzeln regt sich etwas, und die Waldhüter öffnen die tieferen Pfade nur Abenteurern, die lange genug überlebt haben.",
-      "Los rumores del bosque ya no parecen exageraciones de campesinos asustados. Algo se mueve bajo las raíces, y los guardianes solo abrirán los senderos profundos a quienes hayan sobrevivido lo suficiente.",
+      "Los rumores del bosque ya no parecen simples exageraciones de campesinos asustados. Algo se agita bajo las raíces, y los guardianes solo abrirán los senderos más recónditos a los aventureros que hayan sobrevivido lo suficiente para demostrar su valía.",
       "De geruchten uit het bos klinken niet langer als overdrijvingen van bange boeren. Onder de wortels ontwaakt iets, en de wachters openen de diepere paden alleen voor avonturiers die lang genoeg hebben overleefd.",
       "Le voci sulla foresta non sembrano più esagerazioni di contadini spaventati. Qualcosa si muove sotto le radici e i guardiani apriranno i sentieri più profondi solo agli avventurieri abbastanza esperti da sopravvivere.",
       "Les rumeurs venues de la forêt ne ressemblent plus aux exagérations de paysans effrayés. Quelque chose remue sous les racines, et les gardiens n'ouvriront les sentiers profonds qu'aux aventuriers ayant fait leurs preuves.",

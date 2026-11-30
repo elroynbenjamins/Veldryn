@@ -1,7 +1,11 @@
 -- Freeze 2026 Winter Hearth targets on first successful donation; no reward or weekly cap changes.
 -- Existing projects (if any) retain their original goals. Server/client coordinated release required.
 alter table public.guild_winter_hearth_2026_projects add column logs_goal integer not null default 25000;
-alter table public.guild_winter_hearth_2026_projects add constraint winter_hearth_2026_goal_bracket_check check (logs_goal in (15000,25000) and logs<=logs_goal and lights<=logs_goal/10);
+-- Replace the previous absolute ceilings with the frozen project-specific ceiling.
+alter table public.guild_winter_hearth_2026_projects
+ drop constraint guild_winter_hearth_2026_projects_logs_check,
+ drop constraint guild_winter_hearth_2026_projects_lights_check,
+ add constraint winter_hearth_2026_goal_bracket_check check (logs_goal in (15000,25000,35000) and logs>=0 and lights>=0 and logs<=logs_goal and lights<=logs_goal/10);
 CREATE OR REPLACE FUNCTION public.winter_hearth_2026_donate_v1(p_item_id text, p_quantity integer, p_request_key text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -61,7 +65,7 @@ begin
  if not found or v_join>v_now then raise exception 'WINTER_HEARTH_GUILD_REQUIRED';end if;
 
 insert into public.guild_winter_hearth_2026_projects(guild_id,logs_goal) values (v_gid,
-  case when (select count(*) from public.guild_members where guild_id=v_gid)<6 then 15000 else 25000 end)
+  (select case when count(*)<6 then 15000 when count(*)>10 then 35000 else 25000 end from public.guild_members where guild_id=v_gid))
  on conflict (guild_id) do nothing;
  select * into v_project from public.guild_winter_hearth_2026_projects
  where guild_id=v_gid for update;
@@ -178,7 +182,7 @@ begin
  select coalesce(p.logs,0),coalesce(p.lights,0),p.logs_goal into v_logs,v_lights,v_logs_goal
  from public.guild_winter_hearth_2026_projects p where p.guild_id=v_gid;
  v_logs:=coalesce(v_logs,0);v_lights:=coalesce(v_lights,0);
- v_logs_goal:=coalesce(v_logs_goal,case when (select count(*) from public.guild_members where guild_id=v_gid)<6 then 15000 else 25000 end);
+ v_logs_goal:=coalesce(v_logs_goal,(select case when count(*)<6 then 15000 when count(*)>10 then 35000 else 25000 end from public.guild_members where guild_id=v_gid));
  v_lights_goal:=v_logs_goal/10;
  select coalesce(w.logs,0),coalesce(w.lights,0) into v_used_logs,v_used_lights
  from public.guild_winter_hearth_2026_weekly w

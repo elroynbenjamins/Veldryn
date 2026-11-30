@@ -1,4 +1,5 @@
 import {newGame} from '../src/core/game';
+import {playerFacingGameplayError} from '../src/core/feature-unlocks';
 import {executeGameCommand,PATCHABLE_SETTINGS,settingsPatchBetween,settingsPatchMatches,settingsForOnlineCommand,validateGameSettings,validateSettingsPatch} from '../src/core/game-commands';
 import {DEFAULT_QUICK_NAV_DESTINATIONS,normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from '../src/core/quick-navigation';
 
@@ -54,4 +55,10 @@ for(const patch of [null,[],{}, {gold:100},{favoriteItemIds:[]},{language:'xx'},
  let rejected=false;try{validateSettingsPatch(patch)}catch{rejected=true}
  assert(rejected,'Malformed setting or forbidden field must be rejected');
 }
-console.log('PASS: legacy settings, all 13 field-level preferences, malformed input, and default navigation');
+for(const message of ['invalid_settings','invalid_command','invalid_setting_chatDockLines','invalid_session','network timeout','pending_action','stale_state','Database error: internal constraint details','Unexpected server response']){
+ const friendly=playerFacingGameplayError(message,'settings_patch');
+ assert(friendly!==message&&!friendly.includes('constraint details'),'Settings failures should not expose technical details: '+message);
+}
+assert(playerFacingGameplayError('auto_travel_premium_required','settings_patch').includes('VIP'),'Premium requirement remains actionable');
+assert(playerFacingGameplayError('unrelated gameplay error','start')==='unrelated gameplay error','Unrelated error handling is unchanged');
+console.log('PASS: legacy settings, all 13 field-level preferences, malformed input, friendly errors, and default navigation');

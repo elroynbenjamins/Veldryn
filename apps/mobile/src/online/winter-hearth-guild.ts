@@ -3,7 +3,7 @@ import {WINTER_HEARTH_GUILD_RELEASED} from '../core/release-flags';
 
 export interface WinterHearthGuildSnapshot {
  inGuild:boolean;eventId?:string;enabled?:boolean;active?:boolean;
- logs?:number;logsGoal?:25000;lights?:number;lightsGoal?:2500;
+ logs?:number;logsGoal?:15000|25000;lights?:number;lightsGoal?:1500|2500;
  memberLogsThisWeek?:number;memberLightsThisWeek?:number;
  memberLogsRemaining?:number;memberLightsRemaining?:number;
  weekStartUtc?:string;milestonePercent?:0|25|50|75|100;
@@ -25,8 +25,8 @@ function parseSnapshot(input:unknown):WinterHearthGuildSnapshot {
  if(row.inGuild===false)return {inGuild:false};
  if(row.inGuild!==true||row.eventId!=='EVT_ANNUAL_012_2026'
   ||typeof row.enabled!=='boolean'||typeof row.active!=='boolean'
-  ||row.logsGoal!==25000||row.lightsGoal!==2500
-  ||!integers(row.logs,0,25000)||!integers(row.lights,0,2500)
+  ||!((row.logsGoal===15000&&row.lightsGoal===1500)||(row.logsGoal===25000&&row.lightsGoal===2500))
+  ||!integers(row.logs,0,Number(row.logsGoal))||!integers(row.lights,0,Number(row.lightsGoal))
   ||!integers(row.memberLogsThisWeek,0,2500)
   ||!integers(row.memberLightsThisWeek,0,250)
   ||!integers(row.memberLogsRemaining,0,2500)

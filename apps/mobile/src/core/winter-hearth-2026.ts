@@ -19,7 +19,7 @@ export function winterHearthLightRecipeAvailable(state:GameState,nowMs:number):b
 
 export type WinterHearthStage=0|25|50|75|100;
 export function winterHearthStageFromProgress(logs:number,lights:number,logsGoal:number=25000,lightsGoal:number=2500):WinterHearthStage{
- if(!((logsGoal===15000&&lightsGoal===1500)||(logsGoal===25000&&lightsGoal===2500)))return 0;
+ if(!((logsGoal===15000&&lightsGoal===1500)||(logsGoal===25000&&lightsGoal===2500)||(logsGoal===35000&&lightsGoal===3500)))return 0;
  if(!Number.isSafeInteger(logs)||!Number.isSafeInteger(lights)||logs<0||lights<0)return 0;
  for(const p of [100,75,50,25] as const)if(logs>=logsGoal*p/100&&lights>=lightsGoal*p/100)return p;
  return 0;

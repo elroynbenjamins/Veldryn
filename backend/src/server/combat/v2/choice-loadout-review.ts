@@ -5,6 +5,7 @@
 import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
 import {validateBuildV2,type ClassIdV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {parseLoadoutGearV2,checkLoadoutGearHandsV2,type LoadoutGearV2,type GearDisplayV2} from './choice-loadout-gear-review';
 import {parseLoadoutSkillsV2,type LoadoutSkillsV2} from './choice-loadout-skills-review';
 import {parseLoadoutExtrasV2,checkLoadoutExtrasV2,type LoadoutExtrasV2,type LoadoutExtrasCatalogV2} from './choice-loadout-extras-review';
 import type {ChoiceOperationV2} from './choice-allocation-service';
@@ -23,8 +24,9 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
  readonly extrasCatalog?:LoadoutExtrasCatalogV2;
+ readonly gearDisplayById?:Readonly<Record<string,GearDisplayV2>>;
 };
-export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
+export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'gear';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutGearV2}|{readonly action:'skills';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutSkillsV2}|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
@@ -57,6 +59,14 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
+ if(request.action==='gear'){
+  const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
+  const selected=parseLoadoutGearV2(request.selected);if(!selected)return fail('gear_invalid');
+  if(!checkLoadoutGearHandsV2(selected,ctx))return fail('gear_hands');
+  const planned=planBuildMutationV2(state.builds,ctx,{action:'save',slot,expectedRevision:request.expectedRevision,name:preset.name,selected:{...preset.selected,equipment:selected}});
+  if(!planned.ok)return fail('gear_validation');
+  return Object.freeze({...state,builds:planned.next});
+ }
  if(request.action==='skills'){
   const preset=state.builds.presets[slot];if(!preset)return fail('empty_slot');
   const selected=parseLoadoutSkillsV2(request.selected);if(!selected)return fail('skills_invalid');
@@ -71,6 +81,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
   const extras:[LoadoutExtrasV2|null,LoadoutExtrasV2|null]=[state.extras?.[0]??null,state.extras?.[1]??null];extras[slot]=selected;
   return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},extras});
  }
+ if(request.action==='activate'&&state.builds.presets[slot]&&!checkLoadoutGearHandsV2(state.builds.presets[slot]!.selected.equipment,ctx))fail('gear_hands');
  if(request.action==='activate'&&ctx.extrasCatalog){
   const selected=state.extras?.[slot];if(!selected)return fail('extras_unresolved');
   const problem=checkLoadoutExtrasV2(selected,ctx.extrasCatalog,true);if(problem)fail(problem);
@@ -109,6 +120,7 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  if(slot===null||!ctx.allowedSlots.includes(slot))return fail('active_slot_required');
  const preset=state.builds.presets[slot],tree=state.trees[slot];
  if(!preset||!tree)return fail('active_slot_required');
+ if(!checkLoadoutGearHandsV2(preset.selected.equipment,ctx))fail('gear_hands');
  if(!validateBuildV2(ctx.verified,preset.selected,ctx.catalog).valid)fail('active_build_invalid');
  const extras=state.extras?.[slot]??null;
  if(ctx.extrasCatalog&&!extras)fail('extras_unresolved');

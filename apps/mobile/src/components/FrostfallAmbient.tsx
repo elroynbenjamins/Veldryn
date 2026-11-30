@@ -36,10 +36,15 @@ export const FrostfallAmbient=memo(function FrostfallAmbient({reduceMotion=false
   const t=frostfallSnowTrack(i,height,density,width);
   return {size:t.size,left:t.left,opacity:value.interpolate({inputRange:t.inputRange,outputRange:t.opacity}),x:value.interpolate({inputRange:t.inputRange,outputRange:t.translateX}),y:value.interpolate({inputRange:t.inputRange,outputRange:t.translateY})};
  }),[density,height,width,snow,reduced,value]);
- const glowOpacity=reduced ? .28 : value.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:[.2,.65,.25,.58,.2]});
+ const glowTracks=useMemo(()=>[value.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:[.25,.60,.32,.49,.25]}),value.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:[.47,.26,.56,.27,.47]})],[value]);
+ const combat=density==='combat'||density==='boss';
+ const stillPositions=combat?[16,83]:density==='compact'?[14,76,89]:[9,38,69,87];
+ const lights=Math.min(8,Math.max(0,Math.floor(lightCount)));
+ const glowOpacity=reduced ? .28 : glowTracks[0];
  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill,{overflow:'hidden'}]} onLayout={({nativeEvent:{layout}})=>setSize(old=>old.height===layout.height&&old.width===layout.width?old:{height:layout.height,width:layout.width})}>
-  {snow&&(reduced?[9,38,69,87].map((left,i)=><View key={left} style={{position:'absolute',left:`${left}%`,top:`${13+i*19}%`,width:2,height:2,backgroundColor:'#e3faff',opacity:.23}}/>):tracks.map((t,i)=><Animated.View key={i} style={{position:'absolute',left:`${t.left}%`,top:0,width:t.size,height:t.size,borderRadius:t.size>3?1:0,backgroundColor:i%3===0?'#ffffff':'#c8efff',opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}}/>))}
-  {warm?<Animated.View style={[StyleSheet.absoluteFill,{opacity:glowOpacity}]}>{Array.from({length:Math.min(8,Math.max(0,lightCount))},(_,i)=><View key={i} style={{position:'absolute',left:`${9+i*11}%`,top:`${20+(i*17)%47}%`,width:i%2?3:2,height:i%2?3:2,borderRadius:2,backgroundColor:'#ffdda0'}}/>)}</Animated.View>:null}
+  {snow&&!combat?<View style={{position:'absolute',top:0,left:0,right:0,height:1,backgroundColor:'#b9ebff',opacity:.20}}/>:null}
+  {snow&&(reduced?stillPositions.map((left,i)=><View key={left} style={{position:'absolute',left:`${left}%`,top:`${13+i*19}%`,width:2,height:2,backgroundColor:'#e3faff',opacity:.23}}/>):tracks.map((t,i)=><Animated.View key={i} style={{position:'absolute',left:`${t.left}%`,top:0,width:t.size,height:t.size,borderRadius:t.size>3?1:0,backgroundColor:i%3===0?'#f5fcff':i%3===1?'#a9d9f2':'#c8efff',opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}}/>))}
+  {warm?[0,1].map(group=><Animated.View key={group} style={[StyleSheet.absoluteFill,{opacity:reduced ? .28 : glowTracks[group]}]}>{Array.from({length:lights},(_,i)=>i%2===group?<View key={i} style={{position:'absolute',left:`${9+i*11}%`,top:`${20+(i*17)%47}%`,width:i%3===0?5:3,height:i%3===0?5:3,borderRadius:3,backgroundColor:i%3===0?'#fff0bf':'#ffce87'}}/>:null)}</Animated.View>):null}
   {variant==='reward'?<Animated.View style={{position:'absolute',top:0,right:0,left:0,height:2,backgroundColor:'#dbffff',opacity:glowOpacity}}/>:null}
  </View>;
 });

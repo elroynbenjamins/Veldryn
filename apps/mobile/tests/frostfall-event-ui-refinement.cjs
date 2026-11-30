@@ -44,4 +44,6 @@ for(const density of Object.keys(counts))for(const height of [42,92,195,480,640]
  assert.ok(t.translateY.every(y=>y>=-t.size-1e-6&&y<=height+t.size+1e-6));
  assert.ok(t.translateY.some((y,j)=>j>0&&y>t.translateY[j-1]&&t.opacity[j]>0));
 }
+assert.ok(ambient.includes('glowTracks')&&ambient.includes('stillPositions')&&screen.includes('frostfallCompactHero'));
+assert.ok(ambient.includes('if(loop)return')&&ambient.includes('reduced||!measured'));
 console.log('Frostfall UI source, snowfall track and TSX parse regressions passed');

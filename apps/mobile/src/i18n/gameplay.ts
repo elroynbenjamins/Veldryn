@@ -9,6 +9,12 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Christmas candy sale":["Christmas candy sale","Weihnachtsbonbon-Angebot","Oferta de caramelos navideños","Kerstsnoepaanbieding","Offerta caramelle natalizie","Offre de bonbons de Noël"],
+ "Use max":["Use max","Maximum nutzen","Usar máximo","Max gebruiken","Usa il massimo","Utiliser max."],
+ "Active Frostmint boosts":["Active Frostmint boosts","Aktive Frostmint-Boni","Bonificaciones Frostmint activas","Actieve Frostmint-bonussen","Bonus Frostmint attivi","Bonus Frostmint actifs"],
+ "Another seasonal boost is active.":["Another seasonal boost is active.","Ein anderer Saisonbonus ist aktiv.","Hay otra bonificación de temporada activa.","Er is een andere seizoensbonus actief.","È attivo un altro bonus stagionale.","Un autre bonus saisonnier est actif."],
+ "Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.":["Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.","Zu Weihnachten aktiviertes Skill- und Kampf-Frostmint hält über Frostfall hinaus. Andere Bonbons verfallen wie gewohnt.","Frostmint de habilidad y combate activado en Navidad dura más allá de Frostfall. Los demás caramelos caducan como siempre.","Skill- en gevechts-Frostmint die je met kerst activeert, werkt ook na Frostfall. Ander snoep verloopt zoals gewoonlijk.","Il Frostmint di abilità e battaglia attivato a Natale dura oltre Frostfall. Le altre caramelle scadono normalmente.","Le Frostmint de compétence et de combat activé à Noël dure au-delà de Frostfall. Les autres bonbons expirent normalement."],
+ "The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.":["The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.","Das Event ist beendet. Weihnachts-Frostmint, Sammlerstücke und Vorräte sind im Abholzeitraum weiter verfügbar.","El evento ha terminado. Frostmint navideño, coleccionables y suministros siguen disponibles durante el plazo de canje.","Het evenement is afgelopen. Kerst-Frostmint, verzamelobjecten en voorraden blijven beschikbaar tijdens de claimperiode.","L'evento è terminato. Frostmint natalizio, collezionabili e scorte restano disponibili nel periodo di riscossione.","L'événement est terminé. Frostmint de Noël, objets de collection et provisions restent disponibles durant la période de récupération."],
  "You are at the destination":["You are at the destination","Du bist am Ziel","Estás en el destino","Je bent op de bestemming","Sei a destinazione","Vous êtes à destination"],
  "Travel in progress":["Travel in progress","Reise läuft","Viaje en curso","Reis bezig","Viaggio in corso","Voyage en cours"],
  "Travel available":["Travel available","Reise verfügbar","Viaje disponible","Reizen beschikbaar","Viaggio disponibile","Voyage disponible"],
@@ -1938,6 +1944,12 @@ for(const [english,pair] of Object.entries(toolDetailsEarlyLocales)){
 }
 // Current Activity shortcuts and Faith effects in the remaining supported locales.
 const activityShortcutLocales={
+ "Christmas candy sale":["Рождественская распродажа конфет","Noel şekeri indirimi"],
+ "Use max":["Использовать максимум","Azami kullan"],
+ "Active Frostmint boosts":["Активные бонусы Frostmint","Etkin Frostmint güçlendirmeleri"],
+ "Another seasonal boost is active.":["Действует другой сезонный бонус.","Başka bir sezonluk güçlendirme etkin."],
+ "Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.":["Frostmint навыков и боя, активированный на Рождество, действует после Frostfall. Остальные конфеты истекают как обычно.","Noel'de etkinleştirilen beceri ve savaş Frostmint'i Frostfall sonrasında da sürer. Diğer şekerler normal şekilde sona erer."],
+ "The event has ended. Eligible Christmas Frostmint, collectibles and other supplies remain available during the claim window.":["Событие завершилось. Рождественский Frostmint, коллекционные предметы и припасы доступны в период получения наград.","Etkinlik sona erdi. Noel Frostmint'i, koleksiyonlar ve diğer malzemeler ödül alma süresince kullanılabilir."],
  "Equipment swaps keep your hunt running. Health is not restored.":["Смена снаряжения не прерывает охоту и не восстанавливает здоровье.","Ekipman değiştirmek avı durdurmaz ve can yenilemez."],
  "CURRENT ACTIVITY":["ТЕКУЩЕЕ ЗАНЯТИЕ","MEVCUT ETKİNLİK"],
  "AFK FULL":["АФК ЛИМИТ","AFK DOLU"],

@@ -32,6 +32,7 @@ import {EventOverview} from '../components/EventOverview';
 import {eventRewardText} from '../i18n/event-rewards';
 import {accountText} from '../i18n/account';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {useSocialText} from '../i18n/social';
 import {guildPveBoard} from '../online/social';
 import type {GuildPveEncounter} from '../core/guild-pve-encounters';
 import type {EventActivitySource} from '../content/live-events';
@@ -55,6 +56,7 @@ export function EventScreen(props:Props){
 }
 function EventContent({state,onChange,onCommand,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenWinterHearth,onOpenEventActivity,authoritativeGuildPve=false,now}:Props&{now:number}){
  const language=useGameLanguage();
+ const st=useSocialText();
  const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('Overview'),[notice,setNotice]=useState(''),[pendingAction,setPendingAction]=useState<string|null>(null),[tone,setTone]=useState<FeedbackTone>('success'),[guildBoss,setGuildBoss]=useState<GuildPveEncounter|null>(),[guildBossLoading,setGuildBossLoading]=useState(false),[guildBossError,setGuildBossError]=useState(false),busy=useRef(false);
  const event=eventLifecycle(state,now);
@@ -72,11 +74,12 @@ function EventContent({state,onChange,onCommand,onOpenSeasonalExpedition,onOpenG
  if(previewDefinition&&preview&&now<preview.expiresAtMs){
   const definition=previewDefinition;
   const previewTab=tab==='Shop'?'Shop':'Overview';
+  const canOpenPractice=definition.visualKey==='frostfall'&&preview.eventId==='EVT_ANNUAL_012_2026'&&Boolean(onOpenSeasonalExpedition);
   return <GameThemeScope colors={eventTheme(C,definition)}><ScrollView ref={scroll} contentContainerStyle={s.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {definition.visualKey==='frostfall'&&previewTab==='Overview'?null:<EventHero reduceMotion={state.settings.reduceMotion} definition={definition} endsAtMs={preview.expiresAtMs} now={now} compact={previewTab==='Shop'} section={previewTab}/>}
-   <Panel><Text style={[s.heading,{color:C.text}]}>{localizeGameplay(language,'Private event preview')}</Text><Text style={[s.muted,{color:C.muted}]}>{localizeGameplay(language,'Browse only. Purchases, rewards and activities unlock at the official launch.')}</Text></Panel>
+   <Panel><Text style={[s.heading,{color:C.text}]}>{localizeGameplay(language,'Private event preview')}</Text><Text style={[s.muted,{color:C.muted}]}>{canOpenPractice?st('Practice — no rewards'):localizeGameplay(language,'Browse only. Purchases, rewards and activities unlock at the official launch.')}</Text></Panel>
    <BoardTabs label={localizeGameplay(language,'Event sections')} items={(['Overview','Shop'] as const).map(id=>({id,label:localizeGameplay(language,id)}))} value={previewTab} onChange={changeTab}/>
-   {previewTab==='Shop'?<EventShopCatalogue key={definition.id+':preview'} state={state} definition={definition} offers={[...definition.shop,...eventPrestigeSupplyOffers(definition)]} currency={0} prestige={0} busy={false} pendingId={null} previewOnly onBuy={async()=>{}}/>:<>{definition.visualKey==='frostfall'?<FrostfallPreview reduceMotion={state.settings.reduceMotion} startsAtMs={preview.expiresAtMs} nowMs={now}/>:null}{definition.visualKey==='frostfall'&&onOpenSeasonalExpedition?<GameButton title={localizeGameplay(language,'Launch practice expedition')} onPress={()=>onOpenSeasonalExpedition(preview.eventId)}/>:null}<GameButton title={localizeGameplay(language,'Preview event shop')} onPress={()=>changeTab('Shop')}/></>}
+   {previewTab==='Shop'?<EventShopCatalogue key={definition.id+':preview'} state={state} definition={definition} offers={[...definition.shop,...eventPrestigeSupplyOffers(definition)]} currency={0} prestige={0} busy={false} pendingId={null} previewOnly onBuy={async()=>{}}/>:<>{definition.visualKey==='frostfall'?<FrostfallPreview reduceMotion={state.settings.reduceMotion} startsAtMs={preview.expiresAtMs} nowMs={now}/>:null}{canOpenPractice?<GameButton title={st('Launch practice expedition')} onPress={()=>onOpenSeasonalExpedition?.(preview.eventId)}/>:null}<GameButton title={localizeGameplay(language,'Preview event shop')} onPress={()=>changeTab('Shop')}/></>}
   </ScrollView></GameThemeScope>;
  }
  if(!event)return <ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={[s.heading,{color:C.text}]}>{accountText(language,'Events')}</Text><Text style={[s.muted,{color:C.muted}]}>{accountText(language,'Browse upcoming festivals and seasonal previews.')}</Text><AnnualEventCalendarPanel state={state} nowMs={now}/></ScrollView>;

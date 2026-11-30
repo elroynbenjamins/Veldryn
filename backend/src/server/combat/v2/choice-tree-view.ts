@@ -1,7 +1,9 @@
 /** Private UI projection. No client authority or public route.
  * Coordinates use the versioned tree's ring/spoke metadata. */
 import {CHOICE_POLICY_VERSION,classChoiceTreeV2,compileChoiceNodesV2} from './choice-progression-engine-authority';
+import policy from './choice-progression-policy.json';
 import type {ChoiceAllocationViewV2} from './choice-allocation-service';
+const previewCaps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
 const labels:Readonly<Record<string,string>>={
  attackFlat:'Attack',defenseFlat:'Defense',maxHpFlat:'Max HP',healingPowerFlat:'Healing Power',
  accuracyFlat:'Accuracy',evasionFlat:'Evasion',hasteBps:'Haste',critChanceBps:'Critical Chance',
@@ -31,7 +33,7 @@ export function projectChoiceTreeV2(view:ChoiceAllocationViewV2){
    effectiveDelta=(next[n.stat]??0)-current;
   }
   const angle=(n.spoke/36)*2*Math.PI-Math.PI/2,radius=n.ring/6;
-  return {id:n.id,kind:n.kind,stat:n.stat,amount:n.amount,display:choiceStatLabelV2(n.stat,n.amount),
+  return {id:n.id,kind:n.kind,stat:n.stat,amount:n.amount,capAmount:previewCaps[n.stat],display:choiceStatLabelV2(n.stat,n.amount),
    x:Math.round(Math.cos(angle)*radius*10000)/10000,y:Math.round(Math.sin(angle)*radius*10000)/10000,
    root:tree.roots.includes(n.id),allocated,canAllocate,canRefund,
    state:allocated?'allocated':canAllocate?'available':'locked',

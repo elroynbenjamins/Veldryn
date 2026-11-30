@@ -1,27 +1,40 @@
-import {useEffect,useRef} from 'react';
-import {Animated,AppState,StyleSheet,View} from 'react-native';
+import {memo,useEffect,useMemo,useRef,useState} from 'react';
+import {AccessibilityInfo,Animated,AppState,Easing,StyleSheet,View} from 'react-native';
+import {FROSTFALL_SNOW_COUNTS,FROSTFALL_SNOW_PERIOD_MS,frostfallSnowTrack,type FrostfallSnowDensity} from '../core/frostfall-ambient-motion';
 
-type Props={reduceMotion?:boolean;variant:'snow'|'lights'|'reward'};
-// One native-driven opacity/translation loop per surface. No timers, touch capture,
-// accessibility focus, image decoding, or JavaScript work on animation frames.
-export function FrostfallAmbient({reduceMotion=true,variant}:Props){
+type Props={reduceMotion?:boolean;variant:'snow'|'lights'|'reward'|'snow-and-lights';density?:FrostfallSnowDensity;lightCount?:number};
+// One native-driven clock per visible surface; no per-frame JS, timers or images.
+export const FrostfallAmbient=memo(function FrostfallAmbient({reduceMotion=false,variant,density='hero',lightCount=5}:Props){
  const value=useRef(new Animated.Value(0)).current;
+ const [height,setHeight]=useState(0);
+ const [systemReduced,setSystemReduced]=useState(true);
+ const reduced=reduceMotion||systemReduced;
+ const snow=variant==='snow'||variant==='snow-and-lights',warm=variant==='lights'||variant==='snow-and-lights';
+ useEffect(()=>{
+  let mounted=true,changed=false;
+  const subscription=AccessibilityInfo.addEventListener('reduceMotionChanged',enabled=>{changed=true;setSystemReduced(enabled);});
+  void AccessibilityInfo.isReduceMotionEnabled().then(enabled=>{if(mounted&&!changed)setSystemReduced(enabled);}).catch(()=>{});
+  return()=>{mounted=false;subscription.remove();};
+ },[]);
  useEffect(()=>{
   let loop:Animated.CompositeAnimation|undefined;
   const sync=()=>{
    loop?.stop();value.setValue(0);
-   if(reduceMotion||AppState.currentState!=='active')return;
-   loop=Animated.loop(Animated.sequence([
-    Animated.timing(value,{toValue:1,duration:2600,useNativeDriver:true,isInteraction:false}),
-    Animated.timing(value,{toValue:0,duration:2600,useNativeDriver:true,isInteraction:false}),
-   ]));loop.start();
+   if(reduced||!height||AppState.currentState!=='active')return;
+   loop=Animated.loop(Animated.timing(value,{toValue:1,duration:FROSTFALL_SNOW_PERIOD_MS,easing:Easing.linear,useNativeDriver:true,isInteraction:false}));
+   loop.start();
   };
   sync();const subscription=AppState.addEventListener('change',sync);
   return()=>{subscription.remove();loop?.stop();value.stopAnimation();};
- },[reduceMotion,value]);
- const snow=variant==='snow',warm=variant==='lights';
- const opacity=reduceMotion?0.35:value.interpolate({inputRange:[0,1],outputRange:[0.18,0.65]});
- return <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill,{opacity,transform:[{translateY:snow&&!reduceMotion?value.interpolate({inputRange:[0,1],outputRange:[-3,5]}):0}]}]}>
-  {snow||warm?[9,25,48,69,87].map((left,i)=><View key={left} style={{position:'absolute',left:`${left}%`,top:snow?`${9+(i*13)%53}%`:`${18+(i*7)%29}%`,width:i%2?3:2,height:i%2?3:2,borderRadius:2,backgroundColor:warm?'#ffdda0':'#e3faff'}}/>):<View style={{position:'absolute',top:0,right:0,left:0,height:2,backgroundColor:'#dbffff'}}/>}
- </Animated.View>;
-}
+ },[reduced,height,value]);
+ const tracks=useMemo(()=>!snow||!height?[]:Array.from({length:FROSTFALL_SNOW_COUNTS[density]},(_,i)=>{
+  const t=frostfallSnowTrack(i,height,density);
+  return {size:t.size,left:t.left,opacity:value.interpolate({inputRange:t.inputRange,outputRange:t.opacity}),x:value.interpolate({inputRange:t.inputRange,outputRange:t.translateX}),y:value.interpolate({inputRange:t.inputRange,outputRange:t.translateY})};
+ }),[density,height,snow,value]);
+ const glowOpacity=reduced ? .28 : value.interpolate({inputRange:[0,.25,.5,.75,1],outputRange:[.2,.65,.25,.58,.2]});
+ return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill,{overflow:'hidden'}]} onLayout={({nativeEvent:{layout}})=>setHeight(old=>old===layout.height?old:layout.height)}>
+  {snow&&(reduced?[9,38,69,87].map((left,i)=><View key={left} style={{position:'absolute',left:`${left}%`,top:`${13+i*19}%`,width:2,height:2,backgroundColor:'#e3faff',opacity:.23}}/>):tracks.map((t,i)=><Animated.View key={i} style={{position:'absolute',left:`${t.left}%`,top:0,width:t.size,height:t.size,borderRadius:t.size>3?1:0,backgroundColor:i%3===0?'#ffffff':'#c8efff',opacity:t.opacity,transform:[{translateX:t.x},{translateY:t.y}]}}/>))}
+  {warm?<Animated.View style={[StyleSheet.absoluteFill,{opacity:glowOpacity}]}>{Array.from({length:Math.min(8,Math.max(0,lightCount))},(_,i)=><View key={i} style={{position:'absolute',left:`${9+i*11}%`,top:`${20+(i*17)%47}%`,width:i%2?3:2,height:i%2?3:2,borderRadius:2,backgroundColor:'#ffdda0'}}/>)}</Animated.View>:null}
+  {variant==='reward'?<Animated.View style={{position:'absolute',top:0,right:0,left:0,height:2,backgroundColor:'#dbffff',opacity:glowOpacity}}/>:null}
+ </View>;
+});

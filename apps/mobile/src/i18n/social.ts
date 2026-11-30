@@ -178,7 +178,7 @@ export const socialTranslationRows = {
   "Your friend request is already pending.": ["Deine Freundschaftsanfrage ist bereits ausstehend.","Tu solicitud de amistad ya está pendiente.","Je vriendschapsverzoek staat al open.","La tua richiesta di amicizia è già in attesa.","Votre demande d’ami est déjà en attente."],
   "Already friends": ["Bereits befreundet","Ya sois amigos","Al vrienden","Già amici","Déjà amis"],
   "+{marks} Expedition Marks earned": ["+{marks} Expeditionsmarken verdient","+{marks} marcas de expedición ganadas","+{marks} expeditiemarken verdiend","+{marks} marchi spedizione ottenuti","+{marks} marques d’expédition gagnées"],
-  "Reward amount is being prepared.": ["Belohnungsmenge wird vorbereitet.","Se está preparando la cantidad de recompensa.","Het beloningsaantal wordt voorbereid.","La quantità della ricompensa è in preparazione.","Le montant de la récompense est en préparation."],
+  "Reward amount is being prepared.": ["Belohnungsmenge wird vorbereitet.","Preparando la recompensa.","Het beloningsaantal wordt voorbereid.","La quantità della ricompensa è in preparazione.","Le montant de la récompense est en préparation."],
   "Estimated · final Marks confirmed when claimed.": ["Geschätzt · endgültige Marken beim Abholen bestätigt.","Estimado · las marcas definitivas se confirman al reclamar.","Geschat · definitieve marken worden bevestigd bij het claimen.","Stima · i marchi definitivi sono confermati al riscatto.","Estimation · marques définitives confirmées lors de la récupération."],
   "Refresh battle status": ["Kampfstatus aktualisieren","Actualizar el estado del combate","Gevechtsstatus vernieuwen","Aggiorna stato battaglia","Actualiser l’état du combat"],
   // Dungeon companion preparation, server-projected situational matchups.
@@ -339,7 +339,7 @@ export const socialTranslationRows = {
  "Objective-sensitive": ["Vom Ziel abhängig","Sensible al objetivo","Afhankelijk van doel","Sensibile all'obiettivo","Dépend de l'objectif"],
  "ABILITIES": ["FÄHIGKEITEN","HABILIDADES","VAARDIGHEDEN","ABILITÀ","CAPACITÉS"],
  "cast": ["Zauberzeit","lanzamiento","spreektijd","lancio","incantation"],
- "cooldown": ["Abklingzeit","recarga","afkoeltijd","ricarica","recharge"],
+ "cooldown": ["Abklingzeit","reutilización","afkoeltijd","ricarica","recharge"],
  "SUPPRESSED": ["UNTERDRÜCKT","SUPRIMIDO","ONDERDRUKT","SOPPRESSO","SUPPRIMÉ"],
  "Hide boss recap": ["Bossrückblick verbergen","Ocultar resumen del jefe","Bossverslag verbergen","Nascondi riepilogo del boss","Masquer le bilan du boss"],
  "Boss recap": ["Bossrückblick","Resumen del jefe","Bossverslag","Riepilogo del boss","Bilan du boss"],
@@ -2385,7 +2385,7 @@ export const socialTranslationRows = {
   ],
   "Dungeon Tier": [
     "Dungeonstufe",
-    "Nivel de mazmorra",
+    "Dificultad de mazmorra",
     "Kerkerniveau",
     "Grado dungeon",
     "Palier de donjon"
@@ -2637,7 +2637,7 @@ export const socialTranslationRows = {
   ],
   "Clear slot": [
     "Platz leeren",
-    "Vaciar espacio",
+    "Vaciar ranura",
     "Plek leegmaken",
     "Svuota posto",
     "Vider l’emplacement"
@@ -4366,7 +4366,7 @@ export const socialTranslationRows = {
   ],
   "Claim": [
     "Abholen",
-    "Recoger",
+    "Reclamar",
     "Ophalen",
     "Riscatta",
     "Réclamer"
@@ -4380,7 +4380,7 @@ export const socialTranslationRows = {
   ],
   "Claim Final Ranking Reward": [
     "Endrangbelohnung abholen",
-    "Recoger recompensa final de clasificación",
+    "Reclamar recompensa final de clasificación",
     "Eindrangbeloning ophalen",
     "Riscatta ricompensa classifica finale",
     "Réclamer la récompense du classement final"
@@ -4625,7 +4625,7 @@ export const socialTranslationRows = {
   ],
   "Open Party spots only": [
     "Nur freie Gruppenplätze",
-    "Solo grupos con espacios libres",
+    "Solo grupos con plazas libres",
     "Alleen vrije groepsplekken",
     "Solo posti liberi nel gruppo",
     "Places de groupe libres uniquement"
@@ -5073,7 +5073,7 @@ export const socialTranslationRows = {
   ],
   "Collect expedition reward": [
     "Expeditionsbelohnung abholen",
-    "Recoger recompensa de expedición",
+    "Reclamar recompensa de expedición",
     "Expeditiebeloning ophalen",
     "Raccogli ricompensa spedizione",
     "Récupérer la récompense d’expédition"
@@ -5696,14 +5696,14 @@ export const socialTranslationRows = {
   ],
   "5 slots · {count}/{total} used": [
     "5 Plätze · {count}/{total} benutzt",
-    "5 espacios · {count}/{total} usados",
+    "5 ranuras · {count}/{total} usadas",
     "5 plekken · {count}/{total} gebruikt",
     "5 posti · {count}/{total} usati",
     "5 emplacements · {count}/{total} utilisés"
   ],
   "Slot {slot}: ": [
     "Platz {slot}: ",
-    "Espacio {slot}: ",
+    "Ranura {slot}: ",
     "Plek {slot}: ",
     "Posto {slot}: ",
     "Emplacement {slot} : "
@@ -6781,7 +6781,7 @@ export const socialTranslationRows = {
   ],
   "Claimed": [
     "Abgeholt",
-    "Recogido",
+    "Reclamado",
     "Opgehaald",
     "Riscattato",
     "Réclamé"
@@ -6837,7 +6837,7 @@ export const socialTranslationRows = {
   ],
   "Reward claimed": [
     "Belohnung abgeholt",
-    "Recompensa recogida",
+    "Recompensa reclamada",
     "Beloning opgehaald",
     "Ricompensa riscattata",
     "Récompense réclamée"

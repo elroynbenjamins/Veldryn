@@ -4,9 +4,10 @@ on:
   push:
     branches:
       - feat/frostfall-surplus-light-exchange
-    paths:
-      - '.github/workflows/frostfall-surplus-exchange-edge-rebuild.yml'
   workflow_dispatch:
+concurrency:
+  group: frostfall-rebuild-2030
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:

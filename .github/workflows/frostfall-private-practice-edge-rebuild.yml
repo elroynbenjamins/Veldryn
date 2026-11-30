@@ -5,9 +5,10 @@ on:
   push:
     branches:
       - fix/frostfall-private-practice
-    paths:
-      - '.github/workflows/frostfall-private-practice-edge-rebuild.yml'
   workflow_dispatch:
+concurrency:
+  group: frostfall-private-practice-edge-rebuild
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:

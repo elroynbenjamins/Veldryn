@@ -11,6 +11,16 @@ import {useMemo} from 'react';
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
  // Frostfall surplus exchange.
+ "Loading exchange…":["Loading exchange…","Tausch wird geladen…","Cargando intercambio…","Ruil laden…","Caricamento scambio…","Chargement de l’échange…"],
+ "Saved exchange":["Saved exchange","Gespeicherter Tausch","Intercambio guardado","Opgeslagen ruil","Scambio salvato","Échange enregistré"],
+ "Saved exchange from another character.":["Saved exchange from another character.","Tausch eines anderen Charakters.","Intercambio de otro personaje.","Ruil van een ander personage.","Scambio di un altro personaggio.","Échange d’un autre personnage."],
+ "Refresh exchange":["Refresh exchange","Tausch aktualisieren","Actualizar intercambio","Ruil vernieuwen","Aggiorna scambio","Actualiser l’échange"],
+ "No unlocked Christmas Lights.":["No unlocked Christmas Lights.","Keine freien Weihnachtslichter.","No hay luces navideñas desbloqueadas.","Geen ontgrendelde kerstlichtjes.","Nessuna luce natalizia sbloccata.","Aucune lumière de Noël déverrouillée."],
+ "At least 10 unlocked Christmas Lights are needed.":["At least 10 unlocked Christmas Lights are needed.","Mindestens 10 freie Weihnachtslichter nötig.","Se necesitan al menos 10 luces desbloqueadas.","Minstens 10 ontgrendelde kerstlichtjes nodig.","Servono almeno 10 luci natalizie sbloccate.","Il faut au moins 10 lumières de Noël déverrouillées."],
+ "Christmas Lights":["Christmas Lights","Weihnachtslichter","Luces navideñas","Kerstlichtjes","Luci natalizie","Lumières de Noël"],
+ "The gold exchange opens after Frostfall claims close.":["The gold exchange opens after Frostfall claims close.","Goldtausch erst nach der Frostfall-Abholphase.","El canje por oro se abre al cerrar las reclamaciones de Frostfall.","Goudruil opent na de Frostfall-claimperiode.","Lo scambio in oro apre dopo il riscatto Frostfall.","L’échange en or ouvre après les réclamations de Frostfall."],
+ "Invalid inventory quantity.":["Invalid inventory quantity.","Ungültige Inventarmenge.","Cantidad de inventario no válida.","Ongeldig inventarisaantal.","Quantità inventario non valida.","Quantité d’inventaire invalide."],
+ "Gold amount exceeds supported limit.":["Gold amount exceeds supported limit.","Goldmenge überschreitet das Limit.","El oro supera el límite admitido.","Goudbedrag overschrijdt de limiet.","L’oro supera il limite consentito.","Le montant d’or dépasse la limite."],
  "Winter Hearth Exchange":["Winter Hearth Exchange","Winterherd-Tausch","Intercambio del Hogar Invernal","Winterhaardruil","Scambio del Focolare d'Inverno","Échange du Foyer hivernal"],
  "Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.":["Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.","Tausche übrige Weihnachtslichter nach Abschluss des Winterherds durch deine Gilde oder während der letzten Abholphase.","Cambia las luces navideñas sobrantes cuando tu gremio complete el Hogar Invernal o durante el plazo final de reclamación.","Ruil overtollige kerstlichtjes nadat je gilde de Winterhaard voltooit of tijdens de laatste claimperiode.","Scambia le luci natalizie in eccesso quando la tua gilda completa il Focolare d'Inverno o durante il periodo finale di riscatto.","Échange les lumières de Noël restantes après la fin du Foyer hivernal par ta guilde ou pendant la période finale de récupération."],
  "10 Christmas Lights":["10 Christmas Lights","10 Weihnachtslichter","10 luces navideñas","10 kerstlichtjes","10 luci natalizie","10 lumières de Noël"],
@@ -1722,6 +1732,48 @@ const storyBossRewardCopy={
 const rows={...common,...storyBossRewardCopy,...combat,...queue,...skills,...inventory,...rewards,...crafting,...details,...enhancement};
 export type GameplayKey=keyof typeof rows;
 export const gameplayCatalogs=catalogsFor(rows);
+const frostfallExchangeEarlyLocales={
+ "Winter Hearth Exchange":["Обмен Зимнего очага","Kış Ocağı Takası"],
+ "Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.":["Обменяйте лишние гирлянды после завершения Зимнего очага гильдией или в последний период получения наград.","Loncan Kış Ocağı'nı tamamladığında veya son ödül alma döneminde fazla Noel ışıklarını takas et."],
+ "10 Christmas Lights":["10 рождественских гирлянд","10 Noel ışığı"],
+ "5 Frostbell Tokens":["5 жетонов Frostbell","5 Frostbell jetonu"],
+ "available":["доступно","mevcut"],
+ "seasonal allowance remaining":["осталось по сезонному лимиту","kalan sezon hakkı"],
+ "1 Christmas Light":["1 рождественская гирлянда","1 Noel ışığı"],
+ "1 Gold":["1 золото","1 altın"],
+ "Exchange locked until eligible. After the claim window, leftover lights can be redeemed for Gold.":["Обмен пока закрыт. После завершения получения наград оставшиеся гирлянды можно обменять на золото.","Koşullar sağlanana kadar takas kapalı. Ödül dönemi bitince kalan ışıklar altına çevrilebilir."],
+ "Frostbell Tokens":["Жетоны Frostbell","Frostbell jetonları"],
+ "Retry saved exchange":["Повторить сохранённый обмен","Kayıtlı takası yeniden dene"],
+ "Exchange":["Обменять","Takas et"],
+ "Exchange confirmed.":["Обмен подтверждён.","Takas onaylandı."],
+ "Exchange unavailable.":["Обмен недоступен.","Takas kullanılamıyor."],
+ "Saved exchange could not be read. Contact support.":["Не удалось прочитать сохранённый обмен. Обратитесь в поддержку.","Kayıtlı takas okunamadı. Destekle iletişime geç."],
+ "Sign in to exchange lights.":["Войдите для обмена гирлянд.","Işıkları takas etmek için giriş yap."],
+ "Refresh the exchange first.":["Сначала обновите обмен.","Önce takası yenile."],
+ "Exchange could not be confirmed. Refresh and retry.":["Не удалось подтвердить обмен. Обновите и повторите.","Takas onaylanamadı. Yenile ve tekrar dene."],
+ "Invalid exchange amount.":["Недопустимое количество для обмена.","Geçersiz takas miktarı."],
+ "Your active character changed. Refresh the exchange.":["Активный персонаж сменился. Обновите обмен.","Etkin karakter değişti. Takası yenile."],
+ "The exchange is closed.":["Обмен закрыт.","Takas kapalı."],
+ "Your seasonal exchange limit has been reached.":["Достигнут сезонный лимит обмена.","Sezonluk takas sınırına ulaştın."],
+ "Unlock and unfavorite your lights first.":["Сначала разблокируйте гирлянды и уберите их из избранного.","Önce ışıkların kilidini ve favorisini kaldır."],
+ "Not enough unlocked Christmas Lights.":["Недостаточно незаблокированных гирлянд.","Yeterli kilitsiz Noel ışığı yok."],
+ "Exchange confirmation unavailable. Retry the saved exchange.":["Подтверждение недоступно. Повторите сохранённый обмен.","Takas onayı alınamadı. Kayıtlı takası yeniden dene."],
+ "Loading exchange…":["Загрузка обмена…","Takas yükleniyor…"],
+ "Saved exchange":["Сохранённый обмен","Kayıtlı takas"],
+ "Saved exchange from another character.":["Обмен другого персонажа.","Başka bir karakterin takası."],
+ "Refresh exchange":["Обновить обмен","Takası yenile"],
+ "No unlocked Christmas Lights.":["Нет незаблокированных гирлянд.","Kilitsiz Noel ışığı yok."],
+ "At least 10 unlocked Christmas Lights are needed.":["Нужно не менее 10 незаблокированных гирлянд.","En az 10 kilitsiz Noel ışığı gerekiyor."],
+ "Christmas Lights":["Рождественские гирлянды","Noel ışıkları"],
+ "The gold exchange opens after Frostfall claims close.":["Обмен на золото откроется после завершения получения наград Frostfall.","Altın takası Frostfall ödül süresi bitince açılır."],
+ "Invalid inventory quantity.":["Недопустимое количество предметов.","Geçersiz envanter miktarı."],
+ "Gold amount exceeds supported limit.":["Количество золота превышает предел.","Altın miktarı sınırı aşıyor."],
+} as const;
+for(const [english,pair] of Object.entries(frostfallExchangeEarlyLocales)){
+ gameplayCatalogs.ru[english as GameplayKey]=pair[0];
+ gameplayCatalogs.tr[english as GameplayKey]=pair[1];
+}
+
 // Russian and Turkish authored coverage for the new dungeon tonic selection UI.
 const dungeonTonicEarlyLocales={
  "DUNGEON TONICS":["ТОНИКИ ДЛЯ ПОДЗЕМЕЛИЙ","ZİNDAN TONİKLERİ"],

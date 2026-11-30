@@ -16,6 +16,7 @@ import {candidateEnemyElementsV2} from '../choice-enemy-elements';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateHybridGearV2,normalizedHybridBudgetV2,type HybridGearStyleV2} from './choice-hybrid-gear-review';
+import {observedRoleContributionV2} from './choice-hybrid-contribution-review';
 const pieces=loadCandidateEquipmentV2();
 const styles:readonly HybridGearStyleV2[]=['original','role_utility','hybrid'];
 const tiers=[1,2,3,4,5] as const,levels=[10,25,40,55,75] as const;
@@ -84,9 +85,9 @@ for(const p of pieces)for(const style of styles){
  assert.ok(Object.keys(c.definition.primaryStats).length<=2);assert.equal(c.definition.itemId,p.id);assert.equal(c.releaseActivation,false);profileCases++;
 }
 const rows=[];
-for(const tier of tiers)for(const tank of tanks)for(const support of supports)for(const kit of [0,1] as const)for(const seed of [0,1])for(const style of styles){
+for(const tier of tiers)for(const tank of tanks)for(const support of supports)for(const kit of [0,1] as const)for(const seed of [0,1])for(const tankStyle of styles)for(const supportStyle of styles){
  const level=levels[tier-1],m=[1,1.8,2.7,3.8,5.2][tier-1],classes:ClassIdV2[]=[tank,'WAYFINDER','HEXWEAVER',support];
- const party=classes.map(c=>fixture(c,tier,level,kit,style));
+ const party=classes.map(c=>fixture(c,tier,level,kit,CLASS_ROLES_V2[c]==='tank'?tankStyle:supportStyle));
  const region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch',element=candidateEnemyElementsV2(region,tier,'boss');
  const foe:CombatantDefinition={id:'QA_PARTY_BOSS',name:'Synthetic party pressure',team:'enemies',role:'enemy',level,boss:true,stats:{maxHp:2000*m,attackPower:46*m,defense:45*m,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},basicAttackMs:2200,basicAttackCoeff:.8,abilities:[{id:'QA_PARTY_CAST',name:'Interrupt probe',cooldownMs:7500,castTimeMs:1600,target:'all_enemies',priority:70,interruptible:true,effects:[{kind:'damage',coeff:.65,damageType:element.resistance}]}]};
  // For an enemy actor, all_enemies targets the opposing party.
@@ -96,9 +97,17 @@ for(const tier of tiers)for(const tank of tanks)for(const support of supports)fo
  assert.ok([t,d1,d2,s].every(p=>p&&Number.isFinite(p.damageDone)&&Number.isFinite(p.healingDone)));
  const ev=result.combat.events;
  const activity=(id:string)=>({damage:ev.filter(e=>e.actorId===id&&(e.type==='damage'||e.type==='dot_tick')).length,buffs:ev.filter(e=>e.actorId===id&&e.type==='status_apply'&&e.statusKind==='buff').length,debuffs:ev.filter(e=>e.actorId===id&&e.type==='status_apply'&&e.statusKind==='debuff').length,shields:ev.filter(e=>e.actorId===id&&e.type==='shield').length});
- rows.push({tier,tank,support,kit,seed,style,victory:result.combat.victory,reason:result.combat.reason,duration:result.combat.durationMs,tankDamage:t.damageDone,tankTaken:t.damageTaken,tankInterrupts:t.interrupts,supportDamage:s.damageDone,supportHealing:s.healingDone,supportActivity:activity(s.definition.id),tankActivity:activity(t.definition.id),damageRoleDamage:d1.damageDone+d2.damageDone,survivors:result.combat.players.filter(p=>p.alive).length});
+ rows.push({tier,tank,support,kit,seed,tankStyle,supportStyle,tankContribution:observedRoleContributionV2(result.combat,t.definition.id),supportContribution:observedRoleContributionV2(result.combat,s.definition.id),victory:result.combat.victory,reason:result.combat.reason,duration:result.combat.durationMs,tankDamage:t.damageDone,tankTaken:t.damageTaken,tankInterrupts:t.interrupts,supportDamage:s.damageDone,supportHealing:s.healingDone,supportActivity:activity(s.definition.id),tankActivity:activity(t.definition.id),damageRoleDamage:d1.damageDone+d2.damageDone,survivors:result.combat.players.filter(p=>p.alive).length});
 }
-assert.equal(profileCases,699);assert.equal(rows.length,360);
-const mean=(a:number[])=>Math.round(a.reduce((s,n)=>s+n,0)/a.length*100)/100;
-const summary=tiers.flatMap(tier=>styles.map(style=>{const g=rows.filter(r=>r.tier===tier&&r.style===style);return {tier,style,cases:g.length,wins:g.filter(r=>r.victory).length,avgTankDamage:mean(g.map(r=>r.tankDamage)),avgSupportDamage:mean(g.map(r=>r.supportDamage)),avgSupportHealing:mean(g.map(r=>r.supportHealing)),avgTankInterrupts:mean(g.map(r=>r.tankInterrupts)),avgSurvivors:mean(g.map(r=>r.survivors)),supportBuffs:g.reduce((n,r)=>n+r.supportActivity.buffs,0),supportDebuffs:g.reduce((n,r)=>n+r.supportActivity.debuffs,0),supportShields:g.reduce((n,r)=>n+r.supportActivity.shields,0)};}));
-console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY',profileCases,targetCases:targetCases.length,cases:rows.length,summary,rows,releaseActivation:false}));
+assert.equal(profileCases,699);assert.equal(rows.length,1080);
+const mean=(a:number[])=>a.length?Math.round(a.reduce((s,n)=>s+n,0)/a.length*100)/100:null;
+const summary=tiers.flatMap(tier=>styles.flatMap(tankStyle=>styles.map(supportStyle=>{const g=rows.filter(r=>r.tier===tier&&r.tankStyle===tankStyle&&r.supportStyle===supportStyle);return {tier,tankStyle,supportStyle,cases:g.length,wins:g.filter(r=>r.victory).length,avgTankDamage:mean(g.map(r=>r.tankDamage)),avgSupportDamage:mean(g.map(r=>r.supportDamage)),avgSupportHealing:mean(g.map(r=>r.supportHealing)),avgTankInterrupts:mean(g.map(r=>r.tankInterrupts)),avgSurvivors:mean(g.map(r=>r.survivors)),supportBuffs:g.reduce((n,r)=>n+r.supportActivity.buffs,0),supportDebuffs:g.reduce((n,r)=>n+r.supportActivity.debuffs,0),supportShields:g.reduce((n,r)=>n+r.supportActivity.shields,0)};})));
+const groupKey=(r:typeof rows[number])=>[r.tier,r.tank,r.support,r.kit,r.seed].join('|');
+const baseline=new Map(rows.filter(r=>r.tankStyle==='original'&&r.supportStyle==='original').map(r=>[groupKey(r),r]));
+assert.equal(baseline.size,120);
+const matched=tiers.flatMap(tier=>styles.flatMap(tankStyle=>styles.map(supportStyle=>{
+ const g=rows.filter(r=>r.tier===tier&&r.tankStyle===tankStyle&&r.supportStyle===supportStyle),pairs=g.map(r=>({r,b:baseline.get(groupKey(r))!}));
+ assert.ok(pairs.every(x=>x.b));
+ return {tier,tankStyle,supportStyle,cases:g.length,newlyWon:pairs.filter(({r,b})=>r.victory&&!b.victory).length,newlyLost:pairs.filter(({r,b})=>!r.victory&&b.victory).length,partyDamageDelta:mean(pairs.map(({r,b})=>r.tankDamage+r.supportDamage+r.damageRoleDamage-b.tankDamage-b.supportDamage-b.damageRoleDamage)),supportAllyHealingDelta:mean(pairs.map(({r,b})=>r.supportContribution.loggedAllyHealing-b.supportContribution.loggedAllyHealing)),tankDamageShareDelta:mean(pairs.filter(({r,b})=>r.tankContribution.damageTakenShare!==null&&b.tankContribution.damageTakenShare!==null).map(({r,b})=>r.tankContribution.damageTakenShare!-b.tankContribution.damageTakenShare!)),survivorDelta:mean(pairs.map(({r,b})=>r.survivors-b.survivors))};
+})));
+console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY',profileCases,targetCases:targetCases.length,cases:rows.length,summary,matched,releaseActivation:false}));

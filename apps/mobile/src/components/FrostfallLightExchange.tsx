@@ -92,7 +92,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
    await refresh();await AsyncStorage.removeItem(key);
    if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl('Frostbell Tokens'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
   }catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Exchange unavailable.');}
-  finally{running.current=false;if(mounted.current)setBusy(false);}
+  finally{running.current=false;if(mounted.current){setBusy(false);setQuoteLoading(false);}}
  };
  if(!hasLights&&!pending&&!notice&&!error)return null;
  const tokenIcon=liveEventVisuals('frostfall').commonCurrencyIcon;
@@ -113,7 +113,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
   {pending?<><Text style={{color:C.warning,fontSize:12,fontWeight:'700'}}>{gl('Saved exchange')}{pending.characterId!==characterId?' · '+gl('Saved exchange from another character.'):''}</Text>{amountPreview(pending.quantity,'tokens')}<GameButton title={gl('Retry saved exchange')} loading={busy} disabled={busy||gameplayBusy||!ready} onPress={()=>redeem()}/></>:null}
   {!pending&&quoteLoading&&!quote?<View style={{flexDirection:'row',alignItems:'center',gap:8}}><ActivityIndicator color={C.accent} size="small"/><Text accessibilityLiveRegion="polite" style={{color:C.muted,fontSize:12}}>{gl('Loading exchange…')}</Text></View>:null}
   {!pending&&quoteError?<><Text accessibilityRole="alert" style={{color:C.warning,fontSize:12}}>{gl(quoteError)}</Text><GameButton compact tone="secondary" title={gl('Refresh exchange')} disabled={busy||gameplayBusy||quoteLoading} onPress={()=>setRefreshNonce(v=>v+1)}/></>:null}
-  {!pending&&quote?.mode==='closed'?<Text style={{color:C.muted,fontSize:12}}>{gl('Exchange locked until eligible. After the claim window, leftover lights can be redeemed for Gold.')}</Text>:null}
+  {!pending&&quote?.mode==='closed'?<Text style={{color:C.muted,fontSize:12}}>{gl('Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.')}{' '+gl('The gold exchange opens after Frostfall claims close.')}</Text>:null}
   {!pending&&quote&&(quote.mode==='tokens'||quote.mode==='gold')?<>
    <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:4}}><Text style={{color:C.muted,fontSize:12}}>{fmt(quote.stock)} {gl('available')}</Text>{quote.mode==='tokens'?<Text style={{color:C.muted,fontSize:12}}>{fmt(quote.tokenLightsRemaining)} {gl('seasonal allowance remaining')}</Text>:null}</View>
    {max>0&&payoutMode&&payoutMode!=='closed'?<>

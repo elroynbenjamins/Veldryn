@@ -1,0 +1,84 @@
+/** Private matched party probe. Source-linked candidate gear, synthetic foes.
+ * Does not grant gear or approve any stats, skill changes or role substitution. */
+import {strict as assert} from 'node:assert';
+import {launchPlayer} from '../../content/launch-combat';
+import type {CombatStats,CombatantDefinition,CombatInput} from '../../types';
+import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
+import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
+import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
+import type {VerifiedSkillBuildV2} from '../skill-effects';
+import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equipment-base-stats';
+import type {TrustedEquipmentItemAffixesV2,ServerAffixPolicyV2} from '../equipment-affixes';
+import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
+import {choiceClassStatsAtLevelV2} from '../choice-progression-class-curve';
+import {CHOICE_POLICY_VERSION,type ChoicePlayerSource} from '../choice-progression-engine-authority';
+import {candidateEnemyElementsV2} from '../choice-enemy-elements';
+import {candidateLoadoutV2} from './choice-equipment-budget-review';
+import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
+import {candidateHybridGearV2,normalizedHybridBudgetV2,type HybridGearStyleV2} from './choice-hybrid-gear-review';
+const pieces=loadCandidateEquipmentV2();
+const styles:readonly HybridGearStyleV2[]=['original','role_utility','hybrid'];
+const tiers=[1,2,3,4,5] as const,levels=[10,25,40,55,75] as const;
+const tanks=['IRONWARDEN','BASTION','DREADGUARD'] as const,supports=['DAWNKEEPER','STONECALLER'] as const;
+const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
+const ceilings=Object.fromEntries(keys.map(k=>[k,1e8])) as Record<keyof CombatStats,number>;
+const limits=Object.fromEntries(['attack_pct','defense_pct','max_hp_pct','haste_pp','crit_rate_pp','crit_damage_pct','accuracy_pp','evasion_pp','penetration_pp','ward_pp','shield_strength_pct','class_healing_pct','hex_potency_pct'].map(k=>[k,{min:.01,max:.1}])) as ServerAffixPolicyV2['limits'];
+const base=(role:string):CombatStats=>({maxHp:role==='tank'?180:role==='support'?135:115,attackPower:role==='damage'?28:role==='tank'?20:18,healingPower:role==='support'?29:role==='tank'?12:8,defense:role==='tank'?24:role==='support'?15:11,accuracy:350,evasion:140,critChance:.05,critMultiplier:1.5,haste:0});
+type Kit=0|1;
+const hybridSkills:Partial<Record<ClassIdV2,readonly [string,string,string]>>={
+ IRONWARDEN:['Rune Challenge','Oathwall','Runic Judgment'],BASTION:['Bastion Challenge','Layered Fortress','Citadel Slam'],
+ DREADGUARD:['Dread Challenge','Grim Resolve','Soul Rend'],DAWNKEEPER:['Dawn Mend','Sun Smite','Solar Hymn'],
+ STONECALLER:['River Stone','Thunder Totem','Resonance Burst'],
+};
+function skillsFor(classId:ClassIdV2,level:number,kit:Kit){
+ const unlocked=SKILL_IDENTITIES_V2.filter(s=>s.classId===classId&&SKILLS_V2.some(x=>x.id===s.id&&x.unlockLevel<=level));
+ const names=hybridSkills[classId];
+ const picks=kit===1&&names?names.map(n=>unlocked.find(s=>s.name===n)).filter((s):s is (typeof unlocked)[number]=>!!s):unlocked.slice(0,3);
+ for(const s of unlocked)if(picks.length<3&&!picks.includes(s))picks.push(s);
+ const preferred:Record<string,string>={'Rune Challenge':'War Cry','Oathwall':'Shared Oath','Runic Judgment':'Binding Seal','Bastion Challenge':'Defender','Layered Fortress':'Shelter','Citadel Slam':'Quake','Dread Challenge':'Terror Call','Grim Resolve':'Defiance','Soul Rend':'Terror Rend','Dawn Mend':'Battle Dawn','Sun Smite':'Dazzling','Solar Hymn':'War Hymn','River Stone':'Cleansing Stream','Thunder Totem':'Storm Drum','Resonance Burst':'Earth Song'};
+ return picks.map(s=>({skillId:s.id,variantId:kit===1&&level>=20?(s.variants.find(v=>v.name===preferred[s.name])??s.variants[0]).id:s.variants[0].id}));
+}
+function fixture(classId:ClassIdV2,tier:typeof tiers[number],level:number,kit:Kit,style:HybridGearStyleV2){
+ const role=CLASS_ROLES_V2[classId],actor={...launchPlayer(CLASS_NAMES_V2[classId],level),id:'QA_PARTY_'+classId};
+ const characterId='QA_CHAR_'+classId,gearTier=`T${tier}` as const;
+ const spec=SPECIALIZATIONS_V2.filter(s=>s.classId===classId)[role==='damage'?0:kit];
+ const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
+ const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
+ for(const item of candidateLoadoutV2(pieces,classId,tier)){
+  const p=item.piece,id=characterId+'_'+p.slot;
+  const gear=candidateHybridGearV2(p,role==='damage'?'original':style);
+  equipment[p.slot]=id;ownedItemsById[id]={instanceId:id,slot:p.slot,tier:gearTier,eligibleRoles:[role],requiredLevel:1};
+  instancesById[id]={id,itemId:p.id,tier:gearTier,ownerCharacterId:characterId,rarity:'common',quality:50};
+  definitionsByItemId[p.id]=gear.definition;
+  affixesByInstanceId[id]={instanceId:id,slot:p.slot,tier:gearTier,rarity:'common',quality:50,affixes:[]};
+ }
+ const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((x):x is string=>typeof x==='string'))},selected:{specializationId:spec.id,equipment,activeSkills:skillsFor(classId,level,role==='damage'?0:kit),talentRanks:{},signaturePassiveIds:[],capstoneId:level>=50?spec.capstoneId:null},ownedItemsById,setsById:{}};
+ const runtime:TrustedEquipmentRuntimeV2={actorId:actor.id,characterId,classBaselinePolicy:{version:'hybrid-party-synthetic-class-v1',profiles:{[classId]:{classId,minLevel:1,maxLevel:75,statsAtLevel:()=>choiceClassStatsAtLevelV2(base(role),level),basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,abilities:actor.abilities}}},instancesById,definitionsByItemId,affixesByInstanceId,basePolicy:{rarityMultipliers:{common:1,rare:1.05},qualityMultiplier:equipmentQualityMultiplierV2,ceilings},rarityPolicy:{version:'party-fixture',order:['common','rare'],multipliers:{common:1,rare:1.05}},setsPolicy:{effectsByThreshold:{},ceilings},affixPolicy:{limits,countsByTierRarity:{[`${gearTier}:common`]:0},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
+ const source:ChoicePlayerSource={actorId:actor.id,characterId,accountId:'QA_PARTY_ACCOUNT_'+classId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:[]};
+ return {actor,build,runtime,source};
+}
+let profileCases=0;
+for(const p of pieces)for(const style of styles){
+ const c=candidateHybridGearV2(p,style);
+ assert.ok(Math.abs(normalizedHybridBudgetV2(c.definition.primaryStats)-c.budget)<1e-8);
+ assert.ok(Object.keys(c.definition.primaryStats).length<=2);assert.equal(c.definition.itemId,p.id);assert.equal(c.releaseActivation,false);profileCases++;
+}
+const rows=[];
+for(const tier of tiers)for(const tank of tanks)for(const support of supports)for(const kit of [0,1] as const)for(const seed of [0,1])for(const style of styles){
+ const level=levels[tier-1],m=[1,1.8,2.7,3.8,5.2][tier-1],classes:ClassIdV2[]=[tank,'WAYFINDER','HEXWEAVER',support];
+ const party=classes.map(c=>fixture(c,tier,level,kit,style));
+ const region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch',element=candidateEnemyElementsV2(region,tier,'boss');
+ const foe:CombatantDefinition={id:'QA_PARTY_BOSS',name:'Synthetic party pressure',team:'enemies',role:'enemy',level,boss:true,stats:{maxHp:2000*m,attackPower:46*m,defense:45*m,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},basicAttackMs:2200,basicAttackCoeff:.8,abilities:[{id:'QA_PARTY_CAST',name:'Interrupt probe',cooldownMs:7500,castTimeMs:1600,target:'all_enemies',priority:70,interruptible:true,effects:[{kind:'damage',coeff:.65,damageType:element.resistance}]}]};
+ // For an enemy actor, all_enemies targets the opposing party.
+ const input:CombatInput={seed:'hybrid-party-'+tier+'-'+tank+'-'+support+'-'+kit+'-'+seed,players:party.map(x=>x.actor),enemies:[foe],maxDurationMs:60000};
+ const result=simulateUnifiedEquipmentCombatV2(input,party.map(x=>x.build),party.map(x=>x.runtime),true,undefined,undefined,{players:party.map(x=>x.source),enemies:[{actorId:foe.id,kitId:'QA_PARTY_BOSS',revision:1,resistanceBps:element.resistanceBps}],verify:()=>true});
+ const [t,d1,d2,s]=party.map(x=>result.combat.players.find(p=>p.definition.id===x.actor.id)!);
+ assert.ok([t,d1,d2,s].every(p=>p&&Number.isFinite(p.damageDone)&&Number.isFinite(p.healingDone)));
+ const ev=result.combat.events;
+ const activity=(id:string)=>({damage:ev.filter(e=>e.actorId===id&&(e.type==='damage'||e.type==='dot_tick')).length,buffs:ev.filter(e=>e.actorId===id&&e.type==='status_apply'&&e.statusKind==='buff').length,debuffs:ev.filter(e=>e.actorId===id&&e.type==='status_apply'&&e.statusKind==='debuff').length,shields:ev.filter(e=>e.actorId===id&&e.type==='shield').length});
+ rows.push({tier,tank,support,kit,seed,style,victory:result.combat.victory,reason:result.combat.reason,duration:result.combat.durationMs,tankDamage:t.damageDone,tankTaken:t.damageTaken,tankInterrupts:t.interrupts,supportDamage:s.damageDone,supportHealing:s.healingDone,supportActivity:activity(s.definition.id),tankActivity:activity(t.definition.id),damageRoleDamage:d1.damageDone+d2.damageDone,survivors:result.combat.players.filter(p=>p.alive).length});
+}
+assert.equal(profileCases,699);assert.equal(rows.length,360);
+const mean=(a:number[])=>Math.round(a.reduce((s,n)=>s+n,0)/a.length*100)/100;
+const summary=tiers.flatMap(tier=>styles.map(style=>{const g=rows.filter(r=>r.tier===tier&&r.style===style);return {tier,style,cases:g.length,wins:g.filter(r=>r.victory).length,avgTankDamage:mean(g.map(r=>r.tankDamage)),avgSupportDamage:mean(g.map(r=>r.supportDamage)),avgSupportHealing:mean(g.map(r=>r.supportHealing)),avgTankInterrupts:mean(g.map(r=>r.tankInterrupts)),avgSurvivors:mean(g.map(r=>r.survivors)),supportBuffs:g.reduce((n,r)=>n+r.supportActivity.buffs,0),supportDebuffs:g.reduce((n,r)=>n+r.supportActivity.debuffs,0),supportShields:g.reduce((n,r)=>n+r.supportActivity.shields,0)};}));
+console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY',profileCases,cases:rows.length,summary,rows,releaseActivation:false}));

@@ -63,3 +63,34 @@ const recipeBrowser=fs.readFileSync(path.join(__dirname,'../src/components/Craft
 assert.ok(recipeBrowser.includes("state.character?.classId+':'+Number(winterHearthVisible)"),'event visibility is part of cache identity');
 assert.ok(recipeBrowser.includes('},[skillId,state.character?.classId,winterHearthVisible])'));
 assert.ok(recipeBrowser.includes('for(const group of matching)'));
+
+const notifications=read('useSocialNotificationCounts.ts'),social=read('social.ts');
+assert.ok(notifications.includes('socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId)'));
+assert.ok(!notifications.includes('incomingFriendRequestCount()'));
+assert.ok(!notifications.includes('socialInvitations()'));
+assert.ok(!notifications.includes('socialChatAttention()'));
+async function notificationBatchRegression(){
+ const ts=require('typescript'),vm=require('node:vm');
+ const start=social.indexOf('export async function socialNotificationSnapshot('),end=social.indexOf('export async function markSocialChatRead(',start);
+ assert.ok(start>=0&&end>start);
+ const module={exports:{}};
+ const invites={guild:[],party:[]},chat={guild:{unread:2},party:{unread:0}};
+ let result={data:{incoming:3,invites,chat}},batch=0,legacy=0,current=true;
+ vm.runInNewContext(ts.transpileModule(social.slice(start,end),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+  module,exports:module.exports,
+  requireClient:()=>({rpc:async name=>{assert.equal(name,'social_notification_snapshot_v1');batch++;return result;}}),
+  incomingFriendRequestCount:async()=>{legacy++;return 4;},
+  socialInvitations:async()=>{legacy++;return invites;},
+  socialChatAttention:async()=>{legacy++;return chat;},
+ });
+ const readBatch=()=>module.exports.socialNotificationSnapshot(()=>current);
+ const first=await readBatch();assert.equal(first.incoming,3);assert.equal(first.invites,invites);assert.equal(first.chat,chat);
+ assert.equal(batch,1);assert.equal(legacy,0);
+ result={data:{incoming:null,invites,chat:null}};
+ const partial=await readBatch();assert.equal(partial.incoming,undefined);assert.equal(partial.chat,null);assert.equal(partial.invites,invites);
+ result={error:{code:'PGRST202'}};assert.equal((await readBatch()).incoming,4);assert.equal(legacy,3);
+ result={error:{code:'57014'}};assert.equal((await readBatch()).incoming,undefined);assert.equal(legacy,3,'no fan-out on timeout');
+ current=false;const before=batch;assert.equal((await readBatch()).incoming,undefined);assert.equal(batch,before,'retired account does not start another read');
+ console.log('PASS notification batch: one RPC, partial failure, missing endpoint fallback, no timeout fan-out, account fence');
+}
+notificationBatchRegression().catch(error=>{console.error(error);process.exitCode=1;});

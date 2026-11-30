@@ -29,7 +29,8 @@ for(const record of SKILL_IDENTITIES_V2){
   cases++;
  }
 }
-assert.equal(cases,162);assert.equal(converted,8);assert.equal(Object.keys(coverage).length,9);
-assert.ok(Object.values(coverage).every(channels=>channels.length>=2));
+assert.equal(cases,162);assert.equal(converted,11);assert.equal(Object.keys(coverage).length,9);
+assert.ok(coverage.DAWNKEEPER.includes('fire'));
+assert.ok(Object.values(coverage).every(channels=>channels.length>=2),JSON.stringify(coverage));
 assert.ok(Object.values(coverage).some(channels=>channels.includes('ice')));
 console.log('CHOICE_ELEMENTAL_COVERAGE '+JSON.stringify({cases,converted,coverage}));

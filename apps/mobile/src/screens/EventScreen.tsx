@@ -8,7 +8,6 @@ import {ActionFeedback,type FeedbackTone} from '../components/ActionFeedback';
 import {AnnualEventCalendarPanel} from '../components/AnnualEventCalendarPanel';
 import {FrostfallAmbient} from '../components/FrostfallAmbient';
 import {FrostfallPreview} from '../components/FrostfallPreview';
-import {FrostfallPrivateCatalogue} from '../components/FrostfallPrivateCatalogue';
 import {TurningOfTheAgePreview} from '../components/TurningOfTheAgePreview';
 import {frostfallPreviewPhase} from '../content/frostfall-preview';
 import {frostfallHolidayMultiplierBps} from '../content/event-currency-promotion';
@@ -33,13 +32,12 @@ import {EventOverview} from '../components/EventOverview';
 import {eventRewardText} from '../i18n/event-rewards';
 import {accountText} from '../i18n/account';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {useSocialText} from '../i18n/social';
 import {guildPveBoard} from '../online/social';
 import type {GuildPveEncounter} from '../core/guild-pve-encounters';
 import type {EventActivitySource} from '../content/live-events';
 import {EventAdditionalRewards} from '../components/EventAdditionalRewards';
 
-type Props={state:GameState;onChange:(state:GameState)=>void|Promise<unknown>;onCommand?:(command:GameCommand)=>Promise<boolean>;onOpenSeasonalExpedition?:(liveEventId:string,prelaunchPractice?:true)=>void;onOpenGuildEventBoss?:()=>void;onOpenWinterHearth?:()=>void;onOpenEventActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;authoritativeGuildPve?:boolean};
+type Props={state:GameState;onChange:(state:GameState)=>void|Promise<unknown>;onCommand?:(command:GameCommand)=>Promise<boolean>;onOpenSeasonalExpedition?:(liveEventId:string)=>void;onOpenGuildEventBoss?:()=>void;onOpenWinterHearth?:()=>void;onOpenEventActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;authoritativeGuildPve?:boolean};
 type Tab='Overview'|'Activities'|'Shop'|'Rewards';
 function CurrencyBalance({amount,name,source}:{amount:number;name:string;source?:number}){
  const language=useGameLanguage();
@@ -57,7 +55,6 @@ export function EventScreen(props:Props){
 }
 function EventContent({state,onChange,onCommand,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenWinterHearth,onOpenEventActivity,authoritativeGuildPve=false,now}:Props&{now:number}){
  const language=useGameLanguage();
- const st=useSocialText();
  const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('Overview'),[notice,setNotice]=useState(''),[pendingAction,setPendingAction]=useState<string|null>(null),[tone,setTone]=useState<FeedbackTone>('success'),[guildBoss,setGuildBoss]=useState<GuildPveEncounter|null>(),[guildBossLoading,setGuildBossLoading]=useState(false),[guildBossError,setGuildBossError]=useState(false),busy=useRef(false);
  const event=eventLifecycle(state,now);
@@ -74,14 +71,12 @@ function EventContent({state,onChange,onCommand,onOpenSeasonalExpedition,onOpenG
  const act=async(message:string,local:()=>GameState,command:GameCommand,pendingId:string=command.type)=>{if(busy.current)return;busy.current=true;setPendingAction(pendingId);setNotice('');try{if(onCommand){if(!await onCommand(command))throw new Error(command.type==='event_reward'?eventRewardText(language,'Reward could not be confirmed. Please retry.') :localizeGameplay(language,'Action could not be confirmed. Please retry.'));}else await onChange(local());setTone('success');setNotice(localizeGameplay(language,message));}catch(error){setTone('error');setNotice(playerFacingGameplayError(error instanceof Error?error.message:localizeGameplay(language,'Action could not be completed.')));}finally{busy.current=false;setPendingAction(null);}};
  if(previewDefinition&&preview&&now<preview.expiresAtMs){
   const definition=previewDefinition;
-  const fullFrostfall=definition.visualKey==='frostfall'&&preview.eventId==='EVT_ANNUAL_012_2026';
-  const previewTab:Tab=fullFrostfall?tab:tab==='Shop'?'Shop':'Overview';
-  const canOpenPractice=definition.visualKey==='frostfall'&&preview.eventId==='EVT_ANNUAL_012_2026'&&Boolean(onOpenSeasonalExpedition);
+  const previewTab=tab==='Shop'?'Shop':'Overview';
   return <GameThemeScope colors={eventTheme(C,definition)}><ScrollView ref={scroll} contentContainerStyle={s.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   {!fullFrostfall&&definition.visualKey==='frostfall'&&previewTab==='Overview'?null:<EventHero reduceMotion={state.settings.reduceMotion} definition={definition} endsAtMs={preview.expiresAtMs} now={now} compact={previewTab!=='Overview'} section={previewTab}/>}
-   <Panel><Text style={[s.heading,{color:C.text}]}>{localizeGameplay(language,'Private event preview')}</Text><Text style={[s.muted,{color:C.muted}]}>{localizeGameplay(language,'Browse only. Purchases, rewards and activities unlock at the official launch.')}{canOpenPractice?' · '+st('Practice — no rewards'):''}</Text></Panel>
-   <BoardTabs label={localizeGameplay(language,'Event sections')} items={(fullFrostfall?(['Overview','Activities','Shop','Rewards'] as Tab[]):(['Overview','Shop'] as Tab[])).map(id=>({id,label:localizeGameplay(language,id)}))} value={previewTab} onChange={changeTab}/>
-   {previewTab==='Shop'?<EventShopCatalogue key={definition.id+':preview'} state={state} definition={definition} offers={[...definition.shop,...eventPrestigeSupplyOffers(definition)]} currency={0} prestige={0} busy={false} pendingId={null} previewOnly onBuy={async()=>{}}/>:previewTab==='Activities'||previewTab==='Rewards'?<FrostfallPrivateCatalogue definition={definition} section={previewTab} classId={state.character?.classId}/>:<>{fullFrostfall?<Panel><Text style={[s.heading,{color:C.text}]}>{localizeGameplay(language,definition.signature.title)}</Text><Text style={[s.muted,{color:C.muted}]}>{localizeGameplay(language,definition.signature.description)}</Text>{definition.signature.highlights.map((highlight,index)=><Text key={index} style={[s.muted,{color:C.text}]}>• {localizeGameplay(language,highlight)}</Text>)}</Panel>:definition.visualKey==='frostfall'?<FrostfallPreview reduceMotion={state.settings.reduceMotion} startsAtMs={preview.expiresAtMs} nowMs={now}/>:null}{canOpenPractice?<GameButton title={st('Launch practice expedition')} onPress={()=>onOpenSeasonalExpedition?.(preview.eventId,true)}/>:null}{fullFrostfall?<FrostfallPrivateCatalogue definition={definition} section="Overview"/>:null}<GameButton title={localizeGameplay(language,'Preview event shop')} onPress={()=>changeTab('Shop')}/></>}
+   {definition.visualKey==='frostfall'&&previewTab==='Overview'?null:<EventHero reduceMotion={state.settings.reduceMotion} definition={definition} endsAtMs={preview.expiresAtMs} now={now} compact={previewTab==='Shop'} section={previewTab}/>}
+   <Panel><Text style={[s.heading,{color:C.text}]}>{localizeGameplay(language,'Private event preview')}</Text><Text style={[s.muted,{color:C.muted}]}>{localizeGameplay(language,'Browse only. Purchases, rewards and activities unlock at the official launch.')}</Text></Panel>
+   <BoardTabs label={localizeGameplay(language,'Event sections')} items={(['Overview','Shop'] as const).map(id=>({id,label:localizeGameplay(language,id)}))} value={previewTab} onChange={changeTab}/>
+   {previewTab==='Shop'?<EventShopCatalogue key={definition.id+':preview'} state={state} definition={definition} offers={[...definition.shop,...eventPrestigeSupplyOffers(definition)]} currency={0} prestige={0} busy={false} pendingId={null} previewOnly onBuy={async()=>{}}/>:<>{definition.visualKey==='frostfall'?<FrostfallPreview reduceMotion={state.settings.reduceMotion} startsAtMs={preview.expiresAtMs} nowMs={now}/>:null}<GameButton title={localizeGameplay(language,'Preview event shop')} onPress={()=>changeTab('Shop')}/></>}
   </ScrollView></GameThemeScope>;
  }
  if(!event)return <ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={[s.heading,{color:C.text}]}>{accountText(language,'Events')}</Text><Text style={[s.muted,{color:C.muted}]}>{accountText(language,'Browse upcoming festivals and seasonal previews.')}</Text><AnnualEventCalendarPanel state={state} nowMs={now}/></ScrollView>;

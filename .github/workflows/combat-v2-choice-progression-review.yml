@@ -54,7 +54,7 @@ jobs:
           if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api' -- apps/mobile/src backend/online backend/supabase; then
             exit 1
           fi
-          if git grep -n -E 'choice-equipment-source-review|choice-equipment-t5-budget-candidates|choice-equipment-budget-review|choice-equipment-budget-matrix' -- apps/mobile/src backend/src backend/online backend/supabase ':!backend/src/server/combat/v2/__tests__/*'; then
+          if git grep -n -E 'choice-equipment-source-review|choice-equipment-t5-budget-candidates|choice-equipment-budget-review|choice-equipment-budget-matrix|choice-hybrid-gear-review|choice-hybrid-party-review' -- apps/mobile/src backend/src backend/online backend/supabase ':!backend/src/server/combat/v2/__tests__/*'; then
             exit 1
           fi
 
@@ -92,5 +92,7 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/choice-equipment-budget-matrix.js
       - name: Compare source-linked candidate loadouts against synthetic foes
         run: CHOICE_SOURCE_EQUIPMENT_REVIEW=1 node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js
+      - name: Validate tank and support hybrid party builds
+        run: node backend/dist/server/combat/v2/__tests__/choice-hybrid-party-review.js
       - name: Verify live Edge shim
         run: node tools/tests/combat-v2-edge-isolation.test.mjs

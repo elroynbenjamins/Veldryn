@@ -85,9 +85,26 @@
       "ios": {
         "simulator": true
       }
+    },
+    "ios-testflight": {
+      "extends": "staging",
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "false",
+        "EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED": "false"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "ios-testflight": {
+      "ios": {}
+    }
   }
 }

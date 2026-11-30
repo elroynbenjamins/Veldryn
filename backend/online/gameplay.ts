@@ -136,6 +136,10 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const guard=await services.rpc<{blocked:boolean;reason?:string}>('character_delete_coop_guard_server_v1',{p_account_id:accountId,p_character_id:characterId});
    if(guard?.blocked)throw new GameplayError(guard.reason??'Leave co-op before deleting this character.');
   }
+  if(command.type==='event_light_gold'){
+   const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
+   if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
+  }
   let result;try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{

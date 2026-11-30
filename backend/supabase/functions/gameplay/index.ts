@@ -44771,7 +44771,7 @@ var ITEMS = [
   ...CROSS_PROFESSION_COMPONENT_ITEMS,
   ...EQUIPMENT_ITEMS_V33,
   // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
-  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights donated to your guild Winter Hearth Christmas Market." }
+  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events." }
 ];
 var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
@@ -49390,6 +49390,7 @@ function claimEventCommunityMilestone(state, percent, nowMs = Date.now()) {
 var WINTER_HEARTH_2026_ID = "EVT_ANNUAL_012_2026";
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID = "FROSTFALL_CHRISTMAS_LIGHTS_2026";
 var WINTER_HEARTH_LIGHT_RECIPE_IDS = ["CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_2026", "CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026"];
 function isWinterHearthLightRecipe(id) {
   return WINTER_HEARTH_LIGHT_RECIPE_IDS.some((recipe2) => recipe2 === id);
@@ -51447,9 +51448,10 @@ var QUICK_NAV_DESTINATIONS = [
   "Settings"
 ];
 var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
+var LEGACY_DEFAULT = ["Quests", "Dungeon", "Companions", "Guild", "Settings"];
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
 function normalizeQuickNavDestinations(value) {
-  if (!Array.isArray(value)) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
+  if (!Array.isArray(value) || value.length === LEGACY_DEFAULT.length && value.every((entry2, index) => entry2 === LEGACY_DEFAULT[index])) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
   const used = /* @__PURE__ */ new Set();
   const slots2 = Array.from({ length: 5 }, (_, index) => {
     const entry2 = value[index];
@@ -55086,8 +55088,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   }
   return {
     ...state,
-    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION" },
-    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 8 }] },
+    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION", starterFoodTutorial: true },
+    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 10 }, { itemId: "COOKED_MEADOW_PERCH", quantity: 10 }] },
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
@@ -56879,6 +56881,30 @@ function migrateRetiredStoryRewards(input, nowMs) {
     account.journalState = { ...journal, unlockedTitles: { ...journal.unlockedTitles, oathbreaker: nowMs } };
   }
   return { ...cleaned, ...routed, account };
+}
+
+// ../apps/mobile/src/core/frostfall-light-gold.ts
+var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
+function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
+  if (!Number.isSafeInteger(nowMs) || nowMs < FROSTFALL_LIGHT_GOLD_START_MS) throw Error("The gold exchange opens after Frostfall claims close.");
+  const runtime = state.account.liveEvent;
+  if (runtime?.eventId === "EVT_ANNUAL_012_2026" && nowMs < (runtime.graceEndsAtMs ?? runtime.endsAtMs + 2 * 864e5)) throw Error("The gold exchange opens after Frostfall claims close.");
+  if (!state.character || state.character.id !== characterId) throw Error("Your active character changed. Refresh the exchange.");
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || quantity2 > 1e3) throw Error("Invalid exchange amount.");
+  const id = WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID;
+  if (state.settings.lockedItemIds?.includes(id) || state.settings.favoriteItemIds?.includes(id)) throw Error("Unlock and unfavorite your lights first.");
+  let left = quantity2;
+  const stacks = state.inventory.stacks.flatMap((row) => {
+    if (row.itemId !== id || row.locked || left === 0) return [row];
+    if (!Number.isSafeInteger(row.quantity) || row.quantity < 0) throw Error("Invalid inventory quantity.");
+    const debit = Math.min(left, row.quantity);
+    left -= debit;
+    return row.quantity > debit ? [{ ...row, quantity: row.quantity - debit }] : [];
+  });
+  if (left !== 0) throw Error("Not enough unlocked Christmas Lights.");
+  const gold = state.character.gold + quantity2;
+  if (!Number.isSafeInteger(gold) || gold < 0) throw Error("Gold amount exceeds supported limit.");
+  return { ...state, character: { ...state.character, gold }, inventory: { ...state.inventory, stacks } };
 }
 
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
@@ -60472,10 +60498,8 @@ var fields = {
   seasonal: ["period", "id", "choiceId"],
   monthly_quest_milestone: ["month", "threshold", "characterId", "skillId"],
   settings: ["settings"],
-  settings_patch: ["patch"],
   gameplay_preferences: ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"],
   chat_dock_lines: ["lines"],
-  quick_nav_destinations: ["destinations"],
   inventory_preference: ["id", "kind", "enabled"],
   inventory_preference_bulk: ["ids", "kind", "enabled"],
   inventory_seen_all: [],
@@ -60492,6 +60516,7 @@ var fields = {
   event_contribute: ["quantity"],
   event_community: ["percent"],
   event_purchase: ["id"],
+  event_light_gold: ["characterId", "quantity"],
   event_candy: ["kind", "companionId"],
   qa_prepare: ["classId"],
   qa_refill: [],
@@ -60515,8 +60540,6 @@ function validateGameCommand(value) {
     for (const key of ["stopCombatWhenOutOfFood", "autoTravelQueuedActivities"]) if (key in values && typeof values[key] !== "boolean") throw new Error("invalid_gameplay_preferences");
   }
   if (row.type === "chat_dock_lines") integer(values, "lines", 1, 3);
-  if (row.type === "quick_nav_destinations") validateShortcutSelection(values.destinations);
-  if (row.type === "settings_patch") validateSettingsPatch(values.patch);
   if (row.type === "faith_practice" && values.count !== void 0) integer(values, "count", 1, 1);
   if (row.type === "craft" && values.quantity !== void 0) integer(values, "quantity", 1, 999);
   if (row.type === "create" || row.type === "roster_create" || row.type === "qa_prepare" || row.type === "qa_switch_class") {
@@ -60590,59 +60613,6 @@ function recordCompanionCommandMetrics(state, type, before) {
   }
   return { ...state, account: { ...state.account, longTermMetrics: metrics } };
 }
-function validateShortcutSelection(value) {
-  if (!Array.isArray(value) || value.length !== 5 || new Set(value).size !== 5 || value.some((id) => !QUICK_NAV_DESTINATIONS.some((destination) => destination === id))) throw new Error("invalid_quick_nav_destinations");
-  return [...value];
-}
-var PATCHABLE_SETTINGS = ["language", "uiTheme", "numberMode", "reduceMotion", "textScale", "autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities", "autoJoinWorldChat", "defaultWorldChat", "chatDockLines", "chatEmoteTrayIds", "quickNavDestinations"];
-var GAMEPLAY_SETTING_KEYS = ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"];
-function validateSettingsPatch(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings_patch");
-  const row = value, keys = Object.keys(row);
-  if (!keys.length || keys.some((key) => !PATCHABLE_SETTINGS.some((allowed3) => allowed3 === key))) throw new Error("invalid_settings_patch");
-  for (const key of keys) {
-    const v = row[key];
-    let valid = false;
-    switch (key) {
-      case "language":
-        valid = SUPPORTED_LANGUAGES.some((id) => id === v);
-        break;
-      case "uiTheme":
-        valid = ["obsidian", "ember", "ivory"].some((id) => id === v);
-        break;
-      case "numberMode":
-        valid = v === "abbreviated" || v === "exact";
-        break;
-      case "reduceMotion":
-      case "stopCombatWhenOutOfFood":
-      case "autoTravelQueuedActivities":
-      case "autoJoinWorldChat":
-        valid = typeof v === "boolean";
-        break;
-      case "textScale":
-        valid = [1, 1.15, 1.3, 1.5].some((n) => n === v);
-        break;
-      case "autoEatThresholdPct":
-        valid = [20, 40, 60, 80].some((n) => n === v);
-        break;
-      case "defaultWorldChat":
-        valid = [1, 2, 3, 4].some((n) => n === v);
-        break;
-      case "chatDockLines":
-        valid = [1, 2, 3].some((n) => n === v);
-        break;
-      case "chatEmoteTrayIds":
-        valid = Array.isArray(v) && (v.length === 0 || v.length === CHAT_EMOTE_TRAY_SIZE) && normalizeChatEmoteTrayIds(v).length === v.length;
-        break;
-      case "quickNavDestinations":
-        validateShortcutSelection(v);
-        valid = true;
-        break;
-    }
-    if (!valid) throw new Error("invalid_setting_" + key);
-  }
-  return structuredClone(row);
-}
 function validateGameSettings(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings");
   const row = value;
@@ -60695,7 +60665,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     settle();
     state = stopActivity(state, now);
   };
-  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "settings_patch" && !GAMEPLAY_SETTING_KEYS.some((key) => Object.prototype.hasOwnProperty.call(a.patch, key)) || command.type === "quick_nav_destinations" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type.startsWith("qa_");
+  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
   const activityStartCommand = ["start", "explore", "class_training", "faith_practice", "alchemy_start", "processing_start"].includes(command.type);
   if (state.character && command.type !== "create" && !settlementFreeCommand) {
     if (activityStartCommand) settleAndStop();
@@ -61296,16 +61266,6 @@ function executeGameCommand(previous, value, now, options = {}) {
       } };
       break;
     }
-    case "settings_patch": {
-      const patch = validateSettingsPatch(a.patch);
-      if (patch.autoTravelQueuedActivities === true && !activityQueueCrossRegionAllowed(state)) throw new Error("auto_travel_premium_required");
-      state = { ...state, settings: { ...state.settings, ...patch } };
-      break;
-    }
-    case "quick_nav_destinations": {
-      state = { ...state, settings: { ...state.settings, quickNavDestinations: validateShortcutSelection(a.destinations) } };
-      break;
-    }
     case "chat_dock_lines": {
       const lines = integer(a, "lines", 1, 3);
       state = { ...state, settings: { ...state.settings, chatDockLines: lines } };
@@ -61393,6 +61353,9 @@ function executeGameCommand(previous, value, now, options = {}) {
       break;
     case "event_purchase":
       state = purchaseEventOffer(state, text(a, "id"), now);
+      break;
+    case "event_light_gold":
+      state = redeemFrostfallLightGold(state, text(a, "characterId"), integer(a, "quantity", 1, 1e3), now);
       break;
     case "event_candy":
       state = consumeEventCandy(state, now, oneOf(a.kind, ["skill", "combat", "companion", "pet"]), a.companionId === void 0 ? void 0 : text(a, "companionId", 80));
@@ -61546,6 +61509,10 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         const characterId = command.args.id;
         const guard2 = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
         if (guard2?.blocked) throw new GameplayError(guard2.reason ?? "Leave co-op before deleting this character.");
+      }
+      if (command.type === "event_light_gold") {
+        const mode = await services2.rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
+        if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
       let result;
       try {

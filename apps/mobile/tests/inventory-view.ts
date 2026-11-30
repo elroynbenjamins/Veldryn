@@ -29,7 +29,10 @@ ok(!shouldAcknowledgeInventoryOnExit('Home','Inventory',newItemState),'Opening I
 ok(!shouldAcknowledgeInventoryOnExit('Inventory','Inventory',newItemState),'Remaining in Inventory must leave NEW labels visible');
 ok(shouldAcknowledgeInventoryOnExit('Inventory','Home',newItemState),'Leaving Inventory should acknowledge the current NEW items');
 ok(shouldAcknowledgeInventoryOnExit('Inventory','World',{...newItemState,inventory:{...newItemState.inventory,stacks:[]},bank:{...newItemState.bank,stacks:[{itemId:'COPPER_ORE',quantity:1}]}}),'Leaving Inventory should also acknowledge new items stored only in Bank');
-ok(!shouldAcknowledgeInventoryOnExit('Inventory','Home',state),'Leaving Inventory with no new items should not issue a redundant acknowledgement');
+ok(inventoryNewItemIds(state).includes('COOKED_MEADOW_PERCH'),'New starter backup food remains marked until acknowledged');
+ok(shouldAcknowledgeInventoryOnExit('Inventory','Home',state),'Leaving Inventory acknowledges the new starter backup food');
+const acknowledgedStarter=acknowledgeAllInventoryItems(state);
+ok(!shouldAcknowledgeInventoryOnExit('Inventory','Home',acknowledgedStarter),'Leaving Inventory with no new items should not issue a redundant acknowledgement');
 ok(visibleStacks(stacks,'','new','name',[],['EMBER_SHARD'])[0].itemId==='EMBER_SHARD','New item filter');
 ok(visibleStacks(stacks,'','all','new',[],['EMBER_SHARD'])[0].itemId==='EMBER_SHARD','New-first sort');
 newItemState=acknowledgeInventoryItem(newItemState,'COPPER_ORE');

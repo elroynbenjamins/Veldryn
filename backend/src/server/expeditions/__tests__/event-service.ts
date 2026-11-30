@@ -180,6 +180,38 @@ assert.equal(practiceRun.rewardMarks,0,'no event currency is generated after bot
 assert.equal(practiceRun.settlement,'claimed','practice completion never creates an unclaimable pending reward');
 assert.throws(()=>practiceService.claimReward({runId:practiceRun.id,accountId:'a',requestId:'frost-practice-claim',nowMs:now}),/event_reward_not_ready/);
 
+ // Replay the known-successful endurance practice route with the identical combat
+ // seed and run ID, but explicit private preview entitlement. No synthetic combat results.
+ const previewRepo=new MemoryEventRunRepository();
+ let previewService=new EventExpeditionService(previewRepo,'frostfall-practice-endurance');
+ let previewRun=previewService.start({requestId:'frost-practice-start',runId:'frost-practice-run',accountId:'a',eventId:frostfall.id,practiceOnly:true,prelaunchPractice:true,activeLiveEventId:'EVT_ANNUAL_012_2026',members,players,nowMs:Date.UTC(2026,11,2,23,59)});
+ assert.equal(previewRun.prelaunchPractice,true);
+ assert.equal(previewRun.practiceOnly,true);
+ assert.throws(()=>new EventExpeditionService(new MemoryEventRunRepository(),'preview-guard').start({requestId:'invalid-preview-paid',runId:'invalid-preview-paid',accountId:'a',eventId:frostfall.id,prelaunchPractice:true,activeLiveEventId:'EVT_ANNUAL_012_2026',members,players,nowMs:now}),/invalid_event_practice/);
+ assert.throws(()=>new EventExpeditionService(new MemoryEventRunRepository(),'preview-guard').start({requestId:'invalid-preview-other',runId:'invalid-preview-other',accountId:'a',eventId:'EVENT_SUNCREST_SHATTERED_ISLES',practiceOnly:true,prelaunchPractice:true,activeLiveEventId:'EVT_ANNUAL_006_2026',members,players,nowMs:now}),/invalid_event_practice/);
+ for(let depth=1;depth<=7;depth++){
+  const source=previewRun.graph.nodes.find(node=>node.nodeId===previewRun.currentNodeId)!;
+  const selected=source.nextNodeIds.map(id=>previewRun.graph.nodes.find(node=>node.nodeId===id)!).find(node=>node.kind==='battle')!;
+  previewRun=previewService.choose({runId:previewRun.id,accountId:'a',optionNodeId:selected.nodeId,requestId:'frost-practice-step-'+depth});
+  assert.equal(previewRun.phase,'awaiting_choice');
+  assert.equal(previewRun.prelaunchPractice,true);
+  assert.equal(previewRun.practiceOnly,true);
+  assert.ok(previewRun.lastResolution?.result.success);
+  // Model reconnection/server restart by rebuilding the service from its stored run.
+  const reopened=new MemoryEventRunRepository();
+  reopened.save(structuredClone(previewRun));
+  previewService=new EventExpeditionService(reopened,'frostfall-practice-endurance');
+ }
+ previewRun=previewService.choose({runId:previewRun.id,accountId:'a',optionNodeId:'d8-c2',requestId:'frost-practice-exit'});
+ assert.equal(previewRun.phase,'completed');
+ assert.equal(previewRun.prelaunchPractice,true);
+ assert.equal(previewRun.practiceOnly,true);
+ assert.equal(previewRun.rewardMarks,0);
+ assert.equal(previewRun.settlement,'claimed');
+ assert.deepEqual(previewRun.lastResolution?.result,practiceRun.lastResolution?.result,'private entitlement must not alter deterministic combat results');
+ assert.throws(()=>previewService.claimReward({runId:previewRun.id,accountId:'a',requestId:'frost-preview-late-claim',nowMs:Date.UTC(2026,11,3,1)}),/event_practice_not_claimable/);
+
+
 
 // Older six-room Frostfall runs are persisted with event-route-v5. They must
 // remain resolvable after new 42-room runs use the endurance generator.

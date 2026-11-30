@@ -4,9 +4,10 @@ on:
   push:
     branches:
       - feat/frostfall-christmas-candy-sale
-    paths:
-      - '.github/workflows/frostfall-christmas-candy-edge-rebuild.yml'
   workflow_dispatch:
+concurrency:
+  group: frostfall-rebuild-2035
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:

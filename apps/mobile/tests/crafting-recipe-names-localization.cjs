@@ -53,6 +53,9 @@ for(const id of ['BREW_DEWLEAF_DRAUGHT','BREW_VERDANT_BINDING_RESIN','COOK_IRONW
  assert.equal(recipe.name,itemDef(recipe.output.itemId).name,id+' should match product by source');
  for(const lang of languages)assert.equal(localizedRecipeName(lang,recipe),localizedItemName(lang,recipe.output.itemId),id+' output name '+lang);
 }
+// German recipe titles use natural object-first infinitives, not direct commands.
+assert.equal(localizedRecipeName('de',byId('SMELT_COPPER_INGOT')),localizedItemName('de','COPPER_INGOT')+' schmelzen');
+assert.equal(localizedRecipeName('de',byId('COOK_OATHSCALE')),'Eidschuppen-Hecht braten');
 const dynamic={id:'a-custom-recipe',name:'Mysterious custom recipe',output:{itemId:'COPPER_INGOT',quantity:1}};
 assert.equal(localizedRecipeName('tr',dynamic),dynamic.name,'unknown dynamic recipe preserved');
 for(const language of languages){

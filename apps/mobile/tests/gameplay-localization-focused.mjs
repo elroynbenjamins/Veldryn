@@ -24,6 +24,20 @@ function load(filename){
   return module.exports;
 }
 const {gameplayCatalogs,gameplayDomains,gameplayTranslate,localizeGameplay,useGameplayText}=load(path.join(root,'src/i18n/gameplay.ts'));
+
+// Exact-source Winter Hearth text must reach the German gameplay presentation path.
+for(const [source,german] of [['GUILD CHRISTMAS MARKET','GILDENWEIHNACHTSMARKT'],['Retry saved donation','Gespeicherte Spende erneut senden'],['Both tracks must reach the next milestone.','Beide Spendenziele müssen den nächsten Meilenstein erreichen.'],['Confirm donation','Spende bestätigen']]){
+ assert.equal(localizeGameplay('de',source),german);
+ assert.equal(localizeGameplay('en',source),source);
+}
+// Event-shop preview and reward terminology must remain localized without changing English.
+assert.equal(localizeGameplay('de','Preview only'),'Nur Vorschau');
+assert.equal(localizeGameplay('en','Preview only'),'Preview only');
+const {eventRewardText}=load(path.join(root,'src/i18n/event-rewards.ts'));
+assert.equal(eventRewardText('de','Combat companion'),'Kampfgefährte');
+assert.equal(eventRewardText('de','Companion Essence'),'Gefährtenessenz');
+assert.equal(eventRewardText('en','Combat companion'),'Combat companion');
+assert.equal(eventRewardText('de','{count} rewards ready',{count:3}),'3 Belohnungen abholbereit');
 const languages=['en','de','es','nl','it','fr']; // Fully populated legacy rows; RU/TR use English fallback.
 
 // Alchemy copy must reflect current potion effects, not hard-coded obsolete percentages or boss-only rules.
@@ -46,8 +60,132 @@ assert.equal(gameplayTranslate('ru','No healing potions carried. Brew them in Al
 assert.equal(gameplayTranslate('tr','Health is full'),'Can dolu');
 assert.equal(gameplayTranslate('ru','No recipes ready. Show locked to see requirements.'),'Нет доступных рецептов. Покажите закрытые, чтобы узнать требования.','Reviewed Russian recipe guidance must replace the obsolete English fallback');
 
+
+// German equipment and class-skill presentation keeps exact roll precision.
+const {germanPercentSpacing,equipmentBonusDisplayText,weaponBonusStatText}=load(path.join(root,'src/i18n/weapon-bonus-ux.ts'));
+for(const [source,german] of [['+2.5%','+2,5 %'],['−1.0%','−1,0 %'],['0.05%','0,05 %'],['—','—'],['+8%','+8 %']]){
+ assert.equal(germanPercentSpacing('de',source),german);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(germanPercentSpacing(language,source),source);
+}
+for(const stat of ['maxHp','armor','ward','tenacity','critRate','haste','penetration','accuracy','potency','evasion','critDamage','abilityDamage','healingPower']){
+ assert.equal(equipmentBonusDisplayText('de',stat,250,'ORIGINAL'),'+2,5 % '+weaponBonusStatText('de',stat));
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentBonusDisplayText(language,stat,250,'ORIGINAL'),'ORIGINAL');
+}
+for(const [source,german] of [['Damage Warding','Schadensabwehr'],['Armor Penetration','Rüstungsdurchdringung'],['Hex Potency','Fluchstärke'],['Class Healing','Klassenheilung']]){
+ assert.equal(localizeGameplay('de',source),german);
+ assert.equal(localizeGameplay('en',source),source);
+}
+const equipmentCompareSource=fs.readFileSync(path.join(root,'src/components/EquipmentPreview.tsx'),'utf8');
+assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)'));
+assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
+const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
+assert.ok(disciplineSource.includes("language==='de'?gl(selectedDefinition.name):selectedDefinition.name"));
+assert.ok(disciplineSource.includes('germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))'));
+const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/RegionalCombatPanel.tsx'),'utf8');
+assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes('Garantiert nach spätestens einem gewerteten Sieg'));
+
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
+
+const {equipmentSetBonusText}=load(path.join(root,'src/i18n/equipment-set-bonus-text.ts'));
+const setBonusCases=[
+ ['+2% Max HP','+2 % Max. LP'],
+ ['+2.50% Crit Rate, +3% Crit Damage','+2,50 % Krit.-Chance · +3 % Krit. Schaden'],
+ ['+1% Armor and +2% Ward','+1 % Rüstung · +2 % Schutz'],
+ ['+2% Power +4% Haste','+2 % Kraft · +4 % Tempo'],
+ ['+2% Accuracy · +3% Penetration','+2 % Trefferchance · +3 % Durchdringung'],
+ ['+1% Potency / +5% Evasion','+1 % Wirksamkeit · +5 % Ausweichen'],
+ ['+1% Tenacity; +2% Attack','+1 % Zähigkeit · +2 % Angriff'],
+ ['+3% Ability Damage, +4% Healing Power','+3 % Fähigkeitsschaden · +4 % Heilkraft'],
+ ['After blocking, gain +4% Armor for 3 seconds.','After blocking, gain +4% Armor for 3 seconds.'],
+ ['+3% Armor while shielded','+3% Armor while shielded'],
+ ['+3% Armor, unknown text','+3% Armor, unknown text'],
+];
+for(const [source,german] of setBonusCases){
+ assert.equal(equipmentSetBonusText('de',source,value=>value),german);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentSetBonusText(language,source,value=>value),source);
+}
+assert.equal(equipmentSetBonusText('de','Unknown conditional hook',()=> 'Existing translation'),'Existing translation');
+const noviceSource=fs.readFileSync(path.join(root,'src/content/novice-sets.ts'),'utf8');
+const noviceThemes=[...noviceSource.matchAll(/identity:'([^']+)',material:'([^']+)'/g)];
+assert.equal(noviceThemes.length,9);
+for(const [,identity,material] of noviceThemes)for(const source of [identity,material]){
+ assert.notEqual(localizeGameplay('de',source),source,'Missing German novice set theme: '+source);
+ assert.equal(localizeGameplay('en',source),source);
+}
+const noviceUI=fs.readFileSync(path.join(root,'src/components/NoviceWorkshop.tsx'),'utf8');
+assert.ok(noviceUI.includes('gl(progress.set.theme.identity)')&&noviceUI.includes('gl(progress.set.theme.material)'));
+const inspectorUI=fs.readFileSync(path.join(root,'src/components/ItemQuickInspect.tsx'),'utf8');
+assert.ok(inspectorUI.includes('equipmentSetBonusText(language,row.bonus,gl)')&&inspectorUI.includes('equipmentSetBonusText(language,gearDecision.set.next.bonus,gl)'));
+
+
+const {localizedCompactDuration,localizedXpUnit}=load(path.join(root,'src/i18n/duration-format.ts'));
+
+const {codexLayout}=load(path.join(root,'src/i18n/codex-layout.ts'));
+for(const [width,fontScale,textScale,columns,wrapHeader] of [[290,1,1,2,true],[320,1,1,3,true],[360,1,1,3,true],[390,1,1,3,false],[420,1,1,3,false],[430,1,1,4,false],[360,1.2,1,2,true],[430,1,1.5,2,true]]){
+ const layout=codexLayout('de',width,fontScale,textScale);
+ assert.equal(layout.columns,columns);
+ assert.equal(layout.wrapHeader,wrapHeader);
+ assert.equal(layout.titleLines,3);
+ assert.ok(layout.tileHeight>=133);
+ for(const language of ['en','es','nl','it','fr','ru','tr']){
+  const legacy=fontScale>=1.5||textScale>=1.5?2:width<300||fontScale>=1.2||textScale>=1.2?3:4;
+  assert.deepEqual(codexLayout(language,width,fontScale,textScale),{columns:legacy,titleLines:2,tileHeight:118,wrapHeader:false});
+ }
+}
+for(const screen of ['ResourceCodexScreen.tsx','RecipeCodexPanel.tsx']){
+ const ui=fs.readFileSync(path.join(root,'src/screens',screen),'utf8');
+ assert.ok(ui.includes('codexLayout(language,width,fontScale,state.settings.textScale)'));
+ assert.ok(ui.includes('numberOfLines={titleLines}'));
+ assert.ok(ui.includes('height:tileHeight'));
+ assert.ok(ui.includes("wrapHeader&&{flexWrap:'wrap'}"));
+}
+
+for(const [input,german] of [['0s','0 s'],['30s','30 s'],['15m','15 Min.'],['15m 20s','15 Min. 20 s'],['2h 35m','2 h 35 Min.'],['24h 0m','24 h 0 Min.'],['unknown text','unknown text'],['12ms','12ms']]){
+ assert.equal(localizedCompactDuration('de',input),german);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localizedCompactDuration(language,input),input);
+}
+assert.equal(localizedXpUnit('de'),'EP');
+for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localizedXpUnit(language),'XP');
+
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
+
+// Dynamic Codex descriptions use authoritative values and German-only presentation.
+const {codexDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
+const codexCases=[
+ ['Copper Vein in Asterfall · 1–3/action.','Copper Vein in Asterfall · 1–3 pro Aktion.'],
+ ['Cave Bat in Asterfall · 0.05% drop · 1–2 on hit.','Cave Bat in Asterfall · 0,05 % Beutechance · 1–2 bei erfolgreichem Fund.'],
+ ['Copper Ingot · makes 1 per craft · Smithing Lv 10.','Copper Ingot · 1 pro Herstellung · Schmieden Stufe 10.'],
+ ['Aurora Hollow · 10% boss reward chance.','Aurora Hollow · 10 % Chance auf eine Bossbelohnung.'],
+ ['Forest Essence is a rare secondary find from Herbalism in Asterfall. Careful Harvest improves the chance.','Forest Essence ist ein seltener Nebenfund bei der Kräuterkunde in Asterfall. Sorgfältiges Ernten erhöht die Chance.'],
+ ['Rare asterfall mineral essence from Mining at Copper Vein in Asterfall · 1% base chance per completed action.','Seltener Bergbaufund: Asterfall Mineral Essence bei Copper Vein in Asterfall · 1 % Grundchance pro abgeschlossener Aktion.'],
+ ['Dismantle spare refined gems in Inventory → Gem Pouch to obtain Gem Dust (G1: 1 · G2: 2 Dust per gem). Socketed gems cannot be dismantled.','Zerlege überschüssige veredelte Edelsteine im Inventar → Edelsteinbeutel, um Edelsteinstaub zu erhalten (G1: 1 · G2: 2 Staub pro Edelstein). Eingesetzte Edelsteine können nicht zerlegt werden.'],
+ ['Requires Level 25.','Benötigt Charakterstufe 25.'],
+ ['Requires Mining 10.','Benötigt Bergbau Stufe 10.'],
+ ['Travel to Sunscar first.','Reise zuerst nach Sunscar.'],
+ ['Sunscar is still in development','Sunscar ist noch in Entwicklung'],
+ ['Reach Level 25 to travel to Sunscar','Erreiche Charakterstufe 25, um nach Sunscar zu reisen'],
+ ['Defeat the Fallen Knight to unlock Sunscar','Besiege den Gefallenen Ritter, um Sunscar freizuschalten'],
+ ['Complete Asterfall scouting to discover the route to Sunscar','Schließe die Erkundung von Asterfall ab, um den Weg nach Sunscar zu entdecken'],
+ ['Find the required blueprint first.','Finde zuerst den benötigten Bauplan.'],
+ ['Only blade dancer characters can use this recipe.','Dieses Rezept ist nur für Charaktere der Klasse Blade Dancer verfügbar.'],
+ ['Route A · Route B (rotation-dependent).','Route A · Route B (abhängig von der Rotation).'],
+ ['Route A (chance-based).','Route A (zufallsabhängig).'],
+ ['Ironwood Wolf ascensions','Aufstiege: Ironwood Wolf'],
+ ['Ironwood Wolf Ascension 3','Aufstieg 3: Ironwood Wolf'],
+ ['Ironwood Wolf Mastery','Meisterschaft: Ironwood Wolf'],
+ ['Training Ground upgrade','Verbesserung: Training Ground'],
+ ['Sanctuary Expedition provisions','Vorräte für Heiligtumsexpeditionen'],
+ ['Ironwood Wolf Ascension 3 · Training Ground upgrade · +2 more','Aufstieg 3: Ironwood Wolf · Verbesserung: Training Ground · +2 weitere'],
+];
+for(const [source,german] of codexCases){
+ assert.equal(codexDetailContent('de',source,value=>value),german,source);
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(codexDetailContent(language,source,()=>{throw Error('Non-German localization must not run');}),source);
+}
+assert.equal(codexDetailContent('de','Requires Level 25.',value=>value),'Benötigt Charakterstufe 25.');
+assert.equal(codexDetailContent('de','Copper Vein in Asterfall · 1/action.',value=>value==='Copper Vein'?'Kupferader':value),'Kupferader in Asterfall · 1 pro Aktion.');
+assert.equal(codexDetailContent('de','Uncatalogued text {player}',value=>value),'Uncatalogued text {player}');
+for(const screen of ['ResourceCodexScreen.tsx','RecipeCodexPanel.tsx'])assert.ok(fs.readFileSync(path.join(root,'src/screens',screen),'utf8').includes('codexDetailContent(language,value'),screen+' must use the dynamic Codex localization adapter');
+
 for(const language of languages){
  const content=value=>itemDetailContent(language,value,text=>localizeGameplay(language,text));
  for(const [rows,translate] of [[itemDetailRows,itemDetailText],[craftingDetailRows,craftingDetailText]]){

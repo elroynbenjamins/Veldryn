@@ -216,6 +216,7 @@ const baseline={
     "btn('companion_upgrade',{ id },!cost || !affordability(cost))",
     "btn('companion_weekly',{ id: d.id },!completed || claimed)",
     "onCommand({ type, args })",
+    "onCommand({ type: 'companion_trial_formation', args: { ids: safeTeam } })",
     "setSection('Codex')",
     "setSection('Collection')",
     "setSection('Collection')",

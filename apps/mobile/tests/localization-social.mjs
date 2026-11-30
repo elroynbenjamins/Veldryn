@@ -24,6 +24,14 @@ const {SUPPORTED_LANGUAGES}=load('languages');
 const {GameLanguageProvider}=load('GameLanguageProvider');
 const placeholders=text=>[...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(match=>match[1]).sort();
 const keys=Object.keys(socialTranslationRows).sort();
+// Spanish guild and party copy retains membership, permissions and UTC reset details.
+assert.equal(socialText('es','RALLY I'),'MOVILIZACIÓN I');
+assert.equal(socialText('es','{role} · {days}/{goal} Rally days',{role:'Tanque',days:2,goal:5}),'Tanque · 2/5 días de movilización');
+assert.equal(socialText('es','Leadership will pass to {name}, the oldest remaining Party member.',{name:'Player {id}'}),'El liderazgo pasará a Player {id}, el miembro que lleva más tiempo en el grupo entre quienes permanecen.');
+assert.equal(socialText('es','Guild recruiting requires Leader or Officer access.'),'Solo el líder o los oficiales pueden reclutar miembros para el gremio.');
+assert.equal(socialText('es','Each member can add 1 Rally Mark per qualifying day. Target: roughly {participants} of {members} members qualifying on {days} days; everyone can help.',{participants:8,members:20,days:3}),'Cada miembro puede aportar 1 marca de movilización por día en que cumpla los requisitos. Objetivo aproximado: que 8 de 20 miembros los cumplan durante 3 días. Todos pueden ayudar.');
+assert.equal(socialText('es','{focus} Party · {members}/4 members · {open} open',{focus:'combate',members:2,open:2}),'Grupo de combate · 2/4 miembros · 2 plazas libres');
+
 const sourceAdditions=[
   "Uses your verified role and sends you to the eligible dungeon where your role helps matchmaking most. The matched party still uses Auto Tier.",
   "Short-lived dungeon adverts only. Posts disappear after 30 minutes and never create a second Party system.",

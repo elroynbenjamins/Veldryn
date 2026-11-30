@@ -13,6 +13,7 @@ export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:read
  const frontier=nodes.filter(n=>!n.allocated&&(n.root||[...adj.get(n.id)!].some(id=>by.get(id)!.allocated))).map(n=>n.id).sort();
  const valid=(steps:readonly string[])=>steps.length>0&&steps.at(-1)===target&&new Set(steps).size===steps.length&&frontier.includes(steps[0])&&steps.every((id,i)=>by.has(id)&&!by.get(id)!.allocated&&(i===0||adj.get(steps[i-1])!.has(id)));
  if(!valid(shortest.steps))return [];
+ if(shortest.points>99)return [];
  const max=Math.min(99,shortest.points+Math.max(0,Math.min(2,Math.floor(extraLimit)||0)));
  // Recompute distance to target without allocated nodes to prune impossible branches.
  const distance=new Map<string,number>([[target,0]]),queue=[target];
@@ -20,7 +21,7 @@ export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:read
  const focus=by.get(target)!.stat,cap=by.get(target)!.capAmount;
  const amount=(id:string)=>by.get(id)!.amount;
  const base=nodes.filter(n=>n.allocated&&n.stat===focus);
- const baseValid=base.every(n=>Number.isSafeInteger(n.amount)&&n.amount!>0);
+ const baseValid=base.every(n=>Number.isSafeInteger(n.amount)&&n.amount!>0&&n.capAmount===cap);
  const rawBase=base.reduce((s,n)=>s+(n.amount??0),0);
  const gain=(steps:readonly string[])=>{
   const matching=steps.filter(id=>by.get(id)!.stat===focus);

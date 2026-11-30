@@ -43,7 +43,7 @@ export function FrostfallLightExchange({state,refresh,gameplayBusy=false}:{state
    const raw=await AsyncStorage.getItem(storageKey(session.user.id));
    const saved:unknown=raw?JSON.parse(raw):null;
    if(saved!==null&&!isPending(saved))throw Error('Saved exchange could not be read. Contact support.');
-   if(live){setPending(saved);setReady(true);}
+   if(live){setPending(isPending(saved)?saved:null);setReady(true);}
    if(!hasLights&&!saved)return;
    const q=await read();if(live)setQuote(q);
   }catch(e){if(live)setError(e instanceof Error?e.message:'Exchange unavailable.');}};
@@ -62,7 +62,7 @@ export function FrostfallLightExchange({state,refresh,gameplayBusy=false}:{state
    const key=storageKey(session.user.id),raw=await AsyncStorage.getItem(key),stored:unknown=raw?JSON.parse(raw):null;
    if(stored!==null&&!isPending(stored))throw Error('Saved exchange could not be read. Contact support.');
    if(!stored&&(!quote||quote.mode==='closed'||quote.characterId!==characterId||!characterId))throw Error('Refresh the exchange first.');
-   const request:Pending=stored as Pending??{characterId:characterId!,mode:quote!.mode as Mode,quantity:chosen,requestKey:'fx-'+Crypto.randomUUID()};
+   const request:Pending=isPending(stored)?stored:{characterId:characterId!,mode:quote!.mode as Mode,quantity:chosen,requestKey:'fx-'+Crypto.randomUUID()};
    if(!stored){await AsyncStorage.setItem(key,JSON.stringify(request));if(mounted.current)setPending(request);}
    const {data,error}=await supabase.rpc('frostfall_light_exchange_redeem_2026',{p_character_id:request.characterId,p_mode:request.mode,p_quantity:request.quantity,p_request_key:request.requestKey});
    if(error){
@@ -74,7 +74,7 @@ export function FrostfallLightExchange({state,refresh,gameplayBusy=false}:{state
    if(!data||data.characterId!==request.characterId||data.mode!==request.mode||data.quantity!==request.quantity||data.reward!==expected||data.requestKey!==request.requestKey)throw Error('Exchange confirmation unavailable. Retry the saved exchange.');
    // Keep the receipt retryable until authoritative refresh succeeds.
    await refresh();await AsyncStorage.removeItem(key);
-   if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl(request.mode==='tokens'?'Frostbell Tokens':'Gold'));setQuote(await read());}
+   if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl(request.mode==='tokens'?'Frostbell Tokens':'Gold'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
   }catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Exchange unavailable.');}
   finally{running.current=false;if(mounted.current)setBusy(false);}
  };

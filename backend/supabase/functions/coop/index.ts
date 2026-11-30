@@ -53511,17 +53511,17 @@ function coopHandler(services) {
       if (!mutation) {
         const runId = run[1], key = accountId + ":" + runId;
         if (knownQModeRuns.has(key)) {
-          const projection2 = await runtime.load(accountId, runId);
+          const projection3 = await runtime.load(accountId, runId);
           rememberQMode(key);
-          return json2(projection2);
+          return json2(projection3);
         }
         try {
           return json2(await liveRuntime.load(accountId, runId));
         } catch (error) {
           if (!(error instanceof GameplayError) || error.message !== "not_live_run") throw error;
-          const projection2 = await runtime.load(accountId, runId);
+          const projection3 = await runtime.load(accountId, runId);
           rememberQMode(key);
-          return json2(projection2);
+          return json2(projection3);
         }
       }
       const raw2 = await request.text();

@@ -42,9 +42,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Install backend dependencies needed by mobile typecheck
-        run: pnpm --dir ../../backend install --frozen-lockfile
+        run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - name: Run complete mobile localization suite including focused Russian coverage
         run: pnpm test:localization

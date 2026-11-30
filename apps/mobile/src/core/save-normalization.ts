@@ -137,6 +137,7 @@ export function normalizeSave(input:any):GameState{
     ownedBoostIds:legacyPetOwnership?undefined:Array.isArray(input.character.ownedBoostIds)?[...new Set(input.character.ownedBoostIds.filter((id:unknown)=>typeof id==='string'))]:[],
     gearEnhancements,
     currentHp:Math.max(1,Number(input.character.currentHp ?? input.character.hp ?? classDef?.hp ?? 100)),
+    starterFoodTutorial:input.character.starterFoodTutorial===true||undefined,
     equippedFoodId:input.character.equippedFoodId,
     foodQueueIds:normalizeFoodQueueIds(input.character.foodQueueIds,input.character.equippedFoodId),
     equippedHealingPotionId:potionDef(input.character.equippedHealingPotionId)?.effect.kind==='healing'?input.character.equippedHealingPotionId:undefined

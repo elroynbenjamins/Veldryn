@@ -51,7 +51,7 @@ export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:read
  // unrelated edit makes the remainder disconnected or too costly, fall back.
  let prefix=0;while(prefix<preferredSteps.length&&by.get(preferredSteps[prefix])?.allocated)prefix++;
  const remainder=preferredSteps.slice(prefix);
- const continued=valid(remainder)&&remainder.length>=shortest.points&&remainder.length<=max&&remainder.join('|')!==first.id?make(remainder,'continued'):undefined;
+ const continued=valid(remainder)&&remainder.length>=shortest.points&&remainder.length<=max&&signature(make(remainder))!==signature(first)?make(remainder,'continued'):undefined;
  if(continued)options.push(continued);
  const existingSigs=new Set(options.map(signature));
  const alternate=found.find(r=>!existingSigs.has(signature(r)));

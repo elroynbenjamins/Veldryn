@@ -43550,7 +43550,7 @@ var RECIPES = [
     gold: 30,
     seconds: 40,
     repeatableTraining: true,
-    inputs: [{ itemId: "MOSS_FIBER", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
+    inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
   ...NOVICE_RECIPES,
@@ -43611,11 +43611,6 @@ function classWeightedGearStats(classId, attack, defense) {
   const convertedAttack = share >= 0.5 ? gearAttack + gearDefense * (2 * share - 1) : gearAttack * (2 * share);
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
-
-// ../apps/mobile/src/content/frostfall-christmas-sale.ts
-var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
-var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
-var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
 
 // ../apps/mobile/src/content/veilbreak-event.ts
 function veilbreakCompanionMilestones(_classId) {
@@ -43908,7 +43903,7 @@ var FROSTFALL_EVENT2 = {
   // Dec 27–28, 2026 is claim-only; the published server grace timestamp remains authoritative.
   claimGraceDays: 2,
   visualKey: "frostfall",
-  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate 25,000 logs and 2,500 Christmas Lights, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
+  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate logs and Christmas Lights toward a guild-size-based goal, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
   ui: {
     prepareTitle: "Prepare for Frostfall",
     dailyGiftTitle: "Today\u2019s Frostfall Gift",
@@ -45733,16 +45728,20 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
   return Math.floor(Math.max(0, quantity) * (1e4 + eventCurrencyPromotionBps(eventId, earnedAtMs)) / 1e4);
 }
 
+// ../apps/mobile/src/core/winter-hearth-2026.ts
+var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
+var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
+
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
 var ZERO = Object.freeze({
   gatheringSpeedBps: 0,
   skillXpBps: 0,
   combatXpBps: 0
 });
-
-// ../apps/mobile/src/core/winter-hearth-2026.ts
-var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
-var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
 var FROSTFALL_PETS = [

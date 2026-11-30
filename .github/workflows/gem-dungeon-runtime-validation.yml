@@ -44,9 +44,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
-      - run: pnpm --dir apps/mobile install --frozen-lockfile
-      - run: pnpm --dir backend install --frozen-lockfile
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
       # Full app and core typechecks plus all 429 checks run in mobile-core-validation.yml.
       # Keep this workflow's early, domain-specific failure signal only.
       - name: Run focused mobile gem regressions
@@ -64,9 +66,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
-      - run: pnpm --dir apps/mobile install --frozen-lockfile
-      - run: pnpm --dir backend install --frozen-lockfile
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
       - name: Run all gem, composition and dungeon assertions (shared builds)
         run: |
           node tools/run-backend-test-batch.mjs \

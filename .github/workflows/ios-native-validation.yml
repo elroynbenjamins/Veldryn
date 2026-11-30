@@ -6,6 +6,10 @@ on:
       - 'apps/mobile/eas.json'
       - 'apps/mobile/package.json'
       - 'apps/mobile/pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-workspace.yaml'
+      - 'apps/mobile/patches/**'
+      - 'apps/mobile/scripts/write-build-source.mjs'
+      - 'apps/mobile/scripts/repair-frostfall-currency-images.cjs'
       - 'apps/mobile/react-native.config.js'
       - 'apps/mobile/src/online/google-signin.ts'
       - 'apps/mobile/src/online/account.ts'
@@ -24,6 +28,7 @@ on:
       - 'apps/mobile/src/components/GatheringActivityList.tsx'
       - 'apps/mobile/src/components/FirstSessionTutorialPopup.tsx'
       - 'apps/mobile/src/components/HomeActivityFocus.tsx'
+      - 'apps/mobile/src/components/RewardPopup.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'
       - 'apps/mobile/src/components/GameButton.tsx'
       - '.github/workflows/ios-native-validation.yml'
@@ -75,12 +80,16 @@ jobs:
           echo "EXPO_PUBLIC_IOS_SMOKE_RUN_ID=$marker" >> "$GITHUB_ENV"
           echo "marker=$marker" >> "$GITHUB_OUTPUT"
       - name: Check Xcode and simulator SDK
+        id: xcode_toolchain
         run: |
           xcodebuild -version
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           test "${sdk%%.*}" -ge 26
+          fingerprint="$( { xcodebuild -version; printf '%s\n' "$sdk"; pod --version; } | shasum -a 256 | cut -d ' ' -f 1)"
+          test "${#fingerprint}" -eq 64
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
       - name: Install mobile dependencies
-        run: pnpm install --frozen-lockfile --prod=false
+        run: pnpm install --frozen-lockfile --prod=false --prefer-offline
       - name: Check platform configuration and Expo dependencies
         run: |
           node tests/ios-release-foundation.cjs
@@ -93,6 +102,12 @@ jobs:
           node scripts/write-build-source.mjs
       - name: Generate iOS native project
         run: pnpm exec expo prebuild --platform ios --clean --no-install
+      # Cache downloads only. Never reuse generated Pods, DerivedData, or app binaries.
+      - name: Restore CocoaPods download cache
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-${{ runner.arch }}-cocoapods-downloads-v1-${{ steps.xcode_toolchain.outputs.fingerprint }}-${{ hashFiles('apps/mobile/pnpm-lock.yaml', 'apps/mobile/pnpm-workspace.yaml', 'apps/mobile/app.json', 'apps/mobile/react-native.config.js', 'apps/mobile/patches/**', 'apps/mobile/plugins/**', 'apps/mobile/modules/**', 'apps/mobile/ios/Podfile', 'apps/mobile/ios/Podfile.properties.json') }}
       - name: Install CocoaPods
         working-directory: apps/mobile/ios
         run: |

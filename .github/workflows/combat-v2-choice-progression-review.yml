@@ -6,6 +6,10 @@ on:
   pull_request:
     paths:
       - 'tools/*combat-v2-choice-progression-review.mjs'
+      - 'tools/test-passive-tree-mobile-review.mjs'
+      - 'apps/mobile/src/components/PassiveTreeV2Modal.tsx'
+      - 'apps/mobile/src/core/passive-tree-camera-v2.ts'
+      - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/**'
       - 'tools/combat-v2-live-edge-isolation.mjs'
       - 'tools/tests/combat-v2-edge-isolation.test.mjs'
@@ -26,6 +30,7 @@ jobs:
         with:
           node-version: '24'
       - run: node tools/test-combat-v2-choice-progression-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
       - name: No runtime imports
         run: |
           if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store' -- apps/mobile/src backend/online backend/supabase; then

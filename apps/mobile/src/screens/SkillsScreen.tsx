@@ -293,7 +293,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   const milestone=skillRow?skillMilestoneOverview(state,skillRow.skillId):undefined;
   const icon=entry.route==='companion-mastery'||isSanctuary?uiIcons.companions:isDiscipline?classSkillIcon(entry.id.slice('class:'.length)):entry.route==='overview'?uiIcons.skills:null;
   const disabled=entry.route==='combat'&&!onCombat;
-  return <Pressable key={entry.id} accessibilityRole="button"
+  return <Pressable key={entry.id} accessibilityRole="button" testID={'skill-'+entry.id}
    accessibilityLabel={entry.route==='combat'?gt('Open Combat'):gt('{name}, {kind}, level {level}',{name:entry.name,kind:entry.subtitle,level})}
    accessibilityHint={entry.route==='combat'?gt('Choose an enemy and set your combat skill XP split'):gt('Open {name} information',{name:entry.name})}
    accessibilityState={{disabled}} disabled={disabled} onPress={()=>openEntry(entry)}

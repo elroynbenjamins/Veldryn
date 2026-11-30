@@ -30,7 +30,7 @@ function chanceLabel(chance:number){return `${Number((chance*100).toFixed(chance
 export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildBossError=false,guildBossChecked=false,onClaimDaily,dailyClaimed=false,dailyPending=false,actionBusy=false,dailyDay,dailyReward,candyPendingKind,onUseCandy,onOpenActivity,onOpenActivities,onOpenRewards,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenWinterHearth,onOpenShop,readyClaims=0}:{
  state:GameState;now:number;guildBoss?:GuildPveEncounter|null;guildBossLoading?:boolean;guildBossError?:boolean;guildBossChecked?:boolean;
  onClaimDaily?:()=>unknown;dailyClaimed?:boolean;dailyPending?:boolean;actionBusy?:boolean;dailyDay?:number;dailyReward?:number;
- candyPendingKind?:EventCandyKind;onUseCandy:(kind:EventCandyKind,companionId?:string)=>unknown;
+ candyPendingKind?:EventCandyKind;onUseCandy:(kind:EventCandyKind,companionId?:string,quantity?:number)=>unknown;
  onOpenActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;onOpenActivities:()=>void;onOpenRewards:()=>void;onOpenSeasonalExpedition?:(eventId:string)=>void;onOpenGuildEventBoss?:()=>void;onOpenWinterHearth?:()=>void;onOpenShop?:()=>void;readyClaims?:number;
 }){
  const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),view=eventOverview(state,now),[showRates,setShowRates]=useState(false);

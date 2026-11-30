@@ -43612,6 +43612,11 @@ function classWeightedGearStats(classId, attack, defense) {
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
 
+// ../apps/mobile/src/content/frostfall-christmas-sale.ts
+var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
+var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
+var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
+
 // ../apps/mobile/src/content/veilbreak-event.ts
 function veilbreakCompanionMilestones(_classId) {
   return ["EVT_UNIT_008", "EVT_UNIT_007"].map((id) => EVENT_COMPANIONS.find((companion) => companion.id === id)).map((companion, index) => ({ points: index === 0 ? 16e3 : 2e4, reward: { kind: "companion", id: companion.id, name: companion.name, rarity: "epic" } }));
@@ -45728,16 +45733,16 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
   return Math.floor(Math.max(0, quantity) * (1e4 + eventCurrencyPromotionBps(eventId, earnedAtMs)) / 1e4);
 }
 
-// ../apps/mobile/src/core/winter-hearth-2026.ts
-var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
-var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
-
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
 var ZERO = Object.freeze({
   gatheringSpeedBps: 0,
   skillXpBps: 0,
   combatXpBps: 0
 });
+
+// ../apps/mobile/src/core/winter-hearth-2026.ts
+var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
+var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
 var FROSTFALL_PETS = [

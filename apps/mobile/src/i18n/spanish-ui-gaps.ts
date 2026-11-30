@@ -230,7 +230,7 @@ export const SPANISH_UI_GAPS = {
   "Heal": "Curar",
   "The encounter timed out. Improve your loadout and try again.": "Se agotó el tiempo del encuentro. Mejora tu equipo e inténtalo de nuevo.",
   "Your character was defeated. Improve gear, Gems or class progression and retry.": "Tu personaje ha sido derrotado. Mejora el equipo, las gemas o el progreso de clase e inténtalo de nuevo.",
-  "Victory recorded. No Gem reward was rolled on this clear.": "Victoria registrada. No se obtuvo ninguna gema en esta victoria.",
+  "Victory recorded. No Gem reward was rolled on this clear.": "Victoria registrada. No se realizó ninguna tirada de recompensa de gema en esta victoria.",
   "Pity guaranteed · ": "Compensación garantizada · ",
   "New Effect Gem recipe discovered": "Nueva receta de gema de efecto descubierta",
   "Duplicate recipe · +": "Receta duplicada · +",

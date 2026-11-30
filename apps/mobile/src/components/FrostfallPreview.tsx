@@ -34,7 +34,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {starts
   const language = useGameLanguage();
   const t = (key: FrostfallPreviewCopyKey, params?: Record<string,string|number>) => frostfallPreviewText(language,key,params);
   const {width, fontScale} = useWindowDimensions();
-  const stacked = width < 385 || fontScale >= 1.2;
+  const stacked = width < 385 || fontScale >= 1.2 || (language === 'de' && width <= 420);
   const phase = frostfallPreviewPhase(startsAtMs, nowMs);
   const [selected, setSelected] = useState<RevealId | null>(null);
   if (!phase) return null;

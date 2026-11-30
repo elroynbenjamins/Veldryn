@@ -43,7 +43,7 @@ new Function('exports','module',ts.transpileModule(fs.readFileSync(surfacePath,'
 for(const [theme,file] of Object.entries({celestial:'CelestialSovereignPreview',draconic:'DraconicDominionPreview',abyssal:'AbyssalMajestyPreview',paradox:'ParadoxEternalPreview'})){
  const treatment=surfaceMod.exports.ASCENDANT_SURFACES[theme];
  assert.equal(treatment.identity.borderWidth,0);
- assert.match(treatment.identity.backgroundColor,/^rgba\\(.*0\\.82\\)$/);
+ assert.match(treatment.identity.backgroundColor,/^rgba\(\d{1,3},\d{1,3},\d{1,3},0\.82\)$/);
  assert.equal(treatment.portrait.backgroundColor,'transparent');
  assert(fs.readFileSync(path.join(__dirname,'../src/components/profile/'+file+'.tsx'),'utf8').includes('ASCENDANT_SURFACES.'+theme+'.identity'));
 }

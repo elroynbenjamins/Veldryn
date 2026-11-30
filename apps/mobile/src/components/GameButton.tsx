@@ -3,6 +3,7 @@ import {ActivityIndicator,Pressable,StyleSheet,Text,useWindowDimensions,type Sty
 import {radii,spacing,touchTargetMin,touchTargetPreferred,typography} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {compactGermanButtonLabel} from '../i18n/german-ui-layout';
 import {playSound} from '../storage/audio';
 
 type Tone='primary'|'secondary'|'danger';
@@ -13,7 +14,7 @@ export function GameButton({title,onPress,disabled=false,loading=false,selected,
   const language=useGameLanguage();
   const {width,fontScale}=useWindowDimensions();
   // Only compact German controls with long labels on narrow screens. Keep wrapping and accessibility scaling.
-  const compactGermanLabel=compact&&language==='de'&&width<=380&&fontScale<=1&&(title.length>=18||title.split(/\s+/).some(word=>word.length>=14));
+  const compactGermanLabel=compactGermanButtonLabel(language,width,fontScale,compact,title);
   const [focused,setFocused]=useState(false),[pending,setPending]=useState(false);
   const pendingRef=useRef(false);
   const inactive=disabled||loading||pending;

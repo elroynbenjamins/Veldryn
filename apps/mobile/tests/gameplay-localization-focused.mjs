@@ -54,6 +54,14 @@ assert.equal(gameplayTranslate('es','Only active copies count. Skill XP rolls st
 assert.equal(gameplayTranslate('es','Earn Forge XP when claiming crafted equipment. Smithing and Tailoring still earn profession XP. Speed and rarity bonuses are captured when a new job starts; older jobs are unaffected.'),'Ganas EXP de forja al reclamar el equipo fabricado. Herrería y sastrería siguen otorgando EXP de profesión. Las bonificaciones de velocidad y rareza se fijan al iniciar un trabajo nuevo y no afectan a los anteriores.');
 assert.equal(gameplayTranslate('es','Have: {count} {resource} · {seconds}s',{count:4,resource:'Copper',seconds:10}),'Tienes: 4 Copper · 10 s');
 
+// Exact-source Spanish fallback must work on gameplay screens and not leak into other locales.
+assert.equal(localizeGameplay('es','Only Guild Officers and Leaders may allocate skill points.'),'Solo los oficiales y líderes del gremio pueden asignar puntos de habilidad.');
+assert.equal(localizeGameplay('es','Sunscar regional boss. Verified victories can award Grade III Effect Gems, recipes and Regional Catalysts.'),'Jefe regional de Sunscar. Las victorias verificadas pueden otorgar gemas de efecto de grado III, recetas y catalizadores regionales.');
+assert.equal(localizeGameplay('es','Victory recorded. No Gem reward was rolled on this clear.'),'Victoria registrada. No se realizó ninguna tirada de recompensa de gema en esta victoria.');
+assert.equal(localizeGameplay('en','Only Guild Officers and Leaders may allocate skill points.'),'Only Guild Officers and Leaders may allocate skill points.');
+assert.equal(localizeGameplay('es','Unknown custom source {player}'),'Unknown custom source {player}');
+assert.notEqual(localizeGameplay('de','Only Guild Officers and Leaders may allocate skill points.'),'Solo los oficiales y líderes del gremio pueden asignar puntos de habilidad.');
+
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
 for(const language of languages){

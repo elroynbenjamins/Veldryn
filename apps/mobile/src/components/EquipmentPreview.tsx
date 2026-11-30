@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
+import {localizedItemName} from '../i18n/starter-item-names';
 import {combatPowerRating,signedCombatPower} from '../core/combat-power';
 import {displayPercent,displayStat} from '../core/stat-display';
 import {gearEnhancement,gemSocketState} from '../core/equipment-enhancement';
@@ -50,6 +51,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const gearText=(source:string)=>equipmentPouchText(state.settings.language,source);
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const {height,width,fontScale}=useWindowDimensions();
+ const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
  const [busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState<'equip'|'gear'|'bank'|'inventory'|null>(null),[error,setError]=useState('');
  useEffect(()=>{setBusy(false);setBusyAction(null);setError('');},[itemId,instanceId,source]);
  if(!itemId)return null;
@@ -129,9 +131,9 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   }finally{setBusyAction(null);setBusy(false)}
  }
  const shortScreen=height<690||fontScale>=1.3;
- const compactBonusRows=width<380||fontScale>=1.2;
+ const compactBonusRows=width<380||fontScale>=1.2||(language==='de'&&(width<=420||state.settings.textScale>=1.2));
  const scrollWithActions=width<355||shortScreen||fontScale>=1.25;
- const stackFooterActions=width<355||fontScale>=1.25;
+ const stackFooterActions=width<355||fontScale>=1.25||(language==='de'&&(width<=380||state.settings.textScale>=1.2));
  // Storage and disposal remain visible instead of being hidden in a disclosure.
  const hasStorageActions=Boolean(onStoreInGear||onMoveToInventory||onMoveToBank);
  const hasDisposalActions=Boolean(onSell||onSalvage);
@@ -161,7 +163,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   backdropLabel={gl('Close equipment comparison')}
   surfaceStyle={[s.surface,{height:Math.min(height*.89,shortScreen?620:710)}]}>
   <View style={s.compactHeader}>
-    <View style={s.headerCopy}><Text style={s.headerEyebrow}>{gl('EQUIPMENT PREVIEW')}</Text><Text numberOfLines={1} style={[s.headerTitle,(width<355||fontScale>=1.25)&&{fontSize:16}]}>{gl('Compare & Swap')}</Text></View>
+    <View style={s.headerCopy}><Text style={s.headerEyebrow}>{gl('EQUIPMENT PREVIEW')}</Text><Text numberOfLines={language==='de'?undefined:1} style={[s.headerTitle,(width<355||fontScale>=1.25)&&{fontSize:16}]}>{gl('Compare & Swap')}</Text></View>
     <InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose} disabled={busy} closeLabel={gl('Close equipment comparison')}/>
    </View>
   <ScrollView style={s.scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -169,13 +171,13 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <View style={s.gearCard}>
      <Text style={s.kicker}>{gl('CURRENTLY EQUIPPED')}</Text>
      {old?<EquipmentArtwork item={old} rarity={oldRarity?.id} size={gearSize} framed={false}/>:<View style={[s.emptyArt,{height:gearSize,width:gearSize}]}><Text style={s.emptyMark}>+</Text></View>}
-     <Text numberOfLines={2} style={[s.gearName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?.name??gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
+     <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?(language==='de'?localizedItemName(language,old.id):old.name):gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
      <Text style={s.meta}>{oldRarity?.label??gl(slot)}{oldRecord?' · Q'+craftedGearDisplayQuality(oldRecord):''}</Text>
     </View>
     <View style={[s.gearCard,s.newGearCard]}>
      <Text style={[s.kicker,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
      <EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>
-     <Text numberOfLines={2} style={[s.gearName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{item.name}{enhancement.rank?' +'+enhancement.rank:''}</Text>
+     <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{language==='de'?localizedItemName(language,item.id):item.name}{enhancement.rank?' +'+enhancement.rank:''}</Text>
      <Text style={s.meta}>{rarity.label}{instance?' · Q'+craftedGearDisplayQuality(instance):''}</Text>
     </View>
    </View>
@@ -198,7 +200,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('TOTAL LOADOUT')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'evasion',stat:'evasion'},{id:'haste',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
     <View style={s.statRow}><Text style={s.statLabel}>{gl('Stat')}</Text><Text style={s.statColumn}>{gl('Current')}</Text><Text style={s.statColumn}>{gl('New')}</Text><Text style={s.statColumn}>{gl('Change')}</Text></View>
     {stats.map(row=><View key={row.id} style={s.statRow}>
-     <Text numberOfLines={1} style={s.statLabel}>{row.label}</Text>
+     <Text numberOfLines={language==='de'?undefined:1} style={s.statLabel}>{row.label}</Text>
      <Text style={s.statOld}>{row.id==='combatPower'?row.before.toLocaleString(language):displayStat(row.before)}</Text>
      <Text style={s.statNew}>{row.id==='combatPower'?row.after.toLocaleString(language):displayStat(row.after)}</Text>
      <Text style={[s.statDelta,{color:statColor(C,row.after-row.before)}]}>{row.id==='combatPower'?signedCombatPower(row.after-row.before,language):signed(row.after-row.before)}</Text>
@@ -213,7 +215,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     {weaponChanges.map(change=><View key={change.stat} accessible
       accessibilityLabel={weaponBonusStatText(language,change.stat)+': '+weaponBonusUiText(language,'current')+' '+formatBonus(weaponBonusDisplayPercent(change.beforeBps))+', '+weaponBonusUiText(language,'candidate')+' '+formatBonus(weaponBonusDisplayPercent(change.afterBps))+', '+formatBonus(weaponBonusDisplayDelta(change.deltaBps))}
       style={[s.rollCompareRow,compactBonusRows&&s.rollCompareRowStack]}>
-      <Text numberOfLines={2} style={s.rollStatName}>{weaponBonusStatText(language,change.stat)}</Text>
+      <Text numberOfLines={language==='de'?undefined:2} style={s.rollStatName}>{weaponBonusStatText(language,change.stat)}</Text>
       <View style={s.rollNumbers}>
        <Text style={s.rollBefore}>{formatBonus(weaponBonusDisplayPercent(change.beforeBps))}</Text>
        <Text style={s.rollArrow}>→</Text>
@@ -263,6 +265,7 @@ function makeStyles(C:ThemeColors){
   newGearCard:{borderColor:E.selectedLine,backgroundColor:E.stage},
   kicker:{...typography.caption,fontSize:9,fontWeight:'900',color:C.muted,letterSpacing:.6,textAlign:'center'},
   gearName:{...typography.bodyStrong,color:C.text,textAlign:'center',minHeight:31},
+  compactGermanName:{fontSize:13,lineHeight:19},
   meta:{...typography.caption,color:C.muted,textAlign:'center'},
   emptyArt:{borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,alignItems:'center',justifyContent:'center'},
   emptyMark:{fontSize:27,color:C.muted},

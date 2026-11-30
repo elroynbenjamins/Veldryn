@@ -1,10 +1,8 @@
 name: Diagnose Veldryn 1.0.10 merge conflicts
 
+# Historical branch integrated in PR #1185. Retain explicit diagnostics only.
+# For a historical release, select the matching release ref when dispatching.
 on:
-  push:
-    branches: ['release/1.0.10-aab-prep-20261115']
-    paths:
-      - '.github/workflows/v1-0-10-merge-conflict-diagnostics.yml'
   workflow_dispatch:
 
 permissions:

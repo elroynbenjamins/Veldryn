@@ -104,7 +104,7 @@ export function HomeActivityFocus(props:Props){
    {kind==='combat'&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly/>:null}
    <View style={s.identity}>
     <View style={s.art}>{monster?<MonsterPortraitFrame monster={monster} size={44} framed={false} reduceMotion/>:<ActivityArtwork id={iconId} size={38}/>}</View>
-    <View style={s.copy}><Text numberOfLines={2} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl(kindNames[kind])} · {gl('Rewards since last collection')}</Text></View>
+    <View style={s.copy}><Text testID={'current-activity-'+activity.targetId} numberOfLines={2} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl(kindNames[kind])} · {gl('Rewards since last collection')}</Text></View>
     <Pressable accessibilityRole="button" accessibilityLabel={gl('Activity rates and details')} onPress={()=>setDetailOpen(true)} style={({pressed})=>[s.info,pressed&&s.pressed]}><Text style={s.infoText}>⌕</Text></Pressable>
    </View>
    {stop?<Text accessibilityRole="alert" style={[s.warning,{color:C.bad}]}>{gl(stop.title)} · {gl(preview.stoppedReason??'')}</Text>:null}
@@ -116,7 +116,7 @@ export function HomeActivityFocus(props:Props){
     <View style={s.metric}><Text style={s.metricLabel}>{gl('AFK LEFT')}</Text><Text style={s.metricValue}>{reserve>0?reserve.toFixed(1)+'h':'0h'}</Text></View>
    </View>
    <View style={s.bottom}><View style={s.flex}><Text style={s.reward}>{formatted(count)} {gl(unitNames[kind])} {gl('ready')}</Text><Text style={s.sub}>+{formatted(preview.xp)} XP{resourceRate?' · '+resourceRate.name:''}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={gl('More activity details')} onPress={()=>setDetailOpen(true)} style={s.detailLink}><Text style={s.detailText}>{gl('Details')} ›</Text></Pressable></View>
-   <View style={s.actions}><View style={s.flex}><GameButton title={canCollect?gl('Collect rewards'):gl('Rewards building…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/></View><View style={s.secondary}><GameButton title={gl('Stop')} tone="secondary" onPress={()=>requestStop()}/></View></View>
+   <View style={s.actions}><View style={s.flex}><GameButton testID={canCollect?'activity-collect-ready':'activity-collect-waiting'} title={canCollect?gl('Collect rewards'):gl('Rewards building…')} disabled={!canCollect} onPress={()=>{setDetailOpen(false);props.onClaim()}}/></View><View style={s.secondary}><GameButton title={gl('Stop')} tone="secondary" onPress={()=>requestStop()}/></View></View>
   </View>
   {quickOpen&&state&&command?<GameModalSurface visible onClose={closeQuick} dismissOnBackdrop={!quickBusy} reduceMotion={props.reduceMotion} surfaceStyle={s.sheet}>
    <GameModalHeader eyebrow={gl('CURRENT ACTIVITY')} title={quickOpen==='faith'?gl('ACTIVE BLESSINGS'):pt('Choose Active Pet')} onClose={closeQuick} closeDisabled={quickBusy}/>

@@ -1,0 +1,51 @@
+# Temporary branch-only canonical builder; remove before merging.
+name: Winter Hearth goals validation and Edge rebuild
+on:
+  push:
+    branches:
+      - feat/frostfall-small-guild-goals
+  workflow_dispatch:
+concurrency:
+  group: winter-hearth-goals-edge-rebuild
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/feat/frostfall-small-guild-goals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Verify Winter Hearth regression tests
+        working-directory: apps/mobile
+        run: node ../../tools/run-mobile-core-tests.mjs --match winter-hearth
+      - name: Rebuild canonical Edge bundles
+        working-directory: backend
+        run: pnpm build:online
+      - name: Verify generated bundle parity
+        run: node tools/verify-gameplay-edge.mjs
+      - name: Commit only canonical generated bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rebuild canonical Winter Hearth goal Edge artifacts"
+          git push origin HEAD:refs/heads/feat/frostfall-small-guild-goals

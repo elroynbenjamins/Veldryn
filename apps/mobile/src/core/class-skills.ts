@@ -13,12 +13,13 @@ export function normalizeClassSkills(id:ClassId,raw:unknown):ClassSkillState[]{
  return classSkillsFor(id).map(d=>{const entry=rows.find(r=>r?.skillId===d.id);const xp=typeof entry?.xp==='number'&&Number.isFinite(entry.xp)?Math.max(0,Math.min(MAX_CLASS_SKILL_XP,Math.floor(entry.xp))):0;return {skillId:d.id,xp,level:classCombatSkillLevelFromXp(xp)};});
 }
 export const characterClassSkills=(c:CharacterState)=>normalizeClassSkills(c.classId,c.classSkills);
-export function awardCombatClassXp(c:CharacterState,kills:number,perKill:number,firstFocus?:TrainingFocus){
+export function awardCombatClassXp(c:CharacterState,kills:number,perKill:number,firstFocus?:TrainingFocus,firstMultiplier?:number,averageMultiplier?:number){
  // Kill counts are whole and XP per kill finite; anything else would write NaN into the save.
  kills=Number.isFinite(kills)?Math.floor(kills):0;
  if(kills<=0||!Number.isFinite(perKill)||perKill<=0)return {character:c,awards:characterClassSkills(c).map(s=>({skillId:s.skillId,xp:0}))};
- const first=awardClassSkillXp(c,perKill,firstFocus??normalizeTrainingFocus(c.trainingFocus));
- const rest=awardClassSkillXp(first.character,Math.max(0,kills-1)*perKill);
+ const firstPool=firstMultiplier!==undefined&&averageMultiplier!==undefined&&averageMultiplier>0?perKill/averageMultiplier*firstMultiplier:perKill;
+ const first=awardClassSkillXp(c,firstPool,firstFocus??normalizeTrainingFocus(c.trainingFocus));
+ const rest=awardClassSkillXp(first.character,Math.max(0,kills*perKill-firstPool));
  return {character:rest.character,awards:rest.awards.map((a,i)=>({...a,xp:a.xp+first.awards[i].xp}))};
 }
 export function normalizeClassDrills(raw:any):ClassDrills|undefined{

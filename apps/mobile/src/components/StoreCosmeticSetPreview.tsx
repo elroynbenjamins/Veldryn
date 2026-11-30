@@ -65,7 +65,7 @@ export function StoreCosmeticSetPreview({state,selection,onClose}:{state:GameSta
     <View style={s.header}><View style={{flex:1,minWidth:0}}><Text style={s.eyebrow}>LIVE SET PREVIEW</Text><Text accessibilityRole="header" style={s.title}>{title}</Text></View>
      <Pressable accessibilityRole="button" accessibilityLabel="Close preview" onPress={onClose} style={s.action}><Text style={s.actionText}>Close</Text></Pressable>
     </View>
-    <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <Text style={s.copy}>Preview only · no cosmetics are equipped or granted.</Text>
      {fixture?<PublicProfileScene profile={fixture} height={205} showGuild={false} allowUnreleasedCosmetics reduceMotion={reduced} cosmeticsActive={!paused}/>:<NextPremiumShowcaseStage collectionId={SAKURA.id} equippedPetId={SAKURA.pet} fullSet active={!paused} reduceMotion={reduced}
       portrait={<ProfileIcon classId={classId} size={36} style={{width:'100%',height:'100%'}}/>} identity={identity} fallback={staticSakura}/>}

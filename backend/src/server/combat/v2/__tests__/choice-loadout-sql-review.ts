@@ -1,0 +1,66 @@
+import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {PGlite} from '@electric-sql/pglite';
+import {emptyCharacterBuildStateV2} from '../build-mutations';
+import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
+import {classChoiceTreeV2} from '../choice-progression-engine-authority';
+import {initializeChoiceLoadoutsV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
+import {transactionalChoiceLoadoutsV2} from '../choice-loadout-sql-review';
+import type {CombatV2SqlPool} from '../solo-reward-transactional-store';
+const A='00000000-0000-4000-8000-000000000001',B='00000000-0000-4000-8000-000000000002',C='00000000-0000-4000-8000-000000000003';
+const cls='DAWNKEEPER' as const;
+async function main(){
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;
+  create table public.characters(id uuid primary key,account_id uuid not null,class_id text not null,level integer not null);
+  create table public.online_game_states(account_id uuid primary key,revision bigint not null,busy boolean not null,slot_two boolean not null);
+  insert into public.characters values ('${C}','${A}','${cls}',75);
+  insert into public.online_game_states values ('${A}',1,false,true);`);
+  await db.exec(readFileSync(resolve(__dirname,'../../../../../../docs/2-0/choice-loadout-storage-review.sql'),'utf8'));
+  let tail=Promise.resolve(),initialCalls=0;
+  const pool:CombatV2SqlPool={async connect(){const prior=tail;let unlock!:()=>void;tail=new Promise<void>(r=>{unlock=r;});await prior;return {query:async <Row>(sql:string,params:readonly unknown[]=[])=>({rows:(await db.query<Row>(sql,[...params])).rows}),release:unlock};}};
+  const make=()=>transactionalChoiceLoadoutsV2({pool,resolveContext:async(tx,scope)=>{
+   const q=await tx.query<{busy:boolean;slot_two:boolean}>('select busy,slot_two from public.online_game_states where account_id=$1::uuid',[scope.accountId]);
+   assert.equal(q.rows.length,1);
+   const context:ChoiceLoadoutContextV2={authenticatedAccountId:scope.accountId,authenticatedCharacterId:scope.characterId,verified:{classId:scope.classId,level:scope.level,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:q.rows[0].slot_two?[0,1]:[0],...(q.rows[0].busy?{busyReason:'dungeon' as const}:{})};
+   return {context,activityVerified:true as const};
+  },resolveInitial:async(_tx,ctx)=>{initialCalls++;return initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(ctx.authenticatedCharacterId));}});
+  const store=make(),roots=classChoiceTreeV2(cls).roots,specs=SPECIALIZATIONS_V2.filter(x=>x.classId===cls);
+  const selection=(index:0|1)=>{const skill=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===(index===0?'Dawn Mend':'Sun Smite'))!;return {specializationId:specs[index].id,equipment:{},activeSkills:[{skillId:skill.id,variantId:skill.variants[0].id}],talentRanks:{},signaturePassiveIds:[],capstoneId:specs[index].capstoneId};};
+  const save=(slot:0|1,expectedRevision:number):ChoiceLoadoutMutationV2=>({action:'save',slot,expectedRevision,name:slot===0?'Healer':'Solo',selected:selection(slot)});
+  const allocate=(slot:0|1,expectedRevision:number,nodeId:string):ChoiceLoadoutMutationV2=>({action:'tree',slot,expectedRevision,operation:{kind:'allocate',nodeId}});
+  const mutate=(id:string,r:ChoiceLoadoutMutationV2)=>store.mutate(A,C,id,r);
+  assert.equal((await store.read(A,C)).state.builds.revision,0);
+  await assert.rejects(store.read(B,C),/ownership/);
+  await mutate('save0',save(0,0));await mutate('save1',save(1,1));
+  await mutate('heal-root',allocate(0,2,roots[0]));await mutate('solo-root',allocate(1,3,roots[1]));
+  await mutate('activate0',{action:'activate',slot:0,expectedRevision:4});
+  const first=(await make().read(A,C)).state;assert.deepEqual(first.trees,[[roots[0]],[roots[1]]]);assert.equal(first.builds.selectedSlot,0);
+  const replay=await make().mutate(A,C,'heal-root',allocate(0,2,roots[0]));
+  assert.equal(replay.receiptRevision,3);assert.equal(replay.state.builds.revision,5);
+  await assert.rejects(mutate('heal-root',allocate(1,2,roots[0])),/request_id_conflict/);
+  const race=await Promise.allSettled([mutate('raceA',{action:'activate',slot:1,expectedRevision:5}),make().mutate(A,C,'raceB',{action:'activate',slot:1,expectedRevision:5})]);
+  assert.equal(race.filter(x=>x.status==='fulfilled').length,1);assert.equal(race.filter(x=>x.status==='rejected').length,1);
+  const before=(await make().read(A,C)).state;assert.equal(before.builds.revision,6);assert.deepEqual(before.trees,first.trees);
+  await db.exec("alter table private.combat_v2_choice_loadout_receipts_review_v1 add constraint qa_fail check(request_id<>'fail')");
+  const reset:ChoiceLoadoutMutationV2={action:'tree',slot:0,expectedRevision:6,operation:{kind:'reset'}};
+  await assert.rejects(mutate('fail',reset));assert.deepEqual((await make().read(A,C)).state,before);
+  await db.exec('update public.online_game_states set busy=true');
+  await assert.rejects(mutate('busy',reset),/busy/);
+  await db.exec('update public.online_game_states set busy=false,slot_two=false');
+  await assert.rejects(mutate('locked',{action:'tree',slot:1,expectedRevision:6,operation:{kind:'reset'}}),/slot_locked/);
+  await db.exec('update public.online_game_states set slot_two=true');
+  const final=(await mutate('reset',reset)).state;assert.deepEqual(final.trees,[[],[roots[1]]]);assert.equal(final.builds.selectedSlot,1);assert.equal(final.builds.revision,7);
+  const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:A,authenticatedCharacterId:C,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
+  const chosen=selectedChoiceLoadoutV2(final,ctx,'P');assert.deepEqual(chosen.source.selectedNodeIds,[roots[1]]);assert.deepEqual(chosen.selected,selection(1));
+  assert.equal(initialCalls,2);
+  assert.equal((await db.query('select * from private.combat_v2_choice_loadout_receipts_review_v1')).rows.length,7);
+  const acl=await db.query<{allowed:boolean}>(`select has_table_privilege('authenticated','private.combat_v2_choice_loadouts_review_v1','SELECT') or has_table_privilege('anon','private.combat_v2_choice_loadout_receipts_review_v1','INSERT') as allowed`);assert.equal(acl.rows[0].allowed,false);
+  await db.query('delete from public.characters where id=$1::uuid',[C]);
+  for(const name of ['loadouts','loadout_receipts'])assert.equal((await db.query('select * from private.combat_v2_choice_'+name+'_review_v1')).rows.length,0);
+  console.log('PASS: combined preset/tree transactional readback, replay, revision race, rollback, busy and entitlement guards, selected-only effects, ACL and cascade.');
+ }finally{await db.close();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

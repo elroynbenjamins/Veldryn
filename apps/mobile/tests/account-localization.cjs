@@ -67,6 +67,20 @@ const records=load('core/personal-records-v43.ts').PERSONAL_RECORDS_V43;
 for(const record of records)for(const field of ['label','description'])assert.notEqual(accountText('es',record[field]),record[field],record.id+' '+field);
 const bonuses=load('content/commerce-products.ts').COMMERCE_PRODUCT_BONUSES;
 for(const value of Object.values(bonuses))for(const text of [value.note,...value.items])assert.notEqual(accountText('es',text),text,'commerce '+text);
+const {germanCommerceRows,commerceDisplayText}=load('i18n/commerce-display-de.ts');
+for(const [source,translated] of Object.entries(germanCommerceRows)){
+ assert.ok(translated.trim(),source+' German shop text');
+ assert.deepEqual(placeholders(translated),placeholders(source),source+' shop placeholders');
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(commerceDisplayText(language,source),source,language+' commerce copy parity');
+}
+for(const product of load('content/commerce-products.ts').COMMERCE_PRODUCTS){
+ assert.notEqual(commerceDisplayText('de',product.description),product.description,product.id+' German description');
+ assert.equal(commerceDisplayText('de',product.name),product.name,product.id+' canonical product name');
+}
+assert.equal(commerceDisplayText('de','9,99 EUR'),'9,99 EUR');
+assert.equal(commerceDisplayText('de','View {name} benefits',{name:'VIP+'}),'VIP+-Vorteile ansehen');
+assert.equal(commerceDisplayText('de','{count} benefits',{count:6}),'6 Vorteile');
+assert.equal(accountText('de','Restored {count} Google Play purchases.',{count:3}),'Google-Play-Käufe wiederhergestellt: 3.');
 const files=["components/PlayerBadgeSettings.tsx","screens/DailySuppliesScreen.tsx","screens/HomeScreen.tsx","screens/AccountBonusesScreen.tsx","screens/SettingsScreen.tsx","components/CommerceProductRow.tsx","screens/MoreScreen.tsx","components/CommerceCatalog.tsx","screens/ActivityOverviewScreen.tsx","components/SaveTransferPanel.tsx","components/OnlineAccountPanel.tsx","components/AccountWelcomeScreen.tsx","components/DailySuppliesSummary.tsx","components/NewUnlocksPanel.tsx","components/SettingToggle.tsx","components/HomeSessionOverview.tsx","components/GuideTopicModal.tsx","components/PersonalRecordsPanel.tsx","components/GooglePlayCommercePanel.tsx","components/GameGuidePanel.tsx"];
 let displayCalls=0;
 const technical=new Set(['source','productId','kind','mode','type','tone','name','accessibilityRole','keyboardType','autoComplete','autoCapitalize','presentation']);

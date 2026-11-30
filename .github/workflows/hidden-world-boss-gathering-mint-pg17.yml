@@ -71,7 +71,7 @@ jobs:
           node tests/world-boss-chest-source-v104-pg.mjs
       - name: Install isolated pinned native PG test driver
         run: npm install --prefix "$RUNNER_TEMP/wb-mint-driver" --ignore-scripts --no-audit --no-fund --save-exact pg@8.16.3
-      - name: Run native PostgreSQL 17 rollback, replay and independent-session issuance
+      - name: Run native PostgreSQL 17 rollback, replay and independent-session issuance and custody
         working-directory: backend
         env:
           WB_MINT_NATIVE_PG: '1'
@@ -85,3 +85,4 @@ jobs:
         run: |
           export WB_MINT_PG_MODULE="$RUNNER_TEMP/wb-mint-driver/node_modules/pg"
           node tests/world-boss-gathering-mint-v102-pg.mjs
+          node tests/world-boss-chest-opening-v103-pg.mjs

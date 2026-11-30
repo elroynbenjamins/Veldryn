@@ -25,11 +25,29 @@ function findSource(kind,hit){
  throw Error('fixture entropy search failed');
 }
 const hit=findSource('donations_goal',true),miss=findSource('three_attempts',false),failure=findSource('community_damage_goal',true);
-const db=await PGlite.create();
+// Native mode uses a second fresh database on the disposable CI cluster.
+// The V102 fixture runs first and creates cluster-wide test roles.
+const native=process.env.WB_MINT_NATIVE_PG==='1';
+let Client,client;
+const openingDb='wb_opening_review';
+if(native){
+ if(process.env.PGHOST!=='127.0.0.1'||process.env.PGDATABASE!=='wb_mint_review'||!process.env.WB_MINT_PG_MODULE)
+  throw Error('Refusing non-disposable database');
+ ({Client}=require(process.env.WB_MINT_PG_MODULE));
+ const admin=new Client();await admin.connect();
+ try{
+  const check=(await admin.query("SELECT current_database() AS db,current_setting('server_version_num')::int AS version")).rows[0];
+  assert.equal(check.db,'wb_mint_review');assert.ok(check.version>=170000&&check.version<180000);
+  await admin.query('CREATE DATABASE wb_opening_review');
+ }finally{await admin.end();}
+ client=new Client({database:openingDb});await client.connect();
+ assert.equal((await client.query('SELECT current_database() AS db')).rows[0].db,openingDb);
+}
+const db=native?{query:(s,p)=>client.query(s,p),exec:s=>client.query(s),close:()=>client.end()}:await PGlite.create();
 try{
  await db.exec(
   'CREATE SCHEMA auth;CREATE SCHEMA private;'+
-  'CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;'+
+  (native?'':'CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;')+
   'CREATE TABLE auth.users(id uuid PRIMARY KEY);'+
   'CREATE TABLE public.characters(id uuid PRIMARY KEY,'+
   'account_id uuid NOT NULL REFERENCES auth.users(id));'+
@@ -154,6 +172,50 @@ try{
  assert.equal((await db.query('SELECT roll_digest FROM private.world_boss_gathering_mints_v102 WHERE id=$1',[instanceId])).rows[0].roll_digest,moveMint.roll_digest);
  await assert.rejects(()=>db.exec("UPDATE private.world_boss_gathering_moves_v107 SET request_digest=repeat('a',64)"),/IMMUTABLE/);
  console.log('WB_GATHERING_MOVES_V107_PG: real chest mint to bank/inventory/equip/unequip/bank, CAS, rollback after custody write, historical request replay and immutable journal');
+ if(native){
+  // Separate native sessions exercise account locks, request replay and CAS.
+  const connections=[];
+  try{
+   for(let i=0;i<2;i++){const c=new Client({database:openingDb});await c.connect();connections.push(c);}
+   const runMove=async(conn,input)=>{
+    await conn.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+    try{
+     const result=await moveWorldBossGatheringCopyV107({query:(s,p)=>conn.query(s,p),release(){}},input,true);
+     await conn.query('COMMIT');return result;
+    }catch(error){await conn.query('ROLLBACK');throw error;}
+   };
+   const revisionBefore=(await state()).revision;
+   const retry=await request('withdraw_bank','qa-native-same-request');
+   const pair=await Promise.all(connections.map(c=>runMove(c,retry)));
+   assert.equal(pair.filter(x=>!x.replayed).length,1);
+   assert.equal(pair.filter(x=>x.replayed).length,1);
+   assert.deepEqual(pair[0].receipt,pair[1].receipt);
+   assert.equal((await state()).revision,revisionBefore+1);
+   assert.equal((await readCustody()).location,'inventory');
+   assert.equal((await state()).state.inventory.stacks.filter(x=>x.instanceId===instanceId).length,1);
+   // Both intents are legal from inventory, but only one can consume the
+   // same state revision; the losing request must not leave a journal row.
+   const intents=[await request('equip','qa-native-equip'),await request('deposit_bank','qa-native-deposit')];
+   assert.equal(intents[0].expectedRevision,intents[1].expectedRevision);
+   const outcomes=await Promise.allSettled(connections.map((c,i)=>runMove(c,intents[i])));
+   const winner=outcomes.findIndex(x=>x.status==='fulfilled');
+   assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+   assert.equal(outcomes.filter(x=>x.status==='rejected').length,1);
+   assert.match(String(outcomes[1-winner].reason),/stale_state/);
+   assert.equal(outcomes[winner].value.replayed,false);
+   const final=await state(), custody=await readCustody();
+   assert.equal(final.revision,revisionBefore+2);
+   assert.equal(custody.location,winner===0?'equipped':'bank');
+   assert.equal(final.state.inventory.stacks.filter(x=>x.instanceId===instanceId).length,0);
+   assert.equal(final.state.bank.stacks.filter(x=>x.instanceId===instanceId).length,winner===0?0:1);
+   assert.equal(Object.values(final.state.character.equipmentInstanceIds).filter(x=>x===instanceId).length,winner===0?1:0);
+   const journals=(await db.query("SELECT request_id FROM private.world_boss_gathering_moves_v107 WHERE request_id LIKE 'qa-native-%' ORDER BY request_id")).rows.map(x=>x.request_id);
+   assert.deepEqual(journals,['qa-native-same-request',intents[winner].intent.requestId].sort());
+   assert.equal((await db.query('SELECT roll_digest FROM private.world_boss_gathering_mints_v102 WHERE id=$1',[instanceId])).rows[0].roll_digest,moveMint.roll_digest);
+   assert.equal(await gold(),1450);
+   console.log('WB_GATHERING_MOVES_V107_PG17_CONCURRENT: identical retry one commit/one replay; competing moves one commit/one stale rejection; exact physical copy and immutable roll');
+  }finally{await Promise.all(connections.map(c=>c.end()));}
+ }
  // A replay cannot mint missing custody or pay again.
  const mint=(await db.query('SELECT id FROM private.world_boss_gathering_mints_v102 WHERE source_key=$1',[hit])).rows[0];
  await db.query('DELETE FROM private.world_boss_gathering_custody_v102 WHERE instance_id=$1',[mint.id]);

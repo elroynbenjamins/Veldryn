@@ -76,7 +76,7 @@ const fields:Record<string,readonly string[]>={
  loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
  quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
  event_daily:[],event_cache:[],event_milestones:[],event_discovery:['id'],event_reward:['id'],event_accept:['id'],
- event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id'],event_light_gold:['characterId','quantity'],event_candy:['kind','companionId'],
+ event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id','quantity'],event_light_gold:['characterId','quantity'],event_candy:['kind','companionId','quantity'],
  qa_prepare:['classId'],qa_refill:[],qa_switch_class:['classId'],
 };
 export function validateGameCommand(value:unknown):GameCommand{
@@ -100,6 +100,8 @@ export function validateGameCommand(value:unknown):GameCommand{
  if(row.type==='chat_dock_lines')integer(values,'lines',1,3);
  if(row.type==='faith_practice'&&values.count!==undefined)integer(values,'count',1,1);
  if(row.type==='craft'&&values.quantity!==undefined)integer(values,'quantity',1,999);
+ if(row.type==='event_purchase'&&values.quantity!==undefined)integer(values,'quantity',1,100);
+ if(row.type==='event_candy'&&values.quantity!==undefined)integer(values,'quantity',1,120);
  if(row.type==='create'||row.type==='roster_create'||row.type==='qa_prepare'||row.type==='qa_switch_class'){
   const creation=args as Record<string,unknown>;
   oneOf(creation.classId,CLASSES.map(item=>item.id));
@@ -587,9 +589,9 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'event_project':state=events.chooseEventProject(state,text(a,'id'),now);break;
   case 'event_contribute':state=events.contributeEventCurrency(state,integer(a,'quantity'),now);break;
   case 'event_community':state=events.claimEventCommunityMilestone(state,integer(a,'percent',1,100),now);break;
-  case 'event_purchase':state=events.purchaseEventOffer(state,text(a,'id'),now);break;
-   case 'event_light_gold':state=redeemFrostfallLightGold(state,text(a,'characterId'),integer(a,'quantity',1,1000),now);break;
-  case 'event_candy':state=events.consumeEventCandy(state,now,oneOf(a.kind,['skill','combat','companion','pet']) as import('../content/live-events').EventCandyKind,a.companionId===undefined?undefined:text(a,'companionId',80));break;
+  case 'event_purchase':state=events.purchaseEventOffer(state,text(a,'id'),now,a.quantity===undefined?1:integer(a,'quantity',1,100));break;
+  case 'event_light_gold':state=redeemFrostfallLightGold(state,text(a,'characterId'),integer(a,'quantity',1,1000),now);break;
+  case 'event_candy':state=events.consumeEventCandy(state,now,oneOf(a.kind,['skill','combat','companion','pet']) as import('../content/live-events').EventCandyKind,a.companionId===undefined?undefined:text(a,'companionId',80),a.quantity===undefined?1:integer(a,'quantity',1,120));break;
   default:throw new Error('invalid_command');
  }
  if(companionMetricBefore)state=recordCompanionCommandMetrics(state,command.type,companionMetricBefore);

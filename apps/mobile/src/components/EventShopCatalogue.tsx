@@ -32,7 +32,7 @@ function description(reward:EventReward,definition:LiveEventDef){
  if(reward.kind==='background')return 'Permanent background for your personal profile card. Equip it from Character → Customize → Backgrounds after unlocking.';
  return `Permanent ${kindLabel(reward).toLowerCase()} · Account unlock`;
 }
-export function EventShopCatalogue({state,definition,offers,currency,prestige,busy,pendingId,onBuy,previewOnly=false}:{state:GameState;definition:LiveEventDef;offers:EventShopOffer[];currency:number;prestige:number;busy:boolean;pendingId:string|null;previewOnly?:boolean;onBuy:(offer:EventShopOffer)=>Promise<void>}){
+export function EventShopCatalogue({state,definition,offers,currency,prestige,busy,pendingId,onBuy,previewOnly=false}:{state:GameState;definition:LiveEventDef;offers:EventShopOffer[];currency:number;prestige:number;busy:boolean;pendingId:string|null;previewOnly?:boolean;onBuy:(offer:EventShopOffer,quantity?:number)=>Promise<void>}){
  const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),[filter,setFilter]=useState<Filter>('all'),[selected,setSelected]=useState<string|null>(null),[affordableOnly,setAffordableOnly]=useState(false),visuals=liveEventVisuals(definition.visualKey);
  const {width,fontScale}=useWindowDimensions(),twoColumns=width>=350&&fontScale<1.35;
  const entries=offers.map(offer=>{
@@ -62,6 +62,8 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
   <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setSelected(null)}>
   {selected?visible.filter(({offer})=>offer.id===selected).map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName);
+   const christmas=definition.id==='EVT_ANNUAL_012_2026'&&offer.currency==='common'&&offer.limit===100&&(offer.id==='frostmint_skill'||offer.id==='frostmint_battle');
+   const maxBuy=christmas?Math.max(0,Math.min(purchase.remaining,Math.floor(balance/offer.cost))):0;
    const unavailable=sold?purchase.detail:tierLocked?equipmentShopTierLockReason(offer.reward.tier??1):locked?'Level '+offer.minLevel+'+ required':shortfall?'Need '+shortfall.toLocaleString(language)+' more '+name:null;
    return <View key={offer.id} style={s.detailShell}><GameModalHeader eyebrow={gl(kindLabel(offer.reward)).toLocaleUpperCase(language)} title={gl(offer.reward.name)} onClose={()=>setSelected(null)}/><ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.modalBody}><View style={[s.detail,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
      {offer.reward.kind==='background'&&state.character?<ProfileScenePreview state={state} backgroundId={offer.reward.id}/>:null}
@@ -69,6 +71,7 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
      <Text accessibilityLiveRegion="polite" style={[s.copy,{color:sold?C.good:C.muted}]}>{gl(purchase.detail)}</Text>
      {previewOnly||owned?null:<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.meta,{color:C.muted}]}>{name}</Text><View style={s.balanceNumbers}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Balance')}</Text><Text style={[s.amount,{color:C.text}]}>{balance.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Cost')}</Text><Text style={[s.amount,{color:C.text}]}>{offer.cost.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl(shortfall?'Missing':'After')}</Text><Text style={[s.amount,{color:shortfall?C.warning:C.good}]}>{(shortfall||balance-offer.cost).toLocaleString(language)}</Text></View></View></View>}
      {previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:<GameButton title={pendingId===offer.id?gl('Purchasing…'):sold?gl(owned?'Owned ✓':'Purchase limit reached'):tierLocked?gl(equipmentShopTierLockReason(offer.reward.tier??1)):locked?gl(`Level ${offer.minLevel}+ required`):`${gl('Buy')} · ${offer.cost.toLocaleString(language)} ${name}`} disabled={busy||!!unavailable} loading={pendingId===offer.id} onPress={()=>onBuy(offer)}/>}
+     {!previewOnly&&christmas?<><Text style={[s.copy,{color:C.good}]}>{gl('Christmas candy sale')} · −50 {name}</Text>{maxBuy>1?<View style={{gap:6}}>{[10,25,maxBuy].filter((n,i,a)=>n>1&&n<=maxBuy&&a.indexOf(n)===i).map(n=><GameButton key={n} compact tone="secondary" title={gl('Buy')+' '+n.toLocaleString(language)+' · '+(n*offer.cost).toLocaleString(language)+' '+name} disabled={busy||locked||sold} onPress={()=>onBuy(offer,n)}/>)}</View>:null}</>:null}
     </View></ScrollView></View>;
   }):null}
   </GameModalSurface>

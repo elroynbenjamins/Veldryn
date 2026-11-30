@@ -79,16 +79,18 @@ export async function readChoiceAllocationV2(port:TrustedChoiceTransactionPortV2
 export async function mutateChoiceAllocationV2(port:TrustedChoiceTransactionPortV2,authenticatedAccountId:string,request:ChoiceMutationRequestV2):Promise<ChoiceAllocationViewV2>{
  if(!validId(authenticatedAccountId)||!request||!validId(request.characterId)||!validId(request.requestId)||
   !Number.isSafeInteger(request.expectedRevision)||request.expectedRevision<0||request.policyVersion!==CHOICE_POLICY_VERSION)fail('request');
- const op=request.operation;
+ const incoming=request.operation;
+ const op=incoming&&incoming.kind==='reset'?Object.freeze({kind:'reset' as const}):incoming?Object.freeze({...incoming}):incoming;
  if(!op||!['allocate','refund','reset'].includes(op.kind)||op.kind!=='reset'&&!validId(op.nodeId))fail('operation');
- const fingerprint=JSON.stringify([request.characterId,request.policyVersion,request.expectedRevision,op.kind,op.kind==='reset'?null:op.nodeId]);
- return port.transact(authenticatedAccountId,request.characterId,request.requestId,state=>{
-  const row=bound(state,authenticatedAccountId,request.characterId);
+ const {characterId,requestId,expectedRevision,policyVersion}=request;
+ const fingerprint=JSON.stringify([characterId,policyVersion,expectedRevision,op.kind,op.kind==='reset'?null:op.nodeId]);
+ return port.transact(authenticatedAccountId,characterId,requestId,state=>{
+  const row=bound(state,authenticatedAccountId,characterId);
   if(state.receipt){
-   if(state.receipt.requestId!==request.requestId||state.receipt.fingerprint!==fingerprint||state.receipt.view.row.accountId!==authenticatedAccountId||state.receipt.view.row.characterId!==request.characterId||state.receipt.view.row.policyVersion!==request.policyVersion)fail('request_id_conflict');
+   if(state.receipt.requestId!==requestId||state.receipt.fingerprint!==fingerprint||state.receipt.view.row.accountId!==authenticatedAccountId||state.receipt.view.row.characterId!==characterId||state.receipt.view.row.policyVersion!==policyVersion)fail('request_id_conflict');
    return {result:state.receipt.view};
   }
-  if(row.revision!==request.expectedRevision)fail('stale_revision');
+  if(row.revision!==expectedRevision)fail('stale_revision');
   if(state.identity.busy)fail('encounter_active');
   const view=makeView(state.identity,row),selected=new Set(row.selectedNodeIds);
   if(op.kind==='allocate'){
@@ -104,7 +106,7 @@ export async function mutateChoiceAllocationV2(port:TrustedChoiceTransactionPort
   if(row.revision>=Number.MAX_SAFE_INTEGER)fail('revision_overflow');
   const next=frozenRow({...row,revision:row.revision+1,selectedNodeIds:[...selected]});
   const result=makeView(state.identity,next);
-  return {result,write:next,receipt:Object.freeze({requestId:request.requestId,fingerprint,view:result})};
+  return {result,write:next,receipt:Object.freeze({requestId,fingerprint,view:result})};
  });
 }
 /** Only call with a locked, authenticated server read; never from a client view.

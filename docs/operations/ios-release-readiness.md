@@ -20,7 +20,7 @@ A passing compile is not a device or App Store acceptance test. The simulator pr
 - Audit promotional code redemption against App Store rules; do not allow external paid unlock mechanisms in the iOS build. Review all user-facing purchase text.
 - Implement and validate online account deletion (local save reset is not account deletion), safe handling of subscription cancellation, privacy disclosures, chat reporting/blocking/moderation/contact, and reviewer credentials.
 - Configure Apple Developer membership, App Store Connect app (bundle ID com.elroybenjamins.veldryn), products, contracts/tax/banking, age rating, trader status, screenshots, support/privacy URLs and signing. Use Xcode 26/iOS 26 SDK or newer per current Apple minimum. Verify requirements again at submission.
-- Signed production build: `npx eas-cli build --platform ios --profile production`; submit only after all blocking gates pass, using `npx eas-cli submit --platform ios --profile production`. Do not automatically submit simulator/staging artifacts.
+- Signed production build: `npx eas-cli build --platform ios --profile production`; submit only after all blocking gates pass, using `npx eas-cli submit --platform ios --profile production`. Never submit simulator or generic staging artifacts; only the separately reviewed signed ios-testflight profile may be manually uploaded for internal testing.
 
 ## First iPhone gameplay smoke and cleanup
 The first staging gameplay attempt failed waiting for character creation after guest tap; the staging auth database had zero new anonymous users during the run, and no matching test character. This does not establish a server-side cause.
@@ -31,3 +31,23 @@ Cleanup is covered by offline regression tests using a mocked management API, in
 
 ## Reward settlement extension
 The staged gameplay scenario additionally waits for a ready collection action, checks the actual settled reward modal, verifies a positive Copper Ore loot entry, and checks that the active mining target is restored after app restart. Test IDs are stable across languages and do not change game mechanics. This extension does not prove account linking or multiplayer, and is only verified end to end by an explicit staging gameplay dispatch with cleanup enabled.
+
+## Internal TestFlight (signed staging build; not public release)
+
+The dedicated `ios-testflight` EAS profile inherits staging, uses store distribution, the preview EAS environment, a physical-device archive and remote automatic build-number increments. Its post-install guard checks the actual EAS environment against staging and refuses production endpoints, Android builds or automated guest markers. New checkout remains unavailable in the existing iOS commerce panel. This profile does not implement StoreKit or authorize public release.
+
+Owner prerequisites: active Apple Developer membership, App Store Connect app record for `com.elroybenjamins.veldryn`, access to the existing Expo project, and the proper Apple team/signing and submission permissions. Review the Expo preview environment for conflicting variables; do not put Apple credentials in Git or chat.
+
+From a clean checkout of the reviewed main commit, run in `apps/mobile`:
+
+```sh
+npx eas-cli@latest login
+npx eas-cli@latest whoami
+npx eas-cli@latest build --platform ios --profile ios-testflight
+# After successful build, copy the exact EAS build ID from its detail page.
+npx eas-cli@latest submit --platform ios --profile ios-testflight --id YOUR_EAS_BUILD_ID
+```
+
+Complete Apple's signing prompts locally and select the correct App Store Connect app. Verify the exact build profile, commit, version, build number and staging configuration before submitting; do not use --latest or auto-submit. In App Store Connect > VELDRYN > TestFlight, resolve processing/compliance prompts accurately, create an internal group of authorized users, add the specific build and invite testers. Do not select App Store review or external beta review. Do not assign staging builds to any automatically distributed group intended for production builds. See https://docs.expo.dev/submit/testflight/ and https://docs.expo.dev/submit/ios/.
+
+Physical QA: cold start, guest onboarding, tutorial, combat/collection, gathering/restart, chat and multiplayer, Frostfall, safe areas, keyboard, audio/background/resume, account linking and deletion. Use disposable staging-only credentials, never a player's production account. Record staging user ID and test run dates and clean up only the exact authorized test identity after QA; the automated simulator cleanup cannot delete human testers. Do not test real purchases until the StoreKit path is implemented. No build, upload, or real-device pass is claimed by this configuration change.

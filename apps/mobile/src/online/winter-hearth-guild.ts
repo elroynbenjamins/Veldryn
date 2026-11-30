@@ -13,6 +13,7 @@ export interface WinterHearthGuildSnapshot {
 export interface WinterHearthDonationReceipt {
  alreadyProcessed:boolean;guildId:string;itemId:string;track:'logs'|'lights';
  quantity:number;logs:number;lights:number;weekStartUtc:string;
+ logsGoal?:15000|25000|35000;lightsGoal?:1500|2500|3500;
  newMilestones:number[];newGuildGold:number;newPermanentColor:boolean;
 }
 const integers=(value:unknown,min:number,max:number):value is number=>
@@ -48,8 +49,9 @@ function parseDonation(input:unknown):WinterHearthDonationReceipt {
  if(typeof row.alreadyProcessed!=='boolean'
   ||typeof row.guildId!=='string'||typeof row.itemId!=='string'
   ||!['logs','lights'].includes(String(row.track))
-  ||!integers(row.quantity,1,2500)||!integers(row.logs,0,35000)
-  ||!integers(row.lights,0,3500)||!integers(row.newGuildGold,0,110000)
+  ||!((row.logsGoal===undefined&&row.lightsGoal===undefined)||(row.logsGoal===15000&&row.lightsGoal===1500)||(row.logsGoal===25000&&row.lightsGoal===2500)||(row.logsGoal===35000&&row.lightsGoal===3500))
+  ||!integers(row.quantity,1,2500)||!integers(row.logs,0,Number(row.logsGoal??25000))
+  ||!integers(row.lights,0,Number(row.lightsGoal??2500))||!integers(row.newGuildGold,0,110000)
   ||typeof row.newPermanentColor!=='boolean'
   ||typeof row.weekStartUtc!=='string'||!Array.isArray(row.newMilestones)
   ||row.newMilestones.some((percent:unknown)=>![25,50,75,100].includes(Number(percent))))

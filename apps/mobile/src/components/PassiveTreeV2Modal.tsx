@@ -9,6 +9,8 @@ import {FIT_TREE_CAMERA,treeRadius,treeDetailLabels,boundTreeCamera,focusTree,ne
 
 import {classTreeStyleV2,passiveStatStyleV2,passiveNodeShapeV2} from '../core/passive-tree-style-v2';
 
+import {buildPassiveRoutesV2,searchPassiveNodesV2} from '../core/passive-tree-inspection-v2';
+
 type Display={label:string;value:number;unit:'flat'|'percent'|'percentage_points'};
 export type PassiveTreeNodeUiV2={id:string;kind:string;stat:string;display:Display;x:number;y:number;root:boolean;allocated:boolean;canAllocate:boolean;canRefund:boolean;state:string;blockReason:string|null;effectiveDelta:Display|null;capped:boolean};
 export type PassiveTreeUiV2={characterId:string;classId:string;version:string;revision:number;name:string;paths:readonly string[];level:number;pointsTotal:number;pointsSpent:number;pointsAvailable:number;busy:boolean;resetAllowed:boolean;nodes:readonly PassiveTreeNodeUiV2[];edges:readonly {from:string;to:string;active:boolean}[];effects:readonly (Display&{stat:string})[]};
@@ -48,6 +50,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const deferredFocus=useRef<PassiveTreeNodeUiV2|null>(null);
  const [focus,setFocus]=useState<string|null>(null),[mode,setMode]=useState<'map'|'list'|'stats'>('map'),[filter,setFilter]=useState<'all'|'available'|'allocated'>('all');
  const [search,setSearch]=useState('');
+ const [notablesOnly,setNotablesOnly]=useState(false),[showRoute,setShowRoute]=useState(false);
  const [awaitingRevision,setAwaitingRevision]=useState<number|null>(null);
  const [pending,setPending]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState<PassiveTreeActionV2|null>(null);
  const scope=tree.characterId+'|'+tree.version;
@@ -57,11 +60,16 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const flushCamera=()=>{if(cameraFrame.current!==null){cancelAnimationFrame(cameraFrame.current);cameraFrame.current=null;}setCamera(cameraRef.current);};
  const changeCamera=(next:TreeCamera,coalesce=false)=>{cameraRef.current=next;if(!coalesce){flushCamera();return;}if(cameraFrame.current===null)cameraFrame.current=requestAnimationFrame(()=>{cameraFrame.current=null;setCamera(cameraRef.current);});};
  useEffect(()=>()=>{if(cameraFrame.current!==null)cancelAnimationFrame(cameraFrame.current);},[]);
- useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setSearch('');setAwaitingRevision(null);setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
+ useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setSearch('');setNotablesOnly(false);setShowRoute(false);setAwaitingRevision(null);setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
  useEffect(()=>{changeCamera(boundTreeCamera(cameraRef.current,size));},[size.width,size.height]);
  useEffect(()=>{setConfirmation(null);},[tree.revision]);
  useEffect(()=>{if(awaitingRevision!==null&&tree.revision>awaitingRevision)setAwaitingRevision(null);},[tree.revision,awaitingRevision]);
  const node=tree.nodes.find(n=>n.id===focus);
+ const routes=useMemo(()=>buildPassiveRoutesV2(tree.nodes,tree.edges),[tree.nodes,tree.edges]);
+ const route=node?routes.get(node.id):undefined;
+ const routeNodes=useMemo(()=>{const by=new Map(tree.nodes.map(n=>[n.id,n]));return (route?.steps??[]).map(id=>by.get(id)).filter((n):n is PassiveTreeNodeUiV2=>!!n);},[tree.nodes,route]);
+ const nextStep=routeNodes[0];
+ const totalEffect=node?tree.effects.find(e=>e.stat===node.stat)?.value??0:0;
  const localTouches=(e:GestureResponderEvent,origin:TreePoint)=>e.nativeEvent.touches.map(t=>({x:t.pageX-origin.x,y:t.pageY-origin.y}));
  const begin=(e:GestureResponderEvent)=>{
   const origin={x:e.nativeEvent.pageX-e.nativeEvent.locationX,y:e.nativeEvent.pageY-e.nativeEvent.locationY};
@@ -106,7 +114,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const radius=treeRadius(size);
  const neighbors=useMemo(()=>new Set(tree.edges.flatMap(e=>e.from===focus?[e.to]:e.to===focus?[e.from]:[])),[tree.edges,focus]);
  const labels=useMemo(()=>dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[dragging,tree.nodes,neighbors,focus,camera,size]);
- const list=useMemo(()=>{const q=search.trim().toLowerCase();return tree.nodes.filter(n=>(filter==='all'||(filter==='available'?n.canAllocate:n.allocated))&&(!q||n.display.label.toLowerCase().includes(q)));},[tree.nodes,filter,search]);
+ const list=useMemo(()=>searchPassiveNodesV2(tree.nodes,routes,search,filter,notablesOnly),[tree.nodes,routes,search,filter,notablesOnly]);
  const disabled=pending||tree.busy||!onMutate||!!error||awaitingRevision!==null;
  return <Modal visible={visible} presentationStyle="fullScreen" allowSwipeDismissal={false} animationType="none"
   onRequestClose={()=>{/* Native Android back and edge gestures must not dismiss this map. Use Back. */}}>
@@ -126,7 +134,9 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
       onResponderTerminationRequest={()=>false} onResponderTerminate={()=>{gesture.current=null;setDragging(false);flushCamera();}}
       accessibilityLabel="Passive tree map. Drag to move, pinch to zoom. Use Nodes for accessible selection.">
       {size.width>0&&size.height>0?<View pointerEvents="none" style={{position:'absolute',left:size.width/2-radius,top:size.height/2-radius,width:radius*2,height:radius*2,transform:[{translateX:camera.x},{translateY:camera.y},{scale:camera.zoom}]}}>
-       <Graph tree={tree} radius={radius} C={C}/> 
+       <Graph tree={tree} radius={radius} C={C}/>
+       {showRoute?routeNodes.map((n,i)=>{const a=routeNodes[i-1];if(!a)return null;const dx=(n.x-a.x)*radius,dy=(n.y-a.y)*radius,w=Math.hypot(dx,dy);return <View key={'route-link:'+n.id} style={{position:'absolute',width:w,height:1.6,left:radius*(1+(n.x+a.x)/2)-w/2,top:radius*(1+(n.y+a.y)/2)-.8,backgroundColor:C.info,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;}):null}
+       {showRoute?routeNodes.map(n=><View key={'route:'+n.id} style={{position:'absolute',left:radius*(1+n.x)-4,top:radius*(1+n.y)-4,width:8,height:8,borderRadius:4,borderColor:C.info,borderWidth:1}}/>):null} 
        {node?<View pointerEvents="none" style={{position:'absolute',left:radius*(1+node.x)-4.5,top:radius*(1+node.y)-4.5,width:9,height:9,borderRadius:5,borderWidth:1,borderColor:C.text}}/>:null}
       </View>:null}
       {labels.map(l=><View pointerEvents="none" key={l.node.id} style={[s.mapLabel,{left:l.x-30,top:l.y+10,borderColor:nodeColor(l.node,C)}]}><Text numberOfLines={1} style={s.mapLabelText}>{l.node.display.label}</Text><Text style={s.mapLabelValue}>{value(l.node.display)}</Text></View>)}
@@ -141,8 +151,9 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     <View style={s.legend}>{[{label:'Spent',color:tint,filled:true},{label:'Available',color:C.good,filled:false},{label:'Locked',color:C.disabled,filled:false},{label:'Capped',color:C.warning,filled:false}].map(item=><View key={item.label} style={s.legendItem}><View style={[s.legendDot,{borderColor:item.color,backgroundColor:item.filled?item.color:'transparent'}]}/><Text style={s.legendText}>{item.label}</Text></View>)}</View>
    </>:mode==='list'?<View style={s.flex}>
     <View style={s.tabs}>{(['all','available','allocated'] as const).map(f=><GameButton key={f} compact tone="secondary" style={s.flex} title={f==='all'?'All':f==='available'?'Available':'Spent'} selected={filter===f} onPress={()=>setFilter(f)}/>)}</View>
+    <View style={s.row}><Text style={[s.muted,s.flex]}>{list.length} matching nodes · closest first</Text><GameButton compact tone="secondary" selected={notablesOnly} title="Notables" onPress={()=>setNotablesOnly(v=>!v)}/></View>
     <TextInput accessibilityLabel="Search passive stats" placeholder="Search stats…" placeholderTextColor={C.muted} value={search} onChangeText={setSearch} autoCorrect={false} style={s.search}/>
-    <FlatList keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" onPress={()=>selectNode(n)} style={s.listRow}><View style={[s.statGlyph,{borderColor:nodeColor(n,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(n.stat,C.dark).color}]}>{passiveStatStyleV2(n.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Open':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
+    <FlatList keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" onPress={()=>selectNode(n)} style={s.listRow}><View style={[s.statGlyph,{borderColor:nodeColor(n,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(n.stat,C.dark).color}]}>{passiveStatStyleV2(n.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Open':routes.has(n.id)?routes.get(n.id)!.points+' pt path':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
    </View>:<ScrollView style={s.flex} contentContainerStyle={s.stats}>
     {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><View style={[s.statGlyph,{borderColor:C.lineStrong}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(e.stat,C.dark).color}]}>{passiveStatStyleV2(e.stat,C.dark).glyph}</Text></View><Text style={[s.flexText,s.flex]}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
    </ScrollView>}
@@ -152,9 +163,10 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     {awaitingRevision!==null&&!error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.muted,s.flex]}>Waiting for updated tree.</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.warning,s.flex]}>{error}</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {confirmation?<View style={s.confirm}><Text style={s.flexText}>{confirmation.kind==='reset'?'Refund all '+tree.pointsSpent+' points?':'Refund this node?'}</Text><View style={s.row}><GameButton compact tone="secondary" title="Cancel" onPress={()=>setConfirmation(null)}/><GameButton compact tone="danger" title="Confirm" disabled={disabled} onPress={()=>request(confirmation)}/></View></View>
-     :node?<View style={s.row}><View style={[s.statGlyph,{borderColor:nodeColor(node,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(node.stat,C.dark).color}]}>{passiveStatStyleV2(node.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{node.display.label} · {value(node.display)}</Text><Text style={s.muted}>{node.effectiveDelta?('Effective change: '+value(node.effectiveDelta)):reason(node.blockReason)||node.state}</Text>{node.capped?<Text style={s.warning}>Limited by stat cap</Text>:null}</View>
+     :node?<View style={s.row}><View style={[s.statGlyph,{borderColor:nodeColor(node,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(node.stat,C.dark).color}]}>{passiveStatStyleV2(node.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{node.display.label} · {value(node.display)}</Text><Text style={s.muted}>{node.effectiveDelta?('Effective change: '+value(node.effectiveDelta)):reason(node.blockReason)||node.state}</Text>{node.effectiveDelta?<Text style={s.muted}>Passive total: {value({...node.effectiveDelta,value:totalEffect})} → {value({...node.effectiveDelta,value:totalEffect+node.effectiveDelta.value})}</Text>:null}{node.capped?<Text style={s.warning}>Limited by stat cap</Text>:null}</View>
       <GameButton compact title={node.allocated?'Refund':'Allocate 1'} disabled={disabled||!(node.allocated?node.canRefund:node.canAllocate)} onPress={()=>node.allocated?setConfirmation({kind:'refund',nodeId:node.id}):request({kind:'allocate',nodeId:node.id})}/>
      </View>:<Text style={s.muted}>Select a node to inspect its stat and connection.</Text>}
+    {!confirmation&&node&&!node.allocated&&route&&route.points>1?<View style={s.row}><Text style={[s.muted,s.flex]}>{route.points} points to reach this node{route.points>tree.pointsAvailable?' · need '+(route.points-tree.pointsAvailable)+' more':''}</Text><GameButton compact tone="secondary" title={showRoute?'Hide path':'Show path'} selected={showRoute} onPress={()=>{setShowRoute(v=>!v);if(!showRoute)setMode('map');}}/>{nextStep?<GameButton compact tone="secondary" title="First step" onPress={()=>selectNode(nextStep)}/>:null}</View>:null}
     <View style={s.row}><Text style={[s.muted,s.flex]}>{tree.pointsSpent}/{tree.pointsTotal} spent</Text><GameButton compact tone="secondary" title="Reset tree" disabled={disabled||!tree.resetAllowed||!!confirmation} onPress={()=>setConfirmation({kind:'reset'})}/></View>
    </View>
   </SafeAreaView>

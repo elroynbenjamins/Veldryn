@@ -6,7 +6,7 @@
  * IMPORTANT: Neither this receipt nor V96's audit grants a V87 certificate.
  */
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
-import type {NonpayingPartyEventReplayV96} from './weekly-party-event-replay-v96';
+import {isIntactIssuedPartyReviewV96,type NonpayingPartyEventReplayV96} from './weekly-party-event-replay-v96';
 
 export const PARTY_EVENT_REVIEW_LEDGER_V97_RELEASED=false;
 export const PARTY_EVENT_REVIEW_LEDGER_V97_VERSION='party-event-review-ledger-v97' as const;
@@ -61,7 +61,7 @@ function requireCanonicalReceipt(r:NonpayingReviewReceiptV97){
   !validDigest(r.sourceDigest)||!validDigest(r.reviewDigest)||
   !validDigest(r.resultDigest)||!Array.isArray(r.accountIds)||
   r.accountIds.length<2||r.accountIds.length>4||
-  r.accountIds.some(x=>!validId(x))||
+  Array.from(r.accountIds).some(x=>!validId(x))||
   new Set(r.accountIds).size!==r.accountIds.length||
   r.independentlyCertified!==false||r.claimable!==false||
   r.rewardGranted!==false)
@@ -78,7 +78,8 @@ export async function recordNonpayingPartyReviewV97(input:{
  if(!qaEnabled||PARTY_EVENT_REVIEW_LEDGER_V97_RELEASED||
   process.env.NODE_ENV==='production')fail('unreleased');
  const replay=input?.replay,audit=replay?.audit;
- if(!replay||replay.status!=='deterministic_qa_replay'||
+ if(!replay||!isIntactIssuedPartyReviewV96(replay)||
+  replay.status!=='deterministic_qa_replay'||
   replay.identicalReplay!==true||replay.replayCount!==2||
   replay.independentlyCertified!==false||replay.claimable!==false||
   replay.rewardGranted!==false||
@@ -119,7 +120,9 @@ export async function recordNonpayingPartyReviewV97(input:{
    if(!sameReceipt(prior,expected))fail('conflicting_replay');
    return {receipt:prior,newlyRecorded:false};
   }
-  await tx.insert(expected);
+  // Never give the store the object used as our comparison baseline.
+  // An adapter mutating its insert argument must not change expected.
+  await tx.insert({...expected,accountIds:[...expected.accountIds]});
   const readback=await tx.read(key);
   // Throw explicitly so strict TypeScript narrows the nullable store read.
   if(readback===null)throw Error('party_event_v97_missing_readback');

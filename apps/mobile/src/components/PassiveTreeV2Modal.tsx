@@ -1,11 +1,13 @@
 /** Hidden 2.0 screen. No live navigation or client-side allocation authority. */
 import React,{memo,useEffect,useMemo,useRef,useState} from 'react';
-import {FlatList,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,type GestureResponderEvent} from 'react-native';
+import {FlatList,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type GestureResponderEvent} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {GameButton} from './GameButton';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {FIT_TREE_CAMERA,treeRadius,treeDetailLabels,boundTreeCamera,focusTree,nearestTreeNode,panTree,touchGeometry,zoomTree,type TreeCamera,type TreePoint,type TreeViewport} from '../core/passive-tree-camera-v2';
+
+import {classTreeStyleV2,passiveStatStyleV2,passiveNodeShapeV2} from '../core/passive-tree-style-v2';
 
 type Display={label:string;value:number;unit:'flat'|'percent'|'percentage_points'};
 export type PassiveTreeNodeUiV2={id:string;kind:string;stat:string;display:Display;x:number;y:number;root:boolean;allocated:boolean;canAllocate:boolean;canRefund:boolean;state:string;blockReason:string|null;effectiveDelta:Display|null;capped:boolean};
@@ -16,17 +18,20 @@ type Props={visible:boolean;tree:PassiveTreeUiV2;onClose:()=>void;onMutate?:(com
 const value=(d:Display)=> (d.value>0?'+':'')+String(Math.round(d.value*100)/100)+(d.unit==='flat'?'':d.unit==='percent'?'%':' pp');
 const reason=(r:string|null)=>r==='encounter_active'?'Finish the active encounter first.':r==='dependent_nodes'?'Refund dependent nodes first.':r==='no_points'?'No available points.':r==='not_connected'?'Connect a path to this node first.':'';
 const nodeColor=(n:PassiveTreeNodeUiV2,C:ThemeColors)=>n.allocated?C.accent:n.capped?C.warning:n.canAllocate?C.good:C.disabled;
+const classColor=(classId:string,C:ThemeColors)=>classTreeStyleV2(classId).tint[C.dark?'dark':'light'];
 
 const Graph=memo(function Graph({tree,radius,C}:{tree:PassiveTreeUiV2;radius:number;C:ThemeColors}){
  const map=useMemo(()=>new Map(tree.nodes.map(n=>[n.id,n])),[tree.nodes]);
+ const tint=classColor(tree.classId,C);
  return <View pointerEvents="none" style={{width:radius*2,height:radius*2}}>
   {tree.edges.map(e=>{const a=map.get(e.from),b=map.get(e.to);if(!a||!b)return null;
    const dx=(b.x-a.x)*radius,dy=(b.y-a.y)*radius,w=Math.hypot(dx,dy),h=e.active?1.8:.65;
-   return <View key={e.from+'|'+e.to} style={{position:'absolute',width:w,height:h,left:radius*(1+(a.x+b.x)/2)-w/2,top:radius*(1+(a.y+b.y)/2)-h/2,backgroundColor:e.active?C.accent:C.lineStrong,opacity:e.active?1:.5,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
+   return <View key={e.from+'|'+e.to} style={{position:'absolute',width:w,height:h,left:radius*(1+(a.x+b.x)/2)-w/2,top:radius*(1+(a.y+b.y)/2)-h/2,backgroundColor:e.active?tint:C.lineStrong,opacity:e.active?1:.5,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
   })}
-  {tree.nodes.map(n=>{const size=n.root||n.kind==='notable'?5.5:3.5;
-   return <View key={n.id} style={{position:'absolute',left:radius*(1+n.x)-size/2,top:radius*(1+n.y)-size/2,width:size,height:size,borderRadius:size/2,backgroundColor:n.allocated?C.accentSurface:C.stage,borderColor:nodeColor(n,C),borderWidth:.85}}>
-    {n.allocated?<View style={{flex:1,borderRadius:size/2,backgroundColor:C.accent,margin:1}}/>:null}
+  {tree.nodes.map(n=>{const {size,shape,state}=passiveNodeShapeV2(n),family=passiveStatStyleV2(n.stat,C.dark);
+   const rim=n.root?tint:nodeColor(n,C);
+   return <View key={n.id} style={{position:'absolute',left:radius*(1+n.x)-size/2,top:radius*(1+n.y)-size/2,width:size,height:size,borderRadius:shape==='circle'?size/2:shape==='square'?1:0.6,backgroundColor:state==='allocated'?family.color:C.stage,borderColor:rim,borderWidth:state==='locked'?.6:1,transform:[{rotate:shape==='diamond'?'45deg':'0deg'}]}}>
+    {state==='available'||state==='capped'?<View style={{flex:1,borderRadius:1,backgroundColor:family.color,margin:1.2}}/>:null}
    </View>;
   })}
  </View>;
@@ -34,6 +39,8 @@ const Graph=memo(function Graph({tree,radius,C}:{tree:PassiveTreeUiV2;radius:num
 type Gesture={origin:TreePoint;camera:TreeCamera;start:NonNullable<ReturnType<typeof touchGeometry>>;last:TreePoint;moved:boolean};
 export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const {width:screenWidth,height:screenHeight}=useWindowDimensions(),compact=screenWidth<360||screenHeight<650;
+ const identity=classTreeStyleV2(tree.classId),tint=classColor(tree.classId,C);
  const [size,setSize]=useState<TreeViewport>({width:0,height:0}),[camera,setCamera]=useState<TreeCamera>(FIT_TREE_CAMERA);
  const cameraRef=useRef(camera),gesture=useRef<Gesture|null>(null),pendingRef=useRef(false);
  const cameraFrame=useRef<number|null>(null);
@@ -106,11 +113,13 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
   <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
    <View style={s.header}>
     <GameButton title="‹ Back" tone="secondary" compact disabled={pending} onPress={onClose}/>
-    <View style={s.flex}><Text style={s.title} numberOfLines={1}>{tree.name}</Text><Text style={s.muted}>Lv {tree.level} · Passive stats</Text></View>
+    <View style={[s.crest,{borderColor:tint}]} accessibilityLabel={identity.name}><Text style={[s.crestText,{color:tint}]}>{identity.crest}</Text></View><View style={s.flex}><Text style={[s.title,compact&&s.titleCompact,{color:tint}]} numberOfLines={1}>{tree.name}</Text><Text style={s.muted} numberOfLines={1}>{identity.name} · Lv {tree.level}</Text></View>
     <View style={s.points}><Text style={s.point}>{tree.pointsAvailable}</Text><Text style={s.muted}>Points left</Text></View>
    </View>
+   <View style={s.progressTrack} accessibilityLabel={tree.pointsSpent+' of '+tree.pointsTotal+' passive points spent'}><View style={{width:((tree.pointsTotal?tree.pointsSpent/tree.pointsTotal:0)*100)+'%' as `${number}%`,height:3,backgroundColor:tint}}/></View>
    <View style={s.tabs}>{(['map','list','stats'] as const).map(m=><GameButton key={m} style={s.flex} compact tone="secondary" selected={mode===m} title={m==='map'?'Tree':m==='list'?'Nodes':'Stats'} onPress={()=>setMode(m)}/>)}</View>
    {mode==='map'?<>
+    {!compact?<Text style={s.pathNames} numberOfLines={1}>{tree.paths.join(' · ')}</Text>:null}
     <View style={s.map} onLayout={e=>{const {width,height}=e.nativeEvent.layout;const nextSize={width,height};setSize(nextSize);if(deferredFocus.current){changeCamera(focusTree(deferredFocus.current,Math.max(3,cameraRef.current.zoom),nextSize));deferredFocus.current=null;}}}
       onStartShouldSetResponder={()=>true} onMoveShouldSetResponderCapture={()=>true}
       onResponderGrant={begin} onTouchStart={e=>{if(gesture.current&&e.nativeEvent.touches.length>1){gesture.current.moved=true;setDragging(true);}}} onResponderMove={move} onResponderRelease={release}
@@ -129,12 +138,13 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
      <GameButton compact tone="secondary" title="Origin" onPress={()=>{const root=tree.nodes.find(n=>n.root);if(root)selectNode(root);}}/>
      <Text style={s.muted}>{Math.round(camera.zoom*100)}%</Text>
     </View>
+    <View style={s.legend}>{[{label:'Spent',color:tint,filled:true},{label:'Available',color:C.good,filled:false},{label:'Locked',color:C.disabled,filled:false},{label:'Capped',color:C.warning,filled:false}].map(item=><View key={item.label} style={s.legendItem}><View style={[s.legendDot,{borderColor:item.color,backgroundColor:item.filled?item.color:'transparent'}]}/><Text style={s.legendText}>{item.label}</Text></View>)}</View>
    </>:mode==='list'?<View style={s.flex}>
     <View style={s.tabs}>{(['all','available','allocated'] as const).map(f=><GameButton key={f} compact tone="secondary" style={s.flex} title={f==='all'?'All':f==='available'?'Available':'Spent'} selected={filter===f} onPress={()=>setFilter(f)}/>)}</View>
     <TextInput accessibilityLabel="Search passive stats" placeholder="Search stats…" placeholderTextColor={C.muted} value={search} onChangeText={setSearch} autoCorrect={false} style={s.search}/>
-    <FlatList keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" onPress={()=>selectNode(n)} style={s.listRow}><View style={[s.dot,{backgroundColor:nodeColor(n,C)}]}/><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Open':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
+    <FlatList keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" onPress={()=>selectNode(n)} style={s.listRow}><View style={[s.statGlyph,{borderColor:nodeColor(n,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(n.stat,C.dark).color}]}>{passiveStatStyleV2(n.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Open':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
    </View>:<ScrollView style={s.flex} contentContainerStyle={s.stats}>
-    {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><Text style={s.flexText}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
+    {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><View style={[s.statGlyph,{borderColor:C.lineStrong}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(e.stat,C.dark).color}]}>{passiveStatStyleV2(e.stat,C.dark).glyph}</Text></View><Text style={[s.flexText,s.flex]}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
    </ScrollView>}
    <View style={s.footer}>
     {tree.busy?<Text style={s.warning}>Passive changes locked during combat.</Text>:null}
@@ -142,7 +152,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     {awaitingRevision!==null&&!error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.muted,s.flex]}>Waiting for updated tree.</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.warning,s.flex]}>{error}</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {confirmation?<View style={s.confirm}><Text style={s.flexText}>{confirmation.kind==='reset'?'Refund all '+tree.pointsSpent+' points?':'Refund this node?'}</Text><View style={s.row}><GameButton compact tone="secondary" title="Cancel" onPress={()=>setConfirmation(null)}/><GameButton compact tone="danger" title="Confirm" disabled={disabled} onPress={()=>request(confirmation)}/></View></View>
-     :node?<View style={s.row}><View style={s.flex}><Text style={s.flexText}>{node.display.label} · {value(node.display)}</Text><Text style={s.muted}>{node.effectiveDelta?('Effective change: '+value(node.effectiveDelta)):reason(node.blockReason)||node.state}</Text>{node.capped?<Text style={s.warning}>Limited by stat cap</Text>:null}</View>
+     :node?<View style={s.row}><View style={[s.statGlyph,{borderColor:nodeColor(node,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(node.stat,C.dark).color}]}>{passiveStatStyleV2(node.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{node.display.label} · {value(node.display)}</Text><Text style={s.muted}>{node.effectiveDelta?('Effective change: '+value(node.effectiveDelta)):reason(node.blockReason)||node.state}</Text>{node.capped?<Text style={s.warning}>Limited by stat cap</Text>:null}</View>
       <GameButton compact title={node.allocated?'Refund':'Allocate 1'} disabled={disabled||!(node.allocated?node.canRefund:node.canAllocate)} onPress={()=>node.allocated?setConfirmation({kind:'refund',nodeId:node.id}):request({kind:'allocate',nodeId:node.id})}/>
      </View>:<Text style={s.muted}>Select a node to inspect its stat and connection.</Text>}
     <View style={s.row}><Text style={[s.muted,s.flex]}>{tree.pointsSpent}/{tree.pointsTotal} spent</Text><GameButton compact tone="secondary" title="Reset tree" disabled={disabled||!tree.resetAllowed||!!confirmation} onPress={()=>setConfirmation({kind:'reset'})}/></View>
@@ -151,5 +161,5 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  </Modal>;
 }
 const styles=(C:ThemeColors)=>StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg,paddingHorizontal:spacing.sm,gap:6},header:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},muted:{...typography.caption,color:C.muted},points:{alignItems:'flex-end'},point:{...typography.hero,color:C.good},tabs:{flexDirection:'row',gap:5},map:{flex:1,minHeight:100,overflow:'hidden',backgroundColor:C.stage,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.md},tools:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,flexWrap:'wrap'},footer:{gap:6,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},row:{flexDirection:'row',alignItems:'center',gap:8},confirm:{gap:6},flexText:{...typography.bodyStrong,color:C.text,flexShrink:1},warning:{...typography.caption,color:C.warning},stat:{...typography.bodyStrong,color:C.accent},listRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:8,borderBottomWidth:1,borderColor:C.line},dot:{width:9,height:9,borderRadius:5},stats:{gap:4},search:{minHeight:44,color:C.text,backgroundColor:C.inputBg,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.sm,paddingHorizontal:10,marginVertical:6},mapLabel:{position:'absolute',width:60,backgroundColor:C.panel,borderWidth:1,borderRadius:4,paddingHorizontal:2,paddingVertical:1,alignItems:'center'},mapLabelText:{fontSize:8,color:C.muted},mapLabelValue:{fontSize:10,fontWeight:'700',color:C.text},
+ safe:{flex:1,backgroundColor:C.bg,paddingHorizontal:spacing.sm,gap:6},header:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},muted:{...typography.caption,color:C.muted},points:{alignItems:'flex-end'},point:{...typography.hero,color:C.good},tabs:{flexDirection:'row',gap:5},map:{flex:1,minHeight:100,overflow:'hidden',backgroundColor:C.stage,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.md},tools:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,flexWrap:'wrap'},footer:{gap:6,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},row:{flexDirection:'row',alignItems:'center',gap:8},confirm:{gap:6},flexText:{...typography.bodyStrong,color:C.text,flexShrink:1},warning:{...typography.caption,color:C.warning},stat:{...typography.bodyStrong,color:C.accent},listRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:8,borderBottomWidth:1,borderColor:C.line},dot:{width:9,height:9,borderRadius:5},stats:{gap:4},crest:{width:30,height:30,borderWidth:1,borderRadius:5,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2},crestText:{fontWeight:'800',fontSize:12},titleCompact:{fontSize:15,lineHeight:20},progressTrack:{height:3,backgroundColor:C.line,borderRadius:2,overflow:'hidden'},pathNames:{fontSize:10,color:C.muted,textAlign:'center'},legend:{flexDirection:'row',justifyContent:'center',flexWrap:'wrap',gap:9},legendItem:{flexDirection:'row',alignItems:'center',gap:4},legendDot:{width:8,height:8,borderRadius:4,borderWidth:1},legendText:{fontSize:10,color:C.muted},statGlyph:{width:34,height:30,borderRadius:5,borderWidth:1,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},glyphText:{fontSize:10,fontWeight:'800'},search:{minHeight:44,color:C.text,backgroundColor:C.inputBg,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.sm,paddingHorizontal:10,marginVertical:6},mapLabel:{position:'absolute',width:60,backgroundColor:C.panel,borderWidth:1,borderRadius:4,paddingHorizontal:2,paddingVertical:1,alignItems:'center'},mapLabelText:{fontSize:8,color:C.muted},mapLabelValue:{fontSize:10,fontWeight:'700',color:C.text},
 });

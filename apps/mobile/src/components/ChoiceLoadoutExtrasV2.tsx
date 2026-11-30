@@ -10,7 +10,7 @@ type Field={kind:'faith';category:string}|{kind:'pet'}|{kind:'companion'};
 type Option={id:string|null;label:string;available:boolean};
 const equal=(a:LoadoutExtrasV2,b:LoadoutExtrasV2)=>a.petId===b.petId&&a.companionId===b.companionId&&Object.keys(a.faith).length===Object.keys(b.faith).length&&Object.entries(a.faith).every(([k,v])=>b.faith[k]===v);
 const empty:LoadoutExtrasV2={faith:{},petId:null,companionId:null};
-export function ChoiceLoadoutExtrasV2({initial,options,busy,onSave,onCancel,onRecover,needsRecovery=false,active=false}:{initial:LoadoutExtrasV2|null;options:LoadoutExtrasOptionsV2;busy:boolean;onSave:(selected:LoadoutExtrasV2)=>Promise<void>;onCancel:()=>void;onRecover?:()=>Promise<void>;needsRecovery?:boolean;active?:boolean}){
+export function ChoiceLoadoutExtrasV2({initial,options,busy,onSave,onCancel,onRecover,needsRecovery=false,active=false,locked=false}:{initial:LoadoutExtrasV2|null;options:LoadoutExtrasOptionsV2;busy:boolean;onSave:(selected:LoadoutExtrasV2)=>Promise<void>;onCancel:()=>void;onRecover?:()=>Promise<void>;needsRecovery?:boolean;active?:boolean;locked?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions();
  const compact=width<360||fontScale>1.2;
  const [draft,setDraft]=useState<LoadoutExtrasV2>(()=>initial?{...initial,faith:{...initial.faith}}:{...empty,faith:{}});
@@ -21,14 +21,15 @@ export function ChoiceLoadoutExtrasV2({initial,options,busy,onSave,onCancel,onRe
  const selected=(f:Field)=>f.kind==='faith'?draft.faith[f.category]??null:f.kind==='pet'?draft.petId:draft.companionId;
  const label=(f:Field)=>f.kind==='faith'?f.category.replace(/_/g,' '):f.kind==='pet'?'Pet':'Companion';
  const invalid=fields.some(f=>!choices(f).some(o=>o.id===selected(f)&&(o.available||!active)));
- const dirty=!equal(draft,initial??empty),blocked=busy||needsRecovery;
+ const dirty=!equal(draft,initial??empty),blocked=busy||needsRecovery||locked;
  const requestClose=()=>{if(busy)return;if(field){setField(null);setSearch('');return;}if(dirty)setDiscard(true);else onCancel();};
  const choose=(f:Field,id:string|null)=>{setDraft(d=>{if(f.kind==='faith'){const faith={...d.faith};if(id===null)delete faith[f.category];else faith[f.category]=id;return {...d,faith};}return f.kind==='pet'?{...d,petId:id}:{...d,companionId:id};});setField(null);setSearch('');};
  const filtered=field?choices(field).filter(o=>o.id===null||o.id===selected(field)||o.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())):[];
  return <Modal visible presentationStyle="fullScreen" allowSwipeDismissal={false} onRequestClose={requestClose}>
   <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
    <View style={s.header}><GameButton compact tone="secondary" title="Back" disabled={busy} onPress={requestClose}/><Text accessibilityRole="header" style={[s.title,s.flex]}>{field?label(field):'Faith & companions'}</Text></View>
-   {needsRecovery?<View style={s.notice}><Text style={s.warning} accessibilityLiveRegion="polite">Save not confirmed.</Text>{onRecover?<GameButton compact title="Refresh" disabled={busy} onPress={onRecover}/>:null}</View>:null}
+   {locked?<Text style={s.warning}>Changes locked during combat.</Text>:null}
+   {needsRecovery?<View style={s.notice}><Text style={s.warning} accessibilityLiveRegion="polite">Save not confirmed. Refresh saved choices.</Text>{onRecover?<GameButton compact title="Recover" disabled={busy} onPress={onRecover}/>:null}</View>:null}
    {field?<><TextInput accessibilityLabel="Search choices" placeholder="Search…" placeholderTextColor={C.muted} value={search} onChangeText={setSearch} autoCorrect={false} style={s.search}/><FlatList keyboardShouldPersistTaps="handled" data={filtered} keyExtractor={o=>o.id===null?'none':'id:'+o.id} renderItem={({item:o})=>{
     const checked=o.id===selected(field),disabled=blocked||active&&!o.available;
     return <Pressable accessibilityRole="radio" accessibilityState={{checked,disabled}} accessibilityLabel={o.label+(o.available?'':', busy')} disabled={disabled} onPress={()=>choose(field,o.id)} style={[s.option,checked&&s.selected,disabled&&{opacity:.55}]}><Text style={[s.body,s.flex]}>{o.label}</Text>{!o.available?<Text style={s.warning}>Busy</Text>:null}<Text style={checked?s.good:s.muted}>{checked?'✓':'○'}</Text></Pressable>;

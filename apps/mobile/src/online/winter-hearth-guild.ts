@@ -3,7 +3,7 @@ import {WINTER_HEARTH_GUILD_RELEASED} from '../core/release-flags';
 
 export interface WinterHearthGuildSnapshot {
  inGuild:boolean;eventId?:string;enabled?:boolean;active?:boolean;
- logs?:number;logsGoal?:25000;lights?:number;lightsGoal?:2500;
+ logs?:number;logsGoal?:15000|25000|35000;lights?:number;lightsGoal?:1500|2500|3500;
  memberLogsThisWeek?:number;memberLightsThisWeek?:number;
  memberLogsRemaining?:number;memberLightsRemaining?:number;
  weekStartUtc?:string;milestonePercent?:0|25|50|75|100;
@@ -13,6 +13,7 @@ export interface WinterHearthGuildSnapshot {
 export interface WinterHearthDonationReceipt {
  alreadyProcessed:boolean;guildId:string;itemId:string;track:'logs'|'lights';
  quantity:number;logs:number;lights:number;weekStartUtc:string;
+ logsGoal?:15000|25000|35000;lightsGoal?:1500|2500|3500;
  newMilestones:number[];newGuildGold:number;newPermanentColor:boolean;
 }
 const integers=(value:unknown,min:number,max:number):value is number=>
@@ -25,8 +26,8 @@ function parseSnapshot(input:unknown):WinterHearthGuildSnapshot {
  if(row.inGuild===false)return {inGuild:false};
  if(row.inGuild!==true||row.eventId!=='EVT_ANNUAL_012_2026'
   ||typeof row.enabled!=='boolean'||typeof row.active!=='boolean'
-  ||row.logsGoal!==25000||row.lightsGoal!==2500
-  ||!integers(row.logs,0,25000)||!integers(row.lights,0,2500)
+  ||!((row.logsGoal===15000&&row.lightsGoal===1500)||(row.logsGoal===25000&&row.lightsGoal===2500)||(row.logsGoal===35000&&row.lightsGoal===3500))
+  ||!integers(row.logs,0,Number(row.logsGoal))||!integers(row.lights,0,Number(row.lightsGoal))
   ||!integers(row.memberLogsThisWeek,0,2500)
   ||!integers(row.memberLightsThisWeek,0,250)
   ||!integers(row.memberLogsRemaining,0,2500)
@@ -48,8 +49,9 @@ function parseDonation(input:unknown):WinterHearthDonationReceipt {
  if(typeof row.alreadyProcessed!=='boolean'
   ||typeof row.guildId!=='string'||typeof row.itemId!=='string'
   ||!['logs','lights'].includes(String(row.track))
-  ||!integers(row.quantity,1,2500)||!integers(row.logs,0,25000)
-  ||!integers(row.lights,0,2500)||!integers(row.newGuildGold,0,110000)
+  ||!((row.logsGoal===undefined&&row.lightsGoal===undefined)||(row.logsGoal===15000&&row.lightsGoal===1500)||(row.logsGoal===25000&&row.lightsGoal===2500)||(row.logsGoal===35000&&row.lightsGoal===3500))
+  ||!integers(row.quantity,1,2500)||!integers(row.logs,0,Number(row.logsGoal??25000))
+  ||!integers(row.lights,0,Number(row.lightsGoal??2500))||!integers(row.newGuildGold,0,110000)
   ||typeof row.newPermanentColor!=='boolean'
   ||typeof row.weekStartUtc!=='string'||!Array.isArray(row.newMilestones)
   ||row.newMilestones.some((percent:unknown)=>![25,50,75,100].includes(Number(percent))))

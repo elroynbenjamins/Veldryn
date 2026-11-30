@@ -235,8 +235,8 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
     <Pressable accessibilityRole="button" accessibilityState={{expanded:quickOpen}} onPress={()=>setQuickOpen(v=>!v)} style={s.quickHeader}>
      <Text style={s.label}>{profileT(language,"Quick set equip")} · {quickSets.length}</Text><Text style={s.useMark}>{quickOpen?'⌃':'⌄'}</Text>
     </Pressable>
-    {quickOpen?<><Text style={s.rowMeta}>{fullSetPort?'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.':profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
-    {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{fullSetBusy?'Saving full set…':fullSetStatus}</Text>:null}
+    {quickOpen?<><Text style={s.rowMeta}>{fullSetPort?profileText(language,'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
+    {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
      <Text style={s.rowName}>{set.name}</Text>
      <View style={s.quickChoices}>

@@ -1,5 +1,6 @@
 import {GUILD_UNLOCK_LEVEL,GUILD_JOIN_LEVEL} from '../src/core/feature-unlocks';
 import {guildAccessError,guildJoinRequirementText,guildLevelsRemaining,requiredGuildJoinLevel} from '../src/core/guild-join-eligibility';
+import {guildDiscoveryText,germanGuildDiscoveryMessage,germanGuildDiscoveryRows} from '../src/i18n/guild-discovery-de';
 export {};
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
@@ -15,6 +16,23 @@ const homeActions=read('src/components/GuildHomeActions.tsx');
 const hall=read('src/components/OnlineGuildHallPanel.tsx');
 const discovery=read('src/components/GuildDiscoveryFlow.tsx');
 const onlineSocial=read('src/online/social.ts');
+
+// German display coverage: source keys, interpolation, immutable identifiers and runtime eligibility messages.
+const placeholders=(source:string)=>(source.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g)??[]).sort().join('|');
+for(const [source,translated] of Object.entries(germanGuildDiscoveryRows)){
+ ok(translated.trim().length>0&&placeholders(source)===placeholders(translated),'German discovery placeholder parity: '+source);
+ for(const language of ['en','es','nl','it','fr','ru','tr'] as const)ok(guildDiscoveryText(language,source)===source,'Non-German discovery parity: '+language+' '+source);
+}
+ok(guildDiscoveryText('de','Find a Guild')==='Gilde finden','German welcome copy');
+ok(guildDiscoveryText('de','View {name} Guild details',{name:'{count} const onlineSocial=read('src/online/social.ts'); [ABC]'})==='Gildendetails zu {count} const onlineSocial=read('src/online/social.ts'); [ABC] ansehen','Guild identity must be interpolated literally');
+ok(germanGuildDiscoveryMessage('de',guildJoinRequirementText(6)).includes('Noch 1 Stufe'),'Singular remaining level in German');
+ok(germanGuildDiscoveryMessage('de',guildJoinRequirementText(10,15)).includes('Noch 5 Stufen'),'Guild-specific level requirement');
+ok(germanGuildDiscoveryMessage('de',guildAccessError(new Error('MINIMUM_LEVEL_15'))).includes('Stufe 15'),'German server level rejection');
+ok(germanGuildDiscoveryMessage('de','ABC is available')==='ABC ist verfügbar','Tag value unchanged');
+ok(germanGuildDiscoveryMessage('de','unrecognized backend text {name}')==='unrecognized backend text {name}','Unknown error text preserved');
+ok(germanGuildDiscoveryMessage('en',guildJoinRequirementText(6))===guildJoinRequirementText(6),'Non-German level explanation preserved');
+ok(discovery.includes('{selected.motto||tr(')&&discovery.includes('{guild.motto}')&&discovery.includes('{invite.guildName}'),'Guild names and motto remain player-authored');
+
 ok(GUILD_UNLOCK_LEVEL===7&&GUILD_JOIN_LEVEL===7,'Guild browsing, joining, and creation must all unlock at Level 7');
 ok(requiredGuildJoinLevel(1)===7&&requiredGuildJoinLevel(15)===15,'Guild-specific minimum may exceed Level 7, but not lower it');
 ok(guildLevelsRemaining(6,1)===1&&guildLevelsRemaining(7,1)===0&&guildLevelsRemaining(9,1)===0,'Level 6 stays locked and Levels 7–9 are eligible');
@@ -56,12 +74,12 @@ ok(discovery.includes('Create Guild')&&discovery.includes('guildTagAvailability'
 ok(discovery.includes('respondGuildInvitation')&&discovery.includes('Application sent'),'Invitations and pending applications must have clear states');
 ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
 ok(screen.includes("root:{padding:spacing.md,gap:10"),'Online Guild shell must remain compact');
-ok(discovery.includes('<GuildBoardHero title="Find your people"')&&discovery.includes('<GuildBoardHero title="Found a new Guild"')&&discovery.includes('<GuildBoardHero title={selected.name}'),
+ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&discovery.includes('<GuildBoardHero title={selected.name}'),
  'Guild onboarding, previews and creation must use the existing Guild Plaza artwork rather than unrelated placeholder images');
 ok(discovery.includes("pendingGuildApplications()")&&discovery.includes("guildDetails(row.guild_id)"),'Guild applicants must see their real pending Guild names when re-opening the screen');
 ok(discovery.includes("setRequested(rows.map(row=>row.guild_id))")&&discovery.includes('Application pending'),
  'Pending Guild applications must survive screen remounts and prevent accidental duplicate applications');
-ok(discovery.includes('accessibilityLabel="Search Guild name or TAG"')&&discovery.includes("const filters:readonly")&&discovery.includes("setTimeout("),
+ok(discovery.includes('accessibilityLabel={tr("Search Guild name or TAG")}')&&discovery.includes("const filters:readonly")&&discovery.includes("setTimeout("),
  'Guild discovery must be searchable, filterable, and debounced');
 ok(discovery.includes('GuildCrest size={56}')&&discovery.includes('GuildCrest size={70}')&&discovery.includes('GuildCrest size={68}'),
  'Directory, details and Guild creation must have appropriately sized real banners');

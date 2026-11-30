@@ -1,9 +1,19 @@
+import {compactGermanButtonLabel} from '../src/i18n/german-ui-layout';
 export {};
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
 
 const button=read('src/components/GameButton.tsx');
+for(const width of [320,360,380]){
+ ok(compactGermanButtonLabel('de',width,1,true,'Schadensreduktion'),'Long German compact label at '+width);
+ ok(!compactGermanButtonLabel('de',width,1.25,true,'Schadensreduktion'),'Never shrink accessibility text at '+width);
+ ok(!compactGermanButtonLabel('de',width,1,false,'Schadensreduktion'),'Never shrink normal buttons at '+width);
+ ok(!compactGermanButtonLabel('en',width,1,true,'Schadensreduktion'),'No other locale changes at '+width);
+}
+ok(!compactGermanButtonLabel('de',381,1,true,'Schadensreduktion'),'No reduction beyond narrow screen threshold');
+ok(!compactGermanButtonLabel('de',320,1,true,'Abholen'),'No short label reduction');
+ok(button.includes('compactGermanButtonLabel(language,width,fontScale,compact,title)')&&button.includes('compactGermanLabel:{fontSize:13,lineHeight:19}'),'Shared button must use the tested 1sp reduction policy');
 ok(button.includes('touchTargetMin')&&button.includes('compact:{minHeight:touchTargetMin'),'Compact buttons must retain the 44px minimum touch target');
 
 const feedback=read('src/components/ActionFeedback.tsx');

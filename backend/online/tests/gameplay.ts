@@ -145,7 +145,45 @@ async function grantAuthoritySurvivesFullSetPause(){
  console.log('PASS ordinary gameplay and owned six-set cosmetics survive combined-equip pause; malformed grants fail closed');
 }
 
+async function frostfallGoldExchangeAuthority(){
+ const cid='11111111-1111-4111-8111-111111111111',id='FROSTFALL_CHRISTMAS_LIGHTS_2026';
+ const initial=createCharacter(newGame(0),'IRONWARDEN','Light Exchange Fixture');
+ initial.character!.id=cid;initial.character!.gold=100;initial.inventory={...initial.inventory,stacks:[{itemId:id,quantity:30}]};
+ let state=initial,mode='closed',version=7,commits=0,modeReads=0;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,randomId:()=>cid,randomRoll:()=>.25,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+   assert.equal(args.p_account_id,'alice');
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:Date.UTC(2026,11,29),characterId:cid,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='frostfall_light_exchange_mode_2026'){modeReads++;return mode as T;}
+   assert.equal(name,'commit_online_game_guild_pve_v1');
+   assert.equal(args.p_expected_version,version);assert.equal(args.p_expected_gold,100);
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character!.gold,115);
+   assert.equal(response.state.inventory.stacks.filter(x=>x.itemId===id).reduce((n,x)=>n+x.quantity,0),15);
+   assert.deepEqual(args.p_contributions,[]);
+   commits++;state=response.state;version=response.version;
+   receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+   return response as T;
+  }
+ };
+ const handle=gameplayHandler(services),body={requestId:'light-gold-authority-001',expectedVersion:7,command:{type:'event_light_gold',args:{characterId:cid,quantity:15}}};
+ const request=(payload=body,token='alice-token')=>handle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(payload)}));
+ assert.equal((await request(body,'invalid')).status,401);
+ assert.equal((await request()).status,400);assert.equal(commits,0);
+ mode='tokens';assert.equal((await request()).status,400);assert.equal(commits,0);
+ mode='gold';const accepted=await request();assert.equal(accepted.status,200);
+ assert.equal((await accepted.json()).state.character.gold,115);assert.equal(commits,1);
+ mode='closed';const replay=await request();assert.equal(replay.status,200);assert.equal((await replay.json()).state.character.gold,115);
+ assert.equal(commits,1);assert.equal(modeReads,3,'Only fresh requests check current server eligibility; confirmed receipt remains replayable');
+ console.log('PASS authoritative Frostfall gold exchange schedule, wallet CAS and receipt replay');
+}
+
 async function main(){
+ await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();

@@ -1498,8 +1498,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "kind": "buff",
             "tag": "damage_taken",
             "value": -0.05,
-            "durationMs": 4000,
-            "target": "lowest_hp_ally_with_dot"
+            "durationMs": 4000
           }
         ]
       }

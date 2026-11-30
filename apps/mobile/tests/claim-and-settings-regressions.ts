@@ -61,4 +61,10 @@ for(const message of ['invalid_settings','invalid_command','invalid_setting_chat
 }
 assert(playerFacingGameplayError('auto_travel_premium_required','settings_patch').includes('VIP'),'Premium requirement remains actionable');
 assert(playerFacingGameplayError('unrelated gameplay error','start')==='unrelated gameplay error','Unrelated error handling is unchanged');
+const orderedTray=['male_05','male_03','male_01','male_04','male_02'];
+assert(JSON.stringify(validateSettingsPatch({chatEmoteTrayIds:orderedTray}).chatEmoteTrayIds)===JSON.stringify(orderedTray),'Valid emote order survives patch validation');
+for(const patch of [{language:null},{textScale:1.2},{reduceMotion:'false'},{defaultWorldChat:99},{chatEmoteTrayIds:Array(5).fill('male_01')},{chatEmoteTrayIds:null},{lockedItemIds:[]}]){
+ let denied=false;try{validateSettingsPatch(patch)}catch{denied=true}
+ assert(denied,'Invalid isolated preference rejected: '+JSON.stringify(patch));
+}
 console.log('PASS: legacy settings, all 13 field-level preferences, malformed input, friendly errors, and default navigation');

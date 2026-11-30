@@ -503,7 +503,7 @@ async function main(){
   assert.deepEqual(payload.state.settings,{...before,...patch});
   assert.equal(payload.state.character.gold,patchFixture.character!.gold);
  }
- for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{quickNavDestinations:['Guild']}].entries()){
+ for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{chatEmoteTrayIds:Array(5).fill('male_01')},{chatEmoteTrayIds:null},{lockedItemIds:[]},{defaultWorldChat:99},{textScale:1.2},{quickNavDestinations:['Guild']}].entries()){
   assert.equal((await request({type:'settings_patch',args:{patch}},'settings-patch-invalid-'+index,version)).status,400);
  }
  assert.equal(commits,beforePatches+patches.length,'Invalid/unauthorized preferences cannot commit');

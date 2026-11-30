@@ -21,10 +21,11 @@ export async function registerDungeonReminderTimeZone():Promise<void> {
 }
 
 export async function dungeonReminderEnabled():Promise<boolean> {
-  if(!supabase)return false;
+  if(!supabase)throw new Error('Online account required.');
   const {data,error}=await supabase.rpc('dungeon_reminder_preference_v1');
   if(error)throw error;
-  return data!==false;
+  if(typeof data!=='boolean')throw new Error('Invalid dungeon reminder preference response.');
+  return data;
 }
 
 export async function setDungeonReminderEnabled(enabled:boolean):Promise<void> {

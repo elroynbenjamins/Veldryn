@@ -12,7 +12,6 @@ import {APP_BUILD_INFO} from '../app-build';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Linking,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GameButton} from '../components/GameButton';
-import {gameAlert} from '../core/game-alerts';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {SettingToggle} from '../components/SettingToggle';
 import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminderEnabled} from '../online/dungeon-weekly-reminder';
@@ -75,18 +74,42 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
  const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
  const travelPreferenceBusyRef=useRef(false);
  const [hapticsOn,setHapticsOn]=useHapticsPreference();
- const [dungeonRemindersOn,setDungeonRemindersOn]=useState(true);
- const [dungeonReminderBusy,setDungeonReminderBusy]=useState(false);
+ const reminderScope=online?(state.account.longTermAccountScopeId||state.character?.id||String(state.createdAtMs)):'';
+ const [reminderPreference,setReminderPreference]=useState<{scope:string;status:'loading'|'ready'|'saving'|'error';enabled:boolean}>({scope:'',status:'loading',enabled:false});
+ const [reminderRetry,setReminderRetry]=useState(0);
+ const reminderRequest=useRef<{scope:string;busy:boolean}|null>(null);
  useEffect(()=>{
-   if(!online)return;
-   let active=true;
-   void (async()=>{try{
-     await registerDungeonReminderTimeZone();
-     const enabled=await dungeonReminderEnabled();
-     if(active)setDungeonRemindersOn(enabled);
-   }catch{/* Older server builds can continue using the existing Settings UI. */}})();
-   return()=>{active=false;};
- },[online]);
+   if(!reminderScope)return;
+   const request={scope:reminderScope,busy:true};
+   reminderRequest.current=request;
+   setReminderPreference({scope:reminderScope,status:'loading',enabled:false});
+   // Time zone registration is best effort; a failure must not block reading the preference.
+   void registerDungeonReminderTimeZone().catch(()=>{});
+   void dungeonReminderEnabled().then(enabled=>{
+     if(reminderRequest.current===request)setReminderPreference({scope:reminderScope,status:'ready',enabled});
+   }).catch(()=>{
+     if(reminderRequest.current===request)setReminderPreference({scope:reminderScope,status:'error',enabled:false});
+   }).finally(()=>{request.busy=false;});
+   return()=>{if(reminderRequest.current===request)reminderRequest.current=null;};
+ },[reminderScope,reminderRetry]);
+ const reminderReady=!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.status==='ready';
+ const reminderError=!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.status==='error';
+ const changeDungeonReminder=async(enabled:boolean)=>{
+   const request=reminderRequest.current;
+   if(!reminderReady||!request||request.scope!==reminderScope||request.busy)return;
+   request.busy=true;
+   setReminderPreference(previous=>({...previous,status:'saving'}));
+   try{
+     await setDungeonReminderEnabled(enabled);
+     if(reminderRequest.current!==request)return;
+     const confirmed=await dungeonReminderEnabled();
+     if(reminderRequest.current!==request)return;
+     if(confirmed!==enabled)throw new Error('Reminder preference readback mismatch');
+     setReminderPreference({scope:reminderScope,status:'ready',enabled:confirmed});
+   }catch{
+     if(reminderRequest.current===request)setReminderPreference({scope:reminderScope,status:'error',enabled:false});
+   }finally{request.busy=false;}
+ };
 
  const a=(text:string,params?:Record<string,string|number>)=>recentScreenText(language,text,params);
 
@@ -189,12 +212,11 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
       {onQuickResourceTravelChange?<View><Text style={[s.settingLabel,{color:theme.text}]}>{gt('Resource travel behavior')}</Text><View style={s.choices}><SettingChip label={gt('Guided travel')} selected={!quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(false);}}/><SettingChip label={gt('Quick travel')} selected={quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(true);}}/></View><Text style={[s.muted,{color:theme.muted}]}>{quickResourceTravel?gt('Selecting a travel-ready gathering resource travels and starts it immediately.'):gt('Review the exact destination before travelling. This is the default.')}</Text></View>:null}
       <SettingToggle language={language} label={a("Auto-travel between queued activities")} description={premiumRegionQueue?a("Switch to already-unlocked regions after a safe queue handoff."):a("Requires VIP, VIP+ or Supporter.")}
         value={premiumRegionQueue&&state.settings.autoTravelQueuedActivities===true} disabled={!premiumRegionQueue} onValueChange={value=>update({autoTravelQueuedActivities:value})}/>
-      <SettingToggle language={language} label={a("Saturday dungeon reminder")} description={a("Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.")} value={online&&dungeonRemindersOn} disabled={!online||dungeonReminderBusy} onValueChange={value=>{
-        setDungeonReminderBusy(true);
-        void setDungeonReminderEnabled(value).then(()=>setDungeonRemindersOn(value)).catch(()=>{
-          gameAlert.alert('Reminder setting not saved','Please try again.');
-        }).finally(()=>setDungeonReminderBusy(false));
-      }}/>
+      <SettingToggle language={language} label={a("Saturday dungeon reminder")} description={a("Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.")} value={!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.enabled} disabled={!reminderReady} onValueChange={value=>{void changeDungeonReminder(value);}}/>
+      {reminderScope&&!reminderReady?<View style={s.detailStack}>
+        <Text accessibilityLiveRegion="polite" style={[s.muted,{color:reminderError?theme.bad:theme.muted}]}>{reminderError?a('Reminder setting could not be confirmed.'):reminderPreference.scope===reminderScope&&reminderPreference.status==='saving'?a('Saving…'):a('Loading…')}</Text>
+        {reminderError?<GameButton compact title={a('Retry')} tone="secondary" onPress={()=>setReminderRetry(previous=>previous+1)}/>:null}
+      </View>:null}
       <GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}/>
     </Panel>
     </>}

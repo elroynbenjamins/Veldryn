@@ -30,6 +30,9 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PR merge parents are needed for a complete, verified diff.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -40,6 +43,10 @@ jobs:
           cache-dependency-path: |
             backend/pnpm-lock.yaml
             apps/mobile/pnpm-lock.yaml
+      - name: Verify and report conservative PR routing (observation only)
+        run: |
+          node ../../tools/observe-ci-change-route.mjs --self-test
+          node ../../tools/observe-ci-change-route.mjs
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Validate Expo SDK dependency compatibility
         run: pnpm exec expo install --check

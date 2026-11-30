@@ -1,6 +1,7 @@
 CREATE OR REPLACE FUNCTION public.guild_project_board_details_v1(p_guild_id uuid, p_project_ids uuid[])
  RETURNS jsonb
  LANGUAGE plpgsql
+ SECURITY INVOKER
  SET search_path TO ''
 AS $function$
 DECLARE

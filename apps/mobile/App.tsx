@@ -913,7 +913,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(candi
     if(!reachedWorldDestination(destination,regionId)||!arrived||arrived.currentRegionId!==regionId||!destination)return;
     if(autoStart&&destination.kind==='skills'&&destination.mode==='gathering'&&destination.actionId){
       if(canStartGatheringAtDestination(arrived,destination)){
-        if(arrived.activity?.kind!=='gathering'||arrived.activity.targetId!==destination.actionId){
+        if(!arrived.activity||arrived.activity.kind!==destination.skillId||arrived.activity.targetId!==destination.actionId){
           if(serverGameplayEnabled){
             await perform({type:'start',args:{kind:'gathering',id:destination.actionId}},false);
           }else{
@@ -961,7 +961,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(candi
     };
     const active=stateRef.current.activity;
     const nextId=pendingGoalDestination?.kind==='skills'?pendingGoalDestination.actionId:undefined;
-    if(quickStart&&active&&(active.kind!=='gathering'||active.targetId!==nextId)){
+    if(quickStart&&active&&(!['mining','woodcutting','fishing','herbalism'].some(kind=>kind===active.kind)||active.targetId!==nextId)){
       showAlert('Change current activity?','Travel & Start will replace your current activity. Continue?',[
         {text:'Cancel'},{text:'Travel & Start',onPress:()=>{void travel();}},
       ]);

@@ -49,7 +49,7 @@ for(const c of Object.values(policy.classTrees)){
   const labels=treeDetailLabels(nodes,neighbors,n.id,camera,size);
   assert.ok(labels.length>=1&&labels.length<=6);
   assert.equal(labels[0].node.id,n.id);
-  for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++)assert.ok(Math.abs(labels[i].x-labels[j].x)>=62||Math.abs(labels[i].y-labels[j].y)>=22);
+  for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++)assert.ok(Math.abs(labels[i].x-labels[j].x)>=62||Math.abs(labels[i].y-labels[j].y)>=30);
   assert.ok(labels.every(l=>l.node.id===n.id||neighbors.has(l.node.id)));
   labelCases++;
  }
@@ -66,6 +66,9 @@ assert.match(ui,/title="‹ Back"[^\n]*onPress=\{onClose\}/);
 assert.match(ui,/if\(!g\|\|g\.moved\|\|g\.start\.count!==1\)return/);
 assert.match(ui,/expectedRevision:start\.revision/);
 assert.match(ui,/pendingRef\.current/);
+assert.match(ui,/awaitingRevision!==null/);
+assert.match(ui,/latest\.current\.revision<=start\.revision/);
+assert.match(ui,/Search passive stats/);
 assert.match(ui,/requestAnimationFrame\(/);
 assert.match(ui,/dragging\?\[\]:treeDetailLabels/);
 assert.doesNotMatch(ui,/<Graph[^>]*focus=/);

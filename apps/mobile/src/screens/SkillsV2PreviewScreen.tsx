@@ -2,7 +2,8 @@
  * Skills 2.0 isolated design preview.
  *
  * IMPORTANT: intentionally NOT imported into live navigation. All actions
- * edit a local draft only; no commands, persistence, economy or combat writes.
+ * edit a local draft only unless a private authenticated review repository is
+ * explicitly injected; the connected host is separate from the local draft.
  * Connect authenticated, versioned server build APIs and translations before
  * exposing any of these controls to players.
  */
@@ -11,6 +12,8 @@ import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'rea
 import type {ClassId} from '../core/types';
 import {classSkillsFor} from '../content/class-skills';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
+import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
+import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {Panel} from '../components/Panel';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
 import {GameButton} from '../components/GameButton';
@@ -91,8 +94,8 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,
-}:{classId:ClassId;level:number;characterLabel?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>}){
+ classId,level,characterLabel,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
+}:{classId:ClassId;level:number;characterLabel?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
@@ -316,6 +319,7 @@ export function SkillsV2PreviewScreen({
    <Text style={s.helper}>Build changes will be validated by the server, blocked during combat, and linked to character-specific presets. Your current gear/companion presets will not be erased or automatically converted.</Text>
   </Panel>
  </View>;
+ if(loadoutRepository?.classId===classId)return <ScrollView contentContainerStyle={s.root}><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  return <><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>

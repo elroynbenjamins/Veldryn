@@ -29,4 +29,33 @@ assert.ok(privateBranch.includes('FrostfallPrivateCatalogue')&&privateBranch.inc
 assert.ok(catalogue.includes('definition.weeklyObjectives')&&catalogue.includes('definition.milestones(classId)'));
 assert.ok(catalogue.includes('const stages=[0,25,50,75,100] as const')&&catalogue.includes('winterHearthMarketSource(stage)'));
 assert.ok(!/onClaim|onDonate|onCommand|onChange|submitWinterHearthDonation|fetchActiveEventRuntime/.test(catalogue),'Private catalogue must not execute live gameplay');
-console.log('Frostfall UI source and TSX parse regressions passed');
+const combat=read('src/components/coop/DungeonCombatStage.tsx'),preparation=read('src/components/coop/DungeonPreparation.tsx'),run=read('src/components/coop/CoopRunOverview.tsx');
+for(const [name,source] of [['combat',combat],['preparation',preparation],['run',run]])assert.equal(ts.createSourceFile(name+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,name);
+assert.ok(screen.includes("density={compact?'compact':'hero'}"));
+assert.ok(hearth.includes("variant={sceneStage>=75?'snow-and-lights':'snow'}"));
+assert.ok(combat.includes("run.expeditionId==='EVENT_FROSTFALL_AURORA_HOLLOW'")&&combat.includes("density={bossEncounter?'boss':'combat'}"));
+assert.ok(dungeon.includes("frostfallSnow={event.id==='EVENT_FROSTFALL_AURORA_HOLLOW'}"));
+assert.ok(run.includes("!theaterOpen&&!rewardOpen&&!inCombat&&run.expeditionId==='EVENT_FROSTFALL_AURORA_HOLLOW'"));
+assert.ok(ambient.includes('reduceMotionChanged')&&ambient.includes('AppState.currentState')&&ambient.includes('isInteraction:false'));
+const compiled=ts.transpileModule(read('src/core/frostfall-ambient-motion.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020},reportDiagnostics:true});
+assert.equal(compiled.diagnostics.length,0);
+const motion={exports:{}};new Function('module','exports',compiled.outputText)(motion,motion.exports);
+const {FROSTFALL_SNOW_COUNTS:counts,frostfallSnowTrack:track}=motion.exports;
+assert.deepEqual(counts,{hero:16,compact:8,combat:6,boss:10});
+for(const density of Object.keys(counts))for(const height of [42,92,195,480,640])for(const width of [240,360,600])for(let i=0;i<counts[density];i++){
+ const t=track(i,height,density,width);
+ assert.equal(t.inputRange[0],0);assert.equal(t.inputRange.at(-1),1);
+ for(const values of [t.translateX,t.translateY,t.opacity]){
+  assert.equal(values.length,t.inputRange.length);assert.ok(values.every(Number.isFinite));
+  assert.ok(Math.abs(values[0]-values.at(-1))<1e-6);
+ }
+ assert.ok(t.inputRange.every((v,j)=>j===0||v>t.inputRange[j-1]));
+ assert.ok(t.opacity.every(o=>o>=0&&o<=(density==='boss'||density==='combat' ? .30 : density==='compact' ? .38 : .53)));
+ assert.ok(t.translateX.every(x=>Math.abs(x)<=16));
+ assert.ok(t.translateY.every((y,j)=>j===0||y>=t.translateY[j-1]-1e-6||(t.opacity[j]<1e-6&&t.opacity[j-1]<1e-6)),'no visible upward reset');
+ assert.ok(t.translateY.every(y=>y>=-t.size-1e-6&&y<=height+t.size+1e-6));
+ assert.ok(t.translateY.some((y,j)=>j>0&&y>t.translateY[j-1]&&t.opacity[j]>0));
+}
+assert.ok(ambient.includes('glowTracks')&&ambient.includes('stillPositions')&&screen.includes('frostfallCompactHero'));
+assert.ok(ambient.includes('if(loop)return')&&ambient.includes('reduced||!measured'));
+console.log('Frostfall UI source, snowfall track and TSX parse regressions passed');

@@ -1,0 +1,677 @@
+{
+  "schema": "choice-equipment-budget-candidates-v1",
+  "releaseActivation": false,
+  "source": {
+    "path": "docs/equipment-2-0/t5-catalogue-expansion-review-v4.json",
+    "blobSha": "38defcd1b31b348e0a27d38b83b5421f1b4e5e52"
+  },
+  "budgetReference": {
+    "path": "apps/mobile/src/core/equipment-crafting-v2-foundation.ts",
+    "blobSha": "0bb0677e55e4fb06c9017aca2bdce5cca7b0fc66",
+    "sourceCommit": "087be0d98978c7fdf4889f9a1c4f74c13cafb233"
+  },
+  "rows": [
+    {
+      "id": "EQ2_LAUNCH_T5_OATHPLATE_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_oathplate",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_OATHPLATE_CHEST",
+      "tier": 5,
+      "slot": "chest",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_oathplate",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_OATHPLATE_LEGS",
+      "tier": 5,
+      "slot": "legs",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_oathplate",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_OATHPLATE_CAPE",
+      "tier": 5,
+      "slot": "cape",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_oathplate",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEWATCH_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimewatch",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEWATCH_CHEST",
+      "tier": 5,
+      "slot": "chest",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimewatch",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEWATCH_LEGS",
+      "tier": 5,
+      "slot": "legs",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimewatch",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimewatch",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEWATCH_CAPE",
+      "tier": 5,
+      "slot": "cape",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimewatch",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEWATCH_RING",
+      "tier": 5,
+      "slot": "ring",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimewatch",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEBRAND_GLOVES",
+      "tier": 5,
+      "slot": "gloves",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimebrand",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEBRAND_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimebrand",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
+      "tier": 5,
+      "slot": "amulet",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimebrand",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_RIMEBRAND_RING",
+      "tier": 5,
+      "slot": "ring",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_rimebrand",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_SNOWVEIL_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_snowveil",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_SNOWVEIL_GLOVES",
+      "tier": 5,
+      "slot": "gloves",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_snowveil",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_SNOWVEIL_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "tank",
+      "profile": "defense_health",
+      "setId": "eq2_t5_snowveil",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
+      "tier": 5,
+      "slot": "gloves",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_whitefang",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_whitefang",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WHITEFANG_CAPE",
+      "tier": 5,
+      "slot": "cape",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_whitefang",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_FARWIND_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_farwind",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_FARWIND_GLOVES",
+      "tier": 5,
+      "slot": "gloves",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_farwind",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "tier": 5,
+      "slot": "amulet",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_farwind",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_FARWIND_RING",
+      "tier": 5,
+      "slot": "ring",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_farwind",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_NIGHTGLASS_CHEST",
+      "tier": 5,
+      "slot": "chest",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_nightglass",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_NIGHTGLASS_LEGS",
+      "tier": 5,
+      "slot": "legs",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_nightglass",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_nightglass",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_NIGHTGLASS_CAPE",
+      "tier": 5,
+      "slot": "cape",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_nightglass",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_AVALANCHE_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_avalanche",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_AVALANCHE_CHEST",
+      "tier": 5,
+      "slot": "chest",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_avalanche",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_AVALANCHE_LEGS",
+      "tier": 5,
+      "slot": "legs",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_avalanche",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_AVALANCHE_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_avalanche",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_AVALANCHE_AMULET",
+      "tier": 5,
+      "slot": "amulet",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_avalanche",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_AVALANCHE_RING",
+      "tier": 5,
+      "slot": "ring",
+      "role": "damage",
+      "profile": "attack_health",
+      "setId": "eq2_t5_avalanche",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
+      "tier": 5,
+      "slot": "chest",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_dawnweave",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES",
+      "tier": 5,
+      "slot": "gloves",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_dawnweave",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
+      "tier": 5,
+      "slot": "cape",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_dawnweave",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_DAWNWEAVE_AMULET",
+      "tier": 5,
+      "slot": "amulet",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_dawnweave",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_stormthread",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_STORMTHREAD_GLOVES",
+      "tier": 5,
+      "slot": "gloves",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_stormthread",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_STORMTHREAD_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_stormthread",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WINTERROOT_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_winterroot",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WINTERROOT_CHEST",
+      "tier": 5,
+      "slot": "chest",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_winterroot",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WINTERROOT_LEGS",
+      "tier": 5,
+      "slot": "legs",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_winterroot",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WINTERROOT_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_winterroot",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WINTERROOT_CAPE",
+      "tier": 5,
+      "slot": "cape",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_winterroot",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_WINTERROOT_RING",
+      "tier": 5,
+      "slot": "ring",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_winterroot",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_ECHOHIDE_HELMET",
+      "tier": 5,
+      "slot": "helmet",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_echohide",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_ECHOHIDE_LEGS",
+      "tier": 5,
+      "slot": "legs",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_echohide",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_ECHOHIDE_BOOTS",
+      "tier": 5,
+      "slot": "boots",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_echohide",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_LAUNCH_T5_ECHOHIDE_RING",
+      "tier": 5,
+      "slot": "ring",
+      "role": "support",
+      "profile": "defense_health",
+      "setId": "eq2_t5_echohide",
+      "profileSource": "exact_t5_standard_draft",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_IRONWARDEN",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "tank",
+      "profile": "attack_defense",
+      "classRestriction": "IRONWARDEN",
+      "hands": "one",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_IRONWARDEN",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_BASTION",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "tank",
+      "profile": "attack_defense",
+      "classRestriction": "BASTION",
+      "hands": "one",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_BASTION",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_DREADGUARD",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "tank",
+      "profile": "attack_health",
+      "classRestriction": "DREADGUARD",
+      "hands": "two",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_DREADGUARD",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_WAYFINDER",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "damage",
+      "profile": "attack",
+      "classRestriction": "WAYFINDER",
+      "hands": "two",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_WAYFINDER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_RAVAGER",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "damage",
+      "profile": "attack",
+      "classRestriction": "RAVAGER",
+      "hands": "two",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_RAVAGER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_HEXWEAVER",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "damage",
+      "profile": "attack_health",
+      "classRestriction": "HEXWEAVER",
+      "hands": "one",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_HEXWEAVER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_KNIFE_DANCER",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "damage",
+      "profile": "attack",
+      "classRestriction": "KNIFE_DANCER",
+      "hands": "dual",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_KNIFE_DANCER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_DAWNKEEPER",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "support",
+      "profile": "attack_defense",
+      "classRestriction": "DAWNKEEPER",
+      "hands": "one",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_DAWNKEEPER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_WEAPON_T5_STONECALLER",
+      "tier": 5,
+      "slot": "weapon",
+      "role": "support",
+      "profile": "attack_health",
+      "classRestriction": "STONECALLER",
+      "hands": "two",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_WEAPON_T4_STONECALLER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_OFFHAND_T5_IRONWARDEN",
+      "tier": 5,
+      "slot": "offhand",
+      "role": "tank",
+      "profile": "defense_health",
+      "classRestriction": "IRONWARDEN",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_OFFHAND_T4_IRONWARDEN",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_OFFHAND_T5_BASTION",
+      "tier": 5,
+      "slot": "offhand",
+      "role": "tank",
+      "profile": "defense_health",
+      "classRestriction": "BASTION",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_OFFHAND_T4_BASTION",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_OFFHAND_T5_HEXWEAVER",
+      "tier": 5,
+      "slot": "offhand",
+      "role": "damage",
+      "profile": "attack_defense",
+      "classRestriction": "HEXWEAVER",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_OFFHAND_T4_HEXWEAVER",
+      "combatEnabled": false
+    },
+    {
+      "id": "EQ2_OFFHAND_T5_DAWNKEEPER",
+      "tier": 5,
+      "slot": "offhand",
+      "role": "support",
+      "profile": "defense_health",
+      "classRestriction": "DAWNKEEPER",
+      "profileSource": "proposed_inheritance_from_exact_t4_armament",
+      "profileSourceItemId": "EQ2_OFFHAND_T4_DAWNKEEPER",
+      "combatEnabled": false
+    }
+  ]
+}

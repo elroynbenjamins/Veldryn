@@ -1,0 +1,59 @@
+/** One authenticated character-wide queue, NOT one queue per slot. */
+import type {PassiveTreeUiV2,PassiveTreeActionV2} from '../components/PassiveTreeV2Modal';
+import type {DurablePendingStore} from './session-pending-store';
+export type LoadoutSlotV2=0|1;
+export type LoadoutTreeV2=PassiveTreeUiV2&{loadoutSlot:LoadoutSlotV2};
+export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null};
+export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[]};
+export type LoadoutActionV2={action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
+export type LoadoutCommandV2={characterId:string;policyVersion:string;requestId:string;request:LoadoutActionV2};
+export type PendingLoadoutV2={accountId:string;command:LoadoutCommandV2};
+export type LoadoutReplyV2={ok:true;view:LoadoutViewV2;receiptRevision:number|null}|{ok:false;error:string;definitive:boolean};
+export type LoadoutTransportV2={read(characterId:string,policyVersion:string):Promise<LoadoutReplyV2>;send(command:LoadoutCommandV2):Promise<LoadoutReplyV2>};
+class Rejected extends Error{readonly definitive:boolean;constructor(message:string,definitive:boolean){super(message);this.definitive=definitive;}}
+export class ChoiceLoadoutRepositoryV2{
+ snapshot:LoadoutViewV2|null=null;
+ private tail:Promise<unknown>=Promise.resolve();
+ readonly accountId:string;readonly characterId:string;readonly classId:string;readonly version:string;
+ private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;
+ constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string){
+  this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.version=version;this.transport=transport;this.pending=pending;this.newId=newId;
+ }
+ private serial<T>(work:()=>Promise<T>){const next=this.tail.then(work);this.tail=next.then(()=>undefined,()=>undefined);return next;}
+ private accept(reply:LoadoutReplyV2){
+  if(reply.ok!==true)throw new Rejected(reply.error,reply.definitive===true);
+  const v=reply.view;
+  if(!v||v.characterId!==this.characterId||v.classId!==this.classId||v.version!==this.version||!Number.isSafeInteger(v.revision)||v.revision<0||typeof v.busy!=='boolean'||!Array.isArray(v.slots)||v.slots.length!==2||!(v.activeSlot===null||v.activeSlot===0||v.activeSlot===1))throw Error('loadout_client_scope');
+  for(const slot of [0,1] as const){
+   const s=v.slots.find(x=>x.slot===slot);
+   if(!s||typeof s.allowed!=='boolean'||typeof s.activationAllowed!=='boolean'||(!s.allowed&&s.tree!==null)||(!s.tree&&s.allowed&&s.name!==null))throw Error('loadout_client_slot');
+   const t=s.tree;
+   if(t&&(t.loadoutSlot!==slot||t.characterId!==v.characterId||t.classId!==v.classId||t.version!==v.version||t.revision!==v.revision||t.busy!==v.busy||!Array.isArray(t.nodes)||!Array.isArray(t.edges)||!Number.isSafeInteger(t.pointsAvailable)||t.pointsAvailable<0))throw Error('loadout_client_tree_scope');
+  }
+  if(this.snapshot&&v.revision<this.snapshot.revision)throw Error('loadout_client_stale_readback');
+  this.snapshot=v;return v;
+ }
+ private async read(){return this.accept(await this.transport.read(this.characterId,this.version));}
+ private async loadPending(){const p=await this.pending.read();if(p&&(p.accountId!==this.accountId||p.command?.characterId!==this.characterId||p.command?.policyVersion!==this.version||![0,1].includes(p.command?.request?.slot)))throw Error('loadout_client_pending_scope');return p;}
+ private async send(p:PendingLoadoutV2){
+  try{const r=await this.transport.send(p.command);
+   if(r.ok===true&&(r.receiptRevision!==p.command.request.expectedRevision+1||r.view.revision<r.receiptRevision))throw Error('loadout_client_receipt');
+   const v=this.accept(r);await this.pending.write(null);return v;
+  }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
+ }
+ refresh(){return this.serial(async()=>{const p=await this.loadPending();if(p){try{await this.send(p);}catch(e){if(!(e instanceof Rejected&&e.definitive))throw e;}}return this.read();});}
+ execute(request:LoadoutActionV2){
+  const captured:LoadoutActionV2=request.action==='tree'?{...request,operation:{...request.operation}}:{...request};
+  return this.serial(async()=>{
+   const p=await this.loadPending();
+   // Recover the old command, then require a fresh deliberate user action.
+   if(p){await this.send(p);throw Error('loadout_client_recovered_refresh');}
+   const v=this.snapshot??await this.read(),s=v.slots.find(x=>x.slot===captured.slot);
+   if(v.revision!==captured.expectedRevision)throw Error('loadout_client_stale_revision');
+   if(v.busy||!s?.allowed||!s.tree||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
+   const requestId=this.newId();if(!/^[A-Za-z0-9_:-]{1,128}$/.test(requestId))throw Error('loadout_client_request_id');
+   const next={accountId:this.accountId,command:{characterId:this.characterId,policyVersion:this.version,requestId,request:captured}};
+   await this.pending.write(next);return this.send(next);
+  });
+ }
+}

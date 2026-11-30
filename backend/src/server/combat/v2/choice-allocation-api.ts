@@ -27,7 +27,7 @@ function parseCommand(body:unknown):ChoiceMutationRequestV2|null{
 }
 export async function handlePrivateChoiceRequestV2(deps:ChoiceApiDependenciesV2,authorization:string|undefined,body:unknown):Promise<Result>{
  // Disabled requests never touch auth or storage. Recheck after authentication.
- if(deps.enabled()!==true)return error(404,'feature_disabled',true);
+ if(deps.enabled()!==true)return error(404,'feature_disabled',false);
  if(typeof authorization!=='string'||authorization.length>8192||!/^Bearer [^\s]+$/.test(authorization))return error(401,'auth_required',false);
  let session:{accountId:string}|null;
  try{session=await deps.authenticate(authorization.slice(7));}catch{return error(503,'auth_unavailable',false);}
@@ -35,8 +35,8 @@ export async function handlePrivateChoiceRequestV2(deps:ChoiceApiDependenciesV2,
  const account=session.accountId;
  let committed=false;
  try{
-  if(deps.enabled()!==true||await deps.eligible(account)!==true)return error(404,'feature_disabled',true);
-  if(deps.enabled()!==true)return error(404,'feature_disabled',true);
+  if(deps.enabled()!==true||await deps.eligible(account)!==true)return error(404,'feature_disabled',false);
+  if(deps.enabled()!==true)return error(404,'feature_disabled',false);
   if(record(body)&&exact(body,['characterId'])&&id(body.characterId)){
    return {status:200,body:{ok:true,tree:projectChoiceTreeV2(await readChoiceAllocationV2(deps.store,account,body.characterId))}};
   }
@@ -50,7 +50,7 @@ export async function handlePrivateChoiceRequestV2(deps:ChoiceApiDependenciesV2,
  }catch(e){
   if(committed)return error(503,'choice_readback_unavailable',false);
   const code=e instanceof Error?e.message:'';
-  if(['choice_sql_ownership_or_character','choice_allocation_ownership'].includes(code))return error(404,'character_unavailable',true);
+  if(['choice_sql_ownership_or_character','choice_allocation_ownership'].includes(code))return error(404,'character_unavailable',false);
   if(['choice_allocation_stale_revision','choice_allocation_request_id_conflict','choice_allocation_encounter_active','choice_allocation_node_unavailable','choice_allocation_refund_disconnect_or_missing','choice_allocation_empty_reset','choice_allocation_migration_required'].includes(code))return error(409,code.slice('choice_allocation_'.length),true);
   // Unknown failures include uncertain commit or readback. Do not clear the
   // durable request; retry with the exact same ID. No database details leak.

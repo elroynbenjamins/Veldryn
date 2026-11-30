@@ -143,10 +143,11 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
               </View>
             </View>
           </View>;
-          return <View key={zone.id} style={[s.zone,!access&&s.zoneLocked]}>
+          return <View key={zone.id} style={[s.zone,!access&&s.zoneLocked,goalRegionId===zone.id&&s.destGoal]}>
             <View style={s.zoneArtwork}><ZoneSceneArtwork regionId={artId} muted={!access}/></View>
             <View style={s.flex}>
               <Text numberOfLines={1} style={s.zoneName}>{p(zone.name)}</Text>
+              {goalRegionId===zone.id?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
               <Text style={s.zoneMeta}>{t('Levels {min}–{max}',{min:zone.minLevel,max:zone.maxLevel})}</Text>
               <Text numberOfLines={2} style={[s.zoneSubtitle,!access&&s.zoneSubtitleLocked]}>{subtitle}</Text>
             </View>

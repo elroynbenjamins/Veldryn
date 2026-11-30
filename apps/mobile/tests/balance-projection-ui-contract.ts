@@ -32,7 +32,7 @@ ok(battleStage.includes('synchronized presentation estimates'),'Combat preview m
 
 const encounters=read('src/components/RegionEncounterList.tsx');
 ok(encounters.includes('combatBaselineProjection(monster)'),'Encounter details must use the shared corrected combat baseline');
-ok((encounters.includes('BASELINE PACE')||encounters.includes('t("BASELINE REWARDS")'))&&encounters.includes('pace.killsPerHour'),'Combat details must show corrected baseline hunt pace');
+ok(encounters.includes('combatSustainProjection(state,monster.id,1,{tacticId})')&&encounters.includes('t(sustain?"ESTIMATED REWARDS":"BASELINE REWARDS")')&&encounters.includes('pace.killsPerHour'),'Combat details must show character-specific hunt pace with a labeled baseline fallback');
 ok(encounters.includes('combatReadiness(state,monster'),'Combat details must derive readiness from the shared combat presentation');
 ok(encounters.includes('t("DROP TABLE")')&&encounters.includes('(drop.chance*100).toFixed(1)'),'Drop rows must retain a compact per-item chance view without speculative find-time math');
 

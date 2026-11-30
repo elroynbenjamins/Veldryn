@@ -7,6 +7,7 @@ import {BoardTabs} from '../components/BoardTabs';
 import {StoreCosmeticsCatalog} from '../components/StoreCosmeticsCatalog';
 import {PROFILE_COSMETICS_STORE_RELEASED} from '../core/release-flags';
 import type {GameState} from '../core/types';
+import {profileText} from '../i18n/profile';
 import {accountText} from '../i18n/account';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
@@ -27,6 +28,7 @@ const STORE_COSMETICS_VISIBLE=PROFILE_COSMETICS_STORE_RELEASED;
 export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRedeemCode}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string)=>accountText(state.settings.language,text);
+ const cosmeticCopy=(source:string)=>state.settings.language==='de'?profileText('de',source):source;
  const [section,setSection]=useState<StoreSection>('Memberships');
  const scrollRef=useRef<ScrollViewInstance>(null);
  const changeSection=(next:StoreSection)=>{setSection(next);scrollRef.current?.scrollTo({y:0,animated:false});};
@@ -52,7 +54,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
    <Text style={s.heroDescription}>{a('Permanent upgrades and optional Supporter benefits.')}</Text>
    <Text style={s.heroFooter}>{a('NO PAID PREMIUM CURRENCY · NO PAID PVP POWER')}</Text>
   </View>
-  {STORE_COSMETICS_VISIBLE?<BoardTabs compact label="Store categories" items={[{id:'Memberships',label:'Memberships'},{id:'Cosmetics',label:'Cosmetics'}] as const} value={section} onChange={changeSection}/>:null}
+  {STORE_COSMETICS_VISIBLE?<BoardTabs compact label={cosmeticCopy("Store categories")} items={[{id:'Memberships',label:cosmeticCopy('Memberships')},{id:'Cosmetics',label:cosmeticCopy('Cosmetics')}] as const} value={section} onChange={changeSection}/>:null}
   <View style={section==='Memberships'?s.visible:s.hidden}>
    <GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce}/>
    <Panel>

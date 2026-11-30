@@ -5,16 +5,13 @@ import type {ProfileCosmeticStoreCollection} from '../content/profile-cosmetic-s
 import type {PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {NEXT_PREMIUM_SETS} from '../core/next-premium-set-review';
 import {ultraLuxeGradient} from '../core/ultra-luxe-name-gradients';
-import {getNextPremiumReviewBackground} from '../theme/next-premium-background-review-assets';
-import {getNextPremiumReviewFrame} from '../theme/next-premium-frame-review-assets';
-import {getNextPremiumReviewPet} from '../theme/next-premium-pet-review-assets';
-import {getNextPremiumReviewDecoration} from '../theme/next-premium-decoration-review-assets';
 import {useGameTheme} from '../theme/ThemeContext';
 import {type ThemeColors} from '../theme/theme';
 import {PublicProfileScene} from './PublicProfileScene';
 import {ProfileIcon} from './ProfileIcon';
 import {PlayerStyledName} from './PlayerStyledName';
 import {NextPremiumShowcaseStage} from './profile/VerifiedCandidateShowcase';
+import {nextPremiumStaticPreviewArt} from './profile/NextPremiumShowcaseReview';
 
 export type StorePreviewSelection={kind:'standard';collection:ProfileCosmeticStoreCollection}|{kind:'sakura'};
 const SAKURA=NEXT_PREMIUM_SETS[0];
@@ -38,10 +35,7 @@ export function StoreCosmeticSetPreview({state,selection,onClose}:{state:GameSta
   title:'New Adventurer',backgroundId:'asterfall-night',borderId:standard.border.itemId,effectId:standard.effect.itemId,
   bio:'',achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0,
  }:undefined;
- const sakuraBackground=getNextPremiumReviewBackground(SAKURA.background,'wide');
- const sakuraBorder=getNextPremiumReviewFrame(SAKURA.border,'showcase');
- const sakuraPet=getNextPremiumReviewPet(SAKURA.pet);
- const sakuraDecoration=getNextPremiumReviewDecoration(SAKURA.id);
+ const {background:sakuraBackground,border:sakuraBorder,pet:sakuraPet,decoration:sakuraDecoration}=nextPremiumStaticPreviewArt(SAKURA.id)??{};
  const identity=<View style={{minWidth:0,gap:2}}>
   <PlayerStyledName name={sampleName} nameStyle={palette?{mode:'gradient',gradientColors:[...palette.colors],animation:'flow'}:undefined} reduceMotion={reduced} style={s.sampleName}/>
   <Text numberOfLines={1} style={s.sampleTitle}>{SAKURA.titleName}</Text>

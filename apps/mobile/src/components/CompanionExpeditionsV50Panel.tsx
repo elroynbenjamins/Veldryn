@@ -12,14 +12,15 @@ import {assertCompanionIdle,companionView,recommendedCompanionMissionTeam} from 
 import {COMPANION_EXPEDITION_BOND_RATE,COMPANION_MISSIONS,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {activeCompanionMissions,companionExpeditionPenCapacity,companionMissionRequirementSatisfied,validateCompanionMissionTeam} from '../../../../backend/src/server/companions/assignments';
 import type {CompanionMissionDefinition,CompanionMissionRequirement} from '../../../../backend/src/server/companions/domain';
-import {companionTeamPower} from '../../../../backend/src/server/companions/team';
+import {companionTeamPower,individualCompanionPower} from '../../../../backend/src/server/companions/team';
 import {GameButton} from './GameButton';
 import {ResourceIcon} from './ResourceIcon';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {radii,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
-import {CompanionDisclosure,companionRarityBorder} from './CompanionPresentation';
+import {CompanionDisclosure,CompanionPickerPortrait,companionRarityBorder} from './CompanionPresentation';
 import {companionArtSource} from '../theme/companion-art';
+import {COMPANION_AFFINITIES,companionAffinity} from '../core/companion-affinities';
 import {companionExpeditionStaminaCost} from '../core/companion-provisions';
 import {companionAutoStaminaSelection,companionStaminaFoodOptions,companionStaminaSelectionTotal,type CompanionStaminaFoodSelection} from '../core/companion-stamina-selection';
 
@@ -214,12 +215,12 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
   {message?<Text accessibilityLiveRegion="polite" style={[s.message,message===t('Expedition started')?s.good:s.warning]}>{companionMessage(language,message)}</Text>:null}
   <GameModalSurface visible={teamPickerOpen} onClose={()=>setTeamPickerOpen(false)} reduceMotion={state.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.88}}>
    <GameModalHeader title={t('Choose Team')} onClose={()=>setTeamPickerOpen(false)}/>
-   <View style={s.modalContent}><Text style={s.meta}>{safeTeam.length}/{mission.maxCompanions} {t('selected')} · {t('minimum')} {mission.minCompanions}</Text><ScrollView style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalScroll}>
+   <View style={s.modalContent}><View style={s.between}><Text style={s.meta}>{safeTeam.length}/{mission.maxCompanions} {t('selected')} · {t('minimum')} {mission.minCompanions}</Text><Text style={s.itemTitle}>{t('Power')} {fmt(power)}</Text></View><ScrollView style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalScroll}>
     {[...ownedIds].sort((a,b)=>Number(safeTeam.includes(b))-Number(safeTeam.includes(a))||Number(isIdle(b))-Number(isIdle(a))).map(id=>{
-      const def=COMBAT_COMPANIONS.find(item=>item.id===id),selected=safeTeam.includes(id),available=isIdle(id);if(!def)return null;
-      return <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={def.name+' · '+label(def.role)} accessibilityState={{checked:selected,disabled:busy||!available}} disabled={busy||!available} onPress={()=>toggleCompanion(id)} style={({pressed})=>[s.companionRow,selected&&s.chosenCompanion,!available&&s.unavailable,pressed&&s.pressed]}>
-       <Image source={companionArtSource(id)} resizeMode="contain" style={[s.companionPortrait,{borderColor:companionRarityBorder(def.rarity,C.dark)}]}/>
-       <View style={s.flex}><Text style={s.itemTitle}>{def.name}</Text><Text style={s.meta}>{label(def.role)} · {t('Lv {value0}',{value0:view.owned[id].level})}{!available?' · '+(id===equipped?t('Equipped'):t('Busy')):''}</Text></View><Text style={selected?s.good:s.meta}>{selected?'✓':'+'}</Text>
+      const def=COMBAT_COMPANIONS.find(item=>item.id===id),selected=safeTeam.includes(id),available=isIdle(id);if(!def||!companionServerDefinition(id))return null;const affinity=COMPANION_AFFINITIES[companionAffinity(def)],memberPower=individualCompanionPower(view.owned[id]);
+      return <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={def.name+' · '+label(def.role)+' · '+t('Power')+' '+fmt(memberPower)} accessibilityState={{checked:selected,disabled:busy||(!available&&!selected)}} disabled={busy||(!available&&!selected)} onPress={()=>toggleCompanion(id)} style={({pressed})=>[s.companionRow,selected&&s.chosenCompanion,!available&&s.unavailable,pressed&&s.pressed]}>
+       <CompanionPickerPortrait id={id} rarity={def.rarity}/>
+       <View style={s.flex}><Text style={s.itemTitle}>{def.name}</Text><Text style={s.meta}>{label(def.role)} · {affinity.glyph} {companionContent(language,affinity.label)} · {t('Lv {value0}',{value0:view.owned[id].level})}{!available?' · '+(id===equipped?t('Equipped'):t('Busy')):''}</Text></View><View style={{alignItems:'flex-end',flexShrink:0}}><Text style={s.itemTitle}>{fmt(memberPower)}</Text><Text style={selected?s.good:s.meta}>{selected?'✓':'+'}</Text></View>
       </Pressable>;
     })}{!ownedIds.length?<Text style={s.meta}>{t('Unlock a companion to begin.')}</Text>:null}
    </ScrollView><Text style={[s.meta,check.ok?s.good:s.warning]}>{check.ok?t('Team ready'):companionError(language,check.reason)}</Text><View style={s.modalActions}><GameButton compact tone="secondary" title={t('Use suggested team')} disabled={busy||!suggestion?.ready} onPress={()=>suggestion?.ready&&setTeam(suggestion.ids)}/><GameButton title={t('Done')} disabled={busy} onPress={()=>setTeamPickerOpen(false)}/></View></View>

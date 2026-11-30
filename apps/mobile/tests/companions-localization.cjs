@@ -48,6 +48,13 @@ assert.equal(companionGuidanceText('de','Player-created title $&'),undefined);
 const {companionDynamicRows,companionDynamicText}=require('../src/i18n/companion-dynamic.ts');
 assert.equal(companionContent('de','Defeat 100 Old Mines enemies'),'Besiege 100 Gegner in den Old Mines');
 assert.equal(companionContent('es','Reach Fishing 8'),'Alcanza Pesca 8');
+assert.equal(translateCompanion('es','At Bond 7, techniques can unlock (or at Ascension II).'),'Las técnicas pueden desbloquearse al alcanzar el vínculo 7 (o la ascensión II).');
+assert.equal(translateCompanion('es','+{value0} XP / eligible companion / day',{value0:150}),'+150 EXP / compañero apto / día');
+assert.equal(translateCompanion('es','Housing Tier {value0} · Companion level cap {value1}',{value0:2,value1:35}),'Alojamiento de categoría 2 · Nivel máximo del compañero: 35');
+assert.equal(translateCompanion('es','Training claims cap at 7 days; Essence claims cap at 2 weeks. Training excludes busy companions.'),'Las recompensas de entrenamiento se acumulan hasta 7 días y las de esencia hasta 2 semanas. Los compañeros ocupados no reciben entrenamiento.');
+assert.equal(translateCompanion('es','The pet remains owned account-wide; this only changes the stronger active bonus.'),'Conservas la mascota en toda la cuenta; este cambio solo afecta a la bonificación activa más potente.');
+assert.equal(companionGuidanceText('es','Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).'),'Pesca una vez en Silverbrook Shoal y otra en River Eel Pool (pesca nivel 8).');
+
 assert.equal(companionContent('nl','Rare discovery while mapping Silverbrook'),'Zeldzame ontdekking bij het in kaart brengen van Silverbrook');
 assert.equal(companionContent('it','vulnerability'),'vulnerabilità');
 assert.equal(companionContent('fr','below 50% HP'),'sous 50 % des PV');
@@ -209,6 +216,7 @@ const baseline={
     "btn('companion_upgrade',{ id },!cost || !affordability(cost))",
     "btn('companion_weekly',{ id: d.id },!completed || claimed)",
     "onCommand({ type, args })",
+    "onCommand({ type: 'companion_trial_formation', args: { ids: safeTeam } })",
     "setSection('Codex')",
     "setSection('Collection')",
     "setSection('Collection')",

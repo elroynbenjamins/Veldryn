@@ -14,7 +14,7 @@ const labels:Readonly<Record<string,string>>={
 };
 export function choiceStatLabelV2(stat:string,amount:number){
  if(!Object.hasOwn(labels,stat)||!Number.isFinite(amount))throw Error('choice_view_unknown_stat');
- return {label:labels[stat],value:stat.endsWith('Bps')?amount/100:amount,unit:stat.endsWith('Bps')?'percent' as const:'flat' as const};
+ return {label:labels[stat],value:stat.endsWith('Bps')?amount/100:amount,unit:stat==='critChanceBps'||stat==='wardBps'?'percentage_points' as const:stat.endsWith('Bps')?'percent' as const:'flat' as const};
 }
 export function projectChoiceTreeV2(view:ChoiceAllocationViewV2){
  const {row,combatLevel}=view;

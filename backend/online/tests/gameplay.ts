@@ -496,7 +496,7 @@ async function main(){
  const beforePatches=commits;
  const patches=[{language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},{autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},{defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},{quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}];
  for(const [index,patch] of patches.entries()){
-  const before=structuredClone(state.settings);
+  const before:GameState['settings']=structuredClone(state.settings);
   const response=await request({type:'settings_patch',args:{patch}},'settings-patch-'+index,version);
   const payload=await response.json();
   assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));

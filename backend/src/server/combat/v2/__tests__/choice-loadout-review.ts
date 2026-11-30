@@ -78,3 +78,15 @@ assert.throws(()=>selectedChoiceLoadoutV2(extended,ctx,'P'),/extras_context_unav
 extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'delete',slot:1,expectedRevision:extended.builds.revision});
 assert.equal(extended.extras?.[1],null);assert.deepEqual(extended.extras?.[0],supportExtras);
 console.log('PASS: independent auxiliary selections, explicit initialization, category and ownership checks, companion availability, selected-only extraction and deletion.');
+
+const skillOnly=({equipment,...rest}:import('../build-contract').BuildSelectionV2)=>rest;
+const edited=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'skills',slot:0,expectedRevision:extended.builds.revision,selected:skillOnly(hybrid)});
+assert.deepEqual(edited.builds.presets[0]?.selected.activeSkills,hybrid.activeSkills);
+assert.deepEqual(edited.builds.presets[0]?.selected.equipment,extended.builds.presets[0]?.selected.equipment);
+assert.deepEqual(edited.trees,extended.trees);assert.deepEqual(edited.extras,extended.extras);
+assert.equal(edited.builds.selectedSlot,extended.builds.selectedSlot);
+assert.equal(edited.builds.presets[1],extended.builds.presets[1]);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:0,expectedRevision:edited.builds.revision,selected:{...skillOnly(full),activeSkills:[{skillId:'unowned',variantId:'unknown'}]}}),/skills_validation/);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:0,expectedRevision:edited.builds.revision,selected:{...full}}),/skills_invalid/);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:1,expectedRevision:edited.builds.revision,selected:skillOnly(full)}),/empty_slot/);
+console.log('PASS: skill-only edit preserves gear, passive allocations and auxiliary choices; invalid skills and injected equipment rejected.');

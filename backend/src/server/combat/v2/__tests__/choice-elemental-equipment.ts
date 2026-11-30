@@ -6,7 +6,7 @@ import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equip
 import type {TrustedEquipmentItemAffixesV2,ServerAffixPolicyV2} from '../equipment-affixes';
 const policy:ServerAffixPolicyV2={limits:{} as ServerAffixPolicyV2['limits'],countsByTierRarity:Object.fromEntries([1,2,3,4,5].map(t=>['T'+t+':rare',1])),maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:3};
 let cases=0;
-for(const tier of [1,2,3,4,5])for(const element of ELEMENTS)for(const kind of ['damage','resistance'] as const){
+for(const tier of [1,2,3,4,5] as const)for(const element of ELEMENTS)for(const kind of ['damage','resistance'] as const){
  const t=`T${tier}` as const,slot=kind==='damage'?'weapon':'helmet';
  const r:StoredElementalRollV2={version:ELEMENTAL_EQUIPMENT_VERSION,instanceId:'i',itemId:'d',ownerCharacterId:'C',tier:t,rarity:'rare',quality:50,element,kind,bps:100+(tier-1)*50};
  const instances={i:{id:'i',itemId:'d',ownerCharacterId:'C',tier:t,rarity:'rare',quality:50}};

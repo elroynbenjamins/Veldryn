@@ -2,6 +2,7 @@ import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle} from './t
 import * as game from './game';
 import {migrateRetiredStoryRewards} from './retired-story-rewards';
 import * as events from './live-events';
+import {redeemFrostfallLightGold} from './frostfall-light-gold';
 import {attemptEquipmentUpgrade,replaceGem,socketGem,unsocketGem} from './equipment-enhancement';
 import {canUsePrivateTitleText} from './ultra-luxe-grants';
 import {selectProfileIcon,canUseProfileIcon,reconcileAccountProfileIcon} from './profile-icons';
@@ -75,7 +76,7 @@ const fields:Record<string,readonly string[]>={
  loadout_save:['index','name'],loadout_apply:['id'],loadout_delete:['id'],arena_slot:['index','characterId'],goals_set:['goals'],idle_rules_set:['rules','activeId'],daily_supplies_claim:['characterId','choiceType'],daily_supplies_activate:['type'],
  quest:['id'],seasonal:['period','id','choiceId'],monthly_quest_milestone:['month','threshold','characterId','skillId'],settings:['settings'],gameplay_preferences:['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'],chat_dock_lines:['lines'],inventory_preference:['id','kind','enabled'],inventory_preference_bulk:['ids','kind','enabled'],inventory_seen_all:[],profile:['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'],
  event_daily:[],event_cache:[],event_milestones:[],event_discovery:['id'],event_reward:['id'],event_accept:['id'],
- event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id'],event_candy:['kind','companionId'],
+ event_objective:['id'],event_weekly:['id'],event_project:['id'],event_contribute:['quantity'],event_community:['percent'],event_purchase:['id'],event_light_gold:['characterId','quantity'],event_candy:['kind','companionId'],
  qa_prepare:['classId'],qa_refill:[],qa_switch_class:['classId'],
 };
 export function validateGameCommand(value:unknown):GameCommand{
@@ -195,7 +196,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // Settle before any mutation that can alter past activity rates, food, gear or inventory.
  // Event weekly contracts are automatic. Keep the retired accept command
  // compatible with older clients without needlessly settling an activity.
- const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||command.type==='inventory_preference'||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type.startsWith('qa_');
+ const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||command.type==='inventory_preference'||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type==='event_light_gold'||command.type.startsWith('qa_');
  // Starting a new activity replaces the old one in a single trusted operation. This also
  // returns unfinished reserved work (such as brews) through its normal stop path.
  const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type);
@@ -587,6 +588,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'event_contribute':state=events.contributeEventCurrency(state,integer(a,'quantity'),now);break;
   case 'event_community':state=events.claimEventCommunityMilestone(state,integer(a,'percent',1,100),now);break;
   case 'event_purchase':state=events.purchaseEventOffer(state,text(a,'id'),now);break;
+   case 'event_light_gold':state=redeemFrostfallLightGold(state,text(a,'characterId'),integer(a,'quantity',1,1000),now);break;
   case 'event_candy':state=events.consumeEventCandy(state,now,oneOf(a.kind,['skill','combat','companion','pet']) as import('../content/live-events').EventCandyKind,a.companionId===undefined?undefined:text(a,'companionId',80));break;
   default:throw new Error('invalid_command');
  }

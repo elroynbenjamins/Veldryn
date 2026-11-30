@@ -23,7 +23,7 @@ export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree';read
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 function guard(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
- if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==CHOICE_POLICY_VERSION||state.trees.length!==2||state.builds.presets.length!==2)fail('schema');
+ if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==CHOICE_POLICY_VERSION||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
  if(!Number.isSafeInteger(state.builds.revision)||state.builds.revision<0||state.builds.revision>=Number.MAX_SAFE_INTEGER)fail('revision');
  if(!Array.isArray(ctx.allowedSlots)||ctx.allowedSlots.some(s=>s!==0&&s!==1))fail('entitlement');
  for(const slot of [0,1] as const){
@@ -38,10 +38,10 @@ const frozenTrees=(trees:readonly [readonly string[]|null,readonly string[]|null
 export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:CharacterBuildStateV2,legacy:readonly string[]=[],destination:BuildSlotV2|null=null):ChoiceLoadoutStateV2{
  if(builds.characterId!==ctx.authenticatedCharacterId||!ctx.authenticatedAccountId)fail('ownership');
  if(ctx.busyReason)fail('busy');
- if(legacy.length&&(destination===null||!builds.presets[destination]||!ctx.allowedSlots.includes(destination)))fail('migration_destination_required');
+ if(legacy.length&&(destination===null||(destination!==0&&destination!==1)||!builds.presets[destination]||!ctx.allowedSlots.includes(destination)))fail('migration_destination_required');
  const trees:[readonly string[]|null,readonly string[]|null]=[builds.presets[0]?[]:null,builds.presets[1]?[]:null];
  if(destination!==null&&legacy.length)trees[destination]=[...legacy];
- const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:CHOICE_POLICY_VERSION,builds,trees:frozenTrees(trees)};
+ const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
  guard(state,ctx);return Object.freeze(state);
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
@@ -84,5 +84,5 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  if(!validateBuildV2(ctx.verified,preset.selected,ctx.catalog).valid)fail('active_build_invalid');
  if(!actorId)fail('actor');
  const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:preset.selected,source,effects:compileChoiceNodesV2(state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),source,effects:compileChoiceNodesV2(state.classId,ctx.verified.level,tree),releaseActivation:false as const};
 }

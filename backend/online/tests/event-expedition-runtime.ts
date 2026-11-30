@@ -123,6 +123,7 @@ async function main(){
  const controllerRecord=deriveOnlineCoopLoadout('00000000-0000-4000-8000-000000000001',controllerState,7);
  const echoRecords=echoStates.map((state,index)=>deriveOnlineCoopLoadout(`00000000-0000-4000-8000-00000000000${index+2}`,state,3));
  let liveEvent:{eventId:string;enabled:boolean;startsAtMs:number;endsAtMs:number;modules?:string[]}={eventId:'EVT_ANNUAL_006_2026',enabled:true,startsAtMs:now-60_000,endsAtMs:now+60_000};
+ let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0;
  let stored:{stateVersion:number;eventCursor:number;privateState:any;clientProjection:any;serverNow:number}|undefined;
  let frozenControllerSnapshot:{revision:number;characterId:string;accountId:string;snapshotHash:string}|undefined;
  const randomIds=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333'];
@@ -130,7 +131,8 @@ async function main(){
   randomId:()=>randomIds.shift()??'44444444-4444-4444-8444-444444444444',
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name==='read_online_coop_receipt_server_v1')return null as T;
-   if(name==='online_event_expedition_daily_budget_server_v1')return 0 as T;
+   if(name==='frostfall_prelaunch_practice_event_server_v1'){assert.equal(args.p_account_id,controllerRecord.accountId);if(previewRpcUnavailable)throw new Error('missing_rpc');return previewGrant as T;}
+   if(name==='online_event_expedition_daily_budget_server_v1'){budgetReads++;return 0 as T;}
    if(name==='load_online_game_server_v1')return {state:controllerState,version:7,serverNow:now,liveEvent} as T;
    if(name==='eligible_online_coop_echoes_server_v1')return echoRecords.map((record,index)=>({profileId:`55555555-5555-4555-8555-55555555555${index}`,sourceAccountId:record.accountId,publishedAtMs:now-1000,record})) as T;
    if(name==='start_online_event_expedition_server_v1'){
@@ -171,6 +173,31 @@ async function main(){
  assert.deepEqual(frostPractice.endurance,{normalRoomsCleared:0,maxNormalRooms:42});
  assert.equal(stored?.privateState.run.practiceOnly,true,'no daily reward slots makes the next Frostfall attempt practice-only');
  assert.equal(stored?.privateState.run.graph.preBossNodeCount,42);
+ // Explicit rehearsal intent never uses the paid daily budget and fails closed at the grant boundary.
+ const rehearsalRequest={requestId:'frost-preview-0001',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7,prelaunchPractice:true as const};
+ liveEvent={...liveEvent,enabled:false,startsAtMs:now+60_000,endsAtMs:now+120_000};
+ const readsBefore=budgetReads;
+ await assert.rejects(()=>runtime.start(controllerRecord.accountId,rehearsalRequest),/event_not_live/);
+ previewRpcUnavailable=true;
+ await assert.rejects(()=>runtime.start(controllerRecord.accountId,rehearsalRequest),/event_not_live/);
+ previewRpcUnavailable=false;previewGrant='EVT_ANNUAL_010_2026';
+ await assert.rejects(()=>runtime.start(controllerRecord.accountId,rehearsalRequest),/event_not_live/);
+ previewGrant='EVT_ANNUAL_012_2026';
+ await assert.rejects(()=>runtime.start(controllerRecord.accountId,{...rehearsalRequest,eventExpeditionId:'EVENT_SUNCREST_SHATTERED_ISLES'}),/event_not_live/);
+ const rehearsal=await runtime.start(controllerRecord.accountId,rehearsalRequest) as any;
+ assert.equal(rehearsal.prelaunchPractice,true);
+ assert.equal(rehearsal.practiceOnly,true);
+ assert.equal(rehearsal.settlement.rewardMarks,0);
+ assert.equal(stored?.privateState.run.prelaunchPractice,true);
+ assert.equal(budgetReads,readsBefore);
+ const nextRehearsal=await runtime.choose(controllerRecord.accountId,rehearsal.runId,{requestId:'frost-preview-choice',decisionId:rehearsal.decisionId,decisionRevision:rehearsal.decisionRevision,optionId:rehearsal.options[0].nodeId}) as any;
+ assert.equal(nextRehearsal.prelaunchPractice,true);
+ assert.equal(nextRehearsal.settlement.rewardMarks,0);
+ liveEvent={...liveEvent,enabled:true,startsAtMs:now-60_000,endsAtMs:now+60_000};
+ previewGrant=null; // trusted SQL stops granting rehearsals at the official start
+ await assert.rejects(()=>runtime.start(controllerRecord.accountId,{...rehearsalRequest,requestId:'frost-preview-cutoff'}),/event_not_live/);
+ await assert.rejects(()=>runtime.claim(controllerRecord.accountId,rehearsal.runId,'frost-preview-claim'),/event_practice_not_claimable/);
+ assert.equal(budgetReads,readsBefore);
  liveEvent={eventId:'EVT_ANNUAL_010_2026',enabled:true,startsAtMs:now-60_000,endsAtMs:now+60_000};
  await assert.rejects(()=>runtime.start(controllerRecord.accountId,{requestId:'event-start-0002',eventExpeditionId:'EVENT_SUNCREST_SHATTERED_ISLES',characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}),/event_not_live/);
  console.log('PASS persistent seasonal expedition start, choice, settlement and LiveOps gating');

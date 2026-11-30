@@ -21,10 +21,10 @@ const forgeAutomatonRequirements=combatCompanionDef('UNIT_010')!.unlockRequireme
 ok(forgeAutomatonRequirements.some(req=>req.target==='EQUIPMENT_CRAFTS'&&req.amount===500)&&forgeAutomatonRequirements.some(req=>req.type==='skill_level'&&req.target==='smithing'&&req.amount===30),'Forge Automaton must require 500 equipment claims and Smithing 30');
 const tailoringRecipe=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier==='T1'&&row.skillId==='tailoring'&&row.classId==='WAYFINDER')!;
 ok(EQUIPMENT_CRAFT_GOLD_MULTIPLIER===3,'Standard forged equipment Gold costs must use the 3x balancing multiplier');
-ok(EQUIPMENT_CRAFT_GOLD_REDUCTION===300,'Finished equipment receives the approved 300 Gold post-rounding reduction');
-for(const sample of [{tier:'T1',slot:'helmet',previousGold:400},{tier:'T1',slot:'weapon',previousGold:600},{tier:'T9',slot:'weapon',previousGold:243000}]){
+ok(EQUIPMENT_CRAFT_GOLD_REDUCTION===400,'Finished equipment receives the approved base 400 Gold post-rounding reduction');
+for(const sample of [{tier:'T1',slot:'helmet',expectedGold:300},{tier:'T1',slot:'weapon',expectedGold:500},{tier:'T9',slot:'weapon',expectedGold:242600}]){
  const crafted=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier===sample.tier&&itemDef(row.output.itemId).slot===sample.slot);
- ok(crafted?.gold===Math.max(100,sample.previousGold-EQUIPMENT_CRAFT_GOLD_REDUCTION),`${sample.tier} ${sample.slot} Gold cost must include surcharge, rounding, and 300 Gold reduction`);
+ ok(crafted?.gold===sample.expectedGold,`${sample.tier} ${sample.slot} Gold cost must match the revised tier/slot curve`);
 }
 ok(V33_EQUIPMENT_RECIPES.length===1620&&V33_EQUIPMENT_RECIPES.every(row=>row.gold>=100&&Number.isSafeInteger(row.gold)&&row.gold%100===0),'All 1,620 tiered equipment recipes must have the increased Gold costs');
 ok(NOVICE_RECIPES.filter(row=>row.output.itemId.endsWith('_WEAPON')).every(row=>row.gold===100),'Starter tutorial weapons must use the shared 3x equipment Gold multiplier');

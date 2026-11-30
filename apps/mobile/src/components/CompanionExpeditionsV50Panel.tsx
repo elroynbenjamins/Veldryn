@@ -9,7 +9,7 @@ import type {GameCommand} from '../core/game-commands';
 import type {GameState} from '../core/types';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {assertCompanionIdle,companionView,recommendedCompanionMissionTeam} from '../core/companion-runtime';
-import {COMPANION_MISSIONS,companionServerDefinition} from '../../../../backend/src/server/companions/content';
+import {COMPANION_EXPEDITION_BOND_RATE,COMPANION_MISSIONS,companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {activeCompanionMissions,companionExpeditionPenCapacity,companionMissionRequirementSatisfied,validateCompanionMissionTeam} from '../../../../backend/src/server/companions/assignments';
 import type {CompanionMissionDefinition,CompanionMissionRequirement} from '../../../../backend/src/server/companions/domain';
 import {companionTeamPower} from '../../../../backend/src/server/companions/team';
@@ -139,7 +139,7 @@ export function CompanionExpeditionsV50Panel({state,now,onCommand}:{state:GameSt
  const rewards=(row:(typeof COMPANION_MISSIONS)[number])=><View style={s.rewardWrap}>
   <Text style={s.rewardText}>{fmt(row.baseRewards.companionEssence)} {t('Essence')}</Text>
   <Text style={s.rewardText}>{fmt(row.baseRewards.companionXp)} {t('Companion XP')}</Text>
-  <Text style={s.rewardText}>{fmt(row.baseRewards.bondXp)} {t('Bond XP')}</Text>
+  <Text style={s.rewardText}>{fmt(Math.max(1,Math.round(row.baseRewards.bondXp*COMPANION_EXPEDITION_BOND_RATE)))} {t('Bond XP')}</Text>
   <Text style={s.rewardText}>{fmt(row.baseRewards.gold)} {t('Gold')}</Text>
  </View>;
  return <View style={s.root}>

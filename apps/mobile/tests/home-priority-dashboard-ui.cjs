@@ -8,9 +8,10 @@ const header=src('components/HomeAdventureHeader.tsx');
 const focus=src('components/HomeActivityFocus.tsx');
 const queue=src('components/HomeQueueSummary.tsx');
 const ready=src('components/HomeSessionOverview.tsx');
-const files=[home,header,focus,queue,ready];
+const composer=src('components/HomeQueueComposer.tsx');
+const files=[home,header,focus,queue,ready,composer];
 for(const [i,source] of files.entries()){
- const d=ts.transpileModule(source,{fileName:['HomeScreen.tsx','HomeAdventureHeader.tsx','HomeActivityFocus.tsx','HomeQueueSummary.tsx','HomeSessionOverview.tsx'][i],reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
+ const d=ts.transpileModule(source,{fileName:['HomeScreen.tsx','HomeAdventureHeader.tsx','HomeActivityFocus.tsx','HomeQueueSummary.tsx','HomeSessionOverview.tsx','HomeQueueComposer.tsx'][i],reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
  assert.equal(d.filter(x=>x.category===ts.DiagnosticCategory.Error).length,0,'Home React TSX must parse cleanly');
 }
 assert.ok(home.includes('<HomeAdventureHeader state={state} compactHome/>'),'Compact Home must retain real character/region art');
@@ -23,6 +24,11 @@ assert.ok(focus.includes('props.onClaim()')&&!focus.includes('setReward('),'Rewa
 assert.ok(ready.includes('homeSessionSummary(state,summaryMs)')&&ready.includes("readyRows.slice(0,3)")&&ready.includes("summary.storyRewards")&&ready.includes("summary.forgeReady")&&ready.includes("summary.dailyReady")&&ready.includes("summary.eventRewards")&&ready.includes("summary.companionAttention"),'Ready Now must reflect canonical status projections, with bounded visible rows');
 assert.ok(home.indexOf('<HomeActivityFocus')<home.indexOf('<HomeSessionOverview')&&home.indexOf('<HomeSessionOverview')<home.indexOf('<HomeQueueSummary')&&home.indexOf('<HomeQueueSummary')<home.indexOf('<HomeCommandDeck'),'Home priority sections must follow approved hierarchy');
 assert.ok(home.includes('queueComposerOpen')&&home.includes('GameModalSurface visible={queueSheetOpen}')&&home.includes('<ActionQueuePanel state={state}')&&home.includes('onRemove={onQueueRemove}')&&home.includes('onMove={onQueueMove}')&&home.includes('onClear={onQueueClear}')&&home.includes('onStartNext={onQueueStart}'),'Existing queue mutations must remain wired inside the management sheet');
+assert.ok(home.includes('<HomeQueueComposer visible={queueComposerOpen}'),'Home must use the reviewed queue composer');
+assert.match(composer,/type Category='combat'\|'gathering'\|'faith'\|'crafting';/,'Only the four supported queue picker categories are available');
+assert.ok(composer.includes("[['combat','Combat'],['gathering','Gathering'],['faith','Faith'],['crafting','Crafting']]"),'Keep all remaining choices visible and in order');
+assert.doesNotMatch(composer,/explor/i,'Exploration must not be offered or built as a new queue candidate');
+assert.ok(composer.includes('if(await onAdd(entry,handoff))onClose()'),'Remaining choices must retain the existing queue submission and handoff');
 assert.ok(queue.includes('normalizeActivityQueue(state.character?.activityQueue,capacity)')&&queue.includes('queuedActivityReadiness(state,next)')&&queue.includes('activityQueueHandoffStatus(state)'),'Queue summary must honour real readiness');
 assert.ok(home.includes('showProgress&&<View style={s.expanded}>')&&home.includes('showLedger&&<View style={s.expanded}>')&&home.includes('onSetCurrentHandoff={onSetCurrentHandoff}'),'Secondary and handoff features must remain');
 assert.ok(home.includes('GuildDashboardCard')&&home.includes('HomeCommandDeck'),'Guild and quick actions retained');

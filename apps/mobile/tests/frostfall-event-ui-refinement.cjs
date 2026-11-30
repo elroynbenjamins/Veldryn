@@ -17,4 +17,9 @@ assert.ok(dungeon.includes('!budgetUnknown')&&dungeon.includes('event.endurance.
 assert.ok(teaser.includes('tile.id===selected&&tile.unlocked'));
 assert.ok(guild.includes('winterHearthAvailable&&eventGuildId')&&app.includes('initialWinterHearth={guildInitialWinterHearth}'));
 assert.ok(ambient.includes('useNativeDriver:true')&&ambient.includes('pointerEvents="none"')&&ambient.includes('loop?.stop()')&&ambient.includes('reduceMotion'));
+const coopScreen=read('src/screens/CoopExpeditionScreen.tsx');
+assert.ok(screen.includes('onOpenSeasonalExpedition?.(preview.eventId,true)'),'preview launch carries explicit nonpaying intent');
+assert.ok(app.includes('initialEventPractice={pendingEventPractice}')&&app.includes('setPendingEventPractice(prelaunchPractice)')&&app.includes('setPendingEventPractice(undefined)'),'navigation preserves and clears rehearsal intent');
+assert.ok(coopScreen.includes("Boolean(item.prelaunchPractice)===Boolean(initialEventPractice)"),'stale rehearsal navigation cannot select a paying live expedition');
+assert.ok(coopScreen.includes('selectedEvent.prelaunchPractice?{prelaunchPractice:true as const}'),'start retains explicit rehearsal intent');
 console.log('Frostfall UI source and TSX parse regressions passed');

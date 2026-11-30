@@ -551,7 +551,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     onReady={()=>respondRematch(true)} onDecline={()=>respondRematch(false)} onClose={()=>setRematchOpen(false)}
     onEnter={()=>{if(rematchState?.runId)void enterRematch(rematchState.runId).catch(error=>setRematchError(error instanceof Error?error.message:String(error)));}}
    /></View>;
-  if(selectedEvent)return <CoopEventExpeditionDetails language={language} event={selectedEvent} currentLevel={state.character?.level??0} notice={notice} busy={busy} onBack={()=>{setSelectedEvent(undefined);setNotice('')}} onLaunch={selectedTier=>void action(async()=>{
+  if(selectedEvent)return <CoopEventExpeditionDetails language={language} reduceMotion={state.settings.reduceMotion} event={selectedEvent} currentLevel={state.character?.level??0} notice={notice} busy={busy} onBack={()=>{setSelectedEvent(undefined);setNotice('')}} onLaunch={selectedTier=>void action(async()=>{
     if(entrySource.kind!=='real'){setNotice(clt(language,'intentOnly'));return;}
     const loadout=entry?.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready)??entry?.loadouts.find(item=>item.status==='verified'&&item.ready);
     if(!loadout)throw new Error(st("No verified expedition-ready loadout is available. Refresh your co-op loadout first."));

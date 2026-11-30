@@ -142,7 +142,8 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
   const guideIndex=guideId?availableGuideIds.indexOf(guideId):-1;
   const [showAfkDetails,setShowAfkDetails]=useState(false),[showEmotes,setShowEmotes]=useState(focusChatEmotes),[showDeleteControls,setShowDeleteControls]=useState(false);
   const [confirmDefaults,setConfirmDefaults]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
-  const {width}=useWindowDimensions(),phone=width<768;
+  const {width,fontScale}=useWindowDimensions(),phone=width<768;
+  const germanSettingsWide=language==='de'&&(width<=340||Math.max(fontScale,state.settings.textScale)>=1.2);
   const section=selectedSection;
   const navigationStyles=useMemo(()=>makeNavigationStyles(theme),[theme]);
   const sections:SettingsSection[]=['account','gameplay','chat','display','sound','data'];
@@ -187,8 +188,8 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
     <ScrollView showsHorizontalScrollIndicator={false} key={pageKey} ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onContentSizeChange={restoreScroll} onScroll={event=>{if(restoredPage.current===pageKey)scrollPositions.current[pageKey]=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} contentContainerStyle={[s.root,{backgroundColor:theme.bg}]} showsVerticalScrollIndicator={false}>
     <Text accessibilityRole="header" style={[s.h,{color:theme.text}]}>{t(language,'settings.title')}</Text>
     <View style={navigationStyles.categoryGrid}>
-      {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
-        <Text numberOfLines={1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
+      {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
+        <Text numberOfLines={language==='de'?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
       </Pressable>)}
     </View>
     <View style={navigationStyles.shortcutRow}>
@@ -295,6 +296,7 @@ function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   screen:{flex:1,minHeight:0,backgroundColor:C.bg},
   categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
   categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:48,paddingHorizontal:7,paddingVertical:10,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+  categoryTileWide:{flexBasis:'47%'},
   categorySelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   categoryTileText:{...typography.caption,fontWeight:'700',color:C.muted,textAlign:'center'},
   categorySelectedText:{color:C.text},

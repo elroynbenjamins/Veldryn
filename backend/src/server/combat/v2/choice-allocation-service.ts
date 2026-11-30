@@ -85,7 +85,7 @@ export async function mutateChoiceAllocationV2(port:TrustedChoiceTransactionPort
  return port.transact(authenticatedAccountId,request.characterId,request.requestId,state=>{
   const row=bound(state,authenticatedAccountId,request.characterId);
   if(state.receipt){
-   if(state.receipt.requestId!==request.requestId||state.receipt.fingerprint!==fingerprint)fail('request_id_conflict');
+   if(state.receipt.requestId!==request.requestId||state.receipt.fingerprint!==fingerprint||state.receipt.view.row.accountId!==authenticatedAccountId||state.receipt.view.row.characterId!==request.characterId||state.receipt.view.row.policyVersion!==request.policyVersion)fail('request_id_conflict');
    return {result:state.receipt.view};
   }
   if(row.revision!==request.expectedRevision)fail('stale_revision');

@@ -94,3 +94,21 @@ async function notificationBatchRegression(){
  console.log('PASS notification batch: one RPC, partial failure, missing endpoint fallback, no timeout fan-out, account fence');
 }
 notificationBatchRegression().catch(error=>{console.error(error);process.exitCode=1;});
+
+const pollStart=notifications.indexOf('export function socialNotificationPollDelay('),pollEnd=notifications.indexOf('export function useSocialNotificationCounts(',pollStart);
+assert.ok(pollStart>=0&&pollEnd>pollStart);
+const pollModule={exports:{}};
+require('node:vm').runInNewContext(require('typescript').transpileModule(notifications.slice(pollStart,pollEnd),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2022}}).outputText,{module:pollModule,exports:pollModule.exports});
+const delay=pollModule.exports.socialNotificationPollDelay;
+assert.equal(delay(false,0,0),30000);
+assert.equal(delay(true,0,0),60000);
+assert.equal(delay(false,0,1),35000);
+assert.equal(delay(true,0,1),65000);
+assert.equal(delay(false,1,0),60000);
+assert.equal(delay(false,2,1),120000);
+assert.equal(delay(false,99,1),120000);
+assert.ok(notifications.includes("mine===null&&chat?.guild.channelId===null&&chat?.party.channelId===null"),'Only verified solo accounts slow down');
+assert.ok(notifications.includes('else if(resumed)void poll(true)'),'Foreground refresh is immediate');
+assert.ok(notifications.includes('claimableOnlineGuildProjectRewardCount(mine,forceGuildRead)'),'Manual refresh bypasses reward cache');
+assert.ok(notifications.includes('if(force)inFlight.current.refreshAgain=true'),'Explicit actions retain trailing refresh');
+console.log('PASS adaptive notifications: healthy active and solo cadence, jitter, bounded failure backoff, manual refresh');

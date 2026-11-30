@@ -1,0 +1,52 @@
+# Temporary branch-only canonical builder; remove before merging.
+name: Frostfall surplus exchange Edge rebuild
+on:
+  push:
+    branches:
+      - feat/frostfall-surplus-light-exchange
+    paths:
+      - '.github/workflows/frostfall-surplus-exchange-edge-rebuild.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/feat/frostfall-surplus-light-exchange'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install backend
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Install mobile
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Targeted mobile core regression
+        working-directory: apps/mobile
+        run: node ../../tools/run-mobile-core-tests.mjs --match frostfall-light-gold
+      - name: Build and verify online gameplay
+        working-directory: backend
+        run: |
+          pnpm build:online
+          node dist/online/backend/online/tests/gameplay.js
+      - name: Commit only canonical generated bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rebuild canonical surplus exchange Edge artifacts"
+          git push origin HEAD:refs/heads/feat/frostfall-surplus-light-exchange

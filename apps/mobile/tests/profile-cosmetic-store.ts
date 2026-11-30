@@ -1,3 +1,4 @@
+import {germanCosmeticStoreCopy,profileText,profileSourceText} from '../src/i18n/profile';
 import {createCharacter,newGame} from '../src/core/game';
 import {WAVE2_READY_SET_IDS,WAVE2_SETS} from '../src/core/profile-cosmetic-wave2';
 import {PROFILE_EFFECTS} from '../src/core/profile-effects';
@@ -44,4 +45,21 @@ ok(!owned.setOwned,'border plus effect alone no longer completes the four-piece 
 state={...state,account:{...state.account,unlockedProfileBorderIds:[first.border.itemId],unlockedProfileEffectIds:[first.effect.itemId],unlockedProfileIconIds:first.portraits.map(row=>row.id)}};
 owned=profileCosmeticCollectionOwnership(state,first);
 ok(owned.setOwned&&owned.ownedPieces===4,'set reads owned only when all four independently equipable contents are owned');
+// German preview descriptions use the authored content keys without changing products or ownership.
+for(const collection of PROFILE_COSMETIC_WARDROBE_COLLECTIONS){
+ for(const source of [collection.description,collection.tagline]){
+  ok(profileText('de',source)!==source,'Missing German cosmetic description: '+collection.id);
+  equal(profileText('en',source),source,'English cosmetic copy unchanged');
+ }
+ equal(profileText('de',collection.name),collection.name,'Canonical collection name unchanged');
+}
+for(const [source,german] of Object.entries(germanCosmeticStoreCopy)){
+ equal(profileText('de',source),german,'German cosmetic UI exact source');
+ equal(profileText('en',source),source,'English cosmetic UI unchanged');
+ ok(german.trim(),'No empty German cosmetic copy');
+}
+equal(profileSourceText('de','Celestial Sovereign Collection'),'Celestial Sovereign-Sammlung','Ascendant unlock source localized');
+equal(profileSourceText('de','Animated showcase effect · Account-wide cosmetic ownership.'),'Animierter Showeffekt · Kontoweiter Besitz.','Animated effect unlock source localized');
+equal(profileText('de','Full set equipped, including animated name.'),'Komplettes Set einschließlich animiertem Namen ausgerüstet.','Premium equip confirmation localized');
+equal(profileText('de','Unlisted player content {name}'),'Unlisted player content {name}','Unknown content unchanged');
 console.log('PASS: hidden Cosmetics Store has four set-only products with border, effect and two human portrait icons each');

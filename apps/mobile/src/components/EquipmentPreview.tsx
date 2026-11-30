@@ -11,7 +11,7 @@ import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity
 import {WEAPON_BONUS_LABELS,weaponBonusCompactLine} from '../core/weapon-bonus-rolls';
 import {equipmentBonusCompactLine} from '../core/equipment-bonus-rolls';
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../core/weapon-bonus-display';
-import {weaponBonusStatText,weaponBonusUiText} from '../i18n/weapon-bonus-ux';
+import {equipmentBonusDisplayText,germanPercentSpacing,weaponBonusStatText,weaponBonusUiText} from '../i18n/weapon-bonus-ux';
 import {StatHelpDisclosure} from './StatHelpDisclosure';
 import type {StatHelpId} from '../i18n/stat-help';
 import type {GameState} from '../core/types';
@@ -46,6 +46,7 @@ function statColor(C:ThemeColors,delta:number){return delta>0?C.good:delta<0?C.b
  * Every loadout stat and roll is visible; storage and disposal stay separated at the footer. */
 export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory}:Props){
  const {gt,gl,language}=useGameplayText();
+ const formatBonus=(value:string)=>germanPercentSpacing(language,value);
  const gearText=(source:string)=>equipmentPouchText(state.settings.language,source);
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const {height,width,fontScale}=useWindowDimensions();
@@ -190,7 +191,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
 
    {sets.some(row=>row.after!==row.before)?<View style={s.setAlert}>
     <Text style={s.sectionTitle}>{gl('SET PROGRESS')}</Text>
-    {sets.filter(row=>row.before!==row.after).map(row=><Text key={row.id} style={[s.setLine,{color:row.after<row.before?C.warning:C.good}]}>{row.tier} · {row.name}: {row.before} → {row.after}/10{row.milestones.map(m=>m.threshold===6?' · '+gl('6-piece trigger not active'):' · '+m.threshold+'pc '+(m.direction==='gained'?gl('bonus active'):gl('bonus lost'))).join('')}</Text>)}
+    {sets.filter(row=>row.before!==row.after).map(row=><Text key={row.id} style={[s.setLine,{color:row.after<row.before?C.warning:C.good}]}>{row.tier} · {row.name}: {row.before} → {row.after}/10{row.milestones.map(m=>m.threshold===6?' · '+gl('6-piece trigger not active'):' · '+m.threshold+(language==='de'?' Teile · ':'pc ')+(m.direction==='gained'?gl('bonus active'):gl('bonus lost'))).join('')}</Text>)}
    </View>:null}
    <View style={s.extra}>
    <View style={s.statPanel}>
@@ -210,14 +211,14 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      <Text style={s.rollLegend}>{weaponBonusUiText(language,'current')} → {weaponBonusUiText(language,'candidate')}</Text>
     </View>
     {weaponChanges.map(change=><View key={change.stat} accessible
-      accessibilityLabel={weaponBonusStatText(language,change.stat)+': '+weaponBonusUiText(language,'current')+' '+weaponBonusDisplayPercent(change.beforeBps)+', '+weaponBonusUiText(language,'candidate')+' '+weaponBonusDisplayPercent(change.afterBps)+', '+weaponBonusDisplayDelta(change.deltaBps)}
+      accessibilityLabel={weaponBonusStatText(language,change.stat)+': '+weaponBonusUiText(language,'current')+' '+formatBonus(weaponBonusDisplayPercent(change.beforeBps))+', '+weaponBonusUiText(language,'candidate')+' '+formatBonus(weaponBonusDisplayPercent(change.afterBps))+', '+formatBonus(weaponBonusDisplayDelta(change.deltaBps))}
       style={[s.rollCompareRow,compactBonusRows&&s.rollCompareRowStack]}>
       <Text numberOfLines={2} style={s.rollStatName}>{weaponBonusStatText(language,change.stat)}</Text>
       <View style={s.rollNumbers}>
-       <Text style={s.rollBefore}>{weaponBonusDisplayPercent(change.beforeBps)}</Text>
+       <Text style={s.rollBefore}>{formatBonus(weaponBonusDisplayPercent(change.beforeBps))}</Text>
        <Text style={s.rollArrow}>→</Text>
-       <Text style={s.rollAfter}>{weaponBonusDisplayPercent(change.afterBps)}</Text>
-       <Text style={[s.rollDelta,{color:statColor(C,change.deltaBps)}]}>{weaponBonusDisplayDelta(change.deltaBps)}</Text>
+       <Text style={s.rollAfter}>{formatBonus(weaponBonusDisplayPercent(change.afterBps))}</Text>
+       <Text style={[s.rollDelta,{color:statColor(C,change.deltaBps)}]}>{formatBonus(weaponBonusDisplayDelta(change.deltaBps))}</Text>
       </View>
     </View>)}
 
@@ -225,21 +226,21 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    {slot!=='weapon'&&(currentRolls.length>0||newRolls.length>0)?<View style={s.weaponRollPanel}>
     <Text style={s.sectionTitle}>{gl('BONUS STATS')}</Text>
     <Text style={s.rollGroupLabel}>{gl('CURRENTLY EQUIPPED')}</Text>
-    {currentRolls.length?currentRolls.map((roll,index)=><Text key={index} style={s.rollValue}>{roll.short}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
+    {currentRolls.length?currentRolls.map((roll,index)=><Text key={index} style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
     <Text style={s.rollGroupLabel}>{gl('NEW EQUIPMENT')}</Text>
-    {newRolls.length?newRolls.map((roll,index)=><Text key={index} style={[s.rollValue,{color:C.good}]}>{roll.short}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
+    {newRolls.length?newRolls.map((roll,index)=><Text key={index} style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
     <Text style={s.rollGroupLabel}>{gl('Bonus stat changes')}</Text>
     {bonusChanges.map(change=><View key={change.stat} style={{flexDirection:'row',alignItems:'center',gap:6,minHeight:28}}>
-      <Text style={[s.rollValue,{flex:1}]}>{gl(WEAPON_BONUS_LABELS[change.stat])}</Text>
-      <Text style={s.note}>{bonusPercent(change.before)} → {bonusPercent(change.after)}</Text>
-      <Text style={[s.rollValue,{color:statColor(C,change.after-change.before),minWidth:52,textAlign:'right'}]}>{bonusDifference(change.after-change.before)}</Text>
+      <Text style={[s.rollValue,{flex:1}]}>{language==='de'?weaponBonusStatText(language,change.stat):gl(WEAPON_BONUS_LABELS[change.stat])}</Text>
+      <Text style={s.note}>{formatBonus(bonusPercent(change.before))} → {formatBonus(bonusPercent(change.after))}</Text>
+      <Text style={[s.rollValue,{color:statColor(C,change.after-change.before),minWidth:52,textAlign:'right'}]}>{formatBonus(bonusDifference(change.after-change.before))}</Text>
     </View>)}
    </View>:null}
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
     <Text style={s.detail}>{gl('Enhancement')} +{enhancement.rank} · {gl('Stat gem')} {sockets.statGemId?itemDef(sockets.statGemId).name:gl('Empty')} · {gl('Effect gem')} {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>
     {sets.map(row=><Text key={row.id} style={s.detail}>{row.tier} · {row.name} · {row.before} → {row.after}/10 {gl('pieces')}</Text>)}
-    {comparison.secondary.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {percent(row.before)} → {percent(row.after)}</Text>)}
-    {comparison.effects.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {percent(row.before)} → {percent(row.after)}</Text>)}
+    {comparison.secondary.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {formatBonus(percent(row.before))} → {formatBonus(percent(row.after))}</Text>)}
+    {comparison.effects.map(row=><Text key={row.key} style={s.detail}>{gl(row.label)}: {formatBonus(percent(row.before))} → {formatBonus(percent(row.after))}</Text>)}
     {onInspect?<GameButton compact tone="secondary" title={gl('Sources & crafting uses')} onPress={onInspect}/>:null}
    </View>
 

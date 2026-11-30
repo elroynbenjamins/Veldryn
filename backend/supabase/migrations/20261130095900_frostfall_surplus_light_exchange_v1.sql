@@ -4,13 +4,13 @@ create table public.frostfall_light_exchange_2026 (
  account_id uuid not null references auth.users(id) on delete cascade,
  request_key text not null check(request_key ~ '^[A-Za-z0-9_-]{8,96}$'),
  character_id uuid not null,
- mode text not null check(mode in ('tokens','gold')),
+ mode text not null check(mode='tokens'),
  quantity integer not null check(quantity between 1 and 1000),
  reward integer not null check(reward>0),
  receipt jsonb not null,
  created_at timestamptz not null default now(),
  primary key(account_id,request_key),
- check((mode='tokens' and quantity%10=0 and reward=quantity/2) or (mode='gold' and reward=quantity))
+ check(quantity%10=0 and reward=quantity/2)
 );
 alter table public.frostfall_light_exchange_2026 enable row level security;
 revoke all on public.frostfall_light_exchange_2026 from public,anon,authenticated;
@@ -26,7 +26,7 @@ begin
  if not found or e.starts_at is null or e.ends_at is null then return 'closed';end if;
  finish:=least(e.ends_at,'2026-12-27 00:00:00+00'::timestamptz);
  grace:=least(coalesce(e.grace_ends_at,e.ends_at+interval '2 days'),'2026-12-29 00:00:00+00'::timestamptz);
- if t>=greatest('2026-12-27 00:00:00+00'::timestamptz,grace) then return 'gold';end if;
+ if t>=greatest('2026-12-29 00:00:00+00'::timestamptz,grace) then return 'gold';end if;
  if not e.enabled or t<greatest(e.starts_at,'2026-12-03 00:00:00+00'::timestamptz) or t>=grace then return 'closed';end if;
  if t>=finish then return 'tokens';end if;
  if exists(select 1 from public.guild_members m join public.guild_winter_hearth_2026_milestones h on h.guild_id=m.guild_id and h.percent=100 where m.account_id=p_account_id) then return 'tokens';end if;
@@ -57,11 +57,11 @@ create function public.frostfall_light_exchange_redeem_2026(p_character_id uuid,
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare a uuid:=auth.uid(); g public.online_game_states; old public.frostfall_light_exchange_2026; gid uuid;
  mode_now text; s jsonb; x jsonb; stacks jsonb:='[]'; remaining int; take int; available bigint;
- reward int; used bigint; balance bigint; wallet bigint; receipt jsonb; event_id constant text:='EVT_ANNUAL_012_2026';
+ reward int; used bigint; balance bigint; receipt jsonb; event_id constant text:='EVT_ANNUAL_012_2026';
 begin
  if a is null then raise exception 'AUTH_REQUIRED';end if;
- if p_character_id is null or p_mode is null or p_mode not in ('tokens','gold') or p_quantity is null or p_quantity not between 1 and 1000
- or (p_mode='tokens' and p_quantity%10<>0) or p_request_key is null or p_request_key !~ '^[A-Za-z0-9_-]{8,96}$' then raise exception 'LIGHT_EXCHANGE_INVALID';end if;
+ if p_character_id is null or p_mode is null or p_mode<>'tokens' or p_quantity is null or p_quantity not between 1 and 1000
+ or p_quantity%10<>0 or p_request_key is null or p_request_key !~ '^[A-Za-z0-9_-]{8,96}$' then raise exception 'LIGHT_EXCHANGE_INVALID';end if;
  -- Same account/row lock as the normal gameplay commit, so concurrent claims or switches cannot overwrite this debit.
  perform pg_advisory_xact_lock(hashtextextended('party-account:'||a::text,0));
  select * into g from public.online_game_states where account_id=a for update;
@@ -96,19 +96,11 @@ begin
  end loop;
  if remaining<>0 then raise exception 'LIGHT_EXCHANGE_STOCK';end if;
  s:=jsonb_set(s,'{inventory,stacks}',stacks);
- if p_mode='tokens' then
-  reward:=p_quantity/2;
-  balance:=coalesce((s#>>array['account','eventCurrencyBalanceById',event_id])::bigint,0);
-  if balance<0 or balance+reward>9007199254740991 then raise exception 'LIGHT_EXCHANGE_OVERFLOW';end if;
-  s:=jsonb_set(s,'{account,eventCurrencyBalanceById}',coalesce(s#>'{account,eventCurrencyBalanceById}','{}'::jsonb)||jsonb_build_object(event_id,balance+reward));
- else
-  reward:=p_quantity;
-  select gold into wallet from public.character_wallets where character_id=p_character_id for update;
-  if not found or wallet<0 or wallet+reward>9007199254740991 then raise exception 'LIGHT_EXCHANGE_WALLET';end if;
-  update public.character_wallets set gold=wallet+reward,updated_at=now() where character_id=p_character_id;
-  update public.characters set gold=wallet+reward,updated_at=now() where id=p_character_id and account_id=a;
-  s:=jsonb_set(s,'{character,gold}',to_jsonb(wallet+reward));
- end if;
+ -- Gold redemption uses the authoritative gameplay command and wallet CAS, never this RPC.
+ reward:=p_quantity/2;
+ balance:=coalesce((s#>>array['account','eventCurrencyBalanceById',event_id])::bigint,0);
+ if balance<0 or balance+reward>9007199254740991 then raise exception 'LIGHT_EXCHANGE_OVERFLOW';end if;
+ s:=jsonb_set(s,'{account,eventCurrencyBalanceById}',coalesce(s#>'{account,eventCurrencyBalanceById}','{}'::jsonb)||jsonb_build_object(event_id,balance+reward));
  update public.online_game_states set state=s,revision=revision+1,updated_at=now() where account_id=a;
  receipt:=jsonb_build_object('characterId',p_character_id,'mode',p_mode,'quantity',p_quantity,'reward',reward,'requestKey',p_request_key);
  insert into public.frostfall_light_exchange_2026(account_id,request_key,character_id,mode,quantity,reward,receipt)

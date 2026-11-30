@@ -34,7 +34,7 @@ export class PassiveTreeRepositoryV2{
  private async send(p:ScopedPassivePendingV2){
   try{
    const reply=await this.transport.send(p.command);
-   if(reply.ok===true&&(!Number.isSafeInteger(reply.receiptRevision)||reply.receiptRevision!==p.command.expectedRevision+1||reply.tree.revision<reply.receiptRevision))throw Error('choice_client_receipt_mismatch');
+   if(reply.ok===true&&(typeof reply.receiptRevision!=='number'||!Number.isSafeInteger(reply.receiptRevision)||reply.receiptRevision!==p.command.expectedRevision+1||reply.tree.revision<reply.receiptRevision))throw Error('choice_client_receipt_mismatch');
    const confirmed=this.accept(reply);
    await this.pending.write(null);return confirmed;
   }catch(e){if(e instanceof PassiveTreeRequestErrorV2&&e.definitive){await this.pending.write(null);}throw e;}

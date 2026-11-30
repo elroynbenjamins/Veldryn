@@ -1,6 +1,6 @@
 /** Hidden 2.0 screen. No live navigation or client-side allocation authority. */
 import React,{memo,useEffect,useMemo,useRef,useState} from 'react';
-import {FlatList,Modal,Pressable,ScrollView,StyleSheet,Text,View,type GestureResponderEvent} from 'react-native';
+import {FlatList,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,type GestureResponderEvent} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {GameButton} from './GameButton';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -40,6 +40,8 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const [dragging,setDragging]=useState(false);
  const deferredFocus=useRef<PassiveTreeNodeUiV2|null>(null);
  const [focus,setFocus]=useState<string|null>(null),[mode,setMode]=useState<'map'|'list'|'stats'>('map'),[filter,setFilter]=useState<'all'|'available'|'allocated'>('all');
+ const [search,setSearch]=useState('');
+ const [awaitingRevision,setAwaitingRevision]=useState<number|null>(null);
  const [pending,setPending]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState<PassiveTreeActionV2|null>(null);
  const scope=tree.characterId+'|'+tree.version;
  const currentScope=useRef(scope);currentScope.current=scope;
@@ -48,9 +50,9 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const flushCamera=()=>{if(cameraFrame.current!==null){cancelAnimationFrame(cameraFrame.current);cameraFrame.current=null;}setCamera(cameraRef.current);};
  const changeCamera=(next:TreeCamera,coalesce=false)=>{cameraRef.current=next;if(!coalesce){flushCamera();return;}if(cameraFrame.current===null)cameraFrame.current=requestAnimationFrame(()=>{cameraFrame.current=null;setCamera(cameraRef.current);});};
  useEffect(()=>()=>{if(cameraFrame.current!==null)cancelAnimationFrame(cameraFrame.current);},[]);
- useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
+ useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setSearch('');setAwaitingRevision(null);setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
  useEffect(()=>{changeCamera(boundTreeCamera(cameraRef.current,size));},[size.width,size.height]);
- useEffect(()=>{setConfirmation(null);},[tree.revision]);
+ useEffect(()=>{setConfirmation(null);setAwaitingRevision(old=>old!==null&&tree.revision>old?null:old);},[tree.revision]);
  const node=tree.nodes.find(n=>n.id===focus);
  const localTouches=(e:GestureResponderEvent,origin:TreePoint)=>e.nativeEvent.touches.map(t=>({x:t.pageX-origin.x,y:t.pageY-origin.y}));
  const begin=(e:GestureResponderEvent)=>{
@@ -79,13 +81,15 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
   if(cameraRef.current.zoom<3)changeCamera(focusTree(hit,3,size));
  };
  const request=async(action:PassiveTreeActionV2)=>{
-  if(!onMutate||pendingRef.current||tree.busy)return;
+  if(!onMutate||pendingRef.current||tree.busy||awaitingRevision!==null||error)return;
   const start=latest.current;
   if(start.busy||start.characterId+'|'+start.version!==scope)return;
   const legal=action.kind==='reset'?start.resetAllowed:start.nodes.some(n=>n.id===action.nodeId&&(action.kind==='allocate'?n.canAllocate:n.canRefund));
   if(!legal)return;
   pendingRef.current=true;setPending(true);setError('');setConfirmation(null);
-  try{await onMutate({characterId:start.characterId,policyVersion:start.version,expectedRevision:start.revision,operation:action});}
+  try{await onMutate({characterId:start.characterId,policyVersion:start.version,expectedRevision:start.revision,operation:action});
+   if(currentScope.current===scope&&shown.current&&latest.current.revision<=start.revision)setAwaitingRevision(start.revision);
+  }
   catch{if(currentScope.current===scope&&shown.current)setError('Could not save this change. Refresh the tree before trying again.');}
   finally{pendingRef.current=false;setPending(false);}
  };
@@ -94,8 +98,8 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const radius=treeRadius(size);
  const neighbors=useMemo(()=>new Set(tree.edges.flatMap(e=>e.from===focus?[e.to]:e.to===focus?[e.from]:[])),[tree.edges,focus]);
  const labels=useMemo(()=>dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[dragging,tree.nodes,neighbors,focus,camera,size]);
- const list=useMemo(()=>tree.nodes.filter(n=>filter==='all'||(filter==='available'?n.canAllocate:n.allocated)),[tree.nodes,filter]);
- const disabled=pending||tree.busy||!onMutate||!!error;
+ const list=useMemo(()=>{const q=search.trim().toLowerCase();return tree.nodes.filter(n=>(filter==='all'||(filter==='available'?n.canAllocate:n.allocated))&&(!q||n.display.label.toLowerCase().includes(q)));},[tree.nodes,filter,search]);
+ const disabled=pending||tree.busy||!onMutate||!!error||awaitingRevision!==null;
  return <Modal visible={visible} presentationStyle="fullScreen" allowSwipeDismissal={false} animationType="none"
   onRequestClose={()=>{/* Native Android back and edge gestures must not dismiss this map. Use Back. */}}>
   <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
@@ -126,13 +130,15 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     </View>
    </>:mode==='list'?<View style={s.flex}>
     <View style={s.tabs}>{(['all','available','allocated'] as const).map(f=><GameButton key={f} compact tone="secondary" style={s.flex} title={f==='all'?'All':f==='available'?'Available':'Spent'} selected={filter===f} onPress={()=>setFilter(f)}/>)}</View>
-    <FlatList data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" onPress={()=>selectNode(n)} style={s.listRow}><View style={[s.dot,{backgroundColor:nodeColor(n,C)}]}/><Text style={s.flexText}>{n.display.label}</Text><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Open':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
+    <TextInput accessibilityLabel="Search passive stats" placeholder="Search stats…" placeholderTextColor={C.muted} value={search} onChangeText={setSearch} autoCorrect={false} style={s.search}/>
+    <FlatList keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" onPress={()=>selectNode(n)} style={s.listRow}><View style={[s.dot,{backgroundColor:nodeColor(n,C)}]}/><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Open':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
    </View>:<ScrollView style={s.flex} contentContainerStyle={s.stats}>
     {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><Text style={s.flexText}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
    </ScrollView>}
    <View style={s.footer}>
     {tree.busy?<Text style={s.warning}>Passive changes locked during combat.</Text>:null}
     {!onMutate?<Text style={s.muted}>Read-only development preview.</Text>:null}
+    {awaitingRevision!==null&&!error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.muted,s.flex]}>Waiting for updated tree.</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.warning,s.flex]}>{error}</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
     {confirmation?<View style={s.confirm}><Text style={s.flexText}>{confirmation.kind==='reset'?'Refund all '+tree.pointsSpent+' points?':'Refund this node?'}</Text><View style={s.row}><GameButton compact tone="secondary" title="Cancel" onPress={()=>setConfirmation(null)}/><GameButton compact tone="danger" title="Confirm" disabled={disabled} onPress={()=>request(confirmation)}/></View></View>
      :node?<View style={s.row}><View style={s.flex}><Text style={s.flexText}>{node.display.label} · {value(node.display)}</Text><Text style={s.muted}>{node.effectiveDelta?('Effective change: '+value(node.effectiveDelta)):reason(node.blockReason)||node.state}</Text>{node.capped?<Text style={s.warning}>Limited by stat cap</Text>:null}</View>
@@ -144,5 +150,5 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  </Modal>;
 }
 const styles=(C:ThemeColors)=>StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg,paddingHorizontal:spacing.sm,gap:6},header:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},muted:{...typography.caption,color:C.muted},points:{alignItems:'flex-end'},point:{...typography.hero,color:C.good},tabs:{flexDirection:'row',gap:5},map:{flex:1,minHeight:100,overflow:'hidden',backgroundColor:C.stage,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.md},tools:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,flexWrap:'wrap'},footer:{gap:6,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},row:{flexDirection:'row',alignItems:'center',gap:8},confirm:{gap:6},flexText:{...typography.bodyStrong,color:C.text,flexShrink:1},warning:{...typography.caption,color:C.warning},stat:{...typography.bodyStrong,color:C.accent},listRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:8,borderBottomWidth:1,borderColor:C.line},dot:{width:9,height:9,borderRadius:5},stats:{gap:4},mapLabel:{position:'absolute',width:60,backgroundColor:C.panel,borderWidth:1,borderRadius:4,paddingHorizontal:2,paddingVertical:1,alignItems:'center'},mapLabelText:{fontSize:8,color:C.muted},mapLabelValue:{fontSize:10,fontWeight:'700',color:C.text},
+ safe:{flex:1,backgroundColor:C.bg,paddingHorizontal:spacing.sm,gap:6},header:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},muted:{...typography.caption,color:C.muted},points:{alignItems:'flex-end'},point:{...typography.hero,color:C.good},tabs:{flexDirection:'row',gap:5},map:{flex:1,minHeight:100,overflow:'hidden',backgroundColor:C.stage,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.md},tools:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,flexWrap:'wrap'},footer:{gap:6,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},row:{flexDirection:'row',alignItems:'center',gap:8},confirm:{gap:6},flexText:{...typography.bodyStrong,color:C.text,flexShrink:1},warning:{...typography.caption,color:C.warning},stat:{...typography.bodyStrong,color:C.accent},listRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:8,borderBottomWidth:1,borderColor:C.line},dot:{width:9,height:9,borderRadius:5},stats:{gap:4},search:{minHeight:44,color:C.text,backgroundColor:C.inputBg,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.sm,paddingHorizontal:10,marginVertical:6},mapLabel:{position:'absolute',width:60,backgroundColor:C.panel,borderWidth:1,borderRadius:4,paddingHorizontal:2,paddingVertical:1,alignItems:'center'},mapLabelText:{fontSize:8,color:C.muted},mapLabelValue:{fontSize:10,fontWeight:'700',color:C.text},
 });

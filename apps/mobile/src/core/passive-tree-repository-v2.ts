@@ -7,13 +7,17 @@ export type ScopedPassivePendingV2={accountId:string;command:PendingPassiveComma
 export type PassiveTreeReplyV2={ok:true;tree:PassiveTreeUiV2;receiptRevision?:number}|{ok:false;error:string;definitive:boolean};
 export type PassiveTreeTransportV2={read(characterId:string):Promise<PassiveTreeReplyV2>;send(command:PendingPassiveCommandV2):Promise<PassiveTreeReplyV2>};
 export class PassiveTreeRequestErrorV2 extends Error{
- constructor(message:string,readonly definitive:boolean){super(message);}
+ readonly definitive:boolean;
+ constructor(message:string,definitive:boolean){super(message);this.definitive=definitive;}
 }
 export class PassiveTreeRepositoryV2{
  snapshot:PassiveTreeUiV2|null=null;
  private queue:Promise<unknown>=Promise.resolve();
- constructor(readonly accountId:string,readonly characterId:string,readonly classId:string,readonly policyVersion:string,
-  private readonly transport:PassiveTreeTransportV2,private readonly pending:DurablePendingStore<ScopedPassivePendingV2>,private readonly requestId:()=>string){}
+ readonly accountId:string;readonly characterId:string;readonly classId:string;readonly policyVersion:string;
+ private readonly transport:PassiveTreeTransportV2;private readonly pending:DurablePendingStore<ScopedPassivePendingV2>;private readonly requestId:()=>string;
+ constructor(accountId:string,characterId:string,classId:string,policyVersion:string,transport:PassiveTreeTransportV2,pending:DurablePendingStore<ScopedPassivePendingV2>,requestId:()=>string){
+  this.accountId=accountId;this.characterId=characterId;this.classId=classId;this.policyVersion=policyVersion;this.transport=transport;this.pending=pending;this.requestId=requestId;
+ }
  private serial<T>(work:()=>Promise<T>):Promise<T>{
   const next=this.queue.then(work);this.queue=next.then(()=>undefined,()=>undefined);return next;
  }

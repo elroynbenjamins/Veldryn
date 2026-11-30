@@ -58,7 +58,7 @@ function readRow(identity:ChoiceIdentityV2,existing?:ChoiceAllocationRowV2):Choi
 function reachableRefund(classId:ClassIdV2,level:number,ids:readonly string[],remove:string):boolean{
  try{compileChoiceNodesV2(classId,level,ids.filter(x=>x!==remove));return true;}catch{return false;}
 }
-function makeView(identity:ChoiceIdentityV2,row:ChoiceAllocationRowV2):ChoiceAllocationViewV2{
+export function makeView(identity:ChoiceIdentityV2,row:ChoiceAllocationRowV2):ChoiceAllocationViewV2{
  const selected=new Set(row.selectedNodeIds),tree=classChoiceTreeV2(row.classId),by=new Map(tree.nodes.map(n=>[n.id,n]));
  const pointsTotal=identity.combatLevel-1,frontier=new Set(tree.roots);
  for(const id of selected)for(const neighbor of by.get(id)!.neighbors)frontier.add(neighbor);

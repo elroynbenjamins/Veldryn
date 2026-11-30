@@ -17,7 +17,7 @@ export const chapterTwoActCopy={
     ],
     "subtitle": [
       "Follow the spreading echoes through forest, river and mine.",
-      "Folge den sich ausbreitenden Echos durch Wald, Fluss und Mine.",
+      "Folge den Echos, die sich durch Wald, Fluss und Mine ausbreiten.",
       "Sigue los ecos que se extienden por el bosque, el río y la mina.",
       "Volg de zich verspreidende echo's door bos, rivier en mijn.",
       "Segui gli echi che si diffondono tra foresta, fiume e miniera.",
@@ -51,7 +51,7 @@ export const chapterTwoQuestCopy={
     ],
     "story": [
       "Thornlings are gathering around trees marked with old oath-runes. Their growth is too deliberate to be natural, as if the forest is remembering a command nobody living can hear.",
-      "Thornlings sammeln sich um Bäume, die mit alten Eidrunen markiert sind. Ihr Wachstum wirkt zu gezielt, um natürlich zu sein, als würde sich der Wald an einen Befehl erinnern, den kein Lebender mehr hören kann.",
+      "Thornlings versammeln sich um Bäume, in die alte Eidrunen geritzt sind. Ihr Wachstum folgt einem unnatürlichen Muster – als erinnere sich der Wald an einen Befehl, den kein Lebender mehr vernehmen kann.",
       "Los Thornlings se reúnen alrededor de árboles marcados con antiguas runas de juramento. Su crecimiento es demasiado deliberado para ser natural, como si el bosque recordara una orden que ya nadie vivo puede oír.",
       "Thornlings verzamelen zich rond bomen met oude eedrunen. Ze groeien te doelgericht om natuurlijk te zijn, alsof het bos zich een bevel herinnert dat niemand die nog leeft kan horen.",
       "I Thornlings si radunano attorno ad alberi segnati da antiche rune del giuramento. La loro crescita è troppo ordinata per essere naturale, come se la foresta ricordasse un comando che nessun vivente può più udire.",
@@ -83,7 +83,7 @@ export const chapterTwoQuestCopy={
     ],
     "story": [
       "Silverbrook’s ferrymen report pale lights moving beneath the current at night. The village needs food, but the catch may also reveal why the river has begun carrying fragments of echo-touched debris downstream.",
-      "Die Fährleute von Silverbrook berichten von blassen Lichtern, die nachts unter der Strömung treiben. Das Dorf braucht Nahrung, doch der Fang könnte auch verraten, warum der Fluss neuerdings von Echos berührte Trümmerstücke stromabwärts trägt.",
+      "Die Fährleute von Silverbrook berichten von blassen Lichtern, die nachts unter der Wasseroberfläche treiben. Das Dorf braucht Nahrung, doch dein Fang könnte auch erklären, warum der Fluss neuerdings echoberührte Trümmer mit sich führt.",
       "Los barqueros de Silverbrook hablan de luces pálidas que se mueven bajo la corriente por la noche. La aldea necesita alimento, pero la pesca podría explicar por qué el río arrastra ahora restos tocados por los ecos.",
       "De veerlieden van Silverbrook zien 's nachts bleke lichten onder de stroming bewegen. Het dorp heeft voedsel nodig, maar de vangst kan ook onthullen waarom de rivier sinds kort door echo's aangeraakt puin meevoert.",
       "I traghettatori di Silverbrook raccontano di pallide luci che si muovono sotto la corrente di notte. Il villaggio ha bisogno di cibo, ma la pesca potrebbe anche spiegare perché il fiume trasporta ora detriti sfiorati dagli echi.",
@@ -115,7 +115,7 @@ export const chapterTwoQuestCopy={
     ],
     "story": [
       "A bell rings below the abandoned mine despite its rope having rotted decades ago. Skitters flood the upper shafts whenever it sounds. Clearing them is the only way to reach the sealed workings below.",
-      "Unter der verlassenen Mine läutet eine Glocke, obwohl ihr Seil vor Jahrzehnten verrottet ist. Immer wenn sie ertönt, strömen Skitters in die oberen Schächte. Erst wenn du sie vertreibst, erreichst du die versiegelten Stollen darunter.",
+      "Tief unter der verlassenen Mine läutet eine Glocke, obwohl ihr Seil schon vor Jahrzehnten verrottet ist. Bei jedem Läuten strömen Skitters in die oberen Schächte. Erst wenn du sie besiegst, kannst du die versiegelten Stollen darunter erreichen.",
       "Una campana suena bajo la mina abandonada, aunque su cuerda se pudrió hace décadas. Cada vez que tañe, los Skitters invaden los pozos superiores. Despejarlos es la única manera de alcanzar las galerías selladas.",
       "Diep in de verlaten mijn klinkt een bel, hoewel het touw al tientallen jaren verrot is. Telkens als hij luidt, stromen Skitters de bovenste schachten in. Alleen door ze te verjagen bereik je de afgesloten gangen eronder.",
       "Sotto la miniera abbandonata suona una campana, anche se la sua corda è marcita decenni fa. Ogni rintocco richiama gli Skitters nei pozzi superiori. Eliminarli è l'unico modo per raggiungere le gallerie sigillate.",
@@ -147,7 +147,7 @@ export const chapterTwoQuestCopy={
     ],
     "story": [
       "The oldest treants have rooted themselves around a buried stone vault. Their bark carries the same oath-marks found deeper in Ironwood, turning a forest mystery into a trail toward something deliberately hidden.",
-      "Die ältesten Treants haben ihre Wurzeln um ein vergrabenes Steingewölbe geschlungen. Ihre Rinde trägt dieselben Eidzeichen wie die Bäume tief in Ironwood. Aus dem Rätsel des Waldes wird eine Spur zu etwas, das absichtlich verborgen wurde.",
+      "Die ältesten Treants haben ihre Wurzeln um ein verschüttetes Steingewölbe geschlungen. Ihre Rinde trägt dieselben Eidzeichen wie die Bäume tief in Ironwood. Das Rätsel des Waldes führt dich auf die Spur von etwas, das bewusst verborgen wurde.",
       "Los treants más antiguos han echado raíces alrededor de una bóveda de piedra enterrada. Su corteza lleva las mismas marcas de juramento halladas en las profundidades de Ironwood. El misterio del bosque conduce así a algo ocultado deliberadamente.",
       "De oudste treants hebben wortel geschoten rond een begraven stenen kluis. Hun bast draagt dezelfde eedtekens als die diep in Ironwood. Zo leidt het raadsel van het bos naar iets dat doelbewust verborgen werd.",
       "I treants più antichi hanno messo radici attorno a una volta di pietra sepolta. La loro corteccia reca gli stessi segni del giuramento trovati nel cuore di Ironwood. Il mistero della foresta diventa così una pista verso qualcosa di nascosto di proposito.",
@@ -179,7 +179,7 @@ export const chapterTwoQuestCopy={
     ],
     "story": [
       "Lanterns appear along the abandoned royal road after sunset. Travelers who follow them vanish. The things carrying those lights wear scraps of an army that should have died with the old oath.",
-      "Nach Sonnenuntergang erscheinen Laternen an der verlassenen Königsstraße. Reisende, die ihnen folgen, verschwinden. Die Gestalten mit den Lichtern tragen Reste einer Armee, die mit dem alten Eid hätte sterben müssen.",
+      "Nach Sonnenuntergang erscheinen Laternen an der verlassenen Königsstraße. Wer ihnen folgt, verschwindet. Die Gestalten, die diese Lichter tragen, sind in die Überreste der Ausrüstung einer Armee gehüllt, die mit dem alten Eid hätte untergehen müssen.",
       "Tras la puesta del sol aparecen faroles en la antigua calzada real. Los viajeros que los siguen desaparecen. Las criaturas que portan esas luces llevan restos de un ejército que debió morir con el viejo juramento.",
       "Na zonsondergang verschijnen lantaarns langs de verlaten koningsweg. Reizigers die ze volgen verdwijnen. De wezens die de lichten dragen, hebben resten aan van een leger dat met de oude eed had moeten sterven.",
       "Dopo il tramonto compaiono lanterne lungo la strada reale abbandonata. I viaggiatori che le seguono scompaiono. Le creature che le portano indossano i resti di un esercito che avrebbe dovuto morire con l'antico giuramento.",

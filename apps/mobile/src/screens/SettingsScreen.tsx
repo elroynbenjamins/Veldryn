@@ -37,7 +37,7 @@ import type {GameGuideId,GameGuideDestination} from '../core/onboarding';
 type Props={
   initialSection?:SettingsSection;
   quickResourceTravel?:boolean;
-  onQuickResourceTravelChange?:(value:boolean)=>void|Promise<void>;
+  onQuickResourceTravelChange?:(value:boolean)=>boolean|void|Promise<boolean|void>;
   focusChatEmotes?:boolean;
   onChatEmotesFocusHandled?:()=>void;
   onSectionChange?:(section:SettingsSection|undefined)=>void;
@@ -73,6 +73,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
  const language=state.settings.language;
  const {gt}=useGameplayText();
  const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
+ const travelPreferenceBusyRef=useRef(false);
  const [hapticsOn,setHapticsOn]=useHapticsPreference();
  const [dungeonRemindersOn,setDungeonRemindersOn]=useState(true);
  const [dungeonReminderBusy,setDungeonReminderBusy]=useState(false);
@@ -148,7 +149,17 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
     }catch{setSettingsSaveFailed(true);return false;}
     finally{savingSettingsRef.current=false;setSavingSettings(false);}
   };
-  const restoreDefaults=async()=>{if(await update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false}))await onQuickResourceTravelChange?.(false);};
+  const saveResourceTravel=async(value:boolean):Promise<boolean>=>{
+    if(!onQuickResourceTravelChange||travelPreferenceBusyRef.current)return false;
+    travelPreferenceBusyRef.current=true;setTravelPreferenceBusy(true);setSettingsSaveFailed(false);
+    try{
+      const saved=await onQuickResourceTravelChange(value);
+      if(saved===false){setSettingsSaveFailed(true);return false;}
+      return true;
+    }catch{setSettingsSaveFailed(true);return false;}
+    finally{travelPreferenceBusyRef.current=false;setTravelPreferenceBusy(false);}
+  };
+  const restoreDefaults=async()=>{if(await update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false})&&onQuickResourceTravelChange)await saveResourceTravel(false);};
   return <View style={navigationStyles.screen}>
     <ScrollView showsHorizontalScrollIndicator={false} key={pageKey} ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onContentSizeChange={restoreScroll} onScroll={event=>{if(restoredPage.current===pageKey)scrollPositions.current[pageKey]=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} contentContainerStyle={[s.root,{backgroundColor:theme.bg}]} showsVerticalScrollIndicator={false}>
     <Text accessibilityRole="header" style={[s.h,{color:theme.text}]}>{t(language,'settings.title')}</Text>
@@ -175,7 +186,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("AFK reserve")}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>
       <SettingToggle language={language} label={a("Stop combat when out of food")} value={state.settings.stopCombatWhenOutOfFood} onValueChange={value=>update({stopCombatWhenOutOfFood:value})}/>
-      {onQuickResourceTravelChange?<View><Text style={[s.settingLabel,{color:theme.text}]}>{gt('Resource travel behavior')}</Text><View style={s.choices}><SettingChip label={gt('Guided travel')} selected={!quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy){setTravelPreferenceBusy(true);void Promise.resolve(onQuickResourceTravelChange(false)).finally(()=>setTravelPreferenceBusy(false));}}}/><SettingChip label={gt('Quick travel')} selected={quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy){setTravelPreferenceBusy(true);void Promise.resolve(onQuickResourceTravelChange(true)).finally(()=>setTravelPreferenceBusy(false));}}}/></View><Text style={[s.muted,{color:theme.muted}]}>{quickResourceTravel?gt('Selecting a travel-ready gathering resource travels and starts it immediately.'):gt('Review the exact destination before travelling. This is the default.')}</Text></View>:null}
+      {onQuickResourceTravelChange?<View><Text style={[s.settingLabel,{color:theme.text}]}>{gt('Resource travel behavior')}</Text><View style={s.choices}><SettingChip label={gt('Guided travel')} selected={!quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(false);}}/><SettingChip label={gt('Quick travel')} selected={quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(true);}}/></View><Text style={[s.muted,{color:theme.muted}]}>{quickResourceTravel?gt('Selecting a travel-ready gathering resource travels and starts it immediately.'):gt('Review the exact destination before travelling. This is the default.')}</Text></View>:null}
       <SettingToggle language={language} label={a("Auto-travel between queued activities")} description={premiumRegionQueue?a("Switch to already-unlocked regions after a safe queue handoff."):a("Requires VIP, VIP+ or Supporter.")}
         value={premiumRegionQueue&&state.settings.autoTravelQueuedActivities===true} disabled={!premiumRegionQueue} onValueChange={value=>update({autoTravelQueuedActivities:value})}/>
       <SettingToggle language={language} label={a("Saturday dungeon reminder")} description={a("Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.")} value={online&&dungeonRemindersOn} disabled={!online||dungeonReminderBusy} onValueChange={value=>{

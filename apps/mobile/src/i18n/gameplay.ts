@@ -4,6 +4,7 @@ import {useGameLanguage} from './GameLanguageProvider';
 import {battleText} from './battle';
 import {equipmentMaterialMetadataText} from './equipment-metadata';
 import {germanCoverageText} from './german-coverage';
+import {spanishUiGap} from './spanish-ui-gaps';
 import {useMemo} from 'react';
 
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
@@ -1980,6 +1981,8 @@ export function localizeGameplay(language:Language,value:string|undefined):strin
   if(key){const translated=gameplayTranslate(language,key);return value===value.toUpperCase()?translated.toLocaleUpperCase(language):translated;}
   // German source labels take priority over generic interpolated templates.
   if(language==='de'){const translated=germanCoverageText(value);if(translated!==undefined)return translated;}
+  // Spanish exact-source fallback for authored UI and content, never arbitrary IDs.
+  if(language==='es'){const translated=spanishUiGap(value);if(translated!==undefined)return translated;}
   for(const template of templates){
     const match=template.pattern.exec(value);
     if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'?localizeGameplay(language,match[index+1]):match[index+1];});return gameplayTranslate(language,template.key,params);}

@@ -73,21 +73,23 @@ export function inspectMarketForgeOrigin(input:Input){
   for(const entry of meta.receipts){
    if(!obj(entry)||!obj(entry.response)||!id(entry.response.jobId)||!count(entry.response.version))
     return deny('incoherent_account_ledger');
-   const r=entry.response,j=jobs.get(r.jobId);
+   const r=entry.response,jobId=r.jobId;
+    if(!id(jobId))return deny('incoherent_account_ledger');
+    const j=jobs.get(jobId);
    if(!obj(j))return deny('incoherent_account_ledger');
    if(r.kind==='started'){
-    if(starts.has(r.jobId)||entry.commandFingerprint!=='start:'+j.recipeId||
+    if(starts.has(jobId)||entry.commandFingerprint!=='start:'+j.recipeId||
        r.recipeId!==j.recipeId||r.pieceId!==j.pieceId||r.finishesAtMs!==j.finishesAtMs||
        r.goldCharged!==j.goldReserved)return deny('incoherent_account_ledger');
-    starts.add(r.jobId);
+    starts.add(jobId);
    }else if(r.kind==='claimed'){
-    const linked=itemsByJob.get(r.jobId);
-    if(claims.has(r.jobId)||entry.commandFingerprint!=='claim:'+j.id||j.status!=='claimed'||
+    const linked=itemsByJob.get(jobId);
+    if(claims.has(jobId)||entry.commandFingerprint!=='claim:'+j.id||j.status!=='claimed'||
        !linked||r.instanceId!==linked.id||!obj(j.craftContract)||
        r.xpAwarded!==j.craftContract.xpAwarded||r.profession!==j.craftContract.profession||
        digest(r.exactItem)!==digest(linked.exactItem)||digest(r.outcome)!==digest(linked.outcome))
      return deny('incoherent_account_ledger');
-    claims.add(r.jobId);
+    claims.add(jobId);
    }else return deny('incoherent_account_ledger');
   }
   for(const entry of meta.jobs){

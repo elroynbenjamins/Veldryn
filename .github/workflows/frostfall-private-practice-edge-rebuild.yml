@@ -1,4 +1,5 @@
 # Temporary branch-only canonical builder; remove before merge.
+# Rebuild after current-main integration and rehearsal navigation hardening.
 name: Frostfall private practice Edge rebuild
 on:
   push:

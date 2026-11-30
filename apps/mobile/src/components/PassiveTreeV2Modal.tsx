@@ -5,7 +5,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {GameButton} from './GameButton';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
-import {FIT_TREE_CAMERA,treeRadius,boundTreeCamera,focusTree,nearestTreeNode,panTree,touchGeometry,zoomTree,type TreeCamera,type TreePoint,type TreeViewport} from '../core/passive-tree-camera-v2';
+import {FIT_TREE_CAMERA,treeRadius,treeDetailLabels,boundTreeCamera,focusTree,nearestTreeNode,panTree,touchGeometry,zoomTree,type TreeCamera,type TreePoint,type TreeViewport} from '../core/passive-tree-camera-v2';
 
 type Display={label:string;value:number;unit:'flat'|'percent'|'percentage_points'};
 export type PassiveTreeNodeUiV2={id:string;kind:string;stat:string;display:Display;x:number;y:number;root:boolean;allocated:boolean;canAllocate:boolean;canRefund:boolean;state:string;blockReason:string|null;effectiveDelta:Display|null;capped:boolean};
@@ -17,15 +17,15 @@ const value=(d:Display)=> (d.value>0?'+':'')+String(Math.round(d.value*100)/100)
 const reason=(r:string|null)=>r==='encounter_active'?'Finish the active encounter first.':r==='dependent_nodes'?'Refund dependent nodes first.':r==='no_points'?'No available points.':r==='not_connected'?'Connect a path to this node first.':'';
 const nodeColor=(n:PassiveTreeNodeUiV2,C:ThemeColors)=>n.allocated?C.accent:n.capped?C.warning:n.canAllocate?C.good:C.disabled;
 
-const Graph=memo(function Graph({tree,radius,focus,C}:{tree:PassiveTreeUiV2;radius:number;focus:string|null;C:ThemeColors}){
+const Graph=memo(function Graph({tree,radius,C}:{tree:PassiveTreeUiV2;radius:number;C:ThemeColors}){
  const map=useMemo(()=>new Map(tree.nodes.map(n=>[n.id,n])),[tree.nodes]);
  return <View pointerEvents="none" style={{width:radius*2,height:radius*2}}>
   {tree.edges.map(e=>{const a=map.get(e.from),b=map.get(e.to);if(!a||!b)return null;
    const dx=(b.x-a.x)*radius,dy=(b.y-a.y)*radius,w=Math.hypot(dx,dy),h=e.active?1.8:.65;
    return <View key={e.from+'|'+e.to} style={{position:'absolute',width:w,height:h,left:radius*(1+(a.x+b.x)/2)-w/2,top:radius*(1+(a.y+b.y)/2)-h/2,backgroundColor:e.active?C.accent:C.lineStrong,opacity:e.active?1:.5,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
   })}
-  {tree.nodes.map(n=>{const selected=n.id===focus,size=selected?7:n.root||n.kind==='notable'?5.5:3.5;
-   return <View key={n.id} style={{position:'absolute',left:radius*(1+n.x)-size/2,top:radius*(1+n.y)-size/2,width:size,height:size,borderRadius:size/2,backgroundColor:n.allocated?C.accentSurface:C.stage,borderColor:selected?C.text:nodeColor(n,C),borderWidth:selected?1.3:.85}}>
+  {tree.nodes.map(n=>{const size=n.root||n.kind==='notable'?5.5:3.5;
+   return <View key={n.id} style={{position:'absolute',left:radius*(1+n.x)-size/2,top:radius*(1+n.y)-size/2,width:size,height:size,borderRadius:size/2,backgroundColor:n.allocated?C.accentSurface:C.stage,borderColor:nodeColor(n,C),borderWidth:.85}}>
     {n.allocated?<View style={{flex:1,borderRadius:size/2,backgroundColor:C.accent,margin:1}}/>:null}
    </View>;
   })}
@@ -36,6 +36,8 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [size,setSize]=useState<TreeViewport>({width:0,height:0}),[camera,setCamera]=useState<TreeCamera>(FIT_TREE_CAMERA);
  const cameraRef=useRef(camera),gesture=useRef<Gesture|null>(null),pendingRef=useRef(false);
+ const cameraFrame=useRef<number|null>(null);
+ const [dragging,setDragging]=useState(false);
  const deferredFocus=useRef<PassiveTreeNodeUiV2|null>(null);
  const [focus,setFocus]=useState<string|null>(null),[mode,setMode]=useState<'map'|'list'|'stats'>('map'),[filter,setFilter]=useState<'all'|'available'|'allocated'>('all');
  const [pending,setPending]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState<PassiveTreeActionV2|null>(null);
@@ -43,8 +45,10 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const currentScope=useRef(scope);currentScope.current=scope;
  const shown=useRef(visible);shown.current=visible;
  const latest=useRef(tree);latest.current=tree;
- const changeCamera=(next:TreeCamera)=>{cameraRef.current=next;setCamera(next);};
- useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setError('');setConfirmation(null);gesture.current=null;deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
+ const flushCamera=()=>{if(cameraFrame.current!==null){cancelAnimationFrame(cameraFrame.current);cameraFrame.current=null;}setCamera(cameraRef.current);};
+ const changeCamera=(next:TreeCamera,coalesce=false)=>{cameraRef.current=next;if(!coalesce){flushCamera();return;}if(cameraFrame.current===null)cameraFrame.current=requestAnimationFrame(()=>{cameraFrame.current=null;setCamera(cameraRef.current);});};
+ useEffect(()=>()=>{if(cameraFrame.current!==null)cancelAnimationFrame(cameraFrame.current);},[]);
+ useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
  useEffect(()=>{changeCamera(boundTreeCamera(cameraRef.current,size));},[size.width,size.height]);
  useEffect(()=>{setConfirmation(null);},[tree.revision]);
  const node=tree.nodes.find(n=>n.id===focus);
@@ -52,22 +56,22 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const begin=(e:GestureResponderEvent)=>{
   const origin={x:e.nativeEvent.pageX-e.nativeEvent.locationX,y:e.nativeEvent.pageY-e.nativeEvent.locationY};
   const start=touchGeometry(localTouches(e,origin));if(!start)return;
-  gesture.current={origin,camera:cameraRef.current,start,last:start.center,moved:start.count>1};
+  gesture.current={origin,camera:cameraRef.current,start,last:start.center,moved:start.count>1};if(start.count>1)setDragging(true);
  };
  const move=(e:GestureResponderEvent)=>{
   const g=gesture.current;if(!g)return;
   const next=touchGeometry(localTouches(e,g.origin));if(!next)return;
-  if(next.count!==g.start.count){g.camera=cameraRef.current;g.start=next;g.moved=true;g.last=next.center;return;}
-  if(next.count>1){g.moved=true;changeCamera(zoomTree(g.camera,g.camera.zoom*next.distance/g.start.distance,g.start.center,size,next.center));}
+  if(next.count!==g.start.count){setDragging(true);g.camera=cameraRef.current;g.start=next;g.moved=true;g.last=next.center;return;}
+  if(next.count>1){if(!g.moved)setDragging(true);g.moved=true;changeCamera(zoomTree(g.camera,g.camera.zoom*next.distance/g.start.distance,g.start.center,size,next.center),true);}
   else{
    const delta={x:next.center.x-g.start.center.x,y:next.center.y-g.start.center.y};
-   if(Math.hypot(delta.x,delta.y)>6)g.moved=true;
-   if(g.moved)changeCamera(panTree(g.camera,delta,size));
+   if(Math.hypot(delta.x,delta.y)>6&&!g.moved){g.moved=true;setDragging(true);}
+   if(g.moved)changeCamera(panTree(g.camera,delta,size),true);
   }
   g.last=next.center;
  };
  const release=(e:GestureResponderEvent)=>{
-  const g=gesture.current;gesture.current=null;if(!g||g.moved||g.start.count!==1)return;
+  const g=gesture.current;gesture.current=null;setDragging(false);flushCamera();if(!g||g.moved||g.start.count!==1)return;
   const end={x:e.nativeEvent.pageX-g.origin.x,y:e.nativeEvent.pageY-g.origin.y};
   if(Math.hypot(end.x-g.start.center.x,end.y-g.start.center.y)>6)return;
   const hit=nearestTreeNode(tree.nodes,end,cameraRef.current,size,16);if(!hit)return;
@@ -88,6 +92,8 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const refresh=async()=>{if(!onRefresh||pendingRef.current)return;pendingRef.current=true;setPending(true);try{await onRefresh();setError('');}catch{setError('Could not refresh the tree.');}finally{pendingRef.current=false;setPending(false);}};
  const selectNode=(n:PassiveTreeNodeUiV2)=>{setFocus(n.id);if(mode!=='map'){deferredFocus.current=n;setMode('map');}else changeCamera(focusTree(n,Math.max(3,cameraRef.current.zoom),size));};
  const radius=treeRadius(size);
+ const neighbors=useMemo(()=>new Set(tree.edges.flatMap(e=>e.from===focus?[e.to]:e.to===focus?[e.from]:[])),[tree.edges,focus]);
+ const labels=useMemo(()=>dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[dragging,tree.nodes,neighbors,focus,camera,size]);
  const list=useMemo(()=>tree.nodes.filter(n=>filter==='all'||(filter==='available'?n.canAllocate:n.allocated)),[tree.nodes,filter]);
  const disabled=pending||tree.busy||!onMutate||!!error;
  return <Modal visible={visible} presentationStyle="fullScreen" allowSwipeDismissal={false} animationType="none"
@@ -102,12 +108,14 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
    {mode==='map'?<>
     <View style={s.map} onLayout={e=>{const {width,height}=e.nativeEvent.layout;const nextSize={width,height};setSize(nextSize);if(deferredFocus.current){changeCamera(focusTree(deferredFocus.current,Math.max(3,cameraRef.current.zoom),nextSize));deferredFocus.current=null;}}}
       onStartShouldSetResponder={()=>true} onMoveShouldSetResponderCapture={()=>true}
-      onResponderGrant={begin} onTouchStart={e=>{if(gesture.current&&e.nativeEvent.touches.length>1)gesture.current.moved=true;}} onResponderMove={move} onResponderRelease={release}
-      onResponderTerminationRequest={()=>false} onResponderTerminate={()=>{gesture.current=null;}}
+      onResponderGrant={begin} onTouchStart={e=>{if(gesture.current&&e.nativeEvent.touches.length>1){gesture.current.moved=true;setDragging(true);}}} onResponderMove={move} onResponderRelease={release}
+      onResponderTerminationRequest={()=>false} onResponderTerminate={()=>{gesture.current=null;setDragging(false);flushCamera();}}
       accessibilityLabel="Passive tree map. Drag to move, pinch to zoom. Use Nodes for accessible selection.">
       {size.width>0&&size.height>0?<View pointerEvents="none" style={{position:'absolute',left:size.width/2-radius,top:size.height/2-radius,width:radius*2,height:radius*2,transform:[{translateX:camera.x},{translateY:camera.y},{scale:camera.zoom}]}}>
-       <Graph tree={tree} radius={radius} focus={focus} C={C}/>
+       <Graph tree={tree} radius={radius} C={C}/> 
+       {node?<View pointerEvents="none" style={{position:'absolute',left:radius*(1+node.x)-4.5,top:radius*(1+node.y)-4.5,width:9,height:9,borderRadius:5,borderWidth:1,borderColor:C.text}}/>:null}
       </View>:null}
+      {labels.map(l=><View pointerEvents="none" key={l.node.id} style={[s.mapLabel,{left:l.x-30,top:l.y+10,borderColor:nodeColor(l.node,C)}]}><Text numberOfLines={1} style={s.mapLabelText}>{l.node.display.label}</Text><Text style={s.mapLabelValue}>{value(l.node.display)}</Text></View>)}
     </View>
     <View style={s.tools}>
      <GameButton compact tone="secondary" title="−" accessibilityLabel="Zoom out" disabled={camera.zoom<=1} onPress={()=>changeCamera(zoomTree(cameraRef.current,camera.zoom/1.35,{x:size.width/2,y:size.height/2},size))}/>
@@ -136,5 +144,5 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  </Modal>;
 }
 const styles=(C:ThemeColors)=>StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg,paddingHorizontal:spacing.sm,gap:6},header:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},muted:{...typography.caption,color:C.muted},points:{alignItems:'flex-end'},point:{...typography.hero,color:C.good},tabs:{flexDirection:'row',gap:5},map:{flex:1,minHeight:100,overflow:'hidden',backgroundColor:C.stage,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.md},tools:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,flexWrap:'wrap'},footer:{gap:6,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},row:{flexDirection:'row',alignItems:'center',gap:8},confirm:{gap:6},flexText:{...typography.bodyStrong,color:C.text,flexShrink:1},warning:{...typography.caption,color:C.warning},stat:{...typography.bodyStrong,color:C.accent},listRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:8,borderBottomWidth:1,borderColor:C.line},dot:{width:9,height:9,borderRadius:5},stats:{gap:4},
+ safe:{flex:1,backgroundColor:C.bg,paddingHorizontal:spacing.sm,gap:6},header:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},muted:{...typography.caption,color:C.muted},points:{alignItems:'flex-end'},point:{...typography.hero,color:C.good},tabs:{flexDirection:'row',gap:5},map:{flex:1,minHeight:100,overflow:'hidden',backgroundColor:C.stage,borderColor:C.lineStrong,borderWidth:1,borderRadius:radii.md},tools:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5,flexWrap:'wrap'},footer:{gap:6,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},row:{flexDirection:'row',alignItems:'center',gap:8},confirm:{gap:6},flexText:{...typography.bodyStrong,color:C.text,flexShrink:1},warning:{...typography.caption,color:C.warning},stat:{...typography.bodyStrong,color:C.accent},listRow:{minHeight:44,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:8,borderBottomWidth:1,borderColor:C.line},dot:{width:9,height:9,borderRadius:5},stats:{gap:4},mapLabel:{position:'absolute',width:60,backgroundColor:C.panel,borderWidth:1,borderRadius:4,paddingHorizontal:2,paddingVertical:1,alignItems:'center'},mapLabelText:{fontSize:8,color:C.muted},mapLabelValue:{fontSize:10,fontWeight:'700',color:C.text},
 });

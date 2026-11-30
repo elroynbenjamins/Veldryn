@@ -6,6 +6,25 @@ DO $$ BEGIN
  OR current_setting('market_review.disposable',true) IS DISTINCT FROM 'yes'
  THEN RAISE EXCEPTION 'disposable_only'; END IF;
 END $$;
+-- Reserve deterministic expiry request IDs across the shared receipt journal.
+-- Ordinary equipment/resource mutations and delivery claims must never occupy
+-- a worker key. This last-line guard rolls back all preceding writes in the
+-- same transaction; future authenticated ingress must also reject the prefix.
+CREATE FUNCTION market_review.guard_expiry_request_namespace() RETURNS trigger
+ LANGUAGE plpgsql SET search_path='' AS $
+BEGIN
+ IF left(NEW.request_id,12)='auto-expire:' AND NOT (
+  (NEW.args->>0='expire' AND NEW.args->7='true'::jsonb
+   AND NEW.request_id='auto-expire:equipment:'||(NEW.args->>3))
+  OR (NEW.args->>0='resource' AND NEW.args->>1='expire' AND NEW.args->8='true'::jsonb
+   AND NEW.request_id='auto-expire:resource:'||(NEW.args->>2))
+ ) IS TRUE THEN
+  RAISE EXCEPTION 'reserved_expiry_request';
+ END IF;
+ RETURN NEW;
+END $;
+CREATE TRIGGER expiry_request_namespace BEFORE INSERT ON market_review.request
+ FOR EACH ROW EXECUTE FUNCTION market_review.guard_expiry_request_namespace();
 CREATE TABLE market_review.fixture_item(
  item text PRIMARY KEY, label text NOT NULL, kind text NOT NULL CHECK(kind IN ('equipment','resource')),
  tier int NOT NULL CHECK(tier BETWEEN 1 AND 5),category text NOT NULL

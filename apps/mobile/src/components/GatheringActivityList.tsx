@@ -92,7 +92,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     :gt('{name} is locked. {reason}',{name:activityName,reason:detail});
    return <View key={activity.id} style={[s.card,readyHere&&s.cardReady,travelReady&&s.cardTravel,active&&s.cardActive,readyHere&&!active&&activity.id===preferredActionId&&s.cardPreferred]}>
     <View style={s.cardRow}>
-     <Pressable accessibilityRole="button" accessibilityLabel={actionLabel}
+     <Pressable accessibilityRole="button" testID={'gather-'+activity.id} accessibilityLabel={actionLabel}
       accessibilityState={{disabled:!canTap,busy:starting,selected:active}}
       disabled={!canTap} onPress={start}
       style={({pressed})=>[s.activityTap,locked&&s.cardLocked,pressed&&canTap&&s.pressed]}>

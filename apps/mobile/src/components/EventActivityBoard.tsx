@@ -1,4 +1,4 @@
-import {StyleSheet,Text,View} from 'react-native';
+import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import type {EventActivitySource} from '../content/live-events';
 import {claimableLiveEvent,eventContractBoard} from '../core/live-events';
@@ -16,6 +16,8 @@ import {StatusPill} from './StatusPill';
 export function EventActivityBoard({state,now,currencyName,prestigeName,busy,pendingId,onClaim,onOpen,onBoss}:{state:GameState;now:number;currencyName:string;prestigeName:string;busy:boolean;pendingId:string|null;onClaim:(id:string)=>Promise<void>;onOpen?:(source:Exclude<EventActivitySource,'boss'>)=>void;onBoss?:()=>void}){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:EventRewardMessage)=>eventRewardText(language,key),event=claimableLiveEvent(state,now),earningOpen=event?.phase==='active',contracts=eventContractBoard(state,now),claimed=contracts.filter(row=>row.claimed).length;
  const gl=(value:string)=>localizeGameplay(language,value);
+ const {width,fontScale}=useWindowDimensions();
+ const compactGermanTitle=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
  const frostfall=event?.definition.visualKey==='frostfall';
  const readyCount=contracts.filter(row=>!row.claimed&&row.progress>=row.objective.required).length;
  const rows=[...contracts].sort((a,b)=>Number(a.claimed)-Number(b.claimed)||Number(b.progress>=b.objective.required)-Number(a.progress>=a.objective.required));
@@ -25,7 +27,7 @@ export function EventActivityBoard({state,now,currencyName,prestigeName,busy,pen
   {rows.map(contract=>{
    const objective=contract.objective,ready=contract.progress>=objective.required,open=!earningOpen?undefined:objective.source==='boss'?onBoss:onOpen?()=>onOpen(objective.source as Exclude<EventActivitySource,'boss'>):undefined;
    return <QuestPosting key={contract.id}>
-    <View style={s.head}><View style={s.flex}><Text style={[s.eyebrow,{color:C.info}]}>{gl(objective.source).toLocaleUpperCase(language)}</Text><Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{gl(objective.name)}</Text></View><ActivityArtwork id={objective.source==='combat'||objective.source==='boss'?'combat':objective.source==='gathering'?'herbalism':'smithing'} size={44}/></View>
+    <View style={s.head}><View style={s.flex}><Text style={[s.eyebrow,{color:C.info}]}>{gl(objective.source).toLocaleUpperCase(language)}</Text><Text accessibilityRole="header" style={[s.title,compactGermanTitle&&s.compactGermanTitle,{color:C.text}]}>{gl(objective.name)}</Text></View><ActivityArtwork id={objective.source==='combat'||objective.source==='boss'?'combat':objective.source==='gathering'?'herbalism':'smithing'} size={44}/></View>
     <Text style={[s.copy,{color:C.muted}]}>{gl(objective.description)}</Text>
     <StatBar rounded label={gl('Activity progress')} current={Math.min(contract.progress,objective.required)} max={objective.required} reduceMotion={state.settings.reduceMotion}/>
     <Text style={[s.copy,{color:C.text}]}>{objective.rewardCurrency.toLocaleString(language)} {currencyName}{objective.rewardPrestige>0?` · ${objective.rewardPrestige} ${prestigeName}`:''}</Text>
@@ -34,4 +36,4 @@ export function EventActivityBoard({state,now,currencyName,prestigeName,busy,pen
   })}
  </QuestBoard>;
 }
-const s=StyleSheet.create({summary:{gap:5,paddingHorizontal:3,paddingBottom:3},head:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0,gap:4},eyebrow:{fontSize:11,lineHeight:16,fontWeight:'700',letterSpacing:.7},title:{fontSize:18,lineHeight:24,fontWeight:'700'},copy:{fontSize:13,lineHeight:19}});
+const s=StyleSheet.create({summary:{gap:5,paddingHorizontal:3,paddingBottom:3},head:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0,gap:4},eyebrow:{fontSize:11,lineHeight:16,fontWeight:'700',letterSpacing:.7},title:{fontSize:18,lineHeight:24,fontWeight:'700'},compactGermanTitle:{fontSize:17,lineHeight:23},copy:{fontSize:13,lineHeight:19}});

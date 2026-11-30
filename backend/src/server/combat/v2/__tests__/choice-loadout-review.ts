@@ -90,3 +90,27 @@ assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',
 assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:0,expectedRevision:edited.builds.revision,selected:{...full}}),/skills_invalid/);
 assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:1,expectedRevision:edited.builds.revision,selected:skillOnly(full)}),/empty_slot/);
 console.log('PASS: skill-only edit preserves gear, passive allocations and auxiliary choices; invalid skills and injected equipment rejected.');
+
+const gearItems:Record<string,import('../build-contract').EquipmentInstanceV2>={
+ one:{instanceId:'one',slot:'weapon',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
+ two:{instanceId:'two',slot:'weapon',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
+ shield:{instanceId:'shield',slot:'offhand',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
+ wrong:{instanceId:'wrong',slot:'helmet',eligibleRoles:['tank'],tier:'T1',requiredLevel:1},
+ locked:{instanceId:'locked',slot:'chest',eligibleRoles:['support'],tier:'T5',requiredLevel:80},
+ foreign:{instanceId:'foreign',slot:'ring',eligibleRoles:['support'],tier:'T1',requiredLevel:1}
+};
+const display=(instanceId:string,hands?:'one'|'two')=>({instanceId,label:instanceId,rarity:'common',quality:50,hands,primary:[{key:'attack',label:'Attack',value:10,unit:'flat' as const}],bonus:[],innate:[]});
+const gearCtx:ChoiceLoadoutContextV2={...extrasCtx,verified:{...extrasCtx.verified,ownedInstanceIds:new Set(['one','two','shield','wrong','locked'])},catalog:serverBuildCatalogV2(gearItems,{}),gearDisplayById:{one:display('one','one'),two:display('two','two'),shield:display('shield')}};
+const chooseGear=(selected:unknown)=>planChoiceLoadoutMutationV2(edited,gearCtx,{action:'gear',slot:0,expectedRevision:edited.builds.revision,selected:selected as BuildSelectionV2['equipment']});
+const equipped=chooseGear({weapon:'one',offhand:'shield'});
+assert.deepEqual(equipped.builds.presets[0]?.selected.equipment,{weapon:'one',offhand:'shield'});
+assert.deepEqual(equipped.trees,edited.trees);assert.deepEqual(equipped.extras,edited.extras);
+assert.deepEqual(equipped.builds.presets[0]?.selected.activeSkills,edited.builds.presets[0]?.selected.activeSkills);
+assert.equal(equipped.builds.selectedSlot,edited.builds.selectedSlot);
+for(const selection of [{weapon:'two',offhand:'shield'},{offhand:'shield'}])assert.throws(()=>chooseGear(selection),/gear_hands/);
+for(const selection of [{ring:'foreign'},{helmet:'wrong'},{chest:'locked'},{weapon:'shield'}])assert.throws(()=>chooseGear(selection),/gear_validation/);
+for(const selection of [{weapon:'one',offhand:'one'},{power:100},{weapon:{id:'one',attack:100}}])assert.throws(()=>chooseGear(selection),/gear_invalid/);
+const missingGrip={...gearCtx,gearDisplayById:{}};
+assert.throws(()=>selectedChoiceLoadoutV2(equipped,missingGrip,'P'),/gear_hands/);
+assert.deepEqual(selectedChoiceLoadoutV2(equipped,gearCtx,'P').selected.equipment,{weapon:'one',offhand:'shield'});
+console.log('PASS: independent gear edits preserve all other choices; ownership, role, level, slot, duplicate and grip checks.');

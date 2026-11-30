@@ -1,7 +1,8 @@
 import {useRef,useState} from 'react';
-import {ActivityIndicator,Pressable,StyleSheet,Text,type StyleProp,type ViewStyle} from 'react-native';
+import {ActivityIndicator,Pressable,StyleSheet,Text,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
 import {radii,spacing,touchTargetMin,touchTargetPreferred,typography} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {playSound} from '../storage/audio';
 
 type Tone='primary'|'secondary'|'danger';
@@ -9,6 +10,10 @@ type ButtonColors={backgroundColor:string;borderColor:string;textColor:string};
 type Props={title:string;onPress:()=>unknown;disabled?:boolean;loading?:boolean;selected?:boolean;tone?:Tone;compact?:boolean;colors?:ButtonColors;style?:StyleProp<ViewStyle>;accessibilityLabel?:string};
 export function GameButton({title,onPress,disabled=false,loading=false,selected,tone='primary',compact=false,colors,style,accessibilityLabel}:Props){
   const C=useGameTheme();
+  const language=useGameLanguage();
+  const {width,fontScale}=useWindowDimensions();
+  // Only compact German controls with long labels on narrow screens. Keep wrapping and accessibility scaling.
+  const compactGermanLabel=compact&&language==='de'&&width<=380&&fontScale<=1&&(title.length>=18||title.split(/\s+/).some(word=>word.length>=14));
   const [focused,setFocused]=useState(false),[pending,setPending]=useState(false);
   const pendingRef=useRef(false);
   const inactive=disabled||loading||pending;
@@ -34,10 +39,10 @@ export function GameButton({title,onPress,disabled=false,loading=false,selected,
     disabled={inactive} onPress={execute} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
     style={({pressed})=>[s.button,compact&&s.compact,toneStyle,selectedStyle,style,focused&&s.focused,pressed&&!inactive&&s.pressed,inactive&&!loading&&!pending&&s.disabled]}>
     {(loading||pending)&&<ActivityIndicator color={labelColor} size="small"/>}
-    <Text textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,{color:labelColor}]}>{title}</Text>
+    <Text textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,compactGermanLabel&&s.compactGermanLabel,{color:labelColor}]}>{title}</Text>
   </Pressable>;
 }
 const s=StyleSheet.create({
   button:{minHeight:touchTargetPreferred,minWidth:0,maxWidth:'100%',paddingHorizontal:spacing.md,paddingVertical:10,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:8,borderWidth:1,borderRadius:radii.sm},compact:{minHeight:touchTargetMin,paddingHorizontal:spacing.sm,paddingVertical:7,borderRadius:radii.sm},
-  focused:{borderWidth:2},pressed:{opacity:.76,transform:[{translateY:1}]},disabled:{opacity:.45},label:{...typography.bodyStrong,textAlign:'center',flexShrink:1,includeFontPadding:false,textAlignVertical:'center'},
+  focused:{borderWidth:2},pressed:{opacity:.76,transform:[{translateY:1}]},disabled:{opacity:.45},label:{...typography.bodyStrong,textAlign:'center',flexShrink:1,includeFontPadding:false,textAlignVertical:'center'},compactGermanLabel:{fontSize:13,lineHeight:19},
 });

@@ -147,7 +147,7 @@ export function presentEventExpeditionRun(projection:CoopEventRunServerProjectio
     stateVersion:projection.stateVersion,
     decisionId:projection.decisionId,
     decisionRevision:projection.decisionRevision,
-    rewardText:projection.phase==='completed'?(marks===0&&projection.settlement.status==='claimed'?'Practice clear — no currency payout.':projection.settlement.status==='claimed'?`${marks} event currency collected.`:`${marks} event currency ready to collect.`):undefined,
+    rewardText:projection.phase==='completed'?(marks===0&&projection.settlement.status==='claimed'?(projection.prelaunchPractice?'Practice clear — no currency payout.':'Practice clear — both daily currency rewards already used.'):projection.settlement.status==='claimed'?`${marks} event currency collected.`:`${marks} event currency ready to collect.`):undefined,
   };
   validateCoopRunView(run);
   return run;

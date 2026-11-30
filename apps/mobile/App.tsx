@@ -256,10 +256,10 @@ function VeldrynApp(){
   const [quickResourceTravel,setQuickResourceTravel]=useState(false);
   const quickResourceTravelTouched=useRef(false);
   useEffect(()=>{let mounted=true;void AsyncStorage.getItem('veldryn:quick-resource-travel:v1').then(value=>{if(mounted&&!quickResourceTravelTouched.current)setQuickResourceTravel(value==='1');}).catch(()=>{});return()=>{mounted=false;};},[]);
-  async function changeQuickResourceTravel(value:boolean){
+  async function changeQuickResourceTravel(value:boolean):Promise<boolean>{
     quickResourceTravelTouched.current=true;
-    try{await AsyncStorage.setItem('veldryn:quick-resource-travel:v1',value?'1':'0');setQuickResourceTravel(value);}
-    catch{showAlert('Setting not saved','Please try again.');}
+    try{await AsyncStorage.setItem('veldryn:quick-resource-travel:v1',value?'1':'0');setQuickResourceTravel(value);return true;}
+    catch{return false;}
   }
   const travelObjectiveInFlight=useRef(false);
   const [travelObjectiveBusy,setTravelObjectiveBusy]=useState(false);

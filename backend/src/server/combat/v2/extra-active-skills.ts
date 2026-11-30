@@ -515,7 +515,8 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "kind": "debuff",
             "tag": "damage_done",
             "value": -0.05,
-            "durationMs": 5000
+            "durationMs": 5000,
+            "target": "current_target"
           }
         ]
       },
@@ -553,7 +554,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
           {
             "kind": "debuff",
             "tag": "crit_taken",
-            "value": -0.04,
+            "value": 0.04,
             "durationMs": 6000
           }
         ]

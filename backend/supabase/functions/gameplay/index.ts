@@ -44771,7 +44771,7 @@ var ITEMS = [
   ...CROSS_PROFESSION_COMPONENT_ITEMS,
   ...EQUIPMENT_ITEMS_V33,
   // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
-  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights donated to your guild Winter Hearth Christmas Market." }
+  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events." }
 ];
 var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
@@ -49390,6 +49390,7 @@ function claimEventCommunityMilestone(state, percent, nowMs = Date.now()) {
 var WINTER_HEARTH_2026_ID = "EVT_ANNUAL_012_2026";
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID = "FROSTFALL_CHRISTMAS_LIGHTS_2026";
 var WINTER_HEARTH_LIGHT_RECIPE_IDS = ["CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_2026", "CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026"];
 function isWinterHearthLightRecipe(id) {
   return WINTER_HEARTH_LIGHT_RECIPE_IDS.some((recipe2) => recipe2 === id);
@@ -56882,6 +56883,30 @@ function migrateRetiredStoryRewards(input, nowMs) {
   return { ...cleaned, ...routed, account };
 }
 
+// ../apps/mobile/src/core/frostfall-light-gold.ts
+var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
+function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
+  if (!Number.isSafeInteger(nowMs) || nowMs < FROSTFALL_LIGHT_GOLD_START_MS) throw Error("The gold exchange opens after Frostfall claims close.");
+  const runtime = state.account.liveEvent;
+  if (runtime?.eventId === "EVT_ANNUAL_012_2026" && nowMs < (runtime.graceEndsAtMs ?? runtime.endsAtMs + 2 * 864e5)) throw Error("The gold exchange opens after Frostfall claims close.");
+  if (!state.character || state.character.id !== characterId) throw Error("Your active character changed. Refresh the exchange.");
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || quantity2 > 1e3) throw Error("Invalid exchange amount.");
+  const id = WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID;
+  if (state.settings.lockedItemIds?.includes(id) || state.settings.favoriteItemIds?.includes(id)) throw Error("Unlock and unfavorite your lights first.");
+  let left = quantity2;
+  const stacks = state.inventory.stacks.flatMap((row) => {
+    if (row.itemId !== id || row.locked || left === 0) return [row];
+    if (!Number.isSafeInteger(row.quantity) || row.quantity < 0) throw Error("Invalid inventory quantity.");
+    const debit = Math.min(left, row.quantity);
+    left -= debit;
+    return row.quantity > debit ? [{ ...row, quantity: row.quantity - debit }] : [];
+  });
+  if (left !== 0) throw Error("Not enough unlocked Christmas Lights.");
+  const gold = state.character.gold + quantity2;
+  if (!Number.isSafeInteger(gold) || gold < 0) throw Error("Gold amount exceeds supported limit.");
+  return { ...state, character: { ...state.character, gold }, inventory: { ...state.inventory, stacks } };
+}
+
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
 var ULTRA_LUXE_GRANT_COLLECTIONS = [
   { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", pet: "ascendant-celestial-aetherion", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
@@ -60491,6 +60516,7 @@ var fields = {
   event_contribute: ["quantity"],
   event_community: ["percent"],
   event_purchase: ["id"],
+  event_light_gold: ["characterId", "quantity"],
   event_candy: ["kind", "companionId"],
   qa_prepare: ["classId"],
   qa_refill: [],
@@ -60639,7 +60665,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     settle();
     state = stopActivity(state, now);
   };
-  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type.startsWith("qa_");
+  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
   const activityStartCommand = ["start", "explore", "class_training", "faith_practice", "alchemy_start", "processing_start"].includes(command.type);
   if (state.character && command.type !== "create" && !settlementFreeCommand) {
     if (activityStartCommand) settleAndStop();
@@ -61328,6 +61354,9 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "event_purchase":
       state = purchaseEventOffer(state, text(a, "id"), now);
       break;
+    case "event_light_gold":
+      state = redeemFrostfallLightGold(state, text(a, "characterId"), integer(a, "quantity", 1, 1e3), now);
+      break;
     case "event_candy":
       state = consumeEventCandy(state, now, oneOf(a.kind, ["skill", "combat", "companion", "pet"]), a.companionId === void 0 ? void 0 : text(a, "companionId", 80));
       break;
@@ -61480,6 +61509,10 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         const characterId = command.args.id;
         const guard2 = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
         if (guard2?.blocked) throw new GameplayError(guard2.reason ?? "Leave co-op before deleting this character.");
+      }
+      if (command.type === "event_light_gold") {
+        const mode = await services2.rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
+        if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
       let result;
       try {

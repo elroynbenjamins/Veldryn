@@ -52,6 +52,6 @@ export function treeDetailLabels<T extends TreePoint&{id:string;allocated:boolea
  .sort((a,b)=>Number(b.node.id===focus)-Number(a.node.id===focus)||Number(b.node.canAllocate)-Number(a.node.canAllocate)||Number(b.node.allocated)-Number(a.node.allocated)||a.node.id.localeCompare(b.node.id));
  const accepted:typeof items=[];
  for(const n of items){if(accepted.length>=6)break;
-  if(!accepted.some(a=>Math.abs(a.x-n.x)<62&&Math.abs(a.y-n.y)<22))accepted.push(n);}
+  if(!accepted.some(a=>Math.abs(a.x-n.x)<62&&Math.abs(a.y-n.y)<30))accepted.push(n);}
  return accepted;
 }

@@ -81,6 +81,7 @@ const reactivePassiveIds=new Set(Object.entries(REACTIVE_PASSIVES_V2).flatMap(([
 type VariantRecipe={
   damage?:number;heal?:number;shield?:number;dot?:number;hot?:number;
   cooldownDelta?:number;cooldownMult?:number;target?:AbilityDefinition['target'];
+  aiCondition?:AbilityDefinition['aiCondition'];
   adds?:readonly AbilityEffect[];replaces?:readonly AbilityEffect[];
   priorityDelta?:number;
   healBelowHpPct?:number;healBonus?:number;
@@ -98,7 +99,7 @@ const variants:Readonly<Record<string,readonly [VariantRecipe,VariantRecipe,Vari
  ],
  'Oathwall':[
   {shield:1.25,cooldownDelta:2000},
-  {target:'threatened_ally',shield:.85},
+  {target:'threatened_ally',shield:.85,aiCondition:'ally_below_80_or_targeted'},
   {adds:[{kind:'shield',coeff:1.25,shieldReflectPct:.15,target:'self'}],shield:0},
  ],
  'Bastion Challenge':[
@@ -108,7 +109,7 @@ const variants:Readonly<Record<string,readonly [VariantRecipe,VariantRecipe,Vari
  ],
  'Layered Fortress':[
   {shield:1.30,cooldownDelta:2000},
-  {target:'threatened_ally',shield:.95},
+  {target:'threatened_ally',shield:.95,aiCondition:'ally_below_80_or_targeted'},
   {shield:1.12,cooldownDelta:1000},
  ],
  'Dread Challenge':[
@@ -221,6 +222,7 @@ function applyRecipe(base:AbilityDefinition,recipe:VariantRecipe,mods:MutableMod
     cooldownMs:Math.max(1200,Math.round((base.cooldownMs+(recipe.cooldownDelta??0))*
       finite((recipe.cooldownMult??1)*(1+mods.cooldown),.75,1.35))),
     target:recipe.target??base.target,
+    aiCondition:recipe.aiCondition??base.aiCondition,
     priority:base.priority+(recipe.priorityDelta??0),
     effects,
   };

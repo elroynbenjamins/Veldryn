@@ -2,7 +2,7 @@
  * Does not grant gear or approve any stats, skill changes or role substitution. */
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
-import type {CombatStats,CombatantDefinition,CombatInput} from '../../types';
+import type {CombatStats,CombatantDefinition,CombatInput,CombatantState,CombatResult,CombatEvent} from '../../types';
 import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
@@ -104,6 +104,34 @@ for(const p of pieces)for(const style of styles){
  assert.ok(Math.abs(normalizedHybridBudgetV2(c.definition.primaryStats)-c.budget)<1e-8);
  assert.ok(Object.keys(c.definition.primaryStats).length<=2);assert.equal(c.definition.itemId,p.id);assert.equal(c.releaseActivation,false);profileCases++;
 }
+// A controlled event fixture guards against counting self buffs, enemy
+// heals, non-enemy debuffs or shield grant amounts as absorbed protection.
+const metricActor=(id:string,classId:ClassIdV2,damage:number,taken:number):CombatantState=>{
+ const definition={...launchPlayer(CLASS_NAMES_V2[classId],10),id};
+ return {definition,hp:definition.stats.maxHp,shield:0,alive:true,downed:false,threat:{},cooldownReadyAt:{},nextBasicAt:0,periodic:[],modifiers:[],damageDone:damage,healingDone:0,damageTaken:taken,interrupts:0,triggeredPhases:[]};
+};
+const metricSupport=metricActor('S','DAWNKEEPER',60,10),metricTank=metricActor('T','IRONWARDEN',70,60),metricD1=metricActor('D1','WAYFINDER',100,20),metricD2=metricActor('D2','HEXWEAVER',100,10),metricEnemy=metricActor('E','RAVAGER',100,0);
+metricEnemy.definition={...metricEnemy.definition,team:'enemies',role:'enemy'};
+const metricEvents:CombatEvent[]=[
+ {atMs:1,type:'status_apply',actorId:'S',targetId:'S',statusKind:'buff',statusTag:'haste'},
+ {atMs:2,type:'status_apply',actorId:'S',targetId:'T',statusKind:'buff',statusTag:'damage_taken'},
+ {atMs:3,type:'status_apply',actorId:'S',targetId:'D1',statusKind:'buff',statusTag:'damage_done'},
+ {atMs:4,type:'status_apply',actorId:'S',targetId:'E',statusKind:'debuff',statusTag:'damage_taken'},
+ {atMs:5,type:'status_apply',actorId:'S',targetId:'S',statusKind:'debuff',statusTag:'damage_taken'},
+ {atMs:6,type:'heal',actorId:'S',targetId:'T',amount:20},
+ {atMs:7,type:'hot_tick',actorId:'S',targetId:'D1',amount:5},
+ {atMs:8,type:'heal',actorId:'S',targetId:'S',amount:8},
+ {atMs:9,type:'shield',actorId:'S',targetId:'T',amount:80},
+ {atMs:10,type:'damage',actorId:'E',targetId:'T',amount:12,absorbed:9},
+ {atMs:11,type:'damage',actorId:'S',targetId:'E',amount:12,absorbed:11},
+ {atMs:12,type:'status_remove',actorId:'S',targetId:'T',statusKind:'dot'},
+];
+const metricResult:CombatResult={victory:false,durationMs:1000,reason:'timeout',events:metricEvents,players:[metricTank,metricD1,metricD2,metricSupport],enemies:[metricEnemy]};
+const metric=observedRoleContributionV2(metricResult,'S');
+assert.equal(metric.damagePctOfMeanDamageRole,60);assert.equal(metric.allyBuffApplications,2);assert.equal(metric.allyBuffTargets,2);assert.equal(metric.enemyDebuffApplications,1);
+assert.equal(metric.loggedAllyHealing,25);assert.equal(metric.loggedSelfHealing,8);assert.equal(metric.allyShieldGranted,80);assert.equal(metric.partyObservedShieldAbsorbed,9);assert.equal(metric.cleansedAllyDots,1);assert.equal(metric.damageTakenShare,10);
+assert.equal(observedRoleContributionV2({...metricResult,players:[metricSupport]},'S').damagePctOfMeanDamageRole,null);
+assert.throws(()=>observedRoleContributionV2(metricResult,'missing'),/missing_actor/);
 const rows=[];
 for(const tier of tiers)for(const tank of tanks)for(const support of supports)for(const kit of [0,1] as const)for(const seed of [0,1])for(const tankStyle of styles)for(const supportStyle of styles){
  const level=levels[tier-1],m=[1,1.8,2.7,3.8,5.2][tier-1],classes:ClassIdV2[]=[tank,'WAYFINDER','HEXWEAVER',support];
@@ -130,4 +158,4 @@ const matched=tiers.flatMap(tier=>styles.flatMap(tankStyle=>styles.map(supportSt
  assert.ok(pairs.every(x=>x.b));
  return {tier,tankStyle,supportStyle,cases:g.length,newlyWon:pairs.filter(({r,b})=>r.victory&&!b.victory).length,newlyLost:pairs.filter(({r,b})=>!r.victory&&b.victory).length,partyDamageDelta:mean(pairs.map(({r,b})=>r.tankDamage+r.supportDamage+r.damageRoleDamage-b.tankDamage-b.supportDamage-b.damageRoleDamage)),supportAllyHealingDelta:mean(pairs.map(({r,b})=>r.supportContribution.loggedAllyHealing-b.supportContribution.loggedAllyHealing)),tankDamageShareDelta:mean(pairs.filter(({r,b})=>r.tankContribution.damageTakenShare!==null&&b.tankContribution.damageTakenShare!==null).map(({r,b})=>r.tankContribution.damageTakenShare!-b.tankContribution.damageTakenShare!)),survivorDelta:mean(pairs.map(({r,b})=>r.survivors-b.survivors))};
 })));
-console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY',profileCases,targetCases:targetCases.length+extraCases.length,cases:rows.length,summary,matched,releaseActivation:false}));
+console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY_FACTORIAL_V2',profileCases,targetCases:targetCases.length+extraCases.length,cases:rows.length,summary,matched,releaseActivation:false}));

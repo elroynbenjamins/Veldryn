@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState} from 'react-native';
-import {incomingFriendRequestCount,guildApplications,myGuild,socialChatAttention,socialInvitations} from './social';
+import {guildApplications,myGuild,socialNotificationSnapshot} from './social';
 import {useAuthSession} from './AuthSessionProvider';
 import {claimableOnlineGuildProjectRewardCount} from './guild-projects-v18';
 
@@ -53,13 +53,12 @@ export function useSocialNotificationCounts(pollEnabled=true){
         ]);
         return {mine,guildProjectRewards,guildApplicationsCount};
       };
-      const [incoming,invites,chat,guildCounts]=await Promise.all([
-        incomingFriendRequestCount().catch(()=>undefined),
-        socialInvitations().catch(()=>null),
-        socialChatAttention().catch(()=>null),
+      const [social,guildCounts]=await Promise.all([
+        socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId).catch(()=>({incoming:undefined,invites:null,chat:null})),
         loadGuildCounts(),
       ]);
       if(!guildCounts||inFlight.current!==request||activeAccount.current!==accountId)return;
+      const {incoming,invites,chat}=social;
       const {mine,guildProjectRewards,guildApplicationsCount}=guildCounts;
       let guildInvites:number|undefined,partyInvites:number|undefined;
       let chatAttention:{guildUnread:number;guildMentions:number;guildFirstUnreadMessageId?:string;partyUnread:number;partyMentions:number;partyFirstUnreadMessageId?:string}|null=null;

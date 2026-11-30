@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {FIT_TREE_CAMERA,treeRadius,treeDetailLabels,boundTreeCamera,treeScreenPoint,panTree,zoomTree,focusTree,nearestTreeNode,touchGeometry} from '../apps/mobile/src/core/passive-tree-camera-v2.ts';
+import {CLASS_TREE_STYLES_V2,classTreeStyleV2,passiveStatFamilyV2,passiveStatStyleV2,passiveNodeShapeV2} from '../apps/mobile/src/core/passive-tree-style-v2.ts';
 const size={width:320,height:380};
 const center={x:160,y:190},point={id:'a',x:.15,y:-.2};
 assert.deepEqual(treeScreenPoint({x:0,y:0},FIT_TREE_CAMERA,size),center);
@@ -35,6 +36,36 @@ for(const viewport of [{width:260,height:220},{width:320,height:380},{width:720,
  }
 }
 const policy=JSON.parse(readFileSync(new URL('../backend/src/server/combat/v2/choice-progression-policy.json',import.meta.url),'utf8'));
+assert.deepEqual(Object.keys(CLASS_TREE_STYLES_V2).sort(),Object.keys(policy.classTrees).sort());
+assert.equal(new Set(Object.values(CLASS_TREE_STYLES_V2).map(s=>s.crest)).size,9);
+assert.equal(new Set(Object.values(CLASS_TREE_STYLES_V2).map(s=>s.tint.dark)).size,9);
+assert.equal(new Set(Object.values(CLASS_TREE_STYLES_V2).map(s=>s.tint.light)).size,9);
+assert.equal(classTreeStyleV2('constructor').crest,'PT');
+const luminance=hex=>{const c=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722;};
+const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+for(const c of Object.values(CLASS_TREE_STYLES_V2)){
+ for(const bg of ['#0B0D0F','#211313'])assert.ok(contrast(c.tint.dark,bg)>=4.5);
+ assert.ok(contrast(c.tint.light,'#FFFFFF')>=4.5);
+}
+const usedStats=new Set(policy.nodes.map(n=>n.stat));
+for(const c of Object.values(policy.classTrees))for(const n of Object.values(c.overrides))usedStats.add(n.stat);
+for(const stat of usedStats){
+ const dark=passiveStatStyleV2(stat,true),light=passiveStatStyleV2(stat,false);
+ assert.ok(dark.glyph.length<=5);
+ assert.ok(contrast(dark.color,'#111417')>=4.5);
+ assert.ok(contrast(light.color,'#E5F0EB')>=4.5);
+ assert.equal(dark.family,light.family);
+}
+assert.equal(passiveStatFamilyV2('fireResistanceBps'),'fire');
+assert.equal(passiveStatFamilyV2('hasteBps'),'tempo');
+const sample={root:false,kind:'small',stat:'attackFlat',allocated:false,canAllocate:false,capped:false};
+assert.equal(passiveNodeShapeV2(sample).shape,'circle');
+assert.equal(passiveNodeShapeV2({...sample,root:true}).shape,'square');
+assert.equal(passiveNodeShapeV2({...sample,stat:'hasteBps'}).shape,'diamond');
+assert.equal(passiveNodeShapeV2({...sample,kind:'notable'}).shape,'diamond');
+assert.equal(passiveNodeShapeV2({...sample,canAllocate:true,capped:true}).state,'capped');
+assert.equal(passiveNodeShapeV2({...sample,allocated:true,capped:true}).state,'allocated');
+assert.equal(passiveNodeShapeV2({...sample,capped:true}).state,'locked');
 let labelCases=0;
 for(const c of Object.values(policy.classTrees)){
  const nodes=policy.nodes.map(n=>{
@@ -69,6 +100,10 @@ assert.match(ui,/pendingRef\.current/);
 assert.match(ui,/awaitingRevision!==null/);
 assert.match(ui,/latest\.current\.revision<=start\.revision/);
 assert.match(ui,/Search passive stats/);
+assert.match(ui,/passiveNodeShapeV2\(n\)/);
+assert.match(ui,/classTreeStyleV2\(tree\.classId\)/);
+assert.match(ui,/fontScale>1\.2/);
+assert.match(ui,/s\.legend/);
 assert.match(ui,/requestAnimationFrame\(/);
 assert.match(ui,/dragging\?\[\]:treeDetailLabels/);
 assert.doesNotMatch(ui,/<Graph[^>]*focus=/);

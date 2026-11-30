@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'tools/*combat-v2-choice-progression-review.mjs'
+      - 'tools/*choice-equipment-source-review.mjs'
+      - 'docs/2-0/choice-equipment-source-review-v1.json'
       - 'tools/test-passive-tree-mobile-review.mjs'
       - 'tools/test-passive-tree-repository-review.mjs'
       - 'apps/mobile/src/core/passive-tree-repository-v2.ts'
@@ -40,6 +42,7 @@ jobs:
         with:
           node-version: '24'
       - run: node tools/test-combat-v2-choice-progression-review.mjs
+      - run: node tools/test-choice-equipment-source-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-inspection-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-plan-review.mjs
@@ -48,6 +51,9 @@ jobs:
       - name: No runtime imports
         run: |
           if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api' -- apps/mobile/src backend/online backend/supabase; then
+            exit 1
+          fi
+          if git grep -n -E 'choice-equipment-source-review' -- apps/mobile/src backend/src backend/online backend/supabase; then
             exit 1
           fi
 

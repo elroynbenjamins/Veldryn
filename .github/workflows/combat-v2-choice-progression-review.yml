@@ -13,6 +13,8 @@ on:
       - 'apps/mobile/src/components/PassiveTreeV2Modal.tsx'
       - 'apps/mobile/src/core/passive-tree-camera-v2.ts'
       - 'apps/mobile/src/core/passive-tree-style-v2.ts'
+      - 'apps/mobile/src/core/passive-tree-inspection-v2.ts'
+      - 'tools/test-passive-tree-inspection-review.mjs'
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
       - 'backend/src/server/combat/**'
       - 'tools/combat-v2-live-edge-isolation.mjs'
@@ -35,6 +37,7 @@ jobs:
           node-version: '24'
       - run: node tools/test-combat-v2-choice-progression-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-inspection-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-repository-review.mjs
       - name: No runtime imports
         run: |

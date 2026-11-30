@@ -671,6 +671,7 @@ async function testNonpayingLedgerV97():Promise<void>{
  const saved=new Map<string,NonpayingReviewReceiptV97>();
  const locks=new Map<string,Promise<void>>();
  let failInsert=false;
+ let mutateInsert=false;
  let readbackFault:'none'|'missing'|'incorrect'='none';
  const store:ReviewLedgerStoreV97={
   async transact<T>(key:string,fn:(tx:{
@@ -694,6 +695,7 @@ async function testNonpayingLedgerV97():Promise<void>{
       return row;
      },
      insert:async receipt=>{
+      if(mutateInsert)Object.assign(receipt,{eventId:'QA_MUTATED_INSERT'});
       pending.set(receipt.key,receipt);
       inserted=true;
       if(failInsert){failInsert=false;throw Error('qa_insert_fault');}
@@ -706,6 +708,20 @@ async function testNonpayingLedgerV97():Promise<void>{
   },
  };
  assert.equal(saved.size,0);
+ // Fabricated evidence cannot win the very first insert, even if all
+ // digest strings look valid and every nonpaying flag is correct.
+ const cloned=structuredClone(replayedReview);
+ await assert.rejects(recordNonpayingPartyReviewV97({replay:cloned,store},true),/invalid_replay_source/);
+ const originalDigest=replayedReview.audit.reviewDigest;
+ Object.assign(replayedReview.audit,{reviewDigest:'f'.repeat(64)});
+ try{
+  await assert.rejects(recordNonpayingPartyReviewV97({replay:replayedReview,store},true),/invalid_replay_source/);
+ }finally{Object.assign(replayedReview.audit,{reviewDigest:originalDigest});}
+ assert.equal(saved.size,0);
+ mutateInsert=true;
+ await assert.rejects(recordNonpayingPartyReviewV97({replay:replayedReview,store},true),/incorrect_readback/);
+ assert.equal(saved.size,0,'adapter mutation must not change expected receipt');
+ mutateInsert=false;
  failInsert=true;
  await assert.rejects(recordNonpayingPartyReviewV97({
   replay:replayedReview,store,
@@ -738,13 +754,13 @@ async function testNonpayingLedgerV97():Promise<void>{
  }};
  await assert.rejects(recordNonpayingPartyReviewV97({
   replay:forgedReplay,store,
- },true),/conflicting_replay/);
+ },true),/invalid_replay_source/);
  const reusedEncounter={...replayedReview,audit:{
   ...replayedReview.audit,eventId:'QA_WRONG_EVENT',
  }};
  await assert.rejects(recordNonpayingPartyReviewV97({
   replay:reusedEncounter,store,
- },true),/conflicting_replay/);
+ },true),/invalid_replay_source/);
  await assert.rejects(recordNonpayingPartyReviewV97({
   replay:replayedReview,store,
  }),/party_event_v97_unreleased/);

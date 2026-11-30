@@ -14,6 +14,9 @@ export const CHOICE_ELEMENTAL_VARIANTS_V2:readonly Readonly<Conversion>[]=Object
  {classId:'RAVAGER',skill:'Sunder Blow',variant:'Seismic',channel:'nature',kind:'damage'},
  {classId:'KNIFE_DANCER',skill:'Scarlet Loop',variant:'Shadow Arc',channel:'shadow',kind:'damage'},
  {classId:'KNIFE_DANCER',skill:'Twin Fang',variant:'Venom',channel:'nature',kind:'dot'},
+ {classId:'DAWNKEEPER',skill:'Sun Smite',variant:'Searing',channel:'fire',kind:'damage'},
+ {classId:'DAWNKEEPER',skill:'Sun Smite',variant:'Merciful',channel:'fire',kind:'damage'},
+ {classId:'DAWNKEEPER',skill:'Sun Smite',variant:'Dazzling',channel:'fire',kind:'damage'},
 ] satisfies Conversion[]).map(x=>Object.freeze(x)));
 export function applyChoiceElementalVariantV2(classId:ClassIdV2,variantId:string,ability:AbilityDefinition):AbilityDefinition{
  const rule=CHOICE_ELEMENTAL_VARIANTS_V2.find(r=>r.classId===classId&&variantIdV2(r.classId,r.skill,r.variant)===variantId);

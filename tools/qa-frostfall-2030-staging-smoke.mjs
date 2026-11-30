@@ -7,7 +7,8 @@ const base=new URL(process.env.ONLINE_SMOKE_SUPABASE_URL).origin;
 assert.equal(base,'https://iqfmmpvwanvvmxcftfxw.supabase.co');
 assert.equal(base,new URL(cfg.EXPO_PUBLIC_SUPABASE_URL).origin);
 assert.equal(process.env.ONLINE_SMOKE_CONFIRM,'I_UNDERSTAND_STAGING_WRITES');
-for(const k of ['ONLINE_SMOKE_EMAIL','ONLINE_SMOKE_PASSWORD','ONLINE_SMOKE_SUPABASE_ANON_KEY'])assert.ok(process.env[k],k+' missing');
+for(const k of ['ONLINE_SMOKE_SUPABASE_ANON_KEY','IOS_SMOKE_CUTOFF','EXPO_PUBLIC_IOS_SMOKE_RUN_ID'])assert.ok(process.env[k],k+' missing');
+assert.match(process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID,/^ios-[0-9]+-[0-9]+-[a-f0-9]{32}$/);
 const appVersion=JSON.parse(readFileSync(new URL('../apps/mobile/app.json',import.meta.url),'utf8')).expo.version;
 const rawHeaders={apikey:process.env.ONLINE_SMOKE_SUPABASE_ANON_KEY,'Content-Type':'application/json'};
 async function call(path,method='GET',body,headers=rawHeaders){
@@ -15,12 +16,28 @@ async function call(path,method='GET',body,headers=rawHeaders){
  let json;try{json=await r.json()}catch{throw Error('Non-JSON response '+r.status)}
  return {status:r.status,json};
 }
-const auth=await call('/auth/v1/token?grant_type=password','POST',{email:process.env.ONLINE_SMOKE_EMAIL,password:process.env.ONLINE_SMOKE_PASSWORD});
-assert.equal(auth.status,200,'Dedicated QA authentication');
-const session=auth.json;assert.ok(session.access_token&&session.user?.id);
+const auth=await call('/auth/v1/signup','POST',{data:{veldryn_ios_smoke_run:process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID}});
+assert.equal(auth.status,200,'Disposable anonymous authentication');
+const session=auth.json;assert.ok(session.access_token&&session.user?.id&&session.user.is_anonymous===true);
+assert.equal(session.user.user_metadata?.veldryn_ios_smoke_run,process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID);
+console.log('Disposable staging guest created; automatic tagged cleanup armed.');
 const headers={...rawHeaders,Authorization:'Bearer '+session.access_token,'x-app-version':appVersion,'x-app-platform':'android'};
 const get=()=>call('/functions/v1/gameplay','GET',undefined,headers);
 const rpc=(name,body={})=>call('/rest/v1/rpc/'+name,'POST',body,headers);
+const initial=await get();assert.equal(initial.status,200,'Initial gameplay snapshot');assert.equal(initial.json.accountId,session.user.id);assert.ok(!initial.json.state?.character&&Number.isSafeInteger(initial.json.version),'Fresh guest required');
+const send=(command,expectedVersion,requestId='qa-fx-'+randomUUID())=>call('/functions/v1/gameplay','POST',{command,expectedVersion,requestId},headers);
+const marker=process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID.split('-').at(-1);
+const name='FrostQa'+marker.slice(0,8).replace(/[0-9]/g,d=>String.fromCharCode(97+Number(d)));
+const created=await send({type:'create',args:{classId:'IRONWARDEN',name,body:'male'}},initial.json.version);
+assert.equal(created.status,200,'Authoritative guest character creation');assert.ok(created.json.state?.character?.id);
+const settingsId='qa-fx-'+randomUUID();
+const settingsCmd={type:'settings',args:{settings:created.json.state.settings}};
+const committed=await send(settingsCmd,created.json.version,settingsId);
+const replay=await send(settingsCmd,created.json.version,settingsId);
+assert.equal(committed.status,200,'Authoritative settings commit');assert.equal(committed.json.version,created.json.version+1);
+assert.deepEqual(replay,committed,'Live receipt retry');
+const entry=await call('/functions/v1/coop/entry','GET',undefined,headers);
+assert.equal(entry.status,200,'Authenticated co-op entry');assert.ok(Array.isArray(entry.json.dungeons)&&Array.isArray(entry.json.loadouts));
 const before=await get();assert.equal(before.status,200,'Gameplay snapshot');assert.equal(before.json.accountId,session.user.id);
 const c=before.json.state?.character;assert.ok(c?.id&&!before.json.state.activity,'QA account must have an idle character');
 const rev=before.json.version;assert.ok(Number.isSafeInteger(rev)&&rev>0);

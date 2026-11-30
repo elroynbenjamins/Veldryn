@@ -13,23 +13,32 @@ jobs:
     timeout-minutes: 10
     environment: supabase-staging
     env:
-      ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
-      ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
       ONLINE_SMOKE_CONFIRM: I_UNDERSTAND_STAGING_WRITES
+      EXPO_PUBLIC_RELEASE_CHANNEL: staging
+      EXPO_PUBLIC_SUPABASE_URL: https://iqfmmpvwanvvmxcftfxw.supabase.co
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pin staging origin
+      - name: Pin staging origin and unique disposable guest marker
         run: |
           node <<'NODE' >> "$GITHUB_ENV"
           const env=require('./apps/mobile/eas.json').build.staging.env;
           if(new URL(env.EXPO_PUBLIC_SUPABASE_URL).origin!=='https://iqfmmpvwanvvmxcftfxw.supabase.co')throw Error('Incorrect staging project');
           process.stdout.write('ONLINE_SMOKE_SUPABASE_URL='+env.EXPO_PUBLIC_SUPABASE_URL+'\n');
           process.stdout.write('ONLINE_SMOKE_SUPABASE_ANON_KEY='+env.EXPO_PUBLIC_SUPABASE_ANON_KEY+'\n');
+          process.stdout.write('EXPO_PUBLIC_IOS_SMOKE_RUN_ID=ios-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT+'-'+require('node:crypto').randomBytes(16).toString('hex')+'\n');
           NODE
-      - name: Existing authenticated gameplay and co-op smoke
-        run: node tools/online-staging-smoke.mjs
-      - name: Authenticated Frostfall quote, eligibility, character and stale-state guards
+      - name: Verify disposable guest cleanup before signup
+        id: cleanup_preflight
+        env:
+          IOS_STAGING_CLEANUP_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node apps/mobile/tests/ios-e2e/staging-guest-cleanup.mjs prepare
+      - name: Authenticated Frostfall quote, eligibility, character, CAS and refresh guards
         run: node tools/qa-frostfall-2030-staging-smoke.mjs
+      - name: Delete and verify exact disposable guest
+        if: always() && steps.cleanup_preflight.outcome == 'success'
+        env:
+          IOS_STAGING_CLEANUP_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node apps/mobile/tests/ios-e2e/staging-guest-cleanup.mjs cleanup

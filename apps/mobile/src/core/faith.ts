@@ -75,18 +75,26 @@ export function reserveFaithPractice(state:GameState,tierId:string,count:number,
  const inv=Math.min(cost,state.inventory.stacks.filter(s=>s.itemId===HOLY_WATER_ID).reduce((n,s)=>n+s.quantity,0));
  return {...state,inventory:{...state.inventory,stacks:removeWater(state.inventory.stacks,inv)},bank:{...state.bank,stacks:removeWater(state.bank.stacks,cost-inv)},activity:{kind:'faith',targetId:tierId,startedAtMs:now,lastClaimAtMs:now,faithPractice:{tierId,remainingPractices:count,lastClaimAtMs:now,progressFraction:0}},character:{...state.character,classTraining:undefined,faith}};
 }
-export function settleFaithPractice(state:GameState,now:number,capSeconds:number):{state:GameState;reward:RewardBundle;refund:number}{
+export function settleFaithPractice(state:GameState,now:number,capSeconds:number,xpFactorAtCompletion?:(atMs:number)=>number):{state:GameState;reward:RewardBundle;refund:number}{
  const empty:RewardBundle={xp:0,gold:0,kills:0,items:[],elapsedSeconds:0,faithActions:0,faithXp:0,holyWaterConsumed:0};
  const faith=activeFaithPreferences(state),reservation=state.activity?.faithPractice,reservationTier=FAITH_TIERS.find(t=>t.id===reservation?.tierId);
  const p=faith.practice??(reservation&&reservationTier?{tierId:reservation.tierId,remaining:reservation.remainingPractices,lastClaimAtMs:reservation.lastClaimAtMs,progressMs:Math.floor(Math.max(0,Math.min(.999999,reservation.progressFraction))*reservationTier.seconds*1000)}:undefined),tier=FAITH_TIERS.find(t=>t.id===p?.tierId);
  if(!state.character||!p||!tier||now<p.lastClaimAtMs)return {state,reward:empty,refund:0};
  const elapsed=Math.min(capSeconds*1000,now-p.lastClaimAtMs),speed=mealSpeedFactor(state.character,'noncombat'),total=p.progressMs+elapsed*speed;
- const actions=Math.min(p.remaining,Math.floor(total/(tier.seconds*1000)),Math.ceil((MAX_XP-faith.xp)/tier.xp)),xp=Math.min(MAX_XP-faith.xp,actions*tier.xp);
+ const possible=Math.min(p.remaining,Math.floor(total/(tier.seconds*1000)),Math.ceil((MAX_XP-faith.xp)/tier.xp));
+ const key='xp:faith:seasonal:'+state.character.id,prior=state.rewardRemainders?.[key]??0;
+ let actions=0,rawXp=Number.isFinite(prior)?Math.max(0,Math.min(.999999999,prior)):0;
+ while(actions<possible&&Math.floor(rawXp+1e-9)<MAX_XP-faith.xp){
+  const at=p.lastClaimAtMs+((actions+1)*tier.seconds*1000-p.progressMs)/speed;
+  rawXp+=tier.xp*(xpFactorAtCompletion?.(at)??1);actions++;
+ }
+ const xp=Math.min(MAX_XP-faith.xp,Math.floor(rawXp+1e-9));
+ const remainder=xp>=MAX_XP-faith.xp?0:Math.max(0,rawXp-xp);
  const remaining=p.remaining-actions,mastered=faith.xp+xp===MAX_XP,refund=mastered?remaining*tier.water:0;
  const nextPractice=remaining&&!mastered?{...p,remaining,lastClaimAtMs:now,progressMs:Math.floor(total%(tier.seconds*1000))}:undefined;
  const nextActivity=nextPractice&&state.activity?{...state.activity,lastClaimAtMs:now,faithPractice:{tierId:nextPractice.tierId,remainingPractices:nextPractice.remaining,lastClaimAtMs:now,progressFraction:nextPractice.progressMs/(tier.seconds*1000)}}:null;
  const qualifyingActivitySeconds=nextPractice?Math.floor(elapsed/1000):actions?Math.max(0,Math.min(Math.floor(elapsed/1000),Math.floor((actions*tier.seconds*1000-p.progressMs)/speed/1000))):0;
- return {state:{...state,activity:nextActivity,character:{...state.character,faith:{...faith,xp:faith.xp+xp,practice:nextPractice}}},refund,reward:{...empty,xp,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds,faithActions:actions,faithXp:xp,holyWaterConsumed:actions*tier.water,faithWaterRefund:refund}};
+ return {state:{...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:remainder},activity:nextActivity,character:{...state.character,faith:{...faith,xp:faith.xp+xp,practice:nextPractice}}},refund,reward:{...empty,xp,elapsedSeconds:Math.floor(elapsed/1000),qualifyingActivitySeconds,faithActions:actions,faithXp:xp,holyWaterConsumed:actions*tier.water,faithWaterRefund:refund}};
 }
 export function cancelFaithPractice(state:GameState):{state:GameState;refund:number}{
  const faith=activeFaithPreferences(state),reservation=state.activity?.faithPractice,p=faith.practice??(reservation?{tierId:reservation.tierId,remaining:reservation.remainingPractices,lastClaimAtMs:reservation.lastClaimAtMs,progressMs:0}:undefined),tier=FAITH_TIERS.find(t=>t.id===p?.tierId);

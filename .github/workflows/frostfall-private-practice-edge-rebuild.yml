@@ -1,5 +1,5 @@
 # Temporary branch-only canonical builder; remove before merge.
-# Rebuild after current-main integration and rehearsal navigation hardening.
+# Rebuild after real combat rehearsal regression and current-main integration.
 name: Frostfall private practice Edge rebuild
 on:
   push:
@@ -37,6 +37,7 @@ jobs:
         working-directory: backend
         run: |
           pnpm build
+          pnpm event-expeditions
           pnpm test:event-expedition-online
           pnpm build:online
       - name: Commit only canonical generated bundles

@@ -10,17 +10,18 @@ export function ChoiceLoadoutV2Preview({repository,onClose}:{repository:ChoiceLo
  return <LoadoutHost key={repository.accountId+'|'+repository.characterId+'|'+repository.version} repository={repository} onClose={onClose}/>;
 }
 function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;onClose:()=>void}){
- const C=useGameTheme(),[view,setView]=useState<LoadoutViewV2|null>(null),[slot,setSlot]=useState<LoadoutSlotV2|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const C=useGameTheme(),[loaded,setLoaded]=useState<{repository:ChoiceLoadoutRepositoryV2;view:LoadoutViewV2}|null>(null),[slot,setSlot]=useState<LoadoutSlotV2|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const view=loaded?.repository===repository?loaded.view:null;
  const pending=useRef(false),epoch=useRef(0);
  async function run(work:()=>Promise<LoadoutViewV2>){
   if(pending.current)throw Error('loadout_pending');
   const generation=epoch.current;pending.current=true;setBusy(true);setError('');
-  try{const next=await work();if(epoch.current===generation){setView(next);setSlot(s=>s!==null&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);} }
+  try{const next=await work();if(epoch.current===generation){setLoaded({repository,view:next});setSlot(s=>s!==null&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);} }
   catch(e){if(epoch.current===generation)setError('Loadout unavailable. Refresh to recover or review pending changes.');throw e;}
   finally{if(epoch.current===generation){pending.current=false;setBusy(false);}}
  }
  const refresh=()=>run(()=>repository.refresh());
- useEffect(()=>{epoch.current++;pending.current=false;setView(null);setSlot(null);void refresh().catch(()=>{});return()=>{epoch.current++;};},[repository]);
+ useEffect(()=>{epoch.current++;pending.current=false;setLoaded(null);setSlot(null);void refresh().catch(()=>{});return()=>{epoch.current++;};},[repository]);
  const execute=(request:LoadoutActionV2)=>run(()=>repository.execute(request));
  const chosen=view?.slots.find(s=>s.slot===slot);
  const tree=chosen?.tree;

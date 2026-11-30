@@ -23,7 +23,7 @@ export const companionGuidanceRows={
   ],
   "Clear Companion Trial bosses": [
     "Bosse in Begleiterprüfungen besiegen",
-    "Derrotar jefes de Pruebas de compañero",
+    "Derrotar a los jefes de las pruebas de compañeros",
     "Versla bazen in metgezelproeven",
     "Sconfiggi i boss delle Prove compagni",
     "Battre les boss des Épreuves de compagnon",
@@ -32,7 +32,7 @@ export const companionGuidanceRows={
   ],
   "First-clear Trial boss rewards": [
     "Erstbelohnungen für Prüfungsbosse",
-    "Recompensas por primera victoria sobre jefes de Pruebas",
+    "Recompensas por la primera victoria contra los jefes de las pruebas",
     "Beloningen voor eerste overwinning op proefbazen",
     "Ricompense per la prima vittoria sui boss delle Prove",
     "Récompenses de première victoire contre les boss d'Épreuve",
@@ -50,7 +50,7 @@ export const companionGuidanceRows={
   ],
   "Event companion acquisition grants a starter Bondbloom bundle": [
     "Ein Event-Begleiter gewährt ein erstes Bondbloom-Paket",
-    "Conseguir un compañero de evento otorga un lote inicial de Bondbloom",
+    "Al conseguir un compañero de evento, recibes un lote inicial de Bondbloom",
     "Een evenementmetgezel geeft een startpakket Bondbloom",
     "Ottenere un compagno evento dà un pacchetto iniziale di Bondbloom",
     "Obtenir un compagnon d'événement donne un lot initial de Bondbloom",
@@ -95,7 +95,7 @@ export const companionGuidanceRows={
   ],
   "Assignment rewards or later-region companion content can provide this material": [
     "Dieses Material gibt es bei Aufträgen oder in späteren Begleiterregionen",
-    "Este material se obtiene en encargos o contenido de regiones posteriores",
+    "Puedes conseguir este material como recompensa de misiones o en contenido de compañeros de regiones posteriores",
     "Dit materiaal komt uit opdrachten of latere metgezelregio's",
     "Materiale ottenibile da incarichi o contenuti delle regioni successive",
     "Matériau obtenu via les missions ou les régions suivantes",
@@ -122,7 +122,7 @@ export const companionGuidanceRows={
   ],
   "Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).": [
     "Angle einmal bei Silverbrook Shoal und River Eel Pool (Angeln 8).",
-    "Pesca una vez en Silverbrook Shoal y River Eel Pool (Pesca 8).",
+    "Pesca una vez en Silverbrook Shoal y otra en River Eel Pool (pesca nivel 8).",
     "Vis eenmaal bij Silverbrook Shoal en River Eel Pool (Vissen 8).",
     "Pesca una volta a Silverbrook Shoal e River Eel Pool (Pesca 8).",
     "Pêchez une fois à Silverbrook Shoal et River Eel Pool (Pêche 8).",
@@ -158,7 +158,7 @@ export const companionGuidanceRows={
   ],
   "All unlock requirements are complete.": [
     "Alle Freischaltbedingungen erfüllt.",
-    "Todos los requisitos de desbloqueo están completos.",
+    "Has cumplido todos los requisitos de desbloqueo.",
     "Alle ontgrendelvereisten zijn voltooid.",
     "Tutti i requisiti di sblocco sono completati.",
     "Toutes les conditions de déblocage sont remplies.",
@@ -176,7 +176,7 @@ export const companionGuidanceRows={
   ],
   "Complete mastery requirements": [
     "Meisterschaftsbedingungen erfüllen",
-    "Completar requisitos de maestría",
+    "Cumplir los requisitos de maestría",
     "Voltooi meesterschapsvereisten",
     "Completa i requisiti di maestria",
     "Remplir les conditions de maîtrise",
@@ -203,7 +203,7 @@ export const companionGuidanceRows={
   ],
   "Permanent account unlock": [
     "Dauerhafte Kontofreischaltung",
-    "Desbloqueo permanente de cuenta",
+    "Desbloqueo permanente para toda la cuenta",
     "Permanente accountontgrendeling",
     "Sblocco permanente account",
     "Déblocage permanent du compte",
@@ -221,7 +221,7 @@ export const companionGuidanceRows={
   ],
   "Reach Level 35 after Ascension III": [
     "Erreiche Stufe 35 nach Aufstieg III",
-    "Alcanza nivel 35 tras Ascensión III",
+    "Alcanza el nivel 35 tras la ascensión III",
     "Bereik niveau 35 na Verheffing III",
     "Raggiungi livello 35 dopo Ascensione III",
     "Atteignez le niveau 35 après l'Ascension III",
@@ -230,7 +230,7 @@ export const companionGuidanceRows={
   ],
   "Final Prestige mastery marker": [
     "Abschlussmarke der Prestige-Meisterschaft",
-    "Marca final de maestría de prestigio",
+    "Hito final de maestría de prestigio",
     "Laatste prestigemeesterschapsmijlpaal",
     "Traguardo finale maestria prestigio",
     "Jalon final de maîtrise prestige",
@@ -257,7 +257,7 @@ export const companionGuidanceRows={
   ],
   "Continue companion progression": [
     "Begleiter weiterentwickeln",
-    "Seguir progresando con el compañero",
+    "Seguir avanzando con el compañero",
     "Ga verder met metgezelvoortgang",
     "Continua la progressione del compagno",
     "Poursuivre la progression du compagnon",

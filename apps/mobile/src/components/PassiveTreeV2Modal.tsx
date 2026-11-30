@@ -52,7 +52,8 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  useEffect(()=>()=>{if(cameraFrame.current!==null)cancelAnimationFrame(cameraFrame.current);},[]);
  useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setSearch('');setAwaitingRevision(null);setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
  useEffect(()=>{changeCamera(boundTreeCamera(cameraRef.current,size));},[size.width,size.height]);
- useEffect(()=>{setConfirmation(null);setAwaitingRevision(old=>old!==null&&tree.revision>old?null:old);},[tree.revision]);
+ useEffect(()=>{setConfirmation(null);},[tree.revision]);
+ useEffect(()=>{if(awaitingRevision!==null&&tree.revision>awaitingRevision)setAwaitingRevision(null);},[tree.revision,awaitingRevision]);
  const node=tree.nodes.find(n=>n.id===focus);
  const localTouches=(e:GestureResponderEvent,origin:TreePoint)=>e.nativeEvent.touches.map(t=>({x:t.pageX-origin.x,y:t.pageY-origin.y}));
  const begin=(e:GestureResponderEvent)=>{
@@ -93,7 +94,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
   catch{if(currentScope.current===scope&&shown.current)setError('Could not save this change. Refresh the tree before trying again.');}
   finally{pendingRef.current=false;setPending(false);}
  };
- const refresh=async()=>{if(!onRefresh||pendingRef.current)return;pendingRef.current=true;setPending(true);try{await onRefresh();setError('');}catch{setError('Could not refresh the tree.');}finally{pendingRef.current=false;setPending(false);}};
+ const refresh=async()=>{if(!onRefresh||pendingRef.current)return;pendingRef.current=true;setPending(true);try{await onRefresh();if(currentScope.current===scope&&shown.current)setError('');}catch{if(currentScope.current===scope&&shown.current)setError('Could not refresh the tree.');}finally{pendingRef.current=false;setPending(false);}};
  const selectNode=(n:PassiveTreeNodeUiV2)=>{setFocus(n.id);if(mode!=='map'){deferredFocus.current=n;setMode('map');}else changeCamera(focusTree(n,Math.max(3,cameraRef.current.zoom),size));};
  const radius=treeRadius(size);
  const neighbors=useMemo(()=>new Set(tree.edges.flatMap(e=>e.from===focus?[e.to]:e.to===focus?[e.from]:[])),[tree.edges,focus]);

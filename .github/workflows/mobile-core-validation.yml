@@ -40,13 +40,13 @@ jobs:
           cache-dependency-path: |
             backend/pnpm-lock.yaml
             apps/mobile/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Validate Expo SDK dependency compatibility
         run: pnpm exec expo install --check
       - name: Validate six transparent 64px cross-profession component icons
         run: pnpm test:cross-profession-art
       - name: Install backend dependencies used by reconciliation tests
-        run: pnpm --dir ../../backend install --frozen-lockfile
+        run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - name: Verify generated gameplay Edge bundle matches shared engine
         run: node ../../tools/verify-gameplay-edge.mjs
       # Compile backend TS projects once, preserve original node assertions.

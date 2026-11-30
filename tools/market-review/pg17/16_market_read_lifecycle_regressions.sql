@@ -63,6 +63,24 @@ DO $$ DECLARE b jsonb; BEGIN
   WHERE e->>'offerId'='read-ore' AND e->>'initialQuantity'='100' AND e->>'remainingQuantity'='70')
  THEN RAISE EXCEPTION 'partial_listing_projection_failed'; END IF;
 END $$;
+-- A client-selected request ID must not poison the automatic expiry worker.
+-- Each attempted mutation would otherwise commit with the reserved ID.
+SELECT market_review.expect_error($q$SELECT market_review.act('cancel','a','auto-expire:equipment:read-y','y',1,'read-y',p_now=>302)$q$,'reserved_expiry_request');
+SELECT market_review.expect_error($q$SELECT market_review.resource_act('cancel','a','auto-expire:resource:read-ore','read-ore',1,p_now=>302)$q$,'reserved_expiry_request');
+SELECT market_review.expect_error($q$SELECT market_review.claim_resource_delivery('b','auto-expire:resource:future','b','read-buy-ore','bank')$q$,'reserved_expiry_request');
+SELECT market_review.expect_error($q$SELECT market_review.act('claim','b','auto-expire:equipment:future','x',2,p_recipient=>'b1')$q$,'reserved_expiry_request');
+DO $ BEGIN
+ IF EXISTS(SELECT 1 FROM market_review.request WHERE left(request_id,12)='auto-expire:')
+ OR EXISTS(SELECT 1 FROM market_review.resource_delivery WHERE left(request_id,12)='auto-expire:')
+ OR EXISTS(SELECT 1 FROM market_review.resource_claim)
+ OR (SELECT status FROM market_review.offer WHERE id='read-y') IS DISTINCT FROM 'active'
+ OR (SELECT revision FROM market_review.custody WHERE id='y') IS DISTINCT FROM 1::bigint
+ OR (SELECT state FROM market_review.custody WHERE id='x') IS DISTINCT FROM 'pending_delivery'
+ OR (SELECT remaining FROM market_review.resource_offer WHERE id='read-ore') IS DISTINCT FROM 70
+ OR (SELECT revision FROM market_review.resource_offer WHERE id='read-ore') IS DISTINCT FROM 1::bigint
+ OR market_review.read_inbox('b',false)->>'pendingCount' IS DISTINCT FROM '2'
+ THEN RAISE EXCEPTION 'reserved_expiry_request_rollback_failed'; END IF;
+END $;
 SELECT market_review.act('claim','b','read-claim-x','x',2,p_recipient=>'b1');
 SELECT market_review.act('list','b','read-relist-x','x',3,'read-resale',150,400);
 SELECT market_review.act('buy','c','read-resale-buy','x',4,'read-resale',150,401,'c1');

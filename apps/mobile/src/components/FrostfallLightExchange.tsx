@@ -13,7 +13,7 @@ import type {GameCommand} from '../core/game-commands';
 
 type Mode='tokens'|'gold';
 type Quote={mode:Mode|'closed';stock:number;tokenLightsRemaining:number;characterId?:string};
-type Pending={characterId:string;mode:Mode;quantity:number;requestKey:string};
+type Pending={characterId:string;mode:'tokens';quantity:number;requestKey:string};
 const ITEM='FROSTFALL_CHRISTMAS_LIGHTS_2026';
 const safe=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 const isPending=(x:unknown):x is Pending=>{
@@ -68,7 +68,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
     if(mounted.current){setNotice(gl('Exchange confirmed.')+' +'+chosen.toLocaleString(language)+' '+gl('Gold'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
     return;
    }
-   const request:Pending=isPending(stored)?stored:{characterId:characterId!,mode:quote!.mode as Mode,quantity:chosen,requestKey:'fx-'+Crypto.randomUUID()};
+   const request:Pending=isPending(stored)?stored:{characterId:characterId!,mode:'tokens',quantity:chosen,requestKey:'fx-'+Crypto.randomUUID()};
    if(!stored){await AsyncStorage.setItem(key,JSON.stringify(request));if(mounted.current)setPending(request);}
    const {data,error}=await supabase.rpc('frostfall_light_exchange_redeem_2026',{p_character_id:request.characterId,p_mode:request.mode,p_quantity:request.quantity,p_request_key:request.requestKey});
    if(error){
@@ -76,11 +76,11 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
     if(error.code==='P0001'&&definite[error.message]){await AsyncStorage.removeItem(key);if(mounted.current)setPending(null);throw Error(definite[error.message]);}
     throw Error('Exchange confirmation unavailable. Retry the saved exchange.');
    }
-   const expected=request.mode==='tokens'?request.quantity/2:request.quantity;
+   const expected=request.quantity/2;
    if(!data||data.characterId!==request.characterId||data.mode!==request.mode||data.quantity!==request.quantity||data.reward!==expected||data.requestKey!==request.requestKey)throw Error('Exchange confirmation unavailable. Retry the saved exchange.');
    // Keep the receipt retryable until authoritative refresh succeeds.
    await refresh();await AsyncStorage.removeItem(key);
-   if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl(request.mode==='tokens'?'Frostbell Tokens':'Gold'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
+   if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl('Frostbell Tokens'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
   }catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Exchange unavailable.');}
   finally{running.current=false;if(mounted.current)setBusy(false);}
  };

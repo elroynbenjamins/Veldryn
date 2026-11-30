@@ -7,6 +7,9 @@ on:
     paths:
       - 'tools/*combat-v2-choice-progression-review.mjs'
       - 'tools/test-passive-tree-mobile-review.mjs'
+      - 'tools/test-passive-tree-repository-review.mjs'
+      - 'apps/mobile/src/core/passive-tree-repository-v2.ts'
+      - 'apps/mobile/src/components/PassiveTreeV2ConnectedPreview.tsx'
       - 'apps/mobile/src/components/PassiveTreeV2Modal.tsx'
       - 'apps/mobile/src/core/passive-tree-camera-v2.ts'
       - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
@@ -31,9 +34,10 @@ jobs:
           node-version: '24'
       - run: node tools/test-combat-v2-choice-progression-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-repository-review.mjs
       - name: No runtime imports
         run: |
-          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store' -- apps/mobile/src backend/online backend/supabase; then
+          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api' -- apps/mobile/src backend/online backend/supabase; then
             exit 1
           fi
 

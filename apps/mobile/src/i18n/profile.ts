@@ -1,3 +1,4 @@
+import {rewardSourceLabel} from '../core/activity-target-label';
 import type {EquipmentDecisionModel} from '../core/equipment-decision';
 import {itemDef} from '../content/items';
 import {personalRecordDefinition} from '../core/personal-records-v43';
@@ -1031,6 +1032,7 @@ export function profileError(language:Language,error:unknown,fallback:ProfileKey
 }
 /** Adapts only generated unlock-source and set-description fields, never a profile bio/title. */
 export function profileSourceText(language:Language,source:string):string{
+  source=rewardSourceLabel(source);
   if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   const known=profileKeyByLowerCase.get(source.toLowerCase());
   if(known)return profileT(language,known);

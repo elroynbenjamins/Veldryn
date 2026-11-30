@@ -20,7 +20,7 @@ export const NAVIGATION_MESSAGES={
  '{count}/5 selected':['{count}/5 ausgewählt','{count}/5 seleccionados','{count}/5 geselecteerd','{count}/5 selezionati','{count}/5 sélectionnés'],
  'Save five':['Speichern','Guardar cinco','Vijf opslaan','Salva cinque','Enregistrer les cinq'],
  '{name}, needs attention':['{name}, benötigt Aufmerksamkeit','{name}, requiere atención','{name}, vraagt aandacht','{name}, richiede attenzione','{name}, nécessite ton attention'],
- 'NEEDS ATTENTION':['NEUIGKEITEN','REQUIERE ATENCIÓN','VRAAGT AANDACHT','RICHIEDE ATTENZIONE','NÉCESSITE TON ATTENTION'],
+ 'NEEDS ATTENTION':['HANDLUNGSBEDARF','REQUIERE ATENCIÓN','VRAAGT AANDACHT','RICHIEDE ATTENZIONE','NÉCESSITE TON ATTENTION'],
  'More destinations needing attention: {count}':['Weitere Ziele mit Neuigkeiten: {count}','Más destinos que requieren atención: {count}','Meer bestemmingen die aandacht vragen: {count}','Altre destinazioni che richiedono attenzione: {count}','Autres destinations nécessitant ton attention : {count}'],
  'Customize shortcuts':['Schnellzugriff anpassen','Personalizar accesos','Snelkoppelingen aanpassen','Personalizza scorciatoie','Personnaliser les raccourcis'],
  'Continues from this feedback':['Setzt diese Aktion fort','Continúa desde este aviso','Gaat verder vanaf deze melding','Continua da questo avviso','Continue depuis cet avis'],

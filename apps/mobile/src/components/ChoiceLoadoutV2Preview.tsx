@@ -1,6 +1,7 @@
 /** Hidden host, injected authenticated repository only. No live navigation. */
 import React,{useEffect,useRef,useState} from 'react';
 import {Text,View} from 'react-native';
+import {ChoiceLoadoutExtrasV2} from './ChoiceLoadoutExtrasV2';
 import {GameButton} from './GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeCommandV2} from './PassiveTreeV2Modal';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -10,18 +11,18 @@ export function ChoiceLoadoutV2Preview({repository,onClose}:{repository:ChoiceLo
  return <LoadoutHost key={repository.accountId+'|'+repository.characterId+'|'+repository.version} repository={repository} onClose={onClose}/>;
 }
 function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;onClose:()=>void}){
- const C=useGameTheme(),[loaded,setLoaded]=useState<{repository:ChoiceLoadoutRepositoryV2;view:LoadoutViewV2}|null>(null),[slot,setSlot]=useState<LoadoutSlotV2|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const C=useGameTheme(),[loaded,setLoaded]=useState<{repository:ChoiceLoadoutRepositoryV2;view:LoadoutViewV2}|null>(null),[slot,setSlot]=useState<LoadoutSlotV2|null>(null),[extrasSlot,setExtrasSlot]=useState<LoadoutSlotV2|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const view=loaded?.repository===repository?loaded.view:null;
  const pending=useRef(false),epoch=useRef(0);
  async function run(work:()=>Promise<LoadoutViewV2>){
   if(pending.current)throw Error('loadout_pending');
   const generation=epoch.current;pending.current=true;setBusy(true);setError('');
-  try{const next=await work();if(epoch.current===generation){setLoaded({repository,view:next});setSlot(s=>s!==null&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);} }
+  try{const next=await work();if(epoch.current===generation){setLoaded({repository,view:next});setSlot(s=>s!==null&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);setExtrasSlot(s=>s!==null&&next.extrasOptions&&next.slots.some(x=>x.slot===s&&x.tree)?s:null);} }
   catch(e){if(epoch.current===generation)setError('Loadout unavailable. Refresh to recover or review pending changes.');throw e;}
   finally{if(epoch.current===generation){pending.current=false;setBusy(false);}}
  }
  const refresh=()=>run(()=>repository.refresh());
- useEffect(()=>{epoch.current++;pending.current=false;setLoaded(null);setSlot(null);void refresh().catch(()=>{});return()=>{epoch.current++;};},[repository]);
+ useEffect(()=>{epoch.current++;pending.current=false;setLoaded(null);setSlot(null);setExtrasSlot(null);void refresh().catch(()=>{});return()=>{epoch.current++;};},[repository]);
  const execute=(request:LoadoutActionV2)=>run(()=>repository.execute(request));
  const chosen=view?.slots.find(s=>s.slot===slot);
  const tree=chosen?.tree;
@@ -42,12 +43,14 @@ function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;
    </View>
    {s.tree?<><Text style={{color:C.muted}}>{s.skillCount} skills · {s.tree.pointsSpent}/{s.tree.pointsTotal} passive points</Text>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
-     <GameButton compact tone="secondary" title="Inspect tree" disabled={busy||!!error} onPress={()=>setSlot(s.slot)}/>
-     {view.activeSlot!==s.slot?<GameButton compact title="Activate" disabled={busy||!!error||!s.activationAllowed} onPress={()=>execute({action:'activate',slot:s.slot,expectedRevision:view.revision}).catch(()=>{})}/>:null}
-    </View></>:<Text style={{color:C.muted}}>{s.allowed?'Save a build before editing its tree.':'Saved choices remain intact while locked.'}</Text>}
+     <GameButton compact tone="secondary" title="Inspect tree" disabled={busy||!!error||extrasSlot!==null} onPress={()=>setSlot(s.slot)}/>
+     {view.extrasOptions?<GameButton compact tone="secondary" title="Faith, pet & companion" disabled={busy||!!error||view.busy||extrasSlot!==null} onPress={()=>setExtrasSlot(s.slot)}/>:null}
+     {view.activeSlot!==s.slot?<GameButton compact title="Activate" disabled={busy||!!error||extrasSlot!==null||!s.activationAllowed} onPress={()=>execute({action:'activate',slot:s.slot,expectedRevision:view.revision}).catch(()=>{})}/>:null}
+    </View>{s.extrasIssue?<Text style={{color:C.warning}}>{s.extrasIssue==='extras_unresolved'?'Review faith, pet and companion before activating.':'Saved auxiliary selection needs review.'}</Text>:null}
+    {extrasSlot===s.slot&&view.extrasOptions?<ChoiceLoadoutExtrasV2 key={s.slot+'|'+view.revision} initial={s.extras??null} options={view.extrasOptions} busy={busy||view.busy||!!error} onCancel={()=>setExtrasSlot(null)} onSave={async selected=>{await execute({action:'extras',slot:s.slot,expectedRevision:view.revision,selected});setExtrasSlot(null);}}/>:null}</>:<Text style={{color:C.muted}}>{s.allowed?'Save a build before editing its tree.':'Saved choices remain intact while locked.'}</Text>}
   </View>)}
   <GameButton title="Refresh" tone="secondary" disabled={busy} onPress={()=>refresh().catch(()=>{})}/>
-  <GameButton title="Back" tone="secondary" disabled={busy} onPress={onClose}/>
+  <GameButton title="Back" tone="secondary" disabled={busy||extrasSlot!==null} onPress={onClose}/>
   {tree&&slot!==null?<PassiveTreeV2Modal key={slot} visible tree={tree} onClose={()=>{if(!pending.current)setSlot(null);}} onMutate={mutate} onRefresh={refresh}/>:null}
  </View>;
 }

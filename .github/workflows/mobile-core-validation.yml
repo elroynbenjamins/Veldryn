@@ -84,16 +84,16 @@ jobs:
           node ../../tools/test-staging-gameplay-profile.mjs
       - name: Run core tests
         run: pnpm test:core
-      - name: Validate Frostfall event teaser gating and read-only safety
-        run: pnpm test:frostfall-preview
       - name: Run onboarding lock tests
         run: pnpm test:onboarding-locks
       - name: Run co-op LFG TTL validation
         run: node .core-build/apps/mobile/tests/coop-live-recruitment.js
       - name: Run collectible tests
         run: pnpm test:collectibles
-      - name: Run companion validation
-        run: pnpm test:companions
+      - name: Validate mobile batch runner and package-script compatibility
+        run: node ../../tools/run-mobile-test-batch.mjs --self-test
+      - name: Validate Frostfall preview and companion contracts (one fresh build)
+        run: node ../../tools/run-mobile-test-batch.mjs test:frostfall-preview test:companions
       - name: Run online gameplay regression on freshly compiled backend
         run: node ../../backend/dist/online/backend/online/tests/gameplay.js
       - name: Profile synthetic multi-account contention and account isolation

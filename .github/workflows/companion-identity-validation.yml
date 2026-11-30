@@ -37,9 +37,8 @@ jobs:
       - run: pnpm --dir backend install --frozen-lockfile
       - name: Install mobile dependencies for shared companion and theme types
         run: pnpm --dir apps/mobile install --frozen-lockfile
-      - name: Typecheck companion game rules and combat
-        run: pnpm --dir backend typecheck:companions
-      - name: Execute all companion contracts and battle tests
+      # test:companions compiles and typechecks tsconfig.companions.json first.
+      - name: Typecheck companion game rules and execute all battle tests
         run: pnpm --dir backend test:companions
       - name: Verify mobile Frostfall companion combat, progression and account rewards
         run: node tools/run-mobile-tests.mjs frostfall-companion-rework

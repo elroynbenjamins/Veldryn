@@ -6,7 +6,7 @@ import type {CombatStats,CombatantDefinition,CombatInput} from '../../types';
 import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2,type EquipmentInstanceV2} from '../build-contract';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
 import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
-import type {VerifiedSkillBuildV2} from '../skill-effects';
+import {compileServerSkillBuildV2,type VerifiedSkillBuildV2} from '../skill-effects';
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from '../equipment-base-stats';
 import type {TrustedEquipmentItemAffixesV2,ServerAffixPolicyV2} from '../equipment-affixes';
 import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
@@ -57,7 +57,27 @@ function fixture(classId:ClassIdV2,tier:typeof tiers[number],level:number,kit:Ki
  const source:ChoicePlayerSource={actorId:actor.id,characterId,accountId:'QA_PARTY_ACCOUNT_'+classId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:[]};
  return {actor,build,runtime,source};
 }
-let profileCases=0;
+// Compile exact authored protection variants and verify their effective target,
+ // including inheritance of the original cleanse target for Shielded Purity.
+ const targetCases=[
+  ['IRONWARDEN','Shieldline','Battle Line','all_allies'],
+  ['BASTION','Stone Brace','Shared Brace','threatened_ally'],
+  ['DAWNKEEPER','Beacon of Hope','Bastion Sun','self'],
+  ['DAWNKEEPER','Beacon of Hope','Shared Light','all_allies'],
+  ['DAWNKEEPER','Beacon of Hope','Renewal','all_allies'],
+  ['DAWNKEEPER','Purifying Light','Shielded Purity','lowest_hp_ally_with_dot'],
+ ] as const;
+ for(const [classId,skill,variant,expected] of targetCases){
+  const level=75,actor=launchPlayer(CLASS_NAMES_V2[classId],level),spec=SPECIALIZATIONS_V2.find(s=>s.classId===classId)!;
+  const row=SKILL_IDENTITIES_V2.find(s=>s.classId===classId&&s.name===skill)!;
+  const chosen=row.variants.find(v=>v.name===variant)!;
+  const compiled=compileServerSkillBuildV2(true,{actor,verified:{classId,level,ownedInstanceIds:new Set()},selected:{specializationId:spec.id,equipment:{},activeSkills:[{skillId:row.id,variantId:chosen.id}],talentRanks:{},signaturePassiveIds:[],capstoneId:null},ownedItemsById:{},setsById:{}},true);
+  const a=compiled.abilities[0];
+  const protective=a.effects.find(e=>e.kind==='buff'&&e.tag==='damage_taken');
+  assert.ok(protective);assert.equal(protective.target??a.target,expected);
+  if(skill==='Purifying Light')assert.equal(protective.target,undefined);
+ }
+ let profileCases=0;
 for(const p of pieces)for(const style of styles){
  const c=candidateHybridGearV2(p,style);
  assert.ok(Math.abs(normalizedHybridBudgetV2(c.definition.primaryStats)-c.budget)<1e-8);
@@ -81,4 +101,4 @@ for(const tier of tiers)for(const tank of tanks)for(const support of supports)fo
 assert.equal(profileCases,699);assert.equal(rows.length,360);
 const mean=(a:number[])=>Math.round(a.reduce((s,n)=>s+n,0)/a.length*100)/100;
 const summary=tiers.flatMap(tier=>styles.map(style=>{const g=rows.filter(r=>r.tier===tier&&r.style===style);return {tier,style,cases:g.length,wins:g.filter(r=>r.victory).length,avgTankDamage:mean(g.map(r=>r.tankDamage)),avgSupportDamage:mean(g.map(r=>r.supportDamage)),avgSupportHealing:mean(g.map(r=>r.supportHealing)),avgTankInterrupts:mean(g.map(r=>r.tankInterrupts)),avgSurvivors:mean(g.map(r=>r.survivors)),supportBuffs:g.reduce((n,r)=>n+r.supportActivity.buffs,0),supportDebuffs:g.reduce((n,r)=>n+r.supportActivity.debuffs,0),supportShields:g.reduce((n,r)=>n+r.supportActivity.shields,0)};}));
-console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY',profileCases,cases:rows.length,summary,rows,releaseActivation:false}));
+console.log('CHOICE_HYBRID_PARTY_REVIEW '+JSON.stringify({fixture:'SOURCE_LINKED_PROVISIONAL_GEAR_SYNTHETIC_PARTY',profileCases,targetCases:targetCases.length,cases:rows.length,summary,rows,releaseActivation:false}));

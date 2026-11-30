@@ -57,6 +57,14 @@ export async function claimableOnlineGuildProjectRewardCount(membership:Awaited<
  if(!membership){claimRewardReads.clear();return 0;}
  return claimRewardReads.read(membership.account_id+':'+membership.guild_id,async()=>{
   const db=client();
+  // One authenticated scalar read replaces project, progress and claim hydration.
+  // Only an explicitly missing RPC permits fallback during staged rollout.
+  const snapshot=await db.rpc('guild_project_reward_attention_v1',{p_guild_id:membership.guild_id});
+  if(!snapshot.error){
+   if(typeof snapshot.data!=='number'||!Number.isSafeInteger(snapshot.data)||snapshot.data<0)throw new Error('Invalid guild reward attention response.');
+   return snapshot.data;
+  }
+  if(snapshot.error.code!=='PGRST202')throw snapshot.error;
   const cutoff=new Date(Date.now()-7*86400000).toISOString();
   const result=await db.from('guild_project_instances')
    .select('id,template_id,slot_index,cycle_key,status,ends_at,personal_reward_threshold')

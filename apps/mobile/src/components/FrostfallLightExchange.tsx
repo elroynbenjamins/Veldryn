@@ -9,6 +9,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
 import type {GameState} from '../core/types';
+import type {GameCommand} from '../core/game-commands';
 
 type Mode='tokens'|'gold';
 type Quote={mode:Mode|'closed';stock:number;tokenLightsRemaining:number;characterId?:string};
@@ -17,14 +18,14 @@ const ITEM='FROSTFALL_CHRISTMAS_LIGHTS_2026';
 const safe=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
 const isPending=(x:unknown):x is Pending=>{
  if(!x||typeof x!=='object')return false;
- const p=x as Pending;return typeof p.characterId==='string'&&['tokens','gold'].includes(p.mode)&&safe(p.quantity,1,1000)&&(p.mode==='gold'||p.quantity%10===0)&&typeof p.requestKey==='string'&&/^fx-[A-Za-z0-9-]{8,90}$/.test(p.requestKey);
+ const p=x as Pending;return typeof p.characterId==='string'&&p.mode==='tokens'&&safe(p.quantity,1,1000)&&p.quantity%10===0&&typeof p.requestKey==='string'&&/^fx-[A-Za-z0-9-]{8,90}$/.test(p.requestKey);
 };
 function quoteFrom(value:unknown):Quote{
  if(!value||typeof value!=='object')throw Error('Exchange unavailable.');
  const q=value as Quote;if(!['closed','tokens','gold'].includes(q.mode)||!safe(q.stock,0,Number.MAX_SAFE_INTEGER)||!safe(q.tokenLightsRemaining,0,1000)||(q.mode!=='closed'&&typeof q.characterId!=='string'))throw Error('Exchange unavailable.');
  return q;
 }
-export function FrostfallLightExchange({state,refresh,gameplayBusy=false}:{state:GameState;refresh:()=>Promise<void>;gameplayBusy?:boolean}){
+export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=false}:{state:GameState;refresh:()=>Promise<void>;onCommand:(command:GameCommand)=>Promise<boolean>;gameplayBusy?:boolean}){
  const C=useGameTheme(),language=useGameLanguage(),gl=(key:string)=>localizeGameplay(language,key);
  const [quote,setQuote]=useState<Quote|null>(null),[pending,setPending]=useState<Pending|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[quantity,setQuantity]=useState(10);
  const running=useRef(false),mounted=useRef(true);
@@ -62,6 +63,11 @@ export function FrostfallLightExchange({state,refresh,gameplayBusy=false}:{state
    const key=storageKey(session.user.id),raw=await AsyncStorage.getItem(key),stored:unknown=raw?JSON.parse(raw):null;
    if(stored!==null&&!isPending(stored))throw Error('Saved exchange could not be read. Contact support.');
    if(!stored&&(!quote||quote.mode==='closed'||quote.characterId!==characterId||!characterId))throw Error('Refresh the exchange first.');
+   if(!stored&&quote?.mode==='gold'){
+    if(!await onCommand({type:'event_light_gold',args:{characterId,quantity:chosen}}))throw Error('Exchange could not be confirmed. Refresh and retry.');
+    if(mounted.current){setNotice(gl('Exchange confirmed.')+' +'+chosen.toLocaleString(language)+' '+gl('Gold'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
+    return;
+   }
    const request:Pending=isPending(stored)?stored:{characterId:characterId!,mode:quote!.mode as Mode,quantity:chosen,requestKey:'fx-'+Crypto.randomUUID()};
    if(!stored){await AsyncStorage.setItem(key,JSON.stringify(request));if(mounted.current)setPending(request);}
    const {data,error}=await supabase.rpc('frostfall_light_exchange_redeem_2026',{p_character_id:request.characterId,p_mode:request.mode,p_quantity:request.quantity,p_request_key:request.requestKey});

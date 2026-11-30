@@ -15,7 +15,7 @@ jobs:
         with:
           ref: fix/quick-navigation-save-confirmation
           fetch-depth: 0
-      - name: Require exact triggering head after TypeScript regression repairs
+      - name: Require exact triggering head after TypeScript and storage error repairs
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: pnpm/action-setup@v4
         with:

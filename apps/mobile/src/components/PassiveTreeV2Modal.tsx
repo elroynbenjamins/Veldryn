@@ -36,6 +36,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [size,setSize]=useState<TreeViewport>({width:0,height:0}),[camera,setCamera]=useState<TreeCamera>(FIT_TREE_CAMERA);
  const cameraRef=useRef(camera),gesture=useRef<Gesture|null>(null),pendingRef=useRef(false);
+ const deferredFocus=useRef<PassiveTreeNodeUiV2|null>(null);
  const [focus,setFocus]=useState<string|null>(null),[mode,setMode]=useState<'map'|'list'|'stats'>('map'),[filter,setFilter]=useState<'all'|'available'|'allocated'>('all');
  const [pending,setPending]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState<PassiveTreeActionV2|null>(null);
  const scope=tree.characterId+'|'+tree.version;
@@ -43,7 +44,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const shown=useRef(visible);shown.current=visible;
  const latest=useRef(tree);latest.current=tree;
  const changeCamera=(next:TreeCamera)=>{cameraRef.current=next;setCamera(next);};
- useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setError('');setConfirmation(null);gesture.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
+ useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setError('');setConfirmation(null);gesture.current=null;deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
  useEffect(()=>{changeCamera(boundTreeCamera(cameraRef.current,size));},[size.width,size.height]);
  useEffect(()=>{setConfirmation(null);},[tree.revision]);
  const node=tree.nodes.find(n=>n.id===focus);
@@ -76,6 +77,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const request=async(action:PassiveTreeActionV2)=>{
   if(!onMutate||pendingRef.current||tree.busy)return;
   const start=latest.current;
+  if(start.busy||start.characterId+'|'+start.version!==scope)return;
   const legal=action.kind==='reset'?start.resetAllowed:start.nodes.some(n=>n.id===action.nodeId&&(action.kind==='allocate'?n.canAllocate:n.canRefund));
   if(!legal)return;
   pendingRef.current=true;setPending(true);setError('');setConfirmation(null);
@@ -84,7 +86,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
   finally{pendingRef.current=false;setPending(false);}
  };
  const refresh=async()=>{if(!onRefresh||pendingRef.current)return;pendingRef.current=true;setPending(true);try{await onRefresh();setError('');}catch{setError('Could not refresh the tree.');}finally{pendingRef.current=false;setPending(false);}};
- const selectNode=(n:PassiveTreeNodeUiV2)=>{setFocus(n.id);setMode('map');changeCamera(focusTree(n,Math.max(3,cameraRef.current.zoom),size));};
+ const selectNode=(n:PassiveTreeNodeUiV2)=>{setFocus(n.id);if(mode!=='map'){deferredFocus.current=n;setMode('map');}else changeCamera(focusTree(n,Math.max(3,cameraRef.current.zoom),size));};
  const radius=treeRadius(size);
  const list=useMemo(()=>tree.nodes.filter(n=>filter==='all'||(filter==='available'?n.canAllocate:n.allocated)),[tree.nodes,filter]);
  const disabled=pending||tree.busy||!onMutate||!!error;
@@ -98,9 +100,9 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
    </View>
    <View style={s.tabs}>{(['map','list','stats'] as const).map(m=><GameButton key={m} style={s.flex} compact tone="secondary" selected={mode===m} title={m==='map'?'Tree':m==='list'?'Nodes':'Stats'} onPress={()=>setMode(m)}/>)}</View>
    {mode==='map'?<>
-    <View style={s.map} onLayout={e=>{const {width,height}=e.nativeEvent.layout;setSize({width,height});}}
+    <View style={s.map} onLayout={e=>{const {width,height}=e.nativeEvent.layout;const nextSize={width,height};setSize(nextSize);if(deferredFocus.current){changeCamera(focusTree(deferredFocus.current,Math.max(3,cameraRef.current.zoom),nextSize));deferredFocus.current=null;}}}
       onStartShouldSetResponder={()=>true} onMoveShouldSetResponderCapture={()=>true}
-      onResponderGrant={begin} onResponderMove={move} onResponderRelease={release}
+      onResponderGrant={begin} onResponderStart={e=>{if(gesture.current&&e.nativeEvent.touches.length>1)gesture.current.moved=true;}} onResponderMove={move} onResponderRelease={release}
       onResponderTerminationRequest={()=>false} onResponderTerminate={()=>{gesture.current=null;}}
       accessibilityLabel="Passive tree map. Drag to move, pinch to zoom. Use Nodes for accessible selection.">
       {size.width>0&&size.height>0?<View pointerEvents="none" style={{position:'absolute',left:size.width/2-radius,top:size.height/2-radius,width:radius*2,height:radius*2,transform:[{translateX:camera.x},{translateY:camera.y},{scale:camera.zoom}]}}>

@@ -55,6 +55,8 @@ const ui=readFileSync(new URL('../apps/mobile/src/components/PassiveTreeV2Modal.
 assert.match(ui,/buildPassiveRoutesV2\(tree.nodes,tree.edges\)/);
 assert.match(ui,/Passive total:/);
 assert.match(ui,/Show path/);
+assert.match(ui,/setRouteTarget\(destination.id\)/);
+assert.match(ui,/title="Next step"/);
 assert.match(ui,/onPress=\{\(\)=>selectNode\(nextStep\)\}/);
 assert.match(ui,/title="Notables"/);
 console.log('PASS: '+cases+' shortest-route cases across all nine class trees and five spent-point budgets; maximum path cost '+maxCost+'.');

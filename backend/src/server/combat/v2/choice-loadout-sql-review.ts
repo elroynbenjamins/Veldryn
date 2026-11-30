@@ -5,6 +5,7 @@ import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
 import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from './solo-reward-transactional-store';
+import {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
 type Scope={accountId:string;characterId:string;classId:ClassIdV2;level:number};
 export interface ChoiceLoadoutSqlDepsV2{
  pool:CombatV2SqlPool;
@@ -59,8 +60,9 @@ export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
      if(receipt.rows.length!==1)fail('receipt');
     }
    }
+   const view=projectChoiceLoadoutsV2(current,ctx);
    await tx.query('COMMIT');open=false;
-   return {state:structuredClone(current),receiptRevision};
+   return {state:structuredClone(current),view,receiptRevision};
   }catch(e){if(open)try{await tx.query('ROLLBACK');}catch{/* preserve original */}throw e;}finally{tx.release();}
  }
  return {read:(accountId:string,characterId:string)=>execute(accountId,characterId),mutate:(accountId:string,characterId:string,requestId:string,request:ChoiceLoadoutMutationV2)=>execute(accountId,characterId,{requestId,request})};

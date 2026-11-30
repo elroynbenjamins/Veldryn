@@ -749,6 +749,17 @@ async function testNonpayingLedgerV97():Promise<void>{
  },true);
  assert.equal(ackLostRetry.newlyRecorded,false);
  assert.deepEqual(ackLostRetry.receipt,winner.receipt);
+ // Re-executing the same frozen encounter can recover the same receipt
+ // using fresh process-local evidence rather than a serialized token.
+ const fresh=reviewFrozenPartyEventReplayV96(original,true);
+ const freshRetry=await recordNonpayingPartyReviewV97({replay:fresh,store},true);
+ assert.equal(freshRetry.newlyRecorded,false);
+ assert.deepEqual(freshRetry.receipt,winner.receipt);
+ // Two separately issued QA replays can still disagree on event scope.
+ const conflicting=reviewFrozenPartyEventReplayV96({
+  ...original,witness:{...original.witness,eventId:'QA_WRONG_EVENT'},
+ },true);
+ await assert.rejects(recordNonpayingPartyReviewV97({replay:conflicting,store},true),/conflicting_replay/);
  const forgedReplay={...replayedReview,audit:{
   ...replayedReview.audit,reviewDigest:'f'.repeat(64),
  }};

@@ -29,9 +29,9 @@ const Graph=memo(function Graph({tree,radius,C}:{tree:PassiveTreeUiV2;radius:num
    return <View key={e.from+'|'+e.to} style={{position:'absolute',width:w,height:h,left:radius*(1+(a.x+b.x)/2)-w/2,top:radius*(1+(a.y+b.y)/2)-h/2,backgroundColor:e.active?tint:C.lineStrong,opacity:e.active?1:.5,transform:[{rotate:Math.atan2(dy,dx)+'rad'}]}}/>;
   })}
   {tree.nodes.map(n=>{const {size,shape,state}=passiveNodeShapeV2(n),family=passiveStatStyleV2(n.stat,C.dark);
-   const rim=n.root?tint:nodeColor(n,C);
-   return <View key={n.id} style={{position:'absolute',left:radius*(1+n.x)-size/2,top:radius*(1+n.y)-size/2,width:size,height:size,borderRadius:shape==='circle'?size/2:shape==='square'?1:0.6,backgroundColor:state==='allocated'?family.color:C.stage,borderColor:rim,borderWidth:state==='locked'?.6:1,transform:[{rotate:shape==='diamond'?'45deg':'0deg'}]}}>
-    {state==='available'||state==='capped'?<View style={{flex:1,borderRadius:1,backgroundColor:family.color,margin:1.2}}/>:null}
+   const rim=state==='allocated'?tint:nodeColor(n,C);
+   return <View key={n.id} style={{position:'absolute',left:radius*(1+n.x)-size/2,top:radius*(1+n.y)-size/2,width:size,height:size,borderRadius:shape==='circle'?size/2:shape==='square'?1:0.6,backgroundColor:state==='allocated'?tint:C.stage,borderColor:rim,borderWidth:state==='locked'?.6:1,transform:[{rotate:shape==='diamond'?'45deg':'0deg'}]}}>
+    {state!=='locked'?<View style={{flex:1,borderRadius:1,backgroundColor:family.color,margin:1.2}}/>:null}
    </View>;
   })}
  </View>;
@@ -39,7 +39,7 @@ const Graph=memo(function Graph({tree,radius,C}:{tree:PassiveTreeUiV2;radius:num
 type Gesture={origin:TreePoint;camera:TreeCamera;start:NonNullable<ReturnType<typeof touchGeometry>>;last:TreePoint;moved:boolean};
 export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const {width:screenWidth,height:screenHeight}=useWindowDimensions(),compact=screenWidth<360||screenHeight<650;
+ const {width:screenWidth,height:screenHeight,fontScale}=useWindowDimensions(),compact=screenWidth<360||screenHeight<650||fontScale>1.2;
  const identity=classTreeStyleV2(tree.classId),tint=classColor(tree.classId,C);
  const [size,setSize]=useState<TreeViewport>({width:0,height:0}),[camera,setCamera]=useState<TreeCamera>(FIT_TREE_CAMERA);
  const cameraRef=useRef(camera),gesture=useRef<Gesture|null>(null),pendingRef=useRef(false);
@@ -116,7 +116,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     <View style={[s.crest,{borderColor:tint}]} accessibilityLabel={identity.name}><Text style={[s.crestText,{color:tint}]}>{identity.crest}</Text></View><View style={s.flex}><Text style={[s.title,compact&&s.titleCompact,{color:tint}]} numberOfLines={1}>{tree.name}</Text><Text style={s.muted} numberOfLines={1}>{identity.name} · Lv {tree.level}</Text></View>
     <View style={s.points}><Text style={s.point}>{tree.pointsAvailable}</Text><Text style={s.muted}>Points left</Text></View>
    </View>
-   <View style={s.progressTrack} accessibilityLabel={tree.pointsSpent+' of '+tree.pointsTotal+' passive points spent'}><View style={{width:((tree.pointsTotal?tree.pointsSpent/tree.pointsTotal:0)*100)+'%' as `${number}%`,height:3,backgroundColor:tint}}/></View>
+   <View style={s.progressTrack} accessibilityLabel={tree.pointsSpent+' of '+tree.pointsTotal+' passive points spent'}><View style={{width:`${Math.max(0,Math.min(100,(tree.pointsTotal?tree.pointsSpent/tree.pointsTotal:0)*100))}%` as `${number}%`,height:3,backgroundColor:tint}}/></View>
    <View style={s.tabs}>{(['map','list','stats'] as const).map(m=><GameButton key={m} style={s.flex} compact tone="secondary" selected={mode===m} title={m==='map'?'Tree':m==='list'?'Nodes':'Stats'} onPress={()=>setMode(m)}/>)}</View>
    {mode==='map'?<>
     {!compact?<Text style={s.pathNames} numberOfLines={1}>{tree.paths.join(' · ')}</Text>:null}

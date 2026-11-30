@@ -33,6 +33,7 @@ export async function handlePrivateChoiceRequestV2(deps:ChoiceApiDependenciesV2,
  try{session=await deps.authenticate(authorization.slice(7));}catch{return error(503,'auth_unavailable',false);}
  if(!session||!id(session.accountId))return error(401,'auth_required',false);
  const account=session.accountId;
+ let committed=false;
  try{
   if(deps.enabled()!==true||await deps.eligible(account)!==true)return error(404,'feature_disabled',true);
   if(deps.enabled()!==true)return error(404,'feature_disabled',true);
@@ -41,12 +42,13 @@ export async function handlePrivateChoiceRequestV2(deps:ChoiceApiDependenciesV2,
   }
   const command=parseCommand(body);
   if(!command)return error(400,'invalid_command',true);
-  const receipt=await mutateChoiceAllocationV2(deps.store,account,command);
+  const receipt=await mutateChoiceAllocationV2(deps.store,account,command);committed=true;
   // A replay can refer to an older commit. Always return current authorized
   // projection, not historical legal actions from the idempotency receipt.
   const current=await readChoiceAllocationV2(deps.store,account,command.characterId);
   return {status:200,body:{ok:true,receiptRevision:receipt.row.revision,tree:projectChoiceTreeV2(current)}};
  }catch(e){
+  if(committed)return error(503,'choice_readback_unavailable',false);
   const code=e instanceof Error?e.message:'';
   if(['choice_sql_ownership_or_character','choice_allocation_ownership'].includes(code))return error(404,'character_unavailable',true);
   if(['choice_allocation_stale_revision','choice_allocation_request_id_conflict','choice_allocation_encounter_active','choice_allocation_node_unavailable','choice_allocation_refund_disconnect_or_missing','choice_allocation_empty_reset','choice_allocation_migration_required'].includes(code))return error(409,code.slice('choice_allocation_'.length),true);

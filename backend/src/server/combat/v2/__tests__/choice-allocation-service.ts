@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import {projectChoiceTreeV2} from '../choice-tree-view';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CHOICE_POLICY_VERSION,classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
 import {readChoiceAllocationV2,mutateChoiceAllocationV2,choiceCombatSourceFromLockedStateV2,
@@ -42,6 +43,14 @@ async function main(){
   const initial=await readChoiceAllocationV2(store,'A',characterId);
   assert.equal(initial.row.revision,0);assert.equal(initial.pointsAvailable,2);assert.equal(store.rows.has(characterId),false);
   assert.deepEqual(initial.availableNodeIds,[...tree.roots].sort());
+  const preview=projectChoiceTreeV2(initial);
+  assert.equal(preview.nodes.length,216);assert.equal(preview.edges.length,450);
+  assert.equal(preview.nodes.filter(n=>n.canAllocate).length,2);
+  assert.equal(new Set(preview.nodes.map(n=>n.x+':'+n.y)).size,216);
+  assert.ok(preview.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)&&n.display.label.length>0));
+  assert.ok(!JSON.stringify(preview).includes('"accountId"'));
+  const rootPreview=preview.nodes.find(n=>n.id===root)!;
+  assert.equal(rootPreview.effectiveDelta?.value,rootPreview.display.value);
   assert.equal(choiceCombatSourceFromLockedStateV2('P',{identity}).revision,1);
   await assert.rejects(mutateChoiceAllocationV2(store,'A',op(characterId,0,{kind:'allocate',nodeId:child})),/node_unavailable/);
   const request=op(characterId,0,{kind:'allocate',nodeId:root});
@@ -52,12 +61,19 @@ async function main(){
   const second=await mutateChoiceAllocationV2(store,'A',op(characterId,1,{kind:'allocate',nodeId:child}));
   assert.equal(second.pointsSpent,2);assert.equal(second.availableNodeIds.length,0);
   assert.deepEqual(second.refundableNodeIds,[child]);
+  const full=projectChoiceTreeV2(second);
+  assert.equal(full.nodes.filter(n=>n.state==='allocated').length,2);
+  assert.equal(full.nodes.find(n=>n.id===root)?.blockReason,'dependent_nodes');
+  assert.equal(full.nodes.find(n=>n.id===child)?.canRefund,true);
+  assert.equal(full.nodes.find(n=>n.id===child)?.effectiveDelta?.value,-full.nodes.find(n=>n.id===child)!.display.value);
+  assert.equal(full.edges.filter(e=>e.active).length,1);
   await assert.rejects(mutateChoiceAllocationV2(store,'A',op(characterId,2,{kind:'refund',nodeId:root})),/refund_disconnect/);
   await assert.rejects(mutateChoiceAllocationV2(store,'A',op(characterId,2,{kind:'allocate',nodeId:other})),/node_unavailable/);
   assert.deepEqual(second.effects,compileChoiceNodesV2(classId,3,[root,child]));
   store.identities.set(characterId,{...identity,busy:true});
   const busy=await readChoiceAllocationV2(store,'A',characterId);
   assert.equal(busy.resetAllowed,false);assert.equal(busy.refundableNodeIds.length,0);
+  assert.ok(projectChoiceTreeV2(busy).nodes.every(n=>!n.canAllocate&&!n.canRefund&&n.blockReason==='encounter_active'));
   await assert.rejects(mutateChoiceAllocationV2(store,'A',op(characterId,2,{kind:'reset'})),/encounter_active/);
   store.identities.set(characterId,identity);
   const refund=await mutateChoiceAllocationV2(store,'A',op(characterId,2,{kind:'refund',nodeId:child}));

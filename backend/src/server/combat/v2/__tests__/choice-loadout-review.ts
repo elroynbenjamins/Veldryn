@@ -55,3 +55,26 @@ assert.deepEqual(migrated.trees[0],[...paths[0]].sort());assert.deepEqual(migrat
 assert.throws(()=>selectedChoiceLoadoutV2(saved,{...ctx,allowedSlots:[0]},'P'),/active_slot_required/);
 assert.throws(()=>selectedChoiceLoadoutV2({...saved,trees:[null,saved.trees[1]]} as ChoiceLoadoutStateV2,ctx,'P'),/tree_preset_mismatch/);
 console.log('PASS: independent full 74-point trees per prototype preset, selected-only effects, skill selections, revision/ownership/entitlement/busy guards, reset/delete/recreate and explicit migration.');
+
+const extrasCtx:ChoiceLoadoutContextV2={...ctx,extrasCatalog:{faith:[{id:'heal',category:'support',label:'Heal'},{id:'ward',category:'support',label:'Ward'},{id:'fire',category:'offense',label:'Fire'}],pets:[{id:'pet1',label:'Pet 1'},{id:'pet2',label:'Pet 2'}],companions:[{id:'comp1',label:'Comp 1',available:true},{id:'comp2',label:'Comp 2',available:true},{id:'busy',label:'Busy',available:false}]}};
+let extended=saved;
+const change=(slot:0|1,selected:import('../choice-loadout-extras-review').LoadoutExtrasV2)=>{extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'extras',slot,expectedRevision:extended.builds.revision,selected});};
+const supportExtras={faith:{support:'heal'},petId:'pet1',companionId:'comp1'};
+const soloExtras={faith:{support:'ward',offense:'fire'},petId:'pet2',companionId:'comp2'};
+assert.throws(()=>selectedChoiceLoadoutV2(extended,extrasCtx,'P'),/extras_unresolved/);
+change(0,supportExtras);change(1,soloExtras);
+assert.deepEqual(extended.trees,saved.trees);
+assert.deepEqual(selectedChoiceLoadoutV2(extended,extrasCtx,'P').extras,soloExtras);
+extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'activate',slot:0,expectedRevision:extended.builds.revision});
+assert.deepEqual(selectedChoiceLoadoutV2(extended,extrasCtx,'P').extras,supportExtras);
+assert.throws(()=>change(0,{...supportExtras,petId:'unknown'}),/pet_not_owned/);
+assert.throws(()=>change(0,{...supportExtras,faith:{offense:'heal'}}),/faith_not_unlocked/);
+assert.throws(()=>change(0,{...supportExtras,companionId:'unknown'}),/companion_not_owned/);
+assert.throws(()=>change(0,{...supportExtras,companionId:'busy'}),/companion_busy/);
+change(1,{...soloExtras,companionId:'busy'});
+assert.throws(()=>planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'activate',slot:1,expectedRevision:extended.builds.revision}),/companion_busy/);
+assert.deepEqual(selectedChoiceLoadoutV2(extended,extrasCtx,'P').extras,supportExtras);
+assert.throws(()=>selectedChoiceLoadoutV2(extended,ctx,'P'),/extras_context_unavailable/);
+extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'delete',slot:1,expectedRevision:extended.builds.revision});
+assert.equal(extended.extras?.[1],null);assert.deepEqual(extended.extras?.[0],supportExtras);
+console.log('PASS: independent auxiliary selections, explicit initialization, category and ownership checks, companion availability, selected-only extraction and deletion.');

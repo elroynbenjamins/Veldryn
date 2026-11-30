@@ -30,7 +30,7 @@ export function PartyWeeklyLadder({contract,nowMs,compact=false,onClaimReward}:{
     </>:<>
       <Text style={{fontSize:13,lineHeight:20,color:C.muted}}>{st('Combat and gathering count equally. 1 hour = 1,000 points. Resets Monday, 00:00 UTC.')}</Text>
       <View style={{padding:12,gap:8,borderRadius:10,backgroundColor:C.panel2}}>
-        <ContractProgress personal tone="good" label={summary.personalNext?st('Your contribution · {tier}',{tier:partyWeeklyTierText(language,summary.personalNext.tier)}):st('Your contribution')} current={contract.personalPoints??0} total={summary.personalNext?.minimumPersonalPoints??6400}/>
+        <ContractProgress personal tone="good" label={summary.personalNext?st('Your contribution · {tier}',{tier:partyWeeklyTierText(language,summary.personalNext.tier)}):st('Your contribution')} current={contract.personalPoints??0} total={summary.personalNext?.minimumPersonalPoints??Math.max(1,...tiers.map(t=>t.minimumPersonalPoints))}/>
         <Text style={{fontSize:12,lineHeight:18,color:C.muted}}>{st('Contribute 8% of each tier’s target to qualify. Rewards are per player.')}</Text>
       </View>
       <View style={{gap:0}}>{tiers.map(t=>{

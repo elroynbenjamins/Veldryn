@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const ts=require('typescript');
 const read=f=>fs.readFileSync(path.resolve(__dirname,'..',f),'utf8');
-const files=['src/components/FrostfallAmbient.tsx','src/components/EventOverview.tsx','src/screens/EventScreen.tsx','src/components/EventRewardTrail.tsx','src/components/EventActivityBoard.tsx','src/components/WinterHearthGuildScreen.tsx','src/components/coop/CoopDungeonBrowser.tsx','src/components/FrostfallPreview.tsx','src/screens/GuildScreen.tsx','App.tsx'];
+const files=['src/components/FrostfallAmbient.tsx','src/components/EventOverview.tsx','src/screens/EventScreen.tsx','src/components/EventRewardTrail.tsx','src/components/EventActivityBoard.tsx','src/components/WinterHearthGuildScreen.tsx','src/components/coop/CoopDungeonBrowser.tsx','src/components/FrostfallPreview.tsx','src/screens/GuildScreen.tsx','App.tsx','src/components/FrostfallPrivateCatalogue.tsx'];
 for(const f of files){const sf=ts.createSourceFile(f,read(f),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(sf.parseDiagnostics.length,0,f+': '+sf.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '));}
 const overview=read(files[1]),screen=read(files[2]),trail=read(files[3]),hearth=read(files[5]),dungeon=read(files[6]),teaser=read(files[7]),guild=read(files[8]),app=read(files[9]),ambient=read(files[0]);
 assert.ok(overview.includes("definition.visualKey==='frostfall'")&&overview.includes('onOpenWinterHearth'));
@@ -22,4 +22,11 @@ assert.ok(screen.includes('onOpenSeasonalExpedition?.(preview.eventId,true)'),'p
 assert.ok(app.includes('initialEventPractice={pendingEventPractice}')&&app.includes('setPendingEventPractice(prelaunchPractice)')&&app.includes('setPendingEventPractice(undefined)'),'navigation preserves and clears rehearsal intent');
 assert.ok(coopScreen.includes("Boolean(item.prelaunchPractice)===Boolean(initialEventPractice)"),'stale rehearsal navigation cannot select a paying live expedition');
 assert.ok(coopScreen.includes('selectedEvent.prelaunchPractice?{prelaunchPractice:true as const}'),'start retains explicit rehearsal intent');
+const catalogue=read('src/components/FrostfallPrivateCatalogue.tsx');
+const privateBranch=screen.slice(screen.indexOf(' if(previewDefinition&&preview&&now<preview.expiresAtMs)'),screen.indexOf(' if(!event)'));
+assert.ok(privateBranch.includes("['Overview','Activities','Shop','Rewards']"));
+assert.ok(privateBranch.includes('FrostfallPrivateCatalogue')&&privateBranch.includes('previewOnly onBuy={async()=>{}}'));
+assert.ok(catalogue.includes('definition.weeklyObjectives')&&catalogue.includes('definition.milestones(classId)'));
+assert.ok(catalogue.includes('const stages=[0,25,50,75,100] as const')&&catalogue.includes('winterHearthMarketSource(stage)'));
+assert.ok(!/onClaim|onDonate|onCommand|onChange|submitWinterHearthDonation|fetchActiveEventRuntime/.test(catalogue),'Private catalogue must not execute live gameplay');
 console.log('Frostfall UI source and TSX parse regressions passed');

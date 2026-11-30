@@ -16,6 +16,9 @@ on:
       - 'apps/mobile/src/components/ChoiceLoadoutV2Preview.tsx'
       - 'apps/mobile/src/components/ChoiceLoadoutExtrasV2.tsx'
       - 'apps/mobile/src/components/ChoiceLoadoutSkillsV2.tsx'
+      - 'apps/mobile/src/components/ChoiceLoadoutGearV2.tsx'
+      - 'apps/mobile/src/core/choice-loadout-gear-draft-v2.ts'
+      - 'tools/test-choice-loadout-gear-draft-review.mjs'
       - 'apps/mobile/src/core/choice-loadout-skill-draft-v2.ts'
       - 'tools/test-choice-loadout-skill-draft-review.mjs'
       - 'tools/test-choice-loadout-client-review.mjs'
@@ -61,9 +64,10 @@ jobs:
       - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
       - run: node tools/test-choice-loadout-ux-review.mjs
       - run: node --experimental-strip-types tools/test-choice-loadout-skill-draft-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-gear-draft-review.mjs
       - name: No runtime imports
         run: |
-          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review' -- apps/mobile/src backend/online backend/supabase; then
+          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase; then
             exit 1
           fi
           if git grep -n -E 'choice-equipment-source-review|choice-equipment-t5-budget-candidates|choice-equipment-budget-review|choice-equipment-budget-matrix|choice-hybrid-gear-review|choice-hybrid-party-review|choice-hybrid-contribution-review' -- apps/mobile/src backend/src backend/online backend/supabase ':!backend/src/server/combat/v2/__tests__/*'; then

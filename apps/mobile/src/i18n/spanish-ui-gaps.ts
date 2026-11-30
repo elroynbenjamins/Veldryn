@@ -114,8 +114,6 @@ export const SPANISH_UI_GAPS = {
   "Open Companions & Sanctuary": "Abrir compañeros y santuario",
   "Individual companions become stronger through leveling, Bond, Ascension and abilities. This facility supports their XP growth; it does not directly increase combat stats.": "Cada compañero se fortalece al subir de nivel, reforzar su vínculo, ascender y desarrollar habilidades. Esta instalación les ayuda a ganar EXP, pero no aumenta directamente sus estadísticas de combate.",
   "Events": "Eventos",
-
-  // Reviewed guild skill and optional encounter source copy.
   "Fellowship": "Hermandad",
   "Vanguard": "Vanguardia",
   "Skilling Mastery": "Maestría de habilidades",

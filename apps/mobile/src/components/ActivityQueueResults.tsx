@@ -36,7 +36,7 @@ export function ActivityQueueResults({reward,numberMode,compact=false}:{reward:R
    if(compact)return <View key={index} style={{borderBottomWidth:1,borderBottomColor:C.line,paddingBottom:8,gap:4}}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${compactName}, ${compactStatus}`} accessibilityState={{expanded:!!expanded[index]}} onPress={()=>setExpanded(value=>({...value,[index]:!value[index]}))} style={{minHeight:48,flexDirection:'row',alignItems:'center',gap:8}}>
      {monster?<MonsterPortraitFrame monster={monster} size={28} framed={false}/>:<ActivityArtwork id={activityIconId(row.activity)} size={28}/>}
-     <View style={{flex:1,minWidth:0,gap:2}}><Text numberOfLines={2} style={{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text}}>{compactName}</Text><Text style={{fontSize:11,lineHeight:15,color:row.goalReached?C.good:C.muted}}>{compactStatus} · {localizedCompactDuration(language,elapsed(row.reward.elapsedSeconds))}</Text></View>
+     <View style={{flex:1,minWidth:0,gap:2}}><Text numberOfLines={language==='de'?undefined:2} style={{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text}}>{compactName}</Text><Text style={{fontSize:11,lineHeight:15,color:row.goalReached?C.good:C.muted}}>{compactStatus} · {localizedCompactDuration(language,elapsed(row.reward.elapsedSeconds))}</Text></View>
      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{fontSize:12,lineHeight:18,color:C.good,fontWeight:'700',minWidth:48,textAlign:'right'}}>+{formatGameNumber(row.reward.xp,numberMode,language)} {localizedXpUnit(language)}</Text>
      <Text style={{fontSize:16,color:C.muted,marginLeft:2}}>{expanded[index]?'−':'+'}</Text>
     </Pressable>

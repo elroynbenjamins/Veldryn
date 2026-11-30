@@ -5,6 +5,7 @@
 import {planBuildMutationV2,type BuildSlotV2,type BuildMutationV2,type CharacterBuildStateV2,type AuthorizedBuildContextV2} from './build-mutations';
 import {validateBuildV2,type ClassIdV2} from './build-contract';
 import {CHOICE_POLICY_VERSION,compileChoiceNodesV2,type ChoicePlayerSource} from './choice-progression-engine-authority';
+import {parseLoadoutExtrasV2,checkLoadoutExtrasV2,type LoadoutExtrasV2,type LoadoutExtrasCatalogV2} from './choice-loadout-extras-review';
 import type {ChoiceOperationV2} from './choice-allocation-service';
 export interface ChoiceLoadoutStateV2 {
  readonly schema:'choice-loadout-review-v1';
@@ -13,23 +14,28 @@ export interface ChoiceLoadoutStateV2 {
  readonly policyVersion:string;
  readonly builds:CharacterBuildStateV2;
  readonly trees:readonly [readonly string[]|null,readonly string[]|null];
+ /** Absent in older review rows: unresolved, not a command to unequip. */
+ readonly extras?:readonly [LoadoutExtrasV2|null,LoadoutExtrasV2|null];
 }
 export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
  readonly authenticatedAccountId:string;
  /** Server-owned entitlement list, never supplied by client. */
  readonly allowedSlots:readonly BuildSlotV2[];
+ readonly extrasCatalog?:LoadoutExtrasCatalogV2;
 };
-export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
+export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'extras';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly selected:LoadoutExtrasV2}|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
 export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
  if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==CHOICE_POLICY_VERSION||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
  if(!Number.isSafeInteger(state.builds.revision)||state.builds.revision<0||state.builds.revision>=Number.MAX_SAFE_INTEGER)fail('revision');
  if(!Array.isArray(ctx.allowedSlots)||ctx.allowedSlots.some(s=>s!==0&&s!==1))fail('entitlement');
+ if(state.extras!==undefined&&(!Array.isArray(state.extras)||state.extras.length!==2))fail('extras_schema');
  for(const slot of [0,1] as const){
   const tree=state.trees[slot],preset=state.builds.presets[slot];
   if((tree===null)!==(preset===null))fail('tree_preset_mismatch');
   if(tree!==null)compileChoiceNodesV2(state.classId,ctx.verified.level,tree);
+  const extra=state.extras?.[slot];if(extra!=null&&(!preset||!parseLoadoutExtrasV2(extra)))fail('extras_schema');
  }
 }
 const frozenTrees=(trees:readonly [readonly string[]|null,readonly string[]|null]):ChoiceLoadoutStateV2['trees']=>Object.freeze(trees.map(t=>t===null?null:Object.freeze([...t].sort()))) as ChoiceLoadoutStateV2['trees'];
@@ -50,6 +56,18 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
  const slot=request.slot,trees:[readonly string[]|null,readonly string[]|null]=[...state.trees];
+ if(request.action==='extras'){
+  if(!state.builds.presets[slot])fail('empty_slot');
+  const selected=parseLoadoutExtrasV2(request.selected);if(!selected)return fail('extras_invalid');
+  const problem=checkLoadoutExtrasV2(selected,ctx.extrasCatalog,state.builds.selectedSlot===slot);if(problem)fail(problem);
+  const extras:[LoadoutExtrasV2|null,LoadoutExtrasV2|null]=[state.extras?.[0]??null,state.extras?.[1]??null];extras[slot]=selected;
+  return Object.freeze({...state,builds:{...state.builds,revision:state.builds.revision+1},extras});
+ }
+ if(request.action==='activate'&&ctx.extrasCatalog){
+  const selected=state.extras?.[slot];if(!selected)return fail('extras_unresolved');
+  const problem=checkLoadoutExtrasV2(selected,ctx.extrasCatalog,true);if(problem)fail(problem);
+ }
+ if(request.action==='activate'&&state.extras?.[slot]&&!ctx.extrasCatalog)fail('extras_context_unavailable');
  if(request.action==='tree'){
   const existing=trees[slot];
   if(existing===null)return fail('empty_slot');
@@ -71,7 +89,9 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
  if(!planned.ok)fail(planned.issues.map(i=>i.code).join(','));
  if(request.action==='save'&&trees[slot]===null)trees[slot]=[];
  if(request.action==='delete')trees[slot]=null;
- return Object.freeze({...state,builds:planned.next,trees:frozenTrees(trees)});
+ const extras=state.extras?[...state.extras] as [LoadoutExtrasV2|null,LoadoutExtrasV2|null]:undefined;
+ if(extras&&request.action==='delete')extras[slot]=null;
+ return Object.freeze({...state,builds:planned.next,trees:frozenTrees(trees),...(extras?{extras}:{})});
 }
 /** An encounter must bind both the chosen preset and its exact tree from one
  * locked read. Never sum trees or accept a client-selected combat slot. */
@@ -82,7 +102,10 @@ export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoa
  const preset=state.builds.presets[slot],tree=state.trees[slot];
  if(!preset||!tree)return fail('active_slot_required');
  if(!validateBuildV2(ctx.verified,preset.selected,ctx.catalog).valid)fail('active_build_invalid');
+ const extras=state.extras?.[slot]??null;
+ if(ctx.extrasCatalog&&!extras)fail('extras_unresolved');
+ if(extras){const problem=checkLoadoutExtrasV2(extras,ctx.extrasCatalog,true);if(problem)fail(problem);}
  if(!actorId)fail('actor');
  const source:ChoicePlayerSource=Object.freeze({actorId,accountId:state.accountId,characterId:state.builds.characterId,classId:state.classId,level:ctx.verified.level,revision:state.builds.revision+1,policyVersion:state.policyVersion,selectedNodeIds:Object.freeze([...tree])});
- return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),source,effects:compileChoiceNodesV2(state.classId,ctx.verified.level,tree),releaseActivation:false as const};
+ return {slot,revision:state.builds.revision,selected:structuredClone(preset.selected),extras:structuredClone(extras),source,effects:compileChoiceNodesV2(state.classId,ctx.verified.level,tree),releaseActivation:false as const};
 }

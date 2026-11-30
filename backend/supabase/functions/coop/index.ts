@@ -43550,7 +43550,7 @@ var RECIPES = [
     gold: 30,
     seconds: 40,
     repeatableTraining: true,
-    inputs: [{ itemId: "MOSS_FIBER", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
+    inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
   ...NOVICE_RECIPES,
@@ -43903,7 +43903,7 @@ var FROSTFALL_EVENT2 = {
   // Dec 27–28, 2026 is claim-only; the published server grace timestamp remains authoritative.
   claimGraceDays: 2,
   visualKey: "frostfall",
-  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate 25,000 logs and 2,500 Christmas Lights, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
+  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate logs and Christmas Lights toward a guild-size-based goal, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
   ui: {
     prepareTitle: "Prepare for Frostfall",
     dailyGiftTitle: "Today\u2019s Frostfall Gift",
@@ -45731,6 +45731,10 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
 // ../apps/mobile/src/core/winter-hearth-2026.ts
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
 
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
 var ZERO = Object.freeze({
@@ -53309,15 +53313,6 @@ function coopHandler(services) {
   const dungeonShop = makeDungeonShopController(services);
   const weeklyDungeonQuest = makeDungeonWeeklyQuestController(services);
   const entry2 = coopEntryHandler(services), runtime = new OnlineQModeRuntime(services), liveRuntime = new OnlineLiveRuntime(services), eventRuntime = new OnlineEventExpeditionRuntime(services), queue = new OnlineLiveQueue(services), lfg = new OnlineCoopLfg(services);
-  const knownQModeRuns = /* @__PURE__ */ new Map();
-  const rememberQMode = (key) => {
-    knownQModeRuns.delete(key);
-    knownQModeRuns.set(key, true);
-    if (knownQModeRuns.size > 256) {
-      const oldest = knownQModeRuns.keys().next();
-      if (!oldest.done) knownQModeRuns.delete(oldest.value);
-    }
-  };
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
     const path = new URL(request.url).pathname;
@@ -53509,19 +53504,11 @@ function coopHandler(services) {
       const mutation = start || Boolean(run?.[2]);
       if (request.method !== (mutation ? "POST" : "GET")) return json2({ error: "method_not_allowed" }, 405);
       if (!mutation) {
-        const runId = run[1], key = accountId + ":" + runId;
-        if (knownQModeRuns.has(key)) {
-          const projection3 = await runtime.load(accountId, runId);
-          rememberQMode(key);
-          return json2(projection3);
-        }
         try {
-          return json2(await liveRuntime.load(accountId, runId));
+          return json2(await liveRuntime.load(accountId, run[1]));
         } catch (error) {
-          if (!(error instanceof GameplayError) || error.message !== "not_live_run") throw error;
-          const projection3 = await runtime.load(accountId, runId);
-          rememberQMode(key);
-          return json2(projection3);
+          if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.load(accountId, run[1]));
+          throw error;
         }
       }
       const raw2 = await request.text();

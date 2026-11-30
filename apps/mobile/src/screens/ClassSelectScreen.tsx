@@ -198,7 +198,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <View style={s.nameBlock}>
       <Text style={s.label}>{t(language,'onboarding.characterName')}</Text>
       <View style={[s.nameField,nameFocused&&s.nameFieldFocused,nameTouched&&!!nameError&&s.nameFieldError]}>
-       <TextInput accessibilityLabel={t(language,'onboarding.characterName')} value={name} editable={!saving} maxLength={20} autoCapitalize="words" autoCorrect={false} returnKeyType="done" onChangeText={value=>{setName(value);setNameTouched(true);setSaveError('')}} onFocus={()=>setNameFocused(true)} onBlur={()=>setNameFocused(false)} onSubmitEditing={goNext} style={s.nameInput} underlineColorAndroid="transparent" placeholder={creationText(language,'Enter character name')} placeholderTextColor={C.muted}/>
+       <TextInput accessibilityLabel={t(language,'onboarding.characterName')} testID="creation-name" value={name} editable={!saving} maxLength={20} autoCapitalize="words" autoCorrect={false} returnKeyType="done" onChangeText={value=>{setName(value);setNameTouched(true);setSaveError('')}} onFocus={()=>setNameFocused(true)} onBlur={()=>setNameFocused(false)} onSubmitEditing={goNext} style={s.nameInput} underlineColorAndroid="transparent" placeholder={creationText(language,'Enter character name')} placeholderTextColor={C.muted}/>
       </View>
       <View style={s.inputMeta}><Text accessibilityLiveRegion="polite" style={[s.nameHint,nameTouched&&!!nameError&&s.invalidName]}>{nameTouched?(nameError?creationText(language,nameError):ct(language,'Valid name')):ct(language,'2–20 characters · Name required')}</Text><Text style={s.counter}>{name.length}/20</Text></View>
      </View>
@@ -245,7 +245,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
     {(step!=='welcome'||!!onCancel)&&<Pressable accessibilityRole="button" disabled={saving} onPress={goBack} style={({pressed})=>[s.secondaryAction,pressed&&s.pressed]}>
      <Text style={s.secondaryText}>{step==='class'&&onCancel?cancelLabel??t(language,'common.back'):t(language,'common.back')}</Text>
     </Pressable>}
-    <Pressable accessibilityRole="button" disabled={saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError)} onPress={goNext} style={({pressed})=>[s.primaryAction,(saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError))&&s.disabled,pressed&&s.pressed]}>
+    <Pressable accessibilityRole="button" testID={'creation-next-'+step} disabled={saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError)} onPress={goNext} style={({pressed})=>[s.primaryAction,(saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError))&&s.disabled,pressed&&s.pressed]}>
      <Text style={s.primaryText}>{saving?ct(language,'Saving character…'):step==='welcome'?ct(language,'CREATE A CHARACTER'):step==='class'?t(language,'onboarding.chooseIdentity'):step==='identity'?t(language,'onboarding.reviewCharacter'):ct(language,'Enter Asterfall')}</Text>
     </Pressable>
    </View>

@@ -2,12 +2,14 @@
 import type {PassiveTreeUiV2,PassiveTreeActionV2} from '../components/PassiveTreeV2Modal';
 import type {DurablePendingStore} from './session-pending-store';
 export type LoadoutSlotV2=0|1;
+export type LoadoutSkillsV2={specializationId:string|null;capstoneId:string|null;activeSkills:readonly {skillId:string;variantId:string}[];talentRanks:Readonly<Record<string,number>>;signaturePassiveIds:readonly string[]};
+export type LoadoutSkillOptionsV2={activeSlots:number;talentPoints:number;signatureSlots:number;specializations:readonly {id:string;label:string;unlocked:boolean;capstoneId:string;capstoneLabel:string;capstoneUnlocked:boolean}[];skills:readonly {id:string;label:string;unlockLevel:number;unlocked:boolean;baseCooldownMs:number;defaultVariantId:string;variants:readonly {id:string;label:string;unlocked:boolean}[]}[];talents:readonly {id:string;label:string;branch:number;index:number;unlockLevel:number;unlocked:boolean;maxRank:number;prerequisite:{id:string;rank:number}|null}[]};
 export type LoadoutExtrasV2={faith:Readonly<Record<string,string>>;petId:string|null;companionId:string|null};
 export type LoadoutExtrasOptionsV2={faith:readonly {id:string;category:string;label:string}[];pets:readonly {id:string;label:string}[];companions:readonly {id:string;label:string;available:boolean}[]};
 export type LoadoutTreeV2=PassiveTreeUiV2&{loadoutSlot:LoadoutSlotV2};
-export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null;extras?:LoadoutExtrasV2|null;extrasIssue?:string|null};
-export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];extrasOptions?:LoadoutExtrasOptionsV2|null};
-export type LoadoutActionV2={action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
+export type LoadoutSlotViewV2={slot:LoadoutSlotV2;allowed:boolean;name:string|null;skillCount:number;activationAllowed:boolean;tree:LoadoutTreeV2|null;skills?:LoadoutSkillsV2|null;extras?:LoadoutExtrasV2|null;extrasIssue?:string|null};
+export type LoadoutViewV2={characterId:string;classId:string;version:string;revision:number;level:number;busy:boolean;activeSlot:LoadoutSlotV2|null;slots:readonly LoadoutSlotViewV2[];skillOptions?:LoadoutSkillOptionsV2;extrasOptions?:LoadoutExtrasOptionsV2|null};
+export type LoadoutActionV2={action:'skills';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutSkillsV2}|{action:'extras';slot:LoadoutSlotV2;expectedRevision:number;selected:LoadoutExtrasV2}|{action:'activate';slot:LoadoutSlotV2;expectedRevision:number}|{action:'tree';slot:LoadoutSlotV2;expectedRevision:number;operation:PassiveTreeActionV2};
 export type LoadoutCommandV2={characterId:string;policyVersion:string;requestId:string;request:LoadoutActionV2};
 export type PendingLoadoutV2={accountId:string;command:LoadoutCommandV2};
 export type LoadoutReplyV2={ok:true;view:LoadoutViewV2;receiptRevision:number|null}|{ok:false;error:string;definitive:boolean};
@@ -45,14 +47,14 @@ export class ChoiceLoadoutRepositoryV2{
  }
  refresh(){return this.serial(async()=>{const p=await this.loadPending();if(p){try{await this.send(p);}catch(e){if(!(e instanceof Rejected&&e.definitive))throw e;}}return this.read();});}
  execute(request:LoadoutActionV2){
-  const captured:LoadoutActionV2=request.action==='tree'?{...request,operation:{...request.operation}}:request.action==='extras'?{...request,selected:{...request.selected,faith:{...request.selected.faith}}}:{...request};
+  const captured:LoadoutActionV2=request.action==='tree'?{...request,operation:{...request.operation}}:request.action==='skills'?{...request,selected:{...request.selected,activeSkills:request.selected.activeSkills.map(x=>({...x})),talentRanks:{...request.selected.talentRanks},signaturePassiveIds:[...request.selected.signaturePassiveIds]}}:request.action==='extras'?{...request,selected:{...request.selected,faith:{...request.selected.faith}}}:{...request};
   return this.serial(async()=>{
    const p=await this.loadPending();
    // Recover the old command, then require a fresh deliberate user action.
    if(p){await this.send(p);throw Error('loadout_client_recovered_refresh');}
    const v=this.snapshot??await this.read(),s=v.slots.find(x=>x.slot===captured.slot);
    if(v.revision!==captured.expectedRevision)throw Error('loadout_client_stale_revision');
-   if(v.busy||!s?.allowed||!s.tree||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
+   if(v.busy||!s?.allowed||!s.tree||captured.action==='skills'&&(!v.skillOptions||!s.skills)||captured.action==='extras'&&!v.extrasOptions||captured.action==='activate'&&!s.activationAllowed)throw Error('loadout_client_blocked');
    const requestId=this.newId();if(!/^[A-Za-z0-9_:-]{1,128}$/.test(requestId))throw Error('loadout_client_request_id');
    const next={accountId:this.accountId,command:{characterId:this.characterId,policyVersion:this.version,requestId,request:captured}};
    await this.pending.write(next);return this.send(next);

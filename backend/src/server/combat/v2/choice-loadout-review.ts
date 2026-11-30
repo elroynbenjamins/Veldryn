@@ -21,7 +21,7 @@ export type ChoiceLoadoutContextV2=AuthorizedBuildContextV2&{
 };
 export type ChoiceLoadoutMutationV2=BuildMutationV2|{readonly action:'tree';readonly slot:BuildSlotV2;readonly expectedRevision:number;readonly operation:ChoiceOperationV2};
 const fail=(code:string):never=>{throw Error('choice_loadout_'+code);};
-function guard(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
+export function assertChoiceLoadoutStateV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2){
  if(!ctx.authenticatedAccountId||!ctx.authenticatedCharacterId||state.accountId!==ctx.authenticatedAccountId||state.builds.characterId!==ctx.authenticatedCharacterId||state.classId!==ctx.verified.classId)fail('ownership');
  if(state.schema!=='choice-loadout-review-v1'||state.policyVersion!==CHOICE_POLICY_VERSION||state.trees.length!==2||state.builds.presets.length!==2||state.builds.schemaVersion!==1||!(state.builds.selectedSlot===null||state.builds.selectedSlot===0||state.builds.selectedSlot===1))fail('schema');
  if(!Number.isSafeInteger(state.builds.revision)||state.builds.revision<0||state.builds.revision>=Number.MAX_SAFE_INTEGER)fail('revision');
@@ -42,10 +42,10 @@ export function initializeChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2,builds:Cha
  const trees:[readonly string[]|null,readonly string[]|null]=[builds.presets[0]?[]:null,builds.presets[1]?[]:null];
  if(destination!==null&&legacy.length)trees[destination]=[...legacy];
  const state:ChoiceLoadoutStateV2={schema:'choice-loadout-review-v1',accountId:ctx.authenticatedAccountId,classId:ctx.verified.classId,policyVersion:CHOICE_POLICY_VERSION,builds:structuredClone(builds),trees:frozenTrees(trees)};
- guard(state,ctx);return Object.freeze(state);
+ assertChoiceLoadoutStateV2(state,ctx);return Object.freeze(state);
 }
 export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,request:ChoiceLoadoutMutationV2):ChoiceLoadoutStateV2{
- guard(state,ctx);
+ assertChoiceLoadoutStateV2(state,ctx);
  if(ctx.busyReason)fail('busy');
  if(request.expectedRevision!==state.builds.revision)fail('stale_revision');
  if((request.slot!==0&&request.slot!==1)||!ctx.allowedSlots.includes(request.slot))fail('slot_locked');
@@ -76,7 +76,7 @@ export function planChoiceLoadoutMutationV2(state:ChoiceLoadoutStateV2,ctx:Choic
 /** An encounter must bind both the chosen preset and its exact tree from one
  * locked read. Never sum trees or accept a client-selected combat slot. */
 export function selectedChoiceLoadoutV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2,actorId:string){
- guard(state,ctx);
+ assertChoiceLoadoutStateV2(state,ctx);
  const slot=state.builds.selectedSlot;
  if(slot===null||!ctx.allowedSlots.includes(slot))return fail('active_slot_required');
  const preset=state.builds.presets[slot],tree=state.trees[slot];

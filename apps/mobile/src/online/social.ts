@@ -206,6 +206,13 @@ export async function guildRoster(guildId:string){
  if(result.error)throw result.error;
  return withGuildIdentities((result.data??[]) as GuildMember[]);
 }
+/** Header attention needs a count, not the applicant roster or account IDs. */
+export async function pendingGuildApplicationCount(guildId:string):Promise<number>{
+ const {count,error}=await requireClient().from('guild_applications').select('id',{count:'exact',head:true}).eq('guild_id',guildId).eq('status','pending');
+ if(error)throw error;
+ if(typeof count!=='number'||!Number.isSafeInteger(count)||count<0)throw new Error('Invalid guild application count.');
+ return count;
+}
 export async function guildApplications(guildId:string){const client=requireClient();const {data,error}=await client.from('guild_applications').select('id,account_id,created_at,status').eq('guild_id',guildId).eq('status','pending').order('created_at');if(error)throw error;return (data??[]) as GuildApplication[];}
 export async function reviewGuildApplication(applicationId:string,accept:boolean){const client=requireClient();const {data,error}=await client.rpc('review_guild_application',{p_application_id:applicationId,p_accept:accept});if(error)throw error;return data as 'accepted'|'declined';}
 export async function myGuild(){const client=requireClient();const {data:{session},error:userError}=await client.auth.getSession();if(userError)throw userError;const user=session?.user;if(!user)throw new Error('Sign in before viewing a guild.');const {data,error}=await client.from('guild_members').select('guild_id,role').eq('account_id',user.id).maybeSingle();if(error)throw error;return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;}

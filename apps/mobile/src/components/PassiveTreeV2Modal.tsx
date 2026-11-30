@@ -102,7 +102,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
    {mode==='map'?<>
     <View style={s.map} onLayout={e=>{const {width,height}=e.nativeEvent.layout;const nextSize={width,height};setSize(nextSize);if(deferredFocus.current){changeCamera(focusTree(deferredFocus.current,Math.max(3,cameraRef.current.zoom),nextSize));deferredFocus.current=null;}}}
       onStartShouldSetResponder={()=>true} onMoveShouldSetResponderCapture={()=>true}
-      onResponderGrant={begin} onResponderStart={e=>{if(gesture.current&&e.nativeEvent.touches.length>1)gesture.current.moved=true;}} onResponderMove={move} onResponderRelease={release}
+      onResponderGrant={begin} onTouchStart={e=>{if(gesture.current&&e.nativeEvent.touches.length>1)gesture.current.moved=true;}} onResponderMove={move} onResponderRelease={release}
       onResponderTerminationRequest={()=>false} onResponderTerminate={()=>{gesture.current=null;}}
       accessibilityLabel="Passive tree map. Drag to move, pinch to zoom. Use Nodes for accessible selection.">
       {size.width>0&&size.height>0?<View pointerEvents="none" style={{position:'absolute',left:size.width/2-radius,top:size.height/2-radius,width:radius*2,height:radius*2,transform:[{translateX:camera.x},{translateY:camera.y},{scale:camera.zoom}]}}>

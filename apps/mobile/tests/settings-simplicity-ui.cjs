@@ -40,7 +40,9 @@ assert(data.includes('onPress={()=>openExternal(PRIVACY_POLICY_URL)}'),'Privacy 
 assert(storeScreen.includes('onRefreshCommerce={onRefreshCommerce}'),'Store purchase restoration still receives the existing callback');
 const defaults=src.match(/const restoreDefaults=async\(\)=>\{if\(await update\(([^;]+);/);
 assert(defaults&&!defaults[1].includes('autoJoinWorldChat')&&!defaults[1].includes('numberMode'),'Gameplay reset does not change Chat or Display choices');
-assert(src.includes('onQuickResourceTravelChange?.(false)'),'Gameplay reset restores default guided travel');
+assert(src.includes('await saveResourceTravel(false)'),'Gameplay reset restores default guided travel');
+assert(src.includes('if(saved===false){setSettingsSaveFailed(true);return false;}')&&src.includes('travelPreferenceBusyRef.current=true'),'Local resource travel reports failure and serializes preference writes');
+assert(app.includes('setQuickResourceTravel(value);return true;')&&app.includes('catch{return false;}'),'Local resource travel confirms persistence only after storage succeeds');
 for(const key of ['Store','Data & Privacy','Chat','AFK details','Deleting your local save removes progress stored on this device.']){
  assert(dictionary.includes(JSON.stringify(key)+':'),'Existing translation key '+key+' remains available');
 }

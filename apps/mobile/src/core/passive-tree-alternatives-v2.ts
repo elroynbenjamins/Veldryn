@@ -4,8 +4,8 @@
  * of final combat damage, survivability or equipment. */
 import type {InspectNode,InspectEdge,TreeRoute} from './passive-tree-inspection-v2';
 type RouteNode=InspectNode&{amount?:number;capAmount?:number};
-export type RouteOptionV2=TreeRoute&{id:string;extraPoints:number;focusGain:number|null};
-export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:readonly InspectEdge[],target:string,shortest:TreeRoute,extraLimit=2):readonly RouteOptionV2[]{
+export type RouteOptionV2=TreeRoute&{id:string;extraPoints:number;focusGain:number|null;kind:'shortest'|'alternative'|'focused'|'continued'};
+export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:readonly InspectEdge[],target:string,shortest:TreeRoute,extraLimit=2,preferredSteps:readonly string[]=[]):readonly RouteOptionV2[]{
  const by=new Map(nodes.map(n=>[n.id,n]));
  if(!by.has(target)||by.get(target)!.allocated||!shortest.steps.length||shortest.steps.at(-1)!==target||shortest.points!==shortest.steps.length)return [];
  const adj=new Map(nodes.map(n=>[n.id,new Set<string>()]));
@@ -28,8 +28,8 @@ export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:read
   if(!baseValid||typeof cap!=='number'||!Number.isSafeInteger(cap)||cap<=0||matching.some(id=>!Number.isSafeInteger(amount(id))||amount(id)!<=0||by.get(id)!.capAmount!==cap))return null;
   return Math.min(cap,rawBase+matching.reduce((s,id)=>s+amount(id)!,0))-Math.min(cap,rawBase);
  };
- const make=(steps:readonly string[]):RouteOptionV2=>({id:steps.join('|'),steps:[...steps],points:steps.length,extraPoints:steps.length-shortest.points,focusGain:gain(steps)});
- const first=make(shortest.steps),seen=new Set([first.id]),found:RouteOptionV2[]=[];
+ const make=(steps:readonly string[],kind:RouteOptionV2['kind']='alternative'):RouteOptionV2=>({id:steps.join('|'),steps:[...steps],points:steps.length,extraPoints:steps.length-shortest.points,focusGain:gain(steps),kind});
+ const first=make(shortest.steps,'shortest'),seen=new Set([first.id]),found:RouteOptionV2[]=[];
  // Hard bounds avoid expensive enumeration on a dense class tree. Candidates
  // found before the limit are valid, but not a promise of exhaustive alternatives.
  let visited=0;
@@ -47,14 +47,20 @@ export function alternativePassiveRoutesV2(nodes:readonly RouteNode[],edges:read
  const options=[first];
  // One equal/near-shortest path with genuinely different nodes (not just order).
  const signature=(r:RouteOptionV2)=>[...r.steps].sort().join('|');
- const firstSig=signature(first);
- const alternate=found.find(r=>signature(r)!==firstSig);
- if(alternate)options.push(alternate);
+ // Retain a selected path as its prefix is allocated. If a refund or an
+ // unrelated edit makes the remainder disconnected or too costly, fall back.
+ let prefix=0;while(prefix<preferredSteps.length&&by.get(preferredSteps[prefix])?.allocated)prefix++;
+ const remainder=preferredSteps.slice(prefix);
+ const continued=valid(remainder)&&remainder.length>=shortest.points&&remainder.length<=max&&remainder.join('|')!==first.id?make(remainder,'continued'):undefined;
+ if(continued)options.push(continued);
+ const existingSigs=new Set(options.map(signature));
+ const alternate=found.find(r=>!existingSigs.has(signature(r)));
+ if(alternate&&options.length<2)options.push(alternate);
  // A different route with greater capped gain of the selected destination stat.
  // This is a sampled option, not a global maximum.
  const usedSigs=new Set(options.map(signature));
  const focused=found.filter(r=>!usedSigs.has(signature(r))&&r.focusGain!==null&&first.focusGain!==null&&r.focusGain>first.focusGain)
   .sort((a,b)=>b.focusGain!-a.focusGain!||a.points-b.points||a.id.localeCompare(b.id))[0];
- if(focused)options.push(focused);
+ if(focused)options.push({...focused,kind:'focused'});
  return options;
 }

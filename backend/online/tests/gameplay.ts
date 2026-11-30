@@ -147,7 +147,7 @@ async function grantAuthoritySurvivesFullSetPause(){
 
 async function frostfallGoldExchangeAuthority(){
  const cid='11111111-1111-4111-8111-111111111111',id='FROSTFALL_CHRISTMAS_LIGHTS_2026';
- const initial=createCharacter(newGame(0),'IRONWARDEN','Light Exchange Fixture');
+ const initial=createCharacter(newGame(0),'IRONWARDEN','Light Exchange');
  initial.character!.id=cid;initial.character!.gold=100;initial.inventory={...initial.inventory,stacks:[{itemId:id,quantity:30}]};
  let state=initial,mode='closed',version=7,commits=0,modeReads=0;
  const receipts=new Map<string,{requestHash:string;response:unknown}>();

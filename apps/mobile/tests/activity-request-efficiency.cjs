@@ -112,3 +112,23 @@ assert.ok(notifications.includes('else if(resumed)void poll(true)'),'Foreground 
 assert.ok(notifications.includes('claimableOnlineGuildProjectRewardCount(mine,forceGuildRead)'),'Manual refresh bypasses reward cache');
 assert.ok(notifications.includes('if(force)inFlight.current.refreshAgain=true'),'Explicit actions retain trailing refresh');
 console.log('PASS adaptive notifications: healthy active and solo cadence, jitter, bounded failure backoff, manual refresh');
+
+assert.ok(notifications.includes('pendingGuildApplicationCount(mine.guild_id)'));
+assert.ok(!notifications.includes('guildApplications(mine.guild_id)'));
+const applicationStart=social.indexOf('export async function pendingGuildApplicationCount('),applicationEnd=social.indexOf('export async function guildApplications(',applicationStart);
+assert.ok(applicationStart>=0&&applicationEnd>applicationStart);
+const applicationModule={exports:{}};
+let applicationCount=2,applicationError=null;
+const applicationFilters=[];
+const applicationQuery={select:(column,options)=>{assert.equal(column,'id');assert.equal(options.count,'exact');assert.equal(options.head,true);return applicationQuery;},eq:(key,value)=>{applicationFilters.push([key,value]);return applicationQuery;},then:resolve=>resolve({count:applicationCount,error:applicationError})};
+require('node:vm').runInNewContext(require('typescript').transpileModule(social.slice(applicationStart,applicationEnd),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2022}}).outputText,{module:applicationModule,exports:applicationModule.exports,requireClient:()=>({from:name=>{assert.equal(name,'guild_applications');return applicationQuery;}})});
+async function applicationCountRegression(){
+ const count=applicationModule.exports.pendingGuildApplicationCount;
+ assert.equal(await count('guild-one'),2);
+ assert.deepEqual(applicationFilters,[['guild_id','guild-one'],['status','pending']]);
+ applicationCount=0;assert.equal(await count('guild-one'),0);
+ applicationCount=null;await assert.rejects(count('guild-one'),/Invalid guild application count/);
+ applicationError={code:'57014'};await assert.rejects(count('guild-one'),e=>e.code==='57014');
+ console.log('PASS guild application badge count-only query, zero and failure semantics');
+}
+applicationCountRegression().catch(error=>{console.error(error);process.exitCode=1;});

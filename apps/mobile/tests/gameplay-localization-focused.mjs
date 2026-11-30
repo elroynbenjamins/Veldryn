@@ -46,6 +46,14 @@ assert.equal(gameplayTranslate('ru','No healing potions carried. Brew them in Al
 assert.equal(gameplayTranslate('tr','Health is full'),'Can dolu');
 assert.equal(gameplayTranslate('ru','No recipes ready. Show locked to see requirements.'),'Нет доступных рецептов. Покажите закрытые, чтобы узнать требования.','Reviewed Russian recipe guidance must replace the obsolete English fallback');
 
+// Spanish profession and resource guidance: preserve numbers, conditions and source interpolation.
+assert.equal(gameplayTranslate('es','Pet chances are per completed gathering action.'),'La probabilidad de obtener una mascota se aplica a cada acción de recolección completada.');
+assert.equal(gameplayTranslate('es','Rare finds: +{percent}% relative chance (eligible gathering drops only)',{percent:5}),'Hallazgos raros: +5 % de probabilidad relativa (solo hallazgos de recolección compatibles)');
+assert.equal(gameplayTranslate('es','{name} can drop the {tool} Blueprint · {chance}% base chance.',{name:'Wolf',tool:'Pickaxe',chance:2}),'Wolf puede dejar como botín el plano de Pickaxe · 2 % de probabilidad base.');
+assert.equal(gameplayTranslate('es','Only active copies count. Skill XP rolls stack additively within this skill, capped at +60%. Gathering speed is capped at 80%.'),'Solo cuentan las herramientas activas. Las bonificaciones aleatorias de EXP de esta habilidad se suman hasta un máximo de +60 %. La velocidad de recolección tiene un límite del 80 %.');
+assert.equal(gameplayTranslate('es','Earn Forge XP when claiming crafted equipment. Smithing and Tailoring still earn profession XP. Speed and rarity bonuses are captured when a new job starts; older jobs are unaffected.'),'Ganas EXP de forja al reclamar el equipo fabricado. Herrería y sastrería siguen otorgando EXP de profesión. Las bonificaciones de velocidad y rareza se fijan al iniciar un trabajo nuevo y no afectan a los anteriores.');
+assert.equal(gameplayTranslate('es','Have: {count} {resource} · {seconds}s',{count:4,resource:'Copper',seconds:10}),'Tienes: 4 Copper · 10 s');
+
 const {itemDetailRows,itemDetailText,itemDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
 for(const language of languages){

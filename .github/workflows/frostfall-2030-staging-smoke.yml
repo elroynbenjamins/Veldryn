@@ -1,0 +1,35 @@
+# Isolated, owner-authorized staging-only QA. Do not merge this branch.
+name: Frostfall 2030 live staging smoke
+on:
+  push:
+    branches: [qa/frostfall-2030-staging-smoke]
+    paths: [.github/workflows/frostfall-2030-staging-smoke.yml, tools/qa-frostfall-2030-staging-smoke.mjs]
+permissions:
+  contents: read
+jobs:
+  frostfall-staging-smoke:
+    if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/qa/frostfall-2030-staging-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: supabase-staging
+    env:
+      ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+      ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+      ONLINE_SMOKE_CONFIRM: I_UNDERSTAND_STAGING_WRITES
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pin staging origin
+        run: |
+          node <<'NODE' >> "$GITHUB_ENV"
+          const env=require('./apps/mobile/eas.json').build.staging.env;
+          if(new URL(env.EXPO_PUBLIC_SUPABASE_URL).origin!=='https://iqfmmpvwanvvmxcftfxw.supabase.co')throw Error('Incorrect staging project');
+          process.stdout.write('ONLINE_SMOKE_SUPABASE_URL='+env.EXPO_PUBLIC_SUPABASE_URL+'\n');
+          process.stdout.write('ONLINE_SMOKE_SUPABASE_ANON_KEY='+env.EXPO_PUBLIC_SUPABASE_ANON_KEY+'\n');
+          NODE
+      - name: Existing authenticated gameplay and co-op smoke
+        run: node tools/online-staging-smoke.mjs
+      - name: Authenticated Frostfall quote, eligibility, character and stale-state guards
+        run: node tools/qa-frostfall-2030-staging-smoke.mjs

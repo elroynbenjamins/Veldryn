@@ -34,6 +34,17 @@ export interface NonpayingPartyEventReplayV96 {
  readonly audit:PartyEventCombatReviewV95;
 }
 
+// Process-local QA provenance only. A JSON round-trip or caller-created
+// envelope is not a replay issued by this module. This is deliberately not
+// a durable signature, identity check, or V87 settlement certificate.
+const issuedReplayDigests=new WeakMap<NonpayingPartyEventReplayV96,string>();
+export function isIntactIssuedPartyReviewV96(replay:unknown):boolean{
+ if(!replay||typeof replay!=='object')return false;
+ const issued=issuedReplayDigests.get(replay as NonpayingPartyEventReplayV96);
+ if(!issued)return false;
+ try{return enemyV2SnapshotDigest(replay)===issued;}catch{return false;}
+}
+
 /** No HTTP/Edge handler calls this. The injected callback is a QA contract,
  * not a real independently authenticated DB witness. */
 export function reviewFrozenPartyEventReplayV96(input:{
@@ -65,11 +76,13 @@ export function reviewFrozenPartyEventReplayV96(input:{
    firstAudit.resultDigest!==secondAudit.resultDigest||
    firstAudit.reviewDigest!==secondAudit.reviewDigest)
   throw Error('party_event_v96_replay_diverged');
- return {
+ const replay:NonpayingPartyEventReplayV96={
   version:PARTY_EVENT_REPLAY_V96_VERSION,
   status:'deterministic_qa_replay',
   replayCount:2,identicalReplay:true,
   independentlyCertified:false,claimable:false,rewardGranted:false,
   sourceDigest:frozenDigest,audit:firstAudit,
  };
+ issuedReplayDigests.set(replay,enemyV2SnapshotDigest(replay));
+ return replay;
 }

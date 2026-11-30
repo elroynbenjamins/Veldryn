@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState} from 'react-native';
-import {guildApplications,myGuild,socialNotificationSnapshot} from './social';
+import {pendingGuildApplicationCount,myGuild,socialNotificationSnapshot} from './social';
 import {useAuthSession} from './AuthSessionProvider';
 import {claimableOnlineGuildProjectRewardCount} from './guild-projects-v18';
 
@@ -59,7 +59,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
         // waiting for unrelated friend/invitation/chat requests to finish.
         const [guildProjectRewards,guildApplicationsCount]=await Promise.all([
           mine?claimableOnlineGuildProjectRewardCount(mine,forceGuildRead).catch(()=>undefined):mine===null?0:undefined,
-          mine&&(mine.role==='leader'||mine.role==='officer')?guildApplications(mine.guild_id).then(rows=>rows.length).catch(()=>undefined):mine===undefined?undefined:0,
+          mine&&(mine.role==='leader'||mine.role==='officer')?pendingGuildApplicationCount(mine.guild_id).catch(()=>undefined):mine===undefined?undefined:0,
         ]);
         return {mine,guildProjectRewards,guildApplicationsCount};
       };

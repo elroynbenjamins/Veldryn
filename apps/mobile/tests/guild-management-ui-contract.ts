@@ -24,7 +24,7 @@ for(const [source,translated] of Object.entries(germanGuildDiscoveryRows)){
  for(const language of ['en','es','nl','it','fr','ru','tr'] as const)ok(guildDiscoveryText(language,source)===source,'Non-German discovery parity: '+language+' '+source);
 }
 ok(guildDiscoveryText('de','Find a Guild')==='Gilde finden','German welcome copy');
-ok(guildDiscoveryText('de','View {name} Guild details',{name:"{count} const onlineSocial=read('src/online/social.ts'); [ABC]"})==="Gildendetails zu {count} const onlineSocial=read('src/online/social.ts'); [ABC] ansehen",'Guild identity must be interpolated literally');
+ok(guildDiscoveryText('de','View {name} Guild details',{name:'{count} [ABC]'})==='Gildendetails zu {count} [ABC] ansehen','Guild identity must be interpolated literally');
 ok(germanGuildDiscoveryMessage('de',guildJoinRequirementText(6)).includes('Noch 1 Stufe'),'Singular remaining level in German');
 ok(germanGuildDiscoveryMessage('de',guildJoinRequirementText(10,15)).includes('Noch 5 Stufen'),'Guild-specific level requirement');
 ok(germanGuildDiscoveryMessage('de',guildAccessError(new Error('MINIMUM_LEVEL_15'))).includes('Stufe 15'),'German server level rejection');

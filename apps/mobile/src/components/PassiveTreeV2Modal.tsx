@@ -50,7 +50,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const deferredFocus=useRef<PassiveTreeNodeUiV2|null>(null);
  const [focus,setFocus]=useState<string|null>(null),[mode,setMode]=useState<'map'|'list'|'stats'>('map'),[filter,setFilter]=useState<'all'|'available'|'allocated'>('all');
  const [search,setSearch]=useState('');
- const [notablesOnly,setNotablesOnly]=useState(false),[showRoute,setShowRoute]=useState(false);
+ const [notablesOnly,setNotablesOnly]=useState(false),[routeTarget,setRouteTarget]=useState<string|null>(null);
  const [awaitingRevision,setAwaitingRevision]=useState<number|null>(null);
  const [pending,setPending]=useState(false),[error,setError]=useState(''),[confirmation,setConfirmation]=useState<PassiveTreeActionV2|null>(null);
  const scope=tree.characterId+'|'+tree.version;
@@ -60,13 +60,16 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const flushCamera=()=>{if(cameraFrame.current!==null){cancelAnimationFrame(cameraFrame.current);cameraFrame.current=null;}setCamera(cameraRef.current);};
  const changeCamera=(next:TreeCamera,coalesce=false)=>{cameraRef.current=next;if(!coalesce){flushCamera();return;}if(cameraFrame.current===null)cameraFrame.current=requestAnimationFrame(()=>{cameraFrame.current=null;setCamera(cameraRef.current);});};
  useEffect(()=>()=>{if(cameraFrame.current!==null)cancelAnimationFrame(cameraFrame.current);},[]);
- useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setSearch('');setNotablesOnly(false);setShowRoute(false);setAwaitingRevision(null);setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
+ useEffect(()=>{setFocus(null);setMode('map');setFilter('all');setSearch('');setNotablesOnly(false);setRouteTarget(null);setAwaitingRevision(null);setError('');setConfirmation(null);gesture.current=null;setDragging(false);deferredFocus.current=null;changeCamera(FIT_TREE_CAMERA);},[scope,visible]);
  useEffect(()=>{changeCamera(boundTreeCamera(cameraRef.current,size));},[size.width,size.height]);
  useEffect(()=>{setConfirmation(null);},[tree.revision]);
  useEffect(()=>{if(awaitingRevision!==null&&tree.revision>awaitingRevision)setAwaitingRevision(null);},[tree.revision,awaitingRevision]);
  const node=tree.nodes.find(n=>n.id===focus);
  const routes=useMemo(()=>buildPassiveRoutesV2(tree.nodes,tree.edges),[tree.nodes,tree.edges]);
- const route=node?routes.get(node.id):undefined;
+ const destination=tree.nodes.find(n=>n.id===routeTarget)??node;
+ const route=destination?routes.get(destination.id):undefined;
+ const showRoute=routeTarget!==null;
+ useEffect(()=>{if(routeTarget&&tree.nodes.some(n=>n.id===routeTarget&&n.allocated))setRouteTarget(null);},[tree.nodes,routeTarget]);
  const routeNodes=useMemo(()=>{const by=new Map(tree.nodes.map(n=>[n.id,n]));return (route?.steps??[]).map(id=>by.get(id)).filter((n):n is PassiveTreeNodeUiV2=>!!n);},[tree.nodes,route]);
  const nextStep=routeNodes[0];
  const totalEffect=node?tree.effects.find(e=>e.stat===node.stat)?.value??0:0;
@@ -166,7 +169,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
      :node?<View style={s.row}><View style={[s.statGlyph,{borderColor:nodeColor(node,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(node.stat,C.dark).color}]}>{passiveStatStyleV2(node.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{node.display.label} · {value(node.display)}</Text><Text style={s.muted}>{node.effectiveDelta?('Effective change: '+value(node.effectiveDelta)):reason(node.blockReason)||node.state}</Text>{node.effectiveDelta?<Text style={s.muted}>Passive total: {value({...node.effectiveDelta,value:totalEffect})} → {value({...node.effectiveDelta,value:totalEffect+node.effectiveDelta.value})}</Text>:null}{node.capped?<Text style={s.warning}>Limited by stat cap</Text>:null}</View>
       <GameButton compact title={node.allocated?'Refund':'Allocate 1'} disabled={disabled||!(node.allocated?node.canRefund:node.canAllocate)} onPress={()=>node.allocated?setConfirmation({kind:'refund',nodeId:node.id}):request({kind:'allocate',nodeId:node.id})}/>
      </View>:<Text style={s.muted}>Select a node to inspect its stat and connection.</Text>}
-    {!confirmation&&node&&!node.allocated&&route&&route.points>1?<View style={s.row}><Text style={[s.muted,s.flex]}>{route.points} points to reach this node{route.points>tree.pointsAvailable?' · need '+(route.points-tree.pointsAvailable)+' more':''}</Text><GameButton compact tone="secondary" title={showRoute?'Hide path':'Show path'} selected={showRoute} onPress={()=>{setShowRoute(v=>!v);if(!showRoute)setMode('map');}}/>{nextStep?<GameButton compact tone="secondary" title="First step" onPress={()=>selectNode(nextStep)}/>:null}</View>:null}
+    {!confirmation&&destination&&!destination.allocated&&route&&(route.points>1||showRoute)?<View style={s.row}><Text style={[s.muted,s.flex]}>{route.points} {route.points===1?'point':'points'} to {destination.display.label}{route.points>tree.pointsAvailable?' · need '+(route.points-tree.pointsAvailable)+' more':''}</Text><GameButton compact tone="secondary" title={showRoute?'Hide path':'Show path'} selected={showRoute} onPress={()=>{if(showRoute)setRouteTarget(null);else{setRouteTarget(destination.id);selectNode(destination);}}}/>{nextStep?<GameButton compact tone="secondary" title="First step" onPress={()=>selectNode(nextStep)}/>:null}</View>:null}
     <View style={s.row}><Text style={[s.muted,s.flex]}>{tree.pointsSpent}/{tree.pointsTotal} spent</Text><GameButton compact tone="secondary" title="Reset tree" disabled={disabled||!tree.resetAllowed||!!confirmation} onPress={()=>setConfirmation({kind:'reset'})}/></View>
    </View>
   </SafeAreaView>

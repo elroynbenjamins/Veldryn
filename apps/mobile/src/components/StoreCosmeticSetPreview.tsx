@@ -10,8 +10,7 @@ import {type ThemeColors} from '../theme/theme';
 import {PublicProfileScene} from './PublicProfileScene';
 import {ProfileIcon} from './ProfileIcon';
 import {PlayerStyledName} from './PlayerStyledName';
-import {NextPremiumShowcaseStage} from './profile/VerifiedCandidateShowcase';
-import {nextPremiumStaticPreviewArt} from './profile/NextPremiumShowcaseReview';
+import {NextPremiumShowcaseStage,nextPremiumStaticPreviewArt} from './profile/VerifiedCandidateShowcase';
 
 export type StorePreviewSelection={kind:'standard';collection:ProfileCosmeticStoreCollection}|{kind:'sakura'};
 const SAKURA=NEXT_PREMIUM_SETS[0];

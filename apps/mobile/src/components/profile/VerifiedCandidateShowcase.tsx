@@ -11,6 +11,8 @@ import {View,useWindowDimensions} from 'react-native';
 import {useCosmeticMotionPolicy,useLoopProgress} from '../anim/motion';
 import {NEXT_PREMIUM_SETS,NEXT_PREMIUM_STAGE,nextPremiumStageSupported} from '../../core/next-premium-set-review';
 import {NextPremiumShowcaseReview,NextPremiumStandardBorderEffects} from './NextPremiumShowcaseReview';
+// Catalogue previews use this adapter too; never import the isolated renderer directly.
+export {nextPremiumStaticPreviewArt} from './NextPremiumShowcaseReview';
 type Props=Omit<ComponentProps<typeof AbyssalMajestyPreview>,'assets'> & {collectionId:string};
 export function VerifiedCandidateShowcase({collectionId,...props}:Props){
  if(collectionId==='ascendant-abyssal-majesty')return <AbyssalMajestyPreview {...props} assets={getAbyssalReviewAssets().scene}/>;

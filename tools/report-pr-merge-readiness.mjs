@@ -2,6 +2,17 @@
 // This is not a merge gate: required-check policy must be verified separately.
 import assert from 'node:assert/strict';
 
+function classifyReport({failed, pending, flags, nonSuccess}) {
+  if (failed.length) return 'investigate failed checks';
+  if (pending.length) return 'wait for checks';
+  if (flags.length) return 'review merge state';
+  if (nonSuccess.length) return 'review skipped, neutral or unknown conclusions';
+  return 'visible checks complete — verify policy';
+}
+function flagReport(row, flag) {
+  row.flags.push(flag);
+  row.classification = classifyReport(row);
+}
 function summarize(pr, checks, statuses, currentHead, baseTip) {
   const failed = [], pending = [], nonSuccess = [];
   for (const c of checks) {
@@ -24,7 +35,7 @@ function summarize(pr, checks, statuses, currentHead, baseTip) {
   if (pr.base.sha !== baseTip) flags.push('base moved / merge snapshot needs refresh');
   if (pr.mergeable !== true || pr.mergeable_state !== 'clean') flags.push('merge state: ' + String(pr.mergeable_state));
   if (!checks.length && !statuses.length) flags.push('no visible checks');
-  const classification = failed.length ? 'investigate failed checks' : pending.length ? 'wait for checks' : flags.length ? 'review merge state' : 'visible checks complete — verify policy';
+  const classification = classifyReport({failed, pending, flags, nonSuccess});
   return {number:pr.number,title:pr.title,head:pr.head.sha,base:pr.base.ref,baseSha:pr.base.sha,
     classification,flags,failed,pending,nonSuccess,
     successfulChecks:checks.filter(c=>c.head_sha===pr.head.sha&&c.status==='completed'&&c.conclusion==='success').length,
@@ -51,7 +62,17 @@ function selfTest() {
   assert.equal(run(p,[c],[],sha,sha).flags.includes('base moved / merge snapshot needs refresh'),true);
   assert.equal(run(p,[c],[{context:'external',state:'error'}]).failed.length,1);
   assert.equal(run({...p,mergeable_state:'unstable'}).classification,'review merge state');
-  console.log('PASS: 15 read-only merge triage assertions');
+  assert.equal(run(p,[{...c,conclusion:'skipped'}]).classification,'review skipped, neutral or unknown conclusions');
+  assert.equal(run(p,[{...c,conclusion:'neutral'}]).classification,'review skipped, neutral or unknown conclusions');
+  assert.equal(run(p,[{...c,conclusion:null}]).classification,'review skipped, neutral or unknown conclusions');
+  const moved=run(); flagReport(moved,'main moved during report');
+  assert.equal(moved.classification,'review merge state');
+  const changed=run(); flagReport(changed,'PR metadata changed during read');
+  assert.equal(changed.classification,'review merge state');
+  const blocked=run(p,[{...c,conclusion:'failure'}]); flagReport(blocked,'main moved during report');
+  assert.equal(blocked.classification,'investigate failed checks');
+  assert.equal(changed.mergeAuthorized,false);
+  console.log('PASS: 22 read-only merge triage assertions');
 }
 
 const api = 'https://api.github.com';
@@ -99,11 +120,11 @@ async function main() {
     const statuses=await pages(commit+'/status',token,'statuses');
     const fresh=await get(root+'/pulls/'+pr.number,token);
     const row=summarize(pr,checks,statuses,fresh.head.sha,mainRef.commit.sha);
-    if(fresh.state!==pr.state||fresh.draft!==pr.draft||fresh.base.ref!==pr.base.ref||fresh.base.sha!==pr.base.sha)row.flags.push('PR metadata changed during read');
+    if(fresh.state!==pr.state||fresh.draft!==pr.draft||fresh.base.ref!==pr.base.ref||fresh.base.sha!==pr.base.sha||fresh.mergeable!==pr.mergeable||fresh.mergeable_state!==pr.mergeable_state||fresh.merge_commit_sha!==pr.merge_commit_sha)flagReport(row,'PR metadata changed during read');
     rows.push(row);
   }
   const endMain=await get(root+'/branches/main',token);
-  if(endMain.commit.sha!==mainRef.commit.sha)for(const row of rows)row.flags.push('main moved during report');
+  if(endMain.commit.sha!==mainRef.commit.sha)for(const row of rows)flagReport(row,'main moved during report');
   const failures={};
   for(const r of rows)for(const f of new Set(r.failed))failures[f]=(failures[f]||0)+1;
   console.log(JSON.stringify({repository:repo,mainSnapshot:mainRef.commit.sha,readOnly:true,requiredPolicy:'not verified',sharedFailures:failures,prs:rows},null,2));

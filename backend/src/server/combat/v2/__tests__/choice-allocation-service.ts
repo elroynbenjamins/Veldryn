@@ -1,4 +1,5 @@
 import {strict as assert} from 'node:assert';
+import policy from '../choice-progression-policy.json';
 import {projectChoiceTreeV2} from '../choice-tree-view';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CHOICE_POLICY_VERSION,classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
@@ -44,7 +45,9 @@ async function main(){
   assert.equal(initial.row.revision,0);assert.equal(initial.pointsAvailable,2);assert.equal(store.rows.has(characterId),false);
   assert.deepEqual(initial.availableNodeIds,[...tree.roots].sort());
   const preview=projectChoiceTreeV2(initial);
-  assert.equal(preview.nodes.length,216);assert.equal(preview.edges.length,450);
+  assert.equal(preview.nodes.length,216);
+  const caps:Readonly<Record<string,number>>=policy.caps;
+  assert.ok(preview.nodes.every(n=>n.capAmount===caps[n.stat]&&n.capAmount>=n.amount));assert.equal(preview.edges.length,450);
   assert.equal(preview.nodes.filter(n=>n.canAllocate).length,2);
   assert.equal(new Set(preview.nodes.map(n=>n.x+':'+n.y)).size,216);
   assert.ok(preview.nodes.every(n=>Number.isFinite(n.x)&&Number.isFinite(n.y)&&n.display.label.length>0));

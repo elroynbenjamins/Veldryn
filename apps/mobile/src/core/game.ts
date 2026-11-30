@@ -1092,6 +1092,9 @@ function processingSettlementWindow(state:GameState,nowMs:number){
  const runtime=state.account.liveEvent;
  return winterHearthCraftSettlementWindow({lastClaimAtMs:activity.lastClaimAtMs,nowMs,offlineCapSeconds:offlineCapSeconds(state),savedEndMs:processing.seasonEndsAtMs,runtimeEndMs:runtime?.eventId===WINTER_HEARTH_2026_ID?runtime.endsAtMs:undefined,released:WINTER_HEARTH_GUILD_RELEASED});
 }
+function faithSeasonalXpFactor(state:GameState){
+ const candy=eventCandyWindow(state,'skill');return (at:number)=>seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));
+}
 function timedCraftXpFactor(state:GameState){
  const clock=dailySupplyCraftCompletionClock(state),candy=eventCandyWindow(state,'skill');
  return (workAtMs:number)=>{const at=clock(workAtMs);return seasonalActionXpFactor(state,at,'skill',candyXpAtCompletion(candy,at));};
@@ -1109,7 +1112,7 @@ function processingTimedPreview(state:GameState,nowMs:number){
 export function previewActivityReward(state:GameState,nowMs:number):RewardBundle{
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
   if(state.activity?.kind==='faith'){
-    const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state));
+    const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state));
     return previewDailySupplyTimedReward(state,settled.reward,'skill').reward;
   }
   if(state.activity?.kind==='alchemy'){
@@ -1284,7 +1287,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
   if(state.character?.classTraining){const r=settleClassDrills(state,nowMs,offlineCapSeconds(state)),next=reconcileCombatCompanionUnlocks(r.state,nowMs);return {state:next,reward:withCompanionUnlocks(r.reward,state,next)};}
   if(state.activity?.kind==='faith'){
     const source=state.activity;
-    const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state)),boost=previewDailySupplyTimedReward(state,settled.reward,'skill'),reward=boost.reward;
+    const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state),faithSeasonalXpFactor(state)),boost=previewDailySupplyTimedReward(state,settled.reward,'skill'),reward=boost.reward;
     const routed=settled.refund?routeRewards(state,[{itemId:HOLY_WATER_ID,quantity:settled.refund}],nowMs):{inventory:state.inventory,bank:state.bank,overflow:state.overflow};
     const faith=normalizeFaith(settled.state.character!.faith);
     const faithXp=Math.min(totalXpAtLevel(100),Math.max(

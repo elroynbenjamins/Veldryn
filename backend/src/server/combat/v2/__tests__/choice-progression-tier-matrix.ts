@@ -16,6 +16,10 @@ import {candidateEnemyElementsV2} from '../choice-enemy-elements';
 import {CHOICE_ELEMENTAL_VARIANTS_V2} from '../choice-elemental-variants';
 import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-review';
 
+import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
+import {candidateLoadoutV2} from './choice-equipment-budget-review';
+const sourceMode=process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
+const sourcePieces=sourceMode?loadCandidateEquipmentV2():[];
 const tiers=[1,2,3,4,5] as const;
 const levels=[10,25,40,55,75] as const; // candidate checkpoints, NOT wear gates
 const scale=[1,1.8,2.7,3.8,5.2] as const;
@@ -70,11 +74,14 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
    for(const quality of [25,75]){
     const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
     const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
-    for(const slot of GEAR_SLOTS_V2){
-     const id='QA_'+classId+'_'+tier+'_'+slot,itemId='QA_DEF_'+classId+'_'+tier+'_'+slot;
+    const sourceLoadout=sourceMode?candidateLoadoutV2(sourcePieces,classId,tier):[];
+    const selectedSlots=sourceMode?sourceLoadout.map(x=>x.piece.slot):GEAR_SLOTS_V2;
+    for(const slot of selectedSlots){
+     const source=sourceLoadout.find(x=>x.piece.slot===slot);
+     const id='QA_'+classId+'_'+tier+'_'+slot,itemId=source?.piece.id??'QA_DEF_'+classId+'_'+tier+'_'+slot;
      equipment[slot]=id;ownedItemsById[id]={instanceId:id,slot,tier:gearTier,eligibleRoles:[role],requiredLevel:1};
      instancesById[id]={id,itemId,tier:gearTier,ownerCharacterId:characterId,rarity:'common',quality};
-     definitionsByItemId[itemId]={itemId,tier:gearTier,slot,primaryStats:itemStats(slot,role,m)};
+     definitionsByItemId[itemId]=source?.definition??{itemId,tier:gearTier,slot,primaryStats:itemStats(slot,role,m)};
      affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity:'common',quality,affixes:[]};
     }
     const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((id):id is string=>typeof id==='string'))},selected:{
@@ -116,7 +123,8 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       if(choice)assert.equal(choice.ids.length,level-1);
       const p=result.combat.players[0],e=result.combat.enemies[0],after=p.definition.stats;
       const evidence=result.equipmentEvidence[0];
-      assert.equal(evidence.baseSources.length,10);
+      assert.equal(evidence.baseSources.length,selectedSlots.length);
+      if(sourceMode)assert.deepEqual(evidence.baseSources.map(x=>x.itemId).sort(),sourceLoadout.map(x=>x.piece.id).sort());
       assert.deepEqual(evidence.statStages.afterAffixes,baseline.equipmentEvidence[0].statStages.afterAffixes);
       assert.equal(result.combat.players[0].definition.role,role);
       assert.ok(result.combat.events.length<20000);
@@ -178,5 +186,5 @@ const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATH
   cappedWaste:g.reduce((n,r)=>n+r.wasted,0),partialCap:g.reduce((n,r)=>n+r.partial,0),
   unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
 })));
-console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass,matched}));
-console.log('PASS: 2160 matched real-engine encounters; 10 synthetic equipped slots, 9 classes, 18 specs, 5 tiers, 2 qualities, 3 enemy probes, 4 allocation arms.');
+console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:sourceMode?'SOURCE_LINKED_BASE_BUDGET_CANDIDATE_SYNTHETIC_FOES':'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass,matched}));
+console.log('PASS: 2160 matched real-engine encounters; '+(sourceMode?'source-linked candidate 9/10 slots':'10 synthetic slots')+', 9 classes, 18 specs, 5 tiers, 2 qualities, 3 enemy probes, 4 allocation arms.');

@@ -19,7 +19,7 @@ class Fixture implements TrustedChoiceTransactionPortV2{
   try{
    const identity=this.identities.get(characterId);
    if(!identity||identity.accountId!==accountId)throw Error('fixture_ownership');
-   const key=accountId+':'+characterId+':'+requestId;
+   const key=JSON.stringify([accountId,characterId,requestId]);
    const decision=decide({identity,allocation:this.rows.get(characterId),receipt:requestId===null?undefined:this.receipts.get(key)});
    if(decision.write){
     if(!decision.receipt||requestId===null||this.receipts.has(key))throw Error('fixture_atomic_contract');

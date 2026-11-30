@@ -74,3 +74,29 @@ async function rewardAttentionTransport(){
  console.log('PASS: guild project reward badge single RPC, missing-RPC fallback, invalid response, no timeout fan-out');
 }
 rewardAttentionTransport().catch(error=>{console.error(error);process.exitCode=1;});
+
+const boardSql=read('backend/supabase/migrations/20261130101904_guild_project_board_details_v1.sql');
+assert.match(boardSql,/SECURITY INVOKER/i);
+assert.match(boardSql,/m\.account_id=v_uid AND m\.guild_id=p_guild_id/);
+assert.match(boardSql,/cardinality\(p_project_ids\),0\)>12/);
+assert.match(boardSql,/p\.guild_id=p_guild_id AND p\.id=ANY\(p_project_ids\)/);
+assert.match(boardSql,/account_id=v_uid AND reward_key='completion' AND project_instance_id=ANY\(v_ids\)/);
+assert.match(boardSql,/REVOKE ALL ON FUNCTION[\s\S]*FROM PUBLIC,anon,service_role/i);
+const detailStart=client.indexOf(' let progress:ProgressRow[]=[]'),detailEnd=client.indexOf(' const progressByProjectAndAccount=',detailStart);
+assert.ok(detailStart>=0&&detailEnd>detailStart);
+async function boardDetailsTransport(){
+ const code='export async function test(db,membership,ids){'+client.slice(detailStart,detailEnd)+'return {progress,resources,activitySources,activityData,claimed:[...claimed]};}';
+ const module={exports:{}};
+ vm.runInNewContext(ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports});
+ const rows={progress:[{project_instance_id:'p',raw_points:2}],resources:[],sources:[],activity:[],claims:[{project_instance_id:'p'}]};
+ let response={data:rows,error:null},rpc=0,tables=0;
+ const db={rpc:async(name,args)=>{rpc++;assert.equal(name,'guild_project_board_details_v1');assert.equal(args.p_guild_id,'g');assert.equal(args.p_project_ids[0],'p');return response;},
+ from:()=>{tables++;const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,limit:()=>q,then:resolve=>resolve({data:[],error:null})};return q;}};
+ const load=()=>module.exports.test(db,{guild_id:'g',account_id:'a'},['p']);
+ const result=await load();assert.equal(result.progress,rows.progress);assert.equal(result.claimed[0],'p');assert.equal(rpc,1);assert.equal(tables,0);
+ response={data:null,error:{code:'57014'}};await assert.rejects(load(),e=>e.code==='57014');assert.equal(tables,0);
+ response={data:{progress:[]},error:null};await assert.rejects(load(),/Invalid guild project details response/);assert.equal(tables,0);
+ response={data:null,error:{code:'PGRST202'}};await load();assert.equal(tables,5,'Missing endpoint uses five legacy reads only');
+ console.log('PASS guild board details one RPC, own receipts, invalid payload rejection, legacy fallback and no timeout fan-out');
+}
+boardDetailsTransport().catch(error=>{console.error(error);process.exitCode=1;});

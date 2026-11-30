@@ -249,7 +249,7 @@ function wiring(){
  assert.ok(app.includes('if(online.pending){')&&app.includes('onlinePendingRecoveryArrivalRef.current!==arrivalKey')&&app.includes('onlinePendingRecoveryArrivalRef.current=arrivalKey;')&&app.includes('void perform();'),'Durable retry runs once on arrival without needing a tap');
  assert.ok(app.includes('flexShrink:0,zIndex:31,elevation:2'),'Retry occupies a reserved and raised touch target');
  assert.ok(app.includes('const startupOverlayVisible=startupBlocking;')&&app.includes('{startupBlocking&&<View style={s.startupOverlay}>')&&!app.includes('appEntranceY'),'Ready app has no splash overlay or transformed interactive root');
- assert.ok(app.includes('const popupBlocked=(serverGameplayEnabled&&online.pending)||'),'Pending recovery cannot compete with automatic announcements');
+ assert.ok(app.includes('const popupBlocked=foodGuideActive||(serverGameplayEnabled&&online.pending)||'),'Pending recovery cannot compete with automatic announcements');
  assert.ok(app.includes('const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;')&&app.includes('activityRewardPreviewClock(recoveryPreviewNow,'),'Pending writes reuse a stable reward preview checkpoint');
 
 }

@@ -41,7 +41,7 @@ export function transactionalChoiceStoreV2(deps:ChoiceSqlDependenciesV2):Trusted
    const s=saved.rows[0];let allocation:ChoiceAllocationRowV2|undefined;
    if(s){
     if(s.account_id!==accountId||s.character_id!==characterId||s.class_id!==scope.classId||!Array.isArray(s.selected_node_ids)||!s.selected_node_ids.every(x=>typeof x==='string'))fail('corrupt_allocation');
-    allocation={...scope,policyVersion:s.policy_version,revision:rev(s.revision),selectedNodeIds:s.selected_node_ids};
+    allocation={accountId,characterId,classId:scope.classId,policyVersion:s.policy_version,revision:rev(s.revision),selectedNodeIds:s.selected_node_ids};
    }
    let receipt:ChoiceReceiptV2|undefined;
    if(requestId!==null){

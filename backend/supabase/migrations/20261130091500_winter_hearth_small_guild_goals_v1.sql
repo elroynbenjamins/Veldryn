@@ -149,6 +149,7 @@ insert into public.guild_winter_hearth_2026_projects(guild_id,logs_goal) values 
  v_result:=jsonb_build_object(
   'alreadyProcessed',false,'guildId',v_gid,'itemId',p_item_id,
   'track',v_track,'quantity',p_quantity,'logs',v_final_logs,'lights',v_final_lights,
+  'logsGoal',v_project.logs_goal,'lightsGoal',v_project.logs_goal/10,
   'weekStartUtc',v_week,'newMilestones',to_jsonb(v_new_percents),
   'newGuildGold',v_new_gold,'newPermanentColor',v_color);
  insert into public.guild_winter_hearth_2026_donations

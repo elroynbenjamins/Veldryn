@@ -27,7 +27,7 @@ jobs:
       - run: node tools/test-combat-v2-choice-progression-review.mjs
       - name: No runtime imports
         run: |
-          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority' -- apps/mobile/src backend/online backend/supabase; then
+          if git grep -n -E 'combat-v2-choice-progression-review|prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service' -- apps/mobile/src backend/online backend/supabase; then
             exit 1
           fi
 
@@ -54,6 +54,7 @@ jobs:
           node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
           node backend/dist/server/combat/v2/__tests__/choice-elemental-variants.js
           node backend/dist/server/combat/v2/__tests__/choice-elemental-equipment.js
+          node backend/dist/server/combat/v2/__tests__/choice-allocation-service.js
           node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
           node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js
           node backend/dist/server/combat/__tests__/combat-smoke.js

@@ -35,7 +35,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - name: Install backend dependencies for mobile checks
         run: pnpm --dir ../../backend install --frozen-lockfile
@@ -72,8 +74,8 @@ jobs:
           pnpm exec tsc -p tsconfig.core.json --outDir .core-build
           node .core-build/apps/mobile/tests/party-social-v16.js
           node .core-build/apps/mobile/tests/social-recruitment-ui-contract.js
-      - name: Verify contextual travel UI and availability gates
-        run: node tests/contextual-travel-ui-contract.cjs && pnpm test:gathering-drops
+      - name: Verify contextual travel UI (gathering availability is checked below)
+        run: node tests/contextual-travel-ui-contract.cjs
       - name: Validate compact gathering tool rows and vault safety
         run: node tests/compact-gathering-tools-redesign-ui.cjs
       - name: Verify hidden World Boss, Party Event and Market UI routes

@@ -55,7 +55,7 @@ export const chapterThreeQuestCopy={
     "story": [
       "The guilds stop treating you as a passing sword. Reports from the King’s Road now carry your name, and older adventurers begin speaking openly of the oathbound host gathering beyond the fog.",
       "Die Gilden sehen in dir keinen bloß vorbeiziehenden Kämpfer mehr. Berichte von der King's Road nennen nun deinen Namen, und erfahrene Abenteurer sprechen offen vom eidestreuen Heer, das sich jenseits des Nebels sammelt.",
-      "Los gremios ya no te ven como una espada de paso. Los informes de King's Road mencionan ahora tu nombre, y los aventureros veteranos hablan abiertamente del ejército ligado al juramento que se reúne más allá de la niebla.",
+      "Los gremios ya no te consideran una espada de paso. Tu nombre figura ahora en los informes de King's Road, y los aventureros veteranos empiezan a hablar abiertamente del ejército atado por el juramento que se congrega más allá de la niebla.",
       "De gildes zien je niet langer als zomaar een rondtrekkende zwaardvechter. Berichten van King's Road noemen nu je naam, en ervaren avonturiers spreken openlijk over het eedgebonden leger dat zich achter de mist verzamelt.",
       "Le gilde non ti trattano più come una lama di passaggio. I rapporti dalla King's Road riportano ormai il tuo nome e gli avventurieri esperti parlano apertamente dell'esercito vincolato al giuramento che si raduna oltre la nebbia.",
       "Les guildes ne vous voient plus comme une simple épée de passage. Les rapports de King's Road portent désormais votre nom, et les anciens aventuriers parlent ouvertement de l'armée liée au serment qui se rassemble au-delà du brouillard.",
@@ -87,7 +87,7 @@ export const chapterThreeQuestCopy={
     "story": [
       "Armoured dead march in formation toward Asterfall, still obeying an order issued generations ago. Breaking the procession may reveal who—or what—has called the old soldiers back to duty.",
       "Gepanzerte Tote marschieren in Formation auf Asterfall zu. Noch immer befolgen sie einen Befehl, der vor Generationen erteilt wurde. Wenn du ihren Zug aufhältst, erfährst du vielleicht, wer – oder was – die alten Soldaten wieder gerufen hat.",
-      "Muertos acorazados marchan en formación hacia Asterfall, obedeciendo aún una orden de hace generaciones. Romper la procesión podría revelar quién, o qué, ha llamado de nuevo a esos antiguos soldados.",
+      "Los muertos, revestidos de armadura, marchan en formación hacia Asterfall, todavía obedientes a una orden impartida hace generaciones. Detener la procesión podría revelar quién —o qué— ha vuelto a llamar al deber a aquellos soldados.",
       "Gepantserde doden marcheren in formatie naar Asterfall en gehoorzamen nog altijd een bevel van generaties geleden. Door hun stoet te breken ontdek je misschien wie, of wat, de oude soldaten opnieuw heeft opgeroepen.",
       "Morti in armatura marciano in formazione verso Asterfall, obbedendo ancora a un ordine impartito generazioni fa. Spezzare la processione potrebbe rivelare chi, o cosa, ha richiamato i vecchi soldati.",
       "Des morts en armure marchent en formation vers Asterfall, obéissant toujours à un ordre vieux de plusieurs générations. Briser leur procession pourrait révéler qui, ou quoi, a rappelé ces anciens soldats.",
@@ -119,7 +119,7 @@ export const chapterThreeQuestCopy={
     "story": [
       "Fallen Sentinels guard the causeway in disciplined silence. Beyond them stands the shattered command post where the last royal defense made its final oath and where its commander never truly left.",
       "Fallen Sentinels bewachen schweigend und diszipliniert den Dammweg. Dahinter liegt der zerstörte Kommandoposten, an dem die letzte königliche Verteidigung ihren Eid schwor – und an dem ihr Kommandant nie wirklich fortging.",
-      "Los Fallen Sentinels vigilan la calzada en un silencio disciplinado. Más allá se alza el puesto de mando destruido donde la última defensa real hizo su juramento y donde su comandante nunca llegó a marcharse del todo.",
+      "Los Fallen Sentinels custodian la calzada en riguroso silencio. Más allá se alzan las ruinas del puesto de mando donde los últimos defensores de la corona prestaron su juramento final y del que su comandante nunca se marchó realmente.",
       "Fallen Sentinels bewaken de verhoogde weg in gedisciplineerde stilte. Daarachter ligt de verwoeste commandopost waar de laatste koninklijke verdedigers hun eed zwoeren en waar hun bevelhebber nooit echt vertrok.",
       "I Fallen Sentinels sorvegliano la strada rialzata in disciplinato silenzio. Oltre di loro sorge il posto di comando distrutto, dove l'ultima difesa reale prestò il suo giuramento e dove il comandante non se ne andò mai davvero.",
       "Les Fallen Sentinels gardent la chaussée dans un silence discipliné. Au-delà se trouve le poste de commandement en ruine où la dernière défense royale prêta serment et que son commandant ne quitta jamais vraiment.",
@@ -151,7 +151,7 @@ export const chapterThreeQuestCopy={
     "story": [
       "The echoes finally have a face. The Fallen Knight still holds the gate as though the kingdom behind him survives, bound to an oath that has outlived everyone it was meant to protect.",
       "Die Echos haben endlich ein Gesicht. Der Fallen Knight hält das Tor, als bestünde das Königreich dahinter noch immer. Ein Eid bindet ihn, der all jene überdauert hat, die er einst schützen sollte.",
-      "Los ecos por fin tienen rostro. El Fallen Knight sigue defendiendo la puerta como si el reino tras ella aún existiera, atado a un juramento que ha sobrevivido a todos aquellos a quienes debía proteger.",
+      "Los ecos tienen por fin un rostro. El Fallen Knight aún custodia la puerta como si el reino a sus espaldas siguiera en pie, atado a un juramento que ha perdurado más que todos aquellos a quienes debía proteger.",
       "De echo's hebben eindelijk een gezicht. De Fallen Knight houdt de poort nog steeds alsof het koninkrijk erachter bestaat, gebonden aan een eed die iedereen die hij moest beschermen heeft overleefd.",
       "Gli echi hanno finalmente un volto. Il Fallen Knight presidia ancora il cancello come se il regno alle sue spalle esistesse tuttora, vincolato a un giuramento sopravvissuto a tutti coloro che doveva proteggere.",
       "Les échos ont enfin un visage. Le Fallen Knight tient toujours la porte comme si le royaume derrière lui existait encore, lié à un serment qui a survécu à tous ceux qu'il devait protéger.",
@@ -183,7 +183,7 @@ export const chapterThreeQuestCopy={
     "story": [
       "With the Knight defeated, the sealed routes beyond Asterfall begin to open. The victory ends one chapter, but the echoes carried on the wind make it clear the broken oath was never confined to the green lands.",
       "Nach dem Sieg über den Ritter beginnen sich die versiegelten Wege jenseits von Asterfall zu öffnen. Ein Kapitel endet, doch die Echos im Wind zeigen deutlich: Der gebrochene Eid war nie auf die grünen Lande begrenzt.",
-      "Derrotado el caballero, las rutas selladas más allá de Asterfall comienzan a abrirse. La victoria cierra un capítulo, pero los ecos en el viento dejan claro que el juramento roto nunca se limitó a las tierras verdes.",
+      "Con el caballero derrotado, las rutas selladas más allá de Asterfall empiezan a abrirse. La victoria cierra un capítulo, pero los ecos que trae el viento dejan claro que el juramento roto nunca estuvo confinado a las tierras verdes.",
       "Nu de ridder is verslagen, beginnen de afgesloten routes voorbij Asterfall zich te openen. De overwinning sluit een hoofdstuk af, maar de echo's in de wind maken duidelijk dat de gebroken eed nooit tot de groene landen beperkt was.",
       "Sconfitto il cavaliere, le vie sigillate oltre Asterfall iniziano ad aprirsi. La vittoria chiude un capitolo, ma gli echi portati dal vento chiariscono che il giuramento infranto non era mai rimasto confinato alle terre verdi.",
       "Le chevalier vaincu, les routes scellées au-delà d'Asterfall commencent à s'ouvrir. Cette victoire clôt un chapitre, mais les échos portés par le vent montrent que le serment brisé n'a jamais été limité aux terres verdoyantes.",

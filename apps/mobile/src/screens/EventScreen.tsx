@@ -59,7 +59,7 @@ function EventContent({state,onChange,onCommand,onRefreshExchange,exchangeGamepl
  const scroll=useRef<ComponentRef<typeof ScrollView>>(null);
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('Overview'),[notice,setNotice]=useState(''),[pendingAction,setPendingAction]=useState<string|null>(null),[tone,setTone]=useState<FeedbackTone>('success'),[guildBoss,setGuildBoss]=useState<GuildPveEncounter|null>(),[guildBossLoading,setGuildBossLoading]=useState(false),[guildBossError,setGuildBossError]=useState(false),busy=useRef(false);
  const event=eventLifecycle(state,now);
- const exchange=onRefreshExchange?<FrostfallLightExchange key={state.account.longTermAccountScopeId+':'+state.character?.id} state={state} refresh={onRefreshExchange} gameplayBusy={exchangeGameplayBusy||pendingAction!==null}/>:null;
+ const exchange=onRefreshExchange&&onCommand?<FrostfallLightExchange key={state.account.longTermAccountScopeId+':'+state.character?.id} state={state} refresh={onRefreshExchange} onCommand={onCommand} gameplayBusy={exchangeGameplayBusy||pendingAction!==null}/>:null;
  const preview=useEventPreviewAccess(state.character?.id,now);
  const previewDefinition=preview&&(!event||event.phase==='upcoming')?liveEventDef(preview.eventId):undefined;
  const changeTab=(next:Tab)=>{setTab(next);scroll.current?.scrollTo({y:0,animated:false})};

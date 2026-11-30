@@ -71,13 +71,17 @@ name: iOS guest creation and first combat/gathering activities (staging)
       id: current-activity-MOSS_RAT
     timeout: 30000
 - extendedWaitUntil:
-    visible: "Collect rewards"
+    visible:
+      id: activity-collect-ready
     timeout: 180000
-- tapOn: "Collect rewards"
+- tapOn:
+    id: activity-collect-ready
 - extendedWaitUntil:
-    visible: "Continue"
+    visible:
+      id: reward-collected
     timeout: 60000
-- tapOn: "Continue"
+- tapOn:
+    id: reward-continue
 - takeScreenshot: ios-combat-collected
 # This smoke proves the first genuine hunt/claim, not all five story quests.
 # A quest-completion prompt may appear after the first claim, depending on pace.
@@ -117,7 +121,41 @@ name: iOS guest creation and first combat/gathering activities (staging)
     visible: "Copper Outcrop is currently gathering"
     timeout: 60000
 - takeScreenshot: ios-gathering-server-start
-- takeScreenshot: ios-gathering-active
+# Follow an optional tutorial prompt before navigating to the activity panel.
+- runFlow:
+    when:
+      visible:
+        id: tutorial-open-first_skill_collect
+    commands:
+      - tapOn:
+          id: tutorial-open-first_skill_collect
+- tapOn:
+    id: primary-Home
+- extendedWaitUntil:
+    visible:
+      id: current-activity-GREENFIELDS_COPPER_OUTCROP
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: activity-collect-ready
+    timeout: 180000
+- tapOn:
+    id: activity-collect-ready
+- extendedWaitUntil:
+    visible:
+      id: reward-collected
+    timeout: 60000
+# Positive copper quantity must be displayed in the settled loot list.
+- scrollUntilVisible:
+    element:
+      id: reward-loot-COPPER_ORE
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: reward-loot-COPPER_ORE
+- takeScreenshot: ios-mining-collected
+- tapOn:
+    id: reward-continue
 # Restart without clearing data; the existing guest must not return to login.
 - stopApp
 - launchApp
@@ -125,5 +163,36 @@ name: iOS guest creation and first combat/gathering activities (staging)
     visible:
       id: primary-Character
     timeout: 90000
-- assertNotVisible: "Continue as guest"
+- assertNotVisible:
+    id: auth-continue-guest
 - takeScreenshot: ios-session-restored
+# Close an offline settlement report if the restart displays one.
+- runFlow:
+    when:
+      visible:
+        id: reward-offline-progress
+    commands:
+      - tapOn:
+          id: reward-continue
+# The server-owned mining activity must survive process restart, not just auth.
+- runFlow:
+    when:
+      visible:
+        id: tutorial-open-first_skill_collect
+    commands:
+      - tapOn:
+          id: tutorial-open-first_skill_collect
+- runFlow:
+    when:
+      visible:
+        id: tutorial-later-claim_qst002
+    commands:
+      - tapOn:
+          id: tutorial-later-claim_qst002
+- tapOn:
+    id: primary-Home
+- extendedWaitUntil:
+    visible:
+      id: current-activity-GREENFIELDS_COPPER_OUTCROP
+    timeout: 60000
+- takeScreenshot: ios-mining-restored

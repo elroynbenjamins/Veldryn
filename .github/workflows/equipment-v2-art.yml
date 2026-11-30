@@ -6,7 +6,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
+  # PR updates validate feature branches; avoid a duplicate push run.
   push:
+    branches: [main]
     paths:
       - 'tools/validate-equipment-v2-art.py'
       - 'tools/pack-equipment-v2-atlas.py'
@@ -40,6 +42,8 @@ on:
       - 'docs/art/equipment-2-0-generation-queue.json'
       - 'apps/mobile/assets/equipment-2-0/**'
       - '.github/workflows/equipment-v2-art.yml'
+
+  workflow_dispatch:
 
 jobs:
   validate-art-contract:

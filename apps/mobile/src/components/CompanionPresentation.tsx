@@ -11,6 +11,12 @@ import type {UiIconName} from '../theme/ui-icons';
 
 export function companionRarityBorder(rarity:string,dark:boolean){return ({standard:dark?'#75847c':'#68796e',rare:dark?'#72b9f3':'#2875ac',elite:dark?'#c89bea':'#8653b1',prestige:dark?'#e7bc68':'#94701f'} as Record<string,string>)[rarity]??(dark?'#75847c':'#68796e');}
 
+/** Consistent, non-stretched roster portrait with rarity and missing-art fallback. */
+export function CompanionPickerPortrait({id,rarity,size=48}:{id:string;rarity:string;size?:number}){
+ const C=useGameTheme(),art=companionArtSource(id);
+ return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{width:size,height:size,flexShrink:0,borderWidth:1,borderRadius:8,borderColor:companionRarityBorder(rarity,C.dark),backgroundColor:C.bg,alignItems:'center',justifyContent:'center',overflow:'hidden'}}>{art?<Image source={art} resizeMode="contain" style={{width:size-4,height:size-4}}/>:<UiIcon name="companions" size={Math.round(size*.6)}/>}</View>;
+}
+
 /** Shared phone presentation; progression and commands stay with the owning panel. */
 export function CompanionHero({id,title,eyebrow,meta,hidden=false,children}:PropsWithChildren<{id?:string;title:string;eyebrow:string;meta?:string;hidden?:boolean}>){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),art=id&&!hidden?companionArtSource(id):undefined,def=combatCompanionDef(id??'');

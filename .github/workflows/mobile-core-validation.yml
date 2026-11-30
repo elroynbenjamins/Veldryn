@@ -30,6 +30,9 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          # PR merge parents are needed for a complete, verified diff.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -37,14 +40,20 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Verify and report conservative PR routing (observation only)
+        run: |
+          node ../../tools/observe-ci-change-route.mjs --self-test
+          node ../../tools/observe-ci-change-route.mjs
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Validate Expo SDK dependency compatibility
         run: pnpm exec expo install --check
       - name: Validate six transparent 64px cross-profession component icons
         run: pnpm test:cross-profession-art
       - name: Install backend dependencies used by reconciliation tests
-        run: pnpm --dir ../../backend install --frozen-lockfile
+        run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - name: Verify generated gameplay Edge bundle matches shared engine
         run: node ../../tools/verify-gameplay-edge.mjs
       # Compile backend TS projects once, preserve original node assertions.
@@ -82,16 +91,16 @@ jobs:
           node ../../tools/test-staging-gameplay-profile.mjs
       - name: Run core tests
         run: pnpm test:core
-      - name: Validate Frostfall event teaser gating and read-only safety
-        run: pnpm test:frostfall-preview
       - name: Run onboarding lock tests
         run: pnpm test:onboarding-locks
       - name: Run co-op LFG TTL validation
         run: node .core-build/apps/mobile/tests/coop-live-recruitment.js
       - name: Run collectible tests
         run: pnpm test:collectibles
-      - name: Run companion validation
-        run: pnpm test:companions
+      - name: Validate mobile batch runner and package-script compatibility
+        run: node ../../tools/run-mobile-test-batch.mjs --self-test
+      - name: Validate Frostfall preview and companion contracts (one fresh build)
+        run: node ../../tools/run-mobile-test-batch.mjs test:frostfall-preview test:companions
       - name: Run online gameplay regression on freshly compiled backend
         run: node ../../backend/dist/online/backend/online/tests/gameplay.js
       - name: Profile synthetic multi-account contention and account isolation

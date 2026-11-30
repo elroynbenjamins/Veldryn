@@ -41,6 +41,7 @@ jobs:
         run: |
           pnpm build:online
           node dist/online/backend/online/tests/gameplay.js
+          node ../tools/verify-gameplay-edge.mjs
       - name: Commit only canonical generated bundles
         shell: bash
         run: |

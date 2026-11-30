@@ -30,15 +30,17 @@ assert.equal(compiled.diagnostics.length,0);
 const motion={exports:{}};new Function('module','exports',compiled.outputText)(motion,motion.exports);
 const {FROSTFALL_SNOW_COUNTS:counts,frostfallSnowTrack:track}=motion.exports;
 assert.deepEqual(counts,{hero:16,compact:8,combat:6,boss:10});
-for(const density of Object.keys(counts))for(const height of [92,195,480])for(let i=0;i<counts[density];i++){
- const t=track(i,height,density);
+for(const density of Object.keys(counts))for(const height of [42,92,195,480,640])for(const width of [240,360,600])for(let i=0;i<counts[density];i++){
+ const t=track(i,height,density,width);
  assert.equal(t.inputRange[0],0);assert.equal(t.inputRange.at(-1),1);
  for(const values of [t.translateX,t.translateY,t.opacity]){
   assert.equal(values.length,t.inputRange.length);assert.ok(values.every(Number.isFinite));
   assert.ok(Math.abs(values[0]-values.at(-1))<1e-6);
  }
  assert.ok(t.inputRange.every((v,j)=>j===0||v>t.inputRange[j-1]));
- assert.ok(t.opacity.every(o=>o>=0&&o<=.53));
+ assert.ok(t.opacity.every(o=>o>=0&&o<=(density==='boss'||density==='combat' ? .30 : density==='compact' ? .38 : .53)));
+ assert.ok(t.translateX.every(x=>Math.abs(x)<=16));
+ assert.ok(t.translateY.every((y,j)=>j===0||y>=t.translateY[j-1]-1e-6||(t.opacity[j]<1e-6&&t.opacity[j-1]<1e-6)),'no visible upward reset');
  assert.ok(t.translateY.every(y=>y>=-t.size-1e-6&&y<=height+t.size+1e-6));
  assert.ok(t.translateY.some((y,j)=>j>0&&y>t.translateY[j-1]&&t.opacity[j]>0));
 }

@@ -84,3 +84,21 @@ ok(windowAt(finish,{released:false}).elapsedSeconds===0,'Hidden build cannot min
 ok(windowAt(finish,{lastClaimAtMs:finish+1000}).elapsedSeconds===0,'Late settlement cannot create negative time');
 ok(winterHearthXpFactorForActionTimes(milestoneWindows,[finish-1,finish],'skill')===1.05,'Offline skill XP splits exactly at expiry');
 ok(winterHearthXpFactorForActionTimes(milestoneWindows,[finish-1,finish],'combat')===1.05,'Offline combat XP splits exactly at expiry');
+
+// All authored goal pairs require both tracks at proportional milestones.
+for(const goal of [15000,25000,35000]){
+ const lightsGoal=goal/10;
+ for(const p of [25,50,75,100] as const){
+  const logs=goal*p/100,lights=lightsGoal*p/100;
+  ok(winterHearthStageFromProgress(logs,lights,goal,lightsGoal)===p,'Correct scaled scene');
+  ok(winterHearthStageFromProgress(logs-1,lights,goal,lightsGoal)<p&&winterHearthStageFromProgress(logs,lights-1,goal,lightsGoal)<p,'Both scaled tracks required');
+ }
+ const final={...donationReceipt,logsGoal:goal,lightsGoal,logs:goal,lights:lightsGoal,newMilestones:[100],newGuildGold:50000,newPermanentColor:true};
+ ok(winterHearthReceiptMatches(final,request),'Scaled final receipt accepted');
+ ok(winterHearthReceiptMatches({...final,alreadyProcessed:true},request),'Scaled replay accepted');
+ ok(!winterHearthReceiptMatches({...final,lights:lightsGoal-1},request),'Under-goal reward receipt rejected');
+ ok(!winterHearthReceiptMatches({...final,lights:lightsGoal+1},request),'Over-goal receipt rejected');
+}
+ok(!winterHearthReceiptMatches({...donationReceipt,logsGoal:15000,lightsGoal:3500},request),'Invalid bracket pair rejected');
+ok(winterHearthStageFromProgress(35000,3500,35000,1500)===0,'Mixed goal pairs fail closed');
+console.log('PASS all three Winter Hearth goal brackets, stage and receipt validation');

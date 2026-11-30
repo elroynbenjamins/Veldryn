@@ -74,6 +74,20 @@ async function main(){
   assert.equal(buy.operation.kind,'buy');
   assert.equal(buy.actorAccountId,actor);
 
+  // Worker-owned automatic expiry keys cannot be supplied by a client,
+  // even for receipt recovery. Colon-free client keys remain unchanged.
+  const workerKey='auto-expire:equipment:10000000-0000-4000-8000-000000000003';
+  const target='10000000-0000-4000-8000-000000000003';
+  for(const [operation,fields] of [
+    ['publish',{holdId:target,unitPrice:50,quantity:1}],
+    ['cancel',{offerId:target}],
+    ['buy',{offerId:target,unitPrice:50,quantity:1,buyerRevision:0,sellerRevision:0}],
+    ['claim',{deliveryId:target,deliveryKind:'returned',destination:'inventory'}],
+    ['receipt_status',{}],
+  ] as const){
+    await denied(()=>req(operation,'POST',{...fields,requestKey:workerKey}),'market_invalid_request');
+  }
+
   await denied(()=>req('inbox','GET',undefined,''),'auth_required');
   await denied(()=>req('inbox','GET',undefined,'invalid'),'invalid_session');
   await denied(()=>req('publish','POST',{

@@ -27,3 +27,14 @@ const billing = read('src/components/GooglePlayCommercePanel.tsx');
 assert.match(billing, /if\(Platform\.OS!=='android'\)return <NonAndroidCommercePanel/);
 assert.match(billing, /if\(Platform\.OS==='ios'\)return <Panel>/);
 console.log('iOS foundation: identifiers, staging isolation, unsigned build profile and Android service fences passed');
+
+const ts = require('typescript');
+const vm = require('node:vm');
+const markerModule = {exports:{}};
+vm.runInNewContext(ts.transpileModule(read('src/core/ios-smoke-guest.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:markerModule.exports});
+const tag=markerModule.exports.iosSmokeGuestMetadata;
+const stage='https://iqfmmpvwanvvmxcftfxw.supabase.co', prod='https://nyjwigipamnvpdvpauuv.supabase.co';
+const marker='ios-123-1-'+'a'.repeat(32);
+assert.equal(tag('ios','staging',stage,marker).veldryn_ios_smoke_run,marker);
+for (const args of [['android','staging',stage,marker],['ios','production',stage,marker],['ios','staging',prod,marker],['ios','staging',stage,'bad'],['ios','staging',stage,undefined]]) assert.equal(tag(...args),undefined);
+console.log('iOS staging guest marker is excluded from Android and production');

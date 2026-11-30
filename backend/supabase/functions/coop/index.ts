@@ -43612,11 +43612,6 @@ function classWeightedGearStats(classId, attack, defense) {
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
 
-// ../apps/mobile/src/content/frostfall-christmas-sale.ts
-var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
-var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
-var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
-
 // ../apps/mobile/src/content/veilbreak-event.ts
 function veilbreakCompanionMilestones(_classId) {
   return ["EVT_UNIT_008", "EVT_UNIT_007"].map((id) => EVENT_COMPANIONS.find((companion) => companion.id === id)).map((companion, index) => ({ points: index === 0 ? 16e3 : 2e4, reward: { kind: "companion", id: companion.id, name: companion.name, rarity: "epic" } }));
@@ -45733,13 +45728,6 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
   return Math.floor(Math.max(0, quantity) * (1e4 + eventCurrencyPromotionBps(eventId, earnedAtMs)) / 1e4);
 }
 
-// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
-var ZERO = Object.freeze({
-  gatheringSpeedBps: 0,
-  skillXpBps: 0,
-  combatXpBps: 0
-});
-
 // ../apps/mobile/src/core/winter-hearth-2026.ts
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
@@ -45747,6 +45735,13 @@ var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
 var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
 var WEEK_MS = 7 * 864e5;
 var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
+
+// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
+var ZERO = Object.freeze({
+  gatheringSpeedBps: 0,
+  skillXpBps: 0,
+  combatXpBps: 0
+});
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
 var FROSTFALL_PETS = [
@@ -53318,6 +53313,15 @@ function coopHandler(services) {
   const dungeonShop = makeDungeonShopController(services);
   const weeklyDungeonQuest = makeDungeonWeeklyQuestController(services);
   const entry2 = coopEntryHandler(services), runtime = new OnlineQModeRuntime(services), liveRuntime = new OnlineLiveRuntime(services), eventRuntime = new OnlineEventExpeditionRuntime(services), queue = new OnlineLiveQueue(services), lfg = new OnlineCoopLfg(services);
+  const knownQModeRuns = /* @__PURE__ */ new Map();
+  const rememberQMode = (key) => {
+    knownQModeRuns.delete(key);
+    knownQModeRuns.set(key, true);
+    if (knownQModeRuns.size > 256) {
+      const oldest = knownQModeRuns.keys().next();
+      if (!oldest.done) knownQModeRuns.delete(oldest.value);
+    }
+  };
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
     const path = new URL(request.url).pathname;
@@ -53509,11 +53513,19 @@ function coopHandler(services) {
       const mutation = start || Boolean(run?.[2]);
       if (request.method !== (mutation ? "POST" : "GET")) return json2({ error: "method_not_allowed" }, 405);
       if (!mutation) {
+        const runId = run[1], key = accountId + ":" + runId;
+        if (knownQModeRuns.has(key)) {
+          const projection3 = await runtime.load(accountId, runId);
+          rememberQMode(key);
+          return json2(projection3);
+        }
         try {
-          return json2(await liveRuntime.load(accountId, run[1]));
+          return json2(await liveRuntime.load(accountId, runId));
         } catch (error) {
-          if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.load(accountId, run[1]));
-          throw error;
+          if (!(error instanceof GameplayError) || error.message !== "not_live_run") throw error;
+          const projection3 = await runtime.load(accountId, runId);
+          rememberQMode(key);
+          return json2(projection3);
         }
       }
       const raw2 = await request.text();

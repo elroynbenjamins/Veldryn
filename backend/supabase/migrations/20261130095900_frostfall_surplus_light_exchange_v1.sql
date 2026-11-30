@@ -24,8 +24,8 @@ declare e public.live_events; t timestamptz:=now(); finish timestamptz; grace ti
 begin
  select * into e from public.live_events where event_id='EVT_ANNUAL_012_2026';
  if not found or e.starts_at is null or e.ends_at is null then return 'closed';end if;
- finish:=least(e.ends_at,'2026-12-27 00:00:00+00'::timestamptz);
- grace:=least(coalesce(e.grace_ends_at,e.ends_at+interval '2 days'),'2026-12-29 00:00:00+00'::timestamptz);
+ finish:=e.ends_at;
+ grace:=coalesce(e.grace_ends_at,e.ends_at+interval '2 days');
  if t>=greatest('2026-12-29 00:00:00+00'::timestamptz,grace) then return 'gold';end if;
  if not e.enabled or t<greatest(e.starts_at,'2026-12-03 00:00:00+00'::timestamptz) or t>=grace then return 'closed';end if;
  if t>=finish then return 'tokens';end if;

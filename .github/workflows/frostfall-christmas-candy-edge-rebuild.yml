@@ -1,4 +1,4 @@
-# Temporary branch-only canonical builder; remove before merging.
+# Temporary branch-only canonical builder; remove before merging. Reward math and relative-clock audit.
 name: Frostfall Christmas candy validation and Edge rebuild
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Targeted candy and existing event regressions
         working-directory: apps/mobile
-        run: node ../../tools/run-mobile-core-tests.mjs --match frostfall-christmas-candy-sale --match live-events --match event-prestige-supplies --match event-pet-luck --match event-expired-candy
+        run: node ../../tools/run-mobile-core-tests.mjs --match frostfall-christmas-candy-sale --match frostfall-candy-reward-math --match live-events --match event-prestige-supplies --match event-pet-luck --match event-expired-candy --match combat-buff-boundaries --match timed-processing --match forge-mastery --match supply-journey-forge-speed
       - name: Mobile typecheck
         working-directory: apps/mobile
         run: pnpm typecheck

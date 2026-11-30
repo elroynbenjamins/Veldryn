@@ -28,6 +28,7 @@ on:
       - 'apps/mobile/src/components/GatheringActivityList.tsx'
       - 'apps/mobile/src/components/FirstSessionTutorialPopup.tsx'
       - 'apps/mobile/src/components/HomeActivityFocus.tsx'
+      - 'apps/mobile/src/components/RewardPopup.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'
       - 'apps/mobile/src/components/GameButton.tsx'
       - '.github/workflows/ios-native-validation.yml'

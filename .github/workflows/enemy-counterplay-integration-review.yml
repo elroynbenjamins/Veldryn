@@ -39,6 +39,11 @@ jobs:
       - run: node backend/dist/server/combat/__tests__/combat-smoke.js
       - run: node apps/mobile/tests/boss-v2-preview-runtime.cjs
       - run: node apps/mobile/tests/boss-v2-preview-ui.cjs
+      - name: No private enemy authority import into live routes
+        run: |
+          if git grep -n -E 'prepareSoloBossCounterplayKitsV2|prepareAsterfallBossCounterplayV2|prepareRegionalBossCounterplayV2|projectPersistedBossCounterplayV2|observeBossPacingV2|aggregateBossPacingV2|prepareTierOneIntroEnemyV2' -- backend/online backend/supabase/functions apps/mobile/src; then
+            exit 1
+          fi
       - name: No preview mounting
         run: |
           if git grep -n -E 'BossV2CounterplayPreview|boss-v2-replay-preview' -- apps/mobile/App.tsx apps/mobile/src/screens backend/online backend/supabase; then

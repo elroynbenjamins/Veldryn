@@ -1,3 +1,6 @@
+import {normalizeSave} from '../../../apps/mobile/src/core/save-normalization';
+import {gameplayHandler,type GameplayServices} from '../gameplay';
+import type {GameState} from '../../../apps/mobile/src/core/types';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import {REMEMBRANCE_2026 as season} from '../../../apps/mobile/src/content/remembrance-policy';
 import {REMEMBRANCE_CATALOG_2026 as catalog,remembranceCatalog} from '../../../apps/mobile/src/content/remembrance-catalog';
@@ -42,3 +45,54 @@ rejects(()=>redeemRemembranceReward(initial,'emote_aurora_chime',{...context,ser
 const bad={...initial,account:{...initial.account,remembranceRedemptionsByYear:{'2026':[{rewardId:'unknown',redeemedAtMs:now}]}}};
 rejects(()=>redeemRemembranceReward(bad,'EVT_PET_013',context),'remembrance_invalid_ledger');
 console.log('PASS: Remembrance catalog and candidate account transition');
+
+const normalized=normalizeSave(second);
+ok(normalized.account.remembranceRedemptionsByYear?.['2026'].length===4,'receipt persistence after normalization');
+rejects(()=>redeemRemembranceReward(normalized,'EVT_PET_013',context),'remembrance_spent');
+const malformed=normalizeSave({...initial,account:{...initial.account,remembranceRedemptionsByYear:{'2026':null}}});
+rejects(()=>redeemRemembranceReward(malformed,'EVT_PET_013',context),'remembrance_invalid_ledger');
+
+async function transport(){
+ let state=initial,version=1,commits=0,authorityReads=0,clock=now;
+ let liveEvent=context.liveEvent;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='test-token'?'test-account':null,
+  randomId:()=> '11111111-1111-4111-8111-111111111111',randomRoll:()=>.25,
+  remembranceAuthority:async accountId=>{
+   ok(accountId==='test-account','authenticated account only');authorityReads++;
+   return {accountCreatedAtMs:context.accountCreatedAtMs,releasedSourceEventIds:context.releasedSourceEventIds};
+  },
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1')return null as T;
+   ok(args.p_account_id==='test-account','service account scope');
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId:state.character?.id,walletGold:state.character?.gold??null,guildMember:false,communityProgress:{},liveEvent} as T;
+   ok(name==='commit_online_game_guild_pve_v1','canonical commit path');
+   const prior=receipts.get(String(args.p_request_id));
+   if(prior){if(prior.requestHash!==args.p_request_hash)throw Error('idempotency_key_conflict');return prior.response as T;}
+   if(args.p_expected_version!==version)throw Error('stale_state');
+   const response=args.p_response as {state:GameState;version:number};
+   ok(Array.isArray(args.p_contributions)&&args.p_contributions.length===0,'no artificial activity');
+   state=normalizeSave(response.state);version=response.version;commits++;
+   receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+   return response as T;
+  }
+ };
+ const request=(handler:ReturnType<typeof gameplayHandler>,id:string,expectedVersion:number,requestId:string,token='test-token',extra:Record<string,unknown>={})=>handler(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify({requestId,expectedVersion,command:{type:'event_remembrance_redeem',args:{id,...extra}}})}));
+ const handle=gameplayHandler(services);
+ ok((await request(gameplayHandler({...services,remembranceAuthority:undefined}),'EVT_PET_013',1,'remembrance-off-001')).status===403,'default hard off');
+ ok((await request(handle,'EVT_PET_013',1,'remembrance-auth-001','bad-token')).status===401,'auth required');
+ ok((await request(handle,'EVT_PET_013',1,'remembrance-args-001','test-token',{kind:'pet'})).status===400,'no client authority fields');
+ const one=await request(handle,'EVT_PET_013',1,'remembrance-pet-001');
+ ok(one.status===200&&commits===1,'first redemption commits');
+ ok(remembranceOwned(state,'pet','EVT_PET_013'),'persisted ownership');
+ ok((await request(handle,'EVT_PET_014',1,'remembrance-stale-001')).status===409,'stale version conflict');
+ ok((await request(handle,'EVT_PET_014',2,'remembrance-spent-001')).status===400,'no second pet');
+ ok((await request(handle,'EVT_PET_014',2,'remembrance-pet-001')).status===409,'changed payload replay rejected');
+ liveEvent=undefined;clock=season.claimsEndAtMs;
+ ok((await request(handle,'EVT_PET_013',1,'remembrance-pet-001')).status===200,'prior receipt replay after expiry');
+ ok((await request(handle,'EVT_UNIT_007',2,'remembrance-closed-001')).status===400,'new grant rejected after expiry');
+ ok(commits===1&&authorityReads===3,'only fresh eligible-version commands invoke authority; replay never spends');
+}
+void transport().then(()=>console.log('PASS: authenticated Remembrance transaction adapter and mock CAS/replay contracts')).catch(error=>{console.error(error);throw error;});

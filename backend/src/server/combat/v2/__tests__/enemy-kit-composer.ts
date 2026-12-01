@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert';
 import type {CombatantDefinition} from '../../types';
 import {ENEMY_V2_TRAITS,ENEMY_V2_RULESET,type EnemyV2ServerOptions} from '../../enemy-v2-prototype';
-import {prepareSoloEnemyKitsV2,verifyPersistedEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
+import {prepareSoloEnemyKitsV2,preparePartyEnemyKitsV2,verifyPersistedEnemyKitsV2,verifyPersistedPartyEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
 import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
 
 const baseStats={maxHp:3000,attackPower:170,healingPower:0,defense:80,
@@ -42,7 +42,7 @@ function rejects(fn:()=>unknown,match:RegExp){
 }
 rejects(()=>verifyPersistedEnemyKitsV2(enemies,candidate as unknown as PersistedEnemyKitV2),/invalid_stored_kit/);
 rejects(()=>prepareSoloEnemyKitsV2(candidate.preparedEnemies,options),/unverified_or_already_compiled_enemy/);
-rejects(()=>prepareSoloEnemyKitsV2(enemies,{...options,equipmentTier:1}),/unsupported_region_or_tier/);
+rejects(()=>preparePartyEnemyKitsV2(enemies,{...options,equipmentTier:1}),/unsupported_region_or_tier/);
 rejects(()=>prepareSoloEnemyKitsV2(enemies,{...options,eliteEnemyIds:['OTHER']}),/invalid_elite_enemy_ids/);
 rejects(()=>prepareSoloEnemyKitsV2([...enemies,enemies[0]],options),/unverified_or_already_compiled_enemy/);
 rejects(()=>prepareSoloEnemyKitsV2([{...enemies[0],abilities:[
@@ -123,3 +123,29 @@ rejects(()=>verifyPersistedEnemyKitsV2(enemies,{
 }),/invalid_stored_preview/);
 assert.equal(failed,25);
 console.log('PASS: one seeded enemy kit, 6 handcrafted bosses, baseline phase preservation, 25 fail-closed receipts');
+
+// Rehashed stat and mechanics tampering must fail in both persisted modes.
+for(const mode of ['solo','party'] as const){
+ const prepare=mode==='solo'?prepareSoloEnemyKitsV2:preparePartyEnemyKitsV2;
+ const verify=mode==='solo'?verifyPersistedEnemyKitsV2:verifyPersistedPartyEnemyKitsV2;
+ const built=prepare(enemies,options);
+ const saved:PersistedEnemyKitV2={...built,source:'server-persisted-v2',revision:4};
+ assert.deepEqual(verify(enemies,saved).enemies,built.preparedEnemies);
+ const rehashed=built.preparedEnemies.map((e,i)=>i===0?{...e,stats:{...e.stats,attackPower:e.stats.attackPower*2}}:e);
+ assert.throws(()=>verify(enemies,{...saved,preparedEnemies:rehashed,preparedEnemyDigest:enemyV2SnapshotDigest(rehashed)}),/stored_seeded_enemy_kit_mismatch/);
+ const plainOptions={...options,equipmentTier:2 as const,eliteEnemyIds:[]};
+ const plain=prepare([enemies[1]],plainOptions);
+ const plainStored:PersistedEnemyKitV2={...plain,source:'server-persisted-v2',revision:5};
+ assert.deepEqual(verify([enemies[1]],plainStored).enemies,plain.preparedEnemies);
+ const injected=plain.preparedEnemies.map(e=>({...e,stats:{...e.stats,defense:e.stats.defense+500}}));
+ assert.throws(()=>verify([enemies[1]],{...plainStored,preparedEnemies:injected,preparedEnemyDigest:enemyV2SnapshotDigest(injected)}),/stored_seeded_enemy_kit_mismatch/);
+ for(const {id,region,name} of bosses){
+  const boss={...base(id),name,boss:true,tags:[]};
+  const plan=prepare([boss],{...options,region,eliteEnemyIds:[]});
+  const stored:PersistedEnemyKitV2={...plan,source:'server-persisted-v2',revision:6};
+  assert.deepEqual(verify([boss],stored).enemies,plan.preparedEnemies);
+  const tampered=plan.preparedEnemies.map(e=>({...e,abilities:e.abilities.map(a=>({...a,cooldownMs:a.cooldownMs+1}))}));
+  assert.throws(()=>verify([boss],{...stored,preparedEnemies:tampered,preparedEnemyDigest:enemyV2SnapshotDigest(tampered)}),/stored_boss_authored_kit_mismatch/);
+ }
+}
+console.log('PASS: rehashed normal/elite stats and six regional boss mechanics rejected in both solo and party receipts; current boss profiles unchanged');

@@ -10,7 +10,7 @@ jobs:
   generate-lock-review:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/ios-apple-signin'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/mobile
@@ -29,6 +29,18 @@ jobs:
           echo 'BEGIN_APPLE_LOCK_PATCH'
           git diff --no-color -- pnpm-lock.yaml
           echo 'END_APPLE_LOCK_PATCH'
+      - name: Confirm committed lockfile and install frozen dependencies
+        run: |
+          git diff --exit-code -- pnpm-lock.yaml
+          pnpm install --frozen-lockfile --prod=false --prefer-offline
+      - name: Verify Apple auth contracts without simulator
+        run: |
+          pnpm exec expo install --check
+          node tests/apple-native-auth.cjs
+          node tests/ios-release-foundation.cjs
+          node tests/auth-account-link.cjs
+          node tests/google-native-nonce.cjs
+          node tests/account-localization.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: apple-signin-lockfile

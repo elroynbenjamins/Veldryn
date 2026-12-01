@@ -265,7 +265,7 @@ function normalizeFaith(raw2) {
   const selected2 = faithBlessingDef(raw2?.selectedBlessingId), p = raw2?.practice, tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   const selectedBlessingIds = validFaithSelections(raw2, levelFromXp(xp));
   const legacy = selected2 && Object.values(selectedBlessingIds).includes(selected2.id) ? selected2.id : Object.values(selectedBlessingIds)[0];
-  const practice = tier && Number.isSafeInteger(p.remaining) && p.remaining > 0 && p.remaining <= MAX_FAITH_PRACTICES && Number.isSafeInteger(p.lastClaimAtMs) && p.lastClaimAtMs >= 0 && Number.isSafeInteger(p.progressMs) && p.progressMs >= 0 && p.progressMs < tier.seconds * 1e3 ? { tierId: tier.id, remaining: p.remaining, lastClaimAtMs: p.lastClaimAtMs, progressMs: p.progressMs } : void 0;
+  const practice = tier && Number.isSafeInteger(p.remaining) && p.remaining > 0 && p.remaining <= Math.max(MAX_FAITH_PRACTICES, Math.ceil(MAX_XP / tier.xp)) && Number.isSafeInteger(p.lastClaimAtMs) && p.lastClaimAtMs >= 0 && Number.isSafeInteger(p.progressMs) && p.progressMs >= 0 && p.progressMs < tier.seconds * 1e3 ? { tierId: tier.id, remaining: p.remaining, lastClaimAtMs: p.lastClaimAtMs, progressMs: p.progressMs } : void 0;
   return { xp, selectedBlessingId: legacy, selectedBlessingIds, favoriteBlessingIds: Array.isArray(raw2?.favoriteBlessingIds) ? [...new Set(raw2.favoriteBlessingIds.filter((id) => typeof id === "string" && faithBlessingDef(id)))] : [], hideWeakerBlessings: raw2?.hideWeakerBlessings !== false, practice };
 }
 function activeFaithPreferences(state) {
@@ -298,30 +298,41 @@ function removeWater(stacks, quantity2) {
     return { ...s, quantity: s.quantity - taken };
   }).filter((s) => s.quantity > 0);
 }
-function reserveFaithPractice(state, tierId, count, now) {
+function reserveFaithPractice(state, tierId, requestedCount, now) {
   if (!state.character) throw new Error("Create a character first.");
   const faith = activeFaithPreferences(state), tier = FAITH_TIERS.find((t) => t.id === tierId);
   if (faith.practice) throw new Error("Stop the current practice first.");
   if (!tier || tier.level > faithLevel(state)) throw new Error("Faith tier is locked.");
   if (faith.xp >= MAX_XP) throw new Error("Faith is mastered.");
-  if (!Number.isSafeInteger(count) || count < 1 || count > MAX_FAITH_PRACTICES) throw new Error("Choose 1\u20131000 practices.");
+  const count = requestedCount === "all" ? allFaithPracticeCount(state, tierId) : requestedCount;
+  if (requestedCount === "all" && count === 0) throw new Error("Not enough Holy Water in Inventory and Bank.");
+  if (!Number.isSafeInteger(count) || count < 1 || requestedCount !== "all" && count > MAX_FAITH_PRACTICES) throw new Error("Choose 1\u20131000 practices.");
   const cost = tier.water * count;
   if (holyWaterAvailable(state) < cost) throw new Error("Not enough Holy Water in Inventory and Bank.");
   const inv = Math.min(cost, state.inventory.stacks.filter((s) => s.itemId === HOLY_WATER_ID).reduce((n, s) => n + s.quantity, 0));
   return { ...state, inventory: { ...state.inventory, stacks: removeWater(state.inventory.stacks, inv) }, bank: { ...state.bank, stacks: removeWater(state.bank.stacks, cost - inv) }, activity: { kind: "faith", targetId: tierId, startedAtMs: now, lastClaimAtMs: now, faithPractice: { tierId, remainingPractices: count, lastClaimAtMs: now, progressFraction: 0 } }, character: { ...state.character, classTraining: void 0, faith } };
 }
-function settleFaithPractice(state, now, capSeconds) {
+function settleFaithPractice(state, now, capSeconds, xpFactorAtCompletion) {
   const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0, faithActions: 0, faithXp: 0, holyWaterConsumed: 0 };
   const faith = activeFaithPreferences(state), reservation = state.activity?.faithPractice, reservationTier = FAITH_TIERS.find((t) => t.id === reservation?.tierId);
   const p = faith.practice ?? (reservation && reservationTier ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: Math.floor(Math.max(0, Math.min(0.999999, reservation.progressFraction)) * reservationTier.seconds * 1e3) } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   if (!state.character || !p || !tier || now < p.lastClaimAtMs) return { state, reward: empty2, refund: 0 };
   const elapsed = Math.min(capSeconds * 1e3, now - p.lastClaimAtMs), speed = mealSpeedFactor(state.character, "noncombat"), total = p.progressMs + elapsed * speed;
-  const actions = Math.min(p.remaining, Math.floor(total / (tier.seconds * 1e3)), Math.ceil((MAX_XP - faith.xp) / tier.xp)), xp = Math.min(MAX_XP - faith.xp, actions * tier.xp);
+  const possible = Math.min(p.remaining, Math.floor(total / (tier.seconds * 1e3)), Math.ceil((MAX_XP - faith.xp) / tier.xp));
+  const key = "xp:faith:seasonal:" + state.character.id, prior = state.rewardRemainders?.[key] ?? 0;
+  let actions = 0, rawXp = Number.isFinite(prior) ? Math.max(0, Math.min(0.999999999, prior)) : 0;
+  while (actions < possible && Math.floor(rawXp + 1e-9) < MAX_XP - faith.xp) {
+    const at = p.lastClaimAtMs + ((actions + 1) * tier.seconds * 1e3 - p.progressMs) / speed;
+    rawXp += tier.xp * (xpFactorAtCompletion?.(at) ?? 1);
+    actions++;
+  }
+  const xp = Math.min(MAX_XP - faith.xp, Math.floor(rawXp + 1e-9));
+  const remainder = xp >= MAX_XP - faith.xp ? 0 : Math.max(0, rawXp - xp);
   const remaining = p.remaining - actions, mastered = faith.xp + xp === MAX_XP, refund = mastered ? remaining * tier.water : 0;
   const nextPractice = remaining && !mastered ? { ...p, remaining, lastClaimAtMs: now, progressMs: Math.floor(total % (tier.seconds * 1e3)) } : void 0;
   const nextActivity = nextPractice && state.activity ? { ...state.activity, lastClaimAtMs: now, faithPractice: { tierId: nextPractice.tierId, remainingPractices: nextPractice.remaining, lastClaimAtMs: now, progressFraction: nextPractice.progressMs / (tier.seconds * 1e3) } } : null;
   const qualifyingActivitySeconds = nextPractice ? Math.floor(elapsed / 1e3) : actions ? Math.max(0, Math.min(Math.floor(elapsed / 1e3), Math.floor((actions * tier.seconds * 1e3 - p.progressMs) / speed / 1e3))) : 0;
-  return { state: { ...state, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: faith.xp + xp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
+  return { state: { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: remainder }, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: faith.xp + xp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
 }
 function cancelFaithPractice(state) {
   const faith = activeFaithPreferences(state), reservation = state.activity?.faithPractice, p = faith.practice ?? (reservation ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: 0 } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
@@ -332,6 +343,11 @@ function affordableFaithPracticeCount(state, tierId) {
   const tier = FAITH_TIERS.find((row) => row.id === tierId);
   if (!tier || tier.level > faithLevel(state) || faithLevel(state) >= 100) return 0;
   return Math.min(MAX_FAITH_PRACTICES, Math.floor(holyWaterAvailable(state) / tier.water));
+}
+function allFaithPracticeCount(state, tierId) {
+  const tier = FAITH_TIERS.find((row) => row.id === tierId);
+  if (!tier || tier.level > faithLevel(state) || faithLevel(state) >= 100) return 0;
+  return Math.max(0, Math.min(Math.ceil((MAX_XP - stateFaithXp(state)) / tier.xp), Math.floor(holyWaterAvailable(state) / tier.water)));
 }
 var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings, holyWaterAvailable, faithPracticeAvailability;
 var init_faith2 = __esm({
@@ -366,6 +382,99 @@ var init_faith2 = __esm({
   }
 });
 
+// ../apps/mobile/src/core/ultra-luxe-name-gradients.ts
+var ULTRA_LUXE_GRADIENTS = [
+  { id: "ascendant-celestial-name", name: "Astral Radiance", colors: ["#F3C86F", "#FFF4D9", "#D6E8FF"], motion: "starlight" },
+  { id: "ascendant-draconic-name", name: "Ember Sovereignty", colors: ["#FF9460", "#FFE0A1", "#EE6651"], motion: "ember" },
+  { id: "ascendant-abyssal-name", name: "Abyssal Luminescence", colors: ["#55C8C9", "#D4FFF4", "#70A9F2"], motion: "tidal" },
+  { id: "ascendant-paradox-name", name: "Eternal Refraction", colors: ["#B9A0F9", "#F4EDFF", "#8FB5F9"], motion: "temporal" },
+  { id: "ascendant-sakura-name", name: "Sakura Radiance", colors: ["#F5A6C8", "#FFF5FA", "#E58BB7"], motion: "petal" },
+  { id: "ascendant-stormforged-name", name: "Stormborn Radiance", colors: ["#63CFFF", "#E0EAF5", "#639AF8"], motion: "storm" }
+];
+function ultraLuxeGradient(id) {
+  return ULTRA_LUXE_GRADIENTS.find((row) => row.id === id);
+}
+
+// ../apps/mobile/src/core/ultra-luxe-full-set-name.ts
+var SET_PRESETS = [
+  ["celestial-sovereign", "ascendant-celestial-name"],
+  ["draconic-dominion", "ascendant-draconic-name"],
+  ["abyssal-majesty", "ascendant-abyssal-name"],
+  ["paradox-eternal", "ascendant-paradox-name"],
+  ["sakura-enchantment", "ascendant-sakura-name"],
+  ["stormforged-sovereign", "ascendant-stormforged-name"]
+];
+function ultraLuxeFullSetNamePreset(setId) {
+  return SET_PRESETS.find(([id]) => setId === id || setId === "ascendant-" + id)?.[1];
+}
+
+// ../apps/mobile/src/core/ultra-luxe-full-set-command.ts
+var ULTRA_LUXE_FULL_SET_COMMAND = "ultra_luxe_full_set";
+var ULTRA_LUXE_REQUEST_PREFIX = "luxe_full_set_";
+function canonicalUltraLuxeCollection(id) {
+  if (typeof id !== "string" || !ultraLuxeFullSetNamePreset(id)) return void 0;
+  return id.startsWith("ascendant-") ? id : "ascendant-" + id;
+}
+var ULTRA_LUXE_FULL_SET_DEFINITIONS = [
+  ["ascendant-celestial-sovereign", "ascendant-celestial-astral-sanctum", "ascendant-celestial-crown-of-the-cosmos", "ascendant-celestial-aetherion", "Sovereign of the Stars"],
+  ["ascendant-draconic-dominion", "ascendant-draconic-dominion-of-ash", "ascendant-draconic-throne-of-embers", "ascendant-draconic-vharaxis", "Dragon Sovereign"],
+  ["ascendant-abyssal-majesty", "ascendant-abyssal-forgotten-abyss", "ascendant-abyssal-crown-of-the-depths", "ascendant-abyssal-nhalzuun", "Monarch of the Deep"],
+  ["ascendant-paradox-eternal", "ascendant-paradox-beyond-the-veil", "ascendant-paradox-fractured-eternity", "ascendant-paradox-aeon", "Beyond Existence"],
+  ["ascendant-sakura-enchantment", "ascendant-sakura-petal-sanctuary", "ascendant-sakura-blossom-crown", "ascendant-sakura-spirit-fox", "Sakura Dreamkeeper"],
+  ["ascendant-stormforged-sovereign", "ascendant-stormforged-thunderkeep", "ascendant-stormforged-steel-crown", "ascendant-stormforged-direwolf", "Stormforged Warden"]
+];
+
+// online/ultra-luxe-full-set-command.ts
+var object = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : void 0;
+var FullSetCommandError = class extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+  status;
+};
+var exactKeys = (v, keys) => Object.keys(v).length === keys.length && keys.every((k) => Object.prototype.hasOwnProperty.call(v, k));
+async function executeUltraLuxeFullSetCommand(services2, accountId, raw2) {
+  if (!services2.enabled) throw new FullSetCommandError("feature_not_released", 403);
+  if (!accountId) throw new FullSetCommandError("auth_required", 401);
+  const body = object(raw2), cmd = object(body?.command), a = object(cmd?.args);
+  if (!body || !cmd || !a || !exactKeys(body, ["requestId", "expectedVersion", "command"]) || !exactKeys(cmd, ["type", "args"]) || !exactKeys(a, ["collectionId", "characterId", "expectedNameId"]) || cmd.type !== ULTRA_LUXE_FULL_SET_COMMAND || typeof body.requestId !== "string" || !body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX) || !/^luxe_full_set_[A-Za-z0-9_-]{16,80}$/.test(body.requestId) || typeof body.expectedVersion !== "number" || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0 || typeof a.characterId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.characterId) || !(a.expectedNameId === null || ultraLuxeGradient(a.expectedNameId))) throw new FullSetCommandError("invalid_full_set_request");
+  const collection = canonicalUltraLuxeCollection(a.collectionId);
+  const definition = ULTRA_LUXE_FULL_SET_DEFINITIONS.find((d) => d[0] === collection);
+  if (!definition || a.collectionId !== collection) throw new FullSetCommandError("invalid_full_set_collection");
+  const requestHash = await services2.hash(JSON.stringify([ULTRA_LUXE_FULL_SET_COMMAND, body.expectedVersion, collection, a.characterId, a.expectedNameId]));
+  const loaded = await services2.rpc("load_online_game_ultra_luxe_v1", { p_account_id: accountId });
+  if (!loaded || !Array.isArray(loaded.ultraLuxeCollectionIds) || !Number.isSafeInteger(loaded.walletGold) || !loaded.state) throw new FullSetCommandError("full_set_authority_unavailable", 503);
+  const state = structuredClone(loaded.state);
+  if (state.character) {
+    state.character = {
+      ...state.character,
+      profileBackgroundId: definition[1],
+      profileBorderId: definition[2],
+      selectedCosmeticPetId: definition[3],
+      profileTitle: definition[4],
+      profileEffectId: void 0,
+      gold: loaded.walletGold
+    };
+  }
+  const response = { accountId, state, version: body.expectedVersion + 1, serverNow: loaded.serverNow };
+  const result = object(await services2.rpc("commit_ultra_luxe_full_set_server_v1", {
+    p_account_id: accountId,
+    p_character_id: a.characterId,
+    p_collection_id: collection,
+    p_expected_version: body.expectedVersion,
+    p_expected_gold: loaded.walletGold,
+    p_expected_grants: loaded.ultraLuxeCollectionIds,
+    p_expected_name_id: a.expectedNameId,
+    p_request_id: body.requestId,
+    p_request_hash: requestHash,
+    p_response: response
+  }));
+  const gameplay2 = object(result?.gameplay), names = object(result?.nameSelection);
+  if (!result || !gameplay2 || !names || names.accountId !== accountId || gameplay2.accountId !== void 0 && gameplay2.accountId !== accountId || typeof result.replayed !== "boolean" || !Number.isSafeInteger(gameplay2.version) || !object(gameplay2.state)) throw new FullSetCommandError("full_set_readback_invalid", 503);
+  return { replayed: result.replayed, gameplay: { ...gameplay2, accountId }, nameSelection: names };
+}
+
 // ../apps/mobile/src/core/ultra-luxe-prestige.ts
 var ULTRA_LUXE_ICONS = [
   { id: "ascendant-celestial-crown-icon", name: "Crown of the Cosmos" },
@@ -388,6 +497,26 @@ var CLASSES = [
   { id: "DAWNKEEPER", name: "Dawnkeeper", role: "Support", description: "Solar support focused on healing, cleansing and protection.", hp: 118, attack: 14, defense: 13, roleRatings: { tank: 2, damage: 1, support: 5 }, starterEquipment: { weapon: "basic_mace" } },
   { id: "STONECALLER", name: "Stonecaller", role: "Support", description: "Earth-and-storm support caster using resonance, geomancy and totems.", hp: 120, attack: 20, defense: 12, roleRatings: { tank: 2, damage: 2, support: 5 }, starterEquipment: { weapon: "basic_staff" } }
 ];
+
+// ../apps/mobile/src/content/frostfall-christmas-sale.ts
+var FROSTFALL_CHRISTMAS_EVENT_ID = "EVT_ANNUAL_012_2026";
+var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
+var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
+var FROSTFALL_CHRISTMAS_CANDY_STOCK = 100;
+var FROSTFALL_CHRISTMAS_CANDY_DISCOUNT = 50;
+var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
+function frostfallChristmasTimedKind(kind) {
+  return kind === "skill" || kind === "combat";
+}
+function frostfallChristmasTime(eventId, nowMs) {
+  return eventId === FROSTFALL_CHRISTMAS_EVENT_ID && Number.isSafeInteger(nowMs) && nowMs >= FROSTFALL_CHRISTMAS_SALE_START_MS && nowMs < FROSTFALL_CHRISTMAS_SALE_END_MS;
+}
+function frostfallChristmasOffer(eventId, offerId, nowMs) {
+  return frostfallChristmasTime(eventId, nowMs) && (offerId === "frostmint_skill" || offerId === "frostmint_battle");
+}
+function frostfallChristmasTimer(eventId, itemId, kind, atMs) {
+  return frostfallChristmasTimedKind(kind) && itemId === eventId + ":candy:" + kind && frostfallChristmasTime(eventId, atMs);
+}
 
 // ../apps/mobile/src/content/event-companions-v2.ts
 var eventNames = { turning_of_the_age: "Turning of the Age", heartbond_festival: "Heartbond Festival", bloomwake: "Bloomwake", suncrest_games: "Suncrest Games", starfall_nights: "Starfall Nights", harvestwake: "Harvestwake", veilbreak: "The Veilbreak", frostfall_festival: "Frostfall Festival", merchant_guild_festival: "Merchant / Guild Festival" };
@@ -723,7 +852,7 @@ var FROSTFALL_EVENT2 = {
   // Dec 27–28, 2026 is claim-only; the published server grace timestamp remains authoritative.
   claimGraceDays: 2,
   visualKey: "frostfall",
-  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate 25,000 logs and 2,500 Christmas Lights, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
+  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate logs and Christmas Lights toward a guild-size-based goal, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
   ui: {
     prepareTitle: "Prepare for Frostfall",
     dailyGiftTitle: "Today\u2019s Frostfall Gift",
@@ -817,12 +946,13 @@ var FROSTFALL_EVENT2 = {
 };
 
 // ../apps/mobile/src/content/live-events.ts
-function eventCandies(definition) {
+function eventCandies(definition, nowMs) {
   const names = { harvestwake: "Harvest Taffy", veilbreak: "Gloam Candy", frostfall: "Frostmint", turning_of_the_age: "Chronicle Chew", heartbond: "Heartberry Drop", bloomwake: "Bloom Sugar", suncrest: "Sunflare Toffee", starfall: "Starshine Candy", merchant_guild: "Guild Caramel" };
   const base = names[definition.visualKey] ?? `${definition.name} Candy`;
+  const timedMax = nowMs !== void 0 && frostfallChristmasTime(definition.id, nowMs) ? FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS : 10 * 3600;
   return [
-    { kind: "skill", id: `${definition.id}:candy:skill`, name: base, description: "Grants +10% gathering speed and +10% non-combat skill XP.", visualKey: definition.visualKey, bonusBps: 1e3, secondsPerUse: 2 * 60 * 60, maxSeconds: 10 * 60 * 60 },
-    { kind: "combat", id: `${definition.id}:candy:combat`, name: `${base} \xB7 Battle`, description: "Grants +10% combat XP and +10% damage against ordinary regional PvE enemies only. No PvP, guild, dungeon, or expedition effect.", visualKey: definition.visualKey, bonusBps: 1e3, secondsPerUse: 2 * 60 * 60, maxSeconds: 10 * 60 * 60 },
+    { kind: "skill", id: `${definition.id}:candy:skill`, name: base, description: "Grants +10% gathering speed and +10% non-combat skill XP.", visualKey: definition.visualKey, bonusBps: 1e3, secondsPerUse: 2 * 60 * 60, maxSeconds: timedMax },
+    { kind: "combat", id: `${definition.id}:candy:combat`, name: `${base} \xB7 Battle`, description: "Grants +10% combat XP and +10% damage against ordinary regional PvE enemies only. No PvP, guild, dungeon, or expedition effect.", visualKey: definition.visualKey, bonusBps: 1e3, secondsPerUse: 2 * 60 * 60, maxSeconds: timedMax },
     { kind: "companion", id: `${definition.id}:candy:companion`, name: `${base} \xB7 Bond`, description: "Awards 75 Companion XP to your selected owned combat companion, equipped or not. It does not increase combat power directly.", visualKey: definition.visualKey, bonusBps: 0, secondsPerUse: 1, maxSeconds: 1 },
     { kind: "pet", id: `${definition.id}:candy:pet`, name: `${base} \xB7 Pet Luck`, description: "Doubles the base chance of eligible regional pet drops from combat, gathering and exploration for 2 hours. For example, 0.10% becomes 0.20%.", visualKey: definition.visualKey, bonusBps: 1e4, secondsPerUse: 2 * 60 * 60, maxSeconds: 10 * 60 * 60 }
   ];
@@ -894,7 +1024,7 @@ var DUNGEON_SHOP_PROFILE_ICONS_V1 = [
 
 // ../apps/mobile/src/core/release-flags.ts
 var EVENTS_RELEASED = true;
-var FROSTFALL_REWARDS_RELEASED = false;
+var FROSTFALL_REWARDS_RELEASED = true;
 var WINTER_HEARTH_GUILD_RELEASED = true;
 var EVENT_COMMUNITY_ENABLED = false;
 var DUNGEON_MARKS_SHOP_RELEASED = true;
@@ -909,7 +1039,7 @@ var WAVE2_SETS = [
   { id: "stormforged", name: "Stormforged", borderId: "cosmetic:stormforged:thunderframe", borderName: "Stormforged Thunderframe", effectId: "effect_stormforged_static_surge", effectName: "Static Surge", iconIds: ["cosmetic:stormforged:portrait-tempest", "cosmetic:stormforged:portrait-sentinel"], iconNames: ["Stormforged Tempest", "Stormforged Sentinel"] },
   { id: "crimson-oath", name: "Crimson Oath", borderId: "cosmetic:crimson-oath:oathguard", borderName: "Crimson Oathguard", effectId: "effect_crimson_oath_scarlet_reverence", effectName: "Scarlet Reverence", iconIds: ["cosmetic:crimson-oath:portrait-justicar", "cosmetic:crimson-oath:portrait-knight"], iconNames: ["Crimson Justicar", "Crimson Knight"] }
 ];
-var WAVE2_READY_SET_IDS = [];
+var WAVE2_READY_SET_IDS = ["tideborne", "clockwork", "stormforged", "crimson-oath"];
 function wave2SetFor(kind, id) {
   return WAVE2_SETS.find((row) => kind === "border" ? row.borderId === id : kind === "effect" ? row.effectId === id : row.iconIds.some((icon) => icon === id));
 }
@@ -1055,10 +1185,27 @@ function roundEquipmentCraftingGoldCost(gold) {
   if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("invalid_crafting_gold");
   return gold === 0 ? 0 : Math.max(100, Math.round(gold / 100) * 100);
 }
-var EQUIPMENT_CRAFT_GOLD_REDUCTION = 300;
+var EQUIPMENT_CRAFT_GOLD_REDUCTION = 400;
 function reducedEquipmentCraftingGoldCost(roundedGold) {
   if (!Number.isSafeInteger(roundedGold) || roundedGold < 0) throw new Error("invalid_crafting_gold");
   return roundedGold === 0 ? 0 : Math.max(100, roundedGold - EQUIPMENT_CRAFT_GOLD_REDUCTION);
+}
+function balancedEquipmentCraftingGoldCost(roundedGold, tier, slot) {
+  const discounted = reducedEquipmentCraftingGoldCost(roundedGold);
+  if (discounted === 0) return 0;
+  const large = slot === "weapon" || slot === "offhand" || slot === "chest" || slot === "legs";
+  switch (tier) {
+    case "T1":
+      return Math.max(large ? 500 : 300, discounted);
+    case "T2":
+      return Math.max(large ? 600 : 400, Math.round(discounted * 0.9 / 100) * 100);
+    case "T3":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.75));
+    case "T4":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.65));
+    default:
+      return discounted;
+  }
 }
 
 // ../apps/mobile/src/content/equipment-recipes-v33.ts
@@ -42694,8 +42841,13 @@ function mergeInputs(inputs) {
   return [...totals].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 }));
 }
 var EQUIPMENT_PRIMARY_MATERIAL_REDUCTION = 2;
-function reducePrimaryEquipmentMaterial(inputs) {
-  return inputs.map((input, index) => index === 0 ? { ...input, quantity: Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION) } : input);
+var T1_PRIMARY_MATERIAL_FACTOR = 0.9;
+function reducePrimaryEquipmentMaterial(inputs, tier) {
+  return inputs.map((input, index) => {
+    if (index !== 0) return input;
+    const currentQuantity = Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+    return { ...input, quantity: tier === "T1" ? Math.max(1, Math.round(currentQuantity * T1_PRIMARY_MATERIAL_FACTOR)) : currentQuantity };
+  });
 }
 function ingredients(tier, path, multiplier, skillId) {
   multiplier *= TIER_MATERIAL_MULTIPLIER[tier] ?? 1;
@@ -42771,9 +42923,9 @@ var V33_EQUIPMENT_RECIPES = equipment_catalog_t1_t9_v33_default.pieces.map((piec
     skillId,
     level,
     xp: boostedCraftXp,
-    gold: reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1))),
+    gold: balancedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1)), tier, slot),
     seconds: baseSeconds,
-    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId)), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
+    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId), tier), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
     output: { itemId: String(piece["Piece ID"]), quantity: 1 },
     classId,
     characterLevel: rebasedCombatLevelFromLegacyLevel(characterLevel),
@@ -43338,7 +43490,7 @@ var RECIPES = [
     gold: 30,
     seconds: 40,
     repeatableTraining: true,
-    inputs: [{ itemId: "MOSS_FIBER", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
+    inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
   ...NOVICE_RECIPES,
@@ -43668,28 +43820,30 @@ function classWeightedGearStats(classId, attack, defense) {
 
 // ../apps/mobile/src/core/combat-timing.ts
 function combatTimeline(input) {
-  const end = input.startsAtMs + Math.max(0, input.elapsedSeconds) * 1e3;
-  let at = input.startsAtMs, progress = Math.max(0, Math.min(0.999999999, input.progressFraction)), remaining = Math.max(0, Math.floor(input.preparationEncounters));
+  const end = Math.max(0, input.elapsedSeconds) * 1e3;
+  const candyStart = input.candy ? input.candy.startsAtMs - input.startsAtMs : Infinity, candyEnd = input.candy ? input.candy.endsAtMs - input.startsAtMs : Infinity;
+  const absolute = (offset) => input.startsAtMs + offset;
+  let at = 0, progress = Math.max(0, Math.min(0.999999999, input.progressFraction)), remaining = Math.max(0, Math.floor(input.preparationEncounters));
   const encounters = [];
   const segments = [];
   while (at < end) {
-    const prepared = remaining > 0, candy = !!input.candy && at >= input.candy.startsAtMs && at < input.candy.endsAtMs;
+    const prepared = remaining > 0, candy = !!input.candy && at >= candyStart && at < candyEnd;
     const authoredSeconds = input.cycleSecondsForEncounter?.(encounters.length, prepared) ?? (prepared ? input.preparedCycleSeconds : input.cycleSeconds);
     const cycleSeconds = authoredSeconds / (candy ? 1.1 : 1);
     if (!Number.isFinite(cycleSeconds) || cycleSeconds <= 0) throw new Error("Invalid combat cycle");
-    const boundary = Math.min(end, ...input.candy ? [input.candy.startsAtMs, input.candy.endsAtMs].filter((t) => t > at) : []);
-    const fromFraction = progress, startsAtMs = at;
+    const boundary = Math.min(end, ...input.candy ? [candyStart, candyEnd].filter((t) => t > at) : []);
+    const fromFraction = progress, startsAtMs = absolute(at);
     const needed = (1 - progress) * cycleSeconds * 1e3, available = boundary - at;
     if (needed <= available + 1e-6) {
       at = Math.min(boundary, at + needed);
       progress = 0;
-      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: at, fromFraction, toFraction: 1, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
-      encounters.push({ atMs: at, prepared, candy, cycleSeconds });
+      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: absolute(at), fromFraction, toFraction: 1, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
+      encounters.push({ atMs: absolute(at), prepared, candy, cycleSeconds });
       if (prepared) remaining--;
     } else {
       progress += available / (cycleSeconds * 1e3);
       at = boundary;
-      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: at, fromFraction, toFraction: progress, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
+      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: absolute(at), fromFraction, toFraction: progress, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
     }
   }
   return { encounters, nextProgressFraction: progress, segments };
@@ -44130,7 +44284,7 @@ var COMPANION_SANCTUARY_CONFIG = {
   expeditionPens: { maxLevel: 3, goldCosts: [17e3, 32e3, 56e3], essenceCosts: [350, 1150, 1900], materialId: "RUNEBOUND_CORE", materialCosts: [6, 12, 20], description: "Unlocks 1, 2, then 3 simultaneous Sanctuary Companion Expeditions." },
   masteryChamber: { maxLevel: 1, goldCosts: [36e3], essenceCosts: [1400], materialId: "OATHGLASS_FRAGMENT", materialCosts: [18], description: "Required for Prestige Mastery and highest companion progression." }
 };
-var COMPANION_SANCTUARY_TRAINING_XP_PER_DAY = [0, 40, 90, 150];
+var COMPANION_SANCTUARY_TRAINING_XP_PER_DAY = [0, 100, 150, 200];
 var COMPANION_SANCTUARY_WEEKLY_ESSENCE = [0, 20, 48, 80];
 var ability = (id, name, description, cooldownSeconds, target2, kind, baseValue, perLevel, extra = {}) => ({
   id,
@@ -44656,7 +44810,7 @@ var ITEMS = [
   ...CROSS_PROFESSION_COMPONENT_ITEMS,
   ...EQUIPMENT_ITEMS_V33,
   // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
-  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights donated to your guild Winter Hearth Christmas Market." }
+  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events." }
 ];
 var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
@@ -47176,23 +47330,23 @@ var COMPANION_WEEKLY_CHALLENGES = [
   { id: "PRIMAL_WILD_PAIR", name: "Untamed Company", description: "Clear Floor 10+ with at least one Primal and one Wild companion.", minimumFloor: 10, restrictions: [{ type: "require_affinity", affinity: "primal", count: 1 }, { type: "require_affinity", affinity: "wild", count: 1 }], rewards: { companionEssence: 135, bondstones: 0, gold: 2900 } }
 ];
 var COMPANION_MISSIONS = [
-  { id: "MISSION_SCOUT_2H", name: "Asterfall Perimeter Patrol", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 2, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1050, requirements: [{ type: "min_level", value: 5 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 1 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 300 }, baseRewards: { companionEssence: 3, gold: 280, companionXp: 85, bondXp: 12, materials: { IRONWOOD_FANG: 1 } }, bonusRewards: { companionEssence: 2, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.05, A: 0.1, S: 0.15 } },
-  { id: "MISSION_APPRENTICE_3H", name: "Apprentice Field Survey", originId: "REG_001", durationMs: 3 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 8, recommendedPower: 1650, requirements: [{ type: "max_rarity", rarity: "rare" }, { type: "min_level", value: 8 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], specialtyBonus: { label: "Mentorship: +15% Companion XP with the bonus team.", companionXpMultiplier: 1.15 }, costs: { gold: 430, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 5, gold: 390, companionXp: 120, bondXp: 16, materials: { WISP_DUST: 1 } }, bonusRewards: { companionEssence: 2, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.08, S: 0.12 } },
-  { id: "MISSION_SILVERBROOK_4H", name: "Silverbrook Relief Run", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2100, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 10 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], costs: { gold: 600, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 7, gold: 520, companionXp: 155, bondXp: 20, materials: { WISP_DUST: 2 } }, bonusRewards: { companionEssence: 3, materials: { ECHO_QUARTZ: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.09, S: 0.14 } },
-  { id: "MISSION_SUNSCAR_4H", name: "Sunscar Caravan Guard", originId: "REG_SUNSCAR", durationMs: 4 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2800, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }], bonusOriginId: "REG_SUNSCAR", costs: { gold: 650, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 7, gold: 600, companionXp: 160, bondXp: 20, materials: { AMBERGLASS: 1 } }, bonusRewards: { companionEssence: 4, materials: { AMBERGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.08, S: 0.14 } },
-  { id: "MISSION_FROST_SCOUT_4H", name: "Frostmarch Whiteout Scout", originId: "REG_FROSTMARCH", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2750, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], costs: { gold: 690, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 7, gold: 610, companionXp: 165, bondXp: 21, materials: { FROSTIRON: 1 } }, bonusRewards: { companionEssence: 4, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.08, S: 0.13 } },
-  { id: "MISSION_ASTERFALL_SHRINE_8H", name: "Forgotten Asterfall Shrine", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 4, recommendedPower: 3e3, requirements: [{ type: "min_bond", value: 4 }, { type: "min_rarity", rarity: "rare", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], costs: { gold: 1050, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 14, gold: 900, companionXp: 250, bondXp: 30, materials: { IRONWOOD_FANG: 3 } }, bonusRewards: { companionEssence: 7, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.14 } },
-  { id: "MISSION_SUNSCAR_RUINS_8H", name: "Sunscar Ruin Survey", originId: "REG_SUNSCAR", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3300, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_bond", value: 5, count: 2 }], costs: { gold: 1200, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 15, gold: 1025, companionXp: 285, bondXp: 34, materials: { ASTRAL_SCRIPT: 1 } }, bonusRewards: { companionEssence: 7, materials: { SUNSTONE_ORE: 1 } }, bonusRewardChanceByGrade: { A: 0.05, S: 0.12 } },
-  { id: "MISSION_FROST_8H", name: "Frostmarch Bell Route", originId: "REG_FROSTMARCH", durationMs: 8 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 15, recommendedPower: 3e3, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_diversity", count: 2 }], bonusOriginId: "REG_FROSTMARCH", costs: { gold: 1100, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 15, gold: 950, companionXp: 270, bondXp: 32, materials: { RIMEGLASS: 1 } }, bonusRewards: { companionEssence: 7, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { A: 0.05, S: 0.12 }, bondstoneEligible: true },
-  { id: "MISSION_ASH_RESCUE_8H", name: "Ashlands Furnace Rescue", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3500, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_ascension", tier: 2, count: 2 }], costs: { gold: 1280, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 15, gold: 1080, companionXp: 300, bondXp: 36, materials: { BANNER_ASH: 1 } }, bonusRewards: { companionEssence: 7, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.04, S: 0.1 } },
-  { id: "MISSION_ASH_12H", name: "Ashlands Crucible Watch", originId: "REG_ASHLANDS", durationMs: 12 * 36e5, missionVersion: 2, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4e3, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 20 }, { type: "min_ascension", tier: 2, count: 2 }, { type: "affinity_unique" }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }], bonusOriginId: "REG_ASHLANDS", costs: { gold: 1600, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 22, gold: 1350, companionXp: 400, bondXp: 44, materials: { BANNER_ASH: 1 } }, bonusRewards: { companionEssence: 10, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.04, S: 0.1 }, bondstoneEligible: true },
-  { id: "MISSION_GREENFIELDS_FORAGE_2H", name: "Greenfields Forage Run", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 1, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1e3, requirements: [{ type: "min_level", value: 5 }, { type: "max_rarity", rarity: "rare" }], bonusRequirements: [{ type: "max_rarity", rarity: "standard" }, { type: "affinity_count", affinity: "wild", count: 1 }], specialtyBonus: { label: "Low-rarity mentorship: +25% Companion XP with an all-Standard bonus team.", companionXpMultiplier: 1.25 }, costs: { gold: 260 }, baseRewards: { companionEssence: 2, gold: 230, companionXp: 80, bondXp: 10, materials: { WISP_DUST: 1 } }, bonusRewards: { companionEssence: 2, materials: { MOSS_FIBER: 2 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.1, S: 0.16 } },
-  { id: "MISSION_IRONWOOD_TRACK_4H", name: "Ironwood Tracking Detail", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2200, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 10 }, { type: "origin_count", originId: "REG_001", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 520, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 5, gold: 470, companionXp: 150, bondXp: 18, materials: { THORN_SAP: 2 } }, bonusRewards: { companionEssence: 3, materials: { IRONWOOD_FANG: 2 } }, bonusRewardChanceByGrade: { B: 0.05, A: 0.1, S: 0.16 } },
-  { id: "MISSION_SUNSCAR_RELIC_6H", name: "Sunscar Relic Survey", originId: "REG_SUNSCAR", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3150, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_bond", value: 4, count: 2 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "affinity_count", affinity: "primal", count: 1 }], specialtyBonus: { label: "Relic recovery: +25% base material yield with the regional bonus team.", materialMultiplier: 1.25 }, costs: { gold: 900, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 7, gold: 760, companionXp: 215, bondXp: 26, materials: { ASTRAL_SCRIPT: 1 } }, bonusRewards: { companionEssence: 5, materials: { SUNSTONE_ORE: 2 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.15 } },
-  { id: "MISSION_FROST_RESONANCE_6H", name: "Frostmarch Resonance Survey", originId: "REG_FROSTMARCH", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3250, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "min_bond", value: 5, count: 2 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], specialtyBonus: { label: "Resonant bonding: +30% Bond XP with the regional bonus team.", bondXpMultiplier: 1.3 }, costs: { gold: 940, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 8, gold: 800, companionXp: 225, bondXp: 28, materials: { CHOIR_BLOOM: 1 } }, bonusRewards: { companionEssence: 5, materials: { FROSTIRON: 2 } }, bonusRewardChanceByGrade: { A: 0.07, S: 0.14 } },
-  { id: "MISSION_ASHLANDS_SALVAGE_8H", name: "Blackglass Salvage Run", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 20, recommendedPower: 3600, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_ascension", tier: 1, count: 2 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }, { type: "affinity_count", affinity: "construct", count: 1 }], specialtyBonus: { label: "Salvage expertise: +30% base material yield with the regional bonus team.", materialMultiplier: 1.3 }, costs: { gold: 1250, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 12, gold: 1050, companionXp: 310, bondXp: 36, materials: { BLACKGLASS_CORE: 1 } }, bonusRewards: { companionEssence: 7, materials: { BANNER_ASH: 2 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.13 } },
-  { id: "MISSION_OLD_FRIENDS_8H", name: "Old Friends Patrol", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 6, recommendedPower: 2850, requirements: [{ type: "max_rarity", rarity: "standard" }, { type: "min_bond", value: 6 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], specialtyBonus: { label: "Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.", bondXpMultiplier: 1.35 }, costs: { gold: 950, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 10, gold: 820, companionXp: 280, bondXp: 38, materials: { WISP_DUST: 3 } }, bonusRewards: { companionEssence: 8, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.16 } },
-  { id: "MISSION_PRESTIGE_VIGIL_12H", name: "Sanctuary Prestige Vigil", durationMs: 12 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4250, requirements: [{ type: "min_rarity", rarity: "elite", count: 2 }, { type: "min_ascension", tier: 2, count: 3 }, { type: "min_bond", value: 7, count: 3 }], bonusRequirements: [{ type: "min_rarity", rarity: "prestige", count: 1 }, { type: "affinity_diversity", count: 3 }], specialtyBonus: { label: "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.", companionXpMultiplier: 1.2, essenceMultiplier: 1.1 }, costs: { gold: 1750, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 18, gold: 1450, companionXp: 420, bondXp: 48, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewards: { companionEssence: 12, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.05, S: 0.12 }, bondstoneEligible: true }
+  { id: "MISSION_SCOUT_2H", name: "Asterfall Perimeter Patrol", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 2, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1050, requirements: [{ type: "min_level", value: 5 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 1 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 300 }, baseRewards: { companionEssence: 6, gold: 448, companionXp: 128, bondXp: 24, materials: { IRONWOOD_FANG: 2, COPPER_ORE: 20 } }, bonusRewards: { companionEssence: 4, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.08, A: 0.15, S: 0.2 } },
+  { id: "MISSION_APPRENTICE_3H", name: "Apprentice Field Survey", originId: "REG_001", durationMs: 3 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 8, recommendedPower: 1650, requirements: [{ type: "max_rarity", rarity: "rare" }, { type: "min_level", value: 8 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], specialtyBonus: { label: "Mentorship: +15% Companion XP with the bonus team.", companionXpMultiplier: 1.15 }, costs: { gold: 430, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 10, gold: 624, companionXp: 180, bondXp: 32, materials: { WISP_DUST: 2, GREENWOOD_LOG: 25 } }, bonusRewards: { companionEssence: 4, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.18 } },
+  { id: "MISSION_SILVERBROOK_4H", name: "Silverbrook Relief Run", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2100, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 10 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], costs: { gold: 600, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 14, gold: 832, companionXp: 233, bondXp: 40, materials: { WISP_DUST: 3, SILVERFIN: 35 } }, bonusRewards: { companionEssence: 6, materials: { ECHO_QUARTZ: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.14, S: 0.2 } },
+  { id: "MISSION_SUNSCAR_4H", name: "Sunscar Caravan Guard", originId: "REG_SUNSCAR", durationMs: 4 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2800, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }], bonusOriginId: "REG_SUNSCAR", costs: { gold: 650, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 14, gold: 960, companionXp: 240, bondXp: 40, materials: { AMBERGLASS: 2, DUNEWOOD: 6, OASIS_CARP: 4 } }, bonusRewards: { companionEssence: 8, materials: { AMBERGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.2 } },
+  { id: "MISSION_FROST_SCOUT_4H", name: "Frostmarch Whiteout Scout", originId: "REG_FROSTMARCH", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2750, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], costs: { gold: 690, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 14, gold: 976, companionXp: 248, bondXp: 42, materials: { FROSTIRON: 2, WHITEPINE_LOG: 5 } }, bonusRewards: { companionEssence: 8, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.2 } },
+  { id: "MISSION_ASTERFALL_SHRINE_8H", name: "Forgotten Asterfall Shrine", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 4, recommendedPower: 3e3, requirements: [{ type: "min_bond", value: 4 }, { type: "min_rarity", rarity: "rare", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], costs: { gold: 1050, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 28, gold: 1440, companionXp: 375, bondXp: 60, materials: { IRONWOOD_FANG: 5, ASTER_IRON_ORE: 30, IRONWOOD_LOG: 25 } }, bonusRewards: { companionEssence: 14, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.09, S: 0.2 } },
+  { id: "MISSION_SUNSCAR_RUINS_8H", name: "Sunscar Ruin Survey", originId: "REG_SUNSCAR", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3300, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_bond", value: 5, count: 2 }], costs: { gold: 1200, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 30, gold: 1640, companionXp: 428, bondXp: 68, materials: { ASTRAL_SCRIPT: 2, SUNSTONE_ORE: 10, DUNEWOOD: 6 } }, bonusRewards: { companionEssence: 14, materials: { SUNSTONE_ORE: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 } },
+  { id: "MISSION_FROST_8H", name: "Frostmarch Bell Route", originId: "REG_FROSTMARCH", durationMs: 8 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 15, recommendedPower: 3e3, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_diversity", count: 2 }], bonusOriginId: "REG_FROSTMARCH", costs: { gold: 1100, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 30, gold: 1520, companionXp: 405, bondXp: 64, materials: { RIMEGLASS: 2, WHITEPINE_LOG: 8, ICEFIN: 5 } }, bonusRewards: { companionEssence: 14, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 }, bondstoneEligible: true },
+  { id: "MISSION_ASH_RESCUE_8H", name: "Ashlands Furnace Rescue", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3500, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_ascension", tier: 2, count: 2 }], costs: { gold: 1280, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 30, gold: 1728, companionXp: 450, bondXp: 72, materials: { BANNER_ASH: 2, CINDERWOOD_LOG: 5, EMBERFIN: 3 } }, bonusRewards: { companionEssence: 14, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.15 } },
+  { id: "MISSION_ASH_12H", name: "Ashlands Crucible Watch", originId: "REG_ASHLANDS", durationMs: 12 * 36e5, missionVersion: 2, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4e3, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 20 }, { type: "min_ascension", tier: 2, count: 2 }, { type: "affinity_unique" }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }], bonusOriginId: "REG_ASHLANDS", costs: { gold: 1600, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 44, gold: 2160, companionXp: 600, bondXp: 88, materials: { BANNER_ASH: 2, BLACKGLASS_ORE: 8, CINDERWOOD_LOG: 6 } }, bonusRewards: { companionEssence: 20, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.15 }, bondstoneEligible: true },
+  { id: "MISSION_GREENFIELDS_FORAGE_2H", name: "Greenfields Forage Run", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 1, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1e3, requirements: [{ type: "min_level", value: 5 }, { type: "max_rarity", rarity: "rare" }], bonusRequirements: [{ type: "max_rarity", rarity: "standard" }, { type: "affinity_count", affinity: "wild", count: 1 }], specialtyBonus: { label: "Low-rarity mentorship: +25% Companion XP with an all-Standard bonus team.", companionXpMultiplier: 1.25 }, costs: { gold: 260 }, baseRewards: { companionEssence: 4, gold: 368, companionXp: 120, bondXp: 20, materials: { WISP_DUST: 2, GREENWOOD_LOG: 12, MEADOW_PERCH: 12 } }, bonusRewards: { companionEssence: 4, materials: { MOSS_FIBER: 2 } }, bonusRewardChanceByGrade: { B: 0.09, A: 0.15, S: 0.2 } },
+  { id: "MISSION_IRONWOOD_TRACK_4H", name: "Ironwood Tracking Detail", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2200, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 10 }, { type: "origin_count", originId: "REG_001", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 520, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 10, gold: 752, companionXp: 225, bondXp: 36, materials: { THORN_SAP: 3, IRONWOOD_LOG: 25, ROOTSTREAM_TROUT: 15 } }, bonusRewards: { companionEssence: 6, materials: { IRONWOOD_FANG: 2 } }, bonusRewardChanceByGrade: { B: 0.08, A: 0.15, S: 0.2 } },
+  { id: "MISSION_SUNSCAR_RELIC_6H", name: "Sunscar Relic Survey", originId: "REG_SUNSCAR", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3150, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_bond", value: 4, count: 2 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "affinity_count", affinity: "primal", count: 1 }], specialtyBonus: { label: "Relic recovery: +25% base material yield with the regional bonus team.", materialMultiplier: 1.25 }, costs: { gold: 900, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 14, gold: 1216, companionXp: 323, bondXp: 52, materials: { ASTRAL_SCRIPT: 2, SUNSTONE_ORE: 9 } }, bonusRewards: { companionEssence: 10, materials: { SUNSTONE_ORE: 2 } }, bonusRewardChanceByGrade: { A: 0.12, S: 0.2 } },
+  { id: "MISSION_FROST_RESONANCE_6H", name: "Frostmarch Resonance Survey", originId: "REG_FROSTMARCH", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3250, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "min_bond", value: 5, count: 2 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], specialtyBonus: { label: "Resonant bonding: +30% Bond XP with the regional bonus team.", bondXpMultiplier: 1.3 }, costs: { gold: 940, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 16, gold: 1280, companionXp: 338, bondXp: 56, materials: { CHOIR_BLOOM: 2, FROSTIRON: 6, ICEFIN: 4 } }, bonusRewards: { companionEssence: 10, materials: { FROSTIRON: 2 } }, bonusRewardChanceByGrade: { A: 0.11, S: 0.2 } },
+  { id: "MISSION_ASHLANDS_SALVAGE_8H", name: "Blackglass Salvage Run", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 20, recommendedPower: 3600, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_ascension", tier: 1, count: 2 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }, { type: "affinity_count", affinity: "construct", count: 1 }], specialtyBonus: { label: "Salvage expertise: +30% base material yield with the regional bonus team.", materialMultiplier: 1.3 }, costs: { gold: 1250, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 24, gold: 1680, companionXp: 465, bondXp: 72, materials: { BLACKGLASS_CORE: 2, BLACKGLASS_ORE: 7 } }, bonusRewards: { companionEssence: 14, materials: { BANNER_ASH: 2 } }, bonusRewardChanceByGrade: { A: 0.09, S: 0.2 } },
+  { id: "MISSION_OLD_FRIENDS_8H", name: "Old Friends Patrol", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 6, recommendedPower: 2850, requirements: [{ type: "max_rarity", rarity: "standard" }, { type: "min_bond", value: 6 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], specialtyBonus: { label: "Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.", bondXpMultiplier: 1.35 }, costs: { gold: 950, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 20, gold: 1312, companionXp: 420, bondXp: 76, materials: { WISP_DUST: 5, COPPER_ORE: 35, GREENWOOD_LOG: 35 } }, bonusRewards: { companionEssence: 16, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.12, S: 0.2 } },
+  { id: "MISSION_PRESTIGE_VIGIL_12H", name: "Sanctuary Prestige Vigil", durationMs: 12 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4250, requirements: [{ type: "min_rarity", rarity: "elite", count: 2 }, { type: "min_ascension", tier: 2, count: 3 }, { type: "min_bond", value: 7, count: 3 }], bonusRequirements: [{ type: "min_rarity", rarity: "prestige", count: 1 }, { type: "affinity_diversity", count: 3 }], specialtyBonus: { label: "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.", companionXpMultiplier: 1.2, essenceMultiplier: 1.1 }, costs: { gold: 1750, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 36, gold: 2320, companionXp: 630, bondXp: 96, materials: { TRIAL_SANCTUARY_MATERIAL: 2, SUNSTONE_ORE: 6, FROSTIRON: 5, BLACKGLASS_ORE: 4 } }, bonusRewards: { companionEssence: 24, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 }, bondstoneEligible: true }
 ];
 var companionMission = (id) => COMPANION_MISSIONS.find((x) => x.id === id);
 var COMPANION_PROVING_GROUNDS = [
@@ -48630,7 +48784,10 @@ function executeCompanionActivity(input, type, a, now) {
       if (!assignment) throw new Error("Assignment not found.");
       const week = companionTrialWeekKey(now), used = state.account.companionAssignmentBondstoneWeek === week ? state.account.companionAssignmentBondstones ?? 0 : 0;
       const r = claimCompanionAssignment({ assignment, owned, serverNowMs: now, bondstonesClaimedThisWeek: used });
-      state = reward2(state, r.reward);
+      const gatheringIds = new Set(GATHERING.map((row) => row.itemId)), gatheringLoot = Object.entries(r.reward.materials).filter(([id]) => gatheringIds.has(id)).map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 }));
+      const companionLoot = Object.fromEntries(Object.entries(r.reward.materials).filter(([id]) => !gatheringIds.has(id)));
+      state = reward2(state, { ...r.reward, materials: companionLoot });
+      if (gatheringLoot.length) state = { ...state, ...routeRewards(state, gatheringLoot, now) };
       for (const id of assignment.companionIds) state = awardUse(state, [id], r.reward.companionXpById?.[id] ?? 0, r.reward.bondXpById?.[id] ?? 0, now);
       const missionDef = companionMission(assignment.missionId), unlockProgress = { ...state.account.companionUnlockProgress ?? {} };
       if (missionDef?.originId) {
@@ -48850,17 +49007,40 @@ function eventPrestigeReward(source, reward3) {
   return source === "boss" ? Math.max(0, Math.floor(reward3)) : 0;
 }
 function eventCandyWindow(state, kind = "skill") {
-  const runtime = state.account.liveEvent, definition = runtime?.enabled ? liveEventDef(runtime.eventId) : void 0;
-  const candy = definition ? eventCandies(definition).find((entry2) => entry2.kind === kind) : void 0;
+  const runtime = state.account.liveEvent;
   const raw2 = state.character?.activeEventCandies?.[kind] ?? (kind === "skill" ? state.character?.activeEventCandy : void 0);
-  if (!runtime || !definition || !candy || !raw2 || raw2.eventId !== definition.id || raw2.itemId !== candy.id || !Number.isFinite(raw2.remainingSeconds) || !Number.isFinite(raw2.lastUpdatedAtMs)) return void 0;
-  const startsAtMs = Math.max(runtime.startsAtMs, raw2.lastUpdatedAtMs), endsAtMs = Math.min(runtime.endsAtMs, raw2.lastUpdatedAtMs + Math.max(0, Math.min(candy.maxSeconds, raw2.remainingSeconds)) * 1e3);
+  if (!raw2 || !Number.isSafeInteger(raw2.lastUpdatedAtMs) || !Number.isFinite(raw2.remainingSeconds) || raw2.remainingSeconds <= 0) return void 0;
+  const carryover = frostfallChristmasTimer(raw2.eventId, raw2.itemId, kind, raw2.lastUpdatedAtMs);
+  const definition = carryover ? liveEventDef(raw2.eventId) : runtime?.enabled ? liveEventDef(runtime.eventId) : void 0;
+  const candy = definition ? eventCandies(definition, raw2.lastUpdatedAtMs).find((entry2) => entry2.kind === kind) : void 0;
+  if (!definition || !candy || raw2.eventId !== definition.id || raw2.itemId !== candy.id) return void 0;
+  if (!carryover && (!runtime || runtime.eventId !== definition.id)) return void 0;
+  const startsAtMs = carryover ? raw2.lastUpdatedAtMs : Math.max(runtime.startsAtMs, raw2.lastUpdatedAtMs);
+  const finish = raw2.lastUpdatedAtMs + Math.max(0, Math.min(candy.maxSeconds, raw2.remainingSeconds)) * 1e3;
+  const endsAtMs = carryover ? finish : Math.min(runtime.endsAtMs, finish);
   return endsAtMs > startsAtMs ? { startsAtMs, endsAtMs, candy } : void 0;
 }
 function eventCandyStatus(state, nowMs = Date.now(), kind = "skill") {
   const window = eventCandyWindow(state, kind), remaining = window && nowMs >= window.startsAtMs ? Math.max(0, (window.endsAtMs - nowMs) / 1e3) : 0;
-  const active2 = activeLiveEvent(state, nowMs), candy = window?.candy ?? (active2 ? eventCandies(active2.definition).find((row) => row.kind === kind) : void 0);
+  const event = claimableLiveEvent(state, nowMs);
+  const candy = remaining > 0 ? window?.candy : event ? eventCandies(event.definition, nowMs).find((row) => row.kind === kind) : window?.candy;
   return { active: remaining > 0, remainingSeconds: remaining, candy };
+}
+function eventCandyCanActivate(state, kind, nowMs) {
+  const event = claimableLiveEvent(state, nowMs);
+  if (!event || !state.character) return false;
+  const christmas = frostfallChristmasTimedKind(kind) && frostfallChristmasTime(event.definition.id, nowMs);
+  if (event.phase !== "active" && !christmas) return false;
+  const current = eventCandyStatus(state, nowMs, kind);
+  return !current.active || current.candy?.id === event.definition.id + ":candy:" + kind;
+}
+function frostfallCandyActivationMaximum(state, kind, nowMs) {
+  const event = claimableLiveEvent(state, nowMs);
+  if (!event || !frostfallChristmasTimedKind(kind) || !frostfallChristmasTime(event.definition.id, nowMs) || !eventCandyCanActivate(state, kind, nowMs)) return 0;
+  const candy = eventCandies(event.definition, nowMs).find((row) => row.kind === kind);
+  const owned = state.account.eventCandyChargesById?.[candy.id] ?? 0;
+  if (!Number.isSafeInteger(owned) || owned < 1) return 0;
+  return Math.max(0, Math.min(owned, Math.floor((candy.maxSeconds - eventCandyStatus(state, nowMs, kind).remainingSeconds) / candy.secondsPerUse)));
 }
 function eventCandyUtilityMultiplier(state, nowMs = Date.now(), kind = "skill") {
   return eventCandyStatus(state, nowMs, kind).active ? kind === "pet" ? 2 : 1.1 : 1;
@@ -48871,14 +49051,18 @@ function eventBondCandyMaterialUses(state, eventId, companionId) {
   const count = state.account.eventShopPurchaseCounts?.[key] ?? 0;
   return Number.isFinite(count) ? Math.max(0, Math.min(EVENT_BOND_CANDY_MATERIAL_CAP, Math.floor(count))) : 0;
 }
-function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionId) {
-  const active2 = activeLiveEvent(state, nowMs);
-  if (!active2 || !state.character) throw new Error("This event is not active.");
-  const candy = eventCandies(active2.definition).find((entry2) => entry2.kind === kind);
+function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionId, quantity2 = 1) {
+  const active2 = claimableLiveEvent(state, nowMs);
+  if (!active2 || !state.character || active2.phase !== "active" && !(frostfallChristmasTimedKind(kind) && frostfallChristmasTime(active2.definition.id, nowMs))) throw new Error("This event is not active.");
+  if (!eventCandyCanActivate(state, kind, nowMs)) throw new Error("Another seasonal boost is active.");
+  const candy = eventCandies(active2.definition, nowMs).find((entry2) => entry2.kind === kind);
   if (!candy) throw new Error("Unknown event candy.");
+  const christmas = frostfallChristmasTimedKind(kind) && frostfallChristmasTime(active2.definition.id, nowMs);
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || !christmas && quantity2 !== 1) throw new Error("Invalid candy quantity.");
   const charges = state.account.eventCandyChargesById?.[candy.id] ?? 0;
-  if (charges < 1) throw new Error("Earn candy from festival gifts or the event guild boss first.");
-  state = { ...state, account: { ...state.account, eventCandyChargesById: { ...state.account.eventCandyChargesById ?? {}, [candy.id]: charges - 1 } } };
+  if (charges < quantity2) throw new Error("Earn candy from festival gifts or the event guild boss first.");
+  if (christmas && quantity2 > frostfallCandyActivationMaximum(state, kind, nowMs)) throw new Error("Not enough room for the full candy duration.");
+  state = { ...state, account: { ...state.account, eventCandyChargesById: { ...state.account.eventCandyChargesById ?? {}, [candy.id]: charges - quantity2 } } };
   if (!state.character) throw new Error("Character required.");
   if (kind === "companion") {
     const targetId = companionId ?? state.character.equippedCombatCompanionId;
@@ -48892,7 +49076,7 @@ function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionI
   }
   const current = eventCandyStatus(state, nowMs, kind);
   if (current.active && current.remainingSeconds >= candy.maxSeconds) throw new Error("Event candy duration is already full.");
-  const next = Math.min(candy.maxSeconds, current.remainingSeconds + candy.secondsPerUse);
+  const next = Math.min(candy.maxSeconds, current.remainingSeconds + candy.secondsPerUse * quantity2);
   const timers = { ...state.character.activeEventCandies ?? {}, [kind]: { eventId: active2.definition.id, itemId: candy.id, remainingSeconds: next, lastUpdatedAtMs: nowMs } };
   return { ...state, character: { ...state.character, activeEventCandies: timers, ...kind === "skill" ? { activeEventCandy: timers.skill } : {} } };
 }
@@ -49204,22 +49388,32 @@ function eventOfferPurchaseCount(state, eventId, offerId, nowMs = Date.now()) {
   if (offer?.reward.kind === "candy") return offers.filter((row) => row.currency === offer.currency && row.reward.kind === "candy" && row.reward.id === offer.reward.id).reduce((total, row) => total + eventOfferOwnPurchaseCount(state, eventId, row.id), 0);
   return eventOfferOwnPurchaseCount(state, eventId, offerId);
 }
-function purchaseEventOffer(state, offerId, nowMs = Date.now()) {
+function eventShopOffers(state, nowMs = Date.now()) {
+  const event = claimableLiveEvent(state, nowMs);
+  if (!event) return [];
+  const offers = [...event.definition.shop, ...eventPrestigeSupplyOffers(event.definition)].map((offer) => offer.currency === "common" && frostfallChristmasOffer(event.definition.id, offer.id, nowMs) ? { ...offer, cost: offer.cost - FROSTFALL_CHRISTMAS_CANDY_DISCOUNT, limit: FROSTFALL_CHRISTMAS_CANDY_STOCK } : offer);
+  return event.phase === "active" ? offers : offers.filter((offer) => offer.reward.kind !== "candy" || offer.currency === "common" && frostfallChristmasOffer(event.definition.id, offer.id, nowMs));
+}
+function purchaseEventOffer(state, offerId, nowMs = Date.now(), quantity2 = 1) {
   const event = claimableLiveEvent(state, nowMs);
   if (!event) throw new Error("The event shop is closed.");
-  const offer = [...event.definition.shop, ...eventPrestigeSupplyOffers(event.definition)].find((entry2) => entry2.id === offerId);
-  if (!offer) throw new Error("Unknown event-shop offer.");
-  if (offer.reward.kind === "candy" && event.phase !== "active") throw new Error("Event candy purchases close when the event ends.");
+  const baseOffer = [...event.definition.shop, ...eventPrestigeSupplyOffers(event.definition)].find((entry2) => entry2.id === offerId);
+  if (!baseOffer) throw new Error("Unknown event-shop offer.");
+  const offer = eventShopOffers(state, nowMs).find((entry2) => entry2.id === offerId);
+  if (!offer) throw new Error("Event candy purchases close when the event ends.");
+  const christmas = offer.currency === "common" && frostfallChristmasOffer(event.definition.id, offer.id, nowMs);
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || quantity2 > (christmas ? FROSTFALL_CHRISTMAS_CANDY_STOCK : 1)) throw new Error("Invalid purchase quantity.");
   if ((state.character?.level ?? 0) < (offer.minLevel ?? 1)) throw new Error(`Reach level ${offer.minLevel} to purchase this offer.`);
   if (offer.reward.kind === "crafting_material" && (!offer.reward.tier || !equipmentShopTierUnlocked(state, offer.reward.tier))) throw new Error(equipmentShopTierLockReason(offer.reward.tier ?? 1));
   const count = eventOfferPurchaseCount(state, event.definition.id, offerId, nowMs);
-  if (count >= (offer.perUtcWeek ?? offer.limit)) throw new Error(offer.perUtcWeek ? "Weekly resource purchase limit reached." : "Purchase limit reached.");
+  if (count + quantity2 > (offer.perUtcWeek ?? offer.limit)) throw new Error(offer.perUtcWeek ? "Weekly resource purchase limit reached." : "Purchase limit reached.");
   const common = { ...state.account.eventCurrencyBalanceById ?? {} }, prestige = { ...state.account.eventPrestigeBalanceById ?? {} }, balance = offer.currency === "common" ? common[event.definition.id] ?? 0 : prestige[event.definition.id] ?? 0;
-  if (balance < offer.cost) throw new Error(`Requires ${offer.cost} ${offer.currency === "common" ? event.definition.currencyName : event.definition.prestigeCurrencyName}.`);
-  if (offer.currency === "common") common[event.definition.id] = balance - offer.cost;
-  else prestige[event.definition.id] = balance - offer.cost;
-  const rewarded = addReward(state, offer.reward, nowMs), key = `${event.definition.id}:${offer.id}`;
-  return { ...rewarded, account: { ...rewarded.account, eventCurrencyBalanceById: common, eventPrestigeBalanceById: prestige, eventShopPurchaseCounts: { ...rewarded.account.eventShopPurchaseCounts ?? {}, [key]: eventOfferOwnPurchaseCount(state, event.definition.id, offerId) + 1, ...offer.perUtcWeek ? { [`${key}:week:${utcWeekKey(nowMs)}`]: count + 1 } : {} } } };
+  const cost = offer.cost * quantity2;
+  if (balance < cost) throw new Error(`Requires ${cost} ${offer.currency === "common" ? event.definition.currencyName : event.definition.prestigeCurrencyName}.`);
+  if (offer.currency === "common") common[event.definition.id] = balance - cost;
+  else prestige[event.definition.id] = balance - cost;
+  const rewarded = addReward(state, christmas ? { ...offer.reward, quantity: (offer.reward.quantity ?? 1) * quantity2 } : offer.reward, nowMs), key = `${event.definition.id}:${offer.id}`;
+  return { ...rewarded, account: { ...rewarded.account, eventCurrencyBalanceById: common, eventPrestigeBalanceById: prestige, eventShopPurchaseCounts: { ...rewarded.account.eventShopPurchaseCounts ?? {}, [key]: eventOfferOwnPurchaseCount(state, event.definition.id, offerId) + quantity2, ...offer.perUtcWeek ? { [`${key}:week:${utcWeekKey(nowMs)}`]: count + 1 } : {} } } };
 }
 function chooseEventProject(state, choiceId, nowMs = Date.now()) {
   const event = activeLiveEvent(state, nowMs);
@@ -49268,31 +49462,6 @@ function claimEventCommunityMilestone(state, percent, nowMs = Date.now()) {
   return { ...rewarded, account: { ...rewarded.account, eventCommunityClaimIds: [...rewarded.account.eventCommunityClaimIds ?? [], `${event.definition.id}:${percent}`].slice(-80) } };
 }
 
-// ../apps/mobile/src/core/winter-hearth-2026.ts
-var WINTER_HEARTH_2026_ID = "EVT_ANNUAL_012_2026";
-var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
-var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
-var WINTER_HEARTH_LIGHT_RECIPE_IDS = ["CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_2026", "CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026"];
-function isWinterHearthLightRecipe(id) {
-  return WINTER_HEARTH_LIGHT_RECIPE_IDS.some((recipe2) => recipe2 === id);
-}
-function winterHearthContentVisible(state) {
-  const event = state.account.liveEvent;
-  return WINTER_HEARTH_GUILD_RELEASED && event?.enabled === true && event.eventId === WINTER_HEARTH_2026_ID;
-}
-function winterHearthLightRecipeAvailable(state, nowMs) {
-  const event = state.account.liveEvent;
-  if (!event || !winterHearthContentVisible(state)) return false;
-  return Number.isFinite(nowMs) && nowMs >= Math.max(event.startsAtMs, WINTER_HEARTH_2026_START_MS) && nowMs < Math.min(event.endsAtMs, WINTER_HEARTH_2026_END_MS);
-}
-function winterHearthCraftSettlementWindow(input) {
-  const { lastClaimAtMs, nowMs, offlineCapSeconds: offlineCapSeconds2, savedEndMs, runtimeEndMs, released } = input;
-  const endsAtMs = Math.min(WINTER_HEARTH_2026_END_MS, Number.isFinite(savedEndMs) ? savedEndMs : Infinity, Number.isFinite(runtimeEndMs) ? runtimeEndMs : Infinity);
-  const expired = !released || nowMs >= endsAtMs;
-  const settledAtMs = !released ? lastClaimAtMs : Math.max(lastClaimAtMs, Math.min(nowMs, endsAtMs - 1));
-  return { expired, elapsedSeconds: Math.max(0, Math.min(offlineCapSeconds2, (settledAtMs - lastClaimAtMs) / 1e3)) };
-}
-
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
 var ZERO = Object.freeze({
   gatheringSpeedBps: 0,
@@ -49335,15 +49504,6 @@ function winterHearthBonusesAt(windows, atMs) {
   }
   return result;
 }
-function winterHearthXpFactorForActionTimes(windows, times, kind) {
-  if (times.length === 0) return 1;
-  let sum = 0;
-  for (const at of times) {
-    const bonus = winterHearthBonusesAt(windows, at);
-    sum += kind === "skill" ? bonus.skillXpBps : bonus.combatXpBps;
-  }
-  return 1 + sum / (times.length * 1e4);
-}
 function winterHearthGatheringTimeline(input, windows) {
   if (!windows.length) return combatTimeline({
     ...input,
@@ -49384,6 +49544,80 @@ function winterHearthGatheringTimeline(input, windows) {
     progress = part.nextProgressFraction;
   }
   return { encounters, nextProgressFraction: progress, segments: [] };
+}
+
+// ../apps/mobile/src/core/seasonal-action-xp.ts
+function candyXpAtCompletion(window, atMs) {
+  return !!window && atMs > window.startsAtMs && atMs <= window.endsAtMs ? 1.1 : 1;
+}
+function seasonalActionXpFactor(state, atMs, kind, candyFactor = 1) {
+  const bonus = WINTER_HEARTH_GUILD_RELEASED ? winterHearthBonusesAt(state.winterHearthBonusWindows ?? [], atMs) : void 0;
+  return candyFactor * (1 + (kind === "skill" ? bonus?.skillXpBps ?? 0 : bonus?.combatXpBps ?? 0) / 1e4);
+}
+function seasonalActionXpAverage(state, actions, kind) {
+  return actions.length ? actions.reduce((sum, row) => sum + seasonalActionXpFactor(state, row.atMs, kind, row.candy ? 1.1 : 1), 0) / actions.length : 1;
+}
+
+// ../apps/mobile/src/core/winter-hearth-2026.ts
+var WINTER_HEARTH_2026_ID = "EVT_ANNUAL_012_2026";
+var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
+var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID = "FROSTFALL_CHRISTMAS_LIGHTS_2026";
+var WINTER_HEARTH_LIGHT_RECIPE_IDS = ["CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_2026", "CRAFT_FROSTFALL_CHRISTMAS_LIGHTS_TAILORING_2026"];
+function isWinterHearthLightRecipe(id) {
+  return WINTER_HEARTH_LIGHT_RECIPE_IDS.some((recipe2) => recipe2 === id);
+}
+function winterHearthContentVisible(state) {
+  const event = state.account.liveEvent;
+  return WINTER_HEARTH_GUILD_RELEASED && event?.enabled === true && event.eventId === WINTER_HEARTH_2026_ID;
+}
+function winterHearthLightRecipeAvailable(state, nowMs) {
+  const event = state.account.liveEvent;
+  if (!event || !winterHearthContentVisible(state)) return false;
+  return Number.isFinite(nowMs) && nowMs >= Math.max(event.startsAtMs, WINTER_HEARTH_2026_START_MS) && nowMs < Math.min(event.endsAtMs, WINTER_HEARTH_2026_END_MS);
+}
+function winterHearthCraftSettlementWindow(input) {
+  const { lastClaimAtMs, nowMs, offlineCapSeconds: offlineCapSeconds2, savedEndMs, runtimeEndMs, released } = input;
+  const endsAtMs = Math.min(WINTER_HEARTH_2026_END_MS, Number.isFinite(savedEndMs) ? savedEndMs : Infinity, Number.isFinite(runtimeEndMs) ? runtimeEndMs : Infinity);
+  const expired = !released || nowMs >= endsAtMs;
+  const settledAtMs = !released ? lastClaimAtMs : Math.max(lastClaimAtMs, Math.min(nowMs, endsAtMs - 1));
+  return { expired, elapsedSeconds: Math.max(0, Math.min(offlineCapSeconds2, (settledAtMs - lastClaimAtMs) / 1e3)) };
+}
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
+function winterHearthCraftWeekStartMs(nowMs) {
+  const day = Math.floor(nowMs / 864e5);
+  return (day - ((day + 3) % 7 + 7) % 7) * 864e5;
+}
+function winterHearthCraftWeekEndMs(nowMs) {
+  return winterHearthCraftWeekStartMs(nowMs) + WEEK_MS;
+}
+function normalizeWinterHearthCraftLedger(value) {
+  const result = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return result;
+  for (let week = winterHearthCraftWeekStartMs(WINTER_HEARTH_2026_START_MS); week < WINTER_HEARTH_2026_END_MS; week += WEEK_MS) {
+    const count = value[String(week)];
+    if (typeof count === "number" && Number.isSafeInteger(count) && count > 0) result[String(week)] = Math.min(BATCH_CAP, count);
+  }
+  return result;
+}
+function winterHearthCompletedBatchAllowance(state, startedAtMs) {
+  const key = String(winterHearthCraftWeekStartMs(startedAtMs));
+  return BATCH_CAP - (normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek)[key] ?? 0);
+}
+function winterHearthRemainingCraftBatches(state, nowMs) {
+  const week = winterHearthCraftWeekStartMs(nowMs);
+  const activities = [state.activity, ...(state.otherCharacters ?? []).map((row) => row.activity)];
+  const reserved = activities.reduce((count, activity) => count + (activity?.kind === "processing" && activity.processing && isWinterHearthLightRecipe(activity.processing.recipeId) && winterHearthCraftWeekStartMs(activity.startedAtMs) === week ? activity.processing.remainingBatches : 0), 0);
+  return Math.max(0, winterHearthCompletedBatchAllowance(state, nowMs) - reserved);
+}
+function recordWinterHearthCompletedBatches(state, startedAtMs, batches) {
+  if (!batches) return state;
+  const key = String(winterHearthCraftWeekStartMs(startedAtMs)), ledger = normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek);
+  if (!Number.isSafeInteger(batches) || batches < 0 || batches > winterHearthCompletedBatchAllowance(state, startedAtMs)) throw new Error("Winter Hearth weekly crafting allowance exceeded.");
+  return { ...state, account: { ...state.account, winterHearthCraftedBatchesByWeek: { ...ledger, [key]: (ledger[key] ?? 0) + batches } } };
 }
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
@@ -49535,7 +49769,7 @@ var COLLECTIBLES = [
   // prototypes. Retain their definitions for future authoring, not the journal.
   ...PROFILE_COLLECTIBLES.filter((row) => row.collectionGroup !== "event")
 ];
-var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Action speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
+var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Combat & Gathering Speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
 function validateCollectibleCatalog(catalog2 = COLLECTIBLES) {
   const ids2 = /* @__PURE__ */ new Set();
   for (const row of catalog2) {
@@ -50442,17 +50676,17 @@ function startAlchemyUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
   if (batches < 1) throw new Error("Not enough AFK time for one brewing cycle.");
   return startAlchemyBatch(state, status.recipe.id, batches, nowMs);
 }
-function previewAlchemyReward(state, elapsed) {
+function previewAlchemyReward(state, elapsed, xpFactorAtWorkTime) {
   const activity = state.activity, brew = activity?.brew;
   if (activity?.kind !== "alchemy" || !brew) throw new Error("Missing reserved alchemy batch.");
   const progress = elapsed / brew.cycleSeconds + (activity.progressFraction ?? 0);
   const actions = Math.min(brew.remainingBatches, Math.max(0, Math.floor(progress + 1e-10)));
   const remaining = brew.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
-  const mastery = professionMasteryMultipliers(brew.recipeId, state.account.professionMasteryByAction?.[brew.recipeId]), xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, "alchemy") : "xp:alchemy", raw2 = actions * brew.xpPerBatch + (remainders[xpKey] ?? 0), whole = Math.floor(raw2 + 1e-10);
-  const xp = Math.max(0, Math.min(whole, totalXpAtLevel(100) - (state.skills.find((s) => s.skillId === "alchemy")?.xp ?? 0)));
-  remainders[xpKey] = xp < whole ? 0 : Math.max(0, raw2 - whole);
   const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * brew.cycleSeconds);
   const times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * brew.cycleSeconds) * 1e3));
+  const mastery = professionMasteryMultipliers(brew.recipeId, state.account.professionMasteryByAction?.[brew.recipeId]), xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, "alchemy") : "xp:alchemy", raw2 = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * brew.xpPerBatch + (remainders[xpKey] ?? 0), whole = Math.floor(raw2 + 1e-10);
+  const xp = Math.max(0, Math.min(whole, totalXpAtLevel(100) - (state.skills.find((s) => s.skillId === "alchemy")?.xp ?? 0)));
+  remainders[xpKey] = xp < whole ? 0 : Math.max(0, raw2 - whole);
   const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
   const yieldKey = `mastery:alchemy:${brew.recipeId}:yield`, yieldRaw = actions * brew.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = Math.floor(yieldRaw + 1e-10);
   remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
@@ -50606,20 +50840,21 @@ function processingRecipeDef(recipeId) {
 function isTimedProcessingRecipe(recipeId) {
   return !!processingRecipeDef(recipeId);
 }
-function processingAvailability(state, recipeId, batches = 1, allowActivityReplacement = false) {
+function processingAvailability(state, recipeId, batches = 1, allowActivityReplacement = false, nowMs = Date.now()) {
   const recipe2 = processingRecipeDef(recipeId), countValid = Number.isSafeInteger(batches) && batches >= 1 && batches <= MAX_PROCESSING_BATCHES, count = countValid ? batches : 1;
   const inputs = (recipe2?.inputs ?? []).map((input) => ({ ...input, quantity: input.quantity * count, inventory: storedQuantity2(state.inventory.stacks, input.itemId), bank: storedQuantity2(state.bank.stacks, input.itemId) }));
   const gold = (recipe2?.gold ?? 0) * count, skill2 = recipe2 ? state.skills.find((entry2) => entry2.skillId === recipe2.skillId) : void 0;
   const materialMax = recipe2 && recipe2.inputs.length ? Math.min(...recipe2.inputs.map((input) => Math.floor((storedQuantity2(state.inventory.stacks, input.itemId) + storedQuantity2(state.bank.stacks, input.itemId)) / input.quantity))) : MAX_PROCESSING_BATCHES;
   const goldMax = recipe2?.gold ? Math.floor((state.character?.gold ?? 0) / recipe2.gold) : MAX_PROCESSING_BATCHES;
-  const maxBatches = Math.max(0, Math.min(MAX_PROCESSING_BATCHES, materialMax, goldMax));
-  const reason = !recipe2 ? "This recipe is not a repeatable processing recipe." : !state.character ? "Create a character first." : !countValid ? `Choose 1\u2013${MAX_PROCESSING_BATCHES.toLocaleString()} batches.` : state.activity && !allowActivityReplacement ? "Stop the current activity before starting processing." : recipe2.classId && recipe2.classId !== state.character.classId ? "This recipe belongs to another class." : state.character.level < (recipe2.characterLevel ?? 1) ? `Requires character level ${recipe2.characterLevel}.` : (skill2?.level ?? 0) < recipe2.level ? `Requires ${recipe2.skillId} level ${recipe2.level}.` : state.character.gold < gold ? `Requires ${gold} Gold on this character.` : inputs.some((input) => input.inventory + input.bank < input.quantity) ? "Missing ingredients. Inventory and Bank are available; overflow is not." : "Ready to reserve and process.";
-  return { ready: !!recipe2 && !!state.character && countValid && (allowActivityReplacement || !state.activity) && (!recipe2.classId || recipe2.classId === state.character.classId) && state.character.level >= (recipe2.characterLevel ?? 1) && (skill2?.level ?? 0) >= recipe2.level && state.character.gold >= gold && inputs.every((input) => input.inventory + input.bank >= input.quantity), reason, inputs, gold, maxBatches, recipe: recipe2 };
+  const seasonal = isWinterHearthLightRecipe(recipeId), seasonalOpen = !seasonal || winterHearthLightRecipeAvailable(state, nowMs), weeklyBatches = seasonal ? seasonalOpen ? winterHearthRemainingCraftBatches(state, nowMs) : 0 : MAX_PROCESSING_BATCHES;
+  const maxBatches = Math.max(0, Math.min(MAX_PROCESSING_BATCHES, materialMax, goldMax, weeklyBatches));
+  const reason = !recipe2 ? "This recipe is not a repeatable processing recipe." : !state.character ? "Create a character first." : !countValid ? `Choose 1\u2013${MAX_PROCESSING_BATCHES.toLocaleString()} batches.` : !seasonalOpen ? "Winter Hearth crafting is closed." : seasonal && count > weeklyBatches ? "Winter Hearth weekly crafting allowance reached." : state.activity && !allowActivityReplacement ? "Stop the current activity before starting processing." : recipe2.classId && recipe2.classId !== state.character.classId ? "This recipe belongs to another class." : state.character.level < (recipe2.characterLevel ?? 1) ? `Requires character level ${recipe2.characterLevel}.` : (skill2?.level ?? 0) < recipe2.level ? `Requires ${recipe2.skillId} level ${recipe2.level}.` : state.character.gold < gold ? `Requires ${gold} Gold on this character.` : inputs.some((input) => input.inventory + input.bank < input.quantity) ? "Missing ingredients. Inventory and Bank are available; overflow is not." : "Ready to reserve and process.";
+  return { ready: !!recipe2 && !!state.character && countValid && seasonalOpen && count <= weeklyBatches && (allowActivityReplacement || !state.activity) && (!recipe2.classId || recipe2.classId === state.character.classId) && state.character.level >= (recipe2.characterLevel ?? 1) && (skill2?.level ?? 0) >= recipe2.level && state.character.gold >= gold && inputs.every((input) => input.inventory + input.bank >= input.quantity), reason, inputs, gold, maxBatches, recipe: recipe2, weeklyRemainingLights: seasonal ? weeklyBatches * WINTER_HEARTH_LIGHTS_PER_BATCH : void 0 };
 }
 function startProcessingBatch(state, recipeId, batches, nowMs) {
   if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("Invalid processing time.");
   if (isWinterHearthLightRecipe(recipeId) && !winterHearthLightRecipeAvailable(state, nowMs)) throw new Error("Winter Hearth crafting is closed.");
-  const status = processingAvailability(state, recipeId, batches);
+  const status = processingAvailability(state, recipeId, batches, false, nowMs);
   if (!status.ready) throw new Error(status.reason);
   const recipe2 = status.recipe;
   let inventory = state.inventory.stacks, bank = state.bank.stacks;
@@ -50641,7 +50876,7 @@ function startProcessingBatch(state, recipeId, batches, nowMs) {
     ...recipe2.skillId === "cooking" && mealBonusDef(recipe2.output.itemId) ? { fixedMealOutput: true } : {},
     cycleSeconds: pace.cycleSeconds,
     xpPerBatch: pace.xpPerAction,
-    ...isWinterHearthLightRecipe(recipe2.id) ? { seasonEndsAtMs: Math.min(WINTER_HEARTH_2026_END_MS, state.account.liveEvent.endsAtMs) } : {}
+    ...isWinterHearthLightRecipe(recipe2.id) ? { seasonEndsAtMs: Math.min(WINTER_HEARTH_2026_END_MS, state.account.liveEvent.endsAtMs, winterHearthCraftWeekEndMs(nowMs)) } : {}
   };
   return {
     ...state,
@@ -50651,29 +50886,29 @@ function startProcessingBatch(state, recipeId, batches, nowMs) {
     activity: { kind: "processing", targetId: recipe2.id, startedAtMs: nowMs, lastClaimAtMs: nowMs, progressFraction: 0, bonusSnapshot: bonuses, skillAffinity: captureSkillAffinity(state, recipe2.skillId), processing }
   };
 }
-function processingRunCapacity(state, recipeId, afkCapSeconds, allowActivityReplacement = false) {
-  const status = processingAvailability(state, recipeId, 1, allowActivityReplacement);
+function processingRunCapacity(state, recipeId, afkCapSeconds, allowActivityReplacement = false, nowMs = Date.now()) {
+  const status = processingAvailability(state, recipeId, 1, allowActivityReplacement, nowMs);
   const cycleSeconds = status.ready && status.recipe ? professionActionPace(state, status.recipe, "batch").cycleSeconds : 0;
   const timeBatches = cycleSeconds > 0 && Number.isFinite(afkCapSeconds) ? Math.max(0, Math.floor(Math.max(0, afkCapSeconds) / cycleSeconds)) : 0;
   return { ...status, timeBatches, availableBatches: status.ready ? Math.min(status.maxBatches, timeBatches) : 0 };
 }
 function startProcessingUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
-  const status = processingRunCapacity(state, recipeId, afkCapSeconds);
+  const status = processingRunCapacity(state, recipeId, afkCapSeconds, false, nowMs);
   if (!status.ready) throw new Error(status.reason);
   const batches = status.availableBatches;
   if (batches < 1) throw new Error("Not enough AFK time for one processing cycle.");
   return startProcessingBatch(state, recipeId, batches, nowMs);
 }
-function previewProcessingReward(state, elapsed) {
+function previewProcessingReward(state, elapsed, xpFactorAtWorkTime) {
   const activity = state.activity, processing = activity?.processing;
   if (activity?.kind !== "processing" || !processing) throw new Error("Missing reserved processing batch.");
-  const progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
-  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = actions * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
+  const seasonal = isWinterHearthLightRecipe(processing.recipeId), progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, seasonal ? winterHearthCompletedBatchAllowance(state, activity.startedAtMs) : MAX_PROCESSING_BATCHES, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
+  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
+  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
   const xp = Math.max(0, Math.min(wholeXp, totalXpAtLevel(100) - (skill2?.xp ?? 0)));
   remainders[xpKey] = xp < wholeXp ? 0 : Math.max(0, rawXp - wholeXp);
-  const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
-  if (!processing.fixedMealOutput) remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
-  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
+  const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = seasonal ? actions * WINTER_HEARTH_LIGHTS_PER_BATCH : processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
+  if (!seasonal && !processing.fixedMealOutput) remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
   const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
   return {
     xp,
@@ -50807,6 +51042,7 @@ function normalizeQueuedActivity(value) {
   if (kind === "exploration") return { kind, targetId, ...goal ? { goal } : {} };
   if (kind === "faith") {
     const faithPracticeCount = row.faithPracticeCount;
+    if (faithPracticeCount === "all") return { kind, targetId, faithPracticeCount: "all" };
     if (!Number.isSafeInteger(faithPracticeCount) || Number(faithPracticeCount) < 1 || Number(faithPracticeCount) > 1e3) return void 0;
     return { kind, targetId, faithPracticeCount: Number(faithPracticeCount) };
   }
@@ -50861,7 +51097,7 @@ function activityQueueLabel(activity) {
   }
   if (activity.kind === "faith") {
     const tier = FAITH_TIERS.find((row) => row.id === activity.targetId);
-    return [tier?.name ?? activity.targetId, activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
+    return [tier?.name ?? activity.targetId, activity.faithPracticeCount === "all" ? "Use all resources" : activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
   }
   if (activity.kind === "exploration") return [EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
   if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId)?.name ?? activity.targetId;
@@ -50890,6 +51126,8 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
   if (activity.kind === "faith") {
     const tier = FAITH_TIERS.find((row) => row.id === activity.targetId), count = activity.faithPracticeCount;
     if (!tier || !count) return { ready: false, blocker: "Queued Faith practice is no longer available." };
+    if (faithLevel(state) >= 100) return { ready: false, blocker: "Faith is mastered." };
+    if (count === "all") return tier.level > faithLevel(state) ? { ready: false, blocker: "Faith tier is locked." } : allFaithPracticeCount(state, tier.id) > 0 ? { ready: true } : { ready: false, blocker: "Not enough Holy Water." };
     const availability = faithPracticeAvailability(state, tier.id, count);
     return availability.ready ? { ready: true } : { ready: false, blocker: availability.reason };
   }
@@ -51100,21 +51338,21 @@ var classCombatStyle = (id) => CLASS_COMBAT_STYLES[id];
 
 // ../apps/mobile/src/core/world-weather.ts
 var SEASON_DEFINITIONS = {
-  spring: { name: "Bloomtide", symbol: "\u2740", color: "#8bcf9b", months: "March\u2013May", description: "Renewal increases yields from every gathering discipline.", weather: ["rain", "rain", "mist", "clear", "bloomwind"] },
+  spring: { name: "Bloomtide", symbol: "\u2740", color: "#8bcf9b", months: "March\u2013May", description: "Renewal speeds up every gathering discipline.", weather: ["rain", "rain", "mist", "clear", "bloomwind"] },
   summer: { name: "Suncrest", symbol: "\u2600", color: "#e4b65b", months: "June\u2013August", description: "Long daylight shortens every gathering action.", weather: ["clear", "clear", "heatwave", "storm", "mist"] },
-  autumn: { name: "Emberfall", symbol: "\u{1F342}", color: "#d88755", months: "September\u2013November", description: "A season of plenty: gathering yields and combat spoils increase.", weather: ["mist", "rain", "harvest_wind", "clear", "storm"] },
+  autumn: { name: "Emberfall", symbol: "\u{1F342}", color: "#d88755", months: "September\u2013November", description: "A season of plenty: gathering speeds up and combat grants more gold.", weather: ["mist", "rain", "harvest_wind", "clear", "storm"] },
   winter: { name: "Frostwane", symbol: "\u2744", color: "#9bc8e8", months: "December\u2013February", description: "Harsh battles take longer but teach more.", weather: ["snow", "snow", "frost", "clear", "mist"] }
 };
 var WEATHER_DEFINITIONS = {
   clear: { name: "Clear Skies", symbol: "\u25C7", color: "#d8c58c", description: "Favorable visibility speeds every activity." },
-  rain: { name: "Steady Rain", symbol: "\u2602", color: "#78acd1", description: "Fish rise quickly and herbs grow lush, while wet ground slows combat." },
+  rain: { name: "Steady Rain", symbol: "\u2602", color: "#78acd1", description: "Fishing and Herbalism speed up, while wet ground slows combat." },
   mist: { name: "Gloam Mist", symbol: "\u224B", color: "#a8b2c2", description: "Hidden paths reveal more combat loot and unusual botanicals." },
-  storm: { name: "Thunderstorm", symbol: "\u03DF", color: "#b195df", description: "Charged stone yields more ore; dangerous combat grants more XP." },
-  bloomwind: { name: "Bloomwind", symbol: "\u2740", color: "#8fd39a", description: "Living winds carry extra timber and expose rare botanical traces." },
+  storm: { name: "Thunderstorm", symbol: "\u03DF", color: "#b195df", description: "Charged stone speeds up mining; dangerous combat grants more XP." },
+  bloomwind: { name: "Bloomwind", symbol: "\u2740", color: "#8fd39a", description: "Living winds speed up woodcutting and expose rare botanical traces." },
   heatwave: { name: "Heatwave", symbol: "\u2600", color: "#e59b54", description: "Dry seams mine quickly, but woodland and river work slow down." },
   harvest_wind: { name: "Harvest Wind", symbol: "\u3030", color: "#d59c65", description: "Steady autumn gusts speed woodcutting." },
   snow: { name: "Snowfall", symbol: "\u2744", color: "#b9d8ee", description: "Slow, difficult hunts grant increased combat experience." },
-  frost: { name: "Deep Frost", symbol: "\u2727", color: "#86c7e8", description: "Frozen seams yield more ore while iced waters slow fishing." }
+  frost: { name: "Deep Frost", symbol: "\u2727", color: "#86c7e8", description: "Frozen seams speed up mining while iced waters slow fishing." }
 };
 function seasonAt(atMs) {
   const month = new Date(atMs).getUTCMonth();
@@ -51161,11 +51399,11 @@ function neutralEffect() {
   return { actionTimeMultiplier: 1, xpMultiplier: 1, goldMultiplier: 1, itemMultiplier: 1, dropChanceMultiplier: 1, notes: [] };
 }
 function seasonEffect(kind, seasonId) {
-  let actionTimeMultiplier = 1, xpMultiplier = 1, goldMultiplier = 1, itemMultiplier = 1, dropChanceMultiplier = 1;
+  let actionTimeMultiplier = 1, xpMultiplier = 1, goldMultiplier = 1, dropChanceMultiplier = 1;
   const notes = [];
   if (seasonId === "spring" && kind !== "combat") {
-    itemMultiplier *= 1.08;
-    notes.push("+8% gathered materials");
+    actionTimeMultiplier *= 0.92;
+    notes.push("+8% gathering speed");
   }
   if (seasonId === "summer" && kind !== "combat") {
     actionTimeMultiplier *= 0.95;
@@ -51176,8 +51414,8 @@ function seasonEffect(kind, seasonId) {
       goldMultiplier *= 1.08;
       notes.push("+8% combat gold");
     } else {
-      itemMultiplier *= 1.05;
-      notes.push("+5% gathered materials");
+      actionTimeMultiplier *= 0.95;
+      notes.push("+5% gathering speed");
     }
   }
   if (seasonId === "winter" && kind === "combat") {
@@ -51185,7 +51423,7 @@ function seasonEffect(kind, seasonId) {
     actionTimeMultiplier *= 1.05;
     notes.push("+8% combat XP", "\u22125% combat speed");
   }
-  return { actionTimeMultiplier, xpMultiplier, goldMultiplier, itemMultiplier, dropChanceMultiplier, notes };
+  return { actionTimeMultiplier, xpMultiplier, goldMultiplier, itemMultiplier: 1, dropChanceMultiplier, notes };
 }
 function weatherEffect(kind, weatherId) {
   let effect2 = neutralEffect();
@@ -51196,12 +51434,11 @@ function weatherEffect(kind, weatherId) {
   }
   if (weatherId === "rain") {
     if (kind === "fishing") {
-      effect2.actionTimeMultiplier *= 0.88;
-      effect2.itemMultiplier *= 1.1;
-      notes.push("+12% fishing speed", "+10% fish");
+      effect2.actionTimeMultiplier *= 0.8;
+      notes.push("+20% fishing speed");
     } else if (kind === "herbalism") {
-      effect2.itemMultiplier *= 1.08;
-      notes.push("+8% herbs");
+      effect2.actionTimeMultiplier *= 0.92;
+      notes.push("+8% herbalism speed");
     } else if (kind === "combat") {
       effect2.actionTimeMultiplier *= 1.05;
       notes.push("\u22125% combat speed");
@@ -51213,13 +51450,13 @@ function weatherEffect(kind, weatherId) {
       notes.push("+12% loot chance");
     } else if (kind === "herbalism") {
       effect2.dropChanceMultiplier *= 1.1;
-      notes.push("+10% rare botanicals");
+      notes.push("+10% rare botanical chance");
     }
   }
   if (weatherId === "storm") {
     if (kind === "mining") {
-      effect2.itemMultiplier *= 1.12;
-      notes.push("+12% ore");
+      effect2.actionTimeMultiplier *= 0.88;
+      notes.push("+12% mining speed");
     } else if (kind === "combat") {
       effect2.actionTimeMultiplier *= 1.08;
       effect2.xpMultiplier *= 1.1;
@@ -51228,11 +51465,11 @@ function weatherEffect(kind, weatherId) {
   }
   if (weatherId === "bloomwind") {
     if (kind === "woodcutting") {
-      effect2.itemMultiplier *= 1.12;
-      notes.push("+12% logs");
+      effect2.actionTimeMultiplier *= 0.88;
+      notes.push("+12% woodcutting speed");
     } else if (kind === "herbalism") {
       effect2.dropChanceMultiplier *= 1.25;
-      notes.push("+25% rare botanicals");
+      notes.push("+25% rare botanical chance");
     }
   }
   if (weatherId === "heatwave") {
@@ -51255,8 +51492,8 @@ function weatherEffect(kind, weatherId) {
   }
   if (weatherId === "frost") {
     if (kind === "mining") {
-      effect2.itemMultiplier *= 1.1;
-      notes.push("+10% ore");
+      effect2.actionTimeMultiplier *= 0.9;
+      notes.push("+10% mining speed");
     } else if (kind === "fishing") {
       effect2.actionTimeMultiplier *= 1.12;
       notes.push("\u221212% fishing speed");
@@ -51268,7 +51505,7 @@ function environmentEffect(kind, env) {
   if (kind === "alchemy" || kind === "faith") return neutralEffect();
   const season = seasonEffect(kind, env.seasonId), weather = weatherEffect(kind, env.weatherId);
   const notes = [...season.notes, ...weather.notes];
-  return { actionTimeMultiplier: season.actionTimeMultiplier * weather.actionTimeMultiplier, xpMultiplier: season.xpMultiplier * weather.xpMultiplier, goldMultiplier: season.goldMultiplier * weather.goldMultiplier, itemMultiplier: season.itemMultiplier * weather.itemMultiplier, dropChanceMultiplier: season.dropChanceMultiplier * weather.dropChanceMultiplier, notes: notes.length ? notes : ["No activity modifier"] };
+  return { actionTimeMultiplier: season.actionTimeMultiplier * weather.actionTimeMultiplier, xpMultiplier: season.xpMultiplier * weather.xpMultiplier, goldMultiplier: season.goldMultiplier * weather.goldMultiplier, itemMultiplier: 1, dropChanceMultiplier: season.dropChanceMultiplier * weather.dropChanceMultiplier, notes: notes.length ? notes : ["No activity modifier"] };
 }
 function environmentEffectForActivity(activity) {
   const env = environmentForActivity(activity);
@@ -51277,24 +51514,41 @@ function environmentEffectForActivity(activity) {
 
 // ../apps/mobile/src/core/quick-navigation.ts
 var QUICK_NAV_DESTINATIONS = [
-  "Home",
-  "Character",
-  "Skills",
-  "World",
-  "Inventory",
-  "More",
   "Guild",
-  "Dungeon",
   "Quests",
-  "Companions",
-  "Friends",
-  "Settings",
-  "Social",
+  "ResourceCodex",
   "Party",
-  "Empty"
+  "Activity",
+  "Forge",
+  "Dungeon",
+  "Companions",
+  "Pets",
+  "Collections",
+  "Friends",
+  "Social",
+  "Events",
+  "Settings"
 ];
-var DEFAULT_QUICK_NAV_DESTINATIONS = ["Quests", "Dungeon", "Companions", "Guild", "Settings"];
+var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
+var LEGACY_DEFAULT = ["Quests", "Dungeon", "Companions", "Guild", "Settings"];
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
+function normalizeQuickNavDestinations(value) {
+  if (!Array.isArray(value) || value.length === LEGACY_DEFAULT.length && value.every((entry2, index) => entry2 === LEGACY_DEFAULT[index])) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
+  const used = /* @__PURE__ */ new Set();
+  const slots2 = Array.from({ length: 5 }, (_, index) => {
+    const entry2 = value[index];
+    if (typeof entry2 !== "string" || !allowed.has(entry2) || used.has(entry2)) return void 0;
+    const destination = entry2;
+    used.add(destination);
+    return destination;
+  });
+  return slots2.map((destination) => {
+    if (destination) return destination;
+    const next = [...DEFAULT_QUICK_NAV_DESTINATIONS, ...QUICK_NAV_DESTINATIONS].find((candidate) => !used.has(candidate));
+    used.add(next);
+    return next;
+  });
+}
 
 // ../apps/mobile/src/core/account-roster.ts
 init_progression();
@@ -53066,11 +53320,12 @@ function normalizeClassSkills(id, raw2) {
   });
 }
 var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function awardCombatClassXp(c, kills, perKill, firstFocus) {
+function awardCombatClassXp(c, kills, perKill, firstFocus, firstMultiplier, averageMultiplier) {
   kills = Number.isFinite(kills) ? Math.floor(kills) : 0;
   if (kills <= 0 || !Number.isFinite(perKill) || perKill <= 0) return { character: c, awards: characterClassSkills(c).map((s) => ({ skillId: s.skillId, xp: 0 })) };
-  const first = awardClassSkillXp(c, perKill, firstFocus ?? normalizeTrainingFocus(c.trainingFocus));
-  const rest = awardClassSkillXp(first.character, Math.max(0, kills - 1) * perKill);
+  const firstPool = firstMultiplier !== void 0 && averageMultiplier !== void 0 && averageMultiplier > 0 ? perKill / averageMultiplier * firstMultiplier : perKill;
+  const first = awardClassSkillXp(c, firstPool, firstFocus ?? normalizeTrainingFocus(c.trainingFocus));
+  const rest = awardClassSkillXp(first.character, Math.max(0, kills * perKill - firstPool));
   return { character: rest.character, awards: rest.awards.map((a, i) => ({ ...a, xp: a.xp + first.awards[i].xp })) };
 }
 function normalizeClassDrills(raw2) {
@@ -54323,21 +54578,25 @@ function dailySupplySpeedMultiplier(state, type, elapsedSeconds) {
 function dailySupplyCraftWorkSeconds(state, elapsed) {
   return elapsed + dailySupplyCoverage(state, "crafting_speed", elapsed).weightedBonusSeconds;
 }
-function dailySupplyAdjustTimedCraftReward(state, reward3, realElapsed) {
+function dailySupplyCraftCompletionClock(state) {
   const start = state.activity?.lastClaimAtMs ?? 0, active2 = activeDailySupplyBoosts(state).crafting_speed;
-  if (!active2) return { ...reward3, elapsedSeconds: realElapsed };
+  if (!active2) return (at) => at;
   const queue = [...dailySupplyQueued(state).crafting_speed ?? []].sort((a, b) => b.bonus - a.bonus || b.remainingSeconds - a.remainingSeconds);
-  const workToReal = (rawWork) => {
-    let pending = Math.max(0, rawWork), real = 0;
+  return (when) => {
+    let pending = Math.max(0, (when - start) / 1e3), real = 0;
     for (const entry2 of [active2, ...queue]) {
       const capacity = entry2.remainingSeconds * (1 + entry2.bonus);
-      if (pending <= capacity) return real + pending / (1 + entry2.bonus);
+      if (pending <= capacity) return Math.round(start + (real + pending / (1 + entry2.bonus)) * 1e3);
       real += entry2.remainingSeconds;
       pending -= capacity;
     }
-    return real + pending;
+    return Math.round(start + (real + pending) * 1e3);
   };
-  const times = (reward3.craftingCompletedAtMs ?? []).map((when) => Math.round(start + workToReal((when - start) / 1e3) * 1e3));
+}
+function dailySupplyAdjustTimedCraftReward(state, reward3, realElapsed) {
+  const start = state.activity?.lastClaimAtMs ?? 0;
+  if (!activeDailySupplyBoosts(state).crafting_speed) return { ...reward3, elapsedSeconds: realElapsed };
+  const times = (reward3.craftingCompletedAtMs ?? []).map(dailySupplyCraftCompletionClock(state));
   const stillWorking = !!reward3.nextBrewRemaining || !!reward3.nextProcessingRemaining;
   const end = times.length ? Math.max(0, (times[times.length - 1] - start) / 1e3) : 0;
   return { ...reward3, elapsedSeconds: realElapsed, qualifyingActivitySeconds: stillWorking ? realElapsed : Math.min(realElapsed, end), craftingCompletedAtMs: times };
@@ -54818,7 +55077,7 @@ function beginProcessingBatch(state, recipeId, nowMs, batches) {
   const ready = finishClassDrills(state, nowMs);
   if (isWinterHearthLightRecipe(recipeId) && !winterHearthLightRecipeAvailable(ready, nowMs)) throw new Error("Winter Hearth crafting is closed.");
   if (batches === void 0) return startProcessingUntilLimited(ready, recipeId, nowMs, offlineCapSeconds(ready));
-  const capacity = processingRunCapacity(ready, recipeId, offlineCapSeconds(ready));
+  const capacity = processingRunCapacity(ready, recipeId, offlineCapSeconds(ready), false, nowMs);
   if (!Number.isSafeInteger(batches) || batches < 1 || batches > capacity.availableBatches) throw new Error("Selected processing count exceeds available materials, Gold or AFK time.");
   return startProcessingBatch(ready, recipeId, batches, nowMs);
 }
@@ -54916,8 +55175,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   }
   return {
     ...state,
-    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION" },
-    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 8 }] },
+    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION", starterFoodTutorial: true },
+    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 10 }, { itemId: "COOKED_MEADOW_PERCH", quantity: 10 }] },
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
@@ -55441,7 +55700,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
     }
     if (stoppedReason) break;
     if (segment.toFraction >= 1 - 1e-9) {
-      completed.push({ atMs: segment.endsAtMs, candy: segment.candy });
+      completed.push({ atMs: segment.endsAtMs, candy: segment.candy, champion });
       if (segment.prepared) preparationEncounters++;
       if (champion) championKills++;
       enemyHp = runtime.m.hp;
@@ -55465,15 +55724,12 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
       const totalSeconds = bankedSeconds + elapsed;
       const actions2 = Math.floor(totalSeconds / routeSeconds);
       const nextProgressFraction = actions2 > 0 ? totalSeconds % routeSeconds / routeSeconds : totalSeconds / routeSeconds;
-      let boostedActions = 0;
-      const actionTimes = [];
+      let weightedActions = 0;
       for (let i = 1; i <= actions2; i++) {
         const at = state.activity.lastClaimAtMs + (i * routeSeconds - bankedSeconds) * 1e3;
-        actionTimes.push(at);
-        if (candy && at > candy.startsAtMs && at <= candy.endsAtMs) boostedActions++;
+        weightedActions += seasonalActionXpFactor(state, at, "skill", candyXpAtCompletion(candy, at));
       }
-      const winterXp = WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], actionTimes, "skill") : 1;
-      return { xp: Math.floor((actions2 + 0.1 * boostedActions) * route.xp * characterPermanentMultipliers(state).skillXpMultiplier * winterXp), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
+      return { xp: Math.floor(weightedActions * route.xp * characterPermanentMultipliers(state).skillXpMultiplier), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
     }
     const g = [...GATHERING, ...HERB_NODES].find((x) => x.id === state.activity.targetId);
     if (!g) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
@@ -55498,8 +55754,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
       preparedCycleSeconds: effectiveActionSeconds,
       candy: eventCandyWindow(state, "skill")
     });
-    const actions = timeline.encounters.length, candyActions = timeline.encounters.filter((row) => row.candy).length;
-    const candyXpMultiplier = actions ? 1 + 0.1 * candyActions / actions : 1;
+    const actions = timeline.encounters.length, seasonalXpMultiplier = seasonalActionXpAverage(state, timeline.encounters, "skill");
     const seed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity = 0;
     for (let i = 0; i < actions; i++) baseQuantity += g.min + Math.floor(random01(seed, i) * (g.max - g.min + 1));
@@ -55507,7 +55762,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     const quantity2 = Math.floor(quantityFloat);
     const skill2 = state.skills.find((x) => x.skillId === g.skillId);
     const xpKey = affinityXpRemainderKey(state.character.id, g.skillId);
-    const gain = settleAffinitySkillXp(actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * candyXpMultiplier * gatheringToolSkillXpMultiplier(state, g.skillId) * (WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], timeline.encounters.map((row) => row.atMs), "skill") : 1), state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
+    const gain = settleAffinitySkillXp(actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * seasonalXpMultiplier * gatheringToolSkillXpMultiplier(state, g.skillId), state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
     const xp = gain.xp;
     const items2 = quantity2 ? [{ itemId: g.itemId, quantity: quantity2 }] : [];
     if (g.skillId === "mining") {
@@ -55556,7 +55811,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     if (qty4 > 0) items.push({ itemId: drop.itemId, quantity: qty4 });
   }
   const candyKills = sim.completed.filter((row) => row.candy).length, combatCandy = sim.kills ? 1 + 0.1 * candyKills / sim.kills : 1;
-  const classGain = awardCombatClassXp(state.character, sim.kills, m.xp * effect2.xpMultiplier * multipliers.skillXpMultiplier * combatCandy, state.activity.classFocus);
+  const classGain = awardCombatClassXp(state.character, sim.kills, m.xp * effect2.xpMultiplier * multipliers.skillXpMultiplier * combatCandy, state.activity.classFocus, sim.completed[0]?.candy ? 1.1 : 1, combatCandy);
   const mastery = monsterMasteryCombatBonuses(state, m.id), materialRemainders = { ...state.character.masteryMaterialRemainders };
   if (mastery.materialBonus) for (const item of items) {
     if (itemDef(item.itemId).type !== "material") continue;
@@ -55565,9 +55820,11 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     materialRemainders[item.itemId] = Math.max(0, extra - whole);
   }
   const combatXpScale = characterCombatXpScale(m.level, m.boss);
-  const rewardItems = items, champion = championBonus(Math.floor(m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier), Math.floor(m.gold * effect2.goldMultiplier * multipliers.goldMultiplier), sim.championKills);
-  const winterCombatXp = WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], sim.completed.map((row) => row.atMs), "combat") : 1;
-  const baseXpPerKill = m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier * combatCandy * winterCombatXp, baseGoldPerKill = m.gold * effect2.goldMultiplier * multipliers.goldMultiplier, sessionKills = state.activity.sessionKills ?? 0;
+  const rewardItems = items, championBaseXp = Math.floor(m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier), champion = championBonus(championBaseXp, Math.floor(m.gold * effect2.goldMultiplier * multipliers.goldMultiplier), sim.championKills);
+  const boostedChampions = sim.completed.filter((row) => row.candy && row.champion).length;
+  champion.xp += Math.floor(championBonus(championBaseXp, 0, boostedChampions).xp * 0.1 + 1e-9);
+  const seasonalCombatXp = seasonalActionXpAverage(state, sim.completed, "combat");
+  const baseXpPerKill = m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier * seasonalCombatXp, baseGoldPerKill = m.gold * effect2.goldMultiplier * multipliers.goldMultiplier, sessionKills = state.activity.sessionKills ?? 0;
   const xpFractionKey = "combat:base-xp-fraction", goldFractionKey = "combat:base-gold-fraction";
   const storedFraction = (key) => {
     const value = state.rewardRemainders?.[key];
@@ -55591,7 +55848,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     start = end;
   }
   const momentumGold = huntMomentumBonus(baseGoldPerKill, sessionKills, sim.kills);
-  const reward3 = { nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
+  const reward3 = { nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
   return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs)) };
 }
 function previewStandardActivityRewardWithSupplies(state, effectiveNowMs) {
@@ -55692,29 +55949,48 @@ function idleRuleSettlementWindow(state, nowMs) {
 }
 function processingSettlementWindow(state, nowMs) {
   const activity = state.activity, processing = activity.processing;
-  if (!isWinterHearthLightRecipe(processing.recipeId)) return { expired: false, elapsedSeconds: Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - activity.lastClaimAtMs) / 1e3)) };
+  if (!isWinterHearthLightRecipe(processing.recipeId)) return { expired: false, weeklyExpired: false, elapsedSeconds: Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - activity.lastClaimAtMs) / 1e3)) };
   const runtime = state.account.liveEvent;
-  return winterHearthCraftSettlementWindow({ lastClaimAtMs: activity.lastClaimAtMs, nowMs, offlineCapSeconds: offlineCapSeconds(state), savedEndMs: processing.seasonEndsAtMs, runtimeEndMs: runtime?.eventId === WINTER_HEARTH_2026_ID ? runtime.endsAtMs : void 0, released: WINTER_HEARTH_GUILD_RELEASED });
+  const weekEnd = winterHearthCraftWeekEndMs(activity.startedAtMs);
+  const window = winterHearthCraftSettlementWindow({ lastClaimAtMs: activity.lastClaimAtMs, nowMs, offlineCapSeconds: offlineCapSeconds(state), savedEndMs: Math.min(processing.seasonEndsAtMs ?? Infinity, weekEnd), runtimeEndMs: runtime?.eventId === WINTER_HEARTH_2026_ID ? runtime.endsAtMs : void 0, released: WINTER_HEARTH_GUILD_RELEASED });
+  return { ...window, weeklyExpired: window.expired && nowMs >= weekEnd && weekEnd < (runtime?.endsAtMs ?? Infinity) };
+}
+function faithSeasonalXpFactor(state) {
+  const candy = eventCandyWindow(state, "skill");
+  return (at) => seasonalActionXpFactor(state, at, "skill", candyXpAtCompletion(candy, at));
+}
+function timedCraftXpFactor(state) {
+  const clock = dailySupplyCraftCompletionClock(state), candy = eventCandyWindow(state, "skill");
+  return (workAtMs) => {
+    const at = clock(workAtMs);
+    return seasonalActionXpFactor(state, at, "skill", candyXpAtCompletion(candy, at));
+  };
+}
+function alchemyTimedPreview(state, nowMs) {
+  const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3));
+  const raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed), timedCraftXpFactor(state)), elapsed);
+  return { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) };
 }
 function processingTimedPreview(state, nowMs) {
   const window = processingSettlementWindow(state, nowMs), elapsed = window.elapsedSeconds;
-  const raw2 = dailySupplyAdjustTimedCraftReward(state, previewProcessingReward(state, dailySupplyCraftWorkSeconds(state, elapsed)), elapsed);
-  return { window, raw: { ...raw2, xp: Math.floor((raw2.xp ?? 0) * (WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], raw2.craftingCompletedAtMs ?? [], "skill") : 1)), ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
+  const raw2 = dailySupplyAdjustTimedCraftReward(state, previewProcessingReward(state, dailySupplyCraftWorkSeconds(state, elapsed), timedCraftXpFactor(state)), elapsed);
+  const capReached = isWinterHearthLightRecipe(state.activity.processing.recipeId) && !!raw2.nextProcessingRemaining && (raw2.craftingActions ?? 0) >= winterHearthCompletedBatchAllowance(state, state.activity.startedAtMs);
+  return { window: capReached ? { ...window, expired: true, weeklyExpired: true } : window, raw: { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
 }
 function previewActivityReward(state, nowMs) {
   if (state.character?.classTraining) return settleClassDrills(state, nowMs, offlineCapSeconds(state)).reward;
   if (state.activity?.kind === "faith") {
-    const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state));
+    const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state));
     return previewDailySupplyTimedReward(state, settled.reward, "skill").reward;
   }
   if (state.activity?.kind === "alchemy") {
-    const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3)), raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed)), elapsed), base = { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) };
+    const base = alchemyTimedPreview(state, nowMs);
     return previewDailySupplyTimedReward(state, base, "crafting").reward;
   }
   if (state.activity?.kind === "processing") {
     const { window, raw: raw2 } = processingTimedPreview(state, nowMs);
     const reward4 = previewDailySupplyTimedReward(state, raw2, "crafting").reward;
-    return window.expired ? { ...reward4, stoppedReason: "Winter Hearth crafting ended. Unfinished reservations are refunded." } : reward4;
+    return window.expired ? { ...reward4, stoppedReason: window.weeklyExpired ? "Winter Hearth weekly crafting reset or cap reached. Unfinished reservations are refunded." : "Winter Hearth crafting ended. Unfinished reservations are refunded." } : reward4;
   }
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
   const idleWindow = idleRuleSettlementWindow(state, nowMs), reward3 = idleWindow.supply.reward;
@@ -55864,7 +56140,7 @@ function claimActivitySegmentRaw(state, nowMs) {
   }
   if (state.activity?.kind === "faith") {
     const source = state.activity;
-    const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state)), boost = previewDailySupplyTimedReward(state, settled.reward, "skill"), reward4 = boost.reward;
+    const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state), faithSeasonalXpFactor(state)), boost = previewDailySupplyTimedReward(state, settled.reward, "skill"), reward4 = boost.reward;
     const routed2 = settled.refund ? routeRewards(state, [{ itemId: HOLY_WATER_ID, quantity: settled.refund }], nowMs) : { inventory: state.inventory, bank: state.bank, overflow: state.overflow };
     const faith = normalizeFaith(settled.state.character.faith);
     const faithXp = Math.min(totalXpAtLevel(100), Math.max(
@@ -55881,11 +56157,11 @@ function claimActivitySegmentRaw(state, nowMs) {
   if (state.activity?.kind === "alchemy") {
     const source = state.activity;
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
-    const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3)), raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed)), elapsed), baseReward = { ...raw2, xp: Math.floor((raw2.xp ?? 0) * (WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], raw2.craftingCompletedAtMs ?? [], "skill") : 1)), ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) }, boost = previewDailySupplyTimedReward(state, baseReward, "crafting"), reward4 = boost.reward, brew = state.activity.brew;
+    const baseReward = alchemyTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, baseReward, "crafting"), reward4 = boost.reward, brew = state.activity.brew;
     const routed2 = routeRewards(state, reward4.items, nowMs);
     const skills2 = state.skills.map((x) => x.skillId === "alchemy" ? { ...x, xp: Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0)), level: levelFromXp(Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0))) } : x);
     const nextBase2 = { ...state, ...routed2, skills: skills2, rewardRemainders: reward4.nextRewardRemainders, activity: reward4.nextBrewRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, brew: { ...brew, remainingBatches: reward4.nextBrewRemaining } } : null };
-    const next2 = commitDailySupplyTimedBoost(nextBase2, boost), actions = reward4.craftingActions ?? 0;
+    const actions = reward4.craftingActions ?? 0, next2 = commitDailySupplyTimedBoost(nextBase2, boost);
     const progressed2 = actions > 0 ? applyTrustedLongTermProgression(next2, [{ kind: "crafting", contentId: brew.recipeId, units: actions, skillId: "alchemy", startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `alchemy:${state.character?.id ?? "unknown"}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next2;
     const eventApplied = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
     const queuedState2 = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs) : eventApplied;
@@ -55894,12 +56170,12 @@ function claimActivitySegmentRaw(state, nowMs) {
   if (state.activity?.kind === "processing") {
     const source = state.activity;
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
-    const { window, raw: raw2 } = processingTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, raw2, "crafting"), reward4 = window.expired ? { ...boost.reward, stoppedReason: "Winter Hearth crafting ended. Unfinished reservations are refunded." } : boost.reward, processing = state.activity.processing;
+    const { window, raw: raw2 } = processingTimedPreview(state, nowMs), boost = previewDailySupplyTimedReward(state, raw2, "crafting"), reward4 = window.expired ? { ...boost.reward, stoppedReason: window.weeklyExpired ? "Winter Hearth weekly crafting reset or cap reached. Unfinished reservations are refunded." : "Winter Hearth crafting ended. Unfinished reservations are refunded." } : boost.reward, processing = state.activity.processing;
     const unfinished = reward4.nextProcessingRemaining ?? 0, refund = window.expired && unfinished > 0 ? processingRefund({ ...processing, remainingBatches: unfinished }) : null;
     const routed2 = routeRewards(state, [...reward4.items, ...refund?.items ?? []], nowMs), nextXp = (state.skills.find((x) => x.skillId === processing.skillId)?.xp ?? 0) + (reward4.xp ?? 0);
     const skills2 = state.skills.map((x) => x.skillId === processing.skillId ? { ...x, xp: Math.min(totalXpAtLevel(100), nextXp), level: levelFromXp(Math.min(totalXpAtLevel(100), nextXp)) } : x);
     const nextBase2 = { ...state, ...routed2, skills: skills2, ...refund && state.character ? { character: { ...state.character, gold: state.character.gold + refund.gold } } : {}, rewardRemainders: reward4.nextRewardRemainders, activity: !window.expired && reward4.nextProcessingRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, processing: { ...processing, remainingBatches: reward4.nextProcessingRemaining } } : null };
-    const next2 = commitDailySupplyTimedBoost(nextBase2, boost), actions = reward4.craftingActions ?? 0;
+    const actions = reward4.craftingActions ?? 0, withCraftLedger = isWinterHearthLightRecipe(processing.recipeId) ? recordWinterHearthCompletedBatches(nextBase2, source.startedAtMs, actions) : nextBase2, next2 = commitDailySupplyTimedBoost(withCraftLedger, boost);
     let progressed2 = actions > 0 ? applyTrustedLongTermProgression(next2, [{ kind: "crafting", contentId: processing.recipeId, units: actions, skillId: processing.skillId, startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `processing:${state.character?.id ?? "unknown"}:${processing.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next2;
     progressed2 = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
     progressed2 = refreshQuests(progressed2);
@@ -55940,8 +56216,10 @@ function claimActivitySegmentRaw(state, nowMs) {
   const routed = routeRewards({ ...state, inventory: { ...state.inventory, stacks: baseInventory } }, reward3.items, settledAtMs);
   const shouldStop = !!reward3.stoppedReason || idleWindow.shouldStop;
   const combatStoppedAtMs = reward3.stoppedReason ? Math.min(settledAtMs, state.activity.lastClaimAtMs + Math.max(0, reward3.qualifyingActivitySeconds ?? reward3.elapsedSeconds) * 1e3) : settledAtMs;
-  const monster = MONSTERS.find((m) => m.id === state.activity.targetId);
-  const trained = awardCombatClassXp(state.character, reward3.kills, monster.xp * environmentEffectForActivity(state.activity).effect.xpMultiplier * characterPermanentMultipliers(state).skillXpMultiplier, state.activity.classFocus).character;
+  const trained = { ...state.character, classSkills: characterClassSkills(state.character).map((skill2) => {
+    const xp2 = skill2.xp + (reward3.classSkillXp?.find((row) => row.skillId === skill2.skillId)?.xp ?? 0);
+    return { ...skill2, xp: xp2, level: classCombatSkillLevelFromXp(xp2) };
+  }), classSkillRemainders: reward3.nextCombatClassSkillRemainders ?? state.character.classSkillRemainders };
   const skills = state.skills.map((skill2) => {
     if (skill2.skillId !== "exploration" || !(reward3.explorationXp ?? 0)) return skill2;
     const nextXp = Math.min(totalXpAtLevel(100), skill2.xp + (reward3.explorationXp ?? 0));
@@ -56007,7 +56285,6 @@ function equipItemFromEquipmentPouch(state, itemId) {
   if (!state.character) throw new Error("No character");
   const def = itemDef(itemId);
   if (def.type !== "gear" || !def.slot) throw new Error("Not gear");
-  if (state.activity?.kind === "combat" && def.slot !== "weapon") throw new Error("Stop combat before equipping");
   if (def.classRestriction && def.classRestriction !== state.character.classId) throw new Error("This gear belongs to another class");
   if (state.character.level < (def.requiredLevel ?? 1)) throw new Error(`Requires character level ${def.requiredLevel}`);
   if (state.character.equipmentInstanceIds?.[def.slot]) throw new Error("Select the exact equipped copy before replacing uniquely identified gear");
@@ -56028,7 +56305,6 @@ function equipItem(state, itemId) {
   if (!state.character) throw new Error("No character");
   const d = itemDef(itemId);
   if (d.type !== "gear" || !d.slot) throw new Error("Not gear");
-  if (state.activity?.kind === "combat" && d.slot !== "weapon") throw new Error("Stop combat before equipping");
   if (d.classRestriction && d.classRestriction !== state.character.classId) throw new Error("This gear belongs to another class");
   if (state.character.level < (d.requiredLevel ?? 1)) throw new Error(`Requires character level ${d.requiredLevel}`);
   if (state.character.equipmentInstanceIds?.[d.slot]) throw new Error("Select the exact equipped copy before replacing uniquely identified gear");
@@ -56441,7 +56717,7 @@ function craftRecipe(state, recipeId, nowMs = Date.now(), sequence = 0) {
   if (recipeId.startsWith("BREW_")) throw new Error("Timed alchemy recipes must be started as a batch.");
   const r = recipeDef(recipeId);
   if (!r) throw new Error("Unknown recipe");
-  if (isWinterHearthLightRecipe(recipeId) && !winterHearthLightRecipeAvailable(state, nowMs)) throw new Error("Winter Hearth crafting is closed.");
+  if (isWinterHearthLightRecipe(recipeId)) throw new Error("Winter Hearth Lights must be crafted as timed processing.");
   if (r.classId && r.classId !== state.character.classId && !r.v33SetId) throw new Error("This recipe belongs to another class");
   if (state.character.level < (r.characterLevel ?? 1)) throw new Error(`Requires character level ${r.characterLevel}`);
   if (r.requiresCraftedItemId && !state.character.craftedNoviceItemIds?.includes(r.requiresCraftedItemId)) throw new Error(`Craft ${itemDef(r.requiresCraftedItemId).name} first`);
@@ -56459,7 +56735,7 @@ function craftRecipe(state, recipeId, nowMs = Date.now(), sequence = 0) {
   const sk = state.skills.find((x) => x.skillId === r.skillId);
   if (!sk || sk.level < r.level) throw new Error(`Requires ${r.skillId} level ${r.level}`);
   if (state.character.gold < r.gold) throw new Error("Not enough gold");
-  const outputDef = itemDef(r.output.itemId), multipliers = characterPermanentMultipliers(state), candyMultiplier = eventCandyUtilityMultiplier(state, nowMs), mastery = professionMasteryMultipliers(r.id, state.account.professionMasteryByAction?.[r.id]), outputEligible = outputDef.type !== "gear" && outputDef.type !== "tool", affinityXpKey = affinityXpRemainderKey(state.character.id, r.skillId), affinityXpGain = settleAffinitySkillXp(professionActionPace(state, r, "instant").xpPerAction * candyMultiplier, state.rewardRemainders?.[affinityXpKey], totalXpAtLevel(100) - sk.xp), baseXp = affinityXpGain.xp, masteryKey = `mastery:craft:${r.id}:yield`, masteryRaw = r.output.quantity * (outputEligible ? mastery.yield : 1) + (state.rewardRemainders?.[masteryKey] ?? 0), masteryOutput = outputEligible ? Math.floor(masteryRaw) : r.output.quantity, masteryRemainder = outputEligible ? Math.max(0, masteryRaw - masteryOutput) : 0;
+  const outputDef = itemDef(r.output.itemId), multipliers = characterPermanentMultipliers(state), candyMultiplier = seasonalActionXpFactor(state, nowMs, "skill", eventCandyUtilityMultiplier(state, nowMs)), mastery = professionMasteryMultipliers(r.id, state.account.professionMasteryByAction?.[r.id]), outputEligible = outputDef.type !== "gear" && outputDef.type !== "tool", affinityXpKey = affinityXpRemainderKey(state.character.id, r.skillId), affinityXpGain = settleAffinitySkillXp(professionActionPace(state, r, "instant").xpPerAction * candyMultiplier, state.rewardRemainders?.[affinityXpKey], totalXpAtLevel(100) - sk.xp), baseXp = affinityXpGain.xp, masteryKey = `mastery:craft:${r.id}:yield`, masteryRaw = r.output.quantity * (outputEligible ? mastery.yield : 1) + (state.rewardRemainders?.[masteryKey] ?? 0), masteryOutput = outputEligible ? Math.floor(masteryRaw) : r.output.quantity, masteryRemainder = outputEligible ? Math.max(0, masteryRaw - masteryOutput) : 0;
   const masteryState = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [affinityXpKey]: affinityXpGain.remainder, [masteryKey]: masteryRemainder } };
   const boosted = applyDailySupplyCraft(masteryState, { seconds: r.seconds, outputQuantity: masteryOutput, xp: baseXp, outputEligible }), boostedState = boosted.state;
   let inv = boostedState.inventory.stacks, bank = boostedState.bank.stacks;
@@ -56710,15 +56986,52 @@ function migrateRetiredStoryRewards(input, nowMs) {
   return { ...cleaned, ...routed, account };
 }
 
+// ../apps/mobile/src/core/frostfall-light-gold.ts
+var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
+function redeemFrostfallLightGold(state, characterId, quantity2, nowMs) {
+  if (!Number.isSafeInteger(nowMs) || nowMs < FROSTFALL_LIGHT_GOLD_START_MS) throw Error("The gold exchange opens after Frostfall claims close.");
+  const runtime = state.account.liveEvent;
+  if (runtime?.eventId === "EVT_ANNUAL_012_2026" && nowMs < (runtime.graceEndsAtMs ?? runtime.endsAtMs + 2 * 864e5)) throw Error("The gold exchange opens after Frostfall claims close.");
+  if (!state.character || state.character.id !== characterId) throw Error("Your active character changed. Refresh the exchange.");
+  if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || quantity2 > 1e3) throw Error("Invalid exchange amount.");
+  const id = WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID;
+  if (state.settings.lockedItemIds?.includes(id) || state.settings.favoriteItemIds?.includes(id)) throw Error("Unlock and unfavorite your lights first.");
+  let left = quantity2;
+  const stacks = state.inventory.stacks.flatMap((row) => {
+    if (row.itemId !== id || row.locked || left === 0) return [row];
+    if (!Number.isSafeInteger(row.quantity) || row.quantity < 0) throw Error("Invalid inventory quantity.");
+    const debit = Math.min(left, row.quantity);
+    left -= debit;
+    return row.quantity > debit ? [{ ...row, quantity: row.quantity - debit }] : [];
+  });
+  if (left !== 0) throw Error("Not enough unlocked Christmas Lights.");
+  const gold = state.character.gold + quantity2;
+  if (!Number.isSafeInteger(gold) || gold < 0) throw Error("Gold amount exceeds supported limit.");
+  return { ...state, character: { ...state.character, gold }, inventory: { ...state.inventory, stacks } };
+}
+
 // ../apps/mobile/src/core/ultra-luxe-grants.ts
 var ULTRA_LUXE_GRANT_COLLECTIONS = [
   { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", pet: "ascendant-celestial-aetherion", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
   { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", pet: "ascendant-draconic-vharaxis", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
 ];
-function ultraLuxeGrantProjection(raw2) {
+var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
+  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", pet: "ascendant-abyssal-nhalzuun", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
+  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", pet: "ascendant-paradox-aeon", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
+];
+var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
+var SIX_ONLY_COLLECTIONS = [
+  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", pet: "ascendant-sakura-spirit-fox", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
+  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", pet: "ascendant-stormforged-direwolf", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
+];
+var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1], nameStyle: "ascendant-paradox-name" }, ...SIX_ONLY_COLLECTIONS];
+function grantRows(includeCandidates, includeSix = false) {
+  return includeCandidates && includeSix ? ALL_COLLECTIONS : includeCandidates ? FOUR_COLLECTIONS : ULTRA_LUXE_GRANT_COLLECTIONS;
+}
+function ultraLuxeGrantProjection(raw2, includeCandidates = false, includeSix = false) {
   const ids2 = new Set(Array.isArray(raw2) ? raw2.filter((id) => typeof id === "string") : []);
-  const rows2 = ULTRA_LUXE_GRANT_COLLECTIONS.filter((row) => ids2.has(row.id));
-  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: rows2.map((row) => row.pet), icons: rows2.map((row) => row.icon), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.map((row) => row.nameStyle) };
+  const rows2 = grantRows(includeCandidates, includeSix).filter((row) => ids2.has(row.id));
+  return { collectionIds: rows2.map((row) => row.id), backgrounds: rows2.map((row) => row.background), borders: rows2.map((row) => row.border), pets: rows2.map((row) => row.pet), icons: rows2.flatMap((row) => row.icon ? [row.icon] : []), titles: rows2.map((row) => row.title), badges: rows2.map((row) => row.badge), nameStyles: rows2.flatMap((row) => row.nameStyle ? [row.nameStyle] : []) };
 }
 var privateId = (id) => id.startsWith("ascendant-") || id.startsWith("ascendant_");
 function replacePrivate(existing, verified) {
@@ -56727,10 +57040,10 @@ function replacePrivate(existing, verified) {
 function allowed2(id, owned) {
   return !id || !privateId(id) || owned.includes(id);
 }
-function withVerifiedUltraLuxeGrants(state, raw2) {
-  const grants = ultraLuxeGrantProjection(raw2);
+function withVerifiedUltraLuxeGrants(state, raw2, includeCandidates = false, includeSix = false) {
+  const grants = ultraLuxeGrantProjection(raw2, includeCandidates, includeSix);
   const sanitize = (c) => {
-    const title2 = ULTRA_LUXE_GRANT_COLLECTIONS.find((row) => row.titleName.toLowerCase() === c.profileTitle?.trim().toLowerCase());
+    const title2 = ALL_COLLECTIONS.find((row) => row.titleName.toLowerCase() === c.profileTitle?.trim().toLowerCase());
     return {
       ...c,
       profileBackgroundId: allowed2(c.profileBackgroundId, grants.backgrounds) ? c.profileBackgroundId : "asterfall-night",
@@ -56756,7 +57069,7 @@ function withVerifiedUltraLuxeGrants(state, raw2) {
   };
 }
 function canUsePrivateTitleText(state, title2) {
-  const reserved = ULTRA_LUXE_GRANT_COLLECTIONS.find((row) => row.titleName.toLowerCase() === title2?.trim().toLowerCase());
+  const reserved = ALL_COLLECTIONS.find((row) => row.titleName.toLowerCase() === title2?.trim().toLowerCase());
   return !reserved || (state.account.unlockedTitleIds?.includes(reserved.title) ?? false);
 }
 
@@ -57562,7 +57875,6 @@ function equipCraftedGearInstance(state, instanceId) {
     throw new Error("Move this exact equipment copy into your character storage first");
   const def = itemDef(record.itemId);
   if (def.type !== "gear" || !def.slot) throw new Error("Not equipment");
-  if (state.activity?.kind === "combat" && def.slot !== "weapon") throw new Error("Stop combat before equipping");
   if (def.classRestriction && def.classRestriction !== state.character.classId) throw new Error("This equipment belongs to another class");
   if (state.character.level < (def.requiredLevel ?? 1)) throw new Error(`Requires level ${def.requiredLevel}`);
   const oldId = state.character.equipment[def.slot], oldInstanceId = state.character.equipmentInstanceIds?.[def.slot];
@@ -57742,6 +58054,7 @@ function normalizeEquipmentCraftingQueue(raw2) {
     startedAtMs: Math.max(0, Math.floor(Number(row.startedAtMs) || 0)),
     completesAtMs: Math.max(0, Math.floor(Number(row.completesAtMs) || 0)),
     xpPerCraft: typeof row.xpPerCraft === "number" && Number.isFinite(row.xpPerCraft) && row.xpPerCraft >= 0 && row.xpPerCraft <= 1e6 ? row.xpPerCraft : void 0,
+    seasonalSkillXpBps: Number.isSafeInteger(row.seasonalSkillXpBps) && row.seasonalSkillXpBps >= 0 && row.seasonalSkillXpBps <= 1e4 ? row.seasonalSkillXpBps : void 0,
     skillAffinity: normalizeSkillAffinitySnapshot(row.skillAffinity),
     forgeRarityBonusPercent: [0, 5, 10, 15].find((value) => value === row.forgeRarityBonusPercent),
     reservedGold: Number.isFinite(Number(row.reservedGold)) ? Math.max(0, Math.floor(Number(row.reservedGold))) : void 0,
@@ -57880,6 +58193,13 @@ function advanceForgeSupply(state, nowMs) {
     }
   }
   queue = scheduleWaiting(queue, capacity, nowMs);
+  queue = queue.map((job) => {
+    if (job.completesAtMs > nowMs || job.seasonalSkillXpBps !== void 0) return job;
+    const owner = current.character?.id === job.ownerCharacterId ? current.character : current.otherCharacters?.find((row) => row.character.id === job.ownerCharacterId)?.character;
+    const ownerState = { ...current, character: owner ?? null };
+    const factor = seasonalActionXpFactor(ownerState, job.completesAtMs, "skill", candyXpAtCompletion(eventCandyWindow(ownerState, "skill"), job.completesAtMs));
+    return { ...job, seasonalSkillXpBps: Math.round((factor - 1) * 1e4) };
+  });
   return { ...current, account: {
     ...current.account,
     equipmentCraftingQueue: queue,
@@ -58095,7 +58415,7 @@ function awardOwnerSkillXp(state, ownerCharacterId, recipe2, job) {
   const skill2 = ownerSkills.find((row) => row.skillId === recipe2.skillId);
   if (!skill2) throw new Error("Crafting owner skill is missing");
   const mastery = professionMasteryMultipliers(recipe2.id, state.account.professionMasteryByAction?.[recipe2.id]);
-  const rawXp = job.xpPerCraft ?? Math.max(1, Math.floor(recipe2.xp * mastery.xp));
+  const rawXp = (job.xpPerCraft ?? Math.max(1, Math.floor(recipe2.xp * mastery.xp))) * (1 + (job.seasonalSkillXpBps ?? 0) / 1e4);
   const key = affinityXpRemainderKey(ownerCharacterId, recipe2.skillId), gain = settleAffinitySkillXp(rawXp, state.rewardRemainders?.[key], totalXpAtLevel(100) - skill2.xp);
   const next = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: gain.remainder } };
   const award = (skills) => skills.map((row) => {
@@ -58106,8 +58426,11 @@ function awardOwnerSkillXp(state, ownerCharacterId, recipe2, job) {
   if (state.character?.id === ownerCharacterId) return { ...next, skills: award(state.skills) };
   return { ...next, otherCharacters: (state.otherCharacters ?? []).map((entry2) => entry2.character.id === ownerCharacterId ? { ...entry2, skills: award(entry2.skills) } : entry2) };
 }
-function awardOwnerForgeXp(state, ownerCharacterId, recipeXp) {
-  const gain = forgeXpForRecipe(recipeXp);
+function awardOwnerForgeXp(state, ownerCharacterId, recipeXp, job) {
+  const ownerSkills = state.character?.id === ownerCharacterId ? state.skills : state.otherCharacters?.find((row) => row.character.id === ownerCharacterId)?.skills;
+  const key = affinityXpRemainderKey(ownerCharacterId, "forge"), gainResult = settleAffinitySkillXp(forgeXpForRecipe(recipeXp) * (1 + (job.seasonalSkillXpBps ?? 0) / 1e4), state.rewardRemainders?.[key], totalXpAtLevel(100) - (ownerSkills?.find((row) => row.skillId === "forge")?.xp ?? 0));
+  const gain = gainResult.xp;
+  state = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: gainResult.remainder } };
   const add = (skills) => {
     const current = skills.find((row) => row.skillId === "forge");
     const xp = Math.min(totalXpAtLevel(100), (current?.xp ?? 0) + gain);
@@ -58175,7 +58498,7 @@ function claimForgeJob(state, jobId, nowMs, rarityRoll = Math.random()) {
       next = deliverExactForgeCopy(next, itemId, draft.id, job.ownerCharacterId);
       next = createCraftedGearInstance(next, args).state;
     }
-    next = awardOwnerForgeXp(awardOwnerSkillXp(next, job.ownerCharacterId, equipmentRecipe, job), job.ownerCharacterId, equipmentRecipe.xp);
+    next = awardOwnerForgeXp(awardOwnerSkillXp(next, job.ownerCharacterId, equipmentRecipe, job), job.ownerCharacterId, equipmentRecipe.xp, job);
     next = { ...next, account: { ...next.account, equipmentCraftingQueue: queue.filter((row) => row.id !== jobId) } };
     next = applyTrustedLongTermProgression(next, [{ kind: "crafting", contentId: equipmentRecipe.id, units: 1, startedAtMs: job.startedAtMs }], void 0, nowMs, { accountId: next.account.longTermAccountScopeId ?? `local-account:${next.createdAtMs}`, eventId: `forge:${job.id}:${nowMs}` }).state;
     return {
@@ -60289,6 +60612,8 @@ var fields = {
   seasonal: ["period", "id", "choiceId"],
   monthly_quest_milestone: ["month", "threshold", "characterId", "skillId"],
   settings: ["settings"],
+  gameplay_preferences: ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"],
+  chat_dock_lines: ["lines"],
   inventory_preference: ["id", "kind", "enabled"],
   inventory_preference_bulk: ["ids", "kind", "enabled"],
   inventory_seen_all: [],
@@ -60304,8 +60629,9 @@ var fields = {
   event_project: ["id"],
   event_contribute: ["quantity"],
   event_community: ["percent"],
-  event_purchase: ["id"],
-  event_candy: ["kind", "companionId"],
+  event_purchase: ["id", "quantity"],
+  event_light_gold: ["characterId", "quantity"],
+  event_candy: ["kind", "companionId", "quantity"],
   qa_prepare: ["classId"],
   qa_refill: [],
   qa_switch_class: ["classId"]
@@ -60322,8 +60648,16 @@ function validateGameCommand(value) {
     if (values.batchMode === "selected") integer(values, "batches", 1, 1e4);
     else if (values.batches !== void 0 && values.batches !== 1) throw new Error("invalid_batches");
   }
+  if (row.type === "gameplay_preferences") {
+    if (!Object.keys(values).length) throw new Error("invalid_gameplay_preferences");
+    if ("autoEatThresholdPct" in values && (typeof values.autoEatThresholdPct !== "number" || ![20, 40, 60, 80].includes(values.autoEatThresholdPct))) throw new Error("invalid_gameplay_preferences");
+    for (const key of ["stopCombatWhenOutOfFood", "autoTravelQueuedActivities"]) if (key in values && typeof values[key] !== "boolean") throw new Error("invalid_gameplay_preferences");
+  }
+  if (row.type === "chat_dock_lines") integer(values, "lines", 1, 3);
   if (row.type === "faith_practice" && values.count !== void 0) integer(values, "count", 1, 1);
   if (row.type === "craft" && values.quantity !== void 0) integer(values, "quantity", 1, 999);
+  if (row.type === "event_purchase" && values.quantity !== void 0) integer(values, "quantity", 1, 100);
+  if (row.type === "event_candy" && values.quantity !== void 0) integer(values, "quantity", 1, 120);
   if (row.type === "create" || row.type === "roster_create" || row.type === "qa_prepare" || row.type === "qa_switch_class") {
     const creation = args;
     oneOf(creation.classId, CLASSES.map((item) => item.id));
@@ -60337,7 +60671,7 @@ function validateGameCommand(value) {
     if (start.goalId !== void 0) oneOf(start.goalId, HUNT_GOAL_IDS);
     if (kind !== "combat" && (start.tacticId !== void 0 || start.goalId !== void 0)) throw new Error("invalid_combat_activity_option");
     if (row.type === "queue_add") {
-      if (kind === "faith") integer(start, "count", 1, 1e3);
+      if (kind === "faith" && start.count !== "all") integer(start, "count", 1, 1e3);
       if (kind !== "faith" && start.count !== void 0) throw new Error("invalid_count");
       const goal = start.goal === void 0 ? void 0 : normalizeActivityQueueGoal(start.goal);
       if (start.goal !== void 0 && !goal) throw new Error("invalid_queue_goal");
@@ -60407,7 +60741,8 @@ function validateGameSettings(value) {
   oneOf(result.uiTheme ?? "obsidian", ["obsidian", "ember", "ivory"]);
   if (![1, 1.15, 1.3, 1.5].includes(result.textScale) || !Number.isFinite(result.autoEatThresholdPct) || result.autoEatThresholdPct < 0 || result.autoEatThresholdPct > 100) throw new Error("invalid_settings");
   for (const key of ["reduceMotion", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities", "autoJoinWorldChat"]) if (typeof result[key] !== "boolean") throw new Error("invalid_settings");
-  if (![1, 2, 3, 4].includes(result.defaultWorldChat ?? 0) || ![1, 2, 3].includes(result.chatDockLines ?? 0) || !Array.isArray(result.quickNavDestinations) || result.quickNavDestinations.length > 8 || result.quickNavDestinations.some((id) => !QUICK_NAV_DESTINATIONS.some((destination) => destination === id))) throw new Error("invalid_settings");
+  if (![1, 2, 3, 4].includes(result.defaultWorldChat ?? 0) || ![1, 2, 3].includes(result.chatDockLines ?? 0) || !Array.isArray(result.quickNavDestinations) || result.quickNavDestinations.length > 8 || result.quickNavDestinations.some((id) => !QUICK_NAV_DESTINATIONS.some((destination) => destination === id) && !["Home", "Character", "Skills", "World", "Inventory", "More", "Account", "Empty"].includes(id))) throw new Error("invalid_settings");
+  result.quickNavDestinations = normalizeQuickNavDestinations(result.quickNavDestinations);
   const favoriteItemIds = result.favoriteItemIds, lockedItemIds = result.lockedItemIds, seenItemIds = result.seenItemIds, chatEmoteTrayIds = result.chatEmoteTrayIds;
   if (!Array.isArray(chatEmoteTrayIds) || chatEmoteTrayIds.length !== 0 && chatEmoteTrayIds.length !== CHAT_EMOTE_TRAY_SIZE || normalizeChatEmoteTrayIds(chatEmoteTrayIds).length !== chatEmoteTrayIds.length) throw new Error("invalid_settings");
   if (!Array.isArray(favoriteItemIds) || favoriteItemIds.length > 100 || favoriteItemIds.some((id) => typeof id !== "string" || !id || id.length > 120)) throw new Error("invalid_settings");
@@ -60446,7 +60781,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     settle();
     state = stopActivity(state, now);
   };
-  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type.startsWith("qa_");
+  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
   const activityStartCommand = ["start", "explore", "class_training", "faith_practice", "alchemy_start", "processing_start"].includes(command.type);
   if (state.character && command.type !== "create" && !settlementFreeCommand) {
     if (activityStartCommand) settleAndStop();
@@ -60623,7 +60958,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "claim":
       break;
     case "queue_add": {
-      const kind = oneOf(a.kind, ["combat", "gathering", "faith", "exploration", "alchemy", "processing"]), combatTacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), huntGoalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS), goal = normalizeActivityQueueGoal(a.goal), faithPracticeCount = kind === "faith" ? integer(a, "count", 1, 1e3) : void 0;
+      const kind = oneOf(a.kind, ["combat", "gathering", "faith", "exploration", "alchemy", "processing"]), combatTacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), huntGoalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS), goal = normalizeActivityQueueGoal(a.goal), faithPracticeCount = kind === "faith" ? a.count === "all" ? "all" : integer(a, "count", 1, 1e3) : void 0;
       if (a.goal !== void 0 && !goal) throw new Error("invalid_queue_goal");
       const handoffGoal = a.handoffGoal === void 0 ? void 0 : normalizeActivityQueueGoal(a.handoffGoal);
       if (a.handoffGoal !== void 0 && !handoffGoal) throw new Error("invalid_queue_handoff_goal");
@@ -61037,6 +61372,21 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "settings":
       state = { ...state, settings: validateGameSettings(a.settings) };
       break;
+    case "gameplay_preferences": {
+      if (a.autoTravelQueuedActivities === true && !activityQueueCrossRegionAllowed(state)) throw new Error("auto_travel_premium_required");
+      state = { ...state, settings: {
+        ...state.settings,
+        ...typeof a.autoEatThresholdPct === "number" ? { autoEatThresholdPct: a.autoEatThresholdPct } : {},
+        ...typeof a.stopCombatWhenOutOfFood === "boolean" ? { stopCombatWhenOutOfFood: a.stopCombatWhenOutOfFood } : {},
+        ...typeof a.autoTravelQueuedActivities === "boolean" ? { autoTravelQueuedActivities: a.autoTravelQueuedActivities } : {}
+      } };
+      break;
+    }
+    case "chat_dock_lines": {
+      const lines = integer(a, "lines", 1, 3);
+      state = { ...state, settings: { ...state.settings, chatDockLines: lines } };
+      break;
+    }
     case "inventory_preference": {
       const id = text(a, "id", 120), kind = oneOf(a.kind, ["lock", "favorite", "seen"]);
       if (typeof a.enabled !== "boolean" || kind === "seen" && a.enabled !== true) throw new Error("invalid_inventory_preference");
@@ -61118,10 +61468,13 @@ function executeGameCommand(previous, value, now, options = {}) {
       state = claimEventCommunityMilestone(state, integer(a, "percent", 1, 100), now);
       break;
     case "event_purchase":
-      state = purchaseEventOffer(state, text(a, "id"), now);
+      state = purchaseEventOffer(state, text(a, "id"), now, a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 100));
+      break;
+    case "event_light_gold":
+      state = redeemFrostfallLightGold(state, text(a, "characterId"), integer(a, "quantity", 1, 1e3), now);
       break;
     case "event_candy":
-      state = consumeEventCandy(state, now, oneOf(a.kind, ["skill", "combat", "companion", "pet"]), a.companionId === void 0 ? void 0 : text(a, "companionId", 80));
+      state = consumeEventCandy(state, now, oneOf(a.kind, ["skill", "combat", "companion", "pet"]), a.companionId === void 0 ? void 0 : text(a, "companionId", 80), a.quantity === void 0 ? 1 : integer(a, "quantity", 1, 120));
       break;
     default:
       throw new Error("invalid_command");
@@ -61154,6 +61507,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   return accountId ? { accountId, adminQa: false } : null;
 }) {
   const privateGrants = services2.ultraLuxeGrantAuthority === true;
+  const fullSetAuthority = privateGrants && services2.ultraLuxeFullSetAuthority === true;
   const receiptRpc = privateGrants ? "read_online_game_receipt_ultra_luxe_v1" : "read_online_game_receipt_server_v1";
   const loadRpc = privateGrants ? "load_online_game_ultra_luxe_v1" : "load_online_game_server_v1";
   return async (request) => {
@@ -61184,6 +61538,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
         if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some((key) => !["requestId", "expectedVersion", "command"].includes(key))) throw new GameplayError("invalid_request");
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId) || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) throw new GameplayError("invalid_request");
+        if (body.command?.type === ULTRA_LUXE_FULL_SET_COMMAND) {
+          telemetryCommandType = ULTRA_LUXE_FULL_SET_COMMAND;
+          const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc: services2.rpc, hash: hash2 }, accountId, body);
+          await recordOutcome(result2.replayed ? "replayed" : "committed");
+          return json(result2);
+        }
+        if (body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX)) throw new GameplayError("invalid_request");
         try {
           command = validateGameCommand(body.command);
           telemetryCommandType = command.type;
@@ -61210,7 +61571,13 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         request.method === "GET" ? recordActivity("foreground") : Promise.resolve()
       ]);
       if (privateGrants && !Array.isArray(loaded.ultraLuxeCollectionIds)) throw new Error("ultra_luxe_grant_projection_missing");
-      const storedState = rebaseCombatGameState(privateGrants ? withVerifiedUltraLuxeGrants(loaded.state ?? newGame(loaded.serverNow), loaded.ultraLuxeCollectionIds) : loaded.state ?? newGame(loaded.serverNow));
+      const trustedCollectionIds = privateGrants ? loaded.ultraLuxeCollectionIds.map((id) => {
+        const canonicalId = canonicalUltraLuxeCollection(id);
+        if (!canonicalId || canonicalId !== id) throw Error("ultra_luxe_grant_projection_invalid");
+        return canonicalId;
+      }).sort() : [];
+      if (new Set(trustedCollectionIds).size !== trustedCollectionIds.length) throw Error("ultra_luxe_grant_projection_invalid");
+      const storedState = rebaseCombatGameState(privateGrants ? withVerifiedUltraLuxeGrants(loaded.state ?? newGame(loaded.serverNow), trustedCollectionIds, true, true) : loaded.state ?? newGame(loaded.serverNow));
       const trustedState = request.method === "POST" ? snapshotEarnedLegacySeasonalClaims(storedState, loaded.serverNow) : storedState;
       const state = reconcileAccountProfileIcon(restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(trustedState)));
       state.account.longTermAccountScopeId = accountId;
@@ -61259,6 +61626,10 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         const guard2 = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
         if (guard2?.blocked) throw new GameplayError(guard2.reason ?? "Leave co-op before deleting this character.");
       }
+      if (command.type === "event_light_gold") {
+        const mode = await services2.rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
+        if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
+      }
       let result;
       try {
         result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa });
@@ -61294,7 +61665,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       ];
       const response = { guildProjectEffort, guildPveEffort, state: restoreCumulativeMonsterUnlocks(result.state), version: loaded.version + 1, serverNow: loaded.serverNow, accountId, reward: result.reward, activity: result.activity, message: result.message, won: result.won, storyBossBattle: result.storyBossBattle, upgrade: result.upgrade, forgeResults: result.forgeResults };
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
-      const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: [...ultraLuxeGrantProjection(loaded.ultraLuxeCollectionIds).collectionIds].sort() } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
+      const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       if (contributions.length > 0) try {
         await services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) });
       } catch {
@@ -61303,8 +61674,8 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       return json(committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
-      const conflict = /stale_state|idempotency_key_conflict/.test(message);
-      const status = conflict ? 409 : error instanceof GameplayError ? error.status : 503;
+      const conflict = /stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);
+      const status = conflict ? 409 : error instanceof GameplayError || error instanceof FullSetCommandError ? error.status : 503;
       await recordOutcome(conflict ? "conflict" : status === 503 ? "retryable_failure" : "rejected");
       return json({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
@@ -61358,7 +61729,8 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
   };
 }
 function releasePolicyLoader(url2, publicKey) {
-  return async () => {
+  let pending;
+  const load = async () => {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5e3);
     try {
       const response = await fetch(`${url2}/rest/v1/app_release_policy?select=*`, { headers: { apikey: publicKey }, signal: controller.signal });
@@ -61369,6 +61741,12 @@ function releasePolicyLoader(url2, publicKey) {
     } finally {
       clearTimeout(timer);
     }
+  };
+  return () => {
+    if (!pending) pending = load().finally(() => {
+      pending = void 0;
+    });
+    return pending;
   };
 }
 
@@ -62250,6 +62628,9 @@ function buildGuildShopCards(state) {
 }
 
 // online/guild-shop-read.ts
+function batchSection(section) {
+  return section?.ok === true ? { status: "fulfilled", value: section.value } : { status: "rejected", reason: "projection_unavailable" };
+}
 var responseHeaders = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 var json4 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: responseHeaders });
 function guildShopReadHandler(services2) {
@@ -62262,7 +62643,7 @@ function guildShopReadHandler(services2) {
     try {
       const guildLevel = await services2.guildLevelForAccount(accountId);
       if (guildLevel === null) return json4({ error: "guild_membership_required" }, 403);
-      const [base, constructionResult, eventResult, enabledResult, weeklyResult, bankResult, perksResult, costsResult] = await Promise.allSettled([
+      const legacyRead = () => Promise.allSettled([
         services2.rpc("guild_shop_snapshot_server_v1", { p_account_id: accountId }),
         services2.rpc("guild_construction_snapshot_server_v1", { p_account_id: accountId }),
         services2.rpc("guild_shop_event_community_rewards_server_v1", { p_account_id: accountId }),
@@ -62272,6 +62653,21 @@ function guildShopReadHandler(services2) {
         services2.rpc("guild_construction_benefits_server_v1", { p_account_id: accountId }),
         services2.rpc("guild_construction_costs_server_v1", { p_account_id: accountId })
       ]);
+      const batchedRead = async () => {
+        const batch = await services2.rpc("guild_shop_batch_snapshot_server_v1", { p_account_id: accountId });
+        if (!batch || typeof batch !== "object" || !batch.base) throw new Error("invalid_batch_snapshot");
+        return [
+          { status: "fulfilled", value: batch.base },
+          batchSection(batch.construction),
+          batchSection(batch.eventBonuses),
+          batchSection(batch.constructionUnlocks),
+          batchSection(batch.weeklyRewards),
+          batchSection(batch.bank),
+          batchSection(batch.constructionBenefits),
+          batchSection(batch.constructionCosts)
+        ];
+      };
+      const [base, constructionResult, eventResult, enabledResult, weeklyResult, bankResult, perksResult, costsResult] = await (services2.batchSnapshotEnabled === true ? batchedRead() : legacyRead());
       if (base.status !== "fulfilled") throw new Error("guild_shop_wallet_snapshot_unavailable");
       const snapshot2 = base.value;
       if (!snapshot2 || !Number.isSafeInteger(snapshot2.balance) || !Array.isArray(snapshot2.ownedItemIds))
@@ -62651,6 +63047,9 @@ async function authenticatePlayer(token) {
   return { accountId: user.id, adminQa: meta?.admin_qa === true || Array.isArray(meta?.roles) && meta.roles.includes("admin_qa") };
 }
 var services = {
+  // Both opt-in flags require the unified server schema and completed rendering QA.
+  ultraLuxeGrantAuthority: Deno.env.get("ULTRA_LUXE_GRANT_AUTHORITY") === "true",
+  ultraLuxeFullSetAuthority: Deno.env.get("ULTRA_LUXE_FULL_SET_AUTHORITY") === "true",
   authenticate: async (token) => (await authenticatePlayer(token))?.accountId ?? null,
   rpc: async (name, args) => {
     const response = await fetch(`${url}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
@@ -62670,6 +63069,7 @@ var regionalCombat = regionalCombatHandlerV1(services);
 var guildShopServices = {
   authenticate: services.authenticate,
   rpc: services.rpc,
+  batchSnapshotEnabled: Deno.env.get("GUILD_SHOP_BATCH_SNAPSHOT_V1") === "true",
   guildLevelForAccount: (accountId) => services.rpc("guild_shop_guild_level_server_v1", { p_account_id: accountId })
 };
 var guildShop = guildShopReadHandler(guildShopServices);

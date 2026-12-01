@@ -59,8 +59,134 @@ async function latencyReadOverlap(){
  console.log('PASS gameplay read overlap, analytics failure isolation and authoritative receipt replay');
 }
 
+async function fullSetHttpRouting(){
+ const uid='alice',cid='11111111-1111-4111-8111-111111111111';
+ const state=createCharacter(newGame(0),'IRONWARDEN','Full Set Fixture');
+ state.character!.id=cid;
+ const collection='ascendant-sakura-enchantment',preset='ascendant-sakura-name';
+ const command={type:'ultra_luxe_full_set',args:{collectionId:collection,characterId:cid,expectedNameId:null}};
+ const body={requestId:'luxe_full_set_http_fixture_123456789',expectedVersion:7,command};
+ let reads=0,commits=0,mode:'normal'|'stale'='normal';
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?uid:null,randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1')return null as T;
+   assert.equal(args.p_account_id,uid);
+   if(name==='load_online_game_ultra_luxe_v1'){reads++;return {state,version:7,walletGold:state.character!.gold,serverNow:1,ultraLuxeCollectionIds:[collection]} as T;}
+   assert.equal(name,'commit_ultra_luxe_full_set_server_v1');commits++;
+   if(mode==='stale')throw new GameplayError('STALE_ULTRA_LUXE_NAME_SELECTION');
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character?.profileTitle,'Sakura Dreamkeeper');
+   assert.equal(response.state.character?.profileBackgroundId,'ascendant-sakura-petal-sanctuary');
+   return {gameplay:response,replayed:false,nameSelection:{accountId:uid,ownedIds:[preset],selectedId:preset}} as T;
+  }
+ };
+ const request=(flags:Partial<GameplayServices>,payload:unknown=body,token='alice-token')=>gameplayHandler({...services,...flags})(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(payload)}));
+ const enabled={ultraLuxeGrantAuthority:true,ultraLuxeFullSetAuthority:true};
+ assert.equal((await request({})).status,403);
+ assert.equal((await request({ultraLuxeFullSetAuthority:true})).status,403);
+ assert.equal((await request({ultraLuxeGrantAuthority:true})).status,403);
+ assert.equal((await request(enabled,body,'invalid-token')).status,401);
+ assert.equal((await request(enabled,{...body,command:{type:'claim'}})).status,400);
+ assert.equal((await request(enabled,{...body,command:{...command,args:{...command.args,accountId:'other'}}})).status,400);
+ assert.equal(reads,0);assert.equal(commits,0);
+ const accepted=await request(enabled);assert.equal(accepted.status,200);
+ assert.equal((await accepted.json()).nameSelection.selectedId,preset);
+ assert.equal(reads,1);assert.equal(commits,1);
+ mode='stale';assert.equal((await request(enabled)).status,409);
+ assert.equal(reads,2);assert.equal(commits,2);
+ console.log('PASS combined Ultra Luxe HTTP dispatch, independent authority flags, receipt prefix, account scope and stale conflict');
+}
+
+
+async function grantAuthoritySurvivesFullSetPause(){
+ const state=createCharacter(newGame(0),'IRONWARDEN','Grant Pause Fixture');
+ const cid='11111111-1111-4111-8111-111111111111';
+ state.character!.id=cid;
+ const sakura='ascendant-sakura-enchantment',storm='ascendant-stormforged-sovereign';
+ const scene='ascendant-sakura-petal-sanctuary',frame='ascendant-sakura-blossom-crown',pet='ascendant-sakura-spirit-fox';
+ Object.assign(state.character!,{profileBackgroundId:scene,profileBorderId:frame,selectedCosmeticPetId:pet,profileTitle:'Sakura Dreamkeeper'});
+ const originalGold=state.character!.gold;
+ let grants:unknown=[storm,sakura],commits=0;
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,
+  randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>.25,
+  ultraLuxeGrantAuthority:true,ultraLuxeFullSetAuthority:false,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1')return null as T;
+   assert.equal(args.p_account_id,'alice');
+   if(name==='read_online_game_receipt_ultra_luxe_v1')return null as T;
+   if(name==='load_online_game_ultra_luxe_v1')return {state:structuredClone(state),version:7,serverNow:1,characterId:cid,walletGold:originalGold,guildMember:false,communityProgress:{},ultraLuxeCollectionIds:grants} as T;
+   assert.equal(name,'commit_online_game_ultra_luxe_v1');
+   assert.deepEqual(args.p_expected_grants,[sakura,storm]);
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character?.profileBackgroundId,scene);
+   assert.equal(response.state.character?.profileBorderId,frame);
+   assert.equal(response.state.character?.selectedCosmeticPetId,pet);
+   assert.equal(response.state.character?.profileTitle,'Sakura Dreamkeeper');
+   assert.equal(response.state.character?.gold,originalGold);
+   assert(response.state.account.unlockedTitleIds?.includes('ascendant-stormforged-title'));
+   commits++;return response as T;
+  },
+ };
+ const handle=gameplayHandler(services),headers={Authorization:'Bearer alice-token'};
+ const get=()=>handle(new Request('https://example.invalid/gameplay',{headers}));
+ const post=(command:unknown,requestId:string)=>handle(new Request('https://example.invalid/gameplay',{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion:7})}));
+ const read=await get();assert.equal(read.status,200);
+ const snapshot=await read.json();assert.equal(snapshot.state.character.profileBackgroundId,scene);
+ assert(snapshot.state.account.unlockedTitleIds.includes('ascendant-stormforged-title'));
+ const saved=await post({type:'claim'},'grant-pause-claim-01');assert.equal(saved.status,200,await saved.clone().text());assert.equal(commits,1);
+ assert.equal((await post({type:'ultra_luxe_full_set',args:{collectionId:storm,characterId:cid,expectedNameId:null}},'luxe_full_set_pause_fixture_123456789')).status,403);
+ for(const malformed of [undefined,{},[sakura,'unknown-grant'],[sakura,sakura],['sakura-enchantment']]){
+  grants=malformed;assert.equal((await get()).status,503);
+  assert.equal((await post({type:'claim'},'grant-pause-invalid-01')).status,503);
+ }
+ assert.equal(commits,1,'malformed authority never settles gameplay');
+ console.log('PASS ordinary gameplay and owned six-set cosmetics survive combined-equip pause; malformed grants fail closed');
+}
+
+async function frostfallGoldExchangeAuthority(){
+ const cid='11111111-1111-4111-8111-111111111111',id='FROSTFALL_CHRISTMAS_LIGHTS_2026';
+ const initial=createCharacter(newGame(0),'IRONWARDEN','Light Exchange');
+ initial.character!.id=cid;initial.character!.gold=100;initial.inventory={...initial.inventory,stacks:[{itemId:id,quantity:30}]};
+ let state=initial,mode='closed',version=7,commits=0,modeReads=0;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,randomId:()=>cid,randomRoll:()=>.25,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+   assert.equal(args.p_account_id,'alice');
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:Date.UTC(2026,11,29),characterId:cid,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='frostfall_light_exchange_mode_2026'){modeReads++;return mode as T;}
+   assert.equal(name,'commit_online_game_guild_pve_v1');
+   assert.equal(args.p_expected_version,version);assert.equal(args.p_expected_gold,100);
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character!.gold,115);
+   assert.equal(response.state.inventory.stacks.filter(x=>x.itemId===id).reduce((n,x)=>n+x.quantity,0),15);
+   assert.deepEqual(args.p_contributions,[]);
+   commits++;state=response.state;version=response.version;
+   receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+   return response as T;
+  }
+ };
+ const handle=gameplayHandler(services),body={requestId:'light-gold-authority-001',expectedVersion:7,command:{type:'event_light_gold',args:{characterId:cid,quantity:15}}};
+ const request=(payload=body,token='alice-token')=>handle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(payload)}));
+ assert.equal((await request(body,'invalid')).status,401);
+ assert.equal((await request()).status,400);assert.equal(commits,0);
+ mode='tokens';assert.equal((await request()).status,400);assert.equal(commits,0);
+ mode='gold';const accepted=await request();assert.equal(accepted.status,200);
+ assert.equal((await accepted.json()).state.character.gold,115);assert.equal(commits,1);
+ mode='closed';const replay=await request();assert.equal(replay.status,200);assert.equal((await replay.json()).state.character.gold,115);
+ assert.equal(commits,1);assert.equal(modeReads,3,'Only fresh requests check current server eligibility; confirmed receipt remains replayable');
+ console.log('PASS authoritative Frostfall gold exchange schedule, wallet CAS and receipt replay');
+}
+
 async function main(){
+ await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
+ await fullSetHttpRouting();
+ await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;
  const commandMetrics:Record<string,unknown>[]=[],guildQuestCalls:Record<string,unknown>[]=[];
  const receipts=new Map<string,{response:unknown;requestHash:string}>();
@@ -337,6 +463,53 @@ async function main(){
  const forgedLegacy=await request({type:'seasonal',args:{period:'daily',id:'DAILY_2026-11-14_1'}},'online-legacy-no-history-1',version);
  assert.equal(forgedLegacy.status,400,'No old historical claims means no entitlement');
  assert.equal(commits,beforeLegacy+1,'Forged migration cannot commit');
+ // Chat line-count requests must not submit or validate unrelated legacy preferences.
+ const chatFixture=createCharacter(newGame(clock),'IRONWARDEN','Chat Fixture');
+ state={...chatFixture,settings:{...chatFixture.settings,chatDockLines:2,defaultWorldChat:99 as unknown as 1}};
+ const beforeChat=commits;
+ for(const lines of [1,3,2]){
+  const response=await request({type:'chat_dock_lines',args:{lines}},'chat-lines-'+lines,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,'Chat setting must save independently: '+JSON.stringify(payload).slice(0,200));
+  assert.equal(payload.state.settings.chatDockLines,lines);
+  assert.equal(payload.state.settings.autoJoinWorldChat,chatFixture.settings.autoJoinWorldChat);
+  assert.equal(payload.state.character.gold,chatFixture.character!.gold);
+ }
+ assert.equal(commits,beforeChat+3);
+ for(const [index,lines] of [0,4,1.5,'2',null].entries()){
+  const response=await request({type:'chat_dock_lines',args:{lines}},'chat-invalid-'+index,version);
+  assert.equal(response.status,400);
+ }
+ assert.equal((await request({type:'chat_dock_lines',args:{lines:1,gold:100}},'chat-injection-1',version)).status,400);
+ assert.equal(commits,beforeChat+3,'Invalid chat preference requests cannot commit');
+ // Gameplay settings must also be isolated from unrelated legacy preferences.
+ const gameplayFixture=createCharacter(newGame(clock),'IRONWARDEN','Preference Fixture');
+ state={...gameplayFixture,settings:{...gameplayFixture.settings,defaultWorldChat:99 as unknown as 1,autoTravelQueuedActivities:false}};
+ const beforePreferences=commits;
+ for(const threshold of [20,60,80,40]){
+  const response=await request({type:'gameplay_preferences',args:{autoEatThresholdPct:threshold}},'gameplay-threshold-'+threshold,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.equal(payload.state.settings.autoEatThresholdPct,threshold);
+  assert.equal(payload.state.settings.stopCombatWhenOutOfFood,gameplayFixture.settings.stopCombatWhenOutOfFood);
+ }
+ const stop=await request({type:'gameplay_preferences',args:{stopCombatWhenOutOfFood:false}},'gameplay-stop-food',version);
+ assert.equal(stop.status,200);assert.equal((await stop.json()).state.settings.stopCombatWhenOutOfFood,false);
+ const denied=await request({type:'gameplay_preferences',args:{autoTravelQueuedActivities:true}},'gameplay-travel-denied',version);
+ assert.equal(denied.status,400);
+ assert.equal(commits,beforePreferences+5);
+ for(const [index,args] of [{},{autoEatThresholdPct:21},{autoEatThresholdPct:'80'},{autoEatThresholdPct:null},{stopCombatWhenOutOfFood:1},{autoTravelQueuedActivities:'true'},{autoEatThresholdPct:20,gold:999}].entries()){
+  assert.equal((await request({type:'gameplay_preferences',args},'gameplay-prefs-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePreferences+5,'Invalid preferences must not commit');
+ state={...state,account:{...state.account,entitlements:{...state.account.entitlements,vip:true}}};
+ const travel=await request({type:'gameplay_preferences',args:{autoTravelQueuedActivities:true}},'gameplay-travel-allowed',version);
+ assert.equal(travel.status,200);assert.equal((await travel.json()).state.settings.autoTravelQueuedActivities,true);
+ const reset=await request({type:'gameplay_preferences',args:{autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false}},'gameplay-prefs-reset',version);
+ assert.equal(reset.status,200);
+ const resetSettings=(await reset.json()).state.settings;
+ assert.equal(resetSettings.autoEatThresholdPct,40);assert.equal(resetSettings.stopCombatWhenOutOfFood,true);assert.equal(resetSettings.autoTravelQueuedActivities,false);
+ assert.equal(commits,beforePreferences+7);
  console.log('PASS authenticated gameplay HTTP, input authority, Admin QA authorization, canonical replay, stale version, lost-response recovery and aggregate command telemetry');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

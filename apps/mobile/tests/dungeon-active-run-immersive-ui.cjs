@@ -30,8 +30,8 @@ assert((app.match(/onRunActiveChange={setDungeonFlowActive}/g)||[]).length===1,'
 // above the Q-Mode/Live status banner.
 assert(app.includes("dungeonFlowActive&&tab==='Coop'"),'Only the standalone dungeon route becomes immersive');
 assert(app.includes('{!immersiveDungeonFlow&&<GameTopBar'),'Active runs hide the global character and activity HUD');
-assert(app.includes("showActivityBar={tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&!(tab==='Guild'&&guildEventPageOpen)&&!featureHubShell.hideActivityBar}"),'The activity bar is hidden on the entire Dungeon tab, including browser, loadout, shops and event details');
-assert(app.includes("hideDock={tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock}"),'Dungeon tab hides the global World chat dock so it cannot duplicate Live party chat');
+assert(app.includes("showActivityBar={tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&!(tab==='Guild'&&(guildEventPageOpen||guildInitialPve||guildRaidScope===((auth.session?.user.id??state.character.id)+':'+guildMembershipRevision)))&&!featureHubShell.hideActivityBar}"),'The activity bar is hidden on the entire Dungeon tab, including browser, loadout, shops and event details');
+assert(app.includes("hideDock={tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock||foodGuideActive}"),'Dungeon tab hides the global World chat dock so it cannot duplicate Live party chat');
 assert(run.includes("run.mode==='live'&&onChatSend&&!terminal?<CoopLiveChatBar"),'Only active Live runs show the dedicated party chat dock');
 assert(run.indexOf('<CoopLiveChatBar')>run.indexOf('</ExpeditionScreenShell>'),'Party chat stays docked below the dungeon scroll content');
 assert(!run.includes("<DungeonDisclosure title={st('Party Chat')}"),'Party chat is no longer buried in a scroll disclosure');
@@ -45,7 +45,7 @@ assert(browser.includes("description={event.description} onBack={preparing?()=>s
 assert(hero.includes('accessibilityRole="button" accessibilityLabel={backLabel}')&&hero.includes("position:'absolute',top:10,left:10"),'A compact, accessible back control sits over the hero instead of using its own row');
 assert(app.includes('{!immersiveDungeonFlow&&mainTabGuide'),'World guidance does not take up room during a run');
 assert(app.includes('const disableHistorySwipe=immersiveDungeonFlow||'),'Active dungeon runs remain excluded from swipe history');
-assert(app.includes('{...(disableHistorySwipe?{}:backSwipe.panHandlers)}'),'Back-edge gesture does not interrupt room selection');
+assert(app.includes('{...(disableHistorySwipe||foodGuideActive?{}:backSwipe.panHandlers)}'),'Back-edge gesture does not interrupt room selection');
 
 // Keep the normal bottom navigation as a safe exit from active runs.
 assert(app.includes('<PrimaryNavigation destinations={primaryTabs}'),'App navigation remains present');

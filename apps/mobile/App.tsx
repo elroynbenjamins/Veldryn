@@ -7,11 +7,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {APP_BUILD_INFO} from './src/app-build';
 import {runWhileForeground} from './src/online/foreground-tasks';
 import {fetchReleaseNotes} from './src/online/release-notes';
-import {firstInstalledReleaseVersion,shouldAutoAnnounceReleaseNotes,shouldAutoShowReleaseNotes,type ReleaseNote} from './src/core/release-notes';
+import {firstInstalledReleaseVersion,shouldAutoAnnounceReleaseNotes,shouldAutoShowReleaseNotes,type ReleaseNote,type ReleaseNoteMode} from './src/core/release-notes';
 import {WhatsNewModal} from './src/components/WhatsNewModal';
 import {selectGlobalPopup} from './src/core/global-popup-priority';
 import {buildWelcomeBackFromStates,type WelcomeBackProgressReport} from './src/core/welcome-back-v46';
-import {ActivityIndicator,Animated,ScrollView,AppState,BackHandler,Image,Keyboard,PanResponder,Pressable,Share,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {ActivityIndicator,ScrollView,AppState,BackHandler,Image,Keyboard,PanResponder,Pressable,Share,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {StatusBar} from 'expo-status-bar';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {AccountWelcomeScreen} from './src/components/AccountWelcomeScreen';
@@ -154,6 +154,8 @@ import {canAnnounceLiveEventStart} from './src/core/live-events';
 import {companionAttentionSummary} from './src/core/companion-attention';
 import {earlyFeatureLockReason,earlyFeatureUnlocked,newlyUnlockedEarlyFeatures,playerFacingGameplayError,type EarlyFeatureUnlockMoment} from './src/core/feature-unlocks';
 import type {WorkingTowardDestination} from './src/core/working-toward';
+import {contextualTravelObjective} from './src/core/contextual-travel';
+import {currentRegionId as resolveCurrentTravelRegion} from './src/core/combat-region';
 import {retireGoalPlanner} from './src/core/retired-goal-planner';
 import {recipePreparationTransitionNotices,type RecipePreparationTransitionNotice} from './src/core/recipe-preparation-tracking';
 import {dailySuppliesStatus} from './src/core/daily-supplies';
@@ -189,6 +191,7 @@ function tabLabel(language:Language,tab:Tab):string{
     case 'Rankings':return appText(language,'Rankings');
     case 'Collections':return appText(language,'Collections');
      case 'ResourceCodex':return appText(language,'Codex');
+     case 'Forge':return appText(language,'Forge');case 'Pets':return appText(language,'Pets');
      case 'SkillGuide':return skillGuideUi(language,'Skill Guide');
     case 'Profile':return appText(language,'Profile');
     case 'ProfileCustomize':return appText(language,'Customize Profile');case 'NewUnlocks':return appText(language,'New Unlocks');
@@ -248,10 +251,22 @@ function VeldrynApp(){
   const [goalRegionId,setGoalRegionId]=useState<string|undefined>();
   const [goalDungeonId,setGoalDungeonId]=useState<string|undefined>();
   const [pendingGoalDestination,setPendingGoalDestination]=useState<WorkingTowardDestination|undefined>();
+  const pendingTravelOwner=useRef<string|undefined>(undefined);
+  const [quickResourceTravel,setQuickResourceTravel]=useState(false);
+  const quickResourceTravelTouched=useRef(false);
+  useEffect(()=>{let mounted=true;void AsyncStorage.getItem('veldryn:quick-resource-travel:v1').then(value=>{if(mounted&&!quickResourceTravelTouched.current)setQuickResourceTravel(value==='1');}).catch(()=>{});return()=>{mounted=false;};},[]);
+  async function changeQuickResourceTravel(value:boolean){
+    quickResourceTravelTouched.current=true;
+    try{await AsyncStorage.setItem('veldryn:quick-resource-travel:v1',value?'1':'0');setQuickResourceTravel(value);}
+    catch{showAlert('Setting not saved','Please try again.');}
+  }
+  const travelObjectiveInFlight=useRef(false);
+  const [travelObjectiveBusy,setTravelObjectiveBusy]=useState(false);
   const inventoryViews=useRef<Record<string,InventoryScreenState>>({});
   const companionNavigationMemory=useRef<{characterId:string;context:CompanionNavigationState}|null>(null);
   const guildNavigationMemory=useRef<{scope:string;context:GuildNavigationState}|null>(null);
   const [guildEventPageOpen,setGuildEventPageOpen]=useState(false);
+  const [guildRaidScope,setGuildRaidScope]=useState<string|null>(null);
   // Back history is session-only; never carry another character's routes and
   // selections into a switched character or a newly signed-in account.
   useEffect(()=>{setTabHistory([]);},[auth.session?.user.id,state?.character?.id]);
@@ -278,6 +293,7 @@ function VeldrynApp(){
   const [profileDiscardAction,setProfileDiscardAction]=useState<(()=>void)|null>(null);
   const [profileCustomizeSection,setProfileCustomizeSection]=useState<'Look'|'Identity'|'Showcase'>('Look');
   const [tutorialCompleted,setTutorialCompleted]=useState<FirstSessionTutorialId[]>([]);
+  const [tutorialLoadedCharacterId,setTutorialLoadedCharacterId]=useState<string|undefined>();
   const [tutorialDismissedId,setTutorialDismissedId]=useState<FirstSessionTutorialId|undefined>();
   const [mainScreenTourIndex,setMainScreenTourIndex]=useState<number|undefined>();
   const stateRef=useRef<GameState|null>(null);
@@ -309,6 +325,7 @@ function VeldrynApp(){
   const appStateRef=useRef(AppState.currentState);
   const settlingRef=useRef(false);
   const onlineStartupSettlementAccountRef=useRef<string|undefined>(undefined);
+  const onlinePendingRecoveryArrivalRef=useRef<string|undefined>(undefined);
   const initialCharacterAtLaunchRef=useRef<boolean|undefined>(undefined);
   const [onlineStartupRewardsReadyKey,setOnlineStartupRewardsReadyKey]=useState<string|undefined>();
   const [showAdminQa,setShowAdminQa]=useState(false);
@@ -324,6 +341,7 @@ function VeldrynApp(){
   const [optionalUpdateSeen,setOptionalUpdateSeen]=useState(false);
   const [optionalUpdateSeenLoaded,setOptionalUpdateSeenLoaded]=useState(false);
   const [showWhatsNew,setShowWhatsNew]=useState(false);
+  const [releaseNoteMode,setReleaseNoteMode]=useState<ReleaseNoteMode>('highlights');
   const releaseSeenKey='veldryn.release.seen.'+APP_BUILD_INFO.version;
   const firstInstalledReleaseKey='veldryn.release.first-installed-version';
   const availableUpdateVersion=versionGate?.updateAvailable?versionGate.policy?.latestVersion:undefined;
@@ -331,6 +349,7 @@ function VeldrynApp(){
   const hasUnseenUpdate=!!availableUpdateVersion&&!optionalUpdateSeen||(releaseSeenLoaded&&!releaseSeen&&shouldAutoShowReleaseNotes(releaseNotes,APP_BUILD_INFO.version,false));
   const closeWhatsNew=()=>{
     setShowWhatsNew(false);
+    setReleaseNoteMode('highlights');
     if(releaseNotes.some(note=>note.version===APP_BUILD_INFO.version)){
       setReleaseSeen(true);
       void AsyncStorage.setItem(releaseSeenKey,'1').catch(()=>{});
@@ -346,33 +365,16 @@ function VeldrynApp(){
   const [showCoopUiGallery,setShowCoopUiGallery]=useState(false);
   const [dungeonFlowActive,setDungeonFlowActive]=useState(false);
   const [pendingEventLiveId,setPendingEventLiveId]=useState<string|undefined>();
-  const [guildInitialPve,setGuildInitialPve]=useState(false);
+  const [pendingEventPractice,setPendingEventPractice]=useState<true|undefined>();
+  const [guildInitialPve,setGuildInitialPve]=useState(false),[guildInitialWinterHearth,setGuildInitialWinterHearth]=useState(false);
   const [guildMembershipRevision,setGuildMembershipRevision]=useState(0);
   const [eventStartPopup,setEventStartPopup]=useState<import('./src/core/types').LiveEventRuntime|null>(null);
-  const startupOpacity=useRef(new Animated.Value(1)).current;
-  const appEntranceOpacity=useRef(new Animated.Value(1)).current;
-  const appEntranceY=useRef(new Animated.Value(0)).current;
-  const [startupOverlayVisible,setStartupOverlayVisible]=useState(true);
   const versionGateOwnsScreen=!!(versionGate?.maintenanceMode&&versionGate.policy)||!!(versionGate?.updateRequired&&versionGate.policy);
   const startupBlocking=!versionGateChecked||(!versionGateOwnsScreen&&(serverGameplayEnabled
     ?auth.loading||online.loading||!!(auth.session&&!auth.recovering&&online.snapshot&&!ready)
     :!ready));
-  useEffect(()=>{
-    startupOpacity.stopAnimation();appEntranceOpacity.stopAnimation();appEntranceY.stopAnimation();
-    if(startupBlocking){
-      startupOpacity.setValue(1);appEntranceOpacity.setValue(1);appEntranceY.setValue(0);setStartupOverlayVisible(true);return;
-    }
-    const reduced=state?.settings.reduceMotion===true;
-    setStartupOverlayVisible(true);
-    startupOpacity.setValue(1);appEntranceOpacity.setValue(reduced?1:.94);appEntranceY.setValue(reduced?0:4);
-    if(reduced){startupOpacity.setValue(0);setStartupOverlayVisible(false);return;}
-    Animated.parallel([
-        Animated.timing(startupOpacity,{toValue:0,duration:240,useNativeDriver:true}),
-        Animated.timing(appEntranceOpacity,{toValue:1,duration:260,useNativeDriver:true}),
-        Animated.timing(appEntranceY,{toValue:0,duration:260,useNativeDriver:true}),
-      ]).start(({finished})=>{if(finished)setStartupOverlayVisible(false);});
-    return()=>{startupOpacity.stopAnimation();appEntranceOpacity.stopAnimation();appEntranceY.stopAnimation();};
-  },[startupBlocking,state?.settings.reduceMotion,startupOpacity,appEntranceOpacity,appEntranceY]);
+  // Keep the interactive root stationary and remove the splash window as soon as ready.
+  const startupOverlayVisible=startupBlocking;
   useEffect(()=>{let alive=true;
     const check=async()=>{try{const result=await Promise.race([fetchAppVersionGate(),new Promise<null>(resolve=>setTimeout(()=>resolve(null),2500))]);if(alive&&result)setVersionGate(result);}finally{if(alive)setVersionGateChecked(true);}};
     void check();
@@ -462,6 +464,7 @@ function VeldrynApp(){
     setFocusChatEmotes(true);
   },[setTab]);
   const goBack=useCallback(()=>{
+    if(travelObjectiveInFlight.current)return true;
     if(showChatOverlay){setShowChatOverlay(false);return true;}
     if(showAdminQa){setShowAdminQa(false);return true;}
     if(showCoopUiGallery){setShowCoopUiGallery(false);return true;}
@@ -514,9 +517,19 @@ function VeldrynApp(){
   useEffect(()=>{if(serverGameplayEnabled){setReady(!online.loading);setLoadError('');}},[online.loading]);
   useEffect(()=>{
     const snapshot=online.snapshot;
-    if(!auth.session?.user.id){onlineStartupSettlementAccountRef.current=undefined;return;}
+    if(!auth.session?.user.id){onlineStartupSettlementAccountRef.current=undefined;onlinePendingRecoveryArrivalRef.current=undefined;return;}
     const arrivalKey=snapshot?`${snapshot.accountId}:${online.foregroundRevision}`:undefined;
-    if(!serverGameplayEnabled||!snapshot?.state||online.loading||online.busy||online.pending||onlineStartupSettlementAccountRef.current===arrivalKey)return;
+    if(!serverGameplayEnabled||!snapshot?.state||online.loading||online.busy)return;
+    if(online.pending){
+      // Replay the original durable request once per arrival, even if the
+      // global retry control cannot receive touches. Never discard its ID.
+      if(onlinePendingRecoveryArrivalRef.current!==arrivalKey){
+        onlinePendingRecoveryArrivalRef.current=arrivalKey;
+        void perform();
+      }
+      return;
+    }
+    if(onlineStartupSettlementAccountRef.current===arrivalKey)return;
     // The initial snapshot may have unclaimed offline rewards; complete settlement
     // before scheduling a release announcement. Pending commands are recovered
     // separately; waiting for them must never block navigation or touch input.
@@ -530,9 +543,10 @@ function VeldrynApp(){
     }
   },[online.snapshot,online.foregroundRevision,online.loading,online.busy,online.pending,auth.session?.user.id]);
   useEffect(()=>{stateRef.current=state},[state]);
-  useEffect(()=>{const characterId=state?.character?.id;if(!characterId){setTutorialCompleted([]);setTutorialDismissedId(undefined);return;}let active=true;void loadFirstSessionTutorialCompleted(characterId).then(ids=>{if(active)setTutorialCompleted(ids)});return()=>{active=false};},[state?.character?.id]);
-  const tutorialStep=useMemo(()=>state?.character?firstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted]);
+  useEffect(()=>{const characterId=state?.character?.id;setTutorialCompleted([]);setTutorialDismissedId(undefined);setTutorialLoadedCharacterId(undefined);if(!characterId)return;let active=true;void loadFirstSessionTutorialCompleted(characterId).then(ids=>{if(active){setTutorialCompleted(current=>[...new Set([...current,...ids])]);setTutorialLoadedCharacterId(characterId);}});return()=>{active=false};},[state?.character?.id]);
+  const tutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
   const visibleTutorialStep=tutorialStep?.id===tutorialDismissedId?undefined:tutorialStep;
+  const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
   const mainScreenTour=mainScreenTourIndex===undefined?undefined:mainScreenTourStep(mainScreenTourIndex);
   useEffect(()=>{if(!state)return;let active=true;setUnlockInboxLoaded(false);setUnlockInbox([]);
     void (async()=>{
@@ -572,7 +586,7 @@ function VeldrynApp(){
   useEffect(()=>{if(!forgeClaimFeedback)return;const timer=setTimeout(()=>setForgeClaimFeedback(null),4500);return()=>clearTimeout(timer)},[forgeClaimFeedback]);
   useEffect(()=>{if(tab!=='Skills'){toolRecipeReturnRef.current=null;setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined)}},[tab]);
   // Global announcements share one presentation slot; foreground user dialogs win.
-  const popupBlocked=!!profileDiscardAction||creatingRoster||showChatOverlay||showAdminQa||showCoopUiGallery
+  const popupBlocked=foodGuideActive||(serverGameplayEnabled&&online.pending)||!!profileDiscardAction||creatingRoster||showChatOverlay||showAdminQa||showCoopUiGallery
     ||startupBlocking||startupOverlayVisible||offlineSettling||hasBlockingAlert;
   const popupCandidates={
     characterWelcome:!!creationWelcome,activityReward:!!collected,storyBoss:!!storyBossBattle,
@@ -621,7 +635,7 @@ function VeldrynApp(){
   // Do not return into another character's detail history after a roster switch.
   useEffect(()=>{setTabHistory([]);},[state?.character?.id]);
   useEffect(()=>{if(tab!=='Combat')setGoalMonsterId(undefined)},[tab]);
-  useEffect(()=>{const subscription=BackHandler.addEventListener('hardwareBackPress',goBack);return()=>subscription.remove()},[goBack]);
+  useEffect(()=>{const subscription=BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack());return()=>subscription.remove()},[goBack,foodGuideActive]);
   // Online foreground refresh is owned by useOnlineGame. Only the local
   // prototype needs a separate foreground settlement listener and overlay.
   useEffect(()=>{if(serverGameplayEnabled)return;
@@ -775,6 +789,15 @@ function VeldrynApp(){
       // so this optimization cannot admit additional server-owned changes.
       const serializedCandidate=JSON.stringify(candidate);
       if(serializedCandidate===JSON.stringify(current))return;
+      const chatDockLines=candidate.settings.chatDockLines;
+      if(chatDockLines!==current.settings.chatDockLines&&chatDockLines!==undefined&&serializedCandidate===JSON.stringify({...current,settings:{...current.settings,chatDockLines}})){
+        await perform({type:'chat_dock_lines',args:{lines:chatDockLines}});return;
+      }
+      const gameplayPreferenceKeys=['autoEatThresholdPct','stopCombatWhenOutOfFood','autoTravelQueuedActivities'] as const;
+      const gameplayPreferencePatch=Object.fromEntries(gameplayPreferenceKeys.filter(key=>candidate.settings[key]!==current.settings[key]).map(key=>[key,candidate.settings[key]]));
+      if(Object.keys(gameplayPreferencePatch).length&&serializedCandidate===JSON.stringify({...current,settings:{...current.settings,...gameplayPreferencePatch}})){
+        await perform({type:'gameplay_preferences',args:gameplayPreferencePatch});return;
+      }
       if(serializedCandidate===JSON.stringify({...current,settings:candidate.settings})){await perform({type:'settings',args:{settings:settingsForOnlineCommand(candidate.settings)}});return;}
       if(candidate.activity===null&&serializedCandidate===JSON.stringify({...current,activity:null})){await perform({type:'stop'});return;}
       const profileKeys=['profileIconId','profileTitle','profileBackgroundId','profileBorderId','profileEffectId','selectedCosmeticPetId'] as const;
@@ -884,7 +907,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     try{const result=executeGameCommand(state,command,Date.now());void commit(result.state);}catch(error){showAlert('Idle Rules',error instanceof Error?error.message:'Could not activate this stop rule.');}
   }
   function openGoalAtCurrentRegion(destination:WorkingTowardDestination){
-    setPendingGoalDestination(undefined);setGoalRegionId(undefined);
+    setPendingGoalDestination(undefined);setGoalRegionId(undefined);pendingTravelOwner.current=undefined;
     if(destination.kind==='combat'){setGoalMonsterId(destination.monsterId);setTab('Combat');return;}
     if(destination.kind==='skills'){
       setGoalActionId(destination.actionId);setGoalRecipeId(destination.recipeId);
@@ -904,8 +927,14 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(destination.kind==='world'){setGoalRegionId(destination.regionId);setTab('World');}
   }
   function openWorkingTowardDestination(destination:WorkingTowardDestination){
-    if((destination.kind==='combat'||destination.kind==='skills')&&destination.regionId&&destination.regionId!==state?.currentRegionId){
-      setPendingGoalDestination(destination);setGoalRegionId(destination.regionId);setTab('World');return;
+    if(travelObjectiveInFlight.current)return;
+    const current=stateRef.current;
+    if(current?.character&&(destination.kind==='combat'||destination.kind==='skills')&&destination.regionId&&destination.regionId!==resolveCurrentTravelRegion(current)){
+      pendingTravelOwner.current=current.character.id;setPendingGoalDestination(destination);setGoalRegionId(destination.regionId);
+      if(quickResourceTravel&&destination.kind==='skills'&&destination.quickTravelEligible&&contextualTravelObjective(current,destination)?.canStart){
+        void handleWorldTravel(destination.regionId,true,destination);return;
+      }
+      setTab('World');return;
     }
     openGoalAtCurrentRegion(destination);
   }
@@ -914,11 +943,50 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(notice.kind==='complete'||!notice.destination||notice.destination.kind==='info'){setTab('Skills');return;}
     openWorkingTowardDestination(notice.destination);
   }
-  function continueGoalAfterTravel(regionId:string){
-    const destination=pendingGoalDestination;setPendingGoalDestination(undefined);setGoalRegionId(undefined);
-    if(!destination||!('regionId' in destination)||destination.regionId!==regionId)return;
-    if(destination.kind==='combat'){setGoalMonsterId(destination.monsterId);setTab('Combat');return;}
-    if(destination.kind==='skills'){setGoalActionId(destination.actionId);setGoalRecipeId(destination.recipeId);if(destination.mode){setSelectedSkill(destination.skillId);setSkillsMode(destination.mode);setTab('Skills');}else{setSelectedSkill(undefined);setTab('Skills');}}
+  function cancelTravelObjective(){
+    if(travelObjectiveInFlight.current)return;
+    pendingTravelOwner.current=undefined;setPendingGoalDestination(undefined);setGoalRegionId(undefined);goBack();
+  }
+  async function handleWorldTravel(regionId:string,startSelected=false,explicitDestination?:WorkingTowardDestination){
+    const current=stateRef.current,owner=current?.character?.id;
+    if(!current||!owner||travelObjectiveInFlight.current)return;
+    const destination=pendingTravelOwner.current===owner?(explicitDestination??pendingGoalDestination):undefined;
+    const objective=contextualTravelObjective(current,destination);
+    const matches=!!destination&&objective?.region.id===regionId;
+    if(startSelected&&(!matches||!objective?.canStart))return;
+    travelObjectiveInFlight.current=true;setTravelObjectiveBusy(true);
+    let completed=false;
+    try{
+      if(resolveCurrentTravelRegion(current)!==regionId){
+        if(serverGameplayEnabled){if(!await perform({type:'travel',args:{id:regionId}}))return;}
+        else{const result=travelToRegion(current,regionId,Date.now());await commit(result.state,{confirmSaved:true});}
+      }
+      const arrived=stateRef.current;
+      if(!arrived||arrived.character?.id!==owner||resolveCurrentTravelRegion(arrived)!==regionId)return;
+      if(!matches||!destination){if(!destination)setGoalRegionId(undefined);return;}
+      // Travel is a separate confirmed command. Recheck the exact target in the
+      // resulting state before replacing any activity; never start on a failed trip.
+      if(startSelected){
+        const fresh=contextualTravelObjective(arrived,destination);
+        if(!fresh?.canStart||!fresh.action){showAlert('Cannot start activity',fresh?.reason??'The selected activity is no longer available.');return;}
+        const next=fresh.action;
+        const running=arrived.activity?.targetId===next.id&&(next.kind==='combat'?arrived.activity.kind==='combat':['mining','woodcutting','fishing','herbalism'].includes(arrived.activity.kind));
+        if(!running){
+          if(serverGameplayEnabled){if(!await perform({type:'start',args:{kind:next.kind,id:next.id}},false))return;}
+          else{const launched=transitionActivity(arrived,Date.now(),next);await commit(launched.state,{confirmSaved:true});}
+        }
+        const active=stateRef.current;
+        if(active?.character?.id!==owner||active.activity?.targetId!==next.id)return;
+      }
+      setSelectedRegionalAreaId(objective?.area?.id);
+      completed=true;openGoalAtCurrentRegion(destination);
+    }catch(error){showAlert('Cannot travel',error instanceof Error?error.message:'Please try again.');}
+    finally{
+      travelObjectiveInFlight.current=false;setTravelObjectiveBusy(false);
+      // A quick trip may arrive successfully but fail to start. Recover into the
+      // guided card (with Start instead of Travel) rather than silently losing it.
+      if(explicitDestination&&!completed&&stateRef.current?.character?.id===owner)setTab('World');
+    }
   }
   async function quickFoodCommand(command:GameCommand){
     if(serverGameplayEnabled){if(!await perform(command,false))throw new Error('Action failed. Please try again.');return;}
@@ -939,7 +1007,11 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   // (up to a full AFK reserve). It is a pure function of the authoritative state and the
   // presentation clock, so unrelated root re-renders (tab changes, popups, chat, alerts)
   // reuse the last result instead of re-simulating.
-  const activityPreviewMs=activityRewardPreviewClock(now,state?.activity??undefined,!!state?.character?.classTraining);
+  // During a pending save, the last authoritative read is a stable preview
+  // checkpoint. Do not replay hours of combat on every presentation tick
+  // while a request is trying to reach the server. No settlement math changes.
+  const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;
+  const activityPreviewMs=activityRewardPreviewClock(recoveryPreviewNow,state?.activity??undefined,!!state?.character?.classTraining);
   const activityPreview=useMemo(()=>state?.character?previewActivityReward(state,activityPreviewMs):undefined,[state,activityPreviewMs]);
   // Shell projections depend on the save and presentation clock, not tab, chat,
   // modal or cosmetic-preview changes. Keep the existing time-sensitive cadence.
@@ -1015,15 +1087,15 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   // A crafting quantity drag must never trigger the app's edge-swipe history gesture.
   // The explicit back button and Android hardware back still work normally.
   const disableHistorySwipe=immersiveDungeonFlow||(tab==='Skills'&&skillsMode==='crafting'&&!!selectedSkill);
-  const featureHubShell=featureHubShellPolicy(tab);
+  const featureHubShell=featureHubShellPolicy(tab,guildEventPageOpen);
   const mainTabGuide=MAIN_TAB_GUIDANCE[tab];
-  return <GameThemeProvider themeId={displayedThemeId}><TutorialHighlightProvider active={(mainScreenTour?.highlightBeacon??visibleTutorialStep?.highlightBeacon)??null}><SafeAreaView edges={['top','left','right']} style={[s.safe,{backgroundColor:theme.bg}]}><StatusBar style={theme.dark?'light':'dark'}/>{!immersiveDungeonFlow&&<GameTopBar key={`${state.createdAtMs}:${state.character.id}`} state={state} nowMs={now} reward={preview} online={serverGameplayEnabled&&!online.error} attention={quickNavigationBadges} labelForDestination={destination=>tabLabel(state.settings.language,destination)} onNavigate={destination=>{if(destination==='Dungeon'){setTab('Coop');return;}if(destination==='Quests'){openQuestMode(storyClaimCount>0?'story':questClaims.challenges>0||questClaims.milestones>0?'challenges':'story');return;}setTab(destination)}} onChangeDestinations={destinations=>commit({...state,settings:{...state.settings,quickNavDestinations:destinations}})} showActivityBar={tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&!(tab==='Guild'&&guildEventPageOpen)&&!featureHubShell.hideActivityBar} onOpenActivity={()=>{if(preview.stoppedReason){setTab('Home');return;}openActiveActivity()}} onRecoverCombat={recoverStoppedCombat} onFoodCommand={quickFoodCommand}/>}{serverGameplayEnabled&&(offlineSettling||(online.busy&&!quietCraftSaving))?<View pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={appText(state.settings.language,offlineSettling?'Calculating offline rewards…':'Saving…')} style={{position:'absolute',top:52,right:12,zIndex:30,flexDirection:'row',alignItems:'center',gap:6,paddingVertical:6,paddingHorizontal:10,borderWidth:1,borderColor:theme.info,borderRadius:12,backgroundColor:theme.panelRaised}}><ActivityIndicator color={theme.info} size="small"/><Text style={{color:theme.text,fontSize:11,fontWeight:'800'}}>{appText(state.settings.language,offlineSettling?'Calculating offline rewards…':'Saving…')}</Text></View>:null}{serverGameplayEnabled&&online.pending?<View style={{paddingHorizontal:12}}><GameButton title={appText(languageRef.current,"Retry pending action")} disabled={online.busy} onPress={()=>perform()}/></View>:null}{onlineActionError?<View style={{paddingHorizontal:12,paddingVertical:6}}><ActionFeedback tone="error" message={onlineActionError} compact actionLabel={appText(state.settings.language,'Close')} onAction={()=>setOnlineActionError('')}/></View>:null}<View style={s.body} {...(disableHistorySwipe?{}:backSwipe.panHandlers)}>
+  return <GameThemeProvider themeId={displayedThemeId}><TutorialHighlightProvider active={(mainScreenTour?.highlightBeacon??visibleTutorialStep?.highlightBeacon)??null}><SafeAreaView edges={['top','left','right']} style={[s.safe,{backgroundColor:theme.bg}]}><StatusBar style={theme.dark?'light':'dark'}/>{!immersiveDungeonFlow&&<GameTopBar key={`${state.createdAtMs}:${state.character.id}`} state={state} nowMs={now} reward={preview} online={serverGameplayEnabled&&!online.error} attention={quickNavigationBadges} labelForDestination={destination=>tabLabel(state.settings.language,destination)} onNavigate={destination=>{if(destination==='Dungeon'){setTab('Coop');return;}if(destination==='Quests'){openQuestMode(storyClaimCount>0?'story':questClaims.challenges>0||questClaims.milestones>0?'challenges':'story');return;}if(destination==='Forge'){setTab('Skills');toolRecipeReturnRef.current=null;setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsOpenedAsLink(true);setSkillsMode('crafting');setSelectedSkill('smithing');return;}if(destination==='Settings')setSettingsSection(undefined);setTab(destination)}} onChangeDestinations={destinations=>commit({...state,settings:{...state.settings,quickNavDestinations:destinations}})} showActivityBar={tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&!(tab==='Guild'&&(guildEventPageOpen||guildInitialPve||guildRaidScope===((auth.session?.user.id??state.character.id)+':'+guildMembershipRevision)))&&!featureHubShell.hideActivityBar} onOpenActivity={()=>{if(preview.stoppedReason){setTab('Home');return;}openActiveActivity()}} onRecoverCombat={recoverStoppedCombat} onFoodCommand={quickFoodCommand} foodTutorial={foodGuideActive?{reduceMotion:state.settings.reduceMotion||systemReduceMotion,primaryConfirmed:tutorialCompleted.includes('food_primary'),onPrimary:()=>{const id=state.character!.id;if(stateRef.current?.character?.id!==id)return;setTutorialCompleted(current=>[...new Set<FirstSessionTutorialId>([...current,'food_primary'])]);void completeFirstSessionTutorialStep(id,'food_primary');},onComplete:()=>{const id=state.character!.id;if(stateRef.current?.character?.id!==id)return;setTutorialCompleted(current=>[...new Set<FirstSessionTutorialId>([...current,'food_setup'])]);void completeFirstSessionTutorialStep(id,'food_setup');setTutorialDismissedId(undefined);}}:undefined}/>}{serverGameplayEnabled&&(offlineSettling||(online.busy&&!quietCraftSaving))?<View pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={appText(state.settings.language,offlineSettling?'Calculating offline rewards…':'Saving…')} style={{position:'absolute',top:52,right:12,zIndex:30,flexDirection:'row',alignItems:'center',gap:6,paddingVertical:6,paddingHorizontal:10,borderWidth:1,borderColor:theme.info,borderRadius:12,backgroundColor:theme.panelRaised}}><ActivityIndicator color={theme.info} size="small"/><Text style={{color:theme.text,fontSize:11,fontWeight:'800'}}>{appText(state.settings.language,offlineSettling?'Calculating offline rewards…':'Saving…')}</Text></View>:null}{serverGameplayEnabled&&online.pending?<View style={{flexShrink:0,zIndex:31,elevation:2,paddingHorizontal:12,paddingVertical:4,backgroundColor:theme.bg}}><GameButton title={appText(languageRef.current,"Retry pending action")} loading={online.busy} onPress={()=>perform()}/></View>:null}{onlineActionError?<View style={{paddingHorizontal:12,paddingVertical:6}}><ActionFeedback tone="error" message={onlineActionError} compact actionLabel={appText(state.settings.language,'Close')} onAction={()=>setOnlineActionError('')}/></View>:null}<View pointerEvents={foodGuideActive?'none':'auto'} importantForAccessibility={foodGuideActive?'no-hide-descendants':'auto'} style={[s.body,foodGuideActive&&{opacity:.42}]} {...(disableHistorySwipe||foodGuideActive?{}:backSwipe.panHandlers)}>
     <ScreenTransition key={tab} kind={transitionKind} reduceMotion={state.settings.reduceMotion||systemReduceMotion||immersiveDungeonFlow}>
     {!immersiveDungeonFlow&&mainTabGuide&&!mainScreenTour&&!visibleTutorialStep?<SectionGuide scope={auth.session?.user.id??state.character.id} area="main" section={tab} guide={mainTabGuide} showReplay={false}/>:null}
-    {tab==='Home'&&<HomeScreen onOpenGuide={()=>{setTab('Settings');setSettingsSection('guide')}} state={state} forgeReadyCount={forgeReadyCount} preview={preview} nowMs={now} onOpenContracts={()=>openQuestMode('contracts')} onNavigateGoal={openWorkingTowardDestination} onOpenCombat={()=>setTab('Combat')} onOpenSkill={skillId=>{setSelectedSkill(skillId);setSkillsMode(skillId==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(skillId)?'gathering':'crafting');setTab('Skills')}} onNavigate={destination=>{if(destination==='Skills')setSelectedSkill(undefined);if(destination==='Quests'){openQuestMode('story');return;}setTab(destination)}} onQueueRemove={index=>mutateActionQueue({type:'queue_remove',args:{index}})} onQueueMove={(index,direction)=>mutateActionQueue({type:'queue_move',args:{index,direction}})} onQueueClear={()=>mutateActionQueue({type:'queue_clear'})} onQueueStart={()=>mutateActionQueue({type:'queue_start'},true)} onSetCurrentHandoff={()=>{const id=stateRef.current?.activity?.targetId;if(id)void submitHomeQueueCommand({type:'queue_set_goal',args:{id,goal:{kind:'duration_seconds',value:14400}}});}} onQueueAdd={(entry,handoff)=>submitHomeQueueCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(entry.huntGoalId?{goalId:entry.huntGoalId}:{}),...(entry.faithPracticeCount?{count:entry.faithPracticeCount}:{}),...(entry.goal?{goal:entry.goal}:{}),...(handoff?.goal?{handoffGoal:handoff.goal,handoffTargetId:handoff.targetId}:{}),...(handoff?.keepCurrentRunning?{keepCurrentRunning:true}:{})}})} onClaim={()=>{if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());commit(result.state);presentCollected(result.reward,state.activity,state,result.state)}} onStop={()=>changeActivity()}/>}
+    {tab==='Home'&&<HomeScreen onQuickCommand={runCompanionCommand} onOpenGuide={()=>{setTab('Settings');setSettingsSection('guide')}} state={state} forgeReadyCount={forgeReadyCount} preview={preview} nowMs={now} onOpenContracts={()=>openQuestMode('contracts')} onNavigateGoal={openWorkingTowardDestination} onOpenCombat={()=>setTab('Combat')} onOpenSkill={skillId=>{setSelectedSkill(skillId);setSkillsMode(skillId==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(skillId)?'gathering':'crafting');setTab('Skills')}} onNavigate={destination=>{if(destination==='Skills')setSelectedSkill(undefined);if(destination==='Quests'){openQuestMode('story');return;}setTab(destination)}} onQueueRemove={index=>mutateActionQueue({type:'queue_remove',args:{index}})} onQueueMove={(index,direction)=>mutateActionQueue({type:'queue_move',args:{index,direction}})} onQueueClear={()=>mutateActionQueue({type:'queue_clear'})} onQueueStart={()=>mutateActionQueue({type:'queue_start'},true)} onSetCurrentHandoff={()=>{const id=stateRef.current?.activity?.targetId;if(id)void submitHomeQueueCommand({type:'queue_set_goal',args:{id,goal:{kind:'duration_seconds',value:14400}}});}} onQueueAdd={(entry,handoff)=>submitHomeQueueCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(entry.huntGoalId?{goalId:entry.huntGoalId}:{}),...(entry.faithPracticeCount?{count:entry.faithPracticeCount}:{}),...(entry.goal?{goal:entry.goal}:{}),...(handoff?.goal?{handoffGoal:handoff.goal,handoffTargetId:handoff.targetId}:{}),...(handoff?.keepCurrentRunning?{keepCurrentRunning:true}:{})}})} onClaim={()=>{if(serverGameplayEnabled){void perform({type:'claim'});return;}const result=claimActivity(state,Date.now());commit(result.state);presentCollected(result.reward,state.activity,state,result.state)}} onStop={()=>changeActivity()}/>}
     {tab==='Combat'&&<CombatScreen onOpenCodex={()=>setTab('Bestiary')} state={state} onCommand={runCompanionCommand} initialMonsterId={goalMonsterId} initialAreaId={selectedRegionalAreaId} onChangeRegion={()=>setTab('World')} onStart={(id,tacticId,goalId)=>changeActivity({kind:'combat',id,...(tacticId?{tacticId}: {}),...(goalId?{goalId}: {})})} onQueue={(id,tacticId,goalId)=>queueActivity({kind:'combat',targetId:id,...(tacticId?{combatTacticId:tacticId}:{}),...(goalId?{huntGoalId:goalId}:{})})} onQueueRemove={index=>mutateActionQueue({type:'queue_remove',args:{index}})} onQueueMove={(index,direction)=>mutateActionQueue({type:'queue_move',args:{index,direction}})} onQueueClear={()=>mutateActionQueue({type:'queue_clear'})} onQueueStart={()=>mutateActionQueue({type:'queue_start'},true)} onBoss={()=>{const now=Date.now();if(serverGameplayEnabled){void perform({type:'boss'}).then(result=>{if(!result)return;if(result.storyBossBattle){setStoryBossBattle({battle:result.storyBossBattle,message:result.message??(result.won?'Victory':'Defeat')});return;}showAlert(result.won?'Victory':'Not ready',result.message)});return;}const settled=claimActivity(state,now);const result=challengeFallenKnight(settled.state,now);void commit(result.state);if(result.battle){setStoryBossBattle({battle:result.battle,message:result.message});return;}showAlert(ot(state.settings.language,result.won?'combat.victory':'combat.notReady'),result.message)}}/>}
-    {tab==='World'&&<WorldScreen state={state} goalRegionId={goalRegionId} onTravel={regionId=>{if(serverGameplayEnabled){void perform({type:'travel',args:{id:regionId}}).then(result=>{if(result)continueGoalAfterTravel(regionId)});return;}try{const result=travelToRegion(state,regionId,Date.now());void commit(result.state);continueGoalAfterTravel(regionId)}catch(error){showAlert('Cannot travel',error instanceof Error?error.message:'Please try again.')}}} onOpenCombat={areaId=>{setSelectedRegionalAreaId(areaId);setTab('Combat')}} onOpenSkills={areaId=>{setSelectedRegionalAreaId(areaId);setSelectedSkill('regional-gathering');setSkillsMode('gathering');setTab('Skills')}} onRegionalRewardsChanged={serverGameplayEnabled?()=>online.refresh():undefined}/>}
-    {tab==='Coop'&&<CoopExpeditionScreen state={state} language={state.settings.language} entrySource={coopEntrySource} initialDungeonId={goalDungeonId} onInitialDungeonHandled={()=>setGoalDungeonId(undefined)} initialEventLiveId={pendingEventLiveId} onInitialEventHandled={()=>setPendingEventLiveId(undefined)} onRewardsChanged={serverGameplayEnabled?()=>online.refresh():undefined} onRunActiveChange={setDungeonFlowActive} onCommand={runCompanionCommand} onOpenChat={()=>{setChatInitialChannel('world');setShowChatOverlay(true)}} onClose={goBack}/>}
+    {tab==='World'&&<WorldScreen state={state} goalRegionId={pendingGoalDestination&&pendingTravelOwner.current!==state.character.id?undefined:goalRegionId} travelObjective={pendingTravelOwner.current===state.character.id?pendingGoalDestination:undefined} travelBusy={travelObjectiveBusy} onStartTravelObjective={()=>pendingGoalDestination&&'regionId' in pendingGoalDestination&&pendingGoalDestination.regionId?handleWorldTravel(pendingGoalDestination.regionId,true):undefined} onCancelTravelObjective={cancelTravelObjective} onTravel={regionId=>handleWorldTravel(regionId)} onOpenCombat={areaId=>{setSelectedRegionalAreaId(areaId);setTab('Combat')}} onOpenSkills={areaId=>{setSelectedRegionalAreaId(areaId);setSelectedSkill('regional-gathering');setSkillsMode('gathering');setTab('Skills')}} onRegionalRewardsChanged={serverGameplayEnabled?()=>online.refresh():undefined}/>}
+    {tab==='Coop'&&<CoopExpeditionScreen state={state} language={state.settings.language} entrySource={coopEntrySource} initialDungeonId={goalDungeonId} onInitialDungeonHandled={()=>setGoalDungeonId(undefined)} initialEventLiveId={pendingEventLiveId} initialEventPractice={pendingEventPractice} onInitialEventHandled={()=>{setPendingEventLiveId(undefined);setPendingEventPractice(undefined);}} onRewardsChanged={serverGameplayEnabled?()=>online.refresh():undefined} onRunActiveChange={setDungeonFlowActive} onCommand={runCompanionCommand} onOpenChat={()=>{setChatInitialChannel('world');setShowChatOverlay(true)}} onClose={goBack}/>}
     {tab==='Quests'&&<QuestScreen state={state} nowMs={now} mode={questMode} focusedWeeklyOrderId={questFocusOrderId} onModeChange={mode=>{setQuestMode(mode);if(mode!=='contracts')setQuestFocusOrderId(undefined)}} onClaim={id=>serverGameplayEnabled?perform({type:'quest',args:{id}},false,false,true).then(Boolean):commit(claimQuest(state,id)).then(()=>true)} onClaimContract={(period,id,choiceId)=>serverGameplayEnabled?perform({type:'seasonal',args:{period,id,...(choiceId?{choiceId}:{})}},false,false,true,true).then(Boolean):commit(claimSeasonalContract(state,period,id,Date.now(),choiceId)).then(()=>true)} onClaimMilestone={(month,threshold,characterId,skillId)=>serverGameplayEnabled?perform({type:'monthly_quest_milestone',args:{month,threshold,characterId,skillId}},false,false,false).then(Boolean):commit(claimMonthlyQuestMilestone(state,month,threshold,characterId,skillId,Date.now())).then(()=>true)} onNavigate={destination=>{if(destination.tab==='World'&&destination.zoneId){setGoalRegionId(destination.zoneId);setTab('World');return;}if(destination.tab==='Skills'){setSelectedSkill(destination.skillId);setGoalActionId(undefined);setGoalRecipeId(undefined);setSkillsMode(destination.mode??(destination.skillId==='faith'?'faith':destination.skillId&&['mining','woodcutting','fishing','herbalism','exploration'].includes(destination.skillId)?'gathering':'crafting'));}setTab(destination.tab)}} onOpenWeeklyBoss={()=>openWorkingTowardDestination({kind:'combat',monsterId:'FALLEN_KNIGHT',zoneName:"King's Road",regionId:'KINGS_ROAD',button:'Open Fallen Knight',detail:'Open the Fallen Knight weekly rematch.'})} onOpenWeeklyOrder={openWeeklyOrder} onQueueWeeklyOrder={queueWeeklyOrder} onStopWeeklyOrder={stopAtWeeklyOrderCompletion}/>}
   {tab==='Skills'&&<SkillsScreen key={`${skillsMode}:${selectedSkill??'all'}:${goalActionId??goalRecipeId??'none'}`} state={state} now={now} initialMode={skillsMode} initialSkill={selectedSkill} initialAreaId={selectedRegionalAreaId} initialActionId={goalActionId} initialRecipeId={goalRecipeId} forgeResults={forgeResults} onDismissForgeResults={()=>setForgeResults(null)} onBackToHub={()=>{toolRecipeReturnRef.current=null;setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined)}} onOpenCombat={()=>setTab('Combat')} onSelectSkill={id=>{toolRecipeReturnRef.current=null;if(id==='companion'){setTab('Companions');return;}setSelectedSkill(id);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism'].includes(id)?'gathering':'crafting')}} onCommand={runCompanionCommand} onCharacter={()=>setTab('Character')} onInventory={()=>setTab('Inventory')} onWithdrawTool={id=>inventoryCommand({type:'withdraw',args:{id,quantity:1}},()=>withdrawFromBank(state,id,1)).catch(error=>showAlert('Cannot withdraw',error instanceof Error?error.message:'Please try again.'))} onViewToolRecipes={()=>{setSelectedSkill('smithing');setSkillsMode('crafting')}} onNavigateCraftingSource={openWorkingTowardDestination} onMoveCraftWaiting={(jobId,direction)=>{if(serverGameplayEnabled){void perform({type:'craft_move',args:{id:jobId,direction}});return;}try{void commit(moveWaitingEquipmentCraft(state,jobId,direction,Date.now()))}catch(error){showAlert('Cannot reorder backlog',error instanceof Error?error.message:'Please try again.')}}} onCancelCraft={jobId=>{showAlert('Cancel forge job?','All reserved materials will be returned. Gold spent on this craft will not be refunded.',[{text:'Keep crafting'},{text:'Cancel craft',style:'destructive',onPress:()=>{if(serverGameplayEnabled){void perform({type:'craft_cancel',args:{id:jobId}}).then(result=>{if(result?.message)showAlert('Craft cancelled',result.message)});return;}try{const cancelled=cancelEquipmentCraft(state,jobId,Date.now());void commit(cancelled.state);showAlert('Craft cancelled',`Materials returned: ${cancelled.refundedInputs.map(row=>`${row.quantity}× ${itemDef(row.itemId).name}`).join(', ') || 'none'} · 0 Gold returned`)}catch(error){showAlert('Cannot cancel craft',error instanceof Error?error.message:'Please try again.')}}}])}} onCraftPrerequisites={recipeId=>{if(serverGameplayEnabled){void perform({type:'craft_prerequisites',args:{id:recipeId}}).then(result=>{if(result)showAlert('Prerequisites crafted',result.message??'Available processing steps were completed.');});return;}try{const result=craftEquipmentPrerequisites(state,recipeId,Date.now());void commit(result.state);queueMasteryNotice(state,result.state);showAlert('Prerequisites crafted',result.crafted.map(row=>row.batches+'× '+row.name).join('\n'));}catch(error){showAlert('Cannot craft prerequisites',error instanceof Error?error.message:'Please try again.')}}} onClaimCraft={jobId=>{if(serverGameplayEnabled){void perform({type:'craft_claim',args:{id:jobId}}).then(result=>{if(result?.forgeResults?.length)setForgeResults(result.forgeResults);else if(result?.message)setForgeClaimFeedback({message:result.message,tone:'success'});});return;}try{const claimed=claimForgeJob(state,jobId,Date.now(),Math.random());void commit(claimed.state);queueMasteryNotice(state,claimed.state);if(claimed.kind==='equipment')setForgeResults([claimed.result]);else if(claimed.kind==='tool')setForgeClaimFeedback({message:`${claimed.recipe.name} · ${claimed.tool.rarity} · Q${claimed.tool.quality} · +${(claimed.tool.bonus.basisPoints/100).toFixed(1)}% ${claimed.tool.bonus.stat==='speed'?'Gathering Speed':'Gathering Rarity Chance'}`,tone:'success'});else setForgeClaimFeedback({message:appText(languageRef.current,'{name} is ready in the Gem Pouch.',{name:claimed.recipe.name}),tone:'success'})}catch(error){showAlert('Cannot claim forge job',error instanceof Error?error.message:'Please try again.')}}} onClaimAllCrafts={()=>{if(serverGameplayEnabled){void perform({type:'craft_claim_all'}).then(result=>{if(result?.forgeResults?.length){setForgeResults(null);setForgeClaimAllPendingCount(equipmentCraftQueueModel(result.state,Date.now()).ready);setForgeClaimAllResults(result.forgeResults);}if(result?.message&&!result?.forgeResults?.length)setForgeClaimFeedback({message:result.message,tone:/still waiting|No finished|Free .*space/i.test(result.message)?'warning':'success'});});return;}try{const claimed=claimAllReadyEquipmentCrafts(state,Date.now(),Math.random());void commit(claimed.state);queueMasteryNotice(state,claimed.state);if(claimed.results.length){setForgeResults(null);setForgeClaimAllPendingCount(claimed.blocked.length);setForgeClaimAllResults(claimed.results);}if((claimed.gemClaims>0||claimed.toolClaims>0)&&!claimed.results.length)setForgeClaimFeedback({message:`${claimed.toolClaims} tools · ${claimed.gemClaims} gem claims`,tone:'success'})}catch(error){showAlert('Cannot claim forge jobs',error instanceof Error?error.message:'Please try again.')}}} onGather={id=>changeActivity({kind:'gathering',id})} onQueueGather={id=>queueActivity({kind:'gathering',id})} onQueueRemove={index=>mutateActionQueue({type:'queue_remove',args:{index}})} onQueueMove={(index,direction)=>mutateActionQueue({type:'queue_move',args:{index,direction}})} onQueueClear={()=>mutateActionQueue({type:'queue_clear'})} onQueueStart={()=>mutateActionQueue({type:'queue_start'},true)} onEquipTool={id=>{if(serverGameplayEnabled){void perform({type:'equip_tool',args:{id}});return;}try{const toolKind=itemDef(id).toolSkillId;const settled=state.activity?.kind===toolKind?claimActivity(state,Date.now()):{state,reward:null};commit(equipGatheringTool(settled.state,id));}catch(error){showAlert('Cannot equip tool',error instanceof Error?error.message:'Please try again.')}}} onCraft={async(id,quantity=1)=>{
   const timed=timedEquipmentRecipe(id);
@@ -1075,44 +1147,45 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     {FEATURE_HUB_QA_ENABLED&&isFeatureHubPreviewRoute(tab)&&<FeaturePreviewScreen key={tab} route={tab} onClose={()=>setTab('More')} onOpenParty={()=>setTab('Party')} onOpenPartyChat={()=>{setChatInitialChannel('party');setShowChatOverlay(true)}} partyUnread={notificationCounts.partyChatUnread} reduceMotion={state.settings.reduceMotion}/>}
      {tab==='Party'&&<PartyScreen characterLevel={state.character?.level??0} partyUnlocked={earlyFeatureUnlocked(state,'party')} onAccount={()=>setTab('Settings')} onRecruitment={area=>{setSocialInitialTab(area);setTab('Recruitment')}} onInvitationsChanged={()=>void refreshSocialNotifications()}/>}
      {(tab==='Recruitment'||tab==='Social')&&<RecruitmentScreen characterLevel={state.character?.level??0} partyUnlocked={earlyFeatureUnlocked(state,'party')} initialArea={socialInitialTab==='guild'?'guild':'party'} onAreaChange={setSocialInitialTab} onParty={()=>setTab('Party')} onGuild={()=>setTab('Guild')} onAccount={()=>setTab('Settings')} onInvitationsChanged={()=>void refreshSocialNotifications()}/>}
-    {tab==='Events'&&<EventScreen state={state} onChange={commit} onCommand={serverGameplayEnabled?command=>perform(command,false).then(Boolean):undefined} authoritativeGuildPve={serverGameplayEnabled} onOpenEventActivity={source=>{if(source==='combat'){setTab('Combat');return;}setSelectedSkill(undefined);setSkillsMode(source==='gathering'?'gathering':'crafting');setTab('Skills')}} onOpenGuildEventBoss={()=>{setGuildInitialPve(true);setTab('Guild')}} onOpenSeasonalExpedition={coopOnlineConfigured?liveEventId=>{setPendingEventLiveId(liveEventId);setTab('Coop')}:undefined}/>}
+    {tab==='Events'&&<EventScreen state={state} onChange={commit} onRefreshExchange={serverGameplayEnabled?online.refreshAfterExternalWrite:undefined} exchangeGameplayBusy={online.busy||online.pending} onCommand={serverGameplayEnabled?command=>perform(command,false).then(Boolean):undefined} authoritativeGuildPve={serverGameplayEnabled} onOpenEventActivity={source=>{if(source==='combat'){setTab('Combat');return;}setSelectedSkill(undefined);setSkillsMode(source==='gathering'?'gathering':'crafting');setTab('Skills')}} onOpenGuildEventBoss={()=>{setGuildInitialWinterHearth(false);setGuildInitialPve(true);setTab('Guild')}} onOpenSeasonalExpedition={coopOnlineConfigured?(liveEventId,prelaunchPractice)=>{setPendingEventLiveId(liveEventId);setPendingEventPractice(prelaunchPractice);setTab('Coop')}:undefined}/>}
     {tab==='Guild'&&<GuildScreen
       onEventPageChange={setGuildEventPageOpen}
       eventGameplayBusy={online.busy||online.pending} onRefreshEventInventory={online.refreshAfterExternalWrite}
       onOpenEventCrafting={skill=>{setSelectedSkill(skill);setSkillsMode('crafting');setTab('Skills')}}
-      initialNavigation={!guildInitialPve&&guildNavigationMemory.current?.scope===(auth.session?.user.id??state.character.id)+':'+guildMembershipRevision?guildNavigationMemory.current.context:undefined}
-      onNavigationChange={context=>{guildNavigationMemory.current={scope:(auth.session?.user.id??state.character?.id??'')+':'+guildMembershipRevision,context};}}
+      initialWinterHearth={guildInitialWinterHearth} onInitialWinterHearthHandled={()=>setGuildInitialWinterHearth(false)}
+      initialNavigation={!guildInitialPve&&!guildInitialWinterHearth&&guildNavigationMemory.current?.scope===(auth.session?.user.id??state.character.id)+':'+guildMembershipRevision?guildNavigationMemory.current.context:undefined}
+      onNavigationChange={context=>{const scope=(auth.session?.user.id??state.character?.id??'')+':'+guildMembershipRevision;guildNavigationMemory.current={scope,context};setGuildRaidScope(context.section==='PvE'?scope:null);}}
       onOpenChat={()=>{setChatInitialChannel('guild');setShowChatOverlay(true)}} onRecruitment={()=>{setSocialInitialTab('guild');setTab('Recruitment')}} online={serverGameplayEnabled} membershipRevision={guildMembershipRevision} state={state} onChange={commit} initialPve={guildInitialPve} onInitialPveHandled={()=>setGuildInitialPve(false)} onlineManagement={<OnlineGuildManagement onApplicationsChanged={()=>{void refreshSocialNotifications();setGuildMembershipRevision(value=>value+1)}}/>} onlineBoard={<OnlineGuildNoticeBoardPanel/>} onlineProjects={<OnlineGuildProjectsPanel onRewardsChanged={async()=>{await Promise.allSettled([online.refresh(),refreshSocialNotifications()])}} onNavigateActivity={activity=>{
   if(activity==='combat'){setTab('Combat');return;}
   setSelectedSkill(activity==='gathering'?'regional-gathering':undefined);
   setSkillsMode(activity==='gathering'?'gathering':'crafting');
   setTab('Skills');
  }}/>}  onTokenRewardsChanged={()=>online.refresh()} onlinePve={<OnlineGuildPve initialEncounterKind={guildInitialPve?'event':'weekly'} state={state} onCombat={()=>setTab('Combat')} onRewardsChanged={()=>online.refresh()} authoritative={serverGameplayEnabled} numberMode={state.settings.numberMode}/>} onlineChat={<GuildChat language={state.settings.language} currentPlayerName={state.character?.name} unlockedEmoteIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onTrayChange={ids=>commit({...state,settings:{...state.settings,chatEmoteTrayIds:ids}})} onManageEmotes={openChatEmoteSettings} firstUnreadMessageId={notificationCounts.guildFirstUnreadMessageId} onRead={()=>void refreshSocialNotifications()}/>} onlineChatUnread={notificationCounts.guildChatUnread} onlineChatMentions={notificationCounts.guildChatMentions} onlineHall={<OnlineGuildHallPanel/>} onlineCustomize={<OnlineGuildCustomizationPanel/>}/>}
-    {tab==='Settings'&&<SettingsScreen onOpenUpdates={()=>setShowWhatsNew(true)} initialSection={settingsSection} focusChatEmotes={focusChatEmotes} onChatEmotesFocusHandled={()=>setFocusChatEmotes(false)} onSectionChange={setSettingsSection} onStartMainScreenTour={()=>{setSettingsSection(undefined);setMainScreenTourIndex(0);setTab('Home')}} onNavigateGuide={destination=>{if(destination==='Skills')setSelectedSkill(undefined);setTab(destination)}} online={serverGameplayEnabled} state={state} onChange={commit} onUiThemeChange={selectUiTheme} uiThemeId={displayedThemeId} onExport={exportSave} onImport={importSave} onOpenCoopUiGallery={__DEV__?()=>setShowCoopUiGallery(true):undefined} onLanguage={language=>commit({...state,settings:{...state.settings,language}})} onReset={()=>serverGameplayEnabled?showAlert('Online save','Your online character is saved on the server.'):showAlert('Reset local save?','This deletes prototype progress only.',[{text:'Cancel'},{text:'Reset',style:'destructive',onPress:async()=>{await repo.reset();setState(newGame(Date.now()));setCurrentTab('Home');setTabHistory([])}}])}/>}
+    {tab==='Settings'&&<SettingsScreen quickResourceTravel={quickResourceTravel} onQuickResourceTravelChange={changeQuickResourceTravel} onOpenUpdates={()=>setShowWhatsNew(true)} initialSection={settingsSection} focusChatEmotes={focusChatEmotes} onChatEmotesFocusHandled={()=>setFocusChatEmotes(false)} onSectionChange={setSettingsSection} onStartMainScreenTour={()=>{setSettingsSection(undefined);setMainScreenTourIndex(0);setTab('Home')}} onNavigateGuide={destination=>{if(destination==='Skills')setSelectedSkill(undefined);setTab(destination)}} online={serverGameplayEnabled} state={state} onChange={commit} onUiThemeChange={selectUiTheme} uiThemeId={displayedThemeId} onExport={exportSave} onImport={importSave} onOpenCoopUiGallery={__DEV__?()=>setShowCoopUiGallery(true):undefined} onLanguage={language=>commit({...state,settings:{...state.settings,language}})} onReset={()=>serverGameplayEnabled?showAlert('Online save','Your online character is saved on the server.'):showAlert('Reset local save?','This deletes prototype progress only.',[{text:'Cancel'},{text:'Reset',style:'destructive',onPress:async()=>{await repo.reset();setState(newGame(Date.now()));setCurrentTab('Home');setTabHistory([])}}])}/>}
     {tab==='Store'&&<StoreScreen state={state} onChange={commit} online={serverGameplayEnabled} onRefreshCommerce={serverGameplayEnabled?online.refreshCommerce:undefined} onRedeemCode={serverGameplayEnabled?async code=>{const message=await redeemCode(code);await online.refresh();return message}:undefined}/>}
     {tab==='NewUnlocks'&&<NewUnlocksScreen language={state.settings.language} entries={unlockInbox} onBack={()=>setTab('More')} onCustomize={()=>{setProfileCustomizeSection('Look');setTab('ProfileCustomize')}}/>}
-    {tab==='More'&&<MoreScreen character={state.character} accountStatus={serverGameplayEnabled?(auth.session?(accountLinkStep(auth.session.user)==='linked'?'linked':accountLinkStep(auth.session.user)==='guest'?'guest':'pending'):'guest'):'local'} onOpenUpdates={()=>setShowWhatsNew(true)} onOpenRoadmap={()=>setTab('Roadmap')} onOpenFeaturePreview={FEATURE_HUB_QA_ENABLED?route=>setTab(route):undefined} newReleaseAvailable={hasUnseenUpdate} language={state.settings.language} onNavigate={destination=>{if(destination==='Dungeon'){setTab('Coop');return;}if(destination==='Quests'){openQuestMode('story');return;}if(destination==='Settings'){setSettingsSection(undefined);}setTab(destination)}} lockedDestinations={lockedAccountDestinations} companionUnlocked={companionsUnlocked} companionAttention={earlyFeatureUnlocked(state,'companions')&&companionAttention.hasAttention} dailySuppliesAttention={dailySuppliesReady} questRewardCount={questClaims.total} friendRequestCount={notificationCounts.friendRequests} guildAttentionCount={notificationCounts.guild+notificationCounts.guildChatUnread+notificationCounts.guildProjectRewards} guildProjectRewardCount={guildUnlocked?notificationCounts.guildProjectRewards:0} onOpenGuildProjects={openClaimableGuildProjects} socialAttentionCount={notificationCounts.partyInvites+notificationCounts.partyChatUnread} newUnlockCount={unreadUnlockCount(unlockInbox)} onOpenAdminQa={adminQa||(__DEV__&&!serverGameplayEnabled)?()=>setShowAdminQa(true):undefined}/>}
+    {tab==='More'&&<MoreScreen character={state.character} accountStatus={serverGameplayEnabled?(auth.session?(accountLinkStep(auth.session.user)==='linked'?'linked':accountLinkStep(auth.session.user)==='guest'?'guest':'pending'):'guest'):'local'} onOpenUpdates={mode=>{setReleaseNoteMode(mode);setShowWhatsNew(true)}} onOpenRoadmap={()=>setTab('Roadmap')} onOpenFeaturePreview={FEATURE_HUB_QA_ENABLED?route=>setTab(route):undefined} newReleaseAvailable={hasUnseenUpdate} language={state.settings.language} onNavigate={destination=>{if(destination==='Dungeon'){setTab('Coop');return;}if(destination==='Quests'){openQuestMode('story');return;}if(destination==='Settings'){setSettingsSection(undefined);}setTab(destination)}} lockedDestinations={lockedAccountDestinations} companionUnlocked={companionsUnlocked} companionAttention={earlyFeatureUnlocked(state,'companions')&&companionAttention.hasAttention} dailySuppliesAttention={dailySuppliesReady} questRewardCount={questClaims.total} friendRequestCount={notificationCounts.friendRequests} guildAttentionCount={notificationCounts.guild+notificationCounts.guildChatUnread+notificationCounts.guildProjectRewards} guildProjectRewardCount={guildUnlocked?notificationCounts.guildProjectRewards:0} onOpenGuildProjects={openClaimableGuildProjects} socialAttentionCount={notificationCounts.partyInvites+notificationCounts.partyChatUnread} newUnlockCount={unreadUnlockCount(unlockInbox)} onOpenAdminQa={adminQa||(__DEV__&&!serverGameplayEnabled)?()=>setShowAdminQa(true):undefined}/>}
     {tab==='Roadmap'&&<CommunityRoadmapScreen language={state.settings.language}/>}
     {tab==='Arena'&&<ArenaScreen state={state} onChange={candidate=>void commit(candidate)} onCommand={serverGameplayEnabled?command=>void perform(command):undefined}/>}
     {RANKINGS_RELEASED&&tab==='Rankings'&&<RankingsScreen/>}
-    {tab==='Collections'&&<CollectionsScreen state={state} onChange={candidate=>void commit(candidate)}/>}
+    {(tab==='Collections'||tab==='Pets')&&<CollectionsScreen key={tab} initialCategory={tab==='Pets'?'pet':'profile_icon'} state={state} onChange={candidate=>void commit(candidate)}/>}
      {tab==='ResourceCodex'&&<ResourceCodexScreen state={state} onNavigateSource={openWorkingTowardDestination} onOpenCompanions={()=>setTab('Companions')}/>}
      {tab==='SkillGuide'&&<SkillGuideScreen state={state} onClose={()=>setTab('More')} onOpenSkill={id=>{if(id==='companion'){setTab('Companions');return;}setSelectedSkill(id);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism','exploration'].includes(id)?'gathering':'crafting');setTab('Skills');}} onOpenCombat={()=>setTab('Combat')} onOpenMastery={()=>{setSelectedSkill('companion-mastery');setSkillsMode('gathering');setTab('Skills');}}/>}
     {tab==='Profile'&&<ProfileScreen state={state} onNavigate={destination=>{if(destination==='Customize'){setProfileCustomizeSection('Look');setTab('ProfileCustomize');return;}setTab(destination)}}/>}
-    {tab==='ProfileCustomize'&&<ProfileCustomizeScreen key={profileAttentionScope} state={state} initialSection={profileCustomizeSection} onChange={commit} onSaveNameStyle={saveNameStyle} onNavigateSource={destination=>setTab(destination)} onDirtyChange={setProfileCustomizeDirty}/>}
+    {tab==='ProfileCustomize'&&<ProfileCustomizeScreen onEquipUltraLuxe={online.equipUltraLuxeFullSet} key={profileAttentionScope} state={state} initialSection={profileCustomizeSection} onChange={commit} onSaveNameStyle={saveNameStyle} onNavigateSource={destination=>setTab(destination)} onDirtyChange={setProfileCustomizeDirty}/>}
     </ScreenTransition>
   </View>
   <EventStartPopup runtime={activeGlobalPopup==='event-start'?eventStartPopup:null} reduceMotion={state.settings.reduceMotion} onOpen={()=>{setEventStartPopup(null);setTab('Events')}} onClose={()=>setEventStartPopup(null)}/>
-  <ChatOverlay initialChannel={chatInitialChannel} state={state} visible={showChatOverlay} hideDock={tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock} allowPartyChatWhenWorldDisabled={featureHubShell.showLocalPartyChatDock} partyOnly={featureHubShell.showLocalPartyChatDock} onOpen={()=>{setChatInitialChannel('world');setShowChatOverlay(true)}} onClose={()=>setShowChatOverlay(false)} onManageEmotes={openChatEmoteSettings} onEmoteTrayChange={ids=>commit({...state,settings:{...state.settings,chatEmoteTrayIds:ids}})} guildUnread={notificationCounts.guildChatUnread} guildMentions={notificationCounts.guildChatMentions} guildFirstUnreadMessageId={notificationCounts.guildFirstUnreadMessageId} partyUnread={notificationCounts.partyChatUnread} partyMentions={notificationCounts.partyChatMentions} partyFirstUnreadMessageId={notificationCounts.partyFirstUnreadMessageId} onChatRead={()=>void refreshSocialNotifications()}/>
+  <ChatOverlay initialChannel={chatInitialChannel} state={state} visible={showChatOverlay} hideDock={tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock||foodGuideActive} allowPartyChatWhenWorldDisabled={featureHubShell.showLocalPartyChatDock} partyOnly={featureHubShell.showLocalPartyChatDock} onOpen={()=>{setChatInitialChannel('world');setShowChatOverlay(true)}} onClose={()=>setShowChatOverlay(false)} onManageEmotes={openChatEmoteSettings} onEmoteTrayChange={ids=>commit({...state,settings:{...state.settings,chatEmoteTrayIds:ids}})} guildUnread={notificationCounts.guildChatUnread} guildMentions={notificationCounts.guildChatMentions} guildFirstUnreadMessageId={notificationCounts.guildFirstUnreadMessageId} partyUnread={notificationCounts.partyChatUnread} partyMentions={notificationCounts.partyChatMentions} partyFirstUnreadMessageId={notificationCounts.partyFirstUnreadMessageId} onChatRead={()=>void refreshSocialNotifications()}/>
   {!collected&&!forgeResults?.some(isExceptionalForgeResult)&&forgeClaimFeedback?<View style={s.masteryNotice}><ActionFeedback message={forgeClaimFeedback.message} tone={forgeClaimFeedback.tone} reduceMotion={state.settings.reduceMotion} compact/></View>:!collected&&!forgeResults?.some(isExceptionalForgeResult)&&preparationNotices.length?<View style={s.masteryNotice}><ActionFeedback message={preparationNotices[0].message} tone={preparationNotices[0].tone} reduceMotion={state.settings.reduceMotion} compact actionLabel={preparationNotices[0].actionLabel} onAction={()=>openPreparationNotice(preparationNotices[0])}/></View>:!collected&&!forgeResults?.some(isExceptionalForgeResult)&&masteryNotices.length?<View style={s.masteryNotice}><ActionFeedback message={masteryRankNoticeMessage(masteryNotices)} tone={masteryNotices.some(moment=>moment.mastered)?'success':'info'} reduceMotion={state.settings.reduceMotion} compact/></View>:null}
-    <PrimaryNavigation destinations={primaryTabs} active={activePrimary} labelFor={item=>tabLabel(state.settings.language,item)} onNavigate={setTab} badges={primaryBadges} guidedDestination={(mainScreenTour?.highlightPrimary??visibleTutorialStep?.highlightPrimary) as PrimaryTab|undefined} reduceMotion={state.settings.reduceMotion}/>
+    <View pointerEvents={foodGuideActive?'none':'auto'} importantForAccessibility={foodGuideActive?'no-hide-descendants':'auto'} style={foodGuideActive?{opacity:.42}:undefined}><PrimaryNavigation destinations={primaryTabs} active={activePrimary} labelFor={item=>tabLabel(state.settings.language,item)} onNavigate={setTab} badges={primaryBadges} guidedDestination={(mainScreenTour?.highlightPrimary??visibleTutorialStep?.highlightPrimary) as PrimaryTab|undefined} reduceMotion={state.settings.reduceMotion}/></View>
   {activeGlobalPopup==='character-welcome'&&creationWelcome&&<AsterfallWelcomeModal visible name={creationWelcome.name} classId={creationWelcome.classId} onContinue={()=>{const characterId=state.character?.id;if(characterId)void completeFirstSessionTutorialStep(characterId,'first_hunt').then(ids=>setTutorialCompleted(ids));setGoalMonsterId('MOSS_RAT');setCreationWelcome(null);setCurrentTab('Combat')}}/>}
   <WhatsNewModal visible={activeGlobalPopup==='whats-new'}
-    currentVersion={APP_BUILD_INFO.version} notes={releaseNotes} latestVersion={versionGate?.policy?.latestVersion}
+    mode={releaseNoteMode} onModeChange={setReleaseNoteMode} currentVersion={APP_BUILD_INFO.version} notes={releaseNotes} latestVersion={versionGate?.policy?.latestVersion}
     updateAvailable={!!versionGate?.updateAvailable} reduceMotion={state.settings.reduceMotion}
     onUpdate={openStoreListing} onClose={closeWhatsNew}/>
   <RewardPopup reward={activeGlobalPopup==='activity-reward'?collected?.reward??null:null} activity={collected?.activity??null} classId={state.character?.classId} welcomeBack={!!collected?.welcomeBack} welcomeReport={collected?.welcomeReport} progressionMoments={collected?.progressionMoments??[]} reduceMotion={state.settings.reduceMotion} numberMode={state.settings.numberMode} onClose={()=>setCollected(null)} onInventory={()=>setTab('Inventory')} onCollections={()=>setTab('Collections')} onCompanions={()=>setTab('Companions')} onSkill={id=>{const skillId=id as SkillId;setSelectedSkill(skillId);setSkillsMode(id==='faith'?'faith':['mining','woodcutting','fishing','herbalism'].includes(id)?'gathering':'crafting');setTab('Skills')}}/>
-  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id)}} onOpen={()=>{const step=visibleTutorialStep;if(!step||!state.character)return;if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');void completeFirstSessionTutorialStep(state.character.id,step.id).then(ids=>setTutorialCompleted(ids));setTutorialDismissedId(undefined);if(step.destination==='Skills')setSelectedSkill(undefined);if(step.destination==='Quests'){openQuestMode('story');return;}setTab(step.destination)}}/>
+  <FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined} onLater={()=>{if(visibleTutorialStep)setTutorialDismissedId(visibleTutorialStep.id)}} onOpen={()=>{const step=visibleTutorialStep;if(!step||!state.character)return;if(step.id==='food_setup'){setTutorialDismissedId('food_setup');setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');void completeFirstSessionTutorialStep(state.character.id,step.id).then(ids=>setTutorialCompleted(ids));setTutorialDismissedId(undefined);if(step.destination==='Skills')setSelectedSkill(undefined);if(step.destination==='Quests'){openQuestMode('story');return;}setTab(step.destination)}}/>
   <MainScreenTourPopup step={activeGlobalPopup==='main-tour'?mainScreenTour:undefined} index={mainScreenTourIndex??0} total={MAIN_SCREEN_TOUR.length} onSkip={()=>{setMainScreenTourIndex(undefined);setSettingsSection('guide');setTab('Settings')}} onBack={()=>{if(mainScreenTourIndex===undefined)return;const next=Math.max(0,mainScreenTourIndex-1);setMainScreenTourIndex(next);const target=mainScreenTourStep(next);if(target)setTab(target.destination)}} onNext={()=>{if(mainScreenTourIndex===undefined)return;const next=mainScreenTourIndex+1;if(next>=MAIN_SCREEN_TOUR.length){setMainScreenTourIndex(undefined);setSettingsSection('guide');setTab('Settings');return;}setMainScreenTourIndex(next);const target=mainScreenTourStep(next);if(target)setTab(target.destination)}}/>
   <FeatureUnlockPopup moment={activeGlobalPopup==='feature-unlock'?featureUnlockMoments[0]:undefined} reduceMotion={state.settings.reduceMotion} onLater={()=>setFeatureUnlockMoments(current=>current.slice(1))} onOpen={()=>{const moment=featureUnlockMoments[0];setFeatureUnlockMoments(current=>current.slice(1));if(moment)setTab(moment.destination);}}/>
   <ProfileDiscardChangesModal visible={!!profileDiscardAction} reduceMotion={state.settings.reduceMotion} onKeepEditing={()=>setProfileDiscardAction(null)} onDiscard={()=>{const action=profileDiscardAction;setProfileDiscardAction(null);setProfileCustomizeDirty(false);action?.();}}/>
@@ -1124,10 +1197,10 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   };
   const renderedApp=renderApp();
   return <GameLanguageProvider language={state?.settings.language??recoveryLanguage}><View style={s.appRoot}>
-    <Animated.View style={[s.appRoot,{opacity:appEntranceOpacity,transform:[{translateY:appEntranceY}]}]}><ActiveProfileCharacterContext.Provider value={activeProfileCharacter}>{renderedApp}</ActiveProfileCharacterContext.Provider></Animated.View>
-    {(startupOverlayVisible||startupBlocking)&&<Animated.View pointerEvents={startupBlocking?'auto':'none'} style={[s.startupOverlay,{opacity:startupBlocking?1:startupOpacity}]}>
+    <View style={s.appRoot}><ActiveProfileCharacterContext.Provider value={activeProfileCharacter}>{renderedApp}</ActiveProfileCharacterContext.Provider></View>
+    {startupBlocking&&<View style={s.startupOverlay}>
       <StartupScreen scene={startupScene} language={state?.settings.language??recoveryLanguage} themeId={displayedThemeId}/>
-    </Animated.View>}
+    </View>}
   </View></GameLanguageProvider>;
 }
 const s=StyleSheet.create({appRoot:{flex:1},startupOverlay:{...StyleSheet.absoluteFill,zIndex:100},startupUnderlay:{flex:1,backgroundColor:C.bg},safe:{flex:1,backgroundColor:C.bg},offlineLoadingOverlay:{...StyleSheet.absoluteFill,zIndex:20,justifyContent:'center',padding:16,backgroundColor:'rgba(5,9,15,.86)'},masteryNotice:{paddingHorizontal:10,paddingVertical:4,backgroundColor:C.bg},center:{flex:1,backgroundColor:C.bg,alignItems:'center',justifyContent:'center',gap:10},txt:{color:C.text},body:{flex:1}});

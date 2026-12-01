@@ -55,3 +55,14 @@ export function previewEquipment(state:GameState,id:string,instanceId?:string|nu
   return {...state,character:{...state.character,
     equipment:{...state.character.equipment,[item.slot]:id}}};
 }
+
+/** Read-only comparison while an ordinary hunt blocks a non-weapon equip.
+ * Keep the real equip reducer and command guards unchanged. The detached
+ * activity is restored on the projection; nothing is persisted or granted.
+ */
+export function previewEquipmentForComparison(state:GameState,id:string,instanceId?:string|null,source:EquipmentPreviewSource='inventory'):GameState{
+  const item=itemDef(id);
+  if(state.activity?.kind!=='combat'||item.slot==='weapon')return previewEquipment(state,id,instanceId,source);
+  const projected=previewEquipment({...state,activity:null},id,instanceId,source);
+  return {...projected,activity:state.activity};
+}

@@ -5,11 +5,9 @@ on:
       gameplay_version:
         description: Expected currently deployed gameplay version
         required: true
-        default: '74'
       coop_version:
         description: Expected currently deployed coop version
         required: true
-        default: '42'
 
 permissions:
   contents: read

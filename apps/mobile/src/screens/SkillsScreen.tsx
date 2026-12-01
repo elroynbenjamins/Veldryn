@@ -29,6 +29,7 @@ import {classSkillsFor} from '../content/class-skills';
 import {characterClassSkills} from '../core/class-skills';
 import {classSkillIcon} from '../theme/class-skill-assets';
 import {classSkillBonuses,classSkillBonusLabel} from '../core/class-skill-presentation';
+import {germanPercentSpacing} from '../i18n/weapon-bonus-ux';
 import {uiIcons} from '../theme/ui-icons';
 import {COMPANION_SANCTUARY_TRAINING_XP_PER_DAY} from '../content/combat-companions';
 import {companionSanctuaryUpgradeCost} from '../core/combat-companions';
@@ -220,8 +221,8 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
  const n=(key:Parameters<typeof skillNavigatorText>[1])=>skillNavigatorText(language,key);
  const C=useGameTheme(),hubStyles=useMemo(()=>makeHubStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
- const narrowNavigator=width<380||fontScale>=1.3||state.settings.textScale>=1.3;
- const stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25;
+ const narrowNavigator=width<380||fontScale>=1.3||state.settings.textScale>=1.3||(language==='de'&&width<=400);
+ const stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25||(language==='de'&&width<=380);
  const [searchExpanded,setSearchExpanded]=useState(false);
  const [classSkillId,setClassSkillId]=useState<string>();
  const [overviewSkillId,setOverviewSkillId]=useState<string|null>(null);
@@ -248,7 +249,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
  // Adding a new profession needs no redesign: unknown profession ids use 'other'.
  const combatRows:SkillNavigatorEntry[]=[
   {id:'combat',name:gt('Combat'),subtitle:gt('Fight & train'),category:'combat',route:'combat'},
-  ...classRows.map((row,i)=>({id:'class:'+row.skillId,name:classSkillsFor(state.character!.classId)[i]?.name??row.skillId,
+  ...classRows.map((row,i)=>({id:'class:'+row.skillId,name:language==='de'?gl(classSkillsFor(state.character!.classId)[i]?.name??row.skillId):classSkillsFor(state.character!.classId)[i]?.name??row.skillId,
    level:row.level,xp:row.xp,subtitle:gt('Combat skill'),category:'combat' as const,route:'discipline' as const}))
  ];
  const professionRows:SkillNavigatorEntry[]=state.skills.map(row=>{
@@ -292,7 +293,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   const milestone=skillRow?skillMilestoneOverview(state,skillRow.skillId):undefined;
   const icon=entry.route==='companion-mastery'||isSanctuary?uiIcons.companions:isDiscipline?classSkillIcon(entry.id.slice('class:'.length)):entry.route==='overview'?uiIcons.skills:null;
   const disabled=entry.route==='combat'&&!onCombat;
-  return <Pressable key={entry.id} accessibilityRole="button"
+  return <Pressable key={entry.id} accessibilityRole="button" testID={'skill-'+entry.id}
    accessibilityLabel={entry.route==='combat'?gt('Open Combat'):gt('{name}, {kind}, level {level}',{name:entry.name,kind:entry.subtitle,level})}
    accessibilityHint={entry.route==='combat'?gt('Choose an enemy and set your combat skill XP split'):gt('Open {name} information',{name:entry.name})}
    accessibilityState={{disabled}} disabled={disabled} onPress={()=>openEntry(entry)}
@@ -300,8 +301,8 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
     <View style={hubStyles.navigatorTop}>
      {icon?<Image source={icon} resizeMode="contain" style={hubStyles.skillIcon}/>:<ActivityArtwork id={entry.id as any} size={36}/>}
      <View style={hubStyles.navigatorCopy}>
-      <Text numberOfLines={stackCards?2:1} style={hubStyles.skillName}>{entry.name}</Text>
-      <Text numberOfLines={stackCards?2:1} style={hubStyles.skillKind}>{entry.subtitle}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillName}>{entry.name}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillKind}>{entry.subtitle}</Text>
      </View>
     </View>
     <View style={hubStyles.navigatorLevelRow}>
@@ -310,9 +311,9 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
     </View>
     {entry.route!=='combat'?<View style={hubStyles.navigatorProgress}>
      <View style={hubStyles.navigatorTrack}><View style={[hubStyles.navigatorFill,{width:(Math.max(isSanctuary?0:level>=100?100:3,ratio*100))+'%'}]}/></View>
-     <Text numberOfLines={1} style={hubStyles.navigatorHint}>{isSanctuary?gt('{xp} XP/day per idle companion',{xp:facilityXpPerDay}):level>=100?gt('Mastered'):p?anticipation?.band==='urgent'?gt('{xp} XP left',{xp:Math.ceil(anticipation.remaining).toLocaleString(language)}):gt('{percent}% to next',{percent:Math.min(99,Math.floor(ratio*100))}):''}</Text>
+     <Text numberOfLines={language==='de'?undefined:1} style={hubStyles.navigatorHint}>{isSanctuary?gt('{xp} XP/day per idle companion',{xp:facilityXpPerDay}):level>=100?gt('Mastered'):p?anticipation?.band==='urgent'?gt('{xp} XP left',{xp:Math.ceil(anticipation.remaining).toLocaleString(language)}):gt('{percent}% to next',{percent:Math.min(99,Math.floor(ratio*100))}):''}</Text>
     </View>:null}
-    {milestone?.nextLevel&&milestone.next[0]?<Text numberOfLines={1} style={hubStyles.skillNext}>{gt('NEXT LV {level} · {title}',{level:milestone.nextLevel,title:gl(milestone.next[0].title)})}</Text>:null}
+    {milestone?.nextLevel&&milestone.next[0]?<Text numberOfLines={language==='de'?undefined:1} style={hubStyles.skillNext}>{gt('NEXT LV {level} · {title}',{level:milestone.nextLevel,title:gl(milestone.next[0].title)})}</Text>:null}
    </Pressable>;
  };
  const tracked=[...state.skills,...classRows,{level:mastery.level}],total=tracked.reduce((sum,row)=>sum+row.level,0);
@@ -325,7 +326,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   <View style={hubStyles.navigatorToolbar}>
    <Pressable accessibilityRole="button" accessibilityLabel={n('Filter')+': '+(category==='all'?gl('All'):categoryLabels[category])}
     accessibilityState={{expanded:categoryPickerOpen}} onPress={()=>setCategoryPickerOpen(true)} style={({pressed})=>[hubStyles.navigatorFilter,pressed&&hubStyles.cardPressed]}>
-    <Text numberOfLines={1} style={hubStyles.navigatorFilterText}>{category==='all'?gl('All'):categoryLabels[category]}</Text><Text style={hubStyles.navigatorChevron}>⌄</Text>
+    <Text numberOfLines={language==='de'?undefined:1} style={hubStyles.navigatorFilterText}>{category==='all'?gl('All'):categoryLabels[category]}</Text><Text style={hubStyles.navigatorChevron}>⌄</Text>
    </Pressable>
    {narrowNavigator?<Pressable accessibilityRole="button" accessibilityLabel={sharedText(language,'Search')}
     accessibilityState={{expanded:searchExpanded}} onPress={()=>setSearchExpanded(open=>!open)}
@@ -372,9 +373,9 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("MASTERY LEVEL")}</Text><Text style={hubStyles.modalValue}>{mastery.level}/100</Text></View>
   <View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:(mastery.need?Math.min(100,100*mastery.current/mastery.need):100)+'%'}]}/></View>
   <Text style={hubStyles.modalProgressText}>{mastery.need?a('{current} / {need} XP to next level',{current:mastery.current.toLocaleString(language),need:mastery.need.toLocaleString(language)}):a('Mastery reached · all bonuses unlocked')}</Text>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION HP / ATTACK / DEFENSE")}</Text><Text style={hubStyles.modalValue}>+{(masteryBonuses.statPct*100).toFixed(2)}%</Text></View>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION XP EARNED")}</Text><Text style={hubStyles.modalValue}>+{(masteryBonuses.companionXpPct*100).toFixed(2)}%</Text></View>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("EQUIPPED COMPANION ASSIST")}</Text><Text style={hubStyles.modalValue}>+{(masteryBonuses.assistPct*100).toFixed(2)}%</Text></View>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION HP / ATTACK / DEFENSE")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.statPct*100).toFixed(2)+'%')}</Text></View>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION XP EARNED")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.companionXpPct*100).toFixed(2)+'%')}</Text></View>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("EQUIPPED COMPANION ASSIST")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.assistPct*100).toFixed(2)+'%')}</Text></View>
   <Text style={hubStyles.modalTheme}>{a("At Level 100")}</Text>
   <Text style={hubStyles.modalCopy}>{a("+5% HP, Attack and Defense for all companions · +10% companion XP · +5% companion assist effectiveness. These are bonuses to companion values, not an extra 5% of your character's raw stats.")}</Text>
   <Text style={hubStyles.modalTheme}>{a("How to earn Mastery XP")}</Text>
@@ -400,5 +401,5 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   <GameButton tone="secondary" title={a('Open Companions & Sanctuary')} onPress={()=>{setTrainingInfoOpen(false);onSelect('companion');}}/>
   <Text style={hubStyles.modalCopy}>{a("Individual companions become stronger through leveling, Bond, Ascension and abilities. This facility supports their XP growth; it does not directly increase combat stats.")}</Text>
  </ScrollView>
- </GameModalSurface><GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={selectedDefinition.name} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {classSkillBonusLabel(bonus.maxPercent)}</Text></View><Text style={hubStyles.modalValue}>{classSkillBonusLabel(bonus.currentPercent)}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
+ </GameModalSurface><GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={language==='de'?gl(selectedDefinition.name):selectedDefinition.name} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
 }

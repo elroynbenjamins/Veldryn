@@ -1,8 +1,9 @@
 # Production Edge rollback capture — 2026-11-26
 
-Current observed production versions: gameplay 74 and coop 42, both ACTIVE, existing verify_jwt=false (application-level authentication remains required). The Supabase connector could list metadata but failed to retrieve both deployed source files. Never equate a repository candidate with the actual rollback source without verifying provenance.
+Historical versions observed on November 26: gameplay 74 and coop 42, both ACTIVE, existing verify_jwt=false (application-level authentication remains required). The Supabase connector could list metadata but failed to retrieve both deployed source files. Never equate a repository candidate with the actual rollback source without verifying provenance.
 
 ## Before deployment
+- Supply the **freshly verified** deployed gameplay and co-op version numbers manually. Historical 74/42 are not defaults or an assertion of the current production state.
 - **Repository visibility:** Veldryn is public at the time of review. Do not upload deployed production source as a GitHub Actions artifact in this repository. The workflow rejects public repositories before accessing production. The practical current route is local dashboard/CLI download and secure private storage; a private repository is another option only if separately authorized.
 - In an authorized private repository with the protected environment configured, run the separate **Capture production Edge rollback source (manual)** workflow from an approved ref. It performs no deployments, migrations, or player writes.
 - Verify both downloaded source trees are complete, inspect their entrypoints/dependencies, and retain the private artifact, metadata and SHA256SUMS. The CLI may expose different metadata/paths or fail to download; fail closed rather than deploy anyway. If the CLI fails, download both from the Supabase dashboard and record versions and hashes manually.

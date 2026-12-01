@@ -7,7 +7,20 @@ import {interpolateTranslation,type TranslationParams} from './translator';
  * server-generated sale reasons and canonical IDs/commands. DE/ES/NL/IT/FR/RU/TR. */
 type SevenLanguages=readonly [string,string,string,string,string,string,string];
 export const equipmentPouchUiRows={
+  "Selected equipment": ["Ausgewählte Ausrüstung","Equipo seleccionado","Geselecteerde uitrusting","Equipaggiamento selezionato","Équipement sélectionné","Выбранное снаряжение","Seçilen ekipman"],
+  "Choose equipment": ["Ausrüstung wählen","Elegir equipo","Uitrusting kiezen","Scegli equipaggiamento","Choisir un équipement","Выбрать снаряжение","Ekipman seç"],
+  "Character power": ["Charakterkraft","Poder del personaje","Personagekracht","Potenza del personaggio","Puissance du personnage","Сила персонажа","Karakter gücü"],
+  "After equip · ATK {attack} · DEF {defense} · HP {hp} · CP {power}": ["Nach Ausrüsten · ANG {attack} · VER {defense} · LP {hp} · CP {power}","Al equipar · ATQ {attack} · DEF {defense} · PV {hp} · CP {power}","Na uitrusten · AAN {attack} · VER {defense} · LP {hp} · CP {power}","Dopo equipaggiamento · ATT {attack} · DIF {defense} · PV {hp} · CP {power}","Après équipement · ATQ {attack} · DÉF {defense} · PV {hp} · CP {power}","После экипировки · АТК {attack} · ЗАЩ {defense} · ОЗ {hp} · CP {power}","Kuşanınca · SAL {attack} · SAV {defense} · CAN {hp} · CP {power}"],
+  "Exact Combat Power is available after claiming the crafted equipment.": ["Die genaue Kampfkraft ist nach Abholung der gefertigten Ausrüstung verfügbar.","El poder de combate exacto está disponible al recoger el equipo fabricado.","De exacte gevechtskracht is beschikbaar zodra je de gemaakte uitrusting ophaalt.","La potenza di combattimento esatta è disponibile dopo aver ritirato l’equipaggiamento creato.","La puissance de combat exacte est disponible après récupération de l’équipement fabriqué.","Точная боевая мощь доступна после получения изготовленного снаряжения.","Kesin savaş gücü, üretilen ekipman teslim alındığında hesaplanabilir."],
   "Details & sources": ["Details & Quellen","Detalles y fuentes","Details en bronnen","Dettagli e fonti","Détails et sources","Сведения и источники","Ayrıntılar ve kaynaklar"],
+  // Stat-first equipment inspection: all seven non-English locales.
+  "INNATE TRAIT": ["ANGEBORENE EIGENSCHAFT","RASGO INNATO","AANGEBOREN EIGENSCHAP","TRATTO INNATO","TRAIT INNÉ","ВРОЖДЁННОЕ СВОЙСТВО","DOĞUŞTAN ÖZELLİK"],
+  "RANDOM BONUS ROLLS": ["ZUFÄLLIGE BONUSWERTE","BONIFICACIONES ALEATORIAS","WILLEKEURIGE BONUSWAARDEN","BONUS CASUALI","BONUS ALÉATOIRES","СЛУЧАЙНЫЕ БОНУСЫ","RASTGELE BONUSLAR"],
+  "EQUIPMENT IMPACT": ["AUSRÜSTUNGSVERGLEICH","IMPACTO DEL EQUIPO","EFFECT OP UITRUSTING","IMPATTO EQUIPAGGIAMENTO","IMPACT DE L'ÉQUIPEMENT","ВЛИЯНИЕ СНАРЯЖЕНИЯ","EKİPMAN ETKİSİ"],
+  "POWER CHANGE": ["KRAFTÄNDERUNG","CAMBIO DE PODER","KRACHTVERSCHIL","VARIAZIONE POTENZA","VARIATION DE PUISSANCE","ИЗМЕНЕНИЕ СИЛЫ","GÜÇ DEĞİŞİMİ"],
+  "SET PIECES": ["SET-TEILE","PIEZAS DEL CONJUNTO","SETONDERDELEN","PEZZI DEL SET","PIÈCES D'ENSEMBLE","ПРЕДМЕТЫ КОМПЛЕКТА","SET PARÇALARI"],
+  "Replacing equipped item": ["Ersetzt angelegten Gegenstand","Reemplaza el objeto equipado","Vervangt huidige uitrusting","Sostituisce l'oggetto equipaggiato","Remplace l'objet équipé","Заменит надетый предмет","Kuşanılan eşyanın yerine geçer"],
+  "Withdraw to compare & equip.": ["Zum Vergleichen und Anlegen erst entnehmen.","Retira el objeto para compararlo y equiparlo.","Neem op om te vergelijken en uit te rusten.","Preleva per confrontare ed equipaggiare.","Retirez l'objet pour le comparer et l'équiper.","Заберите предмет, чтобы сравнить и надеть.","Karşılaştırıp kuşanmak için önce bankadan çekin."],
   "More actions": ["Weitere Aktionen","Más acciones","Meer acties","Altre azioni","Autres actions","Другие действия","Diğer işlemler"],
   "Less actions": ["Weniger Aktionen","Menos acciones","Minder acties","Meno azioni","Moins d’actions","Меньше действий","Daha az işlem"],
   "Store in Gear": ["In Ausrüstung lagern","Guardar en equipo","Opbergen bij uitrusting","Riponi nell'equipaggiamento","Ranger dans l'équipement","Убрать в снаряжение","Ekipmana koy"],

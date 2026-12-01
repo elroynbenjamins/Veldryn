@@ -1,4 +1,4 @@
-import {COLLECTIBLES} from '../src/content/collectibles';
+import {COLLECTIBLES,COLLECTIBLE_TARGET_LABELS} from '../src/content/collectibles';
 import {CORE_PET_COLLECTIBLES} from '../src/content/core-pets';
 import {MASTER_PET_COLLECTIBLES} from '../src/content/master-pet-content';
 import {PET_PERMANENT_BOOSTS} from '../src/content/permanent-boosts';
@@ -40,4 +40,12 @@ let dungeonReward=createCharacter(newGame(0),'IRONWARDEN','Dungeon Reward Pet');
 dungeonReward={...dungeonReward,account:{...dungeonReward.account,unlockedCosmeticPetIds:['EVT_PET_014']},character:{...dungeonReward.character!,selectedCosmeticPetId:'EVT_PET_014'}};
 near(characterPermanentMultipliers(dungeonReward).dungeonRewardMultiplier,EVENTS_RELEASED?1.045:1,'Veilbreak dungeon reward bonus activates after its release');
 
+equal(COLLECTIBLE_TARGET_LABELS.actionSpeed,"Combat & Gathering Speed",'Action Speed display describes its real scope');
+let speedPet=createCharacter(newGame(0),'IRONWARDEN','Speed Pet');
+const baseSpeed=characterPermanentMultipliers(speedPet);
+speedPet={...speedPet,account:{...speedPet.account,unlockedCosmeticPetIds:['PET_016']},character:{...speedPet.character!,selectedCosmeticPetId:'PET_016'}};
+const speedBoost=characterPermanentMultipliers(speedPet);
+near(speedBoost.combatSpeedMultiplier,baseSpeed.combatSpeedMultiplier*1.045,'Echo Wisp increases combat speed');
+near(speedBoost.gatheringSpeedMultiplier,baseSpeed.gatheringSpeedMultiplier*1.045,'Echo Wisp increases gathering speed');
+near(speedBoost.craftingSpeedMultiplier,baseSpeed.craftingSpeedMultiplier,'Echo Wisp never increases crafting speed');
 console.log('PASS: collectible UI and runtime bonus math use one authoritative path');

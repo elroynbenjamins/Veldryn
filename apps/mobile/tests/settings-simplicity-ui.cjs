@@ -22,7 +22,7 @@ assert(storeScreen.includes('showPromoCode?<View'),'Redeem code remains progress
 assert(app.includes("tab==='Store'&&<StoreScreen")&&!app.includes("setSettingsSection('store')"),'Account Store shortcut opens a dedicated route');
 assert(app.includes('onSectionChange={setSettingsSection}'),'Settings selection is kept in sync with navigation');
 assert(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'Settings, Store, Codex and all detail routes omit the redundant global Back/title bar');
-assert(app.includes('BackHandler.addEventListener(\'hardwareBackPress\',goBack)')&&app.includes('<PrimaryNavigation destinations={primaryTabs}'),'Removing the strip preserves Android Back and bottom navigation');
+assert(app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack())")&&app.includes('<PrimaryNavigation destinations={primaryTabs}'),'Removing the strip preserves Android Back and bottom navigation');
 assert(!src.includes("accessibilityLabel={a('Back to settings')}"),'Settings no longer renders its own redundant back row');
 assert(!gameplay.includes('chatDockLines')&&!gameplay.includes('ChatEmotePicker'),'Chat settings are separate');
 assert(!gameplay.includes('Number display')&&display.includes('Number display'),'Number formatting moved into Display');
@@ -38,8 +38,9 @@ assert(data.includes('showDeleteControls?<View')&&data.includes('onPress={()=>se
 assert(src.includes('<ConfirmModal visible={confirmDelete}')&&src.includes('onReset();'),'Delete callback is only invoked after confirmation');
 assert(data.includes('onPress={()=>openExternal(PRIVACY_POLICY_URL)}'),'Privacy policy is available');
 assert(storeScreen.includes('onRefreshCommerce={onRefreshCommerce}'),'Store purchase restoration still receives the existing callback');
-const defaults=src.match(/const restoreDefaults=\(\)=>update\(([^;]+);/);
+const defaults=src.match(/const restoreDefaults=\(\)=>\{?update\(([^;]+);/);
 assert(defaults&&!defaults[1].includes('autoJoinWorldChat')&&!defaults[1].includes('numberMode'),'Gameplay reset does not change Chat or Display choices');
+assert(src.includes('onQuickResourceTravelChange?.(false)'),'Gameplay reset restores default guided travel');
 for(const key of ['Store','Data & Privacy','Chat','AFK details','Deleting your local save removes progress stored on this device.']){
  assert(dictionary.includes(JSON.stringify(key)+':'),'Existing translation key '+key+' remains available');
 }

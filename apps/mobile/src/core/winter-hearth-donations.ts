@@ -34,9 +34,14 @@ export function winterHearthReceiptMatches(input:unknown,request:{guildId:string
  const r=input as Record<string,unknown>;
  const track=winterHearthDonationTrack(request.itemId);
  const whole=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max;
- if(!track||!whole(request.quantity,1,track==='logs'?2500:250)||r.guildId!==request.guildId||r.itemId!==request.itemId||r.quantity!==request.quantity||r.weekStartUtc!==request.weekStartUtc||r.track!==track||typeof r.alreadyProcessed!=='boolean'||typeof r.newPermanentColor!=='boolean'||!whole(r.logs,0,25000)||!whole(r.lights,0,2500)||!whole(r.newGuildGold,0,110000)||!Array.isArray(r.newMilestones))return false;
+ if(!track||!whole(request.quantity,1,track==='logs'?2500:250)||r.guildId!==request.guildId||r.itemId!==request.itemId||r.quantity!==request.quantity||r.weekStartUtc!==request.weekStartUtc||r.track!==track||typeof r.alreadyProcessed!=='boolean'||typeof r.newPermanentColor!=='boolean'||!whole(r.newGuildGold,0,110000)||!Array.isArray(r.newMilestones))return false;
+ // Legacy receipts lack goal metadata and were all standard-size projects.
+ const logsGoal=r.logsGoal===undefined&&r.lightsGoal===undefined?25000:r.logsGoal;
+ const lightsGoal=r.logsGoal===undefined&&r.lightsGoal===undefined?2500:r.lightsGoal;
+ if(!((logsGoal===15000&&lightsGoal===1500)||(logsGoal===25000&&lightsGoal===2500)||(logsGoal===35000&&lightsGoal===3500)))return false;
+ if(!whole(r.logs,0,Number(logsGoal))||!whole(r.lights,0,Number(lightsGoal)))return false;
  const gold:Record<number,number>={25:10000,50:20000,75:30000,100:50000};
  const milestones=r.newMilestones;
- if(milestones.some((p,i)=>typeof p!=='number'||!Object.prototype.hasOwnProperty.call(gold,p)||(i>0&&p<=milestones[i-1])||Number(r.logs)<p*250||Number(r.lights)<p*25))return false;
+ if(milestones.some((p,i)=>typeof p!=='number'||!Object.prototype.hasOwnProperty.call(gold,p)||(i>0&&p<=milestones[i-1])||Number(r.logs)<p*Number(logsGoal)/100||Number(r.lights)<p*Number(lightsGoal)/100))return false;
  return r.newGuildGold===milestones.reduce((sum,p)=>sum+gold[p],0)&&r.newPermanentColor===milestones.includes(100);
 }

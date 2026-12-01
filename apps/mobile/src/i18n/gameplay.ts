@@ -10,6 +10,7 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Cosmetic only · No gameplay bonus":["Cosmetic only · No gameplay bonus","Nur kosmetisch · Kein Spielbonus","Solo cosmético · Sin bonificación de juego","Alleen cosmetisch · Geen gameplaybonus","Solo estetico · Nessun bonus di gioco","Cosmétique uniquement · Aucun bonus de jeu"],
  // Frostfall surplus exchange.
  "Loading exchange…":["Loading exchange…","Tausch wird geladen…","Cargando intercambio…","Ruil laden…","Caricamento scambio…","Chargement de l’échange…"],
  "Saved exchange":["Saved exchange","Gespeicherter Tausch","Intercambio guardado","Opgeslagen ruil","Scambio salvato","Échange enregistré"],
@@ -902,6 +903,8 @@ const combat={
 } as const satisfies Record<string,TranslationRow>;
 
 const queue={
+ "Use all resources":["Use all resources","Alle Ressourcen nutzen","Usar todos los recursos","Alle grondstoffen gebruiken","Usa tutte le risorse","Utiliser toutes les ressources"],
+ "Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.":["Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.","Verwendet beim Start verfügbares Weihwasser aus Inventar und Bank, bis es aufgebraucht oder Glaube gemeistert ist.","Usa el agua bendita disponible en el inventario y el banco al comenzar, hasta agotarla o dominar la Fe.","Gebruikt bij aanvang beschikbaar heilig water uit inventaris en bank, totdat het op is of Geloof is voltooid.","Usa l'acqua santa disponibile nell'inventario e nella banca all'avvio, fino a esaurirla o padroneggiare la Fede.","Utilise l'eau bénite disponible dans l'inventaire et la banque au début, jusqu'à épuisement ou maîtrise de la Foi."],
   'Resource quantity':['Resource quantity','Ressourcenmenge','Cantidad de recursos','Hoeveelheid grondstoffen','Quantità risorse','Quantité de ressources'],
   'Skill level':['Skill level','Fertigkeitsstufe','Nivel de habilidad','Vaardigheidsniveau','Livello abilità','Niveau de compétence'],
   'Duration':['Duration','Dauer','Duración','Duur','Durata','Durée'],
@@ -1998,6 +2001,7 @@ for(const [english,pair] of Object.entries(toolVaultEarlyLocales)){
 }
 // Tool details from Inventory and Quick Inspect in Russian and Turkish.
 const toolDetailsEarlyLocales={
+ "Cosmetic only · No gameplay bonus":["Только косметика · Без игровых бонусов","Yalnızca kozmetik · Oynanış bonusu yok"],
  "GATHERING TOOL DETAILS":["СВЕДЕНИЯ ОБ ИНСТРУМЕНТЕ","TOPLAMA ALETİ DETAYLARI"],
  "Tool {number}":["Инструмент {number}","Alet {number}"],
  "Legacy tool":["Старый инструмент","Eski Alet"],
@@ -2025,6 +2029,8 @@ for(const [english,pair] of Object.entries(toolDetailsEarlyLocales)){
 }
 // Current Activity shortcuts and Faith effects in the remaining supported locales.
 const activityShortcutLocales={
+ "Use all resources":["Использовать все ресурсы","Tüm kaynakları kullan"],
+ "Uses available Holy Water in Inventory and Bank when practice starts, until resources run out or Faith is mastered.":["Использует доступную святую воду из инвентаря и банка при запуске, пока она не закончится или Вера не будет освоена.","Başlangıçta envanter ve bankadaki kutsal suyu, tükenene veya İnanç ustalığına ulaşılana kadar kullanır."],
  "Christmas candy sale":["Рождественская распродажа конфет","Noel şekeri indirimi"],
  "Use max":["Использовать максимум","Azami kullan"],
  "Active Frostmint boosts":["Активные бонусы Frostmint","Etkin Frostmint güçlendirmeleri"],

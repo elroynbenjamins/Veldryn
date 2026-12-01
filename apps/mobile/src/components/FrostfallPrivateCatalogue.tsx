@@ -1,21 +1,16 @@
-import {useState} from 'react';
-import {Image,StyleSheet,Text,View} from 'react-native';
+import {StyleSheet,Text,View} from 'react-native';
 import type {LiveEventDef} from '../content/live-events';
 import type {ClassId} from '../core/types';
 import {localizeGameplay} from '../i18n/gameplay';
 import {eventRewardText} from '../i18n/event-rewards';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
-import {winterHearthMarketSource} from '../theme/winter-hearth-market-assets';
-import {GameButton} from './GameButton';
 import {Panel} from './Panel';
 import {RewardArt} from './EventRewardArt';
-import {GuildBannerArtwork,GuildFrameSwatch} from './GuildHeraldry';
 
-const stages=[0,25,50,75,100] as const;
 /** Private catalogue only: no game state, runtime, commands, claims or donation callbacks. */
-export function FrostfallPrivateCatalogue({definition,section,classId}:{definition:LiveEventDef;section:'Overview'|'Activities'|'Rewards';classId?:ClassId}){
- const C=useGameTheme(),language=useGameLanguage(),[stageIndex,setStageIndex]=useState(0);
+export function FrostfallPrivateCatalogue({definition,section,classId}:{definition:LiveEventDef;section:'Activities'|'Rewards';classId?:ClassId}){
+ const C=useGameTheme(),language=useGameLanguage();
  const gl=(value:string)=>localizeGameplay(language,value),fmt=(value:number)=>value.toLocaleString(language);
  if(section==='Activities')return <View style={s.stack}>
   <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{gl('WEEKLY ACTIVITIES')}</Text>
@@ -25,12 +20,6 @@ export function FrostfallPrivateCatalogue({definition,section,classId}:{definiti
   <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{eventRewardText(language,'Reward trail')}</Text>
   {classId?definition.milestones(classId).map(row=><Panel key={row.reward.id}><View style={s.row}><RewardArt reward={row.reward} definition={definition} size={48}/><View style={s.grow}><Text style={[s.title,{color:C.text}]}>{gl(row.reward.name)}{row.reward.quantity!=null?' ×'+fmt(row.reward.quantity):''}</Text><Text style={[s.copy,{color:C.muted}]}>{eventRewardText(language,'{points} reputation',{points:fmt(row.points)})}</Text></View></View></Panel>):null}
  </View>;
- const stage=stages[stageIndex];
- return <Panel><Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{gl('Winter Hearth')}</Text>
-  <Image source={winterHearthMarketSource(stage)} resizeMode="contain" style={s.market} accessible={false}/>
-  <Text style={[s.copy,{color:C.text,textAlign:'center'}]}>{stage}% · {stageIndex+1} / {stages.length}</Text>
-  <View style={s.row}><View style={s.grow}><GameButton compact tone="secondary" title="‹" disabled={stageIndex===0} onPress={()=>setStageIndex(i=>Math.max(0,i-1))}/></View><View style={s.grow}><GameButton compact tone="secondary" title="›" disabled={stageIndex===stages.length-1} onPress={()=>setStageIndex(i=>Math.min(stages.length-1,i+1))}/></View></View>
-  <View style={s.row}><GuildBannerArtwork height={80} bannerId="banner_frostfall_standard_2026"/><GuildFrameSwatch size={100} frameId="border_frostfall_frozen_majesty_2026"/></View>
- </Panel>;
+ return null;
 }
-const s=StyleSheet.create({stack:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10},grow:{flex:1,minWidth:0,gap:3},title:{fontSize:15,lineHeight:21,fontWeight:'800'},copy:{fontSize:12,lineHeight:18},market:{width:'100%',height:160}});
+const s=StyleSheet.create({stack:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10},grow:{flex:1,minWidth:0,gap:3},title:{fontSize:15,lineHeight:21,fontWeight:'800'},copy:{fontSize:12,lineHeight:18}});

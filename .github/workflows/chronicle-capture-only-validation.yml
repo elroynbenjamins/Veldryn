@@ -1,0 +1,39 @@
+name: Chronicle capture-only SQL validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/chronicle-2026-storage-candidate.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-storage-candidate-tests.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-capture-only-ci.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-concurrency-ci.sh'
+      - '.github/workflows/chronicle-capture-only-validation.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    if: github.event.pull_request.head.ref == 'chatgpt/chronicle-capture-only' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-capture-only-ci.sql
+      - run: bash docs/roadmap/remembrance/chronicle-2026-concurrency-ci.sh

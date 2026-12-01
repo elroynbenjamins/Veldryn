@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DISPOSABLE CI ONLY. Requires chronicle-2026-disposable-ci.sql to have run.
+# DISPOSABLE CI ONLY. Requires the disposable Chronicle SQL fixture to have run.
 # The SQL fixture installed an isolated synthetic post-cutoff finalizer.
 set -euo pipefail
 export PGAPPNAME=chronicle-ci-controller

@@ -198,3 +198,8 @@ for(const row of PROFILE_COSMETIC_RUNTIME){
 }
 ok(motionSource.includes('standardCosmeticTracks(art.motionProfile,art.tracks)')&&motionSource.includes('samplePresentedCosmeticTrack(art.motionProfile')&&motionSource.includes('samplePresentedCosmeticTrack(runtime.motionProfile'),'bitmap and procedural paths both use the presentation upgrade');
 console.log('PASS standard signature sprite budget, bounded presentation and premium isolation');
+
+// The consolidated renderer uses the same authored frost depth/sizing for static
+// accessibility mode and the existing shared ambient artwork for every scene.
+ok(motionSource.includes("runtime.motionProfile==='frostbound'?samplePresentedCosmeticTrack(runtime.motionProfile,t,.38,size.width,size.height,i):sampleCosmeticTrack(t,.38,size.width,size.height)"),'reduced-motion Frostbound retains indexed depth without changing other sets');
+ok(motionSource.includes('ambientParticle(runtime.motionProfile,i)')&&motionSource.includes('profile-cosmetics-frost/far.png'),'static scenes use the unified eight-set sprite registry');

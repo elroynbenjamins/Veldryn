@@ -3,6 +3,9 @@
 -- lock/load benchmark and approved deployment before promotion.
 -- Counts verified online settlement outputs, NOT all in-game activity.
 begin;
+-- Abort rather than hold up gameplay if the backfill lock cannot be acquired.
+set local lock_timeout = '2s';
+set local statement_timeout = '30s';
 
 create table private.remembrance_2026_capture (
  singleton boolean primary key default true check(singleton),

@@ -18,7 +18,7 @@ test('reject wrong environment, disable flag and tampered roots',()=>{
  for(const bad of [{...config,enabled:false},{...config,supabaseUrl:'https://nyjwigipamnvpdvpauuv.supabase.co'}]){
   assert.throws(()=>createAppleSandboxVerifier(bad),{code:'disabled'});
  }
- const mutated=root.slice();mutated[mutated.length-1]^=1;
+ const mutated=Buffer.from(root);mutated[mutated.length-1]^=1;
  for(const appleRootG3 of [new Uint8Array(),mutated,new Uint8Array(500)]){
   assert.throws(()=>createAppleSandboxVerifier({...config,appleRootG3}),{code:'trust_configuration'});
  }

@@ -3,6 +3,8 @@ import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxe
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
 import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembrance-redemption';
+import {buildRemembranceFestivalView} from './remembrance-view';
+import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame} from '../../apps/mobile/src/core/game';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
@@ -24,7 +26,8 @@ export interface GameplayServices{
  ultraLuxeFullSetAuthority?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
- remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>>;
+ remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
+ remembranceChronicleRepository?:ChronicleRepository;
  rpc<T>(name:string,args:Record<string,unknown>):Promise<T>;
  randomId():string;randomRoll():number;
 }
@@ -57,6 +60,24 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(!bearer)return json({error:'auth_required'},401);
   const player=await authenticatePlayer(bearer);if(!player)return json({error:'invalid_session'},401);
   const {accountId,adminQa}=player;
+  // Private, explicitly requested read. Never include a Chronicle in normal
+  // gameplay snapshots, command receipts, or public calendar responses.
+  const remembranceRead=new URL(request.url).searchParams.get('view');
+  if(remembranceRead==='remembrance'||remembranceRead==='remembrance-archive'){
+   if(request.method!=='GET')return json({error:'method_not_allowed'},405);
+   if(!services.remembranceAuthority||!services.remembranceChronicleRepository||adminQa)return json({accountId,view:null});
+   const authority=await services.remembranceAuthority(accountId);
+   if(authority.festivalReleased!==true)return json({accountId,view:null});
+   const loaded=await services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId});
+   if(remembranceRead==='remembrance-archive'){
+    const view=await readRemembranceChronicle({accountId,accountCreatedAtMs:authority.accountCreatedAtMs,serverNowMs:loaded.serverNow,eventReleased:true,repository:services.remembranceChronicleRepository});
+    return json({accountId,view:view.status==='ready'?view:null});
+   }
+   if(!loaded.state)return json({accountId,view:null});
+   const state={...loaded.state,account:{...loaded.state.account,longTermAccountScopeId:accountId}};
+   const view=await buildRemembranceFestivalView({accountId,state,context:{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent},chronicleRepository:services.remembranceChronicleRepository});
+   return json({accountId,view});
+  }
   // Activity recording is best effort and independent of the authoritative read.
   const recordActivity=(kind:string)=>services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined);
   let body:Record<string,unknown>|undefined,command:ReturnType<typeof validateGameCommand>|undefined,requestHash:string|undefined;

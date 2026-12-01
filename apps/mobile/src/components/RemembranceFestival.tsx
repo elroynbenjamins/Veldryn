@@ -83,12 +83,12 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
 }
 
 export interface RemembranceFestivalProps{
- view:RemembranceFestivalView;reduceMotion:boolean;
+ view:RemembranceFestivalView;reduceMotion:boolean;stale?:boolean;
  /** No optimistic grant; caller returns true only after authoritative commit. */
  onRedeem?:(rewardId:string)=>Promise<boolean>;
  onRefresh?:()=>Promise<void>;
 }
-export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:RemembranceFestivalProps){
+export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRefresh}:RemembranceFestivalProps){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key),gl=(value:string)=>localizeGameplay(language,value);
  const [tab,setTab]=useState<Tab>('year'),[kind,setKind]=useState<RemembranceKind>('pet'),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false);
  const lock=useRef(false),mounted=useRef(true);
@@ -97,7 +97,7 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
  const entries=remembranceDisplayRows(view),visible=entries.filter(row=>row.kind===kind);
  const selection=entries.find(row=>row.reward.id===selected);
  const remaining=selection?view.remaining[selection.kind]:0;
- const redeemable=!!selection&&selection.status==='available'&&remaining>0&&!!onRedeem&&!uncertain&&!busy&&view.serverNowMs<view.claimsEndAtMs;
+ const redeemable=!!selection&&selection.status==='available'&&remaining>0&&!!onRedeem&&!uncertain&&!stale&&!busy&&view.serverNowMs<view.claimsEndAtMs;
  const refresh=async()=>{if(lock.current||!onRefresh)return;lock.current=true;setBusy(true);try{await onRefresh();if(mounted.current)setUncertain(false)}catch{if(mounted.current)setUncertain(true)}finally{lock.current=false;if(mounted.current)setBusy(false)}};
  // Refresh against server time while the festival screen is foregrounded.
  // The interval itself cannot unlock a sealed Chronicle.
@@ -142,7 +142,7 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
    </Pressable>)}</View>
    {!visible.length?<Panel><Text style={[s.copy,{color:C.muted}]}>{t('empty')}</Text></Panel>:null}
   </View>}
-  {uncertain?<Text accessibilityLiveRegion="polite" style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>:null}
+  {(uncertain||stale)?<Text accessibilityLiveRegion="polite" style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>:null}
   {onRefresh?<GameButton compact tone="secondary" title={t('refresh')} loading={busy&&!selected} disabled={busy} onPress={refresh}/>:null}
   <GameModalSurface visible={!!selection} onClose={close} dismissOnBackdrop={!busy} reduceMotion={reduceMotion} presentation="sheet">
    {selection?<View style={s.stack}><GameModalHeader eyebrow={gl(selection.definition.name)} title={gl(selection.reward.name)} onClose={close}/>
@@ -158,7 +158,7 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
      <Text style={[s.copy,{color:C.muted}]}>{t('vouchers')}: {remaining}{selection.status==='available'&&remaining>0?' → '+(remaining-1):''}</Text>
      {selection.status==='available'?<Text style={[s.copy,{color:C.warning}]}>{t('irreversible')}</Text>:null}
      <GameButton title={t(selection.status==='available'?'confirm':selection.status)} disabled={!redeemable} loading={busy} onPress={redeem}/>
-     {uncertain?<><Text style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>{onRefresh?<GameButton tone="secondary" title={t('refresh')} disabled={busy} onPress={refresh}/>:null}</>:null}
+     {(uncertain||stale)?<><Text style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>{onRefresh?<GameButton tone="secondary" title={t('refresh')} disabled={busy} onPress={refresh}/>:null}</>:null}
     </ScrollView>
    </View>:null}
   </GameModalSurface>

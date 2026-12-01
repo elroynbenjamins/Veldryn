@@ -17,6 +17,9 @@ on:
       - 'apps/mobile/src/components/GatheringBonusReviewPanel.tsx'
       - 'apps/mobile/tests/activity-loadout-isolated-review.ts'
       - 'apps/mobile/tests/gathering-frozen-settlement-matrix-review.ts'
+      - 'apps/mobile/tests/gathering-cumulative-tools-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-cumulative-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-rolls.ts'
       - 'apps/mobile/src/content/gathering-tools.ts'
       - 'apps/mobile/src/core/gathering-tools.ts'
       - 'apps/mobile/src/content/skills.ts'
@@ -35,6 +38,9 @@ on:
       - 'apps/mobile/src/components/GatheringBonusReviewPanel.tsx'
       - 'apps/mobile/tests/activity-loadout-isolated-review.ts'
       - 'apps/mobile/tests/gathering-frozen-settlement-matrix-review.ts'
+      - 'apps/mobile/tests/gathering-cumulative-tools-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-cumulative-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-rolls.ts'
       - 'apps/mobile/src/content/gathering-tools.ts'
       - 'apps/mobile/src/core/gathering-tools.ts'
       - 'apps/mobile/src/content/skills.ts'
@@ -57,9 +63,9 @@ jobs:
           node-version: '22'
       - run: pnpm --dir apps/mobile install --frozen-lockfile
       - run: pnpm --dir backend install --frozen-lockfile
-      - run: node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review
+      - run: node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
       - name: No runtime activation
         run: |
-          if git grep -n -E 'activity-loadout-(routing|unlocks|transition|editor|selections|reservation)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|gathering-speed-settlement-review|GatheringBonusReviewPanel|ActivityLoadoutPreview' -- apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase ':!backend/online/activity-loadout-reservation-review.ts' ':!backend/online/gathering-speed-settlement-review.ts'; then
+          if git grep -n -E 'activity-loadout-(routing|unlocks|transition|editor|selections|reservation)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|gathering-speed-settlement-review|gathering-tool-cumulative-review|GatheringBonusReviewPanel|ActivityLoadoutPreview' -- apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase ':!backend/online/activity-loadout-reservation-review.ts' ':!backend/online/gathering-speed-settlement-review.ts'; then
             exit 1
           fi

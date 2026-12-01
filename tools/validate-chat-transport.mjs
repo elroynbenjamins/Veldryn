@@ -21,16 +21,21 @@ const rows=Array.from({length:55},(_,index)=>({id:String(index+1).padStart(3,'0'
 const partyRows=rows.map(row=>({...row,channel_type:'party',channel_id:'party-a'}));
 const guildRows=rows.map(row=>({...row,channel_type:'guild',channel_id:'guild-a'}));
 let identityFails=false,activeCharacter='character-a',activeAccount='reader',characterReads=0,sessionReads=0,loseWorldResponse=false,failReadMarker=false;
+let failMembership=false;
 const queries=[],guildRequests=[],rpcCalls=[],readRequests=[],worldReceipts=new Map();
 const client={
  auth:{getSession:async()=>{sessionReads++;return {data:{session:{user:{id:activeAccount},access_token:'token-'+activeAccount}},error:null};},getUser:()=>{throw new Error('Routine social reads must not call the remote Auth endpoint');}},
  from(table){
-  const filters=[],orders=[];let limit=Infinity,single=false;
-  const query={setHeader(name,value){assert.equal(name,'Authorization');assert.ok(value.startsWith('Bearer token-'));return query;},select(){return query;},eq(column,value){filters.push([column,value]);return query;},order(column,options={}){orders.push([column,options.ascending!==false]);return query;},limit(count){limit=count;return query;},maybeSingle(){single=true;return query;},then(resolve,reject){
+  const filters=[],orders=[];let limit=Infinity,single=false,authorization;
+  const query={setHeader(name,value){assert.equal(name,'Authorization');assert.ok(value.startsWith('Bearer token-'));authorization=value;return query;},select(){return query;},eq(column,value){filters.push([column,value]);return query;},order(column,options={}){orders.push([column,options.ascending!==false]);return query;},limit(count){limit=count;return query;},maybeSingle(){single=true;return query;},then(resolve,reject){
    if(table==='characters')characterReads++;
    const all=table==='chat_messages'?[...rows,...partyRows,...guildRows]:table==='player_profiles'?[{account_id:'reader',active_character_id:activeCharacter}]:table==='characters'?[{account_id:'reader',id:'fallback-character'}]:[{account_id:'reader',guild_id:'guild-a',role:'member'}];
    const selected=all.filter(row=>filters.every(([column,value])=>row[column]===value)).sort((a,b)=>{for(const [column,ascending] of orders){const comparison=String(a[column]).localeCompare(String(b[column]));if(comparison)return ascending?comparison:-comparison;}return 0;}).slice(0,limit);
    queries.push({table,filters,orders,limit});
+   if(table==='guild_members'){
+    assert.equal(authorization,'Bearer token-'+filters.find(([column])=>column==='account_id')?.[1],'membership transport pins the account session');
+    if(failMembership)return Promise.resolve({data:null,error:new Error('membership unavailable')}).then(resolve,reject);
+   }
    return Promise.resolve({data:single?(selected[0]??null):selected,error:null}).then(resolve,reject);
   }};
   return query;
@@ -178,6 +183,13 @@ assert.equal(membershipReads()-beforeMembershipReads,1,'completed membership is 
 beforeMembershipReads=membershipReads();
 await Promise.all([social.myGuild(),social.myGuild()]);
 assert.equal(membershipReads()-beforeMembershipReads,2,'explicit fresh reads never share pending state');
+failMembership=true;
+beforeMembershipReads=membershipReads();
+const failures=await Promise.allSettled([social.myGuild(true),social.myGuild(true)]);
+assert.ok(failures.every(result=>result.status==='rejected'));
+assert.equal(membershipReads()-beforeMembershipReads,1,'shared failing read still performs just one request');
+failMembership=false;
+assert.equal((await social.myGuild(true)).guild_id,'guild-a','failed reads never poison the next attempt');
 activeAccount='different-account';
 assert.equal(await social.myGuild(true),null,'other account receives its own membership result');
 activeAccount='reader';

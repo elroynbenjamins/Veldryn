@@ -56,6 +56,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Activity recording is best effort and independent of the authoritative read.
   const recordActivity=(kind:string)=>services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined);
   let body:Record<string,unknown>|undefined,command:ReturnType<typeof validateGameCommand>|undefined,requestHash:string|undefined;
+  let activityRead:Promise<unknown>=Promise.resolve();
   if(request.method==='POST'){
    const raw=await request.text();if(raw.length>16384)return json({error:'request_too_large'},413);
    try{body=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['requestId','expectedVersion','command'].includes(key)))throw new GameplayError('invalid_request');
@@ -72,15 +73,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    try{command=validateGameCommand(body.command);telemetryCommandType=command.type;}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
    if(command.type.startsWith('qa_')&&!adminQa)throw new GameplayError('admin_qa_required',403);
    requestHash=await hash(canonical(command));
-   const [prior]=await Promise.all([
-    services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId}),
-    recordActivity(command.type.startsWith('event_')?'event_action':'gameplay_action'),
-   ]);
-   if(prior){if(prior.requestHash!==requestHash){await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}await recordOutcome('replayed');return json(prior.response);}
+   const receiptRead=services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
+   activityRead=recordActivity(command.type.startsWith('event_')?'event_action':'gameplay_action');
+   const prior=await receiptRead;
+   // A replay never needs a new full-state read. For a fresh request, allow the
+   // independent activity write to overlap both receipt and state reads.
+   if(prior){await activityRead;if(prior.requestHash!==requestHash){await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}await recordOutcome('replayed');return json(prior.response);}
   }
   const [loaded]=await Promise.all([
    services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
-   request.method==='GET'?recordActivity('foreground'):Promise.resolve(),
+   request.method==='GET'?recordActivity('foreground'):activityRead,
   ]);
   // A stored legacy claim must be frozen using trusted server data BEFORE the
   // old account projection is migrated to the currently active character.

@@ -113,6 +113,17 @@ ok(queuedActivityReadiness(cookingQueued,cookingQueued.character?.activityQueue?
 cookingQueued=executeGameCommand(cookingQueued,{type:'queue_start'},now).state;
 ok(cookingQueued.activity?.kind==='processing'&&cookingQueued.activity.processing?.skillId==='cooking','Queued Cooking starts through the same timed processing system');
 
+// All-resources Faith remains a dynamic intent until the queue launches.
+let allFaith=createCharacter(newGame(now),'WAYFINDER','All Faith Queue');
+allFaith=executeGameCommand(allFaith,{type:'queue_add',args:{kind:'faith',id:'FAITH_QUIET',count:'all'}},now).state;
+const allEntry=allFaith.character?.activityQueue?.[0];
+ok(allEntry?.faithPracticeCount==='all','All-resources intent survives queue normalization');
+ok(queuedActivityPlanningReadiness(allFaith,allEntry).ready&&!queuedActivityReadiness(allFaith,allEntry).ready,'All-resources Faith can be planned before Water is available');
+allFaith={...allFaith,inventory:{...allFaith.inventory,stacks:[...allFaith.inventory.stacks,{itemId:'HOLY_WATER',quantity:1201}]}};
+allFaith=executeGameCommand(allFaith,{type:'queue_start'},now).state;
+ok(allFaith.activity?.faithPractice?.remainingPractices===1201,'All-resources Faith resolves at launch and is not limited to 1000');
+const allPartial=claimActivity(allFaith,now+30_000);
+ok(allPartial.state.activity?.faithPractice?.remainingPractices===1200,'Large reservations survive partial settlement and normalization');
 let faithAndExploration=createCharacter(newGame(now),'WAYFINDER','Faith Queue');
 faithAndExploration={...faithAndExploration,inventory:{...faithAndExploration.inventory,stacks:[...faithAndExploration.inventory.stacks,{itemId:'HOLY_WATER',quantity:2}]}};
 faithAndExploration=executeGameCommand(faithAndExploration,{type:'queue_add',args:{kind:'faith',id:'FAITH_QUIET',count:1}},now).state;

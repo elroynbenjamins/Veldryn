@@ -1,2 +1,2 @@
 export interface FaithPracticeReservation { tierId:string; remainingPractices:number; lastClaimAtMs:number; progressFraction:number; }
-export interface CharacterFaithState { xp?:number; practice?:import('./faith').FaithPractice; selectedBlessingId?:string; favoriteBlessingIds:string[]; hideWeakerBlessings:boolean; }
+export interface CharacterFaithState { xp?:number; practice?:import('./faith').FaithPractice; selectedBlessingId?:string; /** Explicit 2.0 selection map; absent preserves legacy single selection. */ selectedBlessingIds?:Partial<Record<Exclude<import('../content/faith').FaithBlessingGroup,'events'>,string>>; favoriteBlessingIds:string[]; hideWeakerBlessings:boolean; }

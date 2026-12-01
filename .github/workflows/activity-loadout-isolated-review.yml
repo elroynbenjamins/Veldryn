@@ -6,6 +6,11 @@ on:
       - review/world-boss-v91-shared-engine-preview-20261126
     paths:
       - 'apps/mobile/src/core/activity-loadout-*.ts'
+      - 'apps/mobile/src/core/faith*.ts'
+      - 'apps/mobile/src/core/permanent-boosts.ts'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/src/core/character-loadouts.ts'
+      - 'backend/online/activity-loadout-reservation-review.ts'
       - 'apps/mobile/src/core/gathering-*-review.ts'
       - 'apps/mobile/src/content/world-boss-gathering-catalog-review.ts'
       - 'apps/mobile/src/components/GatheringBonusReviewPanel.tsx'
@@ -14,6 +19,11 @@ on:
   pull_request:
     paths:
       - 'apps/mobile/src/core/activity-loadout-*.ts'
+      - 'apps/mobile/src/core/faith*.ts'
+      - 'apps/mobile/src/core/permanent-boosts.ts'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/src/core/character-loadouts.ts'
+      - 'backend/online/activity-loadout-reservation-review.ts'
       - 'apps/mobile/src/core/gathering-*-review.ts'
       - 'apps/mobile/src/content/world-boss-gathering-catalog-review.ts'
       - 'apps/mobile/src/components/GatheringBonusReviewPanel.tsx'
@@ -40,6 +50,6 @@ jobs:
       - run: node tools/run-mobile-tests.mjs activity-loadout-isolated-review
       - name: No runtime activation
         run: |
-          if git grep -n -E 'activity-loadout-(routing|unlocks)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|GatheringBonusReviewPanel' -- apps/mobile/App.tsx apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase; then
+          if git grep -n -E 'activity-loadout-(routing|unlocks|transition|editor|selections|reservation)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|GatheringBonusReviewPanel|ActivityLoadoutPreview' -- apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase ':!backend/online/activity-loadout-reservation-review.ts'; then
             exit 1
           fi

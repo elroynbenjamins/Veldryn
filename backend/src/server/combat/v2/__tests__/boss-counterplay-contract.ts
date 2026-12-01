@@ -42,7 +42,7 @@ for(const [id,name,region,tier,castCount] of six){
  const direct=region==='asterfall'
   ?prepareAsterfallBossV2(olderFrozen,'enemy-v2-prototype-1')
   :prepareRegionalBossV2(olderFrozen,'enemy-v2-prototype-1');
- assert.strictEqual(direct,olderFrozen,
+ assert.equal(direct,olderFrozen,
   'Never double-compile a legacy or previously frozen V2 boss profile');
  const legacyInput={seed:'old-inflight-boss',players:[hero],enemies:[raw],
   maxDurationMs:4500};

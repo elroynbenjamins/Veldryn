@@ -51530,10 +51530,9 @@ var QUICK_NAV_DESTINATIONS = [
   "Settings"
 ];
 var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
-var LEGACY_DEFAULT = ["Quests", "Dungeon", "Companions", "Guild", "Settings"];
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
 function normalizeQuickNavDestinations(value) {
-  if (!Array.isArray(value) || value.length === LEGACY_DEFAULT.length && value.every((entry2, index) => entry2 === LEGACY_DEFAULT[index])) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
+  if (!Array.isArray(value)) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
   const used = /* @__PURE__ */ new Set();
   const slots2 = Array.from({ length: 5 }, (_, index) => {
     const entry2 = value[index];
@@ -60621,8 +60620,10 @@ var fields = {
   seasonal: ["period", "id", "choiceId"],
   monthly_quest_milestone: ["month", "threshold", "characterId", "skillId"],
   settings: ["settings"],
+  settings_patch: ["patch"],
   gameplay_preferences: ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"],
   chat_dock_lines: ["lines"],
+  quick_nav_destinations: ["destinations"],
   inventory_preference: ["id", "kind", "enabled"],
   inventory_preference_bulk: ["ids", "kind", "enabled"],
   inventory_seen_all: [],
@@ -60663,10 +60664,10 @@ function validateGameCommand(value) {
     for (const key of ["stopCombatWhenOutOfFood", "autoTravelQueuedActivities"]) if (key in values && typeof values[key] !== "boolean") throw new Error("invalid_gameplay_preferences");
   }
   if (row.type === "chat_dock_lines") integer(values, "lines", 1, 3);
+  if (row.type === "quick_nav_destinations") validateShortcutSelection(values.destinations);
+  if (row.type === "settings_patch") validateSettingsPatch(values.patch);
   if (row.type === "faith_practice" && values.count !== void 0) integer(values, "count", 1, 1);
   if (row.type === "craft" && values.quantity !== void 0) integer(values, "quantity", 1, 999);
-  if (row.type === "event_purchase" && values.quantity !== void 0) integer(values, "quantity", 1, 100);
-  if (row.type === "event_candy" && values.quantity !== void 0) integer(values, "quantity", 1, 120);
   if (row.type === "create" || row.type === "roster_create" || row.type === "qa_prepare" || row.type === "qa_switch_class") {
     const creation = args;
     oneOf(creation.classId, CLASSES.map((item) => item.id));
@@ -60674,6 +60675,8 @@ function validateGameCommand(value) {
   }
   if ((row.type === "roster_switch" || row.type === "roster_delete") && typeof args.id !== "string") throw new Error("invalid_id");
   if (row.type === "roster_delete" && typeof args.confirmation !== "string") throw new Error("invalid_confirmation");
+  if (row.type === "event_purchase" && values.quantity !== void 0) integer(values, "quantity", 1, 100);
+  if (row.type === "event_candy" && values.quantity !== void 0) integer(values, "quantity", 1, 120);
   if (row.type === "start" || row.type === "queue_add") {
     const start = args, kind = oneOf(start.kind, row.type === "queue_add" ? ["combat", "gathering", "faith", "exploration", "alchemy", "processing"] : ["combat", "gathering"]);
     if (start.tacticId !== void 0) oneOf(start.tacticId, COMBAT_TACTIC_IDS);
@@ -60738,6 +60741,59 @@ function recordCompanionCommandMetrics(state, type, before) {
   }
   return { ...state, account: { ...state.account, longTermMetrics: metrics } };
 }
+function validateShortcutSelection(value) {
+  if (!Array.isArray(value) || value.length !== 5 || new Set(value).size !== 5 || value.some((id) => !QUICK_NAV_DESTINATIONS.some((destination) => destination === id))) throw new Error("invalid_quick_nav_destinations");
+  return [...value];
+}
+var PATCHABLE_SETTINGS = ["language", "uiTheme", "numberMode", "reduceMotion", "textScale", "autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities", "autoJoinWorldChat", "defaultWorldChat", "chatDockLines", "chatEmoteTrayIds", "quickNavDestinations"];
+var GAMEPLAY_SETTING_KEYS = ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"];
+function validateSettingsPatch(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings_patch");
+  const row = value, keys = Object.keys(row);
+  if (!keys.length || keys.some((key) => !PATCHABLE_SETTINGS.some((allowed3) => allowed3 === key))) throw new Error("invalid_settings_patch");
+  for (const key of keys) {
+    const v = row[key];
+    let valid = false;
+    switch (key) {
+      case "language":
+        valid = SUPPORTED_LANGUAGES.some((id) => id === v);
+        break;
+      case "uiTheme":
+        valid = ["obsidian", "ember", "ivory"].some((id) => id === v);
+        break;
+      case "numberMode":
+        valid = v === "abbreviated" || v === "exact";
+        break;
+      case "reduceMotion":
+      case "stopCombatWhenOutOfFood":
+      case "autoTravelQueuedActivities":
+      case "autoJoinWorldChat":
+        valid = typeof v === "boolean";
+        break;
+      case "textScale":
+        valid = [1, 1.15, 1.3, 1.5].some((n) => n === v);
+        break;
+      case "autoEatThresholdPct":
+        valid = [20, 40, 60, 80].some((n) => n === v);
+        break;
+      case "defaultWorldChat":
+        valid = [1, 2, 3, 4].some((n) => n === v);
+        break;
+      case "chatDockLines":
+        valid = [1, 2, 3].some((n) => n === v);
+        break;
+      case "chatEmoteTrayIds":
+        valid = Array.isArray(v) && (v.length === 0 || v.length === CHAT_EMOTE_TRAY_SIZE) && normalizeChatEmoteTrayIds(v).length === v.length;
+        break;
+      case "quickNavDestinations":
+        validateShortcutSelection(v);
+        valid = true;
+        break;
+    }
+    if (!valid) throw new Error("invalid_setting_" + key);
+  }
+  return structuredClone(row);
+}
 function validateGameSettings(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings");
   const row = value;
@@ -60791,7 +60847,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     settle();
     state = stopActivity(state, now);
   };
-  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
+  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "settings_patch" && !GAMEPLAY_SETTING_KEYS.some((key) => Object.prototype.hasOwnProperty.call(a.patch, key)) || command.type === "quick_nav_destinations" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
   const activityStartCommand = ["start", "explore", "class_training", "faith_practice", "alchemy_start", "processing_start"].includes(command.type);
   if (state.character && command.type !== "create" && !settlementFreeCommand) {
     if (activityStartCommand) settleAndStop();
@@ -61392,6 +61448,16 @@ function executeGameCommand(previous, value, now, options = {}) {
       } };
       break;
     }
+    case "settings_patch": {
+      const patch = validateSettingsPatch(a.patch);
+      if (patch.autoTravelQueuedActivities === true && !activityQueueCrossRegionAllowed(state)) throw new Error("auto_travel_premium_required");
+      state = { ...state, settings: { ...state.settings, ...patch } };
+      break;
+    }
+    case "quick_nav_destinations": {
+      state = { ...state, settings: { ...state.settings, quickNavDestinations: validateShortcutSelection(a.destinations) } };
+      break;
+    }
     case "chat_dock_lines": {
       const lines = integer(a, "lines", 1, 3);
       state = { ...state, settings: { ...state.settings, chatDockLines: lines } };
@@ -61526,63 +61592,22 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
     if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
     const startedAt = Date.now();
     let telemetryCommandType;
-    let sampled = false;
-    try {
-      sampled = !!services2.reportGameplayProfile && services2.sampleGameplayProfile?.() === true;
-    } catch {
-    }
-    const profileStart = sampled ? performance.now() : 0;
-    const phaseMs = {};
-    let authenticated = false, profileStatus = 503;
-    const mark = () => sampled ? performance.now() : 0;
-    const finish = (phase, start) => {
-      if (sampled) phaseMs[phase] = Math.round(((phaseMs[phase] ?? 0) + Math.max(0, performance.now() - start)) * 10) / 10;
-    };
-    const rpcPhase = (name) => {
-      if (name === receiptRpc) return "receipt";
-      if (name === loadRpc) return "state_load";
-      if (name === "record_player_activity_server_v1") return "activity";
-      if (name === "guild_skill_effects_server_v1" || name === "winter_hearth_2026_bonus_windows_server_v1") return "guild_bonus";
-      if (name === "character_delete_coop_guard_server_v1" || name === "frostfall_light_exchange_mode_2026") return "guard";
-      if (name.startsWith("commit_")) return "commit";
-      if (name === "guild_quest_record_contributions_v1") return "quest";
-      if (name === "record_online_command_outcome_server_v1") return "outcome";
-      return "other_rpc";
-    };
-    const rpc = (name, args) => {
-      if (!sampled) return services2.rpc(name, args);
-      const phase = rpcPhase(name), start = mark();
-      return services2.rpc(name, args).finally(() => finish(phase, start));
-    };
-    const reply = (body, status = 200) => {
-      profileStatus = status;
-      const start = mark();
-      try {
-        return json(body, status);
-      } finally {
-        finish("serialization", start);
-      }
-    };
     const recordOutcome = (outcome) => {
       if (!telemetryCommandType) return;
-      return rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
+      return services2.rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
       });
     };
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-      if (!bearer) return reply({ error: "auth_required" }, 401);
-      const authStart = mark();
+      if (!bearer) return json({ error: "auth_required" }, 401);
       const player = await authenticatePlayer2(bearer);
-      finish("auth", authStart);
-      if (!player) return reply({ error: "invalid_session" }, 401);
-      authenticated = true;
+      if (!player) return json({ error: "invalid_session" }, 401);
       const { accountId, adminQa } = player;
-      const recordActivity = (kind) => rpc("record_player_activity_server_v1", { p_account_id: accountId, p_kind: kind }).catch(() => void 0);
+      const recordActivity = (kind) => services2.rpc("record_player_activity_server_v1", { p_account_id: accountId, p_kind: kind }).catch(() => void 0);
       let body, command, requestHash;
-      let activityRead = Promise.resolve();
       if (request.method === "POST") {
         const raw2 = await request.text();
-        if (raw2.length > 16384) return reply({ error: "request_too_large" }, 413);
+        if (raw2.length > 16384) return json({ error: "request_too_large" }, 413);
         try {
           body = JSON.parse(raw2);
         } catch {
@@ -61592,9 +61617,9 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId) || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) throw new GameplayError("invalid_request");
         if (body.command?.type === ULTRA_LUXE_FULL_SET_COMMAND) {
           telemetryCommandType = ULTRA_LUXE_FULL_SET_COMMAND;
-          const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc, hash: hash2 }, accountId, body);
+          const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc: services2.rpc, hash: hash2 }, accountId, body);
           await recordOutcome(result2.replayed ? "replayed" : "committed");
-          return reply(result2);
+          return json(result2);
         }
         if (body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX)) throw new GameplayError("invalid_request");
         try {
@@ -61605,24 +61630,23 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
         if (command.type.startsWith("qa_") && !adminQa) throw new GameplayError("admin_qa_required", 403);
         requestHash = await hash2(canonical(command));
-        const receiptRead = rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
-        activityRead = recordActivity(command.type.startsWith("event_") ? "event_action" : "gameplay_action");
-        const prior = await receiptRead;
+        const [prior] = await Promise.all([
+          services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId }),
+          recordActivity(command.type.startsWith("event_") ? "event_action" : "gameplay_action")
+        ]);
         if (prior) {
-          await activityRead;
           if (prior.requestHash !== requestHash) {
             await recordOutcome("conflict");
-            return reply({ error: "idempotency_key_conflict" }, 409);
+            return json({ error: "idempotency_key_conflict" }, 409);
           }
           await recordOutcome("replayed");
-          return reply(prior.response);
+          return json(prior.response);
         }
       }
       const [loaded] = await Promise.all([
-        rpc(loadRpc, { p_account_id: accountId }),
-        request.method === "GET" ? recordActivity("foreground") : activityRead
+        services2.rpc(loadRpc, { p_account_id: accountId }),
+        request.method === "GET" ? recordActivity("foreground") : Promise.resolve()
       ]);
-      const projectionStart = mark();
       if (privateGrants && !Array.isArray(loaded.ultraLuxeCollectionIds)) throw new Error("ultra_luxe_grant_projection_missing");
       const trustedCollectionIds = privateGrants ? loaded.ultraLuxeCollectionIds.map((id) => {
         const canonicalId = canonicalUltraLuxeCollection(id);
@@ -61641,19 +61665,18 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       if (state.character && loaded.walletGold !== null) state.character.gold = loaded.walletGold;
       state.guildSkillEffects = void 0;
       state.winterHearthBonusWindows = void 0;
-      finish("state_projection", projectionStart);
       if (state.account.guildMember) {
         await Promise.all([
           (async () => {
             try {
-              state.guildSkillEffects = await rpc("guild_skill_effects_server_v1", { p_account_id: accountId });
+              state.guildSkillEffects = await services2.rpc("guild_skill_effects_server_v1", { p_account_id: accountId });
             } catch {
             }
           })(),
           (async () => {
             if (WINTER_HEARTH_GUILD_RELEASED) {
               try {
-                const windows = await rpc("winter_hearth_2026_bonus_windows_server_v1", { p_account_id: accountId });
+                const windows = await services2.rpc("winter_hearth_2026_bonus_windows_server_v1", { p_account_id: accountId });
                 state.winterHearthBonusWindows = validateWinterHearthBonusWindows(windows);
               } catch {
               }
@@ -61661,30 +61684,29 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           })()
         ]);
       }
-      if (!body || !command) return reply({ state, version: loaded.version, serverNow: loaded.serverNow, accountId });
+      if (!body || !command) return json({ state, version: loaded.version, serverNow: loaded.serverNow, accountId });
       if (body.expectedVersion !== loaded.version) {
-        const committed2 = await rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
+        const committed2 = await services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
         if (committed2) {
           if (committed2.requestHash === requestHash) {
             await recordOutcome("replayed");
-            return reply(committed2.response);
+            return json(committed2.response);
           }
           await recordOutcome("conflict");
-          return reply({ error: "idempotency_key_conflict" }, 409);
+          return json({ error: "idempotency_key_conflict" }, 409);
         }
         await recordOutcome("conflict");
-        return reply({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
+        return json({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
       }
       if (command.type === "roster_delete") {
         const characterId = command.args.id;
-        const guard2 = await rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
+        const guard2 = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
         if (guard2?.blocked) throw new GameplayError(guard2.reason ?? "Leave co-op before deleting this character.");
       }
       if (command.type === "event_light_gold") {
-        const mode = await rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
+        const mode = await services2.rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
         if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
-      const simulationStart = mark();
       let result;
       try {
         result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa });
@@ -61719,26 +61741,20 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         ...projectSegments.some(({ activity }) => activity.kind === "alchemy" || activity.kind === "processing") ? [] : contributions.filter((event) => event.kind === "crafting" && event.units > 0).map((event) => ({ kind: "crafting", units: Math.min(100, event.units) }))
       ];
       const response = { guildProjectEffort, guildPveEffort, state: restoreCumulativeMonsterUnlocks(result.state), version: loaded.version + 1, serverNow: loaded.serverNow, accountId, reward: result.reward, activity: result.activity, message: result.message, won: result.won, storyBossBattle: result.storyBossBattle, upgrade: result.upgrade, forgeResults: result.forgeResults };
-      finish("simulation", simulationStart);
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
-      const committed = await rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
+      const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       if (contributions.length > 0) try {
-        await rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) });
+        await services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) });
       } catch {
       }
       await recordOutcome("committed");
-      return reply(committed);
+      return json(committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
       const conflict = /stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);
       const status = conflict ? 409 : error instanceof GameplayError || error instanceof FullSetCommandError ? error.status : 503;
       await recordOutcome(conflict ? "conflict" : status === 503 ? "retryable_failure" : "rejected");
-      return reply({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
-    } finally {
-      if (sampled && authenticated) try {
-        services2.reportGameplayProfile?.({ method: request.method, commandType: telemetryCommandType ?? (request.method === "GET" ? "snapshot" : "unclassified"), status: profileStatus, totalMs: Math.round((performance.now() - profileStart) * 10) / 10, phaseMs: { ...phaseMs } });
-      } catch {
-      }
+      return json({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
     }
   };
 }
@@ -63107,10 +63123,7 @@ async function authenticatePlayer(token) {
   const meta = user.app_metadata;
   return { accountId: user.id, adminQa: meta?.admin_qa === true || Array.isArray(meta?.roles) && meta.roles.includes("admin_qa") };
 }
-var phaseProfiling = Deno.env.get("GAMEPLAY_PHASE_PROFILE") === "true";
 var services = {
-  sampleGameplayProfile: () => phaseProfiling && Math.random() < 0.1,
-  reportGameplayProfile: (sample) => console.log(JSON.stringify({ event: "gameplay_phase_profile_v1", ...sample })),
   // Both opt-in flags require the unified server schema and completed rendering QA.
   ultraLuxeGrantAuthority: Deno.env.get("ULTRA_LUXE_GRANT_AUTHORITY") === "true",
   ultraLuxeFullSetAuthority: Deno.env.get("ULTRA_LUXE_FULL_SET_AUTHORITY") === "true",

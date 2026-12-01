@@ -1,26 +1,29 @@
 name: Q-mode warm choice candidate bundle and regression validation
 on:
-  push:
-    branches: ['perf/qmode-warm-choice-routing-20261201']
+  pull_request:
+    types: [opened, synchronize, reopened]
     paths:
       - '.github/workflows/qmode-warm-choice-candidate.yml'
       - 'backend/online/**'
       - 'apps/mobile/src/online/live-events.ts'
-  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: qmode-warm-choice-candidate
   cancel-in-progress: false
 jobs:
   rebuild:
-    if: github.ref == 'refs/heads/perf/qmode-warm-choice-routing-20261201'
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'perf/qmode-warm-choice-routing-20261201'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: perf/qmode-warm-choice-routing-20261201
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
@@ -38,6 +41,7 @@ jobs:
         run: |
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
+          node tools/validate-edge-function-auth-contract.cjs
       - name: Run gameplay, dungeon and guild regressions
         run: pnpm --dir backend test:online
       - name: Commit generated files only to the isolated candidate

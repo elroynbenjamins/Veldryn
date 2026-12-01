@@ -97,7 +97,7 @@ export async function claimableOnlineGuildProjectRewardCount(membership:Awaited<
 export async function loadOnlineGuildProjectsV18(force=false):Promise<OnlineGuildProjectsSnapshot|null>{
  // Check the current authoritative membership on every visit/read, including
  // cache hits. A stale guild projection must not outlive access revocation.
- const membership=await myGuild();if(!membership){projectReads.clear();return null;}
+ const membership=await myGuild(!force);if(!membership){projectReads.clear();return null;}
  return projectReads.read(membership.account_id+':'+membership.guild_id,()=>readGuildProjects(membership),force);
 }
 async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeof myGuild>>>):Promise<OnlineGuildProjectsSnapshot>{
@@ -236,7 +236,7 @@ async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeo
 /** One lightweight, viewer-scoped ballot read for the Guild Home vote reminder.
  * It reuses the protected member-only ballot RPC; no new polling worker is needed. */
 export async function guildChoiceVoteReminder(force=false):Promise<boolean>{
- const membership=await myGuild();
+ const membership=await myGuild(!force);
  if(!membership){voteReminderReads.clear();return false;}
  return voteReminderReads.read(membership.account_id+':'+membership.guild_id,async()=>{
   const {data,error}=await client().rpc('guild_project_choice_ballot_v1');

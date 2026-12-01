@@ -18,7 +18,7 @@ interface RunnerState {
  mendingProcAt:number;bloomProcAt:number;lastGlobalTraitProcAt:number;
 }
 export interface EquipmentTraitTriggerV2{
- readonly traitId:ExecutedTraitId|'reflect_damage_affix';
+ readonly traitId:ExecutedTraitId|'reflect_damage_affix'|'passive_retaliation';
  readonly actorId:string;
  readonly targetId:string;
  readonly atMs:number;
@@ -29,8 +29,9 @@ export class EquipmentTraitRuntimeV2{
  private readonly states=new Map<string,RunnerState>();
  /** Shared across all defenders in the SAME encounter: no four-tank boss cap bypass. */
  private retaliationHistory:Array<{atMs:number;attackerId:string;amount:number}>=[];
- constructor(private readonly sources:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>){
-  for(const id of sources.keys())this.states.set(id,{
+ constructor(private readonly sources:ReadonlyMap<string,VerifiedV2EquipmentEffectSource>,
+  private readonly passiveRetaliationBps:ReadonlyMap<string,number>=new Map()){
+  for(const id of new Set([...sources.keys(),...passiveRetaliationBps.keys()]))this.states.set(id,{
    streak:0,targetId:null,swordProcAt:-Infinity,echoProcAt:-Infinity,
    thornProcAt:-Infinity,mendingProcAt:-Infinity,bloomProcAt:-Infinity,lastGlobalTraitProcAt:-Infinity,
   });
@@ -88,14 +89,18 @@ export class EquipmentTraitRuntimeV2{
   defenderMaxHp:number,attackerMaxHp:number,isRegionalBoss:boolean):
  EquipmentTraitTriggerV2|undefined{
   const source=this.source(defenderId),state=this.get(defenderId);
-  if(!source||!state||!Number.isSafeInteger(atMs)||atMs<0||
+  const passiveBps=this.passiveRetaliationBps.get(defenderId)??0;
+  if(!state||(!source&&passiveBps===0)||!Number.isSafeInteger(passiveBps)||passiveBps<0||passiveBps>500||!Number.isSafeInteger(atMs)||atMs<0||
      !positive(actualHpLost)||actualHpLost===0||
      !positive(defenderMaxHp)||!positive(attackerMaxHp)||
      !defenderMaxHp||!attackerMaxHp)return;
   this.retaliationHistory=this.retaliationHistory.filter(entry=>atMs-entry.atMs<5000);
-  const thornReady=snapshotTrait(source,'thornbound_riposte')&&
+  const thornReady=Boolean(source&&snapshotTrait(source,'thornbound_riposte'))&&
     atMs-state.thornProcAt>=15000&&atMs-state.lastGlobalTraitProcAt>=1000;
-  const reflect=actualHpLost*source.reflectDamagePct/100;
+  const gearPct=source?.reflectDamagePct??0;
+  // The combined node/gear lane shares the existing 8% reflect ceiling.
+  // With no passive contribution retain the exact prior gear-only behavior.
+  const reflect=actualHpLost*(passiveBps>0?Math.min(8,gearPct+passiveBps/100):gearPct)/100;
   const thorn=thornReady?Math.min(actualHpLost*.08,defenderMaxHp*.015):0;
   const budget=attackerMaxHp*(isRegionalBoss?0.001:0.002);
   const spent=this.retaliationHistory.filter(entry=>entry.attackerId===attackerId)
@@ -106,7 +111,7 @@ export class EquipmentTraitRuntimeV2{
   const thornPart=amount-reflectPart;
   if(thornPart>0){state.thornProcAt=atMs;state.lastGlobalTraitProcAt=atMs;}
   this.retaliationHistory.push({atMs,attackerId,amount});
-  return {traitId:thornPart>0?'thornbound_riposte':'reflect_damage_affix',
+  return {traitId:thornPart>0?'thornbound_riposte':gearPct>0?'reflect_damage_affix':'passive_retaliation',
    actorId:defenderId,targetId:attackerId,atMs,effect:'retaliation_damage',amount:round(amount)};
  }
  /** Direct effective ally heal only. Return two separate secondary actions,

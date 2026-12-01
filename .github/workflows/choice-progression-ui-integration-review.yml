@@ -76,6 +76,10 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-allocation-sql-store.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-review.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-elemental-variants.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-elemental-equipment.js
+      - run: node tools/tests/combat-v2-edge-isolation.test.mjs
       - name: Confirm no public route imports private allocation or loadout authorities
         run: |
           if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase; then

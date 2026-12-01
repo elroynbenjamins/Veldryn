@@ -6,7 +6,7 @@ import type {AbilityDefinition,CombatInput,CombatantDefinition,CombatResult} fro
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
-import {PARTY_SYNCHRONIZATION_RULESET_V2} from '../party-synchronization';
+import {PARTY_SYNCHRONIZATION_RULESET_V2,listPartySynchronizationsV2,planPartySynchronizationV2,partySynchronizationCapBpsV2,partySynchronizationScalePercentV2,partySynchronizationEquivalentLinkBudgetV2,type SyncStatV2,type SyncModeV2} from '../party-synchronization';
 import {issuePartySyncAuthorityV2,type PartySyncAuthorityV2,type PartySyncModeV2,type PartySyncScopeV2} from '../party-sync-authority';
 
 const baseStats={maxHp:100000,attackPower:1000,healingPower:1000,defense:100,
@@ -132,3 +132,82 @@ console.log('PASS: resource generation, harmful resistance and interrupt recover
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(resourceInput,{dungeonReward:resourceToken as never}),/dungeon_v2_engine_not_server_issued/);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(resourceInput,{aiPolicy:'unknown' as never}),/unknown_ai_policy/);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(resourceInput,{partySync:{} as never}),/party_sync_authority_/);
+
+// Full roster multiset coverage: duplicates may be legal in flexible modes,
+// but must never multiply a class-pair bonus. This exercises the pure plan,
+// not dungeon admission, DB ownership, or actual combat authorization.
+// Pin the CURRENT draft curve only; no coefficient or policy changes.
+const syncClasses=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
+const currentDraftScales=[0,100,100,80,65,55,50];
+assert.equal(syncClasses.length,9);
+assert.deepEqual(currentDraftScales.map((_,i)=>partySynchronizationScalePercentV2(i)),currentDraftScales);
+for(let i=1;i<currentDraftScales.length;i++)
+ assert.ok(partySynchronizationEquivalentLinkBudgetV2(i)>=partySynchronizationEquivalentLinkBudgetV2(i-1));
+const syncCatalogue=listPartySynchronizationsV2();
+assert.equal(syncCatalogue.length,18);
+assert.equal(new Set(syncCatalogue.map(p=>p.id)).size,18);
+assert.equal(new Set(syncCatalogue.map(p=>[...p.classes].sort().join('|'))).size,18);
+for(const c of syncClasses)assert.equal(syncCatalogue.filter(p=>p.classes.includes(c)).length,4);
+const rosterMultisets:ClassIdV2[][]=[];
+function collectSyncRosters(prefix:ClassIdV2[],start:number){
+ rosterMultisets.push(prefix);
+ if(prefix.length===4)return;
+ for(let i=start;i<syncClasses.length;i++)collectSyncRosters([...prefix,syncClasses[i]],i);
+}
+collectSyncRosters([],0);
+assert.equal(rosterMultisets.length,715);
+const partyModes:SyncModeV2[]=['dungeon','party_contract','party_event','guild_pve'];
+const linksSeen=new Set<string>();
+let checked=0,capped=0;
+for(const rosterClasses of rosterMultisets){
+ const roster=rosterClasses.map((classId,i)=>({classId,characterId:'QA_ROSTER_'+i}));
+ const uniqueClasses=new Set(rosterClasses);
+ const expected=syncCatalogue.filter(p=>p.classes.every(c=>uniqueClasses.has(c)));
+ const scale=currentDraftScales[expected.length];
+ assert.ok(Number.isInteger(scale));
+ const raw:Partial<Record<SyncStatV2,number>>={};
+ for(const p of expected)for(const [stat,bps] of p.bonuses)
+  raw[stat]=(raw[stat]??0)+Math.floor(bps*scale/100);
+ const totals:Partial<Record<SyncStatV2,number>>={};
+ for(const [stat,bps] of Object.entries(raw) as [SyncStatV2,number][])
+  totals[stat]=Math.min(bps,partySynchronizationCapBpsV2(stat));
+ for(const mode of partyModes){
+  const plan=planPartySynchronizationV2(mode,roster);
+  assert.deepEqual(plan,planPartySynchronizationV2(mode,[...roster].reverse()));
+  assert.deepEqual(plan.active.map(p=>p.id),expected.map(p=>p.id));
+  assert.equal(plan.scalePercent,scale);
+  assert.deepEqual(plan.totalsBps,totals);
+  assert.deepEqual(plan.recipientIds,expected.length?roster.map(r=>r.characterId).sort():[]);
+  assert.equal(plan.releaseEnabled,false);
+  assert.equal(plan.canAuthorizeCombat,false);
+  for(const p of plan.active)linksSeen.add(p.id);
+  const expectedCaps=(Object.entries(raw) as [SyncStatV2,number][]).filter(([stat,bps])=>bps>partySynchronizationCapBpsV2(stat))
+   .sort(([a],[b])=>a.localeCompare(b)).map(([stat,rawBps])=>({
+    stat,rawBps,cappedBps:partySynchronizationCapBpsV2(stat),discardedBps:rawBps-partySynchronizationCapBpsV2(stat),
+   }));
+  assert.deepEqual(plan.cappedStats,expectedCaps);
+  capped+=Number(expectedCaps.length>0);
+  checked++;
+ }
+ // Solo modes must never grant a party buff, even with repeated classes.
+ for(const mode of ['solo','individual_world_boss'] as const){
+  if(roster.length>1)assert.throws(()=>planPartySynchronizationV2(mode,roster),/party_sync_invalid_solo_roster/);
+  else{
+   const plan=planPartySynchronizationV2(mode,roster);
+   assert.equal(plan.active.length,0);
+   assert.deepEqual(plan.totalsBps,{});
+   assert.deepEqual(plan.recipientIds,[]);
+   assert.equal(plan.canAuthorizeCombat,false);
+  }
+ }
+}
+assert.equal(checked,2860);
+assert.equal(linksSeen.size,18);
+assert.ok(capped>0);
+assert.throws(()=>planPartySynchronizationV2('party_event',[
+ {classId:'BASTION',characterId:'QA_DUP'},{classId:'DAWNKEEPER',characterId:'QA_DUP'},
+]),/party_sync_invalid_participant/);
+console.log('PARTY_SYNC_ROSTER_MULTISET_EVIDENCE '+JSON.stringify({
+ rosterMultisets:rosterMultisets.length,partyModePlans:checked,soloModeChecks:rosterMultisets.length*2,
+ links:linksSeen.size,cappedPlans:capped,currentDraftScales,releaseApproved:false,
+}));

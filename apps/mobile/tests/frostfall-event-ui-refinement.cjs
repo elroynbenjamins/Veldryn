@@ -6,7 +6,7 @@ const read=f=>fs.readFileSync(path.resolve(__dirname,'..',f),'utf8');
 const files=['src/components/FrostfallAmbient.tsx','src/components/EventOverview.tsx','src/screens/EventScreen.tsx','src/components/EventRewardTrail.tsx','src/components/EventActivityBoard.tsx','src/components/WinterHearthGuildScreen.tsx','src/components/coop/CoopDungeonBrowser.tsx','src/components/FrostfallPreview.tsx','src/screens/GuildScreen.tsx','App.tsx','src/components/FrostfallPrivateCatalogue.tsx'];
 for(const f of files){const sf=ts.createSourceFile(f,read(f),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);assert.equal(sf.parseDiagnostics.length,0,f+': '+sf.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '));}
 const overview=read(files[1]),screen=read(files[2]),trail=read(files[3]),hearth=read(files[5]),dungeon=read(files[6]),teaser=read(files[7]),guild=read(files[8]),app=read(files[9]),ambient=read(files[0]);
-assert.ok(overview.includes("definition.visualKey==='frostfall'")&&overview.includes('onOpenWinterHearth'));
+assert.ok(overview.includes("definition.visualKey==='frostfall'")&&!overview.includes('onOpenWinterHearth')&&!screen.includes('onOpenWinterHearth'));
 assert.ok(overview.indexOf('{expeditionPanel}',overview.indexOf('return <View style={s.stack}>'))<overview.indexOf('{candyPanel}',overview.indexOf('return <View style={s.stack}>')));
 assert.ok(screen.includes('previewOnly onBuy={async()=>{}}'));
 assert.ok(trail.includes("row.status==='ready'")&&trail.includes('ready&&!frostfall'));
@@ -27,7 +27,13 @@ const privateBranch=screen.slice(screen.indexOf(' if(previewDefinition&&preview&
 assert.ok(privateBranch.includes("['Overview','Activities','Shop','Rewards']"));
 assert.ok(privateBranch.includes('FrostfallPrivateCatalogue')&&privateBranch.includes('previewOnly onBuy={async()=>{}}'));
 assert.ok(catalogue.includes('definition.weeklyObjectives')&&catalogue.includes('definition.milestones(classId)'));
-assert.ok(catalogue.includes('const stages=[0,25,50,75,100] as const')&&catalogue.includes('winterHearthMarketSource(stage)'));
+const hub=read('src/components/GuildEventHub.tsx');
+assert.equal(ts.createSourceFile('GuildEventHub.tsx',hub,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0);
+assert.ok(!catalogue.includes('stageIndex')&&!catalogue.includes('winterHearthMarketSource')&&!privateBranch.includes('section="Overview"/>'));
+assert.ok(guild.includes("setOnlineSection('Events')")&&guild.includes("onlineSection==='Events'?<GuildEventHub"));
+assert.ok(hub.includes('winterHearthStageFromProgress')&&hub.includes('winterHearthMarketSource(stage)')&&!hub.includes('setStage')&&hub.includes('useEventPreviewAccess'));
+assert.ok(hub.includes('if(!live)return')&&hub.includes('preview?0:')&&!hub.includes('submitWinterHearthDonation'));
+assert.ok(!app.includes('onOpenWinterHearth='));
 assert.ok(!/onClaim|onDonate|onCommand|onChange|submitWinterHearthDonation|fetchActiveEventRuntime/.test(catalogue),'Private catalogue must not execute live gameplay');
 const combat=read('src/components/coop/DungeonCombatStage.tsx'),preparation=read('src/components/coop/DungeonPreparation.tsx'),run=read('src/components/coop/CoopRunOverview.tsx');
 for(const [name,source] of [['combat',combat],['preparation',preparation],['run',run]])assert.equal(ts.createSourceFile(name+'.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0,name);

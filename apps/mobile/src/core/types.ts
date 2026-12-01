@@ -147,9 +147,11 @@ export interface LiveEventRuntime{eventId:string;enabled:boolean;startsAtMs:numb
 export interface ResonanceCacheStateV1{weekKey:string;liveClears:number;claimed:boolean;effectChoices?:string[];dustReward?:number;regionalCatalysts?:number;radiantCatalysts?:number;}
 export interface GameState {
   version:6|11; createdAtMs:number; character:CharacterState|null; inventory:InventoryState; bank:BankState; overflow:OverflowState; activity:ActiveActivity|null;
-  /** Timestamp from which passive HP recovery may accrue while no activity is running. */
+  /** Cursor for complete five-minute non-combat recovery intervals. */
   outOfCombatSinceMs?:number;
-  otherCharacters?:Array<{character:CharacterState;inventory:InventoryState;overflow:OverflowState;activity:ActiveActivity|null;skills:SkillState[];quests:QuestState[];currentRegionId:string;unlockedMonsterIds?:string[];exploredRouteIds?:string[];defeatedBossIds?:string[]}>;
+  /** Fractional HP (hundredths) carried between recovery intervals. */
+  outOfCombatRegenRemainder?:number;
+  otherCharacters?:Array<{outOfCombatSinceMs?:number;outOfCombatRegenRemainder?:number;character:CharacterState;inventory:InventoryState;overflow:OverflowState;activity:ActiveActivity|null;skills:SkillState[];quests:QuestState[];currentRegionId:string;unlockedMonsterIds?:string[];exploredRouteIds?:string[];defeatedBossIds?:string[]}>;
   rewardRemainders?:Record<string,number>;
   /** Persisted player location. Region-scoped activities may only start here. */
   currentRegionId:string;

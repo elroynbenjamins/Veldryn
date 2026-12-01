@@ -1,0 +1,63 @@
+name: Remembrance candidate validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/**'
+      - 'backend/online/remembrance-*.ts'
+      - 'backend/online/tests/remembrance-*.ts'
+      - 'apps/mobile/src/content/remembrance-*.ts'
+      - 'apps/mobile/src/components/RemembranceFestival.tsx'
+      - 'apps/mobile/src/online/useRemembrance.ts'
+      - '.github/workflows/remembrance-candidate-validation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: remembrance-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  database:
+    if: github.event.pull_request.head.ref == 'chatgpt/turning-remembrance-foundation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client if needed
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Validate candidate against disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-disposable-ci.sql
+  focused-backend:
+    if: github.event.pull_request.head.ref == 'chatgpt/turning-remembrance-foundation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend test:remembrance

@@ -373,3 +373,21 @@ for(const name of ['far','crystal','flake']){
  ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'snow sprite is transparent RGBA pixel art: '+name);
 }
 console.log('PASS Frostbound layered snowfall geometry and sprite assets');
+
+// Original normal sets share the rendering budget, but each owns distinct ambient art.
+for(const name of ['wisp','arcane-spark','ember','ember-spark','leaf','firefly']){
+ const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
+ ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'ambient sprite RGBA dimensions: '+name);
+}
+const ambientNames=['wisp','arcane-spark','ember','ember-spark','leaf','firefly'];
+ok(new Set(ambientNames.map(n=>createHash('sha256').update(readFileSync('assets/profile-cosmetics-ambient/'+n+'.png')).digest('hex'))).size===6,'six unique ambient sprites');
+for(const profile of ['gloamward','amberglass','briarbound'] as const){
+ const row=standard.find(r=>r.motionProfile===profile)!;
+ const tracks=standardCosmeticTracks(profile,row.tracks);
+ for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
+  const g=standardTrackInterpolation(profile,t,w,h,i,f=>samplePresentedCosmeticTrack(profile,t,f,w,h,i));
+  ok(tracks.length===7&&g.samples.every(p=>p.scale>=.84&&p.scale<=1&&p.opacity<=(i===4?.33:.78)+1e-8),'subtle normal ambient motion: '+profile);
+  ok(JSON.stringify(g.samples[0])===JSON.stringify(g.samples[g.samples.length-1]),'ambient scene closes: '+profile);
+ }
+}
+console.log('PASS distinct original standard ambient sprites and restrained motion');

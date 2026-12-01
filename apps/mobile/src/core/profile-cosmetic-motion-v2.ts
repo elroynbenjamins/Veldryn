@@ -77,9 +77,13 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  // Perspective through a fixed seven-sprite budget: far dust, middle crystals,
  // and occasional foreground flakes. Slow rotation and continuous wind drift.
  const far=snow&&(index===1||index===3||index===4);
- const factor=snow?(far?.64:.86):1.22;
- const track={...t,points:trail?sig.paths[0]:t.points,rotation:(trail?sig.turns[0]:t.rotation)*(snow?.28:1),width:paired&&width>0?diameter/width:t.width*factor,maxDp:paired?diameter:Math.min(22,t.maxDp*factor)};
- const p=sampleTrackPhase(track,f,width,height,paired||snow);
+ const ambient=index>=0&&(profile==='gloamward'||profile==='amberglass'||profile==='briarbound');
+ const small=ambient&&(profile==='briarbound'?index>=3&&index<=4:index===3||index===4);
+ const factor=snow?(far?.64:.86):ambient?(small?.78:1.04):1.22;
+ // Wisps and embers mostly follow the wind; leaves keep a slow readable tumble.
+ const spin=snow?.28:ambient?(profile==='briarbound'?.60:profile==='amberglass'?.24:.36):1;
+ const track={...t,points:trail?sig.paths[0]:t.points,rotation:(trail?sig.turns[0]:t.rotation)*spin,width:paired&&width>0?diameter/width:t.width*factor,maxDp:paired?diameter:Math.min(22,t.maxDp*factor)};
+ const p=sampleTrackPhase(track,f,width,height,paired||snow||ambient);
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
  const moment=paired?standardSignatureMoment(profile,f):0;
@@ -88,6 +92,11 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
   // Subtle crystalline glints, not a repeated full-size pulse. Fixed-size flakes
   // retain their silhouette; brightness and depth are independent of spin.
   return {...p,opacity:Math.min(ceiling,t.opacity)*envelope**1.25*(.84+.16*accent),scale:.88+.08*envelope};
+ }
+ if(ambient){
+  const ceiling=trail?.33:small?.43:signature?(index===5?.78:.60):.72;
+  const flicker=profile==='amberglass'?.82+.18*Math.sin(3*Math.PI*f)**2:profile==='gloamward'?.90+.10*accent:.96+.04*accent;
+  return {...p,opacity:Math.min(ceiling,t.opacity+.09)*envelope**1.15*flicker,scale:clamp(.84+.10*envelope+.06*moment,.84,1)};
  }
  // The trailing sprite uses its existing source artwork, stays quieter than the lead,
  // and fades in/out on the same local lifetime instead of generating extra nodes.

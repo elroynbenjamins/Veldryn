@@ -29,7 +29,19 @@ const AMBIENT_PARTICLES={
  amberglass:{main:require('../../assets/profile-cosmetics-ambient/ember.png'),small:require('../../assets/profile-cosmetics-ambient/ember-spark.png')},
  briarbound:{main:require('../../assets/profile-cosmetics-ambient/leaf.png'),small:require('../../assets/profile-cosmetics-ambient/firefly.png')},
 } as const;
+// Add richer primary sprites to Wave 2 while retaining its authored secondary
+// sprites, four-frame signature atlases and certified source manifests.
+const WAVE2_AMBIENT={
+ tideborne:require('../../assets/profile-cosmetics-ambient/pearl-bubble.png'),
+ clockwork:require('../../assets/profile-cosmetics-ambient/brass-gear.png'),
+ stormforged:require('../../assets/profile-cosmetics-ambient/lightning-branch.png'),
+ 'crimson-oath':require('../../assets/profile-cosmetics-ambient/scarlet-petal.png'),
+} as const;
 function ambientParticle(profile:Parameters<typeof isStandardCosmeticMotion>[0],index:number):ImageSourcePropType|undefined{
+ if(profile==='tideborne'&&index>=0&&index<=2)return WAVE2_AMBIENT.tideborne;
+ if(profile==='clockwork'&&(index===0||index===3))return WAVE2_AMBIENT.clockwork;
+ if(profile==='stormforged'&&(index===0||index===1))return WAVE2_AMBIENT.stormforged;
+ if(profile==='crimson-oath'&&index>=0&&index<=2)return WAVE2_AMBIENT['crimson-oath'];
  if(profile==='frostbound')return index===1||index===3||index===4?FROST_PARTICLES.distant:index===0||index===6?FROST_PARTICLES.crystal:FROST_PARTICLES.flake;
  if(profile!=='gloamward'&&profile!=='amberglass'&&profile!=='briarbound')return undefined;
  const pair=AMBIENT_PARTICLES[profile];

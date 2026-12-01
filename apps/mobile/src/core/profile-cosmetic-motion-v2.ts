@@ -77,11 +77,11 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  // Perspective through a fixed seven-sprite budget: far dust, middle crystals,
  // and occasional foreground flakes. Slow rotation and continuous wind drift.
  const far=snow&&(index===1||index===3||index===4);
- const ambient=index>=0&&(profile==='gloamward'||profile==='amberglass'||profile==='briarbound');
+ const ambient=index>=0&&!snow;
  const small=ambient&&(profile==='briarbound'?index>=3&&index<=4:index===3||index===4);
- const factor=snow?(far?.64:.86):ambient?(small?.78:1.04):1.22;
- // Wisps and embers mostly follow the wind; leaves keep a slow readable tumble.
- const spin=snow?.28:ambient?(profile==='briarbound'?.60:profile==='amberglass'?.24:.36):1;
+ const factor=snow?(far?.64:.86):ambient?(small?.78:profile==='tideborne'?.94:1.04):1.22;
+ // Every theme has its own restrained rotation, instead of identical spinning.
+ const spin=snow?.28:ambient?({gloamward:.36,amberglass:.24,briarbound:.60,tideborne:.22,clockwork:.70,stormforged:.32,'crimson-oath':.56,frostbound:.28}[profile]):1;
  const track={...t,points:trail?sig.paths[0]:t.points,rotation:(trail?sig.turns[0]:t.rotation)*spin,width:paired&&width>0?diameter/width:t.width*factor,maxDp:paired?diameter:Math.min(22,t.maxDp*factor)};
  const p=sampleTrackPhase(track,f,width,height,paired||snow||ambient);
  const envelope=Math.sin(Math.PI*f);
@@ -95,8 +95,11 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  }
  if(ambient){
   const ceiling=trail?.33:small?.43:signature?(index===5?.78:.60):.72;
-  const flicker=profile==='amberglass'?.82+.18*Math.sin(3*Math.PI*f)**2:profile==='gloamward'?.90+.10*accent:.96+.04*accent;
-  return {...p,opacity:Math.min(ceiling,t.opacity+.09)*envelope**1.15*flicker,scale:clamp(.84+.10*envelope+.06*moment,.84,1)};
+  // Soft water glints, measured mechanical pulses and brief electrical accents.
+  // Never strobe, and do not animate React state per frame.
+  const flicker=profile==='amberglass'?.82+.18*Math.sin(3*Math.PI*f)**2:profile==='gloamward'?.90+.10*accent:profile==='stormforged'?.76+.24*accent:profile==='clockwork'?.88+.12*accent:.96+.04*accent;
+  const swell=profile==='tideborne'?.88+.08*envelope:profile==='clockwork'?.91+.05*accent:.84+.10*envelope+.06*moment;
+  return {...p,opacity:Math.min(ceiling,t.opacity+.09)*envelope**1.15*flicker,scale:clamp(swell,.84,1)};
  }
  // The trailing sprite uses its existing source artwork, stays quieter than the lead,
  // and fades in/out on the same local lifetime instead of generating extra nodes.

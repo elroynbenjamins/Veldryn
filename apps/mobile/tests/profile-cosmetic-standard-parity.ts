@@ -391,3 +391,21 @@ for(const profile of ['gloamward','amberglass','briarbound'] as const){
  }
 }
 console.log('PASS distinct original standard ambient sprites and restrained motion');
+
+// Wave 2 keeps its hashed base artwork/manifest and native budget; only its
+// presentation chooses richer primary motifs and theme-specific motion.
+for(const name of ['pearl-bubble','brass-gear','lightning-branch','scarlet-petal']){
+ const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
+ ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'wave2 ambient RGBA dimensions: '+name);
+}
+for(const set of WAVE2_SETS){
+ const profile=set.id;
+ const manifest=JSON.parse(readFileSync('assets/profile-cosmetics-wave2/'+profile+'/manifest.json','utf8')) as {tracks:ManifestTrack[]};
+ const tracks=standardCosmeticTracks(profile,manifest.tracks);
+ for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
+  const g=standardTrackInterpolation(profile,t,w,h,i,f=>samplePresentedCosmeticTrack(profile,t,f,w,h,i));
+  ok(tracks.length===7&&g.samples.every(p=>p.scale>=.84&&p.scale<=1&&p.opacity<=(i===4?.33:.78)+1e-8),'subtle wave2 ambient motion: '+profile);
+  ok(JSON.stringify(g.samples[0])===JSON.stringify(g.samples[g.samples.length-1]),'wave2 ambient scene closes: '+profile);
+ }
+}
+console.log('PASS Wave 2 ambient artwork, native motion budget and closed loops');

@@ -286,6 +286,27 @@ for(const b of cases)for(const phase of phases){
  assert.throws(()=>reviewWorldBossAccountFairnessV2(full,subsets.slice(1)),/incomplete_subsets/);
  assert.throws(()=>reviewWorldBossAccountFairnessV2(full,[subsets[0],...subsets.slice(0,5)]),/member_mismatch/);
  assert.throws(()=>reviewWorldBossAccountFairnessV2(full,[{...subsets[0],reviewRulesDigest:'f'.repeat(64)},...subsets.slice(1)]),/scope_mismatch/);
+ // Structurally identical copies cannot substitute for an issued preview.
+ assert.throws(()=>reviewWorldBossAccountFairnessV2({...full},subsets),/unissued_or_modified_review/);
+ assert.throws(()=>reviewWorldBossAccountFairnessV2(full,[{...subsets[0]},...subsets.slice(1)]),/unissued_or_modified_review/);
+ // Roster digest differs legitimately across subsets, so ordinary scope
+ // comparison excludes it. Issued evidence must still bind the actual value.
+ const scopeDigest=subsets[0].binding.scope.rosterDigest;
+ Object.assign(subsets[0].binding.scope,{rosterDigest:scopeDigest==='f'.repeat(64)?'e'.repeat(64):'f'.repeat(64)});
+ try{
+  assert.throws(()=>reviewWorldBossAccountFairnessV2(full,subsets),/unissued_or_modified_review/);
+ }finally{Object.assign(subsets[0].binding.scope,{rosterDigest:scopeDigest});}
+ // A coordinated change to reported loss AND terminal HP passes arithmetic
+ // reconciliation but must not pass the evidence-integrity check.
+ const originalLoss=subsets[0].localBossHpLoss,enemy=subsets[0].combat.enemies[0];
+ const originalHp=enemy.hp;
+ const forgedHp=originalHp===0?1:0;
+ Object.assign(enemy,{hp:forgedHp});
+ Object.assign(subsets[0],{localBossHpLoss:enemy.definition.stats.maxHp-forgedHp});
+ try{
+  assert.throws(()=>reviewWorldBossAccountFairnessV2(full,subsets),/unissued_or_modified_review/);
+ }finally{Object.assign(enemy,{hp:originalHp});Object.assign(subsets[0],{localBossHpLoss:originalLoss});}
+ assert.deepEqual(reviewWorldBossAccountFairnessV2(full,subsets),result);
  fairnessRows.push({boss:b.id,phase,full:result.fullRosterLocalHpLoss,candidate:result.matchedSubsetMaximum,delta:result.possibleFloorDelta});
  fairnessCases+=7;
 }

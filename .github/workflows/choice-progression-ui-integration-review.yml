@@ -1,0 +1,83 @@
+name: Hidden choice progression UI integration review
+on:
+  push:
+    branches:
+      - feature/gathering-v2-resource-families-20261129
+      - review/world-boss-v91-shared-engine-preview-20261126
+    paths:
+      - 'apps/mobile/src/components/*V2*.tsx'
+      - 'apps/mobile/src/core/*-v2.ts'
+      - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
+      - 'backend/src/server/combat/v2/choice-progression-policy.json'
+      - 'backend/src/server/combat/v2/choice-*.ts'
+      - 'backend/src/server/combat/v2/__tests__/choice-*.ts'
+      - 'docs/2-0/choice-*-storage-review.sql'
+      - 'tools/test-passive-tree-*-review.mjs'
+      - 'tools/test-choice-loadout-*-review.mjs'
+      - '.github/workflows/choice-progression-ui-integration-review.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/src/components/*V2*.tsx'
+      - 'apps/mobile/src/core/*-v2.ts'
+      - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
+      - 'backend/src/server/combat/v2/choice-progression-policy.json'
+      - 'backend/src/server/combat/v2/choice-*.ts'
+      - 'backend/src/server/combat/v2/__tests__/choice-*.ts'
+      - 'docs/2-0/choice-*-storage-review.sql'
+      - 'tools/test-passive-tree-*-review.mjs'
+      - 'tools/test-choice-loadout-*-review.mjs'
+      - '.github/workflows/choice-progression-ui-integration-review.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-inspection-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-plan-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-alternatives-review.mjs
+      - run: node --experimental-strip-types tools/test-passive-tree-repository-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-client-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-ux-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-skill-draft-review.mjs
+      - run: node --experimental-strip-types tools/test-choice-loadout-gear-draft-review.mjs
+      - name: Confirm preview remains absent from live navigation
+        run: |
+          if git grep -n -E 'SkillsV2PreviewScreen|ChoiceLoadoutV2Preview|PassiveTreeV2ConnectedPreview' -- apps/mobile/App.tsx backend/online backend/supabase; then
+            exit 1
+          fi
+
+  isolated-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend build
+      - run: node backend/dist/server/combat/v2/__tests__/choice-allocation-service.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-allocation-sql-store.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-review.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+      - name: Confirm no public route imports private allocation or loadout authorities
+        run: |
+          if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase; then
+            exit 1
+          fi

@@ -121,7 +121,48 @@ rejects(()=>prepareSoloEnemyKitsV2([incorrectName],{...options,eliteEnemyIds:[]}
 rejects(()=>verifyPersistedEnemyKitsV2(enemies,{
  ...persisted,preview:[null as never,...persisted.preview.slice(1)],
 }),/invalid_stored_preview/);
-assert.equal(failed,25);
+const injected=persisted.preparedEnemies.map((e,i)=>i===0?({
+ ...e,abilities:[...e.abilities,{
+  id:'ENEMY_V2_FORGED_BURST',name:'Forged Burst',priority:60,
+  cooldownMs:15000,castTimeMs:1200,target:'current_target' as const,
+  effects:[{kind:'damage' as const,coeff:99,damageType:'physical' as const}],
+ }],
+}):e);
+const injectedPreview=persisted.preview.map((p,i)=>i===0?({
+ ...p,abilityNames:[...p.abilityNames,'Forged Burst'],
+}):p);
+rejects(()=>verifyPersistedEnemyKitsV2(enemies,{
+ ...persisted,preparedEnemies:injected,preview:injectedPreview,
+ preparedEnemyDigest:enemyV2SnapshotDigest(injected),
+}),/stored_seeded_enemy_kit_mismatch/);
+rejects(()=>verifyPersistedEnemyKitsV2(enemies,{
+ ...persisted,seed:'attacker-replaced-original-seed-7777',
+}),/stored_seeded_enemy_kit_mismatch|stored_seeded_enemy_preview_mismatch/);
+// Find and verify a deterministic Tier 2 normal that did not roll a trait.
+// Even an unrolled entry may not gain fabricated power on persisted replay.
+let plain:ReturnType<typeof prepareSoloEnemyKitsV2>|undefined;
+for(let i=0;i<100&&!plain;i++){
+ const attempt=prepareSoloEnemyKitsV2([base('UNROLLED','guardian')],{
+  ...options,region:'asterfall',equipmentTier:2,eliteEnemyIds:[],
+  serverSeed:'plain-seed-'+String(i).padStart(8,'0'),
+ });
+ if(attempt.preview[0].traitIds.length===0)plain=attempt;
+}
+assert.ok(plain,'Asterfall normal should offer some zero-trait rolls');
+const plainBase=[base('UNROLLED','guardian')];
+const plainReceipt:PersistedEnemyKitV2={...plain,
+ source:'server-persisted-v2',revision:1};
+assert.deepEqual(verifyPersistedEnemyKitsV2(plainBase,plainReceipt).enemies,
+ plain.preparedEnemies);
+const forgedPlain=plain.preparedEnemies.map(e=>({
+ ...e,stats:{...e.stats,maxHp:e.stats.maxHp*2},
+}));
+rejects(()=>verifyPersistedEnemyKitsV2(plainBase,{
+ ...plainReceipt,preparedEnemies:forgedPlain,
+ preparedEnemyDigest:enemyV2SnapshotDigest(forgedPlain),
+}),/stored_seeded_enemy_kit_mismatch/);
+
+assert.equal(failed,28);
 console.log('PASS: one seeded enemy kit, 6 handcrafted bosses, baseline phase preservation, 25 fail-closed receipts');
 
 // Rehashed stat and mechanics tampering must fail in both persisted modes.

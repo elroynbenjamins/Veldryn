@@ -43,6 +43,8 @@ jobs:
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - name: Validate candidate against disposable PostgreSQL
         run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-disposable-ci.sql
+      - name: Verify actual concurrent receipt and snapshot locking
+        run: bash docs/roadmap/remembrance/chronicle-2026-concurrency-ci.sh
   focused-backend:
     if: github.event.pull_request.head.ref == 'chatgpt/turning-remembrance-foundation' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest

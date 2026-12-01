@@ -16,7 +16,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 
 type Category='combat'|'gathering'|'faith'|'crafting';
-type Preset='kills250'|'kills500'|'kills1000'|'time2h'|'time4h'|'time6h'|'items100'|'items250'|'nextLevel'|'open'|'practice10'|'practice50'|'practice100'|'practice500'|'practiceAll';
+type Preset='kills250'|'kills500'|'kills1000'|'time2h'|'time4h'|'time6h'|'items100'|'items250'|'nextLevel'|'open'|'practice100'|'practice500'|'practiceAll';
 type Candidate={id:string;name:string;subtitle:string;activity:QueuedActivity;level?:number};
 type CurrentHandoffChoice='2h'|'4h'|'6h'|'next_level'|'keep_running';
 type CurrentHandoffPlan={targetId:string;goal?:ActivityQueueGoal;keepCurrentRunning?:true};
@@ -46,9 +46,9 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
  const stored=selected?activityQueueGoalCurrentValue(state,{...selected.activity,goal:{kind:'item_quantity',value:1}})??0:0;
  const options:{id:Preset;label:string}[]=category==='combat'?[{id:'kills250',label:'250 defeats'},{id:'kills500',label:'500 defeats'},{id:'kills1000',label:'1,000 defeats'},{id:'time2h',label:'2 hours'},{id:'time4h',label:'4 hours'},{id:'time6h',label:'6 hours'},{id:'open',label:'No auto-stop'}]:
  category==='gathering'?[{id:'items100',label:'+100 in storage'},{id:'items250',label:'+250 in storage'},{id:'time2h',label:'2 hours'},{id:'time4h',label:'4 hours'},{id:'time6h',label:'6 hours'},...(selected&&selected.level!==undefined&&selected.level<100?[{id:'nextLevel' as const,label:'Next skill level'}]:[]),{id:'open',label:'No auto-stop'}]:
- category==='faith'?[{id:'practice10',label:'10 practices'},{id:'practice50',label:'50 practices'},{id:'practice100',label:'100 practices'},{id:'practice500',label:'500 practices'},{id:'practiceAll',label:'Use all resources'}]:[];
- const chosen=options.some(row=>row.id===preset)?preset:category==='combat'?'kills500':category==='faith'?'practice50':'time4h';
- const faithPracticeCount=chosen==='practiceAll'?'all' as const:chosen==='practice10'?10:chosen==='practice500'?500:chosen==='practice100'?100:50;
+ category==='faith'?[{id:'practice100',label:'100 practices'},{id:'practice500',label:'500 practices'},{id:'practiceAll',label:'Use all resources'}]:[];
+ const chosen=options.some(row=>row.id===preset)?preset:category==='combat'?'kills500':category==='faith'?'practice100':'time4h';
+ const faithPracticeCount=chosen==='practiceAll'?'all' as const:chosen==='practice500'?500:100;
  const goal:ActivityQueueGoal|undefined=chosen==='kills250'?{kind:'session_kills',value:250}:chosen==='kills500'?{kind:'session_kills',value:500}:chosen==='kills1000'?{kind:'session_kills',value:1000}:chosen==='items100'?{kind:'item_quantity',value:Math.min(1000000,stored+100)}:chosen==='items250'?{kind:'item_quantity',value:Math.min(1000000,stored+250)}:chosen==='time2h'?{kind:'duration_seconds',value:7200}:chosen==='time4h'?{kind:'duration_seconds',value:14400}:chosen==='time6h'?{kind:'duration_seconds',value:21600}:chosen==='nextLevel'&&selected?.level!==undefined?{kind:'skill_level',value:Math.min(100,selected.level+1)}:undefined;
  const entry:QueuedActivity|undefined=selected?category==='faith'?{...selected.activity,faithPracticeCount}:{...selected.activity,...(category!=='crafting'&&goal?{goal}:{})}:undefined;
  const runtime=queuedActivityReadiness(state,entry),planning=queuedActivityPlanningReadiness(state,entry);
@@ -73,7 +73,7 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
  const handoffIssue=needsHandoff&&!explicitKeep&&currentActivity
   ?handoffGoal?currentActivityHandoffGoalIssue(state,currentActivity.targetId,handoffGoal):'Choose a valid handoff option.':undefined;
  const canAdd=!!entry&&!full&&planning.ready&&!goalIssue&&!busy&&(!needsHandoff||explicitKeep||!!handoffGoal)&&!handoffIssue;
- const selectCategory=(next:Category)=>{setCategory(next);setSelectedId('');setPreset(next==='combat'?'kills500':next==='gathering'?'time4h':next==='faith'?'practice50':'open');};
+ const selectCategory=(next:Category)=>{setCategory(next);setSelectedId('');setPreset(next==='combat'?'kills500':next==='gathering'?'time4h':next==='faith'?'practice100':'open');};
  const add=async()=>{if(!entry||!canAdd)return;setBusy(true);try{
   const handoff=needsHandoff&&currentActivity
    ?{targetId:currentActivity.targetId,...(explicitKeep?{keepCurrentRunning:true as const}:{goal:handoffGoal})}:undefined;

@@ -114,7 +114,7 @@ do $$ begin
 end $$;
 insert into private.remembrance_2026_capture(singleton,tracked_since)
 select true,coalesce(min(created_at),clock_timestamp())
-from public.server_action_receipts where action='online_game_v1' and created_at>=timestamptz '2026-01-01 00:00:00+00';
+from public.server_action_receipts where action='online_game_v1' and created_at>=timestamptz '2026-01-01 00:00:00+00' and created_at<timestamptz '2026-12-31 00:00:00+00';
 insert into private.remembrance_2026_receipt_totals(account_id,action,receipt_id,settled_at,monsters,ore,wood,fish,herbs)
 select r.account_id,r.action,r.idempotency_key,r.created_at,d.monsters,d.ore,d.wood,d.fish,d.herbs
 from public.server_action_receipts r cross join lateral private.remembrance_extract_online_2026(r.response) d
@@ -145,6 +145,7 @@ begin
     t.monsters,t.ore,t.wood,t.fish,t.herbs
   from auth.users u cross join private.remembrance_2026_capture c
   left join totals t on t.account_id=u.id where u.created_at<cutoff
+   and private.remembrance_eligible_receipt_account_2026(u.id)
  )
  insert into private.remembrance_chronicle_snapshots(account_id,season_year,cutoff_at,account_created_at,captured_at,metrics)
  select e.id,2026,cutoff,e.created_at,captured,coalesce((

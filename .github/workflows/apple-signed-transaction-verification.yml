@@ -1,0 +1,28 @@
+name: Apple signed transaction verification
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/functions/_shared/apple-commerce-verifier.ts'
+      - 'backend/supabase/functions/_shared/apple-commerce-policy.mjs'
+      - 'backend/tests/apple-commerce-verifier.test.ts'
+      - '.github/workflows/apple-signed-transaction-verification.yml'
+permissions:
+  contents: read
+jobs:
+  signed-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.6.10
+      - name: Fetch public Apple trust root and verify published SHA-256
+        run: |
+          curl --fail --silent --show-error --proto '=https' --max-time 30 https://www.apple.com/certificateauthority/AppleRootCA-G3.cer -o "$RUNNER_TEMP/AppleRootCA-G3.cer"
+          echo "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179  $RUNNER_TEMP/AppleRootCA-G3.cer" | sha256sum --check
+          echo "VELDRYN_APPLE_ROOT_G3=$RUNNER_TEMP/AppleRootCA-G3.cer" >> "$GITHUB_ENV"
+      - name: Verify real Apple library in Deno, with network disabled for tests
+        run: |
+          deno cache --no-lock backend/tests/apple-commerce-verifier.test.ts
+          deno test --no-lock --cached-only --allow-read="$VELDRYN_APPLE_ROOT_G3" --allow-env backend/tests/apple-commerce-verifier.test.ts

@@ -4,6 +4,8 @@ import {remembranceDisplayCatalog,remembranceDisplayRows} from '../../../apps/mo
 import {remembranceText} from '../../../apps/mobile/src/i18n/remembrance';
 import {SUPPORTED_LANGUAGES} from '../../../apps/mobile/src/i18n/languages';
 import {buildRemembranceFestivalView} from '../remembrance-view';
+import {gameplayHandler,type GameplayServices} from '../gameplay';
+import type {ChronicleSnapshot} from '../remembrance-chronicle';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from '../remembrance-redemption';
 
 function ok(value:unknown,label:string){if(!value)throw Error(label);}
@@ -34,6 +36,32 @@ async function main(){
  ok(await buildRemembranceFestivalView({...input,context:{...context,liveEvent:undefined}})===null,'server disabled');
  ok(await buildRemembranceFestivalView({...input,context:{...context,serverNowMs:season.claimsEndAtMs}})===null,'expired shop closed');
  for(const language of SUPPORTED_LANGUAGES)for(const key of ['title','year','shop','sealed','confirm','owned','spent','partial','monstersDefeated'] as const)ok(remembranceText(language,key).length>0,'missing '+language+'/'+key);
- console.log('PASS: authenticated Remembrance view, released canonical metadata, voucher locks and localized copy');
+ let clock=season.startsAtMs,activeRuntime=context.liveEvent,attested=true,repoReads=0;
+ const snapshot:ChronicleSnapshot={accountId,year:2026,cutoffAtMs:season.revealAtMs,capturedAtMs:season.revealAtMs,accountCreatedAtMs:context.accountCreatedAtMs,metrics:[]};
+ const services:GameplayServices={
+  authenticate:async token=>token==='test-token'?accountId:null,randomId:()=>accountId,randomRoll:()=>0.5,
+  remembranceAuthority:async id=>{ok(id===accountId,'authority derives account from bearer');return {accountCreatedAtMs:context.accountCreatedAtMs,releasedSourceEventIds:context.releasedSourceEventIds,festivalReleased:attested}},
+  remembranceChronicleRepository:{readFrozen:async(id,year)=>{ok(id===accountId&&year===2026,'snapshot scoped to verified account');repoReads++;return snapshot}},
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   ok(name==='load_online_game_server_v1'&&args.p_account_id===accountId,'private read uses account scoped game loader');
+   return {state,version:1,serverNow:clock,liveEvent:activeRuntime} as T;
+  }
+ };
+ const request=(handler:ReturnType<typeof gameplayHandler>,mode:string,token='test-token')=>handler(new Request('https://example.invalid/gameplay?view='+mode+'&accountId=account-b',{headers:{Authorization:'Bearer '+token}}));
+ const handle=gameplayHandler(services);
+ ok((await request(handle,'remembrance','wrong-token')).status===401,'private view requires bearer');
+ ok((await (await request(gameplayHandler({...services,remembranceAuthority:undefined}),'remembrance')).json()).view===null,'default off');
+ attested=false;ok((await (await request(handle,'remembrance')).json()).view===null,'unattested event hidden');
+ attested=true;
+ const sealed=await (await request(handle,'remembrance')).json();
+ ok(sealed.accountId===accountId&&sealed.view.chronicle.status==='sealed'&&repoReads===0,'sealed HTTP read no snapshot lookup');
+ ok((await (await request(handle,'remembrance-archive')).json()).view===null&&repoReads===0,'archive sealed too');
+ clock=season.revealAtMs;const revealed=await (await request(handle,'remembrance')).json();
+ ok(revealed.view.chronicle.status==='ready'&&repoReads===1,'midnight HTTP reveal');
+ clock=season.claimsEndAtMs;activeRuntime=undefined;
+ ok((await (await request(handle,'remembrance')).json()).view===null,'shop expires independently of archive');
+ const archive=await (await request(handle,'remembrance-archive')).json();
+ ok(archive.view.status==='ready'&&archive.view.cutoffAtMs===season.revealAtMs,'private archive remains after expiry');
+ console.log('PASS: authenticated Remembrance view, released canonical metadata, voucher locks, private HTTP route and localized copy');
 }
 void main().catch(error=>{console.error(error);throw error;});

@@ -21,7 +21,7 @@ import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from '../weekly-party-even
 import {reviewFrozenPartyEventReplayV96} from '../weekly-party-event-replay-v96';
 import {
  recordNonpayingPartyReviewV97,type NonpayingReviewReceiptV97,
- type ReviewLedgerStoreV97,
+ type ReviewLedgerStoreV97,type ReviewLedgerTransactionV97,
 } from '../weekly-party-event-review-ledger-v97';
 import {
  PARTY_EVENT_RESULT_AUDIT_V95_RELEASED,
@@ -817,21 +817,21 @@ async function testNonpayingLedgerV97():Promise<void>{
  };
  await assert.rejects(executeBad(skipped),/invalid_transaction_execution/);
  const substituted:ReviewLedgerStoreV97={
-  async transact(key,fn){
+  async transact<T>(key:string,fn:(tx:ReviewLedgerTransactionV97)=>Promise<T>):Promise<T>{
    const value=await store.transact(key,fn);
-   return {...value,receipt:{...storedBefore,eventId:'QA_SUBSTITUTED'}}; 
+   return {...value,receipt:{...storedBefore,eventId:'QA_SUBSTITUTED'}} as T;
   }
  };
  await assert.rejects(executeBad(substituted),/incorrect_transaction_result/);
  const wrongFlag:ReviewLedgerStoreV97={
-  async transact(key,fn){
+  async transact<T>(key:string,fn:(tx:ReviewLedgerTransactionV97)=>Promise<T>):Promise<T>{
    const value=await store.transact(key,fn);
-   return {...value,newlyRecorded:true};
+   return {...value,newlyRecorded:true} as T;
   }
  };
  await assert.rejects(executeBad(wrongFlag),/invalid_transaction_execution/);
  const swallowed:ReviewLedgerStoreV97={
-  async transact<T>(_key:string,fn:(tx:Parameters<ReviewLedgerStoreV97['transact']>[1] extends (tx:infer X)=>Promise<unknown>?X:never)=>Promise<T>):Promise<T>{
+  async transact<T>(_key:string,fn:(tx:ReviewLedgerTransactionV97)=>Promise<T>):Promise<T>{
    try{await fn({read:async()=>({...storedBefore,eventId:'QA_CONFLICT'}),insert:async()=>{throw Error('unexpected_insert');}});}
    catch{return {receipt:storedBefore,newlyRecorded:false} as unknown as T;}
    throw Error('expected_callback_failure');
@@ -839,7 +839,7 @@ async function testNonpayingLedgerV97():Promise<void>{
  };
  await assert.rejects(executeBad(swallowed),/invalid_transaction_execution/);
  const repeated:ReviewLedgerStoreV97={
-  async transact(key,fn){
+  async transact<T>(key:string,fn:(tx:ReviewLedgerTransactionV97)=>Promise<T>):Promise<T>{
    const value=await store.transact(key,fn);
    try{await store.transact(key,fn);}catch{/* deliberately broken adapter */}
    return value;

@@ -160,3 +160,44 @@ const parked={...exactState,character:{...exactState.character!,savedLoadouts:[]
 assert.equal(savedLoadoutProtection(parked,legacyWeapon.id,'copy-qa').references[0].characterId,'qa-parked');
 assert.equal(protectedState.character!.savedLoadouts!.length,1);
 console.log('ACTIVITY_LOADOUT_LOCKED_PROTECTION: stable locked slot indexes, preserved presets, exact/legacy and parked-character disposal fences');
+
+import {reviewSaveInactiveLoadout} from '../src/core/activity-loadout-editor-review';
+import {createCharacter,newGame} from '../src/core/game';
+import {unlockCollectible,selectCollectible} from '../src/core/collectibles';
+import {totalXpAtLevel} from '../src/core/progression';
+let editorState=createCharacter(newGame(1000),'IRONWARDEN','Preset QA');
+editorState={...editorState,quests:editorState.quests.map(q=>q.questId==='QST_003'?{...q,status:'claimed' as const}:q),
+ character:{...editorState.character!,faith:{favoriteBlessingIds:['EMBER_VOW'],hideWeakerBlessings:false,xp:totalXpAtLevel(40),selectedBlessingId:'EMBER_VOW'}},
+ account:{...editorState.account,entitlements:{vip:true,vip_plus:true}}};
+editorState=unlockCollectible(unlockCollectible(editorState,'PET_001'),'PET_018');
+editorState=selectCollectible(editorState,'pet','PET_001');
+const editorBefore=JSON.stringify(editorState);
+const draft={name:'Alternate',equipment:{...editorState.character!.equipment},equipmentInstanceIds:{...(editorState.character!.equipmentInstanceIds??{})},
+ petId:'PET_018',faithSelections:{combat:'SUNFIRE_VOW',gathering:'VERDANT_WHISPER',production:'ARTISANS_PRAYER',experience:'LANTERN_OF_WISDOM'}};
+const reviewed=reviewSaveInactiveLoadout(editorState,1,draft,2000);
+assert.deepEqual(reviewed.preset.faithSelections,draft.faithSelections);
+assert.equal(reviewed.preset.petId,'PET_018');
+assert.equal(reviewed.applied,false);assert.equal(reviewed.persisted,false);
+assert.equal(JSON.stringify(editorState),editorBefore);
+assert.deepEqual(reviewed.state.activity,editorState.activity);
+assert.deepEqual(reviewed.state.account,editorState.account);
+assert.deepEqual(reviewed.state.inventory,editorState.inventory);
+assert.deepEqual(reviewed.state.character?.equipment,editorState.character?.equipment);
+assert.deepEqual(reviewed.state.character?.faith,editorState.character?.faith);
+assert.equal(reviewed.state.character?.selectedCosmeticPetId,'PET_001');
+const storedEditor=normalizeCharacterLoadouts(reviewed.state.character!.savedLoadouts,'IRONWARDEN');
+assert.deepEqual(storedEditor[0].faithSelections,draft.faithSelections);
+assert.equal(storedEditor[0].petId,'PET_018');
+const legacySave=saveCharacterLoadout(reviewed.state,1,'Retained metadata',3000);
+assert.deepEqual(legacySave.character!.savedLoadouts![0].faithSelections,draft.faithSelections);
+assert.equal(legacySave.character!.savedLoadouts![0].petId,'PET_018');
+assert.throws(()=>reviewSaveInactiveLoadout(editorState,4,draft,2000));
+assert.throws(()=>reviewSaveInactiveLoadout(editorState,1,{...draft,petId:'PET_042'},2000));
+assert.throws(()=>reviewSaveInactiveLoadout(editorState,1,{...draft,faithSelections:{gathering:'EMBER_VOW'}},2000));
+assert.throws(()=>reviewSaveInactiveLoadout(editorState,1,{...draft,faithSelections:{combat:'DAWN_COVENANT'}},2000));
+assert.throws(()=>reviewSaveInactiveLoadout(editorState,1,{...draft,faithSelections:{events:'FESTIVAL_FAVOR'} as never},2000));
+assert.throws(()=>reviewSaveInactiveLoadout(editorState,1,{...draft,equipment:{weapon:'not-an-item'},equipmentInstanceIds:{}},2000));
+const cleared=reviewSaveInactiveLoadout(reviewed.state,1,{...draft,petId:null,faithSelections:{}},3000);
+assert.equal(cleared.preset.petId,null);assert.deepEqual(cleared.preset.faithSelections,{});
+assert.equal(cleared.state.character?.selectedCosmeticPetId,'PET_001');
+console.log('ACTIVITY_LOADOUT_INACTIVE_EDITOR: actual inventory and pet ownership, four grouped selections, locked/invalid rejection, legacy save metadata roundtrip, no effect application');

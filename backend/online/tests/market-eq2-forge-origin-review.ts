@@ -74,7 +74,7 @@ assert.equal(matchedDigest(inspectMarketForgeOrigin(pinned.input)),originalDiges
 const first=()=>{
  const x=make();
  const empty=()=>({capacity:30,stacks:[] as {itemId:string;instanceId:string;quantity:number}[]});
- const character=(id:string)=>({id,equipmentPouch:empty(),equipmentInstanceIds:{} as Record<string,string>,savedLoadouts:[]});
+ const character=(id:string)=>({id,equipmentPouch:empty(),equipment:{} as Record<string,string>,equipmentInstanceIds:{} as Record<string,string>,savedLoadouts:[] as {equipment:Record<string,string>;equipmentInstanceIds?:Record<string,string>}[]});
  const state={version:11,account:{equipmentV2Hidden:x.ledger,craftedGearInstances:[] as {id:string}[]},
   character:character('c1'),inventory:empty(),overflow:empty(),bank:empty(),
   otherCharacters:[{character:character('c2'),inventory:empty(),overflow:empty()}],
@@ -91,6 +91,12 @@ function registration(name:string,mutate:(x:ReturnType<typeof first>)=>void,reas
 }
 registration('first physical delivery',()=>{},'matching_first_registration_requires_authoritative_commit',true,true);
 registration('first pouch delivery',x=>{x.row.state.character.equipmentPouch.stacks=x.row.state.inventory.stacks;x.row.state.inventory.stacks=[];x.destination='pouch'},'matching_first_registration_requires_authoritative_commit',true,true);
+registration('missing active equipment map',x=>{Reflect.deleteProperty(x.row.state.character,'equipment')},'physical_copy_not_verified',true,false);
+registration('missing parked equipment map',x=>{Reflect.deleteProperty(x.row.state.otherCharacters[0].character,'equipment')},'physical_copy_not_verified',true,false);
+registration('active legacy reservation',x=>{x.row.state.character.equipment.weapon=x.itemId},'physical_copy_requires_protection_review',true,true);
+registration('parked legacy reservation',x=>{x.row.state.otherCharacters[0].character.equipment.weapon=x.itemId},'physical_copy_requires_protection_review',true,true);
+registration('saved exact reservation',x=>{x.row.state.otherCharacters[0].character.savedLoadouts.push({equipment:{weapon:x.itemId},equipmentInstanceIds:{weapon:x.instanceId}})},'physical_copy_requires_protection_review',true,true);
+registration('orphan equipped id',x=>{x.row.state.character.equipmentInstanceIds.weapon=x.instanceId},'physical_copy_not_verified',true,false);
 registration('virtual-only claim',x=>{x.row.state.inventory.stacks=[]},'physical_copy_not_verified',true,false);
 registration('duplicate physical copy',x=>{x.row.state.bank.stacks.push({...x.row.state.inventory.stacks[0]})},'physical_copy_not_verified',true,false);
 registration('physical copy but corrupt receipt',x=>{x.row.state.account.equipmentV2Hidden.receipts.pop()},'original_receipt_not_verified',false,false);

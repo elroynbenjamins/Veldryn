@@ -17,14 +17,14 @@ const copy=v=>JSON.parse(JSON.stringify(v));
 const guest={id:'guest-original',is_anonymous:true,identities:[],user_metadata:{}};
 const linked={...guest,is_anonymous:false,identities:[{provider:'apple'}],email:'relay@privaterelay.appleid.com',email_confirmed_at:'2026-11-30T12:00:00Z'};
 const session=user=>({user:copy(user),access_token:'test',refresh_token:'test'});
-function nativeFixture(platform='ios',enabled='true',channel='staging'){
+function nativeFixture(platform='ios',enabled='true',channel='staging',endpoint='https://iqfmmpvwanvvmxcftfxw.supabase.co'){
  let count=0;
  const f={calls:[],available:true,result:{identityToken:'id-token'},error:null};
  f.api=load('online/apple-signin.ts',{
   'react-native':{Platform:{OS:platform}},
-  'expo-crypto':{getRandomBytesAsync:async()=>Uint8Array.from({length:32},(_,i)=>(i+ ++count)%256),CryptoDigestAlgorithm:{SHA256:'sha256'},digestStringAsync:async(_,raw)=>createHash('sha256').update(raw).digest('hex')},
+  'expo-crypto':{getRandomBytesAsync:async length=>{assert.equal(length,32);count++;return Uint8Array.from({length:32},(_,i)=>(i+count)%256);},CryptoDigestAlgorithm:{SHA256:'sha256'},digestStringAsync:async(_,raw)=>createHash('sha256').update(raw).digest('hex')},
   'expo-apple-authentication':{isAvailableAsync:async()=>f.available,AppleAuthenticationScope:{EMAIL:0},signInAsync:async options=>{f.calls.push(options);if(f.error)throw f.error;return f.result;}}
- },{process:{env:{EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:enabled,EXPO_PUBLIC_RELEASE_CHANNEL:channel}}});
+ },{process:{env:{EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:enabled,EXPO_PUBLIC_RELEASE_CHANNEL:channel,EXPO_PUBLIC_SUPABASE_URL:endpoint}}});
  return f;
 }
 function accountFixture(initial=guest){
@@ -59,7 +59,7 @@ function accountFixture(initial=guest){
  assert.equal(first.idToken,'id-token');
  n.error={code:'ERR_REQUEST_CANCELED'};assert.equal(await n.api.requestNativeAppleIdentity(),null);
  n.error=null;n.result={identityToken:null};await assert.rejects(()=>n.api.requestNativeAppleIdentity(),/could not be completed/);
- for(const f of [nativeFixture('android'),nativeFixture('ios','false'),nativeFixture('ios','true','production')]){
+ for(const f of [nativeFixture('android'),nativeFixture('ios','false'),nativeFixture('ios','true','production'),nativeFixture('ios','true','staging','https://nyjwigipamnvpdvpauuv.supabase.co'),nativeFixture('ios','true','staging','')]){
   assert.equal(f.api.appleAccountLinkingEnabled,false);await assert.rejects(()=>f.api.requestNativeAppleIdentity(),/unavailable/);assert.equal(f.calls.length,0);
  }
  const unavailable=nativeFixture();unavailable.available=false;await assert.rejects(()=>unavailable.api.requestNativeAppleIdentity(),/unavailable/);assert.equal(unavailable.calls.length,0);

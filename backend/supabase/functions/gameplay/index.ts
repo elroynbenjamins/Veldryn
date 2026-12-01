@@ -55278,6 +55278,7 @@ function regionalEquippedTierGap(state, expectedTier) {
   return (gap + Math.max(0, 10 - items.length) * expectedTier) / 10;
 }
 function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true) {
+  state = recoverOrphanedFaithPractice(state, nowMs);
   if (!state.character) throw new Error("Create a character first.");
   if (state.activity) throw new Error("Stop the current activity before starting the queue.");
   const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)), next = queue[index];
@@ -56078,7 +56079,14 @@ function queuedReservationEnd(state) {
   }
   return void 0;
 }
+function recoverOrphanedFaithPractice(state, nowMs) {
+  if (state.activity?.kind === "faith" || !state.character?.faith?.practice) return state;
+  const cancelled = cancelFaithPractice(state);
+  if (cancelled.refund <= 0) return state;
+  return { ...cancelled.state, ...routeRewards(cancelled.state, [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }], nowMs) };
+}
 function claimActivity(state, nowMs) {
+  state = recoverOrphanedFaithPractice(state, nowMs);
   const source = state.activity;
   if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs);
   const until = Math.max(source.lastClaimAtMs, Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3));
@@ -56261,6 +56269,7 @@ function startClassTraining(state, now) {
   return { ...settled, activity: null, character: { ...settled.character, classTraining: { lastClaimAtMs: now, progressMs: 0, focus: normalizeTrainingFocus(settled.character.trainingFocus), xpPerDrill: CLASS_DRILL_BASE_XP * characterPermanentMultipliers(settled).skillXpMultiplier } } };
 }
 function stopActivity(state, nowMs = Date.now()) {
+  state = recoverOrphanedFaithPractice(state, nowMs);
   if (!state.activity && !state.character?.classTraining) return state;
   if (state.activity?.kind === "faith") {
     const settled = claimActivity(state, state.activity.lastClaimAtMs).state;
@@ -60760,6 +60769,7 @@ function executeGameCommand(previous, value, now, options = {}) {
   if (!Number.isSafeInteger(now) || now < previous.createdAtMs) throw new Error("invalid_server_clock");
   if (options.accountId) state.account.longTermAccountScopeId = options.accountId;
   state = reconcileAccountProfileIcon(migrateRetiredStoryRewards(state, now));
+  state = recoverOrphanedFaithPractice(state, now);
   if (state.account.equipmentCraftingQueue?.length) state = advanceForgeSupply(state, now);
   const credit = (source, earned) => {
     if (!source || earned.kills <= 0) return;
@@ -61479,6 +61489,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     default:
       throw new Error("invalid_command");
   }
+  state = recoverOrphanedFaithPractice(state, now);
   if (companionMetricBefore) state = recordCompanionCommandMetrics(state, command.type, companionMetricBefore);
   state = reconcileAccountProfileIcon(recordAccountProgress(reconcileAccountCollections(refreshCompanions(migrateGemPouch(state), now))));
   if (state.character && (!Number.isSafeInteger(state.character.gold) || state.character.gold < 0)) throw new Error("invalid_wallet");

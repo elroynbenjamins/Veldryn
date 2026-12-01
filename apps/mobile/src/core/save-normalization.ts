@@ -98,7 +98,7 @@ function normalizeRemembranceRedemptions(raw:unknown):GameState['account']['reme
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return {'2026':invalid};
  const result:NonNullable<GameState['account']['remembranceRedemptionsByYear']>={};
  for(const [year,rows] of Object.entries(raw)){
-  if(!/^20\\d{2}$/.test(year))continue;
+  if(!/^20[0-9]{2}$/.test(year))continue;
   if(!Array.isArray(rows)||rows.length>4||rows.some(row=>!row||typeof row!=='object'||typeof row.rewardId!=='string'||row.rewardId.length>100||!Number.isSafeInteger(row.redeemedAtMs))){
    result[year]=invalid;continue;
   }

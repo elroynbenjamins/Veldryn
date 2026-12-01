@@ -61,7 +61,7 @@ async function transport(){
   randomId:()=> '11111111-1111-4111-8111-111111111111',randomRoll:()=>.25,
   remembranceAuthority:async accountId=>{
    ok(accountId==='test-account','authenticated account only');authorityReads++;
-   return {accountCreatedAtMs:context.accountCreatedAtMs,releasedSourceEventIds:context.releasedSourceEventIds};
+   return {accountCreatedAtMs:context.accountCreatedAtMs,releasedSourceEventIds:context.releasedSourceEventIds,festivalReleased:true};
   },
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1')return null as T;

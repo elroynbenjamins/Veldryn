@@ -177,6 +177,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
    const authority=await services.remembranceAuthority!(accountId);
+   if(authority.festivalReleased!==true)throw new GameplayError('remembrance_unavailable',403);
    try{
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:next,activity:next.activity,contributions:[]};

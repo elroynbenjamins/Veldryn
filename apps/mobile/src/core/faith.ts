@@ -30,7 +30,7 @@ export function normalizeFaith(raw:any):CharacterFaith{
  const selected=faithBlessingDef(raw?.selectedBlessingId),p=raw?.practice,tier=FAITH_TIERS.find(t=>t.id===p?.tierId);
  const selectedBlessingIds=validFaithSelections(raw,levelFromXp(xp));
  const legacy=selected&&Object.values(selectedBlessingIds).includes(selected.id)?selected.id:Object.values(selectedBlessingIds)[0];
- const practice=tier&&Number.isSafeInteger(p.remaining)&&p.remaining>0&&p.remaining<=MAX_FAITH_PRACTICES&&Number.isSafeInteger(p.lastClaimAtMs)&&p.lastClaimAtMs>=0&&Number.isSafeInteger(p.progressMs)&&p.progressMs>=0&&p.progressMs<tier.seconds*1000?{tierId:tier.id,remaining:p.remaining,lastClaimAtMs:p.lastClaimAtMs,progressMs:p.progressMs}:undefined;
+ const practice=tier&&Number.isSafeInteger(p.remaining)&&p.remaining>0&&p.remaining<=Math.max(MAX_FAITH_PRACTICES,Math.ceil(MAX_XP/tier.xp))&&Number.isSafeInteger(p.lastClaimAtMs)&&p.lastClaimAtMs>=0&&Number.isSafeInteger(p.progressMs)&&p.progressMs>=0&&p.progressMs<tier.seconds*1000?{tierId:tier.id,remaining:p.remaining,lastClaimAtMs:p.lastClaimAtMs,progressMs:p.progressMs}:undefined;
  return {xp,selectedBlessingId:legacy,selectedBlessingIds,favoriteBlessingIds:Array.isArray(raw?.favoriteBlessingIds)?[...new Set<string>(raw.favoriteBlessingIds.filter((id:unknown)=>typeof id==='string'&&faithBlessingDef(id)))]:[],hideWeakerBlessings:raw?.hideWeakerBlessings!==false,practice};
 }
 export const faithLevel=(state:GameState|any[])=>levelFromXp(Array.isArray(state)?safeFaithXp(state.find((s:any)=>s.skillId==='faith')?.xp):stateFaithXp(state));
@@ -64,13 +64,15 @@ export function updateFaithPreference(state:GameState,kind:'blessing'|'favorite'
 }
 export const holyWaterAvailable=(state:GameState)=>[...state.inventory.stacks,...state.bank.stacks].filter(s=>s.itemId===HOLY_WATER_ID).reduce((n,s)=>n+s.quantity,0);
 function removeWater(stacks:ItemStack[],quantity:number){let remaining=quantity;return stacks.map(s=>{if(s.itemId!==HOLY_WATER_ID)return s;const taken=Math.min(remaining,s.quantity);remaining-=taken;return {...s,quantity:s.quantity-taken};}).filter(s=>s.quantity>0);}
-export function reserveFaithPractice(state:GameState,tierId:string,count:number,now:number):GameState{
+export function reserveFaithPractice(state:GameState,tierId:string,requestedCount:number|'all',now:number):GameState{
  if(!state.character)throw new Error('Create a character first.');
  const faith=activeFaithPreferences(state),tier=FAITH_TIERS.find(t=>t.id===tierId);
  if(faith.practice)throw new Error('Stop the current practice first.');
  if(!tier||tier.level>faithLevel(state))throw new Error('Faith tier is locked.');
  if(faith.xp>=MAX_XP)throw new Error('Faith is mastered.');
- if(!Number.isSafeInteger(count)||count<1||count>MAX_FAITH_PRACTICES)throw new Error('Choose 1–1000 practices.');
+ const count=requestedCount==='all'?allFaithPracticeCount(state,tierId):requestedCount;
+ if(requestedCount==='all'&&count===0)throw new Error('Not enough Holy Water in Inventory and Bank.');
+ if(!Number.isSafeInteger(count)||count<1||(requestedCount!=='all'&&count>MAX_FAITH_PRACTICES))throw new Error('Choose 1–1000 practices.');
  const cost=tier.water*count;if(holyWaterAvailable(state)<cost)throw new Error('Not enough Holy Water in Inventory and Bank.');
  const inv=Math.min(cost,state.inventory.stacks.filter(s=>s.itemId===HOLY_WATER_ID).reduce((n,s)=>n+s.quantity,0));
  return {...state,inventory:{...state.inventory,stacks:removeWater(state.inventory.stacks,inv)},bank:{...state.bank,stacks:removeWater(state.bank.stacks,cost-inv)},activity:{kind:'faith',targetId:tierId,startedAtMs:now,lastClaimAtMs:now,faithPractice:{tierId,remainingPractices:count,lastClaimAtMs:now,progressFraction:0}},character:{...state.character,classTraining:undefined,faith}};
@@ -106,6 +108,12 @@ export function affordableFaithPracticeCount(state:GameState,tierId:string):numb
  const tier=FAITH_TIERS.find(row=>row.id===tierId);
  if(!tier||tier.level>faithLevel(state)||faithLevel(state)>=100)return 0;
  return Math.min(MAX_FAITH_PRACTICES,Math.floor(holyWaterAvailable(state)/tier.water));
+}
+/** Resolve at queue handoff, bounded by the maximum actions needed to reach mastery. */
+export function allFaithPracticeCount(state:GameState,tierId:string):number{
+ const tier=FAITH_TIERS.find(row=>row.id===tierId);
+ if(!tier||tier.level>faithLevel(state)||faithLevel(state)>=100)return 0;
+ return Math.max(0,Math.min(Math.ceil((MAX_XP-stateFaithXp(state))/tier.xp),Math.floor(holyWaterAvailable(state)/tier.water)));
 }
 export const faithPracticeAvailability=(state:GameState,tierId:string,count:number)=>{const tier=FAITH_TIERS.find(t=>t.id===tierId);const level=faithLevel(state);const cost=(tier?.water??0)*count;return {ready:!!tier&&tier.level<=level&&count>=1&&count<=MAX_FAITH_PRACTICES&&holyWaterAvailable(state)>=cost,reason:!tier?'Unknown tier':tier.level>level?'Faith tier is locked.':holyWaterAvailable(state)<cost?'Not enough Holy Water.':'Ready'};};
 export const startFaithPractice=reserveFaithPractice;

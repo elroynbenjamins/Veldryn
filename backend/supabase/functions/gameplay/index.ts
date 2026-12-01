@@ -47724,8 +47724,8 @@ function companionTrialEncounterTheme(floor) {
 }
 function companionTrialFloorDefinition(floor, seasonKey) {
   if (floor < 1 || floor > COMPANION_TRIAL_FLOOR_COUNT || !Number.isInteger(floor)) throw new Error("invalid_companion_trial_floor");
-  const season = companionTrialSeasonDefinition(seasonKey), theme = companionTrialEncounterTheme(floor), hazard = companionTrialMonthlyHazard(seasonKey);
-  return { floor, recommendedPower: companionTrialRecommendedPower(floor), modifiers: [.../* @__PURE__ */ new Set([...season.modifiers, ...companionTrialFloorModifiers(floor), ...hazard.id === "shatterstorm" ? ["shatterstorm"] : []])], boss: floor % COMPANION_TRIAL_BOSS_INTERVAL === 0, encounterTheme: theme.id };
+  const season2 = companionTrialSeasonDefinition(seasonKey), theme = companionTrialEncounterTheme(floor), hazard = companionTrialMonthlyHazard(seasonKey);
+  return { floor, recommendedPower: companionTrialRecommendedPower(floor), modifiers: [.../* @__PURE__ */ new Set([...season2.modifiers, ...companionTrialFloorModifiers(floor), ...hazard.id === "shatterstorm" ? ["shatterstorm"] : []])], boss: floor % COMPANION_TRIAL_BOSS_INTERVAL === 0, encounterTheme: theme.id };
 }
 function enemy(id, name, floor, boss2 = false, profile) {
   const scale = companionTrialEnemyScale(floor), baseHp = boss2 ? 520 : 180, baseAttack = boss2 ? 28 : 15, baseDefense = boss2 ? 24 : 12;
@@ -47912,9 +47912,9 @@ function resolveCompanionTrialFloor(input, runIdValue, executor) {
 }
 function claimMonthlyCompanionChallenge(progress, challengeId, serverNowMs) {
   const current = rolloverCompanionTrialSeason(progress, serverNowMs).progress;
-  const season = companionTrialSeasonDefinition(current.season.seasonKey);
+  const season2 = companionTrialSeasonDefinition(current.season.seasonKey);
   const challenge = COMPANION_WEEKLY_CHALLENGES.find((c) => c.id === challengeId);
-  if (!challenge || !season.specialChallenges.includes(challengeId)) throw new Error("monthly_companion_challenge_unavailable");
+  if (!challenge || !season2.specialChallenges.includes(challengeId)) throw new Error("monthly_companion_challenge_unavailable");
   if (!current.season.monthlyChallengeCompletion[challengeId]) throw new Error("monthly_companion_challenge_incomplete");
   const claimed = current.season.monthlyChallengeClaims ?? [];
   if (claimed.includes(challengeId)) throw new Error("monthly_companion_challenge_already_claimed");
@@ -48378,8 +48378,8 @@ function claimCompanionProvingGroundChallenge(input) {
 
 // src/server/companions/projection.ts
 function projectCompanionTrial(progress, serverNowMs, teamPower) {
-  const rolled = rolloverCompanionTrialSeason(progress, serverNowMs), info = companionTrialResetInfo(serverNowMs), season = rolled.progress.season;
-  return { progress: rolled.progress, expiredRunId: rolled.expiredRunId, projection: { seasonKey: season.seasonKey, title: info.title, serverNow: info.serverNow, startsAt: info.startsAt, endsAt: info.endsAt, timezone: "UTC", remainingMs: info.remainingMs, notice: info.notice, currentFloor: season.currentFloor, checkpointFloor: season.checkpointFloor, currentSeasonHighestFloor: season.currentSeasonHighestFloor, lifetimeHighestFloor: rolled.progress.lifetime.lifetimeHighestFloor, activeRunId: season.activeRun?.runId, teamPower } };
+  const rolled = rolloverCompanionTrialSeason(progress, serverNowMs), info = companionTrialResetInfo(serverNowMs), season2 = rolled.progress.season;
+  return { progress: rolled.progress, expiredRunId: rolled.expiredRunId, projection: { seasonKey: season2.seasonKey, title: info.title, serverNow: info.serverNow, startsAt: info.startsAt, endsAt: info.endsAt, timezone: "UTC", remainingMs: info.remainingMs, notice: info.notice, currentFloor: season2.currentFloor, checkpointFloor: season2.checkpointFloor, currentSeasonHighestFloor: season2.currentSeasonHighestFloor, lifetimeHighestFloor: rolled.progress.lifetime.lifetimeHighestFloor, activeRunId: season2.activeRun?.runId, teamPower } };
 }
 function projectCompanionProvingGrounds(state, serverNowMs) {
   const rolled = rolloverCompanionProvingGroundState(state, serverNowMs), active2 = activeCompanionProvingGroundChallenges(serverNowMs);
@@ -51374,10 +51374,10 @@ function nextSeasonAt(atMs) {
   return Date.UTC(year + 1, 2, 1);
 }
 function environmentForZone(zoneId, atMs = Date.now()) {
-  const seasonId = seasonAt(atMs), season = SEASON_DEFINITIONS[seasonId], pool = season.weather;
+  const seasonId = seasonAt(atMs), season2 = SEASON_DEFINITIONS[seasonId], pool = season2.weather;
   const weatherId = pool[hash32(`${utcDayKey2(atMs)}:${zoneId}:VELDRYN_WEATHER`) % pool.length], weather = WEATHER_DEFINITIONS[weatherId];
   const zone = WORLD_ZONES.find((entry2) => entry2.id === zoneId);
-  return { seasonId, seasonName: season.name, seasonSymbol: season.symbol, seasonColor: season.color, weatherId, weatherName: weather.name, weatherSymbol: weather.symbol, weatherColor: weather.color, zoneId, zoneName: zone?.name ?? zoneId, changesAtMs: nextUtcDay(atMs), seasonChangesAtMs: nextSeasonAt(atMs) };
+  return { seasonId, seasonName: season2.name, seasonSymbol: season2.symbol, seasonColor: season2.color, weatherId, weatherName: weather.name, weatherSymbol: weather.symbol, weatherColor: weather.color, zoneId, zoneName: zone?.name ?? zoneId, changesAtMs: nextUtcDay(atMs), seasonChangesAtMs: nextSeasonAt(atMs) };
 }
 function zoneIdForTarget(targetId) {
   const gathering = [...GATHERING, ...HERB_NODES].find((entry2) => entry2.id === targetId);
@@ -51392,8 +51392,8 @@ function captureActivityEnvironment(targetId, atMs) {
 function environmentForActivity(activity) {
   const snapshot2 = activity.environment;
   if (!snapshot2) return environmentForZone(zoneIdForTarget(activity.targetId), activity.startedAtMs);
-  const season = SEASON_DEFINITIONS[snapshot2.seasonId], weather = WEATHER_DEFINITIONS[snapshot2.weatherId], zone = WORLD_ZONES.find((entry2) => entry2.id === snapshot2.zoneId);
-  return { seasonId: snapshot2.seasonId, seasonName: season.name, seasonSymbol: season.symbol, seasonColor: season.color, weatherId: snapshot2.weatherId, weatherName: weather.name, weatherSymbol: weather.symbol, weatherColor: weather.color, zoneId: snapshot2.zoneId, zoneName: zone?.name ?? snapshot2.zoneId, changesAtMs: nextUtcDay(snapshot2.capturedAtMs), seasonChangesAtMs: nextSeasonAt(snapshot2.capturedAtMs) };
+  const season2 = SEASON_DEFINITIONS[snapshot2.seasonId], weather = WEATHER_DEFINITIONS[snapshot2.weatherId], zone = WORLD_ZONES.find((entry2) => entry2.id === snapshot2.zoneId);
+  return { seasonId: snapshot2.seasonId, seasonName: season2.name, seasonSymbol: season2.symbol, seasonColor: season2.color, weatherId: snapshot2.weatherId, weatherName: weather.name, weatherSymbol: weather.symbol, weatherColor: weather.color, zoneId: snapshot2.zoneId, zoneName: zone?.name ?? snapshot2.zoneId, changesAtMs: nextUtcDay(snapshot2.capturedAtMs), seasonChangesAtMs: nextSeasonAt(snapshot2.capturedAtMs) };
 }
 function neutralEffect() {
   return { actionTimeMultiplier: 1, xpMultiplier: 1, goldMultiplier: 1, itemMultiplier: 1, dropChanceMultiplier: 1, notes: [] };
@@ -51503,9 +51503,9 @@ function weatherEffect(kind, weatherId) {
 }
 function environmentEffect(kind, env) {
   if (kind === "alchemy" || kind === "faith") return neutralEffect();
-  const season = seasonEffect(kind, env.seasonId), weather = weatherEffect(kind, env.weatherId);
-  const notes = [...season.notes, ...weather.notes];
-  return { actionTimeMultiplier: season.actionTimeMultiplier * weather.actionTimeMultiplier, xpMultiplier: season.xpMultiplier * weather.xpMultiplier, goldMultiplier: season.goldMultiplier * weather.goldMultiplier, itemMultiplier: 1, dropChanceMultiplier: season.dropChanceMultiplier * weather.dropChanceMultiplier, notes: notes.length ? notes : ["No activity modifier"] };
+  const season2 = seasonEffect(kind, env.seasonId), weather = weatherEffect(kind, env.weatherId);
+  const notes = [...season2.notes, ...weather.notes];
+  return { actionTimeMultiplier: season2.actionTimeMultiplier * weather.actionTimeMultiplier, xpMultiplier: season2.xpMultiplier * weather.xpMultiplier, goldMultiplier: season2.goldMultiplier * weather.goldMultiplier, itemMultiplier: 1, dropChanceMultiplier: season2.dropChanceMultiplier * weather.dropChanceMultiplier, notes: notes.length ? notes : ["No activity modifier"] };
 }
 function environmentEffectForActivity(activity) {
   const env = environmentForActivity(activity);
@@ -61485,6 +61485,204 @@ function executeGameCommand(previous, value, now, options = {}) {
   return { state, reward: reward3, activity, message, won, storyBossBattle, upgrade, forgeResults, contributions };
 }
 
+// ../apps/mobile/src/content/remembrance-policy.ts
+var REMEMBRANCE_VOUCHERS = { pet: 1, companion: 1, emote: 2 };
+var REMEMBRANCE_2026 = {
+  year: 2026,
+  startsAtMs: Date.UTC(2026, 11, 29),
+  revealAtMs: Date.UTC(2026, 11, 31),
+  endsAtMs: Date.UTC(2027, 0, 5),
+  claimsEndAtMs: Date.UTC(2027, 0, 12),
+  sourceEventIds: ["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"],
+  includeActiveDays: false
+};
+function remembrancePhase(season2, serverNowMs) {
+  if (!Number.isFinite(serverNowMs) || serverNowMs < season2.startsAtMs) return "closed";
+  if (serverNowMs < season2.endsAtMs) return "festival";
+  if (serverNowMs < season2.claimsEndAtMs) return "claiming";
+  return "archived";
+}
+function remembranceAccountEligible(season2, createdAtMs) {
+  return Number.isFinite(createdAtMs) && createdAtMs < Date.UTC(season2.year + 1, 0, 1);
+}
+function remembranceVoucherRemaining(kind, redeemedCount) {
+  if (!Number.isSafeInteger(redeemedCount) || redeemedCount < 0) return 0;
+  return Math.max(0, REMEMBRANCE_VOUCHERS[kind] - redeemedCount);
+}
+function remembranceOfferStatus(input) {
+  const { season: season2, serverNowMs, enabled, createdAtMs, offer, owned, redeemedCount } = input;
+  if (owned) return "owned";
+  if (!season2.sourceEventIds.includes(offer.sourceEventId) || !Object.prototype.hasOwnProperty.call(REMEMBRANCE_VOUCHERS, offer.kind) || !remembranceAccountEligible(season2, createdAtMs)) return "ineligible";
+  const phase = remembrancePhase(season2, serverNowMs);
+  if (!enabled || phase !== "festival" && phase !== "claiming") return "closed";
+  if (!remembranceVoucherRemaining(offer.kind, redeemedCount)) return "spent";
+  return "available";
+}
+
+// ../apps/mobile/src/content/remembrance-catalog.ts
+var veilbreak = [
+  ["pet", "EVT_PET_013"],
+  ["pet", "EVT_PET_014"],
+  ["companion", "EVT_UNIT_007"],
+  ["companion", "EVT_UNIT_008"],
+  ["companion", "EVT_UNIT_011"],
+  ["emote", "emote_lantern_watch"],
+  ["emote", "emote_laughing_crow"],
+  ["emote", "emote_veil_salute"],
+  ["emote", "emote_candle_circle"],
+  ["emote", "emote_sleeping_scarecrow"]
+];
+var frostfall = [
+  ["pet", "EVT_PET_015"],
+  ["pet", "EVT_PET_017"],
+  ["companion", "EVT_UNIT_009"],
+  ["companion", "EVT_UNIT_012"],
+  ["companion", "EVT_UNIT_013"],
+  ["emote", "emote_snowbell_ring"],
+  ["emote", "emote_frostfall_wave"],
+  ["emote", "emote_aurora_chime"],
+  ["emote", "emote_cozy_hearth"],
+  ["emote", "emote_snowball_attack"]
+];
+var REMEMBRANCE_CATALOG_2026 = Object.freeze([
+  ...veilbreak.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_010_2026" })),
+  ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
+]);
+function remembranceCatalog(year) {
+  return year === 2026 ? REMEMBRANCE_CATALOG_2026 : [];
+}
+function remembranceOffer(year, rewardId) {
+  return remembranceCatalog(year).find((offer) => offer.rewardId === rewardId);
+}
+
+// online/remembrance-redemption.ts
+var season = REMEMBRANCE_2026;
+var runtimeId = "EVT_ANNUAL_001_2026";
+function remembranceRuntimeMatches(context) {
+  const e = context.liveEvent;
+  return !!e?.enabled && e.eventId === runtimeId && e.startsAtMs === season.startsAtMs && e.endsAtMs === season.endsAtMs && e.graceEndsAtMs === season.claimsEndAtMs;
+}
+function remembranceOwned(state, kind, id) {
+  if (kind === "companion") return (sanitizeCombatCompanionState(state).account.unlockedCombatCompanionIds ?? []).includes(id);
+  if (kind === "emote") return (state.account.unlockedEmoteIds ?? []).includes(id);
+  return normalizeOwnedPetIds(
+    state.account.unlockedCosmeticPetIds,
+    state.character?.ownedPetIds,
+    ...(state.otherCharacters ?? []).map((row) => row.character.ownedPetIds)
+  ).includes(id);
+}
+function validatedRemembranceReceipts(state) {
+  const rows2 = state.account.remembranceRedemptionsByYear?.["2026"] ?? [];
+  if (!Array.isArray(rows2)) throw new Error("remembrance_invalid_ledger");
+  const seen = /* @__PURE__ */ new Set();
+  const counts = { pet: 0, companion: 0, emote: 0 };
+  for (const row of rows2) {
+    const offer = row && remembranceOffer(season.year, row.rewardId);
+    if (!offer || seen.has(row.rewardId) || !Number.isFinite(row.redeemedAtMs) || row.redeemedAtMs < season.startsAtMs || row.redeemedAtMs >= season.claimsEndAtMs || !remembranceVoucherRemaining(offer.kind, counts[offer.kind])) throw new Error("remembrance_invalid_ledger");
+    seen.add(row.rewardId);
+    counts[offer.kind]++;
+  }
+  return rows2;
+}
+function redeemRemembranceReward(previous, rewardId, context) {
+  const offer = remembranceOffer(season.year, rewardId);
+  if (!offer || !context.releasedSourceEventIds.includes(offer.sourceEventId)) throw new Error("remembrance_ineligible_reward");
+  const rows2 = validatedRemembranceReceipts(previous);
+  const count = rows2.filter((row) => remembranceOffer(season.year, row.rewardId)?.kind === offer.kind).length;
+  const status = remembranceOfferStatus({
+    season,
+    serverNowMs: context.serverNowMs,
+    enabled: remembranceRuntimeMatches(context),
+    createdAtMs: context.accountCreatedAtMs,
+    offer,
+    owned: remembranceOwned(previous, offer.kind, rewardId),
+    redeemedCount: count
+  });
+  if (status !== "available") throw new Error("remembrance_" + status);
+  if (rows2.some((row) => row.rewardId === rewardId)) throw new Error("remembrance_invalid_ledger");
+  let next;
+  if (offer.kind === "companion") {
+    next = unlockCombatCompanion(previous, rewardId, context.serverNowMs);
+  } else if (offer.kind === "pet") {
+    next = {
+      ...previous,
+      account: { ...previous.account, unlockedCosmeticPetIds: [
+        ...normalizeOwnedPetIds(
+          previous.account.unlockedCosmeticPetIds,
+          previous.character?.ownedPetIds,
+          ...(previous.otherCharacters ?? []).map((row) => row.character.ownedPetIds)
+        ),
+        rewardId
+      ] },
+      character: previous.character ? { ...previous.character, ownedPetIds: [.../* @__PURE__ */ new Set([...previous.character.ownedPetIds ?? [], rewardId])] } : null
+    };
+  } else {
+    next = { ...previous, account: { ...previous.account, unlockedEmoteIds: [...previous.account.unlockedEmoteIds ?? [], rewardId] } };
+  }
+  if (!remembranceOwned(next, offer.kind, rewardId)) throw new Error("remembrance_grant_failed");
+  return { ...next, account: { ...next.account, remembranceRedemptionsByYear: {
+    ...next.account.remembranceRedemptionsByYear,
+    "2026": [...rows2, { rewardId, redeemedAtMs: context.serverNowMs }]
+  } } };
+}
+
+// online/remembrance-chronicle.ts
+var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated"]);
+function validTime(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+async function readRemembranceChronicle(input) {
+  const { accountId, serverNowMs, accountCreatedAtMs, eventReleased, repository } = input;
+  if (!accountId || !validTime(serverNowMs) || !validTime(accountCreatedAtMs)) throw Error("chronicle_invalid_context");
+  if (!eventReleased || serverNowMs < REMEMBRANCE_2026.startsAtMs) return { status: "closed" };
+  if (serverNowMs < REMEMBRANCE_2026.revealAtMs) return { status: "sealed", revealsAtMs: REMEMBRANCE_2026.revealAtMs, serverNowMs };
+  if (accountCreatedAtMs >= REMEMBRANCE_2026.revealAtMs) return { status: "not_applicable" };
+  const snapshot2 = await repository.readFrozen(accountId, REMEMBRANCE_2026.year);
+  if (!snapshot2) return { status: "pending", revealsAtMs: REMEMBRANCE_2026.revealAtMs };
+  if (snapshot2.accountId !== accountId || snapshot2.year !== REMEMBRANCE_2026.year || snapshot2.cutoffAtMs !== REMEMBRANCE_2026.revealAtMs || snapshot2.accountCreatedAtMs !== accountCreatedAtMs || !validTime(snapshot2.capturedAtMs) || snapshot2.capturedAtMs < REMEMBRANCE_2026.revealAtMs || snapshot2.capturedAtMs > serverNowMs || !Array.isArray(snapshot2.metrics)) throw Error("chronicle_invalid_snapshot");
+  const start = Math.max(Date.UTC(REMEMBRANCE_2026.year, 0, 1), accountCreatedAtMs), seen = /* @__PURE__ */ new Set();
+  const metrics = [];
+  for (const metric of snapshot2.metrics) {
+    if (!metric || !metricKeys.has(metric.key) || seen.has(metric.key) || !Number.isSafeInteger(metric.value) || metric.value < 0 || !validTime(metric.trackedSinceMs) || metric.trackedSinceMs < start || metric.trackedSinceMs >= REMEMBRANCE_2026.revealAtMs || metric.coverage !== "complete" && metric.coverage !== "partial" || metric.coverage === "complete" && metric.trackedSinceMs !== start) throw Error("chronicle_invalid_metric");
+    seen.add(metric.key);
+    if (metric.key === "activeDays" && !REMEMBRANCE_2026.includeActiveDays) continue;
+    metrics.push({ key: metric.key, value: metric.value, coverage: metric.coverage, trackedSinceMs: metric.trackedSinceMs });
+  }
+  return { status: "ready", year: REMEMBRANCE_2026.year, cutoffAtMs: REMEMBRANCE_2026.revealAtMs, accountCreatedAtMs, metrics };
+}
+
+// online/remembrance-view.ts
+async function buildRemembranceFestivalView(input) {
+  const { accountId, state, context, chronicleRepository } = input;
+  if (!accountId || state.account.longTermAccountScopeId !== accountId || !remembranceRuntimeMatches(context)) return null;
+  const phase = remembrancePhase(REMEMBRANCE_2026, context.serverNowMs);
+  if (phase !== "festival" && phase !== "claiming") return null;
+  const receipts = validatedRemembranceReceipts(state);
+  const counts = { pet: 0, companion: 0, emote: 0 };
+  for (const row of receipts) counts[remembranceOffer(2026, row.rewardId).kind]++;
+  const remaining = { pet: remembranceVoucherRemaining("pet", counts.pet), companion: remembranceVoucherRemaining("companion", counts.companion), emote: remembranceVoucherRemaining("emote", counts.emote) };
+  const offers = remembranceCatalog(2026).filter((offer) => context.releasedSourceEventIds.includes(offer.sourceEventId)).map((offer) => ({
+    rewardId: offer.rewardId,
+    status: remembranceOfferStatus({
+      season: REMEMBRANCE_2026,
+      serverNowMs: context.serverNowMs,
+      enabled: true,
+      createdAtMs: context.accountCreatedAtMs,
+      offer,
+      owned: remembranceOwned(state, offer.kind, offer.rewardId),
+      redeemedCount: counts[offer.kind]
+    })
+  }));
+  const chronicle = await readRemembranceChronicle({
+    accountId,
+    accountCreatedAtMs: context.accountCreatedAtMs,
+    serverNowMs: context.serverNowMs,
+    eventReleased: true,
+    repository: chronicleRepository
+  });
+  return { accountId, year: 2026, phase, serverNowMs: context.serverNowMs, claimsEndAtMs: REMEMBRANCE_2026.claimsEndAtMs, remaining, offers, chronicle };
+}
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {
@@ -61526,6 +61724,22 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const player = await authenticatePlayer2(bearer);
       if (!player) return json({ error: "invalid_session" }, 401);
       const { accountId, adminQa } = player;
+      const remembranceRead = new URL(request.url).searchParams.get("view");
+      if (remembranceRead === "remembrance" || remembranceRead === "remembrance-archive") {
+        if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
+        if (!services2.remembranceAuthority || !services2.remembranceChronicleRepository || adminQa) return json({ accountId, view: null });
+        const authority = await services2.remembranceAuthority(accountId);
+        if (authority.festivalReleased !== true) return json({ accountId, view: null });
+        const loaded2 = await services2.rpc(loadRpc, { p_account_id: accountId });
+        if (remembranceRead === "remembrance-archive") {
+          const view2 = await readRemembranceChronicle({ accountId, accountCreatedAtMs: authority.accountCreatedAtMs, serverNowMs: loaded2.serverNow, eventReleased: true, repository: services2.remembranceChronicleRepository });
+          return json({ accountId, view: view2.status === "ready" ? view2 : null });
+        }
+        if (!loaded2.state) return json({ accountId, view: null });
+        const state2 = { ...loaded2.state, account: { ...loaded2.state.account, longTermAccountScopeId: accountId } };
+        const view = await buildRemembranceFestivalView({ accountId, state: state2, context: { ...authority, serverNowMs: loaded2.serverNow, liveEvent: loaded2.liveEvent }, chronicleRepository: services2.remembranceChronicleRepository });
+        return json({ accountId, view });
+      }
       const recordActivity = (kind) => services2.rpc("record_player_activity_server_v1", { p_account_id: accountId, p_kind: kind }).catch(() => void 0);
       let body, command, requestHash;
       if (request.method === "POST") {
@@ -61546,9 +61760,15 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
         if (body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX)) throw new GameplayError("invalid_request");
         try {
-          command = validateGameCommand(body.command);
+          if (body.command?.type === "event_remembrance_redeem") {
+            if (!services2.remembranceAuthority || adminQa) throw new GameplayError("remembrance_unavailable", 403);
+            const row = body.command, args = row.args;
+            if (Object.keys(row).some((k) => k !== "type" && k !== "args") || !args || typeof args !== "object" || Array.isArray(args) || Object.keys(args).length !== 1 || typeof args.id !== "string" || !args.id || args.id.length > 100) throw new GameplayError("invalid_command_arguments");
+            command = { type: "event_remembrance_redeem", args: { id: args.id } };
+          } else command = validateGameCommand(body.command);
           telemetryCommandType = command.type;
         } catch (e) {
+          if (e instanceof GameplayError) throw e;
           throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
         }
         if (command.type.startsWith("qa_") && !adminQa) throw new GameplayError("admin_qa_required", 403);
@@ -61631,7 +61851,16 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
       let result;
-      try {
+      if (command.type === "event_remembrance_redeem") {
+        const authority = await services2.remembranceAuthority(accountId);
+        if (authority.festivalReleased !== true) throw new GameplayError("remembrance_unavailable", 403);
+        try {
+          const next = redeemRemembranceReward(state, command.args.id, { ...authority, serverNowMs: loaded.serverNow, liveEvent: loaded.liveEvent });
+          result = { state: next, activity: next.activity, contributions: [] };
+        } catch (e) {
+          throw new GameplayError(e instanceof Error ? e.message : "remembrance_rejected");
+        }
+      } else try {
         result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa });
       } catch (e) {
         throw new GameplayError(e instanceof Error ? e.message : "invalid_command");
@@ -63064,6 +63293,14 @@ var services = {
   randomId: () => crypto.randomUUID(),
   randomRoll: () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 };
+if (Deno.env.get("REMEMBRANCE_2026_AUTHORITY") === "true") {
+  services.remembranceAuthority = async (accountId) => {
+    const value = await services.rpc("remembrance_authority_server_2026", { p_account_id: accountId });
+    if (!value || !Number.isSafeInteger(value.accountCreatedAtMs) || value.accountCreatedAtMs < 0 || typeof value.festivalReleased !== "boolean" || !Array.isArray(value.releasedSourceEventIds) || value.releasedSourceEventIds.some((id) => typeof id !== "string")) throw Error("remembrance_authority_invalid");
+    return value;
+  };
+  services.remembranceChronicleRepository = { readFrozen: (accountId, year) => services.rpc("remembrance_chronicle_read_server_2026", { p_account_id: accountId, p_year: year }) };
+}
 var gameplay = gameplayHandler(services, authenticatePlayer);
 var regionalCombat = regionalCombatHandlerV1(services);
 var guildShopServices = {

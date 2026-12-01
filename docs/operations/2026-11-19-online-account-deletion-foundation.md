@@ -60,3 +60,30 @@ These are only **direct FK blockers**; inspect child tables, guild leadership, a
 - Supabase user data / deleting users: https://supabase.com/docs/guides/auth/managing-user-data
 - Supabase Auth sessions: https://supabase.com/docs/guides/auth/sessions
 - Supabase Auth Admin deleteUser (server only): https://supabase.com/docs/reference/javascript/auth-admin-deleteuser
+
+## 1 December 2026 — iOS release dependency review (read-only)
+
+Apple sign-in PR #2069 is a separate staging-only integration. Do not merge this older deletion branch wholesale into current main without reconciling its release flags, UI and migration history. It is an intake foundation, not a completed erasure implementation.
+
+### Current staging schema evidence
+
+Read-only catalog queries against staging project iqfmmpvwanvvmxcftfxw on 1 December found 202 direct foreign keys to auth.users across public/private/storage: 172 CASCADE, 20 SET NULL, 10 NO ACTION, zero RESTRICT/SET DEFAULT. The ten NO ACTION constraints are the earlier list excluding guilds.owner_account_id. A separate catalog read found no foreign keys declared on public.guilds in staging; this is NOT evidence that guild ownership is safe to ignore. Audit guild leadership explicitly, and re-run the schema inventory against current production before approving a release (the previous production count was a different environment/date). No personal records were read.
+
+Blocker policy decisions still needed:
+- event_dungeon_completions_v1.account_id: erase personal completion records and retain only justified non-identifying aggregates.
+- reward_gift_campaigns_v1.actor_id and all ops actor/assignee columns in the earlier list: preserve legitimate operational history without retaining unnecessary personal data; do not cascade entire campaigns or support history by default. Design and review the retention/anonymization contract first.
+- Also audit indirect relations, unkeyed account references, Storage ownership, guild leadership, external receipts, and current feature schemas. A foreign-key inventory alone is not proof of erasure completeness.
+
+### Native Apple sign-in erasure contract
+
+Apple's App Review Guideline 5.1.1(v) requires in-app account deletion. For Apple-linked accounts, revoke the associated Apple tokens using the Apple REST API. See https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple and https://developer.apple.com/documentation/signinwithapplerestapi/revoke-tokens. The current native Apple ID-token login does NOT acquire/store a server-side Apple refresh token; this is a public-release blocker, not solved by unlinking the Supabase identity.
+
+Proposed sequence (not implemented):
+1. User initiates deletion inside Settings > Data & Privacy, sees irreversible consequences and subscription-management guidance. Capture exact current account UUID and request a fresh provider-appropriate reauthentication plus typed confirmation. Include guest account deletion; do not require a guest to create a permanent account solely to delete it. Do not use a client-supplied target UUID as authorization.
+2. For Apple-linked accounts, collect a fresh Apple authorization code when feasible, transmit to an authenticated server-only endpoint, verify token signature/audience/issuer/expiry/nonce and subject against the account's existing verified Apple identity, and exchange the one-use code with Apple. Never log codes, tokens or secrets; keep the Apple signing key and any necessary encrypted revocation material server-side. A native ID token alone cannot revoke authorization. Design the retry and one-use code failure paths explicitly.
+3. Persist an idempotent deletion job and fence new gameplay writes and account access, then revoke Apple credentials, revoke Supabase sessions, remove owned Storage objects and resolve dependency policies. Verify server-side outcomes before hard deletion. Existing JWTs can remain valid until expiry: sensitive operations must enforce the deletion fence/live session, not only JWT signature. No arbitrary admin deletion endpoint exposed to clients.
+4. Distinguish retryable external failures from permanent lack of revocable Apple tokens. Apple's TN3194 requires fulfilling deletion even if tokens/code cannot be obtained; document the fallback, provide Apple's manual authorization-management guidance, and do not indefinitely block account erasure behind the provider. Keep minimized, non-secret audit receipts only as justified.
+5. Verify the exact account's erasure and absence of residual ownership; only then report completion, clear local credentials/cache, and return to account entry. Subscription cancellation remains a separate store-managed action. Preserve no active entitlement on a deleted account without an explicit restoration/retention policy.
+6. Test on disposable staging accounts only: Apple-linked, email, Google and anonymous users; wrong subject, stale session, cross-account code, duplicate code, cancel, expiry, provider timeout, interrupted retries, active guild owner, purchase records, storage ownership, and old JWT requests. Require review of all data dependencies, recovery tests, native QA and privacy text before release.
+
+No Apple secret, authorization code, user record, migration, destructive function, account deletion, or provider setting was changed during this audit. Actual erasure and Apple token revocation remain unimplemented.

@@ -50,10 +50,11 @@ import {guildXpThresholdForLevelV1} from '../core/guild-progression-v1';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../core/release-flags';
 import {WINTER_HEARTH_2026_ID,WINTER_HEARTH_2026_END_MS} from '../core/winter-hearth-2026';
 import {WinterHearthGuildScreen} from '../components/WinterHearthGuildScreen';
+import {GuildEventHub} from '../components/GuildEventHub';
 
 const ROSTER=[['Elowen','Dawnkeeper',28,'Leader'],['Brann','Ironwarden',24,'Officer'],['Mira','Wayfinder',21,'Member'],['Tovan','Ravager',19,'Member'],['Sera','Hexweaver',17,'Member']];
 type GuildSection='Home'|'PvE'|'Roster'|'Skills'|'Bank';
-export type OnlineGuildSection='Home'|'PvE'|'Roster'|'Activities'|'Progress'|'Hall'|'Chat'|'Manage'|'Appearance'|'Future';
+export type OnlineGuildSection='Home'|'PvE'|'Roster'|'Activities'|'Progress'|'Hall'|'Chat'|'Manage'|'Appearance'|'Future'|'Events';
 /** Only non-privileged destinations survive navigation away from Guild.
  * Management permissions and live membership are rechecked on return. */
 export type GuildNavigationState={
@@ -80,7 +81,7 @@ const GUILD_BANK_RESOURCES=[
  {itemId:'TORN_OATHCLOTH',label:'Torn Oathcloth'},
 ] as const;
 const GUILD_PROJECT_COST={MOSS_FIBER:200,GREENWOOD_LOG:120,IRONWOOD_LOG:60,ASTER_IRON_INGOT:20};
-export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineProjects,onlinePve,onlineHall,onlineChat,onlineCustomize,onlineChatUnread=0,onOpenChat,onRecruitment,online=false,membershipRevision=0,onTokenRewardsChanged,initialPve=false,onInitialPveHandled,initialNavigation,onNavigationChange,onEventPageChange,onOpenEventCrafting,eventGameplayBusy=false,onRefreshEventInventory}:{eventGameplayBusy?:boolean;onRefreshEventInventory?:()=>Promise<void>;onEventPageChange?:(open:boolean)=>void;onOpenEventCrafting?:(skill:'smithing'|'tailoring')=>void;initialNavigation?:GuildNavigationState;onNavigationChange?:(state:GuildNavigationState)=>void;onOpenChat?:()=>void;onRecruitment?:()=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;online?:boolean;membershipRevision?:number;state:GameState;onChange:(next:GameState)=>void;onlineManagement?:ReactNode;onlineBoard?:ReactNode;onlineProjects?:ReactNode;onlinePve?:ReactNode;onlineHall?:ReactNode;onlineChat?:ReactNode;onlineCustomize?:ReactNode;onlineChatUnread?:number;onlineChatMentions?:number;initialPve?:boolean;onInitialPveHandled?:()=>void}){
+export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineProjects,onlinePve,onlineHall,onlineChat,onlineCustomize,onlineChatUnread=0,onOpenChat,onRecruitment,online=false,membershipRevision=0,onTokenRewardsChanged,initialPve=false,onInitialPveHandled,initialWinterHearth=false,onInitialWinterHearthHandled,initialNavigation,onNavigationChange,onEventPageChange,onOpenEventCrafting,eventGameplayBusy=false,onRefreshEventInventory}:{eventGameplayBusy?:boolean;onRefreshEventInventory?:()=>Promise<void>;onEventPageChange?:(open:boolean)=>void;onOpenEventCrafting?:(skill:'smithing'|'tailoring')=>void;initialNavigation?:GuildNavigationState;onNavigationChange?:(state:GuildNavigationState)=>void;onOpenChat?:()=>void;onRecruitment?:()=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;online?:boolean;membershipRevision?:number;state:GameState;onChange:(next:GameState)=>void;onlineManagement?:ReactNode;onlineBoard?:ReactNode;onlineProjects?:ReactNode;onlinePve?:ReactNode;onlineHall?:ReactNode;onlineChat?:ReactNode;onlineCustomize?:ReactNode;onlineChatUnread?:number;onlineChatMentions?:number;initialPve?:boolean;onInitialPveHandled?:()=>void;initialWinterHearth?:boolean;onInitialWinterHearthHandled?:()=>void}){
  const st=useSocialText();
   const {gl}=useGameplayText();
   const language=useGameLanguage();
@@ -103,17 +104,18 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   useEffect(()=>{
    if(!online)return;
    const safeSection:GuildNavigationState['section']=
-    onlineSection==='Manage'||onlineSection==='Appearance'||onlineSection==='Chat'?'Home':onlineSection;
+    onlineSection==='Manage'||onlineSection==='Appearance'||onlineSection==='Chat'||onlineSection==='Events'?'Home':onlineSection;
    onNavigationChange?.({section:safeSection,activityView,hallSection,progressTab});
   },[online,onlineSection,activityView,hallSection,progressTab,onNavigationChange]);
   const [guildMembership,setGuildMembership]=useState<'loading'|'member'|'none'|'error'>(online?'loading':'member');
   const [winterHearthOpen,setWinterHearthOpen]=useState(false),[eventGuildId,setEventGuildId]=useState('');
   const winterHearthAvailable=WINTER_HEARTH_GUILD_RELEASED&&online&&guildMembership==='member'&&state.account.liveEvent?.eventId===WINTER_HEARTH_2026_ID&&state.account.liveEvent.enabled===true;
   const winterHearthVisible=winterHearthOpen&&winterHearthAvailable;
-  useEffect(()=>{onEventPageChange?.(winterHearthVisible);return()=>onEventPageChange?.(false);},[winterHearthVisible,onEventPageChange]);
+  useEffect(()=>{onEventPageChange?.(winterHearthVisible||onlineSection==='Events');return()=>onEventPageChange?.(false);},[winterHearthVisible,onlineSection,onEventPageChange]);
   useEffect(()=>{if(!winterHearthAvailable)setWinterHearthOpen(false);},[winterHearthAvailable]);
   useEffect(()=>{setWinterHearthOpen(false);},[session?.user.id,membershipRevision,state.character?.id]);
   useEffect(()=>{if(initialPve)setWinterHearthOpen(false);},[initialPve]);
+  useEffect(()=>{if(!initialWinterHearth||guildMembership==='loading')return;if(winterHearthAvailable&&eventGuildId&&session?.user.id&&onRefreshEventInventory){setOnlineSection('Events');setWinterHearthOpen(true);onInitialWinterHearthHandled?.();}else if(guildMembership==='none'||guildMembership==='error'||!winterHearthAvailable){setOnlineSection('Home');onInitialWinterHearthHandled?.();}},[initialWinterHearth,guildMembership,winterHearthAvailable,eventGuildId,session?.user.id,onRefreshEventInventory,onInitialWinterHearthHandled]);
   const [guildTourJustJoined,setGuildTourJustJoined]=useState(false);
   const [weeklyVotePending,setWeeklyVotePending]=useState(false);
   const [guideLibraryOpen,setGuideLibraryOpen]=useState(false);
@@ -176,11 +178,12 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     <GuildTutorial role={guildRole} autoStart={guildTourJustJoined} home={onlineSection==='Home'}
       destination={tutorialDestination} onNavigate={navigateGuildTutorial}
       onReveal={()=>guildScroll.current?.scrollTo({y:0,animated:false})}/>
-    {(['Roster','Manage','Appearance','Future'] as const).some(section=>section===onlineSection)?<GameButton compact tone="secondary" title={gl('← Guild Home')} onPress={()=>{setOnlineSection('Home');guildScroll.current?.scrollTo({y:0,animated:false})}}/>:null}
+    {(['Roster','Manage','Appearance','Future','Events'] as const).some(section=>section===onlineSection)?<GameButton compact tone="secondary" title={gl('← Guild Home')} onPress={()=>{setOnlineSection('Home');guildScroll.current?.scrollTo({y:0,animated:false})}}/>:null}
     {(['Roster','Manage'] as const).some(section=>section===onlineSection)?<GuildSectionHeader label={st('Guild')} title={gl(onlineSection==='Roster'?'Guild Roster':'Manage Guild')} copy={gl(onlineSection==='Roster'?'Roster, activity and membership.':'Guild identity and recruitment.')} action={headerGuide}/>:null}
 
 
-    {onlineSection==='Home'&&winterHearthAvailable?<Panel accentColor="#86c9e9" accentSurface={C.panelRaised}><Text style={[s.title,{color:C.text}]}>{gl('Winter Hearth · Guild Christmas Market')}</Text><Text style={s.sub}>{gl('Build the market together and earn permanent guild cosmetics.')}</Text><GameButton title={gl('Open guild event')} onPress={()=>setWinterHearthOpen(true)}/></Panel>:null}
+    {onlineSection==='Home'?<Panel accentColor={winterHearthAvailable?'#86c9e9':C.lineStrong} accentSurface={C.panelRaised}><Text style={[s.title,{color:C.text}]}>{gl('Guild Events')}</Text>{winterHearthAvailable?<Text style={s.sub}>{gl('Winter Hearth · Guild Christmas Market')}</Text>:null}<GameButton title={gl('Guild Events')} onPress={()=>{setOnlineSection('Events');guildScroll.current?.scrollTo({y:0,animated:false})}}/></Panel>:null}
+    {onlineSection==='Events'?<GuildEventHub key={String(session?.user.id??'')+':'+eventGuildId+':'+membershipRevision+':'+state.character?.id} characterId={state.character?.id} live={winterHearthAvailable} canOpen={Boolean(eventGuildId&&session?.user.id&&onRefreshEventInventory)} reduceMotion={state.settings.reduceMotion} onOpen={()=>setWinterHearthOpen(true)}/>:null}
     {onlineSection==='Home'?<GuildOnlineHome votePending={weeklyVotePending} onNavigateProjectVote={()=>{setProgressTab('Projects');setOnlineSection('Progress');guildScroll.current?.scrollTo({y:0,animated:false})}} onNavigateMuster={()=>{setActivityView('Muster');setOnlineSection('Activities')}} onNavigateQuests={()=>{setActivityView('Quests');setOnlineSection('Activities')}} onNavigateShop={()=>{setHallSection('Shop');setOnlineSection('Hall')}} onRewardsChanged={onTokenRewardsChanged} onGuide={()=>setGuideLibraryOpen(true)} canCustomize={canCustomize} onNavigate={next=>{if(next==='Chat'&&onOpenChat){onOpenChat();return;}if((next!=='Manage'&&next!=='Appearance')||canCustomize)setOnlineSection(next)}} board={onlineBoard} chatUnread={onlineChatUnread}/>:null}
     {onlineSection==='Roster'?(isValidElement<{initialView?:'Members'|'Requests'|'Safety'}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection}):onlineManagement):null}
     {onlineSection==='Activities'?<View style={s.sectionStack}>

@@ -1,9 +1,19 @@
+import {compactGermanButtonLabel} from '../src/i18n/german-ui-layout';
 export {};
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
 
 const button=read('src/components/GameButton.tsx');
+for(const width of [320,360,380]){
+ ok(compactGermanButtonLabel('de',width,1,true,'Schadensreduktion'),'Long German compact label at '+width);
+ ok(!compactGermanButtonLabel('de',width,1.25,true,'Schadensreduktion'),'Never shrink accessibility text at '+width);
+ ok(!compactGermanButtonLabel('de',width,1,false,'Schadensreduktion'),'Never shrink normal buttons at '+width);
+ ok(!compactGermanButtonLabel('en',width,1,true,'Schadensreduktion'),'No other locale changes at '+width);
+}
+ok(!compactGermanButtonLabel('de',381,1,true,'Schadensreduktion'),'No reduction beyond narrow screen threshold');
+ok(!compactGermanButtonLabel('de',320,1,true,'Abholen'),'No short label reduction');
+ok(button.includes('compactGermanButtonLabel(language,width,fontScale,compact,title)')&&button.includes('compactGermanLabel:{fontSize:13,lineHeight:19}'),'Shared button must use the tested 1sp reduction policy');
 ok(button.includes('touchTargetMin')&&button.includes('compact:{minHeight:touchTargetMin'),'Compact buttons must retain the 44px minimum touch target');
 
 const feedback=read('src/components/ActionFeedback.tsx');
@@ -159,7 +169,10 @@ const modalSurface=read('src/components/GameModalSurface.tsx');
 ok(modalSurface.includes("style={[s.keyboardAvoider,fullscreen?s.keyboardFullscreen:sheet?s.keyboardSheet:s.keyboardDialog]}")&&modalSurface.includes("keyboardFullscreen:{justifyContent:'flex-start'}")&&modalSurface.includes("keyboardAvoider:{width:'100%',flex:1")&&modalSurface.includes("keyboardDialog:{justifyContent:'center'}"),'Dialog and sheet percentage heights must resolve against a full safe-area container');
 const bestiaryModal=read('src/screens/BestiaryScreen.tsx');
 ok(bestiaryModal.includes("sheet:{maxHeight:'92%'")&&bestiaryModal.includes('detailScroll:{maxHeight:520,flexShrink:1')&&bestiaryModal.includes("filters:{flexDirection:'row',flexWrap:'wrap',gap:6}")&&bestiaryModal.includes('resetLink:{minHeight:32')&&bestiaryModal.includes('autoExpand?')&&bestiaryModal.includes('showsHorizontalScrollIndicator={false}'),'Codex filter chips and reset remain in the scrollable screen, with bounded details on short displays');
-ok(eventShop.includes('<GameModalSurface visible={selected!==null} presentation="sheet"')&&eventShop.includes('selected?visible.filter(({offer})=>offer.id===selected)')&&eventShop.includes("preview:{flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'}")&&eventShop.includes('<GameButton title={pendingId===offer.id'),'Event offer previews must expand inline, wrap their content and keep the purchase action visible');
+ok(eventShop.includes('<GameModalSurface visible={selected!==null} presentation="sheet"')&&eventShop.includes('selected?visible.filter(({offer})=>offer.id===selected)')&&eventShop.includes("preview:{flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'}")&&eventShop.includes('<GameButton title={pendingId===offer.id'),'Event offer previews must open in the shared sheet, wrap their content and keep the purchase action visible');
+const previewPath=eventResponsive.slice(eventResponsive.indexOf('if(previewDefinition&&preview&&now<preview.expiresAtMs)'),eventResponsive.indexOf('if(!event)return <ScrollView'));
+ok(previewPath.includes('previewOnly onBuy={async()=>{}}')&&!previewPath.includes('onCommand(')&&!previewPath.includes('onChange(')&&!previewPath.includes('setLocalEventEnabled'),'Private event previews must remain separate from the gameplay command and save paths');
+ok(eventShop.includes("{previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:")&&eventShop.includes('canBuy:!previewOnly'),'Preview offers must be inspectable without any purchase action or affordability eligibility');
 const playerProfileModal=read('src/components/PlayerProfileCard.tsx');
 ok(playerProfileModal.includes('ScrollView')&&playerProfileModal.includes("card:{width:'100%',maxWidth:460,maxHeight:'92%'")&&playerProfileModal.includes('scroll:{flexShrink:1}'),'Profile cards must scroll inside a bounded dialog on short screens');
 

@@ -36,13 +36,17 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Install backend lockfile dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
         working-directory: backend
       - name: Install shared mobile workspace dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
         working-directory: apps/mobile
+      - name: Verify seasonal UI source and TSX parse regressions
+        run: node apps/mobile/tests/frostfall-event-ui-refinement.cjs
       - name: Validate Frostfall mobile Shop purchases, 24-day gifts and reward ownership
         run: node tools/run-mobile-core-tests.mjs --match live-events
       - name: Build and typecheck the backend

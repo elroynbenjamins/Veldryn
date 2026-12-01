@@ -95,7 +95,7 @@ export function useOnlineGame(){
  },[repo,refresh]);
  const execute=async(command?:GameCommand,returnClaim=false)=>{if(!repo)throw new Error('Sign in before playing online.');if(nameStyleSaving.current===repo)throw new Error('Your name style is still saving. Please wait.');if(commandSaving.current===repo)throw new Error('A gameplay action is already being saved.');// Reserve the per-account command slot synchronously; the repository serializes and safely replays durable actions.
  commandSaving.current=repo;setBusy(true);setError('');
- // Preview only a validated weapon swap while a hunt is running. This is NOT
+ // Preview only a validated equipment swap while a hunt is running. This is NOT
  // written to the repository, pending-command store or server; a failed
  // command restores the previous authoritative snapshot in catch.
  const authoritative=repo.snapshot;

@@ -6,6 +6,7 @@ import {eventTheme} from '../theme/event-palette';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {formatLocalizedDate} from '../i18n/translator';
 import {frostfallPreviewText,type FrostfallPreviewCopyKey} from '../i18n/frostfall-preview';
+import {FrostfallAmbient} from './FrostfallAmbient';
 import {Panel} from './Panel';
 
 const HERO = require('../../assets/profile-backgrounds/bg_frostfall.webp');
@@ -22,18 +23,18 @@ const DETAILS: Record<RevealId, FrostfallPreviewCopyKey> = {
 };
 
 /** Read-only teaser. It must never call live-event claim, purchase or activity commands. */
-export function FrostfallPreview(props: {startsAtMs: number; nowMs: number}) {
+export function FrostfallPreview(props: {startsAtMs: number; nowMs: number; reduceMotion?:boolean}) {
   const base = useGameTheme();
   const winterColors = useMemo(() => eventTheme(base, {accent: '#9be7ff', visualKey: 'frostfall'}), [base]);
   return <GameThemeScope colors={winterColors}><FrostfallPreviewContent {...props}/></GameThemeScope>;
 }
 
-function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs: number}) {
+function FrostfallPreviewContent({startsAtMs, nowMs, reduceMotion=true}: {startsAtMs: number; nowMs: number; reduceMotion?:boolean}) {
   const C = useGameTheme();
   const language = useGameLanguage();
   const t = (key: FrostfallPreviewCopyKey, params?: Record<string,string|number>) => frostfallPreviewText(language,key,params);
   const {width, fontScale} = useWindowDimensions();
-  const stacked = width < 385 || fontScale >= 1.2;
+  const stacked = width < 385 || fontScale >= 1.2 || (language === 'de' && width <= 420);
   const phase = frostfallPreviewPhase(startsAtMs, nowMs);
   const [selected, setSelected] = useState<RevealId | null>(null);
   if (!phase) return null;
@@ -49,7 +50,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs
 
   return <View style={s.wrapper} accessibilityLabel={t('previewOnly')}>
     <ImageBackground source={HERO} resizeMode="cover" imageStyle={s.heroImage} style={s.hero}>
-      <View style={s.shade}/>
+      <View style={s.shade}/><FrostfallAmbient variant="snow" reduceMotion={reduceMotion}/>
       <View style={s.heroContent}>
         <View style={s.heroTop}><Image source={FROSTFALL_BADGE} accessible={false} resizeMode="contain" style={s.heroBadge}/><Text style={s.heroKicker}>{t('kicker')}</Text></View>
         <Text accessibilityRole="header" style={s.heroTitle}>FROSTFALL</Text>
@@ -84,7 +85,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs
         <Text style={[s.tileDetail, {color: C.muted}]}>{tile.sub}</Text></View>
       </Pressable>)}
     </View>
-    {selected ? <Panel>
+    {selected && tiles.some(tile=>tile.id===selected&&tile.unlocked) ? <Panel>
       <View style={s.detailHeading}><Text style={[s.detailTitle, {color: C.text}]}>{tiles.find(tile => tile.id === selected)?.label}</Text><Pressable accessibilityRole="button" accessibilityLabel={t('closeDetail')} onPress={() => setSelected(null)} style={s.closeDetail}><Text style={[s.closeLabel, {color: C.muted}]}>✕</Text></Pressable></View>
       <Text style={[s.description, {color: C.muted}]}>{t(DETAILS[selected])}</Text>
     </Panel> : null}
@@ -106,7 +107,7 @@ function FrostfallPreviewContent({startsAtMs, nowMs}: {startsAtMs: number; nowMs
 
 const s = StyleSheet.create({
   wrapper: {gap: 11},
-  hero: {minHeight: 184, borderRadius: 13, overflow: 'hidden', justifyContent: 'flex-end'},
+  hero: {minHeight: 184,borderWidth:1,borderColor:'#79b6ce', borderRadius: 13, overflow: 'hidden', justifyContent: 'flex-end'},
   heroImage: {opacity: .83},
   shade: {...StyleSheet.absoluteFill, backgroundColor: 'rgba(6, 20, 35, .37)'},
   heroContent: {gap: 5, padding: 15},
@@ -126,7 +127,7 @@ const s = StyleSheet.create({
   eyebrow: {fontSize: 9, lineHeight: 13, fontWeight: '900', letterSpacing: 1},
   heading: {fontSize: 15, lineHeight: 20, fontWeight: '800'},
   description: {fontSize: 12, lineHeight: 18},
-  sectionHeading: {flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 3},
+  sectionHeading: {flexDirection: 'row', flexWrap:'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 3},
   counter: {fontSize: 10},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   tile: {flexBasis: '48%', flexGrow: 1, minWidth: 0, minHeight: 114, borderWidth: 1, borderRadius: 9, padding: 10, gap: 5},
@@ -137,7 +138,7 @@ const s = StyleSheet.create({
   symbolText: {fontSize: 23, fontWeight: '800'},
   symbolImage: {width: 32, height: 32},
   tileName: {fontSize: 12, fontWeight: '800'},
-  tileDetail: {fontSize: 10, lineHeight: 14},
+  tileDetail: {fontSize: 11, lineHeight: 16},
   detailTitle: {fontSize: 13, fontWeight: '900', flexShrink: 1},
   detailHeading: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8},
   closeDetail: {minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center'},

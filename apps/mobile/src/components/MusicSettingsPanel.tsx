@@ -3,7 +3,7 @@ import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {Language} from '../i18n/languages';
 import {recentScreenText} from '../i18n/recent-screens';
 import {musicContextPreference,MUSIC_TRACKS,type MusicSelectionId,type MusicContextId,type AudioPreferences,type AudioLevel} from '../core/audio-preferences';
-import {playSound,playMusicPreview,stopMusicPreview,useAudioPreferences} from '../storage/audio';
+import {audioPreferences,playSound,playMusicPreview,stopMusicPreview,useAudioPreferences} from '../storage/audio';
 import {Panel} from './Panel';
 import {useGameTheme} from '../theme/ThemeContext';
 import {typography,type ThemeColors} from '../theme/theme';
@@ -25,13 +25,13 @@ export function MusicSettingsPanel({language}:{language:Language}){
  const [expanded,setExpanded]=useState<MusicContextId|null>(null);
  useEffect(()=>()=>stopMusicPreview(),[]);
  const chooseLevel=(channel:'music'|'effects',level:AudioLevel)=>{
-  setAudio({...audio,[channel]:level});
+  setAudio({...audioPreferences(),[channel]:level});
   if(channel==='effects'&&level>0)playSound('ui_confirm');
  };
  const chooseContext=(id:MusicContextId,part:Partial<{enabled:boolean;track:MusicSelectionId|null}>)=>{
-  const current=musicContextPreference(audio,id);
-  const musicContexts:AudioPreferences['musicContexts']={...audio.musicContexts,[id]:{...current,...part}};
-  setAudio({...audio,musicContexts});
+  const latest=audioPreferences(),current=musicContextPreference(latest,id);
+  const musicContexts:AudioPreferences['musicContexts']={...latest.musicContexts,[id]:{...current,...part}};
+  setAudio({...latest,musicContexts});
   if(part.track!==undefined)stopMusicPreview();
  };
  const regionRow=(id:MusicContextId)=>{
@@ -95,7 +95,7 @@ export function MusicSettingsPanel({language}:{language:Language}){
   <Text style={s.groupLabel}>{a('Activities')}</Text>
   {ACTIVITIES.map(regionRow)}
   <Text style={s.hint}>{a('Each area uses its own theme unless you choose another.')}</Text>
-  <Pressable accessibilityRole="button" onPress={()=>{setAudio({...audio,musicContexts:{}});setExpanded(null);}} style={({pressed})=>[s.reset,pressed&&s.pressed]}>
+  <Pressable accessibilityRole="button" onPress={()=>{setAudio({...audioPreferences(),musicContexts:{}});setExpanded(null);}} style={({pressed})=>[s.reset,pressed&&s.pressed]}>
    <Text style={s.resetText}>{a('Restore area defaults')}</Text>
   </Pressable>
  </Panel>;

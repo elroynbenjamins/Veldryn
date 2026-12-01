@@ -1,11 +1,25 @@
 import {assert} from './test-assert';
-import {claimActivity,effectiveStats,previewActivityReward} from '../src/core/game';
+import {claimActivity,createCharacter,effectiveStats,newGame,previewActivityReward} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
 import {normalizeSave} from '../src/core/save-normalization';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import {MAX_FOOD_BACKUPS,autoEatFoodOrder,normalizeFoodQueueIds} from '../src/core/food-queue';
 
 const T=Date.UTC(2026,10,13,12),H=3600000;
+// The same creation path is used by local and authoritative gameplay.
+const starter=createCharacter(newGame(T),'IRONWARDEN','Starter');
+assert.equal(starter.character?.starterFoodTutorial,true);
+assert.equal(starter.inventory.stacks.find(row=>row.itemId==='TRAVEL_RATION')?.quantity,10);
+assert.equal(starter.inventory.stacks.find(row=>row.itemId==='COOKED_MEADOW_PERCH')?.quantity,10);
+const restoredStarter=normalizeSave(structuredClone(starter));
+assert.equal(restoredStarter.character?.starterFoodTutorial,true,'starter tutorial survives a reload');
+const selectedStarter=executeGameCommand(restoredStarter,{type:'food',args:{id:'TRAVEL_RATION'}},T).state;
+const queuedStarter=executeGameCommand(selectedStarter,{type:'food_queue',args:{ids:['COOKED_MEADOW_PERCH']}},T).state;
+assert.deepEqual(autoEatFoodOrder(queuedStarter.character),['TRAVEL_RATION','COOKED_MEADOW_PERCH']);
+assert.deepEqual(queuedStarter.inventory.stacks,starter.inventory.stacks,'food setup does not consume or duplicate starter supplies');
+const oldStarter=structuredClone(starter);
+delete oldStarter.character!.starterFoodTutorial;
+assert.equal(normalizeSave(oldStarter).character?.starterFoodTutorial,undefined,'existing characters are not opted into the new guide');
 const initialFood=REGIONAL_COMBAT_FIXTURES[0].foodId,backupFood='IRONWOOD_STEW';
 const base=regionalCombatFixture(REGIONAL_COMBAT_FIXTURES[0],'prepared');
 base.activity={kind:'combat',targetId:REGIONAL_COMBAT_FIXTURES[0].monsterId,combatTacticId:'balanced',startedAtMs:T,lastClaimAtMs:T};

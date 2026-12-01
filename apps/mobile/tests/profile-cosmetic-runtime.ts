@@ -1,5 +1,5 @@
 import {profileSceneBorderZones,profileSceneGlowBounds,profileSceneArtworkGlowBounds,profileFrameSegments} from '../src/core/profile-frame-layout';
-import {sampleCosmeticTrack,cosmeticGlowOpacity,periodicCosmeticPhase,cosmeticViewportVisible} from '../src/core/profile-cosmetic-motion-v2';
+import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,cosmeticGlowOpacity,periodicCosmeticPhase,cosmeticViewportVisible} from '../src/core/profile-cosmetic-motion-v2';
 import {PROFILE_COSMETIC_RUNTIME,profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect,usesArtworkGlowAnchors} from '../src/theme/profile-cosmetic-runtime-v1';
 function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
@@ -58,7 +58,7 @@ const stageSource=fs.readFileSync('src/components/profile/ProfileStage.tsx','utf
 const audienceSource=fs.readFileSync('src/components/ProfileAudiencePreviewModal.tsx','utf8');
 const publicSource=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8');
 ok(motionSource.includes('useCosmeticMotionPolicy(active,requestedReduceMotion)')&&!motionSource.includes('AppState.addEventListener'),'standard cosmetic layers share foreground and accessibility subscriptions');
-ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:runtime.tracks.map'),'static effects skip native interpolation graphs');
+ok(motionSource.includes('const staticItems=useMemo')&&motionSource.includes('()=>!enabled?[]:standardCosmeticTracks(runtime.motionProfile,runtime.tracks).map'),'static effects skip native interpolation graphs');
 ok(motionSource.includes('const glows=useMemo'),'procedural glow interpolation is memoized');
 const collapsedStart=stageSource.indexOf('if(collapsed)return'),collapsedEnd=stageSource.indexOf('if(dedicated||candidate)return');
 ok(collapsedStart>=0&&collapsedEnd>collapsedStart,'collapsed stage precedes every dedicated showcase');
@@ -171,3 +171,35 @@ console.log('PASS: standard frames use dedicated artwork without replacing dunge
 ok(selfSource.includes('directBorder=newLuxeBorder(renderBorderId)??profileBorderSourceById.get(renderBorderId)')&&selfSource.includes('borderArt?.border??directBorder??'),'personal direct artwork takes priority');
 ok(publicSource.includes('profileBorderSourceById.get(renderBorderId)')&&publicSource.includes('borderArt?.border??directBorder??'),'public direct artwork takes priority');
 ok(stageSource.includes('directFrame=newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border')&&stageSource.includes('borderArt?.border??directFrame??'),'stage direct artwork takes priority');
+
+ // Presentation upgrade is deliberately separate from pinned authored art and parity manifests.
+for(const row of PROFILE_COSMETIC_RUNTIME){
+ const tracks=standardCosmeticTracks(row.motionProfile,row.tracks);
+ if(!isStandardCosmeticMotion(row.motionProfile)){
+  equal(tracks,row.tracks,row.collection+' premium track identity unchanged');
+  const t=tracks[0];
+  const p=samplePresentedCosmeticTrack(row.motionProfile,t,.4,340,205);
+  equal(JSON.stringify(p),JSON.stringify({...sampleCosmeticTrack(t,.4,340,205),scale:1}),row.collection+' premium sampling unchanged');
+  continue;
+ }
+ equal(tracks.length,7,row.collection+' adds exactly two secondary sprites');
+ ok(tracks.slice(0,5).every((t,i)=>t===row.tracks[i]),row.collection+' preserves authored source tracks');
+ for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]]){
+  for(const t of tracks){
+   const samples=Array.from({length:121},(_,i)=>samplePresentedCosmeticTrack(row.motionProfile,t,i/120,w,h));
+   equal(JSON.stringify(samples[0]),JSON.stringify(samples[120]),row.collection+' presentation closes');
+   ok(samples.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.width<=22&&p.opacity>=0&&p.opacity<=.88&&p.scale>=.68&&p.scale<=1),row.collection+' presentation geometry and opacity bounded');
+   ok(Math.max(...samples.map(p=>p.scale))-Math.min(...samples.map(p=>p.scale))>.1,row.collection+' visibly grows and contracts');
+   const mean=samples.reduce((sum,p)=>sum+p.width*p.height*p.scale*p.scale*p.opacity,0)/121;
+   const baseline=samples.reduce((sum,_,i)=>{const p=sampleCosmeticTrack(t,i/120,w,h);return sum+p.width*p.height*p.opacity},0)/121;
+   ok(mean>baseline*1.1,row.collection+' increased average visible sprite footprint');
+  }
+ }
+}
+ok(motionSource.includes('standardCosmeticTracks(art.motionProfile,art.tracks)')&&motionSource.includes('samplePresentedCosmeticTrack(art.motionProfile')&&motionSource.includes('samplePresentedCosmeticTrack(runtime.motionProfile'),'bitmap and procedural paths both use the presentation upgrade');
+console.log('PASS standard signature sprite budget, bounded presentation and premium isolation');
+
+// The consolidated renderer uses the same authored frost depth/sizing for static
+// accessibility mode and the existing shared ambient artwork for every scene.
+ok(motionSource.includes("runtime.motionProfile==='frostbound'?samplePresentedCosmeticTrack(runtime.motionProfile,t,.38,size.width,size.height,i):sampleCosmeticTrack(t,.38,size.width,size.height)"),'reduced-motion Frostbound retains indexed depth without changing other sets');
+ok(motionSource.includes('ambientParticle(runtime.motionProfile,i)')&&motionSource.includes('profile-cosmetics-frost/far.png'),'static scenes use the unified eight-set sprite registry');

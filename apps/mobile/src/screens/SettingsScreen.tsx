@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {useGameplayText} from '../i18n/gameplay';
 import {accountDuration} from '../i18n/account';
 import {recentScreenText} from '../i18n/recent-screens';
 import {useHapticsPreference} from '../storage/haptics';
@@ -11,7 +12,6 @@ import {APP_BUILD_INFO} from '../app-build';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Linking,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GameButton} from '../components/GameButton';
-import {gameAlert} from '../core/game-alerts';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {SettingToggle} from '../components/SettingToggle';
 import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminderEnabled} from '../online/dungeon-weekly-reminder';
@@ -20,6 +20,7 @@ import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
 import {SaveTransferPanel} from '../components/SaveTransferPanel';
 import {GameState} from '../core/types';
+import type {SettingsPatch} from '../core/game-commands';
 import {typography,UI_THEMES,equipmentTheme,type ThemeColors,type UiThemeId} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {LANGUAGE_NAMES,SUPPORTED_LANGUAGES,t} from '../i18n';
@@ -34,6 +35,8 @@ import type {GameGuideId,GameGuideDestination} from '../core/onboarding';
 
 type Props={
   initialSection?:SettingsSection;
+  quickResourceTravel?:boolean;
+  onQuickResourceTravelChange?:(value:boolean)=>boolean|void|Promise<boolean|void>;
   focusChatEmotes?:boolean;
   onChatEmotesFocusHandled?:()=>void;
   onSectionChange?:(section:SettingsSection|undefined)=>void;
@@ -45,6 +48,7 @@ type Props={
   onLanguage:(language:GameState['settings']['language'])=>void;
   onReset:()=>void;
   onChange:(next:GameState)=>void;
+  onSettingsPatch?:(patch:SettingsPatch)=>Promise<boolean>;
   /** Preview a palette immediately; persist it independently of gameplay state updates. */
   onUiThemeChange?:(themeId:UiThemeId)=>void;
   uiThemeId?:UiThemeId;
@@ -64,21 +68,48 @@ function SettingChip({label,selected,onPress}:{label:string;selected:boolean;onP
 function ThemeChoice({id,selected,onPress}:{id:UiThemeId;selected:boolean;onPress:()=>void}){
 const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),p=UI_THEMES[id];return <Pressable accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.themeChoice,{backgroundColor:p.panel,borderColor:selected?p.selectionLine:p.line},pressed&&s.pressed]}><View style={s.themeChoiceHead}><View style={s.flex}><Text style={[s.themeChoiceName,{color:p.text}]}>{p.name}</Text></View>{selected?<Text style={[s.themeCheck,{color:p.selectionLine}]}>✓</Text>:null}</View><View style={s.swatches}>{[p.bg,p.panelRaised,p.accent,p.selectionLine,p.good,p.bad].map((color,index)=><View key={index} style={[s.swatch,{backgroundColor:color,borderColor:p.line}]}/>)}</View></Pressable>}
 
-export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false}:Props){
+export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatch,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
  const language=state.settings.language;
+ const {gt}=useGameplayText();
+ const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
+ const travelPreferenceBusyRef=useRef(false);
  const [hapticsOn,setHapticsOn]=useHapticsPreference();
- const [dungeonRemindersOn,setDungeonRemindersOn]=useState(true);
- const [dungeonReminderBusy,setDungeonReminderBusy]=useState(false);
+ const reminderScope=online?(state.account.longTermAccountScopeId||state.character?.id||String(state.createdAtMs)):'';
+ const [reminderPreference,setReminderPreference]=useState<{scope:string;status:'loading'|'ready'|'saving'|'error';enabled:boolean}>({scope:'',status:'loading',enabled:false});
+ const [reminderRetry,setReminderRetry]=useState(0);
+ const reminderRequest=useRef<{scope:string;busy:boolean}|null>(null);
  useEffect(()=>{
-   if(!online)return;
-   let active=true;
-   void (async()=>{try{
-     await registerDungeonReminderTimeZone();
-     const enabled=await dungeonReminderEnabled();
-     if(active)setDungeonRemindersOn(enabled);
-   }catch{/* Older server builds can continue using the existing Settings UI. */}})();
-   return()=>{active=false;};
- },[online]);
+   if(!reminderScope)return;
+   const request={scope:reminderScope,busy:true};
+   reminderRequest.current=request;
+   setReminderPreference({scope:reminderScope,status:'loading',enabled:false});
+   // Time zone registration is best effort; a failure must not block reading the preference.
+   void registerDungeonReminderTimeZone().catch(()=>{});
+   void dungeonReminderEnabled().then(enabled=>{
+     if(reminderRequest.current===request)setReminderPreference({scope:reminderScope,status:'ready',enabled});
+   }).catch(()=>{
+     if(reminderRequest.current===request)setReminderPreference({scope:reminderScope,status:'error',enabled:false});
+   }).finally(()=>{request.busy=false;});
+   return()=>{if(reminderRequest.current===request)reminderRequest.current=null;};
+ },[reminderScope,reminderRetry]);
+ const reminderReady=!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.status==='ready';
+ const reminderError=!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.status==='error';
+ const changeDungeonReminder=async(enabled:boolean)=>{
+   const request=reminderRequest.current;
+   if(!reminderReady||!request||request.scope!==reminderScope||request.busy)return;
+   request.busy=true;
+   setReminderPreference(previous=>({...previous,status:'saving'}));
+   try{
+     await setDungeonReminderEnabled(enabled);
+     if(reminderRequest.current!==request)return;
+     const confirmed=await dungeonReminderEnabled();
+     if(reminderRequest.current!==request)return;
+     if(confirmed!==enabled)throw new Error('Reminder preference readback mismatch');
+     setReminderPreference({scope:reminderScope,status:'ready',enabled:confirmed});
+   }catch{
+     if(reminderRequest.current===request)setReminderPreference({scope:reminderScope,status:'error',enabled:false});
+   }finally{request.busy=false;}
+ };
 
  const a=(text:string,params?:Record<string,string|number>)=>recentScreenText(language,text,params);
 
@@ -111,7 +142,8 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
   const guideIndex=guideId?availableGuideIds.indexOf(guideId):-1;
   const [showAfkDetails,setShowAfkDetails]=useState(false),[showEmotes,setShowEmotes]=useState(focusChatEmotes),[showDeleteControls,setShowDeleteControls]=useState(false);
   const [confirmDefaults,setConfirmDefaults]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
-  const {width}=useWindowDimensions(),phone=width<768;
+  const {width,fontScale}=useWindowDimensions(),phone=width<768;
+  const germanSettingsWide=language==='de'&&(width<=340||Math.max(fontScale,state.settings.textScale)>=1.2);
   const section=selectedSection;
   const navigationStyles=useMemo(()=>makeNavigationStyles(theme),[theme]);
   const sections:SettingsSection[]=['account','gameplay','chat','display','sound','data'];
@@ -129,14 +161,35 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
   const restoreScroll=()=>{if(focusChatEmotes){scrollToEmotes();return;}if(restoredPage.current===pageKey)return;scrollRef.current?.scrollTo({y:scrollPositions.current[pageKey]??0,animated:false});restoredPage.current=pageKey;};
   useEffect(()=>{if(focusChatEmotes){setSelectedSection('chat');setShowEmotes(true)}},[focusChatEmotes]);
   const afk=offlineCapBreakdown(state),premiumRegionQueue=activityQueueCrossRegionAllowed(state);
-  const update=(partial:Partial<GameState['settings']>)=>onChange({...state,settings:{...state.settings,...partial}});
-  const restoreDefaults=()=>update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false});
+  const savingSettingsRef=useRef(false);
+  const [savingSettings,setSavingSettings]=useState(false),[settingsSaveFailed,setSettingsSaveFailed]=useState(false);
+  const update=async(partial:SettingsPatch):Promise<boolean>=>{
+    if(savingSettingsRef.current)return false;
+    savingSettingsRef.current=true;setSavingSettings(true);setSettingsSaveFailed(false);
+    try{
+      const saved=onSettingsPatch?await onSettingsPatch(partial):(await onChange({...state,settings:{...state.settings,...partial}}),true);
+      if(!saved)setSettingsSaveFailed(true);
+      return saved;
+    }catch{setSettingsSaveFailed(true);return false;}
+    finally{savingSettingsRef.current=false;setSavingSettings(false);}
+  };
+  const saveResourceTravel=async(value:boolean):Promise<boolean>=>{
+    if(!onQuickResourceTravelChange||travelPreferenceBusyRef.current)return false;
+    travelPreferenceBusyRef.current=true;setTravelPreferenceBusy(true);setSettingsSaveFailed(false);
+    try{
+      const saved=await onQuickResourceTravelChange(value);
+      if(saved===false){setSettingsSaveFailed(true);return false;}
+      return true;
+    }catch{setSettingsSaveFailed(true);return false;}
+    finally{travelPreferenceBusyRef.current=false;setTravelPreferenceBusy(false);}
+  };
+  const restoreDefaults=async()=>{if(await update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false})&&onQuickResourceTravelChange)await saveResourceTravel(false);};
   return <View style={navigationStyles.screen}>
     <ScrollView showsHorizontalScrollIndicator={false} key={pageKey} ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onContentSizeChange={restoreScroll} onScroll={event=>{if(restoredPage.current===pageKey)scrollPositions.current[pageKey]=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} contentContainerStyle={[s.root,{backgroundColor:theme.bg}]} showsVerticalScrollIndicator={false}>
     <Text accessibilityRole="header" style={[s.h,{color:theme.text}]}>{t(language,'settings.title')}</Text>
     <View style={navigationStyles.categoryGrid}>
-      {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
-        <Text numberOfLines={1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
+      {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
+        <Text numberOfLines={language==='de'?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
       </Pressable>)}
     </View>
     <View style={navigationStyles.shortcutRow}>
@@ -144,6 +197,8 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
         <Text style={navigationStyles.shortcutText}>{a('Help & Guide')}</Text>
       </Pressable>
     </View>
+    {savingSettings?<Text accessibilityLiveRegion="polite" style={{color:theme.muted}}>{a('Saving settings…')}</Text>:null}
+    {settingsSaveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:theme.bad}}>{a('Settings save was not confirmed. Please try again.')}</Text>:null}
     {section==='display'&&<Panel><Text style={[s.title,{color:theme.text}]}>{a("Interface theme")}</Text><View style={s.themeList}>{(['obsidian','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></Panel>}
     {section==='guide'&&<GameGuidePanel state={state} seenGuideIds={online&&localGuideRead.scope===guideScope?localGuideRead.ids:undefined} onStartTour={onStartMainScreenTour} onOpen={openGuide}/>}
     {section==='account'&&<><Panel>
@@ -155,14 +210,14 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("AFK reserve")}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>
       <SettingToggle language={language} label={a("Stop combat when out of food")} value={state.settings.stopCombatWhenOutOfFood} onValueChange={value=>update({stopCombatWhenOutOfFood:value})}/>
+      {onQuickResourceTravelChange?<View><Text style={[s.settingLabel,{color:theme.text}]}>{gt('Resource travel behavior')}</Text><View style={s.choices}><SettingChip label={gt('Guided travel')} selected={!quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(false);}}/><SettingChip label={gt('Quick travel')} selected={quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(true);}}/></View><Text style={[s.muted,{color:theme.muted}]}>{quickResourceTravel?gt('Selecting a travel-ready gathering resource travels and starts it immediately.'):gt('Review the exact destination before travelling. This is the default.')}</Text></View>:null}
       <SettingToggle language={language} label={a("Auto-travel between queued activities")} description={premiumRegionQueue?a("Switch to already-unlocked regions after a safe queue handoff."):a("Requires VIP, VIP+ or Supporter.")}
         value={premiumRegionQueue&&state.settings.autoTravelQueuedActivities===true} disabled={!premiumRegionQueue} onValueChange={value=>update({autoTravelQueuedActivities:value})}/>
-      <SettingToggle language={language} label={a("Saturday dungeon reminder")} description={a("Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.")} value={online&&dungeonRemindersOn} disabled={!online||dungeonReminderBusy} onValueChange={value=>{
-        setDungeonReminderBusy(true);
-        void setDungeonReminderEnabled(value).then(()=>setDungeonRemindersOn(value)).catch(()=>{
-          gameAlert.alert('Reminder setting not saved','Please try again.');
-        }).finally(()=>setDungeonReminderBusy(false));
-      }}/>
+      <SettingToggle language={language} label={a("Saturday dungeon reminder")} description={a("Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.")} value={!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.enabled} disabled={!reminderReady} onValueChange={value=>{void changeDungeonReminder(value);}}/>
+      {reminderScope&&!reminderReady?<View style={s.detailStack}>
+        <Text accessibilityLiveRegion="polite" style={[s.muted,{color:reminderError?theme.bad:theme.muted}]}>{reminderError?a('Reminder setting could not be confirmed.'):reminderPreference.scope===reminderScope&&reminderPreference.status==='saving'?a('Saving…'):a('Loading…')}</Text>
+        {reminderError?<GameButton compact title={a('Retry')} tone="secondary" onPress={()=>setReminderRetry(previous=>previous+1)}/>:null}
+      </View>:null}
       <GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}/>
     </Panel>
     </>}
@@ -180,7 +235,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
         <View style={s.flex}><Text style={[s.title,{color:theme.text}]}>{a("Chat emotes")}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Choose the five emotes available from the chat composer.")}</Text></View>
         
       </Pressable>
-      {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={chatEmoteTrayIds=>update({chatEmoteTrayIds})}/></View>:null}
+      {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error('Emote tray could not be saved. Please try again.');}}/></View>:null}
     </Panel></View></>}
     {section==='sound'&&<MusicSettingsPanel language={language}/>}
     {section==='display'&&<>
@@ -200,7 +255,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onExport,onImp
     <Panel>
       <Text style={[s.title,{color:theme.text}]}>{t(state.settings.language,'settings.language')}</Text>
       
-      <View style={s.languageGrid}>{SUPPORTED_LANGUAGES.map(id=><SettingChip key={id} label={LANGUAGE_NAMES[id]} selected={state.settings.language===id} onPress={()=>onLanguage(id)}/>)}</View>
+      <View style={s.languageGrid}>{SUPPORTED_LANGUAGES.map(id=><SettingChip key={id} label={LANGUAGE_NAMES[id]} selected={state.settings.language===id} onPress={()=>{if(onSettingsPatch)void update({language:id});else onLanguage(id);}}/>)}</View>
       {(state.settings.language==='ru'||state.settings.language==='tr')&&<Text style={[s.muted,{color:theme.muted,marginTop:8}]}>{t(state.settings.language,'settings.languageStatus')}</Text>}
     </Panel></>}
     {section==='data'&&<>
@@ -241,6 +296,7 @@ function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   screen:{flex:1,minHeight:0,backgroundColor:C.bg},
   categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
   categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:48,paddingHorizontal:7,paddingVertical:10,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+  categoryTileWide:{flexBasis:'47%'},
   categorySelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   categoryTileText:{...typography.caption,fontWeight:'700',color:C.muted,textAlign:'center'},
   categorySelectedText:{color:C.text},

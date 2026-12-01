@@ -77,9 +77,35 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "1011264688445-389ovdnl0rk6bmk6scq8uooktt5jgb7m.apps.googleusercontent.com"
       },
       "node": "22.16.0"
+    },
+    "ios-simulator": {
+      "extends": "staging",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "ios": {
+        "simulator": true
+      }
+    },
+    "ios-testflight": {
+      "extends": "staging",
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_NO_DOTENV": "1",
+        "EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED": "false",
+        "EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED": "false",
+        "EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED": "true"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "ios-testflight": {
+      "ios": {}
+    }
   }
 }

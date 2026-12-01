@@ -11,11 +11,15 @@ on:
     paths:
       - 'apps/mobile/**'
       - 'tools/mobile-core-tests.json'
+      - 'tools/run-mobile-test-batch.mjs'
+      - 'tools/run-mobile-tests.mjs'
       - '.github/workflows/mobile-ux-validation.yml'
   pull_request:
     paths:
       - 'apps/mobile/**'
       - 'tools/mobile-core-tests.json'
+      - 'tools/run-mobile-test-batch.mjs'
+      - 'tools/run-mobile-tests.mjs'
       - '.github/workflows/mobile-ux-validation.yml'
   workflow_dispatch:
 
@@ -35,10 +39,12 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Install backend dependencies for mobile checks
-        run: pnpm --dir ../../backend install --frozen-lockfile
+        run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - name: Validate Inventory storage controls
         run: node tests/inventory-storage-management-ui.cjs
       - name: Validate approved compact item inspect
@@ -72,6 +78,8 @@ jobs:
           pnpm exec tsc -p tsconfig.core.json --outDir .core-build
           node .core-build/apps/mobile/tests/party-social-v16.js
           node .core-build/apps/mobile/tests/social-recruitment-ui-contract.js
+      - name: Verify contextual travel UI (gathering availability is checked below)
+        run: node tests/contextual-travel-ui-contract.cjs
       - name: Validate compact gathering tool rows and vault safety
         run: node tests/compact-gathering-tools-redesign-ui.cjs
       - name: Verify hidden World Boss, Party Event and Market UI routes
@@ -96,16 +104,12 @@ jobs:
         run: node tests/guild-project-daily-effort.cjs
       - name: Validate Gems storage and dungeon recovery UX
         run: node tests/storage-dungeon-refinement-ui.cjs
-      - name: Validate Frostfall 14-day preview and sealed rewards
-        run: pnpm test:frostfall-preview
       - name: Validate Skill Guide localization and Account navigation
         run: node tests/skill-guide-ui.cjs
       - name: Validate Companion Collection and Codex UX
         run: node tests/companion-codex-focused-ui.cjs
       - name: Validate Companion layout and upgrade resource icons
         run: node tests/companion-layout-refinement-ui.cjs
-      - name: Validate all Companion acquisition paths and redesigned Index
-        run: pnpm test:companions
       - name: Validate Account New Unlocks inbox
         run: node tests/account-unlock-inbox-ui.cjs
       - name: Validate compact Character Roster, eight-language copy and 800-skill UX
@@ -116,16 +120,18 @@ jobs:
         run: pnpm test:rewards-inbox-ledger
       - name: Typecheck Account unlock inbox UI
         run: pnpm exec tsc -p tsconfig.account-unlocks.json --noEmit
-      - name: Typecheck core
-        run: pnpm typecheck:core
+      # The earlier recruitment compilation and the fresh batch compilation
+      # below both typecheck the complete tsconfig.core.json project.
       - name: Test Guild onboarding, progress migration and detailed help
         run: |
           pnpm exec tsc -p tsconfig.onboarding.json
           node .onboarding-build/apps/mobile/tests/guild-tour-v2.js
           node tests/guild-guide-library-ui.cjs
           node tests/guild-guide-render-layout.cjs
-      - name: Verify compact gathering Drops UI and real drop odds
-        run: pnpm test:gathering-drops
+      - name: Validate mobile batch runner and package-script compatibility
+        run: node ../../tools/run-mobile-test-batch.mjs --self-test
+      - name: Validate Frostfall preview, companions and gathering drops (one fresh build)
+        run: node ../../tools/run-mobile-test-batch.mjs test:frostfall-preview test:companions test:gathering-drops
       # Full core suite is owned by mobile-core-validation.yml on the same
       # mobile source / test-manifest paths. Avoid running it twice per PR.
       # This workflow still runs all UX-specific contracts and typechecks.

@@ -1,0 +1,19 @@
+import type {CombatCandyWindow} from './combat-timing';
+import {winterHearthBonusesAt} from './winter-hearth-bonus-windows';
+import type {GameState} from './types';
+import {WINTER_HEARTH_GUILD_RELEASED} from './release-flags';
+
+/** A completed action at a timer's ending boundary earned its final boosted work.
+ * At activation time itself, already completed work cannot earn the new buff. */
+export function candyXpAtCompletion(window:CombatCandyWindow|undefined,atMs:number){
+ return !!window&&atMs>window.startsAtMs&&atMs<=window.endsAtMs?1.1:1;
+}
+export function seasonalActionXpFactor(state:Pick<GameState,'winterHearthBonusWindows'>,atMs:number,kind:'skill'|'combat',candyFactor=1){
+ const bonus=WINTER_HEARTH_GUILD_RELEASED?winterHearthBonusesAt(state.winterHearthBonusWindows??[],atMs):undefined;
+ return candyFactor*(1+(kind==='skill'?bonus?.skillXpBps??0:bonus?.combatXpBps??0)/10000);
+}
+/** Average the product per completed action, never multiply two independent
+ * averages (which would incorrectly reward non-overlapping bonus windows). */
+export function seasonalActionXpAverage(state:Pick<GameState,'winterHearthBonusWindows'>,actions:readonly {atMs:number;candy:boolean}[],kind:'skill'|'combat'){
+ return actions.length?actions.reduce((sum,row)=>sum+seasonalActionXpFactor(state,row.atMs,kind,row.candy?1.1:1),0)/actions.length:1;
+}

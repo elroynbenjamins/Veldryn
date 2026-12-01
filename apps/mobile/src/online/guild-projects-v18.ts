@@ -57,6 +57,14 @@ export async function claimableOnlineGuildProjectRewardCount(membership:Awaited<
  if(!membership){claimRewardReads.clear();return 0;}
  return claimRewardReads.read(membership.account_id+':'+membership.guild_id,async()=>{
   const db=client();
+  // One authenticated scalar read replaces project, progress and claim hydration.
+  // Only an explicitly missing RPC permits fallback during staged rollout.
+  const snapshot=await db.rpc('guild_project_reward_attention_v1',{p_guild_id:membership.guild_id});
+  if(!snapshot.error){
+   if(typeof snapshot.data!=='number'||!Number.isSafeInteger(snapshot.data)||snapshot.data<0)throw new Error('Invalid guild reward attention response.');
+   return snapshot.data;
+  }
+  if(snapshot.error.code!=='PGRST202')throw snapshot.error;
   const cutoff=new Date(Date.now()-7*86400000).toISOString();
   const result=await db.from('guild_project_instances')
    .select('id,template_id,slot_index,cycle_key,status,ends_at,personal_reward_threshold')
@@ -89,7 +97,7 @@ export async function claimableOnlineGuildProjectRewardCount(membership:Awaited<
 export async function loadOnlineGuildProjectsV18(force=false):Promise<OnlineGuildProjectsSnapshot|null>{
  // Check the current authoritative membership on every visit/read, including
  // cache hits. A stale guild projection must not outlive access revocation.
- const membership=await myGuild();if(!membership){projectReads.clear();return null;}
+ const membership=await myGuild(!force);if(!membership){projectReads.clear();return null;}
  return projectReads.read(membership.account_id+':'+membership.guild_id,()=>readGuildProjects(membership),force);
 }
 async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeof myGuild>>>):Promise<OnlineGuildProjectsSnapshot>{
@@ -144,23 +152,34 @@ async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeo
   }
  }
  let progress:ProgressRow[]=[],resources:ResourceRow[]=[],activitySources:EffortSourceRow[]=[];
- if(ids.length){
-  const [progressResult,resourceResult,sourceResult]=await Promise.all([
-   db.from('guild_project_member_progress').select('project_instance_id,account_id,raw_points,completion_points,combat_points,skilling_points').in('project_instance_id',ids),
-   db.from('guild_project_resource_progress').select('project_instance_id,resource_kind,resource_id,target_amount,contributed_amount').in('project_instance_id',ids),
-   db.from('guild_project_effort_sources_v1').select('project_id,account_id,source,points').in('project_id',ids),
+ let activityData:ActivityRow[]=[],claimData:Array<{project_instance_id:string}>=[];
+ const details=await db.rpc('guild_project_board_details_v1',{p_guild_id:membership.guild_id,p_project_ids:ids});
+ if(!details.error){
+  const payload=details.data;
+  if(!payload||!['progress','resources','sources','activity','claims'].every(key=>Array.isArray(payload[key])))throw new Error('Invalid guild project details response.');
+  progress=payload.progress;resources=payload.resources;activitySources=payload.sources;activityData=payload.activity;claimData=payload.claims;
+ }else{
+  // Only a missing endpoint permits legacy reads. Never multiply a failed request.
+  if(details.error.code!=='PGRST202')throw details.error;
+  const [detailRows,activityResult,claims]=await Promise.all([
+   ids.length?Promise.all([
+    db.from('guild_project_member_progress').select('project_instance_id,account_id,raw_points,completion_points,combat_points,skilling_points').in('project_instance_id',ids),
+    db.from('guild_project_resource_progress').select('project_instance_id,resource_kind,resource_id,target_amount,contributed_amount').in('project_instance_id',ids),
+    db.from('guild_project_effort_sources_v1').select('project_id,account_id,source,points').in('project_id',ids),
+   ]):Promise.resolve(null),
+   db.from('guild_activity_feed').select('id,kind,title,body,created_at').eq('guild_id',membership.guild_id).order('created_at',{ascending:false}).limit(30),
+   db.from('guild_project_reward_claims').select('project_instance_id').eq('account_id',membership.account_id).eq('reward_key','completion'),
   ]);
-  if(progressResult.error)throw progressResult.error;if(resourceResult.error)throw resourceResult.error;
-  // The per-source effort breakdown is supplementary. Tolerate a backend that
-  // has not applied the effort-sources view yet so Projects still load with a
-  // zeroed activity breakdown instead of failing the whole board.
-  if(!sourceResult.error)activitySources=(sourceResult.data??[]) as EffortSourceRow[];
-  progress=(progressResult.data??[]) as ProgressRow[];resources=(resourceResult.data??[]) as ResourceRow[];
+  if(detailRows){
+   const [progressResult,resourceResult,sourceResult]=detailRows;
+   if(progressResult.error)throw progressResult.error;if(resourceResult.error)throw resourceResult.error;
+   progress=(progressResult.data??[]) as ProgressRow[];resources=(resourceResult.data??[]) as ResourceRow[];
+   if(!sourceResult.error)activitySources=(sourceResult.data??[]) as EffortSourceRow[];
+  }
+  if(activityResult.error)throw activityResult.error;if(claims.error)throw claims.error;
+  activityData=(activityResult.data??[]) as ActivityRow[];claimData=claims.data??[];
  }
- const {data:activityData,error:activityError}=await db.from('guild_activity_feed').select('id,kind,title,body,created_at').eq('guild_id',membership.guild_id).order('created_at',{ascending:false}).limit(30);
- if(activityError)throw activityError;
- const claims=await db.from('guild_project_reward_claims').select('project_instance_id').eq('account_id',membership.account_id).eq('reward_key','completion');if(claims.error)throw claims.error;
- const claimed=new Set((claims.data??[]).map(row=>row.project_instance_id));
+ const claimed=new Set(claimData.map(row=>row.project_instance_id));
  const progressByProjectAndAccount=new Map(progress.map(row=>[row.project_instance_id+':'+row.account_id,row]));
  // Optional read: an unavailable RPC must never block the Guild board or invent 0.
  const dailyByProject=new Map<string,GuildProjectDailyEffort>((dailyResult.error?[]:(dailyResult.data??[]) as DailyEffortRow[]).map(row=>[
@@ -217,7 +236,7 @@ async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeo
 /** One lightweight, viewer-scoped ballot read for the Guild Home vote reminder.
  * It reuses the protected member-only ballot RPC; no new polling worker is needed. */
 export async function guildChoiceVoteReminder(force=false):Promise<boolean>{
- const membership=await myGuild();
+ const membership=await myGuild(!force);
  if(!membership){voteReminderReads.clear();return false;}
  return voteReminderReads.read(membership.account_id+':'+membership.guild_id,async()=>{
   const {data,error}=await client().rpc('guild_project_choice_ballot_v1');

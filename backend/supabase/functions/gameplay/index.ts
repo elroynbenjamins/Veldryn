@@ -51530,10 +51530,9 @@ var QUICK_NAV_DESTINATIONS = [
   "Settings"
 ];
 var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
-var LEGACY_DEFAULT = ["Quests", "Dungeon", "Companions", "Guild", "Settings"];
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
 function normalizeQuickNavDestinations(value) {
-  if (!Array.isArray(value) || value.length === LEGACY_DEFAULT.length && value.every((entry2, index) => entry2 === LEGACY_DEFAULT[index])) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
+  if (!Array.isArray(value)) return [...DEFAULT_QUICK_NAV_DESTINATIONS];
   const used = /* @__PURE__ */ new Set();
   const slots2 = Array.from({ length: 5 }, (_, index) => {
     const entry2 = value[index];
@@ -60612,8 +60611,10 @@ var fields = {
   seasonal: ["period", "id", "choiceId"],
   monthly_quest_milestone: ["month", "threshold", "characterId", "skillId"],
   settings: ["settings"],
+  settings_patch: ["patch"],
   gameplay_preferences: ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"],
   chat_dock_lines: ["lines"],
+  quick_nav_destinations: ["destinations"],
   inventory_preference: ["id", "kind", "enabled"],
   inventory_preference_bulk: ["ids", "kind", "enabled"],
   inventory_seen_all: [],
@@ -60654,10 +60655,10 @@ function validateGameCommand(value) {
     for (const key of ["stopCombatWhenOutOfFood", "autoTravelQueuedActivities"]) if (key in values && typeof values[key] !== "boolean") throw new Error("invalid_gameplay_preferences");
   }
   if (row.type === "chat_dock_lines") integer(values, "lines", 1, 3);
+  if (row.type === "quick_nav_destinations") validateShortcutSelection(values.destinations);
+  if (row.type === "settings_patch") validateSettingsPatch(values.patch);
   if (row.type === "faith_practice" && values.count !== void 0) integer(values, "count", 1, 1);
   if (row.type === "craft" && values.quantity !== void 0) integer(values, "quantity", 1, 999);
-  if (row.type === "event_purchase" && values.quantity !== void 0) integer(values, "quantity", 1, 100);
-  if (row.type === "event_candy" && values.quantity !== void 0) integer(values, "quantity", 1, 120);
   if (row.type === "create" || row.type === "roster_create" || row.type === "qa_prepare" || row.type === "qa_switch_class") {
     const creation = args;
     oneOf(creation.classId, CLASSES.map((item) => item.id));
@@ -60665,6 +60666,8 @@ function validateGameCommand(value) {
   }
   if ((row.type === "roster_switch" || row.type === "roster_delete") && typeof args.id !== "string") throw new Error("invalid_id");
   if (row.type === "roster_delete" && typeof args.confirmation !== "string") throw new Error("invalid_confirmation");
+  if (row.type === "event_purchase" && values.quantity !== void 0) integer(values, "quantity", 1, 100);
+  if (row.type === "event_candy" && values.quantity !== void 0) integer(values, "quantity", 1, 120);
   if (row.type === "start" || row.type === "queue_add") {
     const start = args, kind = oneOf(start.kind, row.type === "queue_add" ? ["combat", "gathering", "faith", "exploration", "alchemy", "processing"] : ["combat", "gathering"]);
     if (start.tacticId !== void 0) oneOf(start.tacticId, COMBAT_TACTIC_IDS);
@@ -60729,6 +60732,59 @@ function recordCompanionCommandMetrics(state, type, before) {
   }
   return { ...state, account: { ...state.account, longTermMetrics: metrics } };
 }
+function validateShortcutSelection(value) {
+  if (!Array.isArray(value) || value.length !== 5 || new Set(value).size !== 5 || value.some((id) => !QUICK_NAV_DESTINATIONS.some((destination) => destination === id))) throw new Error("invalid_quick_nav_destinations");
+  return [...value];
+}
+var PATCHABLE_SETTINGS = ["language", "uiTheme", "numberMode", "reduceMotion", "textScale", "autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities", "autoJoinWorldChat", "defaultWorldChat", "chatDockLines", "chatEmoteTrayIds", "quickNavDestinations"];
+var GAMEPLAY_SETTING_KEYS = ["autoEatThresholdPct", "stopCombatWhenOutOfFood", "autoTravelQueuedActivities"];
+function validateSettingsPatch(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings_patch");
+  const row = value, keys = Object.keys(row);
+  if (!keys.length || keys.some((key) => !PATCHABLE_SETTINGS.some((allowed3) => allowed3 === key))) throw new Error("invalid_settings_patch");
+  for (const key of keys) {
+    const v = row[key];
+    let valid = false;
+    switch (key) {
+      case "language":
+        valid = SUPPORTED_LANGUAGES.some((id) => id === v);
+        break;
+      case "uiTheme":
+        valid = ["obsidian", "ember", "ivory"].some((id) => id === v);
+        break;
+      case "numberMode":
+        valid = v === "abbreviated" || v === "exact";
+        break;
+      case "reduceMotion":
+      case "stopCombatWhenOutOfFood":
+      case "autoTravelQueuedActivities":
+      case "autoJoinWorldChat":
+        valid = typeof v === "boolean";
+        break;
+      case "textScale":
+        valid = [1, 1.15, 1.3, 1.5].some((n) => n === v);
+        break;
+      case "autoEatThresholdPct":
+        valid = [20, 40, 60, 80].some((n) => n === v);
+        break;
+      case "defaultWorldChat":
+        valid = [1, 2, 3, 4].some((n) => n === v);
+        break;
+      case "chatDockLines":
+        valid = [1, 2, 3].some((n) => n === v);
+        break;
+      case "chatEmoteTrayIds":
+        valid = Array.isArray(v) && (v.length === 0 || v.length === CHAT_EMOTE_TRAY_SIZE) && normalizeChatEmoteTrayIds(v).length === v.length;
+        break;
+      case "quickNavDestinations":
+        validateShortcutSelection(v);
+        valid = true;
+        break;
+    }
+    if (!valid) throw new Error("invalid_setting_" + key);
+  }
+  return structuredClone(row);
+}
 function validateGameSettings(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_settings");
   const row = value;
@@ -60781,7 +60837,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     settle();
     state = stopActivity(state, now);
   };
-  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
+  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "settings_patch" && !GAMEPLAY_SETTING_KEYS.some((key) => Object.prototype.hasOwnProperty.call(a.patch, key)) || command.type === "quick_nav_destinations" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
   const activityStartCommand = ["start", "explore", "class_training", "faith_practice", "alchemy_start", "processing_start"].includes(command.type);
   if (state.character && command.type !== "create" && !settlementFreeCommand) {
     if (activityStartCommand) settleAndStop();
@@ -61380,6 +61436,16 @@ function executeGameCommand(previous, value, now, options = {}) {
         ...typeof a.stopCombatWhenOutOfFood === "boolean" ? { stopCombatWhenOutOfFood: a.stopCombatWhenOutOfFood } : {},
         ...typeof a.autoTravelQueuedActivities === "boolean" ? { autoTravelQueuedActivities: a.autoTravelQueuedActivities } : {}
       } };
+      break;
+    }
+    case "settings_patch": {
+      const patch = validateSettingsPatch(a.patch);
+      if (patch.autoTravelQueuedActivities === true && !activityQueueCrossRegionAllowed(state)) throw new Error("auto_travel_premium_required");
+      state = { ...state, settings: { ...state.settings, ...patch } };
+      break;
+    }
+    case "quick_nav_destinations": {
+      state = { ...state, settings: { ...state.settings, quickNavDestinations: validateShortcutSelection(a.destinations) } };
       break;
     }
     case "chat_dock_lines": {

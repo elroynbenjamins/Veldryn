@@ -238,3 +238,24 @@ assert.throws(()=>reviewActivityLoadoutTransition({...routeConfig,state:directWo
 assert.throws(()=>reviewActivityLoadoutTransition({...routeConfig,state:directWood.state,nowMs:62000,target:{kind:'combat',id:'MOSS_RAT'},bindings:[routeConfig.bindings[0]]}));
 assert.equal(JSON.stringify(directWood.state),directBefore);
 console.log('ACTIVITY_LOADOUT_DIRECT: grouped bonus consumers, legacy compatibility, actual settlement parity, detached switch and reservation fence');
+
+import {reviewCombatLoadoutReservation,activityLoadoutSnapshotDigest,type LoadoutEncounterKind} from '../../../backend/online/activity-loadout-reservation-review';
+const reservationScope={accountId:'qa-account',characterId:routedState.character!.id,sourceRevision:7,reservationId:'qa-reservation',encounterKind:'dungeon' as LoadoutEncounterKind};
+const reservationBefore=JSON.stringify(routedState),reservationDigest=activityLoadoutSnapshotDigest(routedState);
+const reservationInput={state:routedState,nowMs:1000,scope:reservationScope,config:routeConfig,verifyPersistedState:(scope:typeof reservationScope,digest:string)=>scope.sourceRevision===7&&scope.accountId===reservationScope.accountId&&digest===reservationDigest,verifyReservationCustody:()=>true};
+for(const encounterKind of ['dungeon','guild_boss','world_boss','party_event','regional_final_boss'] as const){
+ const request={...reservationInput,scope:{...reservationScope,encounterKind}};
+ const prepared=reviewCombatLoadoutReservation(request);
+ assert.equal(prepared.projection.presetId,'loadout-2');
+ assert.equal(prepared.projection.petId,'PET_018');
+ assert.equal(prepared.projection.faithSelections.combat,'SUNFIRE_VOW');
+ assert.equal(prepared.persisted,false);assert.equal(prepared.canReserve,false);assert.equal(prepared.canAuthorizeCombat,false);
+ assert.equal(Boolean(prepared.dungeonRecord),encounterKind==='dungeon');
+ assert.equal(prepared.digest,reviewCombatLoadoutReservation(request).digest);
+ assert.equal(JSON.stringify(routedState),reservationBefore);
+}
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,scope:{...reservationScope,sourceRevision:8}}));
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,verifyReservationCustody:()=>false}));
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:directWood.state}));
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:{...routeConfig,bindings:routeConfig.bindings.slice(0,1)}}));
+console.log('ACTIVITY_LOADOUT_RESERVATION: five encounter scopes, source revision and copy custody, deterministic no-write projections');

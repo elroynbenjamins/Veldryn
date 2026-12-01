@@ -153,7 +153,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "tag": "damage_taken",
             "value": -0.05,
             "durationMs": 4000,
-            "target": "self"
+            "target": "all_allies"
           }
         ],
         "target": "all_allies"
@@ -295,7 +295,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "tag": "damage_taken",
             "value": -0.1,
             "durationMs": 4500,
-            "target": "self"
+            "target": "threatened_ally"
           }
         ]
       },
@@ -517,7 +517,8 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "kind": "debuff",
             "tag": "damage_done",
             "value": -0.05,
-            "durationMs": 5000
+            "durationMs": 5000,
+            "target": "current_target"
           }
         ]
       },
@@ -555,7 +556,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
           {
             "kind": "debuff",
             "tag": "crit_taken",
-            "value": -0.04,
+            "value": 0.04,
             "durationMs": 6000
           }
         ]
@@ -1500,8 +1501,7 @@ export const ADDITIONAL_SKILLS_V2:readonly AdditionalSkillV2[]=[
             "kind": "buff",
             "tag": "damage_taken",
             "value": -0.05,
-            "durationMs": 4000,
-            "target": "self"
+            "durationMs": 4000
           }
         ]
       }

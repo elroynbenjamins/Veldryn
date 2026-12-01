@@ -55258,7 +55258,8 @@ function settleOutOfCombatRecovery(state, nowMs) {
   const ticks = Math.min(50, Math.floor((nowMs - since) / OUT_OF_COMBAT_REGEN_INTERVAL_MS));
   if (ticks <= 0) return stored === since ? state : { ...state, outOfCombatSinceMs: since };
   const carry = state.outOfCombatRegenRemainder;
-  const units = Math.round(maxHp * 100 * OUT_OF_COMBAT_REGEN_FRACTION) * ticks + (typeof carry === "number" && Number.isFinite(carry) ? Math.max(0, Math.min(99, carry)) : 0);
+  const effectGems = equippedEffectGemBonuses(state), setCombat = equipmentSetCombatModifiers(state);
+  const units = Math.round(maxHp * 100 * OUT_OF_COMBAT_REGEN_FRACTION * (1 + effectGems.recovery) * setCombat.recoveryMultiplier) * ticks + (typeof carry === "number" && Number.isFinite(carry) ? Math.max(0, Math.min(99, carry)) : 0);
   const gained = Math.floor(units / 100), nextHp = Math.min(maxHp, currentHp + gained);
   return { ...state, character: { ...state.character, currentHp: nextHp }, outOfCombatSinceMs: nextHp >= maxHp ? void 0 : since + ticks * OUT_OF_COMBAT_REGEN_INTERVAL_MS, outOfCombatRegenRemainder: nextHp >= maxHp ? void 0 : units - gained * 100 };
 }

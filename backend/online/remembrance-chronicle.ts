@@ -1,24 +1,13 @@
 import {REMEMBRANCE_2026 as season} from '../../apps/mobile/src/content/remembrance-policy';
 
-export type ChronicleMetricKey='monstersDefeated'|'oreMined'|'woodCollected'|'fishCaught'|'herbsGathered'|'itemsCrafted'|'professionActions'|'estimatedOnlineSeconds'|'activitySeconds'|'activeDays'|'charactersCreated';
-export interface ChronicleMetric {
- key:ChronicleMetricKey;value:number;
- /** Complete means the source is verified for the entire applicable account/year interval. */
- coverage:'complete'|'partial';
- trackedSinceMs:number;
-}
+import type {ChronicleMetricKey,ChronicleMetric,ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
+export type {ChronicleMetricKey,ChronicleMetric,ChronicleView} from '../../apps/mobile/src/content/remembrance-view';
 export interface ChronicleSnapshot {
  accountId:string;year:number;cutoffAtMs:number;accountCreatedAtMs:number;
  /** The actual capture may be delayed; source cutoff still must be exact. */
  capturedAtMs:number;
  metrics:readonly ChronicleMetric[];
 }
-export type ChronicleView=
- | {status:'closed'}
- | {status:'sealed';revealsAtMs:number;serverNowMs:number}
- | {status:'pending';revealsAtMs:number}
- | {status:'not_applicable'}
- | {status:'ready';year:number;cutoffAtMs:number;accountCreatedAtMs:number;metrics:readonly ChronicleMetric[]};
 const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated']);
 function validTime(value:number){return Number.isSafeInteger(value)&&value>=0;}
 

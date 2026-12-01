@@ -270,7 +270,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  if(!next)throw new Error('Action queue is empty.');
  try{
   const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
-  if(prepared.activity||prepared.character?.id!==state.character.id||prepared.character?.classTraining)throw Error('queue_boundary_invalid_candidate');
+  if(boundaryReview&&(prepared.activity||prepared.character?.id!==state.character.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
   const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
@@ -302,6 +302,7 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  }
 }
 export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview){
+ const previousKind=state.activity?.kind;
  if(state.activity?.queueGoalCompletedAtMs!==undefined&&state.activity.kind!=='combat'&&state.character?.activityQueueCombatRecovery){
   const before=state.activity;
   state=claimActivity(state,nowMs,boundaryReview).state;
@@ -309,7 +310,7 @@ export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryRev
   if(boundaryReview&&state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs))return state;
   state={...state,activity:null};
  }
- return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview);
+ return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview,previousKind);
 }
 function continueCompletedQueueActivity(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle){
  return {...state,outOfCombatSinceMs:undefined,activity:{...source,lastClaimAtMs:nowMs,queueGoalCompletedAtMs:source.queueGoalCompletedAtMs??nowMs,progressFraction:reward.nextProgressFraction,sessionKills:(source.sessionKills??0)+(source.kind==='combat'?reward.kills:0),sessionChampions:(source.sessionChampions??0)+(reward.championEncounters?.count??0)}};

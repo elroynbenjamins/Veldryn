@@ -2,10 +2,13 @@
 # Reconcile after private transport, archive and receipt-normalization corrections.
 name: Remembrance candidate rebuild
 on:
-  push:
-    branches: ['chatgpt/turning-remembrance-foundation']
+  pull_request:
+    types: [opened, synchronize, reopened]
     paths:
       - '.github/workflows/remembrance-candidate-rebuild.yml'
+      - 'backend/online/**'
+      - 'apps/mobile/src/core/**'
+      - 'apps/mobile/src/content/**'
 permissions:
   contents: write
 concurrency:
@@ -13,12 +16,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rebuild:
-    if: github.repository == 'elroynbenjamins/Veldryn' && github.ref == 'refs/heads/chatgpt/turning-remembrance-foundation'
+    if: github.repository == 'elroynbenjamins/Veldryn' && github.event.pull_request.number == 2070 && github.event.pull_request.head.ref == 'chatgpt/turning-remembrance-foundation' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:

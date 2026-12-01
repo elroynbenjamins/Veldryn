@@ -32,5 +32,6 @@ test('real verifier refuses fabricated and malformed transaction or notification
  for(const bad of [null,{},'abc','x'.repeat(65537),b64({alg:'none'})+'.'+b64(claims)+'.AA',forged]){
   await assert.rejects(api.transaction(bad,owner),{code:'invalid_signed_data'});
   await assert.rejects(api.notification(bad),{code:'invalid_signed_data'});
+  await assert.rejects(api.renewal(bad),{code:'invalid_signed_data'});
  }
 });

@@ -23,6 +23,11 @@ insert into public.server_action_receipts values
  ('00000000-0000-4000-8000-000000000001','online_game_v1','old-ore','{"result":{"activity":{"kind":"mining"},"reward":{"items":[{"itemId":"COPPER_ORE","quantity":5}]}}}','2026-11-24 00:00+00'),
  ('00000000-0000-4000-8000-000000000003','online_game_v1','qa-old','{"result":{"activity":{"kind":"mining"},"reward":{"items":[{"itemId":"COPPER_ORE","quantity":99}]}}}','2026-11-24 00:00+00');
 \ir chronicle-2026-storage-candidate.sql
+-- The optimized installation no longer scans historical rows under the receipt lock.
+do $$begin
+ if private.backfill_remembrance_2026()<>1 then raise exception 'expected one retained receipt';end if;
+ if private.backfill_remembrance_2026()<>0 then raise exception 'duplicate recovery';end if;
+end $$;
 \ir remembrance-2026-authority-candidate.sql
 \ir chronicle-2026-storage-candidate-tests.sql
 

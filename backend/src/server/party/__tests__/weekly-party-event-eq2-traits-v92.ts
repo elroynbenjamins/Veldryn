@@ -683,12 +683,15 @@ async function testNonpayingLedgerV97():Promise<void>{
    const released=new Promise<void>(resolve=>{unlock=resolve;});
    locks.set(key,previous.then(()=>released));
    await previous;
-   const pending=new Map(saved);
+   // Stage only this encounter's row. Copying/replacing the entire map
+   // under a per-key lock loses unrelated commits when two keys overlap.
+   let pending=saved.get(key)??null;
    try{
     let inserted=false;
     const value=await fn({
      read:async k=>{
-      const row=pending.get(k)??null;
+      assert.equal(k,key,'read must stay inside transaction key');
+      const row=pending;
       if(inserted&&readbackFault==='missing')return null;
       if(inserted&&readbackFault==='incorrect'&&row)
        return {...row,eventId:'QA_CORRUPTED_READBACK'};
@@ -696,13 +699,14 @@ async function testNonpayingLedgerV97():Promise<void>{
      },
      insert:async receipt=>{
       if(mutateInsert)Object.assign(receipt,{eventId:'QA_MUTATED_INSERT'});
-      pending.set(receipt.key,receipt);
+      assert.equal(receipt.key,key,'insert must stay inside transaction key');
+      assert.equal(pending,null,'cannot overwrite existing receipt');
+      pending=receipt;
       inserted=true;
       if(failInsert){failInsert=false;throw Error('qa_insert_fault');}
      },
     });
-    saved.clear();
-    for(const [k,v] of pending)saved.set(k,v);
+    if(inserted&&pending!==null)saved.set(key,pending);
     return value;
    }finally{unlock();}
   },
@@ -776,6 +780,37 @@ async function testNonpayingLedgerV97():Promise<void>{
   replay:replayedReview,store,
  }),/party_event_v97_unreleased/);
  assert.equal(saved.size,1);
+ // Receipt objects are deliberately mutable in this test adapter. Neither
+ // a newly recorded response nor a retry may alias the stored row/array.
+ const storedBefore=structuredClone(saved.get(winner.receipt.key)!);
+ for(const response of [winner,replayer,ackLostRetry,freshRetry]){
+  Object.assign(response.receipt,{eventId:'QA_CALLER_MUTATION'});
+  (response.receipt.accountIds as string[])[0]='QA_CALLER_ACCOUNT';
+  assert.deepEqual(saved.get(storedBefore.key),storedBefore);
+ }
+ const cleanRetry=await recordNonpayingPartyReviewV97({replay:fresh,store},true);
+ assert.equal(cleanRetry.newlyRecorded,false);
+ assert.deepEqual(cleanRetry.receipt,storedBefore);
+ // Different encounter keys can execute concurrently without replacing
+ // unrelated rows. Both first writes must survive and both retries recover.
+ const otherReplays=['QA_V97_DISTINCT_A','QA_V97_DISTINCT_B'].map(encounterId=>
+  reviewFrozenPartyEventReplayV96({
+   ...original,witness:{...original.witness,encounterId},
+  },true));
+ const otherResults=await Promise.all(otherReplays.map(replay=>
+  recordNonpayingPartyReviewV97({replay,store},true)));
+ assert.equal(otherResults.filter(r=>r.newlyRecorded).length,2);
+ assert.notEqual(otherResults[0].receipt.key,otherResults[1].receipt.key);
+ assert.equal(saved.size,3,'parallel distinct encounter commits must all survive');
+ assert.deepEqual(saved.get(storedBefore.key),storedBefore);
+ for(let i=0;i<otherReplays.length;i++){
+  const retried=await recordNonpayingPartyReviewV97({replay:otherReplays[i],store},true);
+  assert.equal(retried.newlyRecorded,false);
+  assert.deepEqual(retried.receipt,otherResults[i].receipt);
+  assert.equal(retried.receipt.claimable,false);
+  assert.equal(retried.receipt.rewardGranted,false);
+ }
+ console.log('PARTY_EVENT_V97_DISTINCT_KEY_AND_DETACHED_RECEIPT_PASS');
  console.log('PARTY_EVENT_V96_V97_NONPAYING_REPLAY_LEDGER_PASS');
 }
 void testNonpayingLedgerV97().catch(error=>{

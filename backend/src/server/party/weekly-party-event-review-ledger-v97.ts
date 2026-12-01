@@ -34,6 +34,7 @@ export interface ReviewLedgerTransactionV97 {
 }
 export interface ReviewLedgerStoreV97 {
  /** MUST serialize/lock the key on one DB transaction in future adapter.
+  * Invoke and await fn exactly once; a retry must be a new service call.
   * The current tests only implement a fake, not a production guarantee. */
  readonly transact:<T>(key:string,fn:(
   transaction:ReviewLedgerTransactionV97)=>Promise<T>)=>Promise<T>;
@@ -117,14 +118,26 @@ export async function recordNonpayingPartyReviewV97(input:{
   independentlyCertified:false,claimable:false,rewardGranted:false,
  };
  requireCanonicalReceipt(expected);
- return input.store.transact(key,async tx=>{
+ // Do not trust an adapter-supplied outer result. A broken adapter may
+ // skip the transaction callback, swallow its failure, or replace its return.
+ // This is a QA integrity fence, NOT evidence of a durable DB commit.
+ let calls=0;
+ let completed:{newlyRecorded:boolean}|undefined;
+ let closed=false;
+ const finish=(newlyRecorded:boolean):ReviewLedgerResultV97=>{
+  if(closed||calls!==1)fail('invalid_transaction_execution');
+  completed={newlyRecorded};
+  return {receipt:detachedReceipt(expected),newlyRecorded};
+ };
+ const returned=await input.store.transact(key,async tx=>{
+  if(closed||++calls!==1)fail('invalid_transaction_execution');
   if(!tx||typeof tx.read!=='function'||
    typeof tx.insert!=='function')fail('untrusted_transaction');
   const prior=await tx.read(key);
   if(prior!==null){
    requireCanonicalReceipt(prior);
    if(!sameReceipt(prior,expected))fail('conflicting_replay');
-   return {receipt:detachedReceipt(expected),newlyRecorded:false};
+   return finish(false);
   }
   // Never give the store the object used as our comparison baseline.
   // An adapter mutating its insert argument must not change expected.
@@ -134,6 +147,11 @@ export async function recordNonpayingPartyReviewV97(input:{
   if(readback===null)throw Error('party_event_v97_missing_readback');
   requireCanonicalReceipt(readback);
   if(!sameReceipt(readback,expected))fail('incorrect_readback');
-  return {receipt:detachedReceipt(expected),newlyRecorded:true};
- });
+  return finish(true);
+ }).finally(()=>{closed=true;});
+ if(calls!==1||!completed||!returned||returned.newlyRecorded!==completed.newlyRecorded)
+  fail('invalid_transaction_execution');
+ requireCanonicalReceipt(returned.receipt);
+ if(!sameReceipt(returned.receipt,expected))fail('incorrect_transaction_result');
+ return {receipt:detachedReceipt(expected),newlyRecorded:completed.newlyRecorded};
 }

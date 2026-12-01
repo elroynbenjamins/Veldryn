@@ -1,4 +1,5 @@
 # Temporary isolated candidate workflow. Remove after verified bundle reconciliation.
+# Reconcile after private transport, archive and receipt-normalization corrections.
 name: Remembrance candidate rebuild
 on:
   push:

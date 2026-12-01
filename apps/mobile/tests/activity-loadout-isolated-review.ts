@@ -258,6 +258,25 @@ assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,scope:{...
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,verifyReservationCustody:()=>false}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:directWood.state}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:{...routeConfig,bindings:routeConfig.bindings.slice(0,1)}}));
+// A verification callback may not silently change the routing, source,
+// or reservation being reviewed. Preserve original test fixtures.
+assert.throws(()=>activityLoadoutSnapshotDigest(new Array(1)),/loadout_snapshot_invalid_value/);
+const changedRoute={...routeConfig,bindings:[...routeConfig.bindings]};
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:changedRoute,
+ verifyPersistedState:()=>{changedRoute.bindings.pop();return true;}}),/loadout_reservation_unverified_state/);
+const changedCustodyRoute={...routeConfig,bindings:[...routeConfig.bindings]};
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:changedCustodyRoute,
+ verifyReservationCustody:()=>{changedCustodyRoute.autoSwitch=false;return true;}}),/loadout_reservation_custody_rejected/);
+const guardState=structuredClone(routedState);
+const guardConfig={...routeConfig,verifyNoFrozenEncounter:()=>{guardState.character!.currentHp+=1;return true;}};
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:guardState,config:guardConfig}),/loadout_reservation_invalid_scope/);
+let guardCalls=0;
+const secondGuardState=structuredClone(routedState);
+const secondGuardConfig={...routeConfig,verifyNoFrozenEncounter:()=>{if(++guardCalls===2)secondGuardState.character!.currentHp+=1;return true;}};
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:secondGuardState,config:secondGuardConfig}),/loadout_reservation_unverified_state/);
+assert.equal(guardCalls,2);
+assert.equal(JSON.stringify(routedState),reservationBefore);
+console.log('ACTIVITY_LOADOUT_RESERVATION_INTEGRITY: five adversarial digest/routing/state checks; unchanged source');
 console.log('ACTIVITY_LOADOUT_RESERVATION: five encounter scopes, source revision and copy custody, deterministic no-write projections');
 
 import {enqueueActivity} from '../src/core/activity-queue';

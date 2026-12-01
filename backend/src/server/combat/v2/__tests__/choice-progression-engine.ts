@@ -1,7 +1,6 @@
 import {strict as assert} from 'node:assert';
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import {compileElementalGearV2,ELEMENTAL_EQUIPMENT_VERSION,type StoredElementalRollV2} from '../choice-elemental-equipment';
-import type {ServerAffixPolicyV2} from '../equipment-affixes';
 import {CombatRng} from '../../deterministic-rng';
 import {hitChance} from '../../calculations';
 import {launchPlayer} from '../../content/launch-combat';
@@ -128,7 +127,7 @@ const typedGear=compileElementalGearV2('P','C',{weapon:'w'},
  {w:{id:'w',itemId:'fixture_weapon',ownerCharacterId:'C',tier:'T1',rarity:'rare',quality:50}},
  {fixture_weapon:{itemId:'fixture_weapon',slot:'weapon',tier:'T1',primaryStats:{attackPower:1}}},
  {w:{instanceId:'w',slot:'weapon',tier:'T1',rarity:'rare',quality:50,affixes:[]}},
- {limits:{} as ServerAffixPolicyV2['limits'],countsByTierRarity:{'T1:rare':1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:3},{w:typedRoll});
+ {countsByTierRarity:{'T1:rare':1}},{w:typedRoll});
 let effectA='',effectB='';
 const nodes=['fire:1','fire:2'];
 const noGear=prepareChoiceEncounterV2(i,[source(nodes)],[foe({fire:-1000})],(_i,_p,_e,_d,_g,effect)=>{effectA=effect;return true;});

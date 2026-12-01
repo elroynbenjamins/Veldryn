@@ -10,6 +10,8 @@ import {deriveWorldBossPreparationReviewV2,applyWorldBossStartingHpReviewV2,crea
  * PRODUCTION OFF: no router imports this module.
  */
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
+import {compileElementalGearV2,type StoredElementalRollV2,type ElementalGearEvidenceV2} from './choice-elemental-equipment';
+import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import type {ActionStreamRngReviewPolicy} from '../deterministic-rng';
 import {compileDraftDungeonRewardCombatV2,type VerifiedDungeonRewardSnapshotV2} from './dungeon-rewards-v2';
 import {issueDungeonRewardEngineAuthorityV2} from './dungeon-reward-engine-v2';
@@ -54,6 +56,8 @@ export interface TrustedEquipmentRuntimeV2 {
  /** Only from a versioned, approved server item catalogue. */
  readonly definitionsByItemId:Readonly<Record<string,EquipmentBaseDefinitionV2>>;
  readonly affixesByInstanceId:Readonly<Record<string,TrustedEquipmentItemAffixesV2>>;
+ /** Private, source-verified typed rolls sharing the ordinary affix budget. */
+ readonly elementalRollsByInstanceId?:Readonly<Record<string,StoredElementalRollV2>>;
  readonly basePolicy:ApprovedEquipmentBasePolicyV2;
  /** Server-approved rarity order + multipliers. Mandatory on v2. */
  readonly rarityPolicy:ApprovedRarityLadderV2;
@@ -68,6 +72,8 @@ interface PersonalStatStagesV2{
  readonly afterItemBase:CombatStats;
  readonly afterSets:CombatStats;
  readonly afterAffixes:CombatStats;
+ /** Hidden choice stage, outside existing CP attribution. */
+ readonly afterChoices?:CombatStats;
 }
 interface PersonalStatContributionsV2{
  readonly classOnly:CombatStats;
@@ -121,6 +127,7 @@ export interface EquipmentEncounterEvidenceV2 {
  readonly baseSources:readonly BaseEquipmentSourceV2[];
  readonly setEffects:readonly ResolvedSetEffectV2[];
  readonly affixSources:readonly AppliedEquipmentAffixV2[];
+ readonly elementalGear?:ElementalGearEvidenceV2;
  readonly composition?:PowerCompositionDiagnosticV2;
  readonly powerAttribution?:ReturnType<typeof reviewPowerAttributionV2>;
  /** QA-only: verified reward overlay applied after all equipment/skill stats. */
@@ -143,7 +150,14 @@ export interface TrustedPartySyncRehearsalV2 {
  readonly scope:PartySyncScopeV2;
  readonly verifyPersisted:(scope:PartySyncScopeV2,digest:string)=>boolean;
 }
+/** Private persisted-source verification dependency; not a public route. */
+export interface TrustedChoiceReviewPortV2{
+ readonly players:readonly ChoicePlayerSource[];
+ readonly enemies:readonly ChoiceEnemySource[];
+ readonly verify:Parameters<typeof prepareChoiceEncounterV2>[3];
+}
 export interface UnifiedEncounterReviewOptionsV2 {
+ readonly choice?:TrustedChoiceReviewPortV2;
  readonly synchronizationMode?:SyncModeV2;
  readonly synchronization?:TrustedPartySyncRehearsalV2;
  readonly aiPolicy?:'tactical'|'authored-priority';
@@ -160,7 +174,10 @@ function compileEquippedActor(
  actor:CombatantDefinition,
  build:VerifiedSkillBuildV2,
  runtime:TrustedEquipmentRuntimeV2,
+ choiceElementalVariants=false,
 ):{actor:CombatantDefinition;evidence:EquipmentEncounterEvidenceV2}{
+ if(!choiceElementalVariants&&Object.keys(runtime.elementalRollsByInstanceId??{}).length)
+   throw Error('choice_elemental_equipment_requires_choice');
  if(runtime.actorId!==actor.id||!runtime.characterId||build.actor!==actor)
    throw Error('combat_v2_equipment_actor_not_verified');
  // Legacy gems and alchemy must not disappear silently. Their full 2.0
@@ -198,7 +215,7 @@ function compileEquippedActor(
  // Strict boundary: the launch actor's stats/abilities may already contain
  // legacy gear. Only verified server class-level policy can issue the base.
  const classOnly=issueClassOnlyActorV2(actor,build.verified,runtime.classBaselinePolicy);
- const skills=compileServerSkillBuildV2(true,{...build,actor:classOnly});
+ const skills=compileServerSkillBuildV2(true,{...build,actor:classOnly},choiceElementalVariants);
  // Gate every full encounter on the verified and deterministic 0–100
  // quality curve and authored rarity ordering before changing stats.
  assertApprovedEquipmentScalingV2(runtime.basePolicy,runtime.rarityPolicy);
@@ -230,6 +247,7 @@ function compileEquippedActor(
 function compileEquippedEncounterActors(
  input:CombatInput,builds:readonly VerifiedSkillBuildV2[],
  runtime:readonly TrustedEquipmentRuntimeV2[],
+ choiceElementalVariants=false,
 ){
  if(builds.length!==input.players.length||runtime.length!==input.players.length)
   throw Error('combat_v2_complete_build_and_gear_snapshots_required');
@@ -253,7 +271,7 @@ function compileEquippedEncounterActors(
   actors.add(actor.id);
   const build=byId.get(actor.id),gear=gearById.get(actor.id);
   if(!build||!gear)throw Error('combat_v2_missing_equipped_build_actor');
-  const compiled=compileEquippedActor(actor,build,gear);
+  const compiled=compileEquippedActor(actor,build,gear,choiceElementalVariants);
   for(const copy of Object.values(build.selected.equipment)){
    if(typeof copy!=='string')continue;
    if(copies.has(copy))throw Error('combat_v2_duplicate_encounter_equipment_copy');
@@ -274,13 +292,17 @@ export function simulateUnifiedEquipmentCombatV2(
  dungeonRewardPort?:TrustedDungeonRewardPortV2,
  review?:UnifiedEncounterReviewOptionsV2,
 ):UnifiedEquipmentEncounterResultV2{
+ if(!review?.choice&&runtime.some(r=>Object.keys(r.elementalRollsByInstanceId??{}).length))throw Error('choice_elemental_equipment_requires_choice');
  if(!serverEnabled){
+  if(review?.choice)throw Error('combat_v2_choice_requires_complete_v2');
   if(review!==undefined)throw Error('combat_v2_sync_requires_complete_v2');
   if(traitPort)throw Error('combat_v2_trait_port_requires_complete_v2');
   if(dungeonRewardPort)throw Error('combat_v2_dungeon_reward_requires_complete_v2');
   if(authoredEnemyKit)throw Error('combat_v2_enemy_kit_requires_complete_v2');
   return {combat:simulateCombat(input),enemyMechanicLabels:[],equipmentEvidence:[]};
  }
+ if(review?.choice&&(dungeonRewardPort||review.synchronization!==undefined||review.synchronizationMode!==undefined))
+  throw Error('combat_v2_mixed_choice_review_authority');
  if(review?.synchronization&&(authoredEnemyKit||traitPort||dungeonRewardPort||
     review.synchronizationMode!==review.synchronization.scope.mode))
   throw Error('combat_v2_sync_rehearsal_scope_conflict');
@@ -303,7 +325,26 @@ export function simulateUnifiedEquipmentCombatV2(
  // verified, versioned state-conversion adapter.
  if(input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0)
    throw Error('combat_v2_persistent_state_adapter_required');
- const {byId,gearById,evidence,players}=compileEquippedEncounterActors(input,builds,runtime);
+ const {byId,gearById,evidence,players}=compileEquippedEncounterActors(input,builds,runtime,review?.choice!==undefined);
+ const prepareChoices=(base:CombatInput)=>{
+  const port=review?.choice;
+  if(!port)return {input:base,authority:undefined};
+  for(const source of port.players){
+   const gear=gearById.get(source.actorId);
+   if(!gear||gear.characterId!==source.characterId)throw Error('combat_v2_choice_owner_mismatch');
+  }
+  const typedGear=runtime.map(r=>compileElementalGearV2(r.actorId,r.characterId,byId.get(r.actorId)!.selected.equipment,r.instancesById,r.definitionsByItemId,r.affixesByInstanceId,r.affixPolicy,r.elementalRollsByInstanceId));
+  const prepared=prepareChoiceEncounterV2(base,port.players,port.enemies,port.verify,typedGear);
+  for(let i=0;i<evidence.length;i++){
+   const row=evidence[i],actor=prepared.input.players.find(p=>p.id===row.actorId)!;
+   const gear=gearById.get(row.actorId)!;
+   // Reuse the canonical final-stat rejection boundary after choice overlays.
+   // Do not attribute choice gains to the existing equipment CP budget.
+   finalizePersonalStatsV2({...row.statStages,afterAffixes:actor.stats},gear.basePolicy,gear.setsPolicy);
+   evidence[i]={...row,elementalGear:typedGear.find(g=>g.actorId===row.actorId),statStages:{...row.statStages,afterChoices:{...actor.stats}}};
+  }
+  return prepared;
+ };
  const synchronizationReview=review?.synchronizationMode===undefined?undefined:
   planPartySynchronizationV2(review.synchronizationMode,input.players.map(actor=>({
    classId:byId.get(actor.id)!.verified.classId,
@@ -314,7 +355,8 @@ export function simulateUnifiedEquipmentCombatV2(
   const proof=verifyPersistedEnemyKitsV2(input.enemies,snapshot);
   if(snapshot.seed!==input.seed)
    throw Error('combat_v2_enemy_kit_seed_mismatch');
-  const assembledInput:CombatInput={...input,players,enemies:[...proof.enemies]};
+  const choice=prepareChoices({...input,players,enemies:[...proof.enemies]});
+  const assembledInput=choice.input;
   // Source-validated room bonuses are applied AFTER class, skills and exact
   // equipment; the resulting encounter is rebound to both engine authorities.
   const finalInput=dungeonRewardPort?
@@ -335,7 +377,7 @@ export function simulateUnifiedEquipmentCombatV2(
       dungeonRewardPort.verifyPersisted):undefined;
   return {
     combat:simulateCombatWithServerAuthoritiesV2(finalInput,{
-     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,
+     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,
     }),
     enemyMechanicLabels:proof.preview.flatMap(p=>[
       ...p.abilityNames.map(name=>p.enemyId+': '+name),
@@ -349,7 +391,8 @@ export function simulateUnifiedEquipmentCombatV2(
   };
  }
  const enemies=compileEnemiesForCombatV2(input.enemies,true);
- const finalInput={...input,players,enemies:[...enemies.enemies]};
+ const choice=prepareChoices({...input,players,enemies:[...enemies.enemies]});
+ const finalInput=choice.input;
  const rehearsal=review?.synchronization;
  if(rehearsal&&(!synchronizationReview||rehearsal.scope.members.length!==players.length||
    rehearsal.scope.members.some((m,i)=>m.actorId!==players[i].id||
@@ -357,7 +400,7 @@ export function simulateUnifiedEquipmentCombatV2(
   throw Error('combat_v2_sync_rehearsal_roster_mismatch');
  const syncAuthority=rehearsal?issuePartySyncAuthorityV2(rehearsal.scope,finalInput,rehearsal.verifyPersisted):undefined;
  return {
-  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy}),
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority}),
   enemyMechanicLabels:enemies.mechanicLabels,
   equipmentEvidence:evidence,
   ...(synchronizationReview?{synchronizationReview}:{}),

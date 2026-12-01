@@ -9,6 +9,7 @@ import {authorizePartySyncV2,type PartySyncAuthorityV2} from './v2/party-sync-au
 import type {SyncStatV2} from './v2/party-synchronization';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
+import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
 import {authorizeDungeonRewardEngineV2,type DungeonRewardEngineAuthorityV2,
@@ -52,6 +53,8 @@ export interface ServerCombatAuthoritiesV2 {
  readonly rngReviewPolicy?:ActionStreamRngReviewPolicy;
  /** Hidden QA only: opaque source-verified three-family damage gem review. */
  readonly privateDamageGem?:PrivateDamageGemAuthorityV2;
+ /** Hidden choice review only; never supplied by public gameplay. */
+ readonly choice?:ChoiceEngineAuthority;
  /** Isolated World Boss QA only: no payout or public input authority. */
  readonly protectionTrace?:ProtectionTraceV2[];
  readonly worldBossGuardReview?:WorldBossGuardPortReviewV2;
@@ -60,34 +63,38 @@ export function simulateCombatWithServerAuthoritiesV2(
  input:CombatInput,authorities:ServerCombatAuthoritiesV2,
 ):CombatResult{
  if(!authorities||typeof authorities!=='object'||Array.isArray(authorities)||
-   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','protectionTrace','worldBossGuardReview'].includes(key)))
+   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','protectionTrace','worldBossGuardReview'].includes(key)))
   throw Error('combat_v2_unknown_authority_channel');
  if(authorities.aiPolicy!==undefined&&authorities.aiPolicy!=='tactical'&&authorities.aiPolicy!=='authored-priority')
   throw Error('combat_v2_unknown_ai_policy');
  return simulateCombat(input,authorities.enemy,authorities.equipmentTrait,
-  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.protectionTrace,authorities.worldBossGuardReview);
+  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.protectionTrace,authorities.worldBossGuardReview);
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
-export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, protectionTrace?:ProtectionTraceV2[], worldBossGuardReview?:WorldBossGuardPortReviewV2): CombatResult {
+export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority, protectionTrace?:ProtectionTraceV2[], worldBossGuardReview?:WorldBossGuardPortReviewV2): CombatResult {
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
   if(protectionTrace!==undefined&&(!Array.isArray(protectionTrace)||protectionTrace.length!==0||
     !equipmentTraitAuthority||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
-    dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))throw Error('combat_v2_invalid_protection_review_scope');
+    dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||choiceAuthority!==undefined))throw Error('combat_v2_invalid_protection_review_scope');
   if(worldBossGuardReview!==undefined&&(!equipmentTraitAuthority||enemyV2Authority||dungeonRewardAuthority||
-    eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+    eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||choiceAuthority!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     input.enemies.length!==1||input.enemies[0].id!==worldBossGuardReview.bossId||!input.enemies[0].boss||
     input.players.some(p=>!p.combatV2||p.effectGems?.length||p.alchemyModifiers)||
     typeof worldBossGuardReview.resolveHit!=='function'||typeof worldBossGuardReview.restore!=='function'||
     !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier)||worldBossGuardReview.bossIncomingMultiplier<.8||worldBossGuardReview.bossIncomingMultiplier>1||
     !Number.isFinite(worldBossGuardReview.healingMultiplier)||worldBossGuardReview.healingMultiplier<1||worldBossGuardReview.healingMultiplier>1.05))
     throw Error('combat_v2_invalid_world_boss_review_scope');
+  if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
+    throw Error('combat_v2_mixed_choice_review_authority');
+  const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
   const enemyV2Effects=authorizeEnemyV2EngineExecution(input,enemyV2Authority);
   // No token -> no equipment trait runtime actions, preserving every legacy
   // and previously compiled V2 run. Exact-token validation is server-owned.
   const equipmentSources=authorizeEquipmentV2TraitEngine(input,equipmentTraitAuthority);
-  const equipmentTraitRuntime=equipmentTraitAuthority
-    ?new EquipmentTraitRuntimeV2(equipmentSources):undefined;
+  const passiveRetaliation=new Map([...choiceProfiles].filter(([,p])=>p.retaliationBps>0).map(([id,p])=>[id,p.retaliationBps]));
+  const equipmentTraitRuntime=equipmentTraitAuthority||passiveRetaliation.size>0
+    ?new EquipmentTraitRuntimeV2(equipmentSources,passiveRetaliation):undefined;
   const dungeonRewards=authorizeDungeonRewardEngineV2(input,dungeonRewardAuthority);
   if(eq2PrivateHitAuthority!==undefined&&(equipmentTraitAuthority!==undefined||dungeonRewardAuthority!==undefined||partySyncAuthority!==undefined||reviewAiPolicy==='tactical'))throw Error('eq2_private_hit_v22_mixed_authority');
   const eq2PrivateHit=authorizeEq2PrivateHitQaV22(input,eq2PrivateHitAuthority);
@@ -117,7 +124,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const v2Encounter=players.some(player=>Boolean(player.definition.combatV2));
   const tacticalAi=v2Encounter&&reviewAiPolicy==='tactical';
   const sequenceHoldsV2=new Map<string,number>();
-  const rng=new CombatRng(input.seed,rngReviewPolicy===ACTION_STREAM_RNG_QA_V2); const events:CombatEvent[]=[{atMs:0,type:'combat_start',...(actionRng?{detail:rngReviewPolicy}:{})}];
+  const rng=new CombatRng(input.seed,choiceAuthority!==undefined||rngReviewPolicy===ACTION_STREAM_RNG_QA_V2); const events:CombatEvent[]=[{atMs:0,type:'combat_start',...(actionRng?{detail:rngReviewPolicy}:{})}];
   let runCapstone:(actor:CombatantState,kind:CapstoneTriggerV2,now:number,target?:CombatantState,ctx?:CapstoneContextV2)=>void=()=>{};
   let runReactive:(actor:CombatantState,kind:ReactiveTriggerV2,now:number,target?:CombatantState,ctx?:ReactiveContextV2)=>void=()=>{};
   const resource=(actor:CombatantState,kind:Parameters<typeof awardCombatResourceV2>[1],now:number,id:string)=>{
@@ -390,6 +397,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       raw*=wardMultiplier;
       if(reviewPreReactive!==undefined)reviewPreReactive*=wardMultiplier;
     }
+    if(choiceAuthority!==undefined)raw*=choiceDamageMultiplierV2(choiceProfiles,source.definition.id,target.definition.id,effect.damageType,abilityId);
     const syncReduction=1-sync(target,'damage_reduction_pct');
     raw*=syncReduction;
     if(reviewPreReactive!==undefined)reviewPreReactive*=syncReduction;
@@ -614,8 +622,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(outcome){
         const bonus=Math.min(source.hp,guardHit(now,target,source,'V2_EQUIPMENT_TRAIT:'+outcome.traitId,outcome.amount));
         if(bonus>0){source.hp-=bonus;source.damageTaken+=bonus;target.damageDone+=bonus;
-          events.push({atMs:now,type:'equipment_trait_trigger',actorId:target.definition.id,
-            targetId:source.definition.id,abilityId:'V2_EQUIPMENT_TRAIT:'+outcome.traitId,
+          events.push({atMs:now,type:outcome.traitId==='passive_retaliation'?'passive_trigger':'equipment_trait_trigger',actorId:target.definition.id,
+            targetId:source.definition.id,abilityId:outcome.traitId==='passive_retaliation'?'V2_PASSIVE:RETALIATION':'V2_EQUIPMENT_TRAIT:'+outcome.traitId,
             amount:Math.round(bonus*100)/100,detail:'retaliation_no_recursive_trigger'});
           if(source.hp<=0&&source.alive){source.alive=false;
             events.push({atMs:now,type:'death',targetId:source.definition.id,

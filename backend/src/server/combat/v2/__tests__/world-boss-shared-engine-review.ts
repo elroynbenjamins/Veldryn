@@ -98,6 +98,7 @@ const isolatedAuthority=issueEquipmentV2TraitAuthority(isolatedInput,f.compiled.
 const isolatedTrace:import('../world-boss-protection-review').ProtectionTraceV2[]=[];
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(isolatedInput,{equipmentTrait:isolatedAuthority,protectionTrace:isolatedTrace,rngReviewPolicy:ACTION_STREAM_RNG_QA_V2}),/combat_v2_invalid_protection_review_scope/);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(isolatedInput,{equipmentTrait:isolatedAuthority,protectionTrace:isolatedTrace,privateDamageGem:{} as NonNullable<import('../../engine').ServerCombatAuthoritiesV2['privateDamageGem']>}),/combat_v2_invalid_protection_review_scope/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(isolatedInput,{equipmentTrait:isolatedAuthority,protectionTrace:isolatedTrace,choice:{} as NonNullable<import('../../engine').ServerCombatAuthoritiesV2['choice']>}),/combat_v2_invalid_protection_review_scope/);
 assert.equal(isolatedTrace.length,0);
 const run=(input=f.input,scope=f.scope,ports=f.traitPorts,verify=f.verify,enabled=true)=>
  simulateWorldBossSharedEngineReviewV2(input,f.builds,f.runtime,ports,scope,verify,enabled);

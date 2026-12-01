@@ -1,3 +1,4 @@
+import {applyChoiceElementalVariantV2} from './choice-elemental-variants';
 /**
  * Skills 2.0 first executable combat slice.
  *
@@ -252,7 +253,7 @@ function modifiersFor(verified:VerifiedCharacterV2,selected:BuildSelectionV2):Mu
   return out;
 }
 /** Construct an immutable encounter-ready actor with server-owned effects. */
-export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSkillBuildV2):CombatantDefinition {
+export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSkillBuildV2,choiceElementalVariants=false):CombatantDefinition {
   if(!serverEnabled)return input.actor;
   const {actor,verified,selected}=input;
   if(actor.team!=='players'||actor.classId!==CLASS_NAMES_V2[verified.classId]&&actor.classId!==verified.classId
@@ -293,7 +294,8 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
     // debuff-only ally; ordinary River Stone and all V1 skills remain intact.
     const cleansingStream=verified.classId==='STONECALLER'&&
       record.name==='River Stone'&&index===1;
-    return {...upgraded,id:base.id+':v2:'+index,
+    const typed=choiceElementalVariants?applyChoiceElementalVariantV2(verified.classId,slot.variantId,upgraded):upgraded;
+    return {...typed,id:base.id+':v2:'+index,
       ...(cleansingStream?{target:'lowest_hp_ally_with_dot' as const,
         aiCondition:'ally_below_50_or_dot' as const}:{}),
       ...(spenders[record.name]?{combatV2:{spend:spenders[record.name],bonusPerStack:.055}}:{})};

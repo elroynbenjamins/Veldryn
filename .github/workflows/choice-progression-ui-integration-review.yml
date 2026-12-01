@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node tools/test-combat-v2-choice-progression-review.mjs
+      - run: node tools/test-choice-equipment-source-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-mobile-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-inspection-review.mjs
       - run: node --experimental-strip-types tools/test-passive-tree-plan-review.mjs
@@ -76,6 +78,14 @@ jobs:
       - run: node backend/dist/server/combat/v2/__tests__/choice-allocation-sql-store.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-review.js
       - run: node backend/dist/server/combat/v2/__tests__/choice-loadout-sql-review.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-progression-engine.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-elemental-variants.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-elemental-equipment.js
+      - run: node tools/tests/combat-v2-edge-isolation.test.mjs
+      - run: node backend/dist/server/combat/v2/__tests__/choice-equipment-budget-matrix.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js
+      - run: CHOICE_SOURCE_EQUIPMENT_REVIEW=1 node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js
+      - run: node backend/dist/server/combat/v2/__tests__/choice-hybrid-party-review.js
       - name: Confirm no public route imports private allocation or loadout authorities
         run: |
           if git grep -n -E 'prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-service|choice-allocation-sql-store|choice-allocation-api|choice-loadout-review|choice-loadout-sql-review|choice-loadout-api-review|choice-loadout-view-review|choice-loadout-extras-review|choice-loadout-skills-review|choice-loadout-gear-review' -- apps/mobile/src backend/online backend/supabase; then

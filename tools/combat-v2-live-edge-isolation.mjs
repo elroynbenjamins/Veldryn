@@ -20,6 +20,7 @@ const ALLOWED=new Set([
  './v2/equipment-private-hit-qa-v22',
  './v2/dungeon-reward-engine-v2',
  './v2/effect-gem-private-damage-authority',
+ './v2/choice-progression-engine-authority',
  './enemy-v2-status-rules',
 ]);
 const DISABLED='throw Error("combat_v2_not_available_in_live_edge_bundle");';
@@ -87,6 +88,13 @@ export function authorizePrivateDamageGemReviewV2(input,authority){
  return undefined;
 }
 `,
+ './v2/choice-progression-engine-authority':`
+export function authorizeChoiceEngineV2(input,authority){
+ if(authority!==undefined||input?.players?.some(player=>player.combatV2)) ${DISABLED}
+ return new Map();
+}
+export function choiceDamageMultiplierV2(){ ${DISABLED} }
+`,
  './v2/tactical-ai':`
 export const CRITICAL_SUPPORT_HP_V2=.30;
 export function supportV2(actor){if(actor?.combatV2) ${DISABLED} return false;}
@@ -147,6 +155,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'issueEq2PrivateHitQaV22','eq2-v22-private-current-hit-qa',
   'issuePrivateDamageGemAuthorityV2','private-damage-gem-review-v2-20261126',
   'private_damage_gem_review_token_mismatch',
+  'prepareChoiceEncounterV2','choice-progression-review-v6-equipment-elements','compileElementalGearV2','choice-elemental-equipment-v1','applyChoiceElementalVariantV2',
   'issuePartySyncAuthorityV2','party_sync_authority_',
   'issuePersistedPartyEquipmentV2TraitAuthority','party-v2-run-binding-review-1',
   'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',

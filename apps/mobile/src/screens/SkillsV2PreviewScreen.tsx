@@ -2,7 +2,8 @@
  * Skills 2.0 isolated design preview.
  *
  * IMPORTANT: intentionally NOT imported into live navigation. All actions
- * edit a local draft only; no commands, persistence, economy or combat writes.
+ * edit a local draft only unless a private authenticated review repository is
+ * explicitly injected; the connected host is separate from the local draft.
  * Connect authenticated, versioned server build APIs and translations before
  * exposing any of these controls to players.
  */
@@ -11,9 +12,12 @@ import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'rea
 import type {ClassId} from '../core/types';
 import {classSkillsFor} from '../content/class-skills';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
+import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
+import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {Panel} from '../components/Panel';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
 import {GameButton} from '../components/GameButton';
+import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
@@ -90,13 +94,16 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,onClose,
-}:{classId:ClassId;level:number;characterLabel?:string;onClose?:()=>void}){
+ classId,level,characterLabel,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
+}:{classId:ClassId;level:number;characterLabel?:string;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
  const data=skillsV2PreviewFor(classId),discipline=classSkillsFor(classId);
  const [tab,setTab]=useState<Tab>('overview');
+ const [showPassiveTree,setShowPassiveTree]=useState(false);
+ useEffect(()=>{setShowPassiveTree(false);},[classId,passiveTree?.characterId,passiveTree?.version]);
+ const scopedTree=passiveTree?.classId===classId?passiveTree:undefined;
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
  const [expanded,setExpanded]=useState<number|null>(0);
@@ -312,14 +319,16 @@ export function SkillsV2PreviewScreen({
    <Text style={s.helper}>Build changes will be validated by the server, blocked during combat, and linked to character-specific presets. Your current gear/companion presets will not be erased or automatically converted.</Text>
   </Panel>
  </View>;
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
-  showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+ if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+ return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
+  showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
    <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Skills 2.0</Text>
     <Text style={s.subtitle}>{characterLabel??data.name} · {data.name} ({data.role}) · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <View style={s.previewNote}><Text style={s.previewText}>DEVELOPMENT PREVIEW · No live character changes</Text></View>
+  {scopedTree?<Panel style={s.panel}><View style={s.between}><Text style={s.skillName}>Passive stat tree</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} points</Text></View><Text style={s.helper}>Separate from ability talents. Choose your character stat growth.</Text><GameButton title="Open passive tree" onPress={()=>setShowPassiveTree(true)}/></Panel>:null}
   <Panel style={s.resource}>
    <ClassResourceMeterV2 value={{label:data.resource,current:0,max:data.cap}} preview/>
    <Text style={s.helper}>Gain stacks: {resourceHelp[classId].gain}</Text>
@@ -332,7 +341,7 @@ export function SkillsV2PreviewScreen({
   </View>
   {tab==='overview'?renderOverview():tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
- </ScrollView>;
+ </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={onPassiveMutation} onRefresh={onPassiveRefresh}/>:null}</>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},

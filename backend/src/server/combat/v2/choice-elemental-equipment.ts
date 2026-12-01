@@ -3,7 +3,17 @@
  * No minting, RNG, reroll, custody verification or production registration. */
 import type {GearSlotV2} from './build-contract';
 import type {StoredEquipmentInstanceV2,EquipmentBaseDefinitionV2} from './equipment-base-stats';
-import type {TrustedEquipmentItemAffixesV2,ServerAffixPolicyV2} from './equipment-affixes';
+// Only the already verified ordinary roll count/identity is read here.
+// Do not pull the Node-only Forge mint/transaction implementation through
+// the shared combat engine's mobile TypeScript dependency graph.
+interface ElementalOrdinaryAffixBudgetV2 {
+ readonly instanceId:string;readonly tier:string;readonly rarity:string;
+ readonly quality:number;readonly slot:GearSlotV2;
+ readonly affixes:readonly unknown[];
+}
+interface ElementalRollBudgetPolicyV2 {
+ readonly countsByTierRarity:Readonly<Record<string,number>>;
+}
 export const ELEMENTAL_EQUIPMENT_VERSION='choice-elemental-equipment-v1' as const;
 export const ELEMENTS=['fire','ice','shadow','arcane','nature'] as const;
 export type Element=typeof ELEMENTS[number];
@@ -35,8 +45,8 @@ export function compileElementalGearV2(actorId:string,characterId:string,
  selected:Readonly<Partial<Record<GearSlotV2,string>>>,
  instances:Readonly<Record<string,StoredEquipmentInstanceV2>>,
  definitions:Readonly<Record<string,EquipmentBaseDefinitionV2>>,
- ordinary:Readonly<Record<string,TrustedEquipmentItemAffixesV2>>,
- affixPolicy:ServerAffixPolicyV2,
+ ordinary:Readonly<Record<string,ElementalOrdinaryAffixBudgetV2>>,
+ affixPolicy:ElementalRollBudgetPolicyV2,
  rows:Readonly<Record<string,StoredElementalRollV2>>={}):ElementalGearEvidenceV2{
  const slots=new Map(Object.entries(selected).map(([slot,id])=>[id,slot as GearSlotV2]));
  const outgoing:Partial<Record<Element,number>>={},resistance:Partial<Record<Element,number>>={};

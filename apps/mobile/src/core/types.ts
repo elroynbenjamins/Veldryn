@@ -9,7 +9,7 @@ export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'chest' | 'legs' | 'boo
 export interface CharacterLoadoutPreset{id:string;slotIndex:number;name:string;classId:ClassId;equipment:Partial<Record<GearSlot,string>>;equipmentInstanceIds?:Partial<Record<GearSlot,string>>;foodId?:string;companionId?:string;createdAtMs:number;updatedAtMs:number;}
 export type GemStat = 'attack'|'defense'|'hp';
 export type GemSocketKind='stat'|'effect';
-export type GemEffectId='combat_speed'|'boss_power'|'damage_reduction'|'recovery';
+export type GemEffectId='combat_speed'|'boss_power'|'damage_reduction';
 export interface GearEnhancementState { rank:number; failures:number; statGemId?:string; effectGemId?:string; /** Socketed gem roll, expressed as an integer 80–120% of the canonical grade value. Missing on older saves means 100%. */ statGemRollPercent?:number;effectGemRollPercent?:number; /** Legacy/read-model compatibility; normalized from named slots. */ gemIds:string[]; }
 export type ActivityKind = 'combat' | 'mining' | 'woodcutting' | 'fishing' | 'herbalism' | 'alchemy' | 'processing' | 'faith' | 'training' | 'exploration';
 export type CombatTacticId='assault'|'balanced'|'guarded';

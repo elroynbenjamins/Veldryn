@@ -51560,6 +51560,8 @@ function hasCompletedQuest(entry2, questId) {
 }
 function snapshotCharacterWorldProgress(state) {
   return {
+    outOfCombatSinceMs: state.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: state.outOfCombatRegenRemainder,
     unlockedMonsterIds: [...state.unlockedMonsterIds],
     exploredRouteIds: [...state.exploredRouteIds ?? []],
     defeatedBossIds: [...state.defeatedBossIds]
@@ -51585,6 +51587,8 @@ function legacyWorldProgress(entry2) {
 function restoreCharacterWorldProgress(entry2) {
   const legacy = legacyWorldProgress(entry2);
   return {
+    outOfCombatSinceMs: entry2.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: entry2.outOfCombatRegenRemainder,
     unlockedMonsterIds: Array.isArray(entry2.unlockedMonsterIds) ? [...entry2.unlockedMonsterIds] : legacy.unlockedMonsterIds,
     exploredRouteIds: Array.isArray(entry2.exploredRouteIds) ? [...entry2.exploredRouteIds] : legacy.exploredRouteIds,
     defeatedBossIds: Array.isArray(entry2.defeatedBossIds) ? [...entry2.defeatedBossIds] : legacy.defeatedBossIds
@@ -55111,7 +55115,9 @@ var REGIONAL_MONSTER_PRESSURE_MULTIPLIER = { entry: 0.92, standard: 1, hard: 1.1
 var REGIONAL_MIN_ATTRITION_HP_PER_HOUR = { Greenfields: 80, Silverbrook: 120, "Ironwood Forest": 240, "Old Mines": 280, "King's Road": 420, Sunscar: 780, Frostmarch: 1450, Ashlands: 2150 };
 var MISSING_GEAR_HUNT_ATTRITION_PER_TIER = 0.62;
 var MIN_UNHEALED_HP_FRACTION_PER_HOUR = 0.08;
-var OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE = 0.05;
+var OUT_OF_COMBAT_REGEN_INTERVAL_MS = 5 * 60 * 1e3;
+var OUT_OF_COMBAT_REGEN_FRACTION = 0.02;
+var OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE = OUT_OF_COMBAT_REGEN_FRACTION / 5;
 var GATHER_TIME_SCALE = 1.25;
 function offlineCapBreakdown(state) {
   const questMilestone = state.quests.some((q2) => q2.questId === "QST_005" && q2.status === "claimed");
@@ -55243,16 +55249,18 @@ function effectiveStats(state) {
   };
 }
 function settleOutOfCombatRecovery(state, nowMs) {
-  if (!state.character || state.activity) return state;
-  const maxHp = effectiveStats(state).hp, currentHp = Math.max(1, Math.min(maxHp, state.character.currentHp)), effectGems = equippedEffectGemBonuses(state), setCombat = equipmentSetCombatModifiers(state);
-  if (currentHp >= maxHp) return state.outOfCombatSinceMs === void 0 ? state : { ...state, outOfCombatSinceMs: void 0 };
-  const since = state.outOfCombatSinceMs;
-  if (!Number.isFinite(since) || since === void 0 || nowMs <= since) return state;
-  const elapsedSeconds = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - since) / 1e3));
-  const gained = Math.floor(maxHp * OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE * (1 + effectGems.recovery) * setCombat.recoveryMultiplier * (elapsedSeconds / 60));
-  if (gained <= 0) return state;
-  const nextHp = Math.min(maxHp, currentHp + gained);
-  return { ...state, character: { ...state.character, currentHp: nextHp }, outOfCombatSinceMs: nextHp >= maxHp ? void 0 : since };
+  if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
+  const maxHp = effectiveStats(state).hp, currentHp = Math.max(1, Math.min(maxHp, state.character.currentHp));
+  if (currentHp >= maxHp) return state.outOfCombatSinceMs === void 0 && state.outOfCombatRegenRemainder === void 0 ? state : { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0 };
+  const stored = state.outOfCombatSinceMs;
+  const since = typeof stored === "number" && Number.isFinite(stored) ? stored : Math.min(nowMs, state.activity?.lastClaimAtMs ?? state.character.classTraining?.lastClaimAtMs ?? nowMs);
+  if (nowMs < since) return state;
+  const ticks = Math.min(50, Math.floor((nowMs - since) / OUT_OF_COMBAT_REGEN_INTERVAL_MS));
+  if (ticks <= 0) return stored === since ? state : { ...state, outOfCombatSinceMs: since };
+  const carry = state.outOfCombatRegenRemainder;
+  const units = Math.round(maxHp * 100 * OUT_OF_COMBAT_REGEN_FRACTION) * ticks + (typeof carry === "number" && Number.isFinite(carry) ? Math.max(0, Math.min(99, carry)) : 0);
+  const gained = Math.floor(units / 100), nextHp = Math.min(maxHp, currentHp + gained);
+  return { ...state, character: { ...state.character, currentHp: nextHp }, outOfCombatSinceMs: nextHp >= maxHp ? void 0 : since + ticks * OUT_OF_COMBAT_REGEN_INTERVAL_MS, outOfCombatRegenRemainder: nextHp >= maxHp ? void 0 : units - gained * 100 };
 }
 function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntGoalId = "open") {
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
@@ -55266,7 +55274,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (!cumulativeMonsterUnlockIds(state).includes(monsterId) && !(m.regionalAreaAutoUnlock && state.character.level >= areaUnlockLevel)) throw new Error("Monster not unlocked");
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
-  return { ...state, outOfCombatSinceMs: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
 function regionalEquippedTierGap(state, expectedTier) {
   if (!state.character || expectedTier <= 0) return 0;
@@ -55280,6 +55288,7 @@ function regionalEquippedTierGap(state, expectedTier) {
 function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true) {
   if (!state.character) throw new Error("Create a character first.");
   if (state.activity) throw new Error("Stop the current activity before starting the queue.");
+  state = settleOutOfCombatRecovery(state, nowMs);
   const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)), next = queue[index];
   if (!next) throw new Error("Action queue is empty.");
   try {
@@ -55307,7 +55316,7 @@ function startNextQueuedActivity(state, nowMs) {
   return tryStartNextQueuedActivity(state, nowMs, true);
 }
 function continueCompletedQueueActivity(state, nowMs, source, reward3) {
-  return { ...state, outOfCombatSinceMs: void 0, activity: { ...source, lastClaimAtMs: nowMs, queueGoalCompletedAtMs: source.queueGoalCompletedAtMs ?? nowMs, progressFraction: reward3.nextProgressFraction, sessionKills: (source.sessionKills ?? 0) + (source.kind === "combat" ? reward3.kills : 0), sessionChampions: (source.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) } };
+  return { ...state, activity: { ...source, lastClaimAtMs: nowMs, queueGoalCompletedAtMs: source.queueGoalCompletedAtMs ?? nowMs, progressFraction: reward3.nextProgressFraction, sessionKills: (source.sessionKills ?? 0) + (source.kind === "combat" ? reward3.kills : 0), sessionChampions: (source.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) } };
 }
 function autoAdvanceActivityQueue(state, nowMs, source, reward3) {
   if (!state.character) return state;
@@ -55347,7 +55356,7 @@ function travelToRegion(state, regionId, nowMs) {
   const settled = claimActivity(state, nowMs);
   const portable = ["processing", "alchemy", "faith"].includes(settled.state.activity?.kind ?? "") || !settled.state.activity && !!settled.state.character?.classTraining;
   const stopped = portable ? settled.state : stopActivity(settled.state, nowMs);
-  const travelled = { ...stopped, currentRegionId: zone.id, ...portable ? {} : { outOfCombatSinceMs: nowMs } };
+  const travelled = { ...stopped, currentRegionId: zone.id };
   const next = normalizeActivityQueue(travelled.character?.activityQueue, activityQueueCapacity(travelled))[0];
   const locationIssue = next ? activityQueueLocationIssue(travelled, next) : void 0;
   const previousPause = travelled.character?.activityQueuePausedReason;
@@ -56103,7 +56112,7 @@ function claimActivity(state, nowMs) {
   reward3.offlineCapReached = nowMs > until && !!state.activity;
   reward3.queuePausedReason = state.character?.activityQueuePausedReason;
   reward3.pendingQueue = state.character?.activityQueue;
-  return { state, reward: reward3 };
+  return { state: settleOutOfCombatRecovery(state, nowMs), reward: reward3 };
 }
 function claimActivitySegment(state, nowMs) {
   const drill = state.character?.classTraining;
@@ -56134,6 +56143,7 @@ function claimActivitySegment(state, nowMs) {
 }
 function claimActivitySegmentRaw(state, nowMs) {
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
+  if (state.character?.classTraining || !state.activity || ["faith", "alchemy", "processing"].includes(state.activity.kind)) state = settleOutOfCombatRecovery(state, nowMs);
   if (state.character?.classTraining) {
     const r = settleClassDrills(state, nowMs, offlineCapSeconds(state)), next2 = reconcileCombatCompanionUnlocks(r.state, nowMs);
     return { state: next2, reward: withCompanionUnlocks(r.reward, state, next2) };
@@ -56190,10 +56200,11 @@ function claimActivitySegmentRaw(state, nowMs) {
   const idleWindow = idleRuleSettlementWindow(state, nowMs), settledAtMs = idleWindow.settleAtMs, idleStopReason = idleWindow.shouldStop ? idleWindow.reason : void 0, supply = idleWindow.supply, boosted = supply.reward;
   const reward3 = idleWindow.shouldStop && !boosted.stoppedReason ? { ...boosted, stoppedReason: idleStopReason, goalReached: !idleWindow.safety } : boosted;
   if (state.activity.kind !== "combat") {
+    const recovering = settleOutOfCombatRecovery(state, settledAtMs);
     const skills2 = state.skills.map((x) => x.skillId === state.activity.kind ? { ...x, xp: x.xp + reward3.xp, level: levelFromXp(x.xp + reward3.xp) } : x);
-    const routed2 = routeRewards(state, reward3.items, settledAtMs);
+    const routed2 = routeRewards(recovering, reward3.items, settledAtMs);
     const exploredRouteIds = state.activity.kind === "exploration" && reward3.kills > 0 ? [.../* @__PURE__ */ new Set([...state.exploredRouteIds ?? [], state.activity.targetId])] : state.exploredRouteIds ?? [];
-    const nextBase2 = { ...state, skills: skills2, ...routed2, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...reward3.explorationDiscoveries ?? []])], exploredRouteIds, outOfCombatSinceMs: idleWindow.shouldStop ? settledAtMs : void 0, activity: idleWindow.shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction } };
+    const nextBase2 = { ...recovering, skills: skills2, ...routed2, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...reward3.explorationDiscoveries ?? []])], exploredRouteIds, activity: idleWindow.shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction } };
     const next2 = commitDailySupplyTimedBoost(nextBase2, supply);
     const progression = applyTrustedLongTermProgression(next2, [{ kind: "gathering", contentId: state.activity.targetId, units: reward3.kills, startedAtMs: state.activity.lastClaimAtMs }], reward3, settledAtMs, { accountId: longTermAccountScope(state), eventId: `activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}` }).state;
     const eventApplied = refreshQuests(applyEventDiscoveries(applyEventDrops(progression, reward3.eventDrops ?? []), reward3.eventDiscoveries ?? []));
@@ -56205,7 +56216,8 @@ function claimActivitySegmentRaw(state, nowMs) {
     const petReward2 = petResult2.drops.length ? { ...reward3, petDrops: [...reward3.petDrops ?? [], ...petResult2.drops] } : reward3;
     const finalState2 = recordCompanionActivity(petResult2.state, "gathering", state.activity.targetId, reward3.kills, settledAtMs);
     const queuedState2 = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState2, settledAtMs, state.activity, reward3) : idleWindow.shouldStop ? pauseActivityQueue(finalState2, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState2;
-    return { state: queuedState2, reward: withCompanionUnlocks(petReward2, state, queuedState2) };
+    const recovered2 = queuedState2.activity?.kind === "combat" ? queuedState2 : settleOutOfCombatRecovery(queuedState2, nowMs);
+    return { state: recovered2, reward: withCompanionUnlocks(petReward2, state, recovered2) };
   }
   const xp = state.character.xp + reward3.xp, level = characterLevelFromXp(xp);
   const activeRegion = currentRegionId(state);
@@ -56225,7 +56237,7 @@ function claimActivitySegmentRaw(state, nowMs) {
     const nextXp = Math.min(totalXpAtLevel(100), skill2.xp + (reward3.explorationXp ?? 0));
     return { ...skill2, xp: nextXp, level: levelFromXp(nextXp) };
   });
-  const nextBase = { ...state, skills, ...routed, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop ? combatStoppedAtMs : void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward3.gold, currentHp: reward3.endHp ?? state.character.currentHp }, activity: shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction, combatEnemyHp: reward3.nextCombatEnemyHp, sessionKills: (state.activity.sessionKills ?? 0) + reward3.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
+  const nextBase = { ...state, skills, ...routed, rewardRemainders: reward3.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop ? combatStoppedAtMs : void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward3.gold, currentHp: reward3.endHp ?? state.character.currentHp }, activity: shouldStop ? null : { ...state.activity, lastClaimAtMs: settledAtMs, progressFraction: reward3.nextProgressFraction, combatEnemyHp: reward3.nextCombatEnemyHp, sessionKills: (state.activity.sessionKills ?? 0) + reward3.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
   let next = commitDailySupplyTimedBoost(nextBase, supply);
   next.character = { ...next.character, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders, masteryMaterialRemainders: reward3.masteryMaterialRemainders };
   if (next.character.preparation && (reward3.preparationEncounters ?? reward3.kills) > 0) {
@@ -56245,7 +56257,7 @@ function claimActivitySegmentRaw(state, nowMs) {
   const finalState = recordCompanionActivity(progressed, "combat", state.activity.targetId, reward3.kills, settledAtMs);
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward3.stoppedReason?.includes("injured") && !reward3.stoppedReason?.includes("Out of food");
   const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.") : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
-  const recovered = settleOutOfCombatRecovery(queuedState, nowMs);
+  const recovered = queuedState.activity ? queuedState : settleOutOfCombatRecovery(queuedState, nowMs);
   return { state: recovered, reward: withCompanionUnlocks(petReward, state, recovered) };
 }
 function finishClassDrills(state, now) {
@@ -56262,24 +56274,27 @@ function startClassTraining(state, now) {
 }
 function stopActivity(state, nowMs = Date.now()) {
   if (!state.activity && !state.character?.classTraining) return state;
+  const wasCombat = state.activity?.kind === "combat";
+  if (!wasCombat) state = settleOutOfCombatRecovery(state, nowMs);
+  const recoverySince = wasCombat ? nowMs : state.outOfCombatSinceMs ?? nowMs;
   if (state.activity?.kind === "faith") {
     const settled = claimActivity(state, state.activity.lastClaimAtMs).state;
     const cancelled = cancelFaithPractice(settled);
-    return { ...cancelled.state, ...routeRewards(cancelled.state, cancelled.refund ? [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }] : [], state.activity.lastClaimAtMs), activity: null, outOfCombatSinceMs: nowMs };
+    return { ...cancelled.state, ...routeRewards(cancelled.state, cancelled.refund ? [{ itemId: HOLY_WATER_ID, quantity: cancelled.refund }] : [], state.activity.lastClaimAtMs), activity: null, outOfCombatSinceMs: recoverySince };
   }
   if (state.activity?.kind === "alchemy") {
     const brew = state.activity.brew;
-    if (!brew) return { ...state, activity: null, outOfCombatSinceMs: nowMs };
+    if (!brew) return { ...state, activity: null, outOfCombatSinceMs: recoverySince };
     const refund = alchemyRefund(brew), routed = routeRewards(state, refund.items, state.activity.lastClaimAtMs);
-    return { ...state, ...routed, character: state.character ? { ...state.character, gold: state.character.gold + refund.gold } : null, activity: null, outOfCombatSinceMs: nowMs };
+    return { ...state, ...routed, character: state.character ? { ...state.character, gold: state.character.gold + refund.gold } : null, activity: null, outOfCombatSinceMs: recoverySince };
   }
   if (state.activity?.kind === "processing") {
     const processing = state.activity.processing;
-    if (!processing) return { ...state, activity: null, outOfCombatSinceMs: nowMs };
+    if (!processing) return { ...state, activity: null, outOfCombatSinceMs: recoverySince };
     const refund = processingRefund(processing), routed = routeRewards(state, refund.items, state.activity.lastClaimAtMs);
-    return { ...state, ...routed, character: state.character ? { ...state.character, gold: state.character.gold + refund.gold } : null, activity: null, outOfCombatSinceMs: nowMs };
+    return { ...state, ...routed, character: state.character ? { ...state.character, gold: state.character.gold + refund.gold } : null, activity: null, outOfCombatSinceMs: recoverySince };
   }
-  return { ...state, activity: null, outOfCombatSinceMs: nowMs, character: state.character ? { ...state.character, classTraining: void 0 } : null };
+  return { ...state, activity: null, outOfCombatSinceMs: recoverySince, outOfCombatRegenRemainder: wasCombat ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, classTraining: void 0 } : null };
 }
 function equipItemFromEquipmentPouch(state, itemId) {
   if (!state.character) throw new Error("No character");
@@ -56538,7 +56553,7 @@ function claimOverflowToBank(state) {
 }
 function startGathering(state, targetId, nowMs) {
   if (HERB_NODES.some((x) => x.id === targetId)) return startHerbalism(state, targetId, nowMs);
-  state = finishClassDrills(state, nowMs);
+  state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
   const g = GATHERING.find((x) => x.id === targetId);
   if (!g) throw new Error("Unknown gathering target");
   const skill2 = state.skills.find((x) => x.skillId === g.skillId);
@@ -56547,10 +56562,10 @@ function startGathering(state, targetId, nowMs) {
     const zone = WORLD_ZONES.find((entry2) => entry2.id === g.zoneId);
     throw new Error(`Travel to ${zone?.name ?? g.zoneId} before gathering ${g.name}`);
   }
-  return { ...state, outOfCombatSinceMs: void 0, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: state.activity?.kind === "combat" ? nowMs : state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.activity?.kind === "combat" ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
 }
 function startHerbalism(state, targetId, nowMs) {
-  state = finishClassDrills(state, nowMs);
+  state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
   const g = HERB_NODES.find((x) => x.id === targetId);
   if (!g) throw new Error("Unknown herbalism node");
   const skill2 = state.skills.find((x) => x.skillId === "herbalism");
@@ -56558,7 +56573,7 @@ function startHerbalism(state, targetId, nowMs) {
   if (g.zoneId !== currentRegionId(state)) throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);
   if (state.activity) throw new Error("Settle and stop the current activity first");
   const method = herbalismMethod(state.character?.herbalismMethodId, skill2.level);
-  return { ...state, outOfCombatSinceMs: void 0, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
+  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
 }
 function startExploration(state, routeId, nowMs) {
   const route = explorationRoute(routeId);
@@ -56576,7 +56591,7 @@ function startExploration(state, routeId, nowMs) {
     state = claimActivity(state, nowMs).state;
     state = stopActivity(state, nowMs);
   }
-  return { ...state, outOfCombatSinceMs: void 0, activity: { kind: "exploration", targetId: routeId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(routeId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, activity: { kind: "exploration", targetId: routeId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(routeId, nowMs) } };
 }
 function activeGatheringToolSlot(state, skillId, tier) {
   const tool2 = equippedGatheringTools(state, skillId).find((row) => row.tier === tier);
@@ -56868,7 +56883,7 @@ function challengeFallenKnightRematch(state, nowMs) {
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(stats4.hp, battle.finalPlayerHp || 1)) };
   const attemptMetrics = { ...state.account.longTermMetrics ?? {} };
   attemptMetrics["companions.fallen_knight_rematch_attempts"] = (attemptMetrics["companions.fallen_knight_rematch_attempts"] ?? 0) + 1;
-  let next = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs, account: { ...state.account, longTermMetrics: attemptMetrics } };
+  let next = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs, outOfCombatRegenRemainder: void 0, account: { ...state.account, longTermMetrics: attemptMetrics } };
   if (!battle.won) {
     next.account.companionLastBattle = { title: "Fallen Knight rematch", won: false, durationMs: battle.durationMs, gold: 0, essence: 0, bondstones: 0, atMs: nowMs };
     return { state: next, won: false, battle, message: `Fallen Knight rematch lost after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. No weekly clear was consumed.` };
@@ -56909,13 +56924,13 @@ function challengeFallenKnight(state, nowMs = Date.now()) {
   if (battle.potionConsumed && potionId) inventory = consume2(inventory, potionId, battle.potionConsumed);
   const postFightCharacter = { ...state.character, preparation: void 0, currentHp: Math.max(1, Math.min(effectiveStats(state).hp, battle.finalPlayerHp || 1)) };
   if (!battle.won) {
-    const next2 = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs };
+    const next2 = { ...state, inventory: { ...state.inventory, stacks: inventory }, character: postFightCharacter, activity: null, outOfCombatSinceMs: nowMs, outOfCombatRegenRemainder: void 0 };
     return { state: next2, won: false, battle, message: `Fallen Knight repelled you after ${Math.max(1, Math.round(battle.durationMs / 1e3))}s. ${battle.potionConsumed ? battle.potionConsumed + " healing potions used. " : ""}Upgrade gear, improve class progression or select stronger healing potions before the next attempt.` };
   }
   const xp = state.character.xp + 3e3;
   const storyDrops = fallenKnightDropRoll(state, `${state.character.id}:FALLEN_KNIGHT_STORY_DROP:${nowMs}`);
   const rewardRouted = routeRewards({ ...state, inventory: { ...state.inventory, stacks: inventory } }, storyDrops, nowMs);
-  let next = { ...state, ...rewardRouted, defeatedBossIds: [...state.defeatedBossIds, "FALLEN_KNIGHT"], character: { ...postFightCharacter, ...rewardRouted.character ?? {}, gold: state.character.gold + 900, xp, level: characterLevelFromXp(xp) }, activity: null, outOfCombatSinceMs: nowMs };
+  let next = { ...state, ...rewardRouted, defeatedBossIds: [...state.defeatedBossIds, "FALLEN_KNIGHT"], character: { ...postFightCharacter, ...rewardRouted.character ?? {}, gold: state.character.gold + 900, xp, level: characterLevelFromXp(xp) }, activity: null, outOfCombatSinceMs: nowMs, outOfCombatRegenRemainder: void 0 };
   next.character = awardClassSkillXp(next.character, 3e3 * characterPermanentMultipliers(state).skillXpMultiplier).character;
   next = recordCompanionActivity(grantBondstones(grantCompanionEssence(refreshQuests(grantEventActivity(next, "boss", nowMs)), 40), 1), "boss", "FALLEN_KNIGHT", 1, nowMs);
   next = applyTrustedLongTermProgression(next, [{ kind: "boss", contentId: "FALLEN_KNIGHT", units: 1, weeklyEligible: false }], void 0, nowMs, { accountId: longTermAccountScope(next), eventId: `boss-story:${state.character.id}:FALLEN_KNIGHT` }).state;
@@ -58709,9 +58724,10 @@ function switchAccountCharacter(state, id, now) {
   if (state.character.id === id) return state;
   const target2 = state.otherCharacters?.find((x) => x.character.id === id);
   if (!target2) throw new Error("Character is not owned.");
+  state = settleOutOfCombatRecovery(state, now);
   const remaining = (state.otherCharacters ?? []).filter((x) => x.character.id !== id);
   const active2 = snapshot(state);
-  return { ...state, ...restoreCharacterWorldProgress(target2), character: target2.character, inventory: target2.inventory, overflow: target2.overflow, activity: target2.activity, skills: target2.skills, quests: target2.quests, currentRegionId: target2.currentRegionId, otherCharacters: [...remaining, active2], account: personalSeasonalAccountView(state.account, target2.character) };
+  return settleOutOfCombatRecovery({ ...state, ...restoreCharacterWorldProgress(target2), character: target2.character, inventory: target2.inventory, overflow: target2.overflow, activity: target2.activity, skills: target2.skills, quests: target2.quests, currentRegionId: target2.currentRegionId, otherCharacters: [...remaining, active2], account: personalSeasonalAccountView(state.account, target2.character) }, now);
 }
 function stackCap(itemId) {
   try {

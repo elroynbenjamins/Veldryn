@@ -265,7 +265,7 @@ function normalizeFaith(raw2) {
   const selected2 = faithBlessingDef(raw2?.selectedBlessingId), p = raw2?.practice, tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   const selectedBlessingIds = validFaithSelections(raw2, levelFromXp(xp));
   const legacy = selected2 && Object.values(selectedBlessingIds).includes(selected2.id) ? selected2.id : Object.values(selectedBlessingIds)[0];
-  const practice = tier && Number.isSafeInteger(p.remaining) && p.remaining > 0 && p.remaining <= MAX_FAITH_PRACTICES && Number.isSafeInteger(p.lastClaimAtMs) && p.lastClaimAtMs >= 0 && Number.isSafeInteger(p.progressMs) && p.progressMs >= 0 && p.progressMs < tier.seconds * 1e3 ? { tierId: tier.id, remaining: p.remaining, lastClaimAtMs: p.lastClaimAtMs, progressMs: p.progressMs } : void 0;
+  const practice = tier && Number.isSafeInteger(p.remaining) && p.remaining > 0 && p.remaining <= Math.max(MAX_FAITH_PRACTICES, Math.ceil(MAX_XP / tier.xp)) && Number.isSafeInteger(p.lastClaimAtMs) && p.lastClaimAtMs >= 0 && Number.isSafeInteger(p.progressMs) && p.progressMs >= 0 && p.progressMs < tier.seconds * 1e3 ? { tierId: tier.id, remaining: p.remaining, lastClaimAtMs: p.lastClaimAtMs, progressMs: p.progressMs } : void 0;
   return { xp, selectedBlessingId: legacy, selectedBlessingIds, favoriteBlessingIds: Array.isArray(raw2?.favoriteBlessingIds) ? [...new Set(raw2.favoriteBlessingIds.filter((id) => typeof id === "string" && faithBlessingDef(id)))] : [], hideWeakerBlessings: raw2?.hideWeakerBlessings !== false, practice };
 }
 function activeFaithPreferences(state) {
@@ -298,13 +298,15 @@ function removeWater(stacks, quantity2) {
     return { ...s, quantity: s.quantity - taken };
   }).filter((s) => s.quantity > 0);
 }
-function reserveFaithPractice(state, tierId, count, now) {
+function reserveFaithPractice(state, tierId, requestedCount, now) {
   if (!state.character) throw new Error("Create a character first.");
   const faith = activeFaithPreferences(state), tier = FAITH_TIERS.find((t) => t.id === tierId);
   if (faith.practice) throw new Error("Stop the current practice first.");
   if (!tier || tier.level > faithLevel(state)) throw new Error("Faith tier is locked.");
   if (faith.xp >= MAX_XP) throw new Error("Faith is mastered.");
-  if (!Number.isSafeInteger(count) || count < 1 || count > MAX_FAITH_PRACTICES) throw new Error("Choose 1\u20131000 practices.");
+  const count = requestedCount === "all" ? allFaithPracticeCount(state, tierId) : requestedCount;
+  if (requestedCount === "all" && count === 0) throw new Error("Not enough Holy Water in Inventory and Bank.");
+  if (!Number.isSafeInteger(count) || count < 1 || requestedCount !== "all" && count > MAX_FAITH_PRACTICES) throw new Error("Choose 1\u20131000 practices.");
   const cost = tier.water * count;
   if (holyWaterAvailable(state) < cost) throw new Error("Not enough Holy Water in Inventory and Bank.");
   const inv = Math.min(cost, state.inventory.stacks.filter((s) => s.itemId === HOLY_WATER_ID).reduce((n, s) => n + s.quantity, 0));
@@ -341,6 +343,11 @@ function affordableFaithPracticeCount(state, tierId) {
   const tier = FAITH_TIERS.find((row) => row.id === tierId);
   if (!tier || tier.level > faithLevel(state) || faithLevel(state) >= 100) return 0;
   return Math.min(MAX_FAITH_PRACTICES, Math.floor(holyWaterAvailable(state) / tier.water));
+}
+function allFaithPracticeCount(state, tierId) {
+  const tier = FAITH_TIERS.find((row) => row.id === tierId);
+  if (!tier || tier.level > faithLevel(state) || faithLevel(state) >= 100) return 0;
+  return Math.max(0, Math.min(Math.ceil((MAX_XP - stateFaithXp(state)) / tier.xp), Math.floor(holyWaterAvailable(state) / tier.water)));
 }
 var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings, holyWaterAvailable, faithPracticeAvailability;
 var init_faith2 = __esm({
@@ -51035,6 +51042,7 @@ function normalizeQueuedActivity(value) {
   if (kind === "exploration") return { kind, targetId, ...goal ? { goal } : {} };
   if (kind === "faith") {
     const faithPracticeCount = row.faithPracticeCount;
+    if (faithPracticeCount === "all") return { kind, targetId, faithPracticeCount: "all" };
     if (!Number.isSafeInteger(faithPracticeCount) || Number(faithPracticeCount) < 1 || Number(faithPracticeCount) > 1e3) return void 0;
     return { kind, targetId, faithPracticeCount: Number(faithPracticeCount) };
   }
@@ -51089,7 +51097,7 @@ function activityQueueLabel(activity) {
   }
   if (activity.kind === "faith") {
     const tier = FAITH_TIERS.find((row) => row.id === activity.targetId);
-    return [tier?.name ?? activity.targetId, activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
+    return [tier?.name ?? activity.targetId, activity.faithPracticeCount === "all" ? "Use all resources" : activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
   }
   if (activity.kind === "exploration") return [EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
   if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId)?.name ?? activity.targetId;
@@ -51118,6 +51126,8 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
   if (activity.kind === "faith") {
     const tier = FAITH_TIERS.find((row) => row.id === activity.targetId), count = activity.faithPracticeCount;
     if (!tier || !count) return { ready: false, blocker: "Queued Faith practice is no longer available." };
+    if (faithLevel(state) >= 100) return { ready: false, blocker: "Faith is mastered." };
+    if (count === "all") return tier.level > faithLevel(state) ? { ready: false, blocker: "Faith tier is locked." } : allFaithPracticeCount(state, tier.id) > 0 ? { ready: true } : { ready: false, blocker: "Not enough Holy Water." };
     const availability = faithPracticeAvailability(state, tier.id, count);
     return availability.ready ? { ready: true } : { ready: false, blocker: availability.reason };
   }
@@ -60661,7 +60671,7 @@ function validateGameCommand(value) {
     if (start.goalId !== void 0) oneOf(start.goalId, HUNT_GOAL_IDS);
     if (kind !== "combat" && (start.tacticId !== void 0 || start.goalId !== void 0)) throw new Error("invalid_combat_activity_option");
     if (row.type === "queue_add") {
-      if (kind === "faith") integer(start, "count", 1, 1e3);
+      if (kind === "faith" && start.count !== "all") integer(start, "count", 1, 1e3);
       if (kind !== "faith" && start.count !== void 0) throw new Error("invalid_count");
       const goal = start.goal === void 0 ? void 0 : normalizeActivityQueueGoal(start.goal);
       if (start.goal !== void 0 && !goal) throw new Error("invalid_queue_goal");
@@ -60948,7 +60958,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     case "claim":
       break;
     case "queue_add": {
-      const kind = oneOf(a.kind, ["combat", "gathering", "faith", "exploration", "alchemy", "processing"]), combatTacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), huntGoalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS), goal = normalizeActivityQueueGoal(a.goal), faithPracticeCount = kind === "faith" ? integer(a, "count", 1, 1e3) : void 0;
+      const kind = oneOf(a.kind, ["combat", "gathering", "faith", "exploration", "alchemy", "processing"]), combatTacticId = a.tacticId === void 0 ? void 0 : oneOf(a.tacticId, COMBAT_TACTIC_IDS), huntGoalId = a.goalId === void 0 ? void 0 : oneOf(a.goalId, HUNT_GOAL_IDS), goal = normalizeActivityQueueGoal(a.goal), faithPracticeCount = kind === "faith" ? a.count === "all" ? "all" : integer(a, "count", 1, 1e3) : void 0;
       if (a.goal !== void 0 && !goal) throw new Error("invalid_queue_goal");
       const handoffGoal = a.handoffGoal === void 0 ? void 0 : normalizeActivityQueueGoal(a.handoffGoal);
       if (a.handoffGoal !== void 0 && !handoffGoal) throw new Error("invalid_queue_handoff_goal");

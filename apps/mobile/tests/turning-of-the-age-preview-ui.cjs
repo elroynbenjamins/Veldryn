@@ -13,3 +13,15 @@ assert.match(calendar,/const detailEventYear=/,'cross-year calendar retained');
 assert.match(calendar,/const seasonLabel=/,'cross-year season label retained');
 assert.doesNotMatch(released,/import .*annual-events-v3/,'legacy gameplay stays unregistered');
 console.log('PASS: legacy Turning prelaunch teaser disconnected, release safety preserved');
+
+const festival=source('src/components/RemembranceFestival.tsx');
+const hook=source('src/online/useRemembrance.ts');
+const app=source('App.tsx');
+assert.match(festival,/selection\.status==='available'&&remaining>0\?' → '/,'owned and unavailable previews must not suggest spending a voucher');
+assert.match(festival,/&&!!onRedeem&&!uncertain&&!stale&&!busy/,'stale or uncertain state blocks redemption');
+assert.match(festival,/\(uncertain\|\|stale\)\?<Text accessibilityLiveRegion/,'refresh recovery remains accessible');
+assert.match(hook,/catch\(e\)\{if\(current\(\)\)\{setFailedScope\(scope\);\}/,'transient failure retains scoped display');
+assert.match(hook,/entry&&entry\.scope===scope\?entry\.view:null/,'cached display never crosses account scope');
+assert.match(screen,/!props\.exchangeGameplayBusy&&!props\.remembranceViewStale/,'stale server projection cannot issue a command');
+assert.match(app,/remembranceViewStale=\{remembrance\.stale\}/,'stale scope forwarded to event screen');
+console.log('PASS: Remembrance stale view recovery and voucher UI fences');

@@ -59,6 +59,59 @@ async function latencyReadOverlap(){
  console.log('PASS gameplay read overlap, analytics failure isolation and authoritative receipt replay');
 }
 
+// A slow best-effort analytics write must not hold up the authoritative
+// state read once the receipt check misses. No speculative state load on replay.
+async function freshCommandReadOverlap(){
+ const state=createCharacter(newGame(0),'IRONWARDEN','Overlap Fixture');
+ const trace:string[]=[];
+ let releaseActivity!:()=>void;
+ const activityGate=new Promise<void>(resolve=>{releaseActivity=resolve;});
+ let releaseReceipt!:()=>void;
+ const receiptGate=new Promise<void>(resolve=>{releaseReceipt=resolve;});
+ let resolveLoaded!:()=>void;
+ const loadStarted=new Promise<void>(resolve=>{resolveLoaded=resolve;});
+ let resolveReceiptStarted!:()=>void;
+ const receiptStarted=new Promise<void>(resolve=>{resolveReceiptStarted=resolve;});
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,
+  randomId:()=>{throw new Error('unexpected_random');},randomRoll:()=>0.5,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='read_online_game_receipt_server_v1'){
+    trace.push('receipt');resolveReceiptStarted();await receiptGate;return null as T;
+   }
+   if(name==='record_player_activity_server_v1'){
+    trace.push('activity');await activityGate;trace.push('activity_finished');throw new Error('analytics unavailable');
+   }
+   if(name==='load_online_game_server_v1'){
+    trace.push('load');resolveLoaded();
+    return {state:structuredClone(state),version:7,serverNow:1000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   }
+   if(name==='record_online_command_outcome_server_v1')return null as T;
+   // Use a stale expected version to exercise the fresh command path without
+   // executing or committing gameplay.
+   throw new Error('unexpected mutation: '+name);
+  },
+ };
+ let reads=0;
+ const tracked=gameplayHandler({...services,rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+  if(name==='read_online_game_receipt_server_v1'&&++reads>1)return null as T;
+  return services.rpc<T>(name,args);
+ }});
+ const pending=tracked(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice-token'},body:JSON.stringify({requestId:'fresh-overlap-01',expectedVersion:6,command:{type:'claim'}})}));
+ await receiptStarted;
+ assert.deepEqual(trace,['receipt','activity'],'receipt and analytics start together; no speculative state read');
+ releaseReceipt();
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ try{
+  await Promise.race([loadStarted,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('state load waited for analytics')),2000);})]);
+  assert.deepEqual(trace,['receipt','activity','load'],'state load starts while analytics is pending');
+ }finally{if(timer!==undefined)clearTimeout(timer);releaseActivity();}
+ const response=await pending;
+ assert.equal(response.status,409,'stale version remains rejected after analytics failure');
+ assert.equal(reads,2,'stale response checks the receipt again');
+ assert.ok(trace.includes('activity_finished'));
+}
+
 async function fullSetHttpRouting(){
  const uid='alice',cid='11111111-1111-4111-8111-111111111111';
  const state=createCharacter(newGame(0),'IRONWARDEN','Full Set Fixture');
@@ -185,6 +238,7 @@ async function frostfallGoldExchangeAuthority(){
 async function main(){
  await frostfallGoldExchangeAuthority();
  await latencyReadOverlap();
+ await freshCommandReadOverlap();
  await fullSetHttpRouting();
  await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;

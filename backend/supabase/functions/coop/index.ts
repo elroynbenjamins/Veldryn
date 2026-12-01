@@ -675,7 +675,7 @@ var MOBILE_GEM_FAMILIES_V1 = [
   { familyId: "effect_guardians_gift", name: "Guardian's Gift", kind: "effect", category: "support", values: vals(25e-4, 35e-4, 45e-4, 55e-4, 65e-4), unit: "effect", description: "Barriers placed on allies also grant temporary damage reduction.", resonance2: "The damage reduction lasts longer.", resonance3: "The caster receives half of the mitigation.", recommendedClasses: ["STONECALLER", "BASTION"], sources: ["Shiverlake Descent"] },
   { familyId: "effect_renewal", name: "Renewal", kind: "effect", category: "support", values: vals(0.01, 0.0125, 0.015, 0.0175, 0.02), unit: "effect", description: "Direct healing leaves a small heal-over-time effect.", resonance2: "Renewal lasts longer and heals more.", resonance3: "Two Renewals may coexist on a target.", recommendedClasses: ["DAWNKEEPER"], sources: ["Choir Caverns"] },
   { familyId: "effect_shared_resolve", name: "Shared Resolve", kind: "effect", category: "support", values: vals(25e-4, 3e-3, 35e-4, 4e-3, 5e-3), unit: "effect", description: "Buffing or shielding another player grants temporary Potency.", resonance2: "Shared Resolve lasts longer.", resonance3: "Maximum stacks becomes 3.", recommendedClasses: ["DAWNKEEPER", "STONECALLER"], sources: ["Choir Caverns"] },
-  { familyId: "effect_sustenance", name: "Sustenance", kind: "effect", category: "hybrid", values: vals(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), unit: "effect", description: "Defeating enemies restores a small amount of Max HP.", resonance2: "Elite and Champion kills restore triple.", resonance3: "Excess healing becomes a small barrier.", recommendedClasses: ["DREADGUARD"], sources: ["Saffron Gate", "Whitepine Hunt"] },
+  { familyId: "effect_sustenance", name: "Sustenance", kind: "effect", category: "hybrid", values: vals(15e-4, 2e-3, 25e-4, 3e-3, 35e-4), unit: "effect", description: "Defeating enemies restores a small amount of Max HP.", resonance2: "Elite and Champion kills restore triple.", resonance3: "Excess healing becomes a small barrier.", recommendedClasses: ["DREADGUARD"], legacyEffect: "recovery", sources: ["Saffron Gate", "Whitepine Hunt"] },
   { familyId: "effect_battle_rhythm", name: "Battle Rhythm", kind: "effect", category: "hybrid", values: vals(5e-3, 65e-4, 8e-3, 95e-4, 0.011), unit: "effect", description: "Alternating offensive and defensive/support abilities empowers the next opposite category.", resonance2: "The alternation window becomes longer.", resonance3: "Successful alternation briefly grants Haste.", recommendedClasses: ["IRONWARDEN", "DAWNKEEPER"], sources: ["Choir Caverns"] },
   { familyId: "effect_flow", name: "Flow", kind: "effect", category: "hybrid", values: vals(1e-3, 15e-4, 2e-3, 25e-4, 3e-3), unit: "effect", description: "Using different abilities consecutively builds Haste.", resonance2: "Maximum Flow stacks becomes 4.", resonance3: "Flow decays one stack at a time.", recommendedClasses: ["HEXWEAVER", "KNIFE_DANCER", "DAWNKEEPER"], legacyEffect: "combat_speed", sources: ["Buried Observatory", "Party Contracts"] },
   { familyId: "effect_opportunist", name: "Opportunist", kind: "effect", category: "hybrid", values: vals(7e-3, 9e-3, 0.011, 0.013, 0.015), unit: "effect", description: "Applying a new Mark/debuff/control effect empowers the next direct hit.", resonance2: "Per-target cooldown becomes shorter.", resonance3: "A critical empowered hit extends the triggering effect once.", recommendedClasses: ["HEXWEAVER", "WAYFINDER"], sources: ["Mirage Basin", "Mirage Well", "Party Contracts"] }
@@ -42911,6 +42911,7 @@ var BASE_ITEMS = [
   { id: "SWIFT_SIGIL", name: "Swift Sigil", type: "gem", gemKind: "effect", gemEffect: "combat_speed", gemEffectValue: 0.02, gemTier: 1, value: 520, rarity: "rare", passive: "+2% combat speed while equipped" },
   { id: "BOSSBANE_SIGIL", name: "Bossbane Sigil", type: "gem", gemKind: "effect", gemEffect: "boss_power", gemEffectValue: 0.03, gemTier: 1, value: 620, rarity: "rare", passive: "+3% combat power against bosses" },
   { id: "BULWARK_SIGIL", name: "Bulwark Sigil", type: "gem", gemKind: "effect", gemEffect: "damage_reduction", gemEffectValue: 0.02, gemTier: 1, value: 620, rarity: "rare", passive: "-2% incoming combat damage" },
+  { id: "RENEWAL_SIGIL", name: "Renewal Sigil", type: "gem", gemKind: "effect", gemEffect: "recovery", gemEffectValue: 0.1, gemTier: 1, value: 560, rarity: "rare", passive: "+10% between-kill recovery" },
   // Runtime pack weapon identities; numeric budgets retained from the prior primary weapons.
   { id: "basic_sword", name: "Basic Sword", type: "gear", slot: "weapon", attack: 4, readiness: 1, value: 10 },
   { id: "basic_tower_shield", name: "Basic Tower Shield", type: "gear", slot: "weapon", attack: 3, defense: 1, readiness: 1, value: 10 },
@@ -43021,10 +43022,8 @@ var ITEMS = [
 ];
 var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
-var RETIRED_PASSIVE_RECOVERY_GEM_ID = "RENEWAL_SIGIL";
-var RETIRED_RECOVERY_SIGIL = { id: RETIRED_PASSIVE_RECOVERY_GEM_ID, name: "Renewal Sigil", type: "gem", gemTier: 1, value: 560, rarity: "rare", passive: "Retired. Sell for Gold." };
 function itemDef(id) {
-  const x = id === RETIRED_PASSIVE_RECOVERY_GEM_ID ? RETIRED_RECOVERY_SIGIL : itemsById.get(id);
+  const x = itemsById.get(id);
   if (!x) throw new Error(`Unknown item ${id}`);
   return x;
 }
@@ -43071,7 +43070,7 @@ var MONSTERS_RAW = [
   { id: "WYRMSPINE_GUARDIAN", name: "Wyrmspine Guardian", level: 69, hp: 2270, attack: 140, defense: 90, xp: 1310, gold: 78, secondsPerKill: 61, unlockLevel: 68, zone: "Frostmarch", areaId: "ZONE_015", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.52, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.32, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.14, min: 1, max: 1 }] },
   { id: "BLACKGLASS_MIRELING", name: "Blackglass Mireling", level: 72, hp: 2480, attack: 154, defense: 96, xp: 1450, gold: 86, secondsPerKill: 63, unlockLevel: 71, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.42, min: 1, max: 2 }, { itemId: "BLACKGLASS_CORE", chance: 0.08, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.12, min: 1, max: 1 }] },
   { id: "CINDER_TITAN", name: "Cinder Titan", level: 80, hp: 3200, attack: 185, defense: 118, xp: 1840, gold: 108, secondsPerKill: 72, unlockLevel: 78, zone: "Ashlands", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.08, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "BOSSBANE_SIGIL", chance: 25e-4, min: 1, max: 1 }] },
-  { id: "ASHEN_REVENANT", name: "Ashen Revenant", level: 88, hp: 4100, attack: 224, defense: 142, xp: 2320, gold: 136, secondsPerKill: 82, unlockLevel: 86, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.55, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.1, min: 1, max: 1 }, { itemId: "REGENT_SIGIL", chance: 0.04, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.28, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.22, min: 1, max: 1 }] },
+  { id: "ASHEN_REVENANT", name: "Ashen Revenant", level: 88, hp: 4100, attack: 224, defense: 142, xp: 2320, gold: 136, secondsPerKill: 82, unlockLevel: 86, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.55, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.1, min: 1, max: 1 }, { itemId: "REGENT_SIGIL", chance: 0.04, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.28, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.22, min: 1, max: 1 }, { itemId: "RENEWAL_SIGIL", chance: 25e-4, min: 1, max: 1 }] },
   { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.32, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
   { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.23, min: 1, max: 1 }, { itemId: "GLASSBOUND_CORE", chance: 0.12, min: 1, max: 1 }] },
   { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.34, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.16, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.2, min: 1, max: 1 }] },
@@ -46955,7 +46954,7 @@ function equippedCanonicalSocketsV1(state) {
     const instance = instanceId ? instances.find((copy) => copy.id === instanceId && copy.itemId === equipmentItemId && copy.ownerCharacterId === state.character.id) : void 0;
     const raw2 = instance?.enhancement ?? state.character.gearEnhancements?.[equipmentItemId];
     const valid = (id, kind) => {
-      if (!id || id === "RENEWAL_SIGIL") return void 0;
+      if (!id) return void 0;
       try {
         const item = itemDef(id);
         return item.type === "gem" && (item.gemKind ?? (item.gemEffect ? "effect" : "stat")) === kind ? id : void 0;
@@ -46987,7 +46986,7 @@ var UPGRADE_TIER_GOLD_MULTIPLIER = Object.freeze({
   T9: 5
 });
 function safeGem(id) {
-  if (typeof id !== "string" || !id || id === "RENEWAL_SIGIL") return void 0;
+  if (typeof id !== "string" || !id) return void 0;
   try {
     const item = itemDef(id);
     return item.type === "gem" ? item : void 0;
@@ -47469,9 +47468,6 @@ var DAILY_SUPPLY_CHARGE_SECONDS = 2 * 60 * 60;
 // ../apps/mobile/src/core/game.ts
 var BASE_OFFLINE_CAP_HOURS = 8;
 var OFFLINE_CAP_SECONDS = BASE_OFFLINE_CAP_HOURS * 60 * 60;
-var OUT_OF_COMBAT_REGEN_INTERVAL_MS = 5 * 60 * 1e3;
-var OUT_OF_COMBAT_REGEN_FRACTION = 0.02;
-var OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE = OUT_OF_COMBAT_REGEN_FRACTION / 5;
 function newGame(nowMs) {
   return {
     version: 6,

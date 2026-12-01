@@ -9,7 +9,7 @@ const custom=['Dungeon','Pets','Social','Forge','Collections'] as const;
 const state=newGame(0);
 same(state.settings.quickNavDestinations??[],DEFAULT_QUICK_NAV_DESTINATIONS,'New saves must receive five default shortcuts');
 same(normalizeQuickNavDestinations(custom),custom,'Valid custom shortcut order must be preserved');
-same(normalizeQuickNavDestinations(['Quests','Dungeon','Companions','Guild','Settings']),DEFAULT_QUICK_NAV_DESTINATIONS,'Legacy default migrates to recommended destinations');
+same(normalizeQuickNavDestinations(['Quests','Dungeon','Companions','Guild','Settings']),['Quests','Dungeon','Companions','Guild','Settings'],'A valid saved legacy order remains selectable');
 same(normalizeQuickNavDestinations(['Unknown','Unknown','Unknown']),DEFAULT_QUICK_NAV_DESTINATIONS,'Malformed shortcut data must restore the recommended shortcuts');
 same(normalizeQuickNavDestinations(['Account','Social','Social','Empty','Guild']),['Quests','Social','ResourceCodex','Party','Guild'],'Retired and duplicate shortcuts must be repaired without moving valid slots');
 same(normalizeQuickNavDestinations(['Character','Skills','World','Inventory','More']),DEFAULT_QUICK_NAV_DESTINATIONS,'Permanent navigation shortcuts are replaced');

@@ -10,6 +10,7 @@ on:
       - 'apps/mobile/patches/**'
       - 'apps/mobile/scripts/write-build-source.mjs'
       - 'apps/mobile/scripts/assert-ios-testflight.cjs'
+      - 'apps/mobile/scripts/start-ios-development.cjs'
       - 'apps/mobile/scripts/repair-frostfall-currency-images.cjs'
       - 'apps/mobile/react-native.config.js'
       - 'apps/mobile/src/online/google-signin.ts'

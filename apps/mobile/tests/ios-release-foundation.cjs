@@ -68,3 +68,24 @@ for (const [key, value] of Object.entries({
 })) assert.throws(() => assertIosTestflightEnvironment({...tfEnv,[key]:value}), undefined, key);
 assert.match(read('scripts/write-build-source.mjs'), /assertIosTestflightEnvironment\(process\.env\)/);
 console.log('iOS TestFlight profile and fail-closed staging environment passed');
+
+const dev = eas.build['ios-development'];
+assert.equal(dev.extends,'staging');
+assert.equal(dev.developmentClient,true);
+assert.equal(dev.distribution,'internal');
+assert.equal(dev.environment,'preview');
+assert.equal(dev.ios.simulator,false);
+assert.equal(dev.autoIncrement,false);
+assert.deepEqual(dev.env,tf.env);
+assert.equal(eas.submit['ios-development'],undefined);
+const devEnv = {...tfEnv,EAS_BUILD_PROFILE:'ios-development'};
+assert.doesNotThrow(() => assertIosTestflightEnvironment(devEnv));
+assert.throws(() => assertIosTestflightEnvironment({...devEnv,EXPO_PUBLIC_SUPABASE_URL:prod}));
+assert.throws(() => assertIosTestflightEnvironment({...devEnv,EAS_BUILD_PLATFORM:'android'}));
+const {stagingMetroEnv} = require('../scripts/start-ios-development.cjs');
+const metro = stagingMetroEnv({EXPO_PUBLIC_SUPABASE_URL:prod,EXPO_PUBLIC_RELEASE_CHANNEL:'production',EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker});
+assert.equal(metro.EXPO_PUBLIC_SUPABASE_URL,stage);
+assert.equal(metro.EXPO_PUBLIC_RELEASE_CHANNEL,'staging');
+assert.equal(metro.EXPO_NO_DOTENV,'1');
+assert.equal(metro.EXPO_PUBLIC_IOS_SMOKE_RUN_ID,undefined);
+console.log('iOS development profile and staging Metro environment passed');

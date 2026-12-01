@@ -27,7 +27,7 @@ export function EventRewardDetails({milestone,definition,onClose,progress,status
  const C=useGameTheme(),language=useGameLanguage(),gl=(value:string)=>localizeGameplay(language,value),n=(value:number)=>formatLocalizedNumber(language,value);
  return <GameModalSurface visible={milestone!==null} presentation="sheet" reduceMotion={reduceMotion} onClose={onClose}>
  {milestone?<View style={s.shell}><GameModalHeader eyebrow={gl(kindLabel(milestone.reward))} title={gl(milestone.reward.name)} onClose={onClose}/>
- <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
+ <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.body}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
  <View style={s.row}><RewardArt reward={milestone.reward} definition={definition} size={92}/><View style={s.grow}><Text style={[s.rarity,{color:eventRewardRarity[milestone.reward.rarity]}]}>{gl(milestone.reward.rarity).toLocaleUpperCase(language)} · {gl(kindLabel(milestone.reward))}</Text><Text style={[s.copy,{color:C.text}]}>{gl(description(milestone.reward,definition))}</Text>{milestone.reward.quantity!=null?<Text style={[s.copy,{color:C.text}]}>×{n(milestone.reward.quantity)}</Text>:null}</View></View>
  <View style={[s.requirement,{backgroundColor:C.panel2}]}><Text style={[s.copy,{color:C.text}]}>{eventRewardText(language,'{points} reputation',{points:n(milestone.points)})}</Text>{progress!=null?<Text style={[s.copy,{color:C.muted}]}>{n(progress)} / {n(milestone.points)}</Text>:null}<Text style={[s.copy,{color:C.muted}]}>{status??gl('Preview only')}</Text></View>
  </View></ScrollView></View>:null}

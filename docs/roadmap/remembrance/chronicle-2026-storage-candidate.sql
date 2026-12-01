@@ -85,7 +85,7 @@ create function private.remembrance_eligible_receipt_account_2026(p_account uuid
 returns boolean language sql stable set search_path='' as $$
  select exists(select 1 from auth.users u where u.id=p_account
    and coalesce(u.raw_app_meta_data->>'admin_qa','false')<>'true'
-   and not coalesce(u.raw_app_meta_data->'roles','[]'::jsonb) ? 'admin_qa')
+   and not (coalesce(u.raw_app_meta_data->'roles','[]'::jsonb) ? 'admin_qa'))
 $$;
 
 create function private.remembrance_capture_online_2026()

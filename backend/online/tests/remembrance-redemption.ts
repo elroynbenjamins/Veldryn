@@ -55,12 +55,14 @@ rejects(()=>redeemRemembranceReward(malformed,'EVT_PET_013',context),'remembranc
 async function transport(){
  let state=initial,version=1,commits=0,authorityReads=0,clock=now;
  let liveEvent=context.liveEvent;
+ let raceBarrier:Promise<void>|undefined,raceRelease:(()=>void)|undefined,raceArrivals=0;
  const receipts=new Map<string,{requestHash:string;response:unknown}>();
  const services:GameplayServices={
   authenticate:async token=>token==='test-token'?'test-account':null,
   randomId:()=> '11111111-1111-4111-8111-111111111111',randomRoll:()=>.25,
   remembranceAuthority:async accountId=>{
    ok(accountId==='test-account','authenticated account only');authorityReads++;
+   if(raceBarrier){raceArrivals++;if(raceArrivals===2)raceRelease?.();await raceBarrier;}
    return {accountCreatedAtMs:context.accountCreatedAtMs,releasedSourceEventIds:context.releasedSourceEventIds,festivalReleased:true};
   },
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
@@ -94,5 +96,23 @@ async function transport(){
  ok((await request(handle,'EVT_PET_013',1,'remembrance-pet-001')).status===200,'prior receipt replay after expiry');
  ok((await request(handle,'EVT_UNIT_007',2,'remembrance-closed-001')).status===400,'new grant rejected after expiry');
  ok(commits===1&&authorityReads===3,'only fresh eligible-version commands invoke authority; replay never spends');
+ // Both requests must reach the trusted loader with the same account version
+ // before either can commit. This exercises the commit CAS path, rather than
+ // only checking a stale version in sequential calls.
+ liveEvent=context.liveEvent;clock=now;
+ raceBarrier=new Promise<void>(resolve=>{raceRelease=resolve});
+ const raceVersion=version;
+ const candidates=[{id:'EVT_UNIT_007',key:'remembrance-race-001'},{id:'EVT_UNIT_008',key:'remembrance-race-002'}];
+ const timer=setTimeout(()=>raceRelease?.(),5000);
+ const results=await Promise.all(candidates.map(row=>request(handle,row.id,raceVersion,row.key))).finally(()=>clearTimeout(timer));
+ raceBarrier=undefined;
+ ok(raceArrivals===2,'both candidates observed the same precommit account state');
+ ok(results.map(row=>row.status).sort().join(',')==='200,409','one simultaneous companion grant only');
+ const winner=candidates[results.findIndex(row=>row.status===200)],loser=candidates[results.findIndex(row=>row.status===409)];
+ ok(commits===2&&version===raceVersion+1,'only one revision committed');
+ ok(remembranceOwned(state,'companion',winner.id)&&!remembranceOwned(state,'companion',loser.id),'losing grant not persisted');
+ ok((await request(handle,winner.id,raceVersion,winner.key)).status===200,'winning concurrent request safely replays');
+ ok((await request(handle,loser.id,version,'remembrance-race-fresh')).status===400,'fresh retry cannot spend a second voucher');
+ ok(commits===2&&state.account.remembranceRedemptionsByYear?.['2026'].length===2,'one pet and one companion receipt persisted');
 }
 void transport().then(()=>console.log('PASS: authenticated Remembrance transaction adapter and mock CAS/replay contracts')).catch(error=>{console.error(error);throw error;});

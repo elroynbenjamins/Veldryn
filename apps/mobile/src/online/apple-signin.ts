@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 declare const process:{env:Record<string,string|undefined>};
 
 // Only the staging TestFlight profile explicitly enables this feature.
-export const appleAccountLinkingEnabled=Platform.OS==='ios'&&process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED==='true'&&process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging';
+export const appleAccountLinkingEnabled=Platform.OS==='ios'&&process.env.EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED==='true'&&process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging'&&process.env.EXPO_PUBLIC_SUPABASE_URL==='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 
 export async function requestNativeAppleIdentity(){
  if(!appleAccountLinkingEnabled)throw new Error('Apple sign-in is unavailable in this build.');

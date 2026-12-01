@@ -298,6 +298,7 @@ function regionalEquippedTierGap(state:GameState,expectedTier:number){
 }
 
 function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true):GameState{
+ state=recoverOrphanedFaithPractice(state,nowMs);
  if(!state.character)throw new Error('Create a character first.');
  if(state.activity)throw new Error('Stop the current activity before starting the queue.');
  state=settleOutOfCombatRecovery(state,nowMs);
@@ -1234,7 +1235,16 @@ function queuedReservationEnd(state:GameState):number|undefined{
  return undefined;
 }
 
+/** Refund legacy Faith escrow only when no Faith activity owns it. Never settle elapsed Faith XP for an orphan. */
+export function recoverOrphanedFaithPractice(state:GameState,nowMs:number):GameState{
+ if(state.activity?.kind==='faith'||!state.character?.faith?.practice)return state;
+ const cancelled=cancelFaithPractice(state);
+ if(cancelled.refund<=0)return state;
+ return {...cancelled.state,...routeRewards(cancelled.state,[{itemId:HOLY_WATER_ID,quantity:cancelled.refund}],nowMs)};
+}
+
 export function claimActivity(state:GameState,nowMs:number):{state:GameState;reward:RewardBundle}{
+ state=recoverOrphanedFaithPractice(state,nowMs);
  const source=state.activity;
  if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs);
  // All handoffs share the original offline allowance, even if progression increases it.
@@ -1416,6 +1426,7 @@ export function startClassTraining(state:GameState,now:number):GameState{
 }
 
 export function stopActivity(state:GameState,nowMs=Date.now()):GameState{
+  state=recoverOrphanedFaithPractice(state,nowMs);
   if(!state.activity&&!state.character?.classTraining)return state;
   const wasCombat=state.activity?.kind==='combat';
   if(!wasCombat)state=settleOutOfCombatRecovery(state,nowMs);

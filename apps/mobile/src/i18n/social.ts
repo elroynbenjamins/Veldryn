@@ -45,6 +45,7 @@ export const socialTranslationRows = {
   // Compact dungeon victory Marks: claimable versus already credited.
   "To claim": ["Noch abzuholen","Por reclamar","Nog te claimen","Da riscattare","À récupérer"],
   "Already earned": ["Bereits erhalten","Ya obtenido","Al verdiend","Già ottenuti","Déjà obtenus"],
+  "Completion reward": ["Abschlussbelohnung","Recompensa final","Eindbeloning","Ricompensa finale","Récompense finale"],
   "Total from this run": ["Gesamt aus diesem Durchlauf","Total de esta expedición","Totaal van deze tocht","Totale della spedizione","Total de cette expédition"],
   "Estimated until claimed.": ["Bis zur Abholung geschätzt.","Estimado hasta reclamarlo.","Geschat totdat je claimt.","Stima fino al riscatto.","Estimation avant récupération."],
   "Reward details": ["Belohnungsdetails","Detalles de la recompensa","Beloningsdetails","Dettagli ricompensa","Détails de la récompense"],

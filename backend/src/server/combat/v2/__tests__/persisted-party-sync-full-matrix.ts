@@ -19,7 +19,7 @@ import {observeRoleCalibrationV2,summarizeRoleCalibrationV2,type RoleCalibration
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {listPartySynchronizationsV2} from '../party-synchronization';
 import {
- simulateUnifiedEquipmentPersistedPartyCombatV2,
+ simulateUnifiedEquipmentPersistedPartyCombatV2,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,
  type TrustedPersistedPartyExecutionV2,
 } from '../unified-equipment-encounter';
 import {
@@ -38,6 +38,10 @@ const seedBatch=seedArgs.length?Number(seedArgs[0].slice('--seed-batch='.length)
 const rngReviewPolicy=args.includes('--full-range-review')?ACTION_STREAM_RNG_QA_V2:
  args.includes('--action-stream-review')?ACTION_STREAM_RNG_QA_V1:undefined;
 const rngEvidencePolicy=rngReviewPolicy??'legacy-cursor';
+// Full-range evidence now exercises the explicit verified run balance version,
+// not a raw caller override. Historical v1 and legacy diagnostic arms remain.
+const balanceVersion=rngReviewPolicy===ACTION_STREAM_RNG_QA_V2?PARTY_V2_FULL_RANGE_BALANCE_REVIEW:'balance_v2';
+const requestedRngReviewPolicy=rngReviewPolicy===ACTION_STREAM_RNG_QA_V2?undefined:rngReviewPolicy;
 const reviewWindowMs=args.includes('--long-window-review')?30000:9000;
 const hexBuildReview=args.includes('--hex-build-review');
 if(hexBuildReview)assert.ok(reviewWindowMs===30000&&rngReviewPolicy===ACTION_STREAM_RNG_QA_V2,'Hexweaver review requires matched full-range long-window policy');
@@ -157,16 +161,18 @@ for(const specIndex of [0,1] as const)
     const snapshot:PersistedEnemyKitV2={...candidate,source:'server-persisted-v2',revision:1};
     const party:TrustedPersistedPartyExecutionV2={
       runId:'RUN_'+cases,nodeId:'NODE_'+boss.id,encounterRevision:1,stateRevision:1,
-      contentVersion:'content_v2',balanceVersion:'balance_v2',
+      contentVersion:'content_v2',balanceVersion,
       readyCheck,frozenRoster,traitPorts,
       enemyKit:{snapshot,verifyPersisted:(_row,digest)=>/^[0-9a-f]{64}$/.test(digest)},
       verifyPersisted:(binding,sources,digest)=>
         binding.combatInputDigest===digest&&binding.partyId===readyCheck.partyId&&
-        binding.rosterRevision===readyCheck.rosterRevision&&sources.length===4,
+        binding.rosterRevision===readyCheck.rosterRevision&&binding.balanceVersion===balanceVersion&&sources.length===4,
     };
 
     const base=simulateUnifiedEquipmentPersistedPartyCombatV2(
-      input,builds,runtime,party,true,false,'tactical',rngReviewPolicy);
+      input,builds,runtime,party,true,false,'tactical',requestedRngReviewPolicy);
+    assert.equal(base.partyPersistenceReview?.binding.balanceVersion,balanceVersion);
+    assert.equal(base.combat.events[0].detail,rngReviewPolicy);
     if(hexBuildReview){
       const index=ids.indexOf('HEXWEAVER');
       if(index>=0){
@@ -193,7 +199,7 @@ for(const specIndex of [0,1] as const)
           const alternateRoster=roster.map((row,i)=>i===index?{...row,loadoutSnapshotHash:snapshotHash}:row);
           const alternateFrozen=frozenRoster.map((row,i)=>i===index?{...row,snapshotHash}:row);
           const alternateParty={...party,readyCheck:{...readyCheck,roster:alternateRoster},frozenRoster:alternateFrozen};
-          const alternate=simulateUnifiedEquipmentPersistedPartyCombatV2(input,alternateBuilds,runtime,alternateParty,true,false,'tactical',rngReviewPolicy);
+          const alternate=simulateUnifiedEquipmentPersistedPartyCombatV2(input,alternateBuilds,runtime,alternateParty,true,false,'tactical',requestedRngReviewPolicy);
           assert.deepEqual(alternate.combat.players.map(p=>p.definition.stats),base.combat.players.map(p=>p.definition.stats));
           assert.deepEqual(alternate.equipmentEvidence.map(e=>[e.baseSources,e.setEffects,e.affixSources]),base.equipmentEvidence.map(e=>[e.baseSources,e.setEffects,e.affixSources]));
           assert.deepEqual(alternate.enemyMechanicLabels,base.enemyMechanicLabels);
@@ -222,9 +228,11 @@ for(const specIndex of [0,1] as const)
       }));
     }
     const sync=simulateUnifiedEquipmentPersistedPartyCombatV2(
-      input,builds,runtime,party,true,true,'tactical',rngReviewPolicy);
+      input,builds,runtime,party,true,true,'tactical',requestedRngReviewPolicy);
     assert.deepEqual(sync,simulateUnifiedEquipmentPersistedPartyCombatV2(
-      input,builds,runtime,party,true,true,'tactical',rngReviewPolicy),'deterministic synchronized persisted party');
+      input,builds,runtime,party,true,true,'tactical',requestedRngReviewPolicy),'deterministic synchronized persisted party');
+    assert.equal(sync.partyPersistenceReview?.binding.balanceVersion,balanceVersion);
+    assert.equal(sync.combat.events[0].detail,rngReviewPolicy);
     assert.deepEqual(base.equipmentEvidence,sync.equipmentEvidence);
     assert.deepEqual(base.combat.players.map(p=>p.definition.stats),
       sync.combat.players.map(p=>p.definition.stats));
@@ -266,8 +274,8 @@ for(const specIndex of [0,1] as const)
     if(badHealing)balanceViolations.push({caseId,metric:'healing',ratio:healingRatio});
     if(reviewWindowMs===9000&&(badDamage||badHealing||caseId==='PERSIST_SYNC_1_BOSS_EXP_BELLBEAST_BASTION_RAVAGER_KNIFE_DANCER_STONECALLER')){
       const extended={...input,maxDurationMs:30000};
-      const longBase=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,false,'tactical',rngReviewPolicy);
-      const longSync=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,true,'tactical',rngReviewPolicy);
+      const longBase=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,false,'tactical',requestedRngReviewPolicy);
+      const longSync=simulateUnifiedEquipmentPersistedPartyCombatV2(extended,builds,runtime,party,true,true,'tactical',requestedRngReviewPolicy);
       console.log('PERSISTED_SYNC_OUTLIER '+JSON.stringify({rngEvidencePolicy,seedBatch,seed:input.seed,caseId,classes:ids,specIndex,boss:boss.id,
        damageRatio,healingRatio,links:sync.synchronizationReview?.active,
        originalWindowMs:input.maxDurationMs,extendedWindowMs:extended.maxDurationMs,

@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {ACTION_STREAM_RNG_QA_V1} from '../../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 import {simulateCombatWithServerAuthoritiesV2,simulateCombat} from '../../engine';
 import type {CombatInput,PersistentActorState} from '../../types';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
@@ -8,7 +8,7 @@ import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import type {PartyV2RunBindingReview} from '../party-dungeon-persistence-review';
 import type {VerifiedV2EquipmentEffectSource} from '../equipment-trait-engine-authority';
 import {
- simulateUnifiedEquipmentCombatV2,simulateUnifiedEquipmentPersistedPartyCombatV2,
+ simulateUnifiedEquipmentCombatV2,simulateUnifiedEquipmentPersistedPartyCombatV2,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,
 } from '../unified-equipment-encounter';
 import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 import {preparePartyEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
@@ -176,3 +176,24 @@ assert.throws(()=>simulateUnifiedEquipmentPersistedPartyCombatV2(
  input,builds,runtime,party,true,true,'tactical','unknown' as never),/unknown_rng_review_policy/);
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(input,{aiPolicy:'tactical',rngReviewPolicy:ACTION_STREAM_RNG_QA_V1}),/rng_review_scope/);
 assert.deepEqual(simulateCombat(input),simulateCombat({...input,rngReviewPolicy:ACTION_STREAM_RNG_QA_V1} as CombatInput),'client payload cannot select review RNG');
+
+ // New versioned private balance candidate: exact frozen binding must be
+ // approved, while legacy runs and the old explicit diagnostic stay intact.
+ const candidateParty={...party,balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW,
+  verifyPersisted:(binding:PartyV2RunBindingReview,rows:readonly VerifiedV2EquipmentEffectSource[],digest:string)=>
+   binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW&&party.verifyPersisted(binding,rows,digest)};
+ const candidate=simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,candidateParty,true);
+ assert.equal(candidate.combat.events[0].detail,ACTION_STREAM_RNG_QA_V2);
+ assert.equal(candidate.partyPersistenceReview?.binding.balanceVersion,PARTY_V2_FULL_RANGE_BALANCE_REVIEW);
+ assert.equal(candidate.partyPersistenceReview?.canGrantRewards,false);
+ assert.equal(candidate.partyPersistenceReview?.canAuthorizeCombat,false);
+ assert.deepEqual(candidate,simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,candidateParty,true));
+ assert.deepEqual(candidate,simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,candidateParty,true,true,'tactical',ACTION_STREAM_RNG_QA_V2));
+ assert.deepEqual(candidate.combat,simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,party,true,true,'tactical',ACTION_STREAM_RNG_QA_V2).combat);
+ assert.deepEqual(candidate.equipmentEvidence,first.equipmentEvidence);
+ assert.throws(()=>simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,candidateParty,true,true,'tactical',ACTION_STREAM_RNG_QA_V1),/rng_review_balance_version_mismatch/);
+ assert.throws(()=>simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,{...candidateParty,balanceVersion:'balance_v2'},true),/party_persisted_ledger_not_verified/);
+ assert.throws(()=>simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,{...candidateParty,verifyPersisted:()=>false},true),/party_persisted_ledger_not_verified/);
+ assert.throws(()=>simulateUnifiedEquipmentPersistedPartyCombatV2(input,builds,runtime,candidateParty,true,true,'authored-priority'),/rng_review_scope/);
+ assert.equal(first.combat.events[0].detail,undefined);
+ console.log('PERSISTED_PARTY_VERSIONED_FULL_RANGE_REVIEW_PASS: exact balance binding, explicit diagnostic parity, legacy unchanged, no settlement');

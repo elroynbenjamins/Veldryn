@@ -1,3 +1,5 @@
+import {contextualTravelObjective} from '../src/core/contextual-travel';
+import type {WorkingTowardDestination} from '../src/core/working-toward';
 import {GATHERING} from '../src/content/skills';
 import {HERB_NODES} from '../src/content/herbalism';
 import {WORLD_ZONES} from '../src/content/world-map';
@@ -59,3 +61,21 @@ for(const skillId of ['mining','woodcutting','fishing','herbalism'] as Gathering
  check(nodes.filter(row=>row.skillId===skillId).every(row=>typeof gatheringNodeAvailability(progressing,row).rank==='number'),'Availability must cover every '+skillId+' node');
 }
 console.log('PASS: all gathering skills distinguish current, travel, level, area, route and unreleased-zone locks');
+
+const travelGoal=(id:string):WorkingTowardDestination=>{const target=node(id);return {kind:'skills',skillId:target.skillId,mode:'gathering',actionId:target.id,regionId:target.zoneId,button:'Travel',detail:target.name};};
+const fishingGoal=travelGoal('SILVERBROOK_SHOAL');
+const fishingSource=state(regionLevel('SILVERBROOK'));
+const fishingObjective=contextualTravelObjective(fishingSource,fishingGoal);
+check(fishingObjective?.canTravel&&fishingObjective.canStart&&fishingObjective.action?.id==='SILVERBROOK_SHOAL'&&!fishingObjective.atDestination,'Travel objective resolves the exact off-region fishing node');
+const fishingArrival=contextualTravelObjective({...fishingSource,currentRegionId:'SILVERBROOK'},fishingGoal);
+check(fishingArrival?.atDestination&&fishingArrival.canStart,'Confirmed arrival keeps the same target ready');
+check(!contextualTravelObjective(state(1),fishingGoal)?.canTravel,'Character region lock blocks travel');
+check(!contextualTravelObjective(state(regionLevel('OLD_MINES')),travelGoal('CAVE_LOACH_POOL'))?.canTravel,'Scouting gate is not bypassed by contextual travel');
+check(!contextualTravelObjective(state(100),travelGoal('EMBERFIN_POOL'))?.canStart,'Unreleased regions cannot auto-start');
+const lockedArea=contextualTravelObjective({...earlySunscar,skills:progressing.skills},travelGoal('GLASSFIN_POOL'));
+check(lockedArea?.canTravel&&!lockedArea.canStart&&lockedArea.area?.id==='ZONE_008','Character subarea gate blocks start and preserves area identity');
+const crossRegion=contextualTravelObjective({...progressing,currentRegionId:'GREENFIELDS'},travelGoal('GLASSFIN_POOL'));
+check(crossRegion?.canStart&&crossRegion.area?.id==='ZONE_008'&&crossRegion.region.id==='SUNSCAR','Cross-chapter goal resolves exact area and node');
+const wrongRegion:WorkingTowardDestination={kind:'skills',mode:'gathering',actionId:'SILVERBROOK_SHOAL',regionId:'GREENFIELDS',button:'Travel',detail:'Mismatch'};
+check(!contextualTravelObjective(fishingSource,wrongRegion)?.canStart,'Mismatched target and region cannot auto-start');
+console.log('PASS: contextual travel destination, arrival, region and activity gates');

@@ -57,7 +57,7 @@ for(const cue of cues){
 }
 assert.equal(localizedDungeonPlaybackCue('nl',{atMs:0,type:'action',actorName:'Mira',targetName:'Ari',actionKind:'heal',amount:15}),'Mira geneest Ari · 15');
 assert.equal(localizedDungeonPlaybackCue('nl',{atMs:0,type:'action',actorName:'Mira',targetName:'Ari',actionKind:'heal',amount:15,abilityName:'Healing Light'}),'Mira geneest Ari met Healing Light · 15');
-assert.equal(localizedDungeonPlaybackCue('de',{atMs:0,type:'action',actorName:'Mira',targetName:'Ari',actionKind:'shield',amount:25,abilityName:'Stone Ward'}),'Mira schützt Ari mit Stone Ward · 25');
+assert.equal(localizedDungeonPlaybackCue('de',{atMs:0,type:'action',actorName:'Mira',targetName:'Ari',actionKind:'shield',amount:25,abilityName:'Stone Ward'}),'Mira schirmt Ari mit Stone Ward ab · 25');
 assert.equal(dungeonDynamicUiText('ru','COMPANION SKILL'),'УМЕНИЕ СПУТНИКА');
 assert.equal(dungeonDynamicUiText('tr','CLASS ABILITY'),'SINIF YETENEĞİ');
 

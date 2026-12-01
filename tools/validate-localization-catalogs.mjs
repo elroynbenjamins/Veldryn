@@ -17,6 +17,41 @@ for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.ts'))){
  visit(sf);
 }
 
+// German-only source catalogs are not tuple rows. Validate their placeholders,
+ // duplicates and nonempty values separately so new German coverage cannot silently
+ // overwrite earlier translations or lose interpolation variables.
+let germanCount=0;
+for(const [filename,variable] of [
+ ['german-coverage.ts','germanGameplayCoverage'],
+ ['social-management-de.ts','germanSocialManagementCopy'],
+ ['companion-guidance.ts','germanCollectionGuidance'],
+ ['profile.ts','germanCosmeticStoreCopy'],
+]){
+ const sf=ts.createSourceFile(filename,fs.readFileSync(path.join(root,filename),'utf8'),ts.ScriptTarget.Latest,true);
+ let found=false;
+ function visitGerman(node){
+  if(ts.isVariableDeclaration(node)&&node.name.getText(sf)===variable&&node.initializer){
+   found=true;
+   let initializer=node.initializer;
+   while(ts.isAsExpression(initializer)||ts.isSatisfiesExpression(initializer)||ts.isParenthesizedExpression(initializer))initializer=initializer.expression;
+   if(!ts.isObjectLiteralExpression(initializer)){errors.push(filename+': expected static German source catalog');return;}
+   const seen=new Set();
+   for(const entry of initializer.properties){
+    if(!ts.isPropertyAssignment(entry)||!ts.isStringLiteral(entry.name)||!ts.isStringLiteral(entry.initializer)){errors.push(filename+': expected literal German source and translation');continue;}
+    const source=entry.name.text,translated=entry.initializer.text;
+    germanCount++;
+    if(seen.has(source))errors.push(filename+': duplicate German source '+source);
+    seen.add(source);
+    if(!translated.trim())errors.push(filename+': empty German translation '+source);
+    if(placeholders(source)!==placeholders(translated))errors.push(filename+': German placeholder mismatch '+source);
+   }
+  }
+  ts.forEachChild(node,visitGerman);
+ }
+ visitGerman(sf);
+ if(!found)errors.push(filename+': missing German source catalog '+variable);
+}
+
 // The Spanish catch-up catalog intentionally supplies exact-source UI copy only.
 // Validate its tokens and make new English-only literals in these screens visible in CI.
 const gapSource=fs.readFileSync(path.join(root,'spanish-ui-gaps.ts'),'utf8');
@@ -76,4 +111,4 @@ for(const screen of checkedScreens){
 }
 
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}
-else console.log(`PASS: ${count} catalog rows have five nonempty translations with matching placeholders. Typed keyed catalogs are additionally checked by TypeScript and their domain tests.`);
+else console.log(`PASS: ${count} catalog rows have five nonempty translations with matching placeholders. ${germanCount} German exact-source rows validated. Typed keyed catalogs are additionally checked by TypeScript and their domain tests.`);

@@ -1,3 +1,4 @@
+import type {ReleaseNoteMode} from '../core/release-notes';
 import {RANKINGS_RELEASED} from '../core/release-flags';
 import {RateAppCard} from '../components/RateAppCard';
 import {DiscordButton} from '../components/DiscordButton';
@@ -78,10 +79,10 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
   }
 }
 
-export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:()=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number}){
+export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number}){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25;
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25||(language==='de'&&width<=380);
   const [collapsed,setCollapsed]=useState<Record<string,boolean>>({});
   const className=CLASSES.find(row=>row.id===character?.classId)?.name??character?.classId??'';
   const quickAccess:readonly MoreDestination[]=['Dungeon','ResourceCodex','Store','Settings'];
@@ -132,9 +133,16 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
     {onOpenRoadmap?<Pressable accessibilityRole="button" accessibilityLabel={a('Community Roadmap')} accessibilityHint={a('Vote on upcoming features and improvements')} onPress={onOpenRoadmap} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
       <UiIcon name="world" size={22}/><Text style={s.releaseTitle}>{a('Community Roadmap')}</Text><UiIcon name="next" size={18}/>
     </Pressable>:null}
-    {onOpenUpdates?<Pressable accessibilityRole="button" accessibilityLabel={a("What's New & Updates")} accessibilityHint={newReleaseAvailable?a("New release information available"):a("Release notes and app versions")} onPress={onOpenUpdates} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
-      <UiIcon name="events" size={22}/><Text style={s.releaseTitle}>{a("What's New & Updates")}</Text>{newReleaseAvailable?<AttentionDot label={a("New update available")}/>:null}<UiIcon name="next" size={18}/>
-    </Pressable>:null}
+    {onOpenUpdates?<View style={s.releaseGroup}>
+      <Text accessibilityRole="header" style={s.releaseGroupTitle}>{a("What's New & Updates")}</Text>
+      <Pressable accessibilityRole="button" accessibilityHint={a("New features and major improvements")} onPress={()=>onOpenUpdates('highlights')} style={({pressed})=>[s.releaseLink,pressed&&s.pressed]}>
+        <UiIcon name="events" size={22}/><Text style={s.releaseTitle}>{a("Update Highlights")}</Text>{newReleaseAvailable?<AttentionDot label={a("New update available")}/>:null}<UiIcon name="next" size={18}/>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityHint={a("Full changes, balancing and fixes")} onPress={()=>onOpenUpdates('details')} style={({pressed})=>[s.releaseLink,s.releaseLinkDivider,pressed&&s.pressed]}>
+        <Text style={s.releaseNotesIcon}>≡</Text><Text style={s.releaseTitle}>{a("Detailed Patch Notes")}</Text><UiIcon name="next" size={18}/>
+      </Pressable>
+    </View>:null}
+    <DiscordButton label={a('Join Discord')} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
     {FEATURE_HUB_QA_ENABLED&&onOpenFeaturePreview?<View style={s.quickSection}>
        <Text style={s.sectionLabel}>FEATURE HUB QA · DEVELOPER ONLY</Text>
        {([
@@ -155,12 +163,12 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
           <Text style={s.guildClaimDetail}>{a('Open Guild Projects to claim')}</Text></View>
         <AttentionCount count={guildProjectRewardCount} label={a('Guild Project rewards ready')}/><UiIcon name="next" size={18}/>
       </Pressable>:null}
-      {attentionDestinations.length>0?<View style={s.attentionQuickRow}>{attentionDestinations.slice(0,3).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id);return <Pressable key={id} accessibilityRole="button" accessibilityLabel={meta.title+', '+alert} onPress={()=>onNavigate(id)} style={({pressed})=>[s.attentionQuick,singleColumn&&s.attentionQuickWide,pressed&&s.pressed]}><MoreIcon id={id} size={23}/><Text numberOfLines={1} style={s.quickTitle}>{meta.title}</Text>{attention(id)}</Pressable>})}</View>:null}
+      {attentionDestinations.length>0?<View style={s.attentionQuickRow}>{attentionDestinations.slice(0,3).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id);return <Pressable key={id} accessibilityRole="button" accessibilityLabel={meta.title+', '+alert} onPress={()=>onNavigate(id)} style={({pressed})=>[s.attentionQuick,singleColumn&&s.attentionQuickWide,pressed&&s.pressed]}><MoreIcon id={id} size={23}/><Text numberOfLines={language==='de'?undefined:1} style={s.quickTitle}>{meta.title}</Text>{attention(id)}</Pressable>})}</View>:null}
     </View>:null}
 
     <View style={s.quickSection}><Text style={s.sectionLabel}>{a('QUICK ACCESS')}</Text>
       <View style={[s.quickAccessRow,singleColumn&&s.quickAccessWrapped]}>{quickAccess.map(id=><Pressable key={id} accessibilityRole="button" accessibilityLabel={itemMeta(language,id).title} onPress={()=>onNavigate(id)} style={({pressed})=>[s.quickAccessItem,singleColumn&&s.quickAccessWide,pressed&&s.pressed]}>
-        <MoreIcon id={id} size={24}/><Text numberOfLines={2} style={s.quickAccessLabel}>{itemMeta(language,id).title}</Text>
+        <MoreIcon id={id} size={24}/><Text numberOfLines={language==='de'?undefined:2} style={s.quickAccessLabel}>{itemMeta(language,id).title}</Text>
       </Pressable>)}</View>
     </View>
     {sections.map(section=><View key={a(section.label)} style={s.section}>
@@ -168,11 +176,10 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
        <Text style={s.sectionLabel}>{a(section.label)}</Text><Text style={s.sectionCount}>{section.items.length}</Text><Text style={s.sectionChevron}>{collapsed[section.label]?'+':'−'}</Text>
       </Pressable>
       {!collapsed[section.label]&&<View style={s.grid}>{section.items.filter(id=>(id!=='Rankings'||RANKINGS_RELEASED)&&!lockedReason(id)).map(id=>{const meta=itemMeta(language,id),alert=attentionLabel(id),reason=lockedReason(id),locked=!!reason,inDevelopment=id==='Arena';return <Pressable key={id} accessibilityRole="button" accessibilityState={{disabled:inDevelopment||locked}} accessibilityLabel={inDevelopment?a('{title}, In Development',{title:meta.title}):locked?a('{title}, Locked',{title:meta.title}):alert?`${meta.title}, ${alert}`:meta.title} accessibilityHint={locked?reason:meta.description} disabled={inDevelopment||locked} onPress={()=>onNavigate(id)} style={({pressed})=>[s.tile,alert&&s.tileAttention,(inDevelopment||locked)&&s.tileDisabled,singleColumn&&s.tileWide,pressed&&!inDevelopment&&!locked&&s.pressed]}>
-        <View style={s.tileTop}><View style={[s.iconFrame,alert&&s.iconFrameAttention]}><MoreIcon id={id} size={29}/></View><View style={s.titleRow}><Text numberOfLines={2} style={s.title}>{meta.title}</Text>{locked?<View style={s.lockPill}><Text style={s.lockPillText}>{a("LOCKED")}</Text></View>:inDevelopment?<View style={s.developmentPill}><Text style={s.developmentPillText}>{a("IN DEVELOPMENT")}</Text></View>:null}</View><View style={s.attentionSlot}>{attention(id)}</View></View>
+        <View style={s.tileTop}><View style={[s.iconFrame,alert&&s.iconFrameAttention]}><MoreIcon id={id} size={29}/></View><View style={s.titleRow}><Text numberOfLines={language==='de'?undefined:2} style={s.title}>{meta.title}</Text>{locked?<View style={s.lockPill}><Text style={s.lockPillText}>{a("LOCKED")}</Text></View>:inDevelopment?<View style={s.developmentPill}><Text style={s.developmentPillText}>{a("IN DEVELOPMENT")}</Text></View>:null}</View><View style={s.attentionSlot}>{attention(id)}</View></View>
       </Pressable>})}</View>}</View>)}
-    {upcomingLocked.length?<View style={s.unlockAhead}><View style={s.unlockAheadHead}><Text style={s.sectionLabel}>{a("UNLOCKS AHEAD")}</Text><Text style={s.lockCountText}>{lockedItems.length}</Text></View>{upcomingLocked.map(id=>{const meta=itemMeta(language,id),reason=lockedReason(id);return <View key={id} style={s.unlockRow}><View style={s.unlockIcon}><MoreIcon id={id} size={23} muted/></View><View style={s.flex}><Text style={s.unlockTitle}>{meta.title}</Text><Text numberOfLines={2} style={s.unlockReason}>{reason}</Text></View></View>})}</View>:null}
+    {upcomingLocked.length?<View style={s.unlockAhead}><View style={s.unlockAheadHead}><Text style={s.sectionLabel}>{a("UNLOCKS AHEAD")}</Text><Text style={s.lockCountText}>{lockedItems.length}</Text></View>{upcomingLocked.map(id=>{const meta=itemMeta(language,id),reason=lockedReason(id);return <View key={id} style={s.unlockRow}><View style={s.unlockIcon}><MoreIcon id={id} size={23} muted/></View><View style={s.flex}><Text style={s.unlockTitle}>{meta.title}</Text><Text numberOfLines={language==='de'?undefined:2} style={s.unlockReason}>{reason}</Text></View></View>})}</View>:null}
     {onOpenAdminQa?<View style={s.section}><Text style={s.sectionLabel}>{a("DEVELOPER")}</Text><Pressable accessibilityRole="button" accessibilityLabel={a("Open Admin QA Console")} onPress={onOpenAdminQa} style={({pressed})=>[s.devCard,pressed&&s.pressed]}><ThemedNavigationIcon destination="Character" size={32}/><View style={s.devCopy}><Text style={s.title}>{a("Admin QA Console")}</Text><Text style={s.description}>{a("Full-content, crafting and dungeon test profile")}</Text></View><UiIcon name="next" size={18}/></Pressable></View>:null}
-    <DiscordButton label={a('Join Discord')} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
     <RateAppCard language={language}/>
   </ScrollView>;
 }
@@ -201,6 +208,11 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   headerAttention:{minWidth:28,height:28,alignItems:'center',justifyContent:'center',paddingHorizontal:7,borderWidth:1,borderColor:C.notification,borderRadius:14,backgroundColor:C.badSurface},
   headerAttentionValue:{fontSize:12,color:C.notification,fontWeight:'900'},
   releaseRow:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:10,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
+  releaseGroup:{borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel,paddingHorizontal:10,paddingTop:10},
+  releaseGroupTitle:{fontSize:11,fontWeight:'700',color:C.muted},
+  releaseLink:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},
+  releaseLinkDivider:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+  releaseNotesIcon:{width:22,textAlign:'center',fontSize:24,color:C.text},
   releaseTitle:{...typography.bodyStrong,color:C.text,flex:1},
   section:{gap:6,marginTop:4},
   sectionLabel:{...typography.caption,color:C.accentSoft,fontWeight:'900',letterSpacing:.7},

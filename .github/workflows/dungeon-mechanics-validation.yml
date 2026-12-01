@@ -1,5 +1,10 @@
 name: Dungeon mechanics validation
 
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   pull_request:
     paths:
@@ -66,7 +71,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: backend
       - name: Install mobile workspace types used by shared backend snapshots
@@ -82,7 +89,8 @@ jobs:
         run: pnpm test:regional-dungeon-rotation
         working-directory: backend
       - name: Validate versioned Endurance boss durability and room reward caps
-        run: pnpm build && node dist/server/coop/__tests__/endurance-depth-marks.js
+        # test:regional-dungeon-rotation above already compiled tsconfig.json.
+        run: node dist/server/coop/__tests__/endurance-depth-marks.js
         working-directory: backend
       - name: Validate meaningful route choices and historical dungeon graph compatibility
         run: node dist/server/coop/__tests__/phase4-routes.js

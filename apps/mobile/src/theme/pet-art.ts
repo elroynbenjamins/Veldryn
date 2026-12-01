@@ -1,3 +1,5 @@
+import {getAbyssalReviewAssets} from './abyssal-integration-assets';
+import {getParadoxReviewAssets} from './paradox-integration-assets';
 import {DRACONIC_IDS} from '../core/draconic-showcase-layout';
 import {getDraconicAssets} from './draconic-integration-assets';
 import type {ImageSourcePropType} from 'react-native';
@@ -6,10 +8,6 @@ import {masterPetSourceById} from './master-roster-assets';
 import {eventPetSourceById} from './event-collectible-assets-active';
 import {dungeonShopPetMediumArtSource,dungeonShopPetPortraitArtSource} from './dungeon-shop-pet-art';
 
-const premiumPetFallbackIdById=new Map<string,string>([
- ['premium:abyssal-majesty:nhalzuun-abyssborn','PET_039'],
- ['premium:paradox-eternal:aeon-timeless','PET_016'],
-]);
 const guildPetSourceById=new Map<string,ImageSourcePropType>([
  ['GUILD_PET_001',require('../../assets/guild-token-shop/pets/GUILD_PET_001_Stormwatch_Fox.webp')],
  ['GUILD_PET_002',require('../../assets/guild-token-shop/pets/GUILD_PET_002_Oathwood_Wyrmling.webp')],
@@ -24,12 +22,12 @@ const guildPetSourceById=new Map<string,ImageSourcePropType>([
 export function petArtSource(id:string):ImageSourcePropType|undefined{
   if((id===DRACONIC_IDS.pet||id==='premium:draconic-dominion:vharaxis-eternal-flame'))return getDraconicAssets()?.petRegular;
   if((id===CELESTIAL_IDS.pet||id==='premium:celestial-sovereign:aetherion-starborn'))return getEnabledCelestialAssets()?.petRegular;
-  const fallback=premiumPetFallbackIdById.get(id);
+  if(id==='premium:abyssal-majesty:nhalzuun-abyssborn')return getAbyssalReviewAssets().petRegular;
+  if(id==='premium:paradox-eternal:aeon-timeless')return getParadoxReviewAssets().petRegular;
   return masterPetSourceById.get(id)
     ??eventPetSourceById.get(id)
     ??guildPetSourceById.get(id)
-    ??dungeonShopPetMediumArtSource(id)
-    ??(fallback?(masterPetSourceById.get(fallback)??eventPetSourceById.get(fallback)):undefined);
+    ??dungeonShopPetMediumArtSource(id);
 }
 
 /**
@@ -96,6 +94,8 @@ const EVENT_PET_PORTRAIT_IDS=new Set(['EVT_PET_013','EVT_PET_014']);
 export function petDetailArtSource(id:string):ImageSourcePropType|undefined{
  if((id===DRACONIC_IDS.pet||id==='premium:draconic-dominion:vharaxis-eternal-flame'))return getDraconicAssets()?.petPortrait;
  if((id===CELESTIAL_IDS.pet||id==='premium:celestial-sovereign:aetherion-starborn'))return getEnabledCelestialAssets()?.petPortrait;
+ if(id==='premium:abyssal-majesty:nhalzuun-abyssborn')return getAbyssalReviewAssets().petPortrait;
+ if(id==='premium:paradox-eternal:aeon-timeless')return getParadoxReviewAssets().petPortrait;
  return masterPetPortraitSourceById.get(id)
    ??(EVENT_PET_PORTRAIT_IDS.has(id)?eventPetSourceById.get(id):undefined)
    ??guildPetPortraitSourceById.get(id)

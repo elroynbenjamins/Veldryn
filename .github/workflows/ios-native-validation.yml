@@ -1,0 +1,295 @@
+name: iOS native validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/app.json'
+      - 'apps/mobile/eas.json'
+      - 'apps/mobile/package.json'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-workspace.yaml'
+      - 'apps/mobile/patches/**'
+      - 'apps/mobile/scripts/write-build-source.mjs'
+      - 'apps/mobile/scripts/assert-ios-testflight.cjs'
+      - 'apps/mobile/scripts/repair-frostfall-currency-images.cjs'
+      - 'apps/mobile/react-native.config.js'
+      - 'apps/mobile/src/online/google-signin.ts'
+      - 'apps/mobile/src/online/apple-signin.ts'
+      - 'apps/mobile/src/components/AppleBrandButton*'
+      - 'apps/mobile/src/core/auth-account-link.ts'
+      - 'apps/mobile/tests/apple-native-auth.cjs'
+      - 'apps/mobile/src/online/account.ts'
+      - 'apps/mobile/src/online/supabase.ts'
+      - 'apps/mobile/src/core/ios-smoke-guest.ts'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/metro.config.js'
+      - 'apps/mobile/plugins/**'
+      - 'apps/mobile/modules/**'
+      - 'apps/mobile/src/components/OnlineAccountPanel.tsx'
+      - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
+      - 'apps/mobile/tests/ios-release-foundation.cjs'
+      - 'apps/mobile/tests/ios-e2e/**'
+      - 'apps/mobile/src/screens/ClassSelectScreen.tsx'
+      - 'apps/mobile/src/components/RegionEncounterList.tsx'
+      - 'apps/mobile/src/components/GatheringActivityList.tsx'
+      - 'apps/mobile/src/components/FirstSessionTutorialPopup.tsx'
+      - 'apps/mobile/src/components/HomeActivityFocus.tsx'
+      - 'apps/mobile/src/components/RewardPopup.tsx'
+      - 'apps/mobile/src/screens/SkillsScreen.tsx'
+      - 'apps/mobile/src/components/GameButton.tsx'
+      - '.github/workflows/ios-native-validation.yml'
+  workflow_dispatch:
+    inputs:
+      gameplay_smoke:
+        description: 'Create one disposable guest and test gameplay on staging only'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ios-native-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  ios-simulator-release:
+    runs-on: macos-26
+    timeout-minutes: 75
+    outputs:
+      smoke_marker: ${{ steps.smoke_marker.outputs.marker }}
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      CI: 'true'
+      NODE_ENV: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            apps/mobile
+            backend/src
+            packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - name: Load staging-only public environment
+        run: node -e "const e=require('./eas.json').build.staging.env; for(const [k,v] of Object.entries(e)) if(k.startsWith('EXPO_PUBLIC_')) require('fs').appendFileSync(process.env.GITHUB_ENV,k+'='+v+'\\n');"
+      - name: Generate unique guest correlation marker for explicit main-branch QA
+        id: smoke_marker
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke && github.ref == 'refs/heads/main' }}
+        run: |
+          marker="ios-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$(node -e 'console.log(require("crypto").randomBytes(16).toString("hex"))')"
+          echo "EXPO_PUBLIC_IOS_SMOKE_RUN_ID=$marker" >> "$GITHUB_ENV"
+          echo "marker=$marker" >> "$GITHUB_OUTPUT"
+      - name: Check Xcode and simulator SDK
+        id: xcode_toolchain
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          test "${sdk%%.*}" -ge 26
+          fingerprint="$( { xcodebuild -version; printf '%s\n' "$sdk"; pod --version; } | shasum -a 256 | cut -d ' ' -f 1)"
+          test "${#fingerprint}" -eq 64
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+      - name: Install mobile dependencies
+        run: pnpm install --frozen-lockfile --prod=false --prefer-offline
+      - name: Check platform configuration and Expo dependencies
+        run: |
+          node tests/ios-release-foundation.cjs
+          node tests/apple-native-auth.cjs
+          node --test tests/ios-e2e/staging-guest-cleanup.test.mjs
+          pnpm exec expo install --check
+      - name: Verify release image integrity and build provenance
+        run: |
+          node scripts/repair-frostfall-currency-images.cjs
+          node scripts/repair-frostfall-currency-images.cjs --verify
+          node scripts/write-build-source.mjs
+      - name: Generate iOS native project
+        run: pnpm exec expo prebuild --platform ios --clean --no-install
+      - name: Verify generated Sign in with Apple entitlement
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib
+          files = list(pathlib.Path('ios').glob('*/*.entitlements'))
+          assert any('Default' in plistlib.loads(f.read_bytes()).get('com.apple.developer.applesignin', []) for f in files), 'Generated iOS Apple sign-in entitlement missing'
+          PY
+      # Cache downloads only. Never reuse generated Pods, DerivedData, or app binaries.
+      - name: Restore CocoaPods download cache
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-${{ runner.arch }}-cocoapods-downloads-v1-${{ steps.xcode_toolchain.outputs.fingerprint }}-${{ hashFiles('apps/mobile/pnpm-lock.yaml', 'apps/mobile/pnpm-workspace.yaml', 'apps/mobile/app.json', 'apps/mobile/react-native.config.js', 'apps/mobile/patches/**', 'apps/mobile/plugins/**', 'apps/mobile/modules/**', 'apps/mobile/ios/Podfile', 'apps/mobile/ios/Podfile.properties.json') }}
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: |
+          pod install
+          if grep -Eq '^  - (NitroGoogleSignin|GoogleSignIn|AppCheckCore) \(' Podfile.lock; then
+            echo 'Android-only native Google sign-in dependencies must not enter the iOS build.' >&2
+            exit 1
+          fi
+      - name: Compile unsigned release simulator app
+        working-directory: apps/mobile/ios
+        run: |
+          set -euo pipefail
+          workspace="$(find . -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          xcodebuild -workspace "$workspace" -list -json > /tmp/veldryn-ios-schemes.json
+          scheme="$(node -e 'const s=require("/tmp/veldryn-ios-schemes.json").workspace.schemes;const a=s.find(x=>x.toLowerCase()==="veldryn");if(!a)throw Error("VELDRYN scheme missing: "+s);console.log(a)')"
+          xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/veldryn-ios" CODE_SIGNING_ALLOWED=NO build
+          app="$(find "$RUNNER_TEMP/veldryn-ios/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          test -f "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.elroybenjamins.veldryn
+          test -s "$app/main.jsbundle"
+          if [ -n "${EXPO_PUBLIC_IOS_SMOKE_RUN_ID:-}" ]; then
+            LC_ALL=C grep -aFq "$EXPO_PUBLIC_IOS_SMOKE_RUN_ID" "$app/main.jsbundle" || { echo 'Guest marker missing from compiled app; refusing gameplay test.' >&2; exit 1; }
+          fi
+          echo "Unsigned iOS simulator app compiled successfully."
+          echo "VELDRYN_SIM_APP=$app" >> "$GITHUB_ENV"
+      - name: Boot iPhone simulator and launch release app
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/veldryn-ios-smoke"
+          xcrun simctl list devices available --json > "$RUNNER_TEMP/veldryn-ios-smoke/devices.json"
+          device="$(node -e 'const d=require(process.argv[1]).devices;const r=Object.keys(d).filter(k=>k.includes("iOS-26")).sort().reverse();const a=r.flatMap(k=>d[k]).filter(x=>x.isAvailable&&x.name.startsWith("iPhone"));const phone=a.find(x=>x.name==="iPhone 17")||a[0];if(!phone)throw Error("No available iOS 26 iPhone simulator");console.log(phone.udid)' "$RUNNER_TEMP/veldryn-ios-smoke/devices.json")"
+          echo "VELDRYN_SIM_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$VELDRYN_SIM_APP"
+          launch="$(xcrun simctl launch "$device" com.elroybenjamins.veldryn)"
+          echo "$launch"
+          pid="$(printf '%s\n' "$launch" | awk -F ': ' '/com.elroybenjamins.veldryn: [0-9]+/{print $2}')"
+          test -n "$pid"
+          sleep 20
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/veldryn-ios-smoke/startup.png"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Maestro CLI
+        run: |
+          curl --fail --location --retry 3 --silent --show-error https://get.maestro.mobile.dev -o "$RUNNER_TEMP/install-maestro.sh"
+          MAESTRO_VERSION=2.11.0 bash "$RUNNER_TEMP/install-maestro.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Verify iPhone guest entry without creating an account
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 'true'
+        run: |
+          maestro --device "$VELDRYN_SIM_DEVICE" test tests/ios-e2e/guest-entry-readonly.yaml
+      - name: Package exact simulator binary for authorized staging gameplay job
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke && github.ref == 'refs/heads/main' }}
+        run: tar -czf "$RUNNER_TEMP/veldryn-simulator.tar.gz" -C "$(dirname "$VELDRYN_SIM_APP")" "$(basename "$VELDRYN_SIM_APP")"
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke && github.ref == 'refs/heads/main' }}
+        with:
+          name: veldryn-ios-simulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/veldryn-simulator.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+      - name: Retain iOS simulator startup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veldryn-ios-startup-${{ github.sha }}
+          path: ${{ runner.temp }}/veldryn-ios-smoke/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Shut down iPhone simulator
+        if: always()
+        run: |
+          if [ -n "${VELDRYN_SIM_DEVICE:-}" ]; then
+            xcrun simctl shutdown "$VELDRYN_SIM_DEVICE" || true
+          fi
+  # Credentials are available only in the explicitly dispatched, main-branch
+  # staging environment. PRs cannot create guest users or access cleanup secrets.
+  ios-staging-gameplay:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.gameplay_smoke && github.ref == 'refs/heads/main' }}
+    needs: ios-simulator-release
+    runs-on: macos-26
+    timeout-minutes: 30
+    environment: supabase-staging
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      EXPO_PUBLIC_RELEASE_CHANNEL: staging
+      EXPO_PUBLIC_SUPABASE_URL: https://iqfmmpvwanvvmxcftfxw.supabase.co
+      EXPO_PUBLIC_IOS_SMOKE_RUN_ID: ${{ needs.ios-simulator-release.outputs.smoke_marker }}
+      MAESTRO_CLI_NO_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: veldryn-ios-simulator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/veldryn-ios-app
+      - name: Install Maestro
+        run: |
+          curl --fail --location --retry 3 --silent --show-error https://get.maestro.mobile.dev -o "$RUNNER_TEMP/install-maestro.sh"
+          MAESTRO_VERSION=2.11.0 bash "$RUNNER_TEMP/install-maestro.sh"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Check staging anonymous authentication configuration
+        run: |
+          node --input-type=module -e '
+            import {readFileSync} from "node:fs";
+            const e=JSON.parse(readFileSync("eas.json")).build.staging.env;
+            if(e.EXPO_PUBLIC_SUPABASE_URL!==process.env.EXPO_PUBLIC_SUPABASE_URL)throw Error("Staging mismatch");
+            const r=await fetch(e.EXPO_PUBLIC_SUPABASE_URL+"/auth/v1/settings",{headers:{apikey:e.EXPO_PUBLIC_SUPABASE_ANON_KEY},signal:AbortSignal.timeout(20000)});
+            if(!r.ok)throw Error("Staging Auth settings HTTP "+r.status);
+            const settings=await r.json();
+            if(settings.external?.anonymous===false||settings.disable_signup===true)throw Error("Staging anonymous signup is disabled");
+            console.log("Staging Auth settings reachable; anonymous provider:",typeof settings.external?.anonymous==="boolean"?settings.external.anonymous:"not advertised");
+          '
+      - name: Check cleanup access before allowing any account creation
+        id: cleanup_preflight
+        env:
+          IOS_STAGING_CLEANUP_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node tests/ios-e2e/staging-guest-cleanup.mjs prepare
+      - name: Boot fresh iPhone simulator
+        run: |
+          set -euo pipefail
+          tar -xzf "$RUNNER_TEMP/veldryn-ios-app/veldryn-simulator.tar.gz" -C "$RUNNER_TEMP/veldryn-ios-app"
+          app="$(find "$RUNNER_TEMP/veldryn-ios-app" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          device="$(xcrun simctl list devices available --json | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const d=JSON.parse(s).devices;const a=Object.keys(d).filter(k=>k.includes("iOS-26")).flatMap(k=>d[k]).filter(x=>x.isAvailable&&x.name.startsWith("iPhone"));const p=a.find(x=>x.name==="iPhone 17")||a[0];if(!p)throw Error("No iOS 26 simulator");console.log(p.udid)})')"
+          echo "VELDRYN_SIM_DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+      - name: Run actual guest gameplay test
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ios-gameplay-evidence"
+          mkdir -p "$evidence"
+          suffix="$(printf '%s' "$GITHUB_RUN_ID$GITHUB_RUN_ATTEMPT" | tail -c 10)"
+          maestro --device "$VELDRYN_SIM_DEVICE" test --format junit --output "$evidence/results.xml" --debug-output "$evidence/debug" -e "SMOKE_NAME=IosSmoke$suffix" tests/ios-e2e/guest-first-activities.yaml
+      - name: Capture final screen and stop test app
+        if: always() && steps.cleanup_preflight.outcome == 'success'
+        run: |
+          if [ -n "${VELDRYN_SIM_DEVICE:-}" ]; then
+            mkdir -p "$RUNNER_TEMP/ios-gameplay-evidence"
+            xcrun simctl io "$VELDRYN_SIM_DEVICE" screenshot "$RUNNER_TEMP/ios-gameplay-evidence/final.png" || true
+            xcrun simctl terminate "$VELDRYN_SIM_DEVICE" com.elroybenjamins.veldryn || true
+            xcrun simctl shutdown "$VELDRYN_SIM_DEVICE" || true
+          fi
+      - name: Delete and verify exact disposable guest even after test failure
+        if: always() && steps.cleanup_preflight.outcome == 'success'
+        env:
+          IOS_STAGING_CLEANUP_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node tests/ios-e2e/staging-guest-cleanup.mjs cleanup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: veldryn-ios-gameplay-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-gameplay-evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -459,7 +459,7 @@ var GUILD_COMBAT_COMPANIONS = seeds2.map((seed) => {
 
 // ../apps/mobile/src/core/release-flags.ts
 var EVENTS_RELEASED = true;
-var FROSTFALL_REWARDS_RELEASED = false;
+var FROSTFALL_REWARDS_RELEASED = true;
 var DUNGEON_MARKS_SHOP_RELEASED = true;
 
 // ../apps/mobile/src/content/event-companions-active.ts
@@ -736,10 +736,27 @@ function roundEquipmentCraftingGoldCost(gold) {
   if (!Number.isSafeInteger(gold) || gold < 0) throw new Error("invalid_crafting_gold");
   return gold === 0 ? 0 : Math.max(100, Math.round(gold / 100) * 100);
 }
-var EQUIPMENT_CRAFT_GOLD_REDUCTION = 300;
+var EQUIPMENT_CRAFT_GOLD_REDUCTION = 400;
 function reducedEquipmentCraftingGoldCost(roundedGold) {
   if (!Number.isSafeInteger(roundedGold) || roundedGold < 0) throw new Error("invalid_crafting_gold");
   return roundedGold === 0 ? 0 : Math.max(100, roundedGold - EQUIPMENT_CRAFT_GOLD_REDUCTION);
+}
+function balancedEquipmentCraftingGoldCost(roundedGold, tier, slot) {
+  const discounted = reducedEquipmentCraftingGoldCost(roundedGold);
+  if (discounted === 0) return 0;
+  const large = slot === "weapon" || slot === "offhand" || slot === "chest" || slot === "legs";
+  switch (tier) {
+    case "T1":
+      return Math.max(large ? 500 : 300, discounted);
+    case "T2":
+      return Math.max(large ? 600 : 400, Math.round(discounted * 0.9 / 100) * 100);
+    case "T3":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.75));
+    case "T4":
+      return roundEquipmentCraftingGoldCost(Math.round(discounted * 0.65));
+    default:
+      return discounted;
+  }
 }
 
 // ../apps/mobile/src/content/equipment-recipes-v33.ts
@@ -42375,8 +42392,13 @@ function mergeInputs(inputs) {
   return [...totals].map(([itemId, quantity]) => ({ itemId, quantity }));
 }
 var EQUIPMENT_PRIMARY_MATERIAL_REDUCTION = 2;
-function reducePrimaryEquipmentMaterial(inputs) {
-  return inputs.map((input, index) => index === 0 ? { ...input, quantity: Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION) } : input);
+var T1_PRIMARY_MATERIAL_FACTOR = 0.9;
+function reducePrimaryEquipmentMaterial(inputs, tier) {
+  return inputs.map((input, index) => {
+    if (index !== 0) return input;
+    const currentQuantity = Math.max(1, input.quantity - EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+    return { ...input, quantity: tier === "T1" ? Math.max(1, Math.round(currentQuantity * T1_PRIMARY_MATERIAL_FACTOR)) : currentQuantity };
+  });
 }
 function ingredients(tier, path, multiplier, skillId) {
   multiplier *= TIER_MATERIAL_MULTIPLIER[tier] ?? 1;
@@ -42452,9 +42474,9 @@ var V33_EQUIPMENT_RECIPES = equipment_catalog_t1_t9_v33_default.pieces.map((piec
     skillId,
     level,
     xp: boostedCraftXp,
-    gold: reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1))),
+    gold: balancedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(q(tierGold[tier] ?? 120, multiplier) * EQUIPMENT_FORGE_GOLD_MULTIPLIER) * (["T3", "T4"].includes(tier) ? 2 : 1)), tier, slot),
     seconds: baseSeconds,
-    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId)), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
+    inputs: mergeInputs([...reducePrimaryEquipmentMaterial(ingredients(tier, String(piece.Path), multiplier, skillId), tier), ...crossProfessionAssemblyInput(tier, skillId, multiplier, String(piece.Path)), infusionByTier[tier]]),
     output: { itemId: String(piece["Piece ID"]), quantity: 1 },
     classId,
     characterLevel: rebasedCombatLevelFromLegacyLevel(characterLevel),
@@ -42996,7 +43018,7 @@ var ITEMS = [
   ...CROSS_PROFESSION_COMPONENT_ITEMS,
   ...EQUIPMENT_ITEMS_V33,
   // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
-  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights donated to your guild Winter Hearth Christmas Market." }
+  { id: "FROSTFALL_CHRISTMAS_LIGHTS_2026", name: "Christmas Lights", type: "material", value: 0, rarity: "rare", passive: "Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events." }
 ];
 var itemsById = new Map(ITEMS.map((item) => [item.id, item]));
 if (itemsById.size !== ITEMS.length) throw new Error("Duplicate item IDs in the item catalog");
@@ -43528,7 +43550,7 @@ var RECIPES = [
     gold: 30,
     seconds: 40,
     repeatableTraining: true,
-    inputs: [{ itemId: "MOSS_FIBER", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
+    inputs: [{ itemId: "COPPER_ORE", quantity: 8 }, { itemId: "DEWLEAF", quantity: 4 }, { itemId: "WISP_DUST", quantity: 1 }],
     output: { itemId: "FROSTFALL_CHRISTMAS_LIGHTS_2026", quantity: 5 }
   },
   ...NOVICE_RECIPES,
@@ -43589,6 +43611,11 @@ function classWeightedGearStats(classId, attack, defense) {
   const convertedAttack = share >= 0.5 ? gearAttack + gearDefense * (2 * share - 1) : gearAttack * (2 * share);
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
+
+// ../apps/mobile/src/content/frostfall-christmas-sale.ts
+var FROSTFALL_CHRISTMAS_SALE_START_MS = Date.parse("2026-12-25T00:00:00Z");
+var FROSTFALL_CHRISTMAS_SALE_END_MS = Date.parse("2026-12-29T00:00:00Z");
+var FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS = 240 * 3600;
 
 // ../apps/mobile/src/content/veilbreak-event.ts
 function veilbreakCompanionMilestones(_classId) {
@@ -43881,7 +43908,7 @@ var FROSTFALL_EVENT2 = {
   // Dec 27–28, 2026 is claim-only; the published server grace timestamp remains authoritative.
   claimGraceDays: 2,
   visualKey: "frostfall",
-  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate 25,000 logs and 2,500 Christmas Lights, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
+  signature: { kind: "community", label: "SIGNATURE \xB7 WINTER HEARTH", title: "Build your Guild Christmas Market", description: "Work together in your Guild to donate logs and Christmas Lights toward a guild-size-based goal, unlock temporary winter bonuses, and earn permanent Frostfall 2026 Guild cosmetics. Personal festival rewards and Aurora Hollow remain separate.", highlights: ["Guild Christmas Market construction", "Two winter supply tracks and Guild milestones", "Aurora Hollow seasonal expedition"] },
   ui: {
     prepareTitle: "Prepare for Frostfall",
     dailyGiftTitle: "Today\u2019s Frostfall Gift",
@@ -45471,23 +45498,23 @@ var companionTechnique = (id) => COMPANION_TECHNIQUES.find((x) => x.id === id);
 var COMPANION_RARITY_TARGET = { standard: 1, rare: 1.09, elite: 1.12, prestige: 1.155 };
 var COMPANION_RARITY_MAX_LEVEL = { standard: 20, rare: 25, elite: 30, prestige: 35 };
 var COMPANION_MISSIONS = [
-  { id: "MISSION_SCOUT_2H", name: "Asterfall Perimeter Patrol", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 2, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1050, requirements: [{ type: "min_level", value: 5 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 1 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 300 }, baseRewards: { companionEssence: 3, gold: 280, companionXp: 85, bondXp: 12, materials: { IRONWOOD_FANG: 1 } }, bonusRewards: { companionEssence: 2, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.05, A: 0.1, S: 0.15 } },
-  { id: "MISSION_APPRENTICE_3H", name: "Apprentice Field Survey", originId: "REG_001", durationMs: 3 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 8, recommendedPower: 1650, requirements: [{ type: "max_rarity", rarity: "rare" }, { type: "min_level", value: 8 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], specialtyBonus: { label: "Mentorship: +15% Companion XP with the bonus team.", companionXpMultiplier: 1.15 }, costs: { gold: 430, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 5, gold: 390, companionXp: 120, bondXp: 16, materials: { WISP_DUST: 1 } }, bonusRewards: { companionEssence: 2, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.08, S: 0.12 } },
-  { id: "MISSION_SILVERBROOK_4H", name: "Silverbrook Relief Run", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2100, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 10 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], costs: { gold: 600, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 7, gold: 520, companionXp: 155, bondXp: 20, materials: { WISP_DUST: 2 } }, bonusRewards: { companionEssence: 3, materials: { ECHO_QUARTZ: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.09, S: 0.14 } },
-  { id: "MISSION_SUNSCAR_4H", name: "Sunscar Caravan Guard", originId: "REG_SUNSCAR", durationMs: 4 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2800, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }], bonusOriginId: "REG_SUNSCAR", costs: { gold: 650, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 7, gold: 600, companionXp: 160, bondXp: 20, materials: { AMBERGLASS: 1 } }, bonusRewards: { companionEssence: 4, materials: { AMBERGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.08, S: 0.14 } },
-  { id: "MISSION_FROST_SCOUT_4H", name: "Frostmarch Whiteout Scout", originId: "REG_FROSTMARCH", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2750, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], costs: { gold: 690, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 7, gold: 610, companionXp: 165, bondXp: 21, materials: { FROSTIRON: 1 } }, bonusRewards: { companionEssence: 4, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.04, A: 0.08, S: 0.13 } },
-  { id: "MISSION_ASTERFALL_SHRINE_8H", name: "Forgotten Asterfall Shrine", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 4, recommendedPower: 3e3, requirements: [{ type: "min_bond", value: 4 }, { type: "min_rarity", rarity: "rare", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], costs: { gold: 1050, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 14, gold: 900, companionXp: 250, bondXp: 30, materials: { IRONWOOD_FANG: 3 } }, bonusRewards: { companionEssence: 7, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.14 } },
-  { id: "MISSION_SUNSCAR_RUINS_8H", name: "Sunscar Ruin Survey", originId: "REG_SUNSCAR", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3300, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_bond", value: 5, count: 2 }], costs: { gold: 1200, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 15, gold: 1025, companionXp: 285, bondXp: 34, materials: { ASTRAL_SCRIPT: 1 } }, bonusRewards: { companionEssence: 7, materials: { SUNSTONE_ORE: 1 } }, bonusRewardChanceByGrade: { A: 0.05, S: 0.12 } },
-  { id: "MISSION_FROST_8H", name: "Frostmarch Bell Route", originId: "REG_FROSTMARCH", durationMs: 8 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 15, recommendedPower: 3e3, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_diversity", count: 2 }], bonusOriginId: "REG_FROSTMARCH", costs: { gold: 1100, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 15, gold: 950, companionXp: 270, bondXp: 32, materials: { RIMEGLASS: 1 } }, bonusRewards: { companionEssence: 7, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { A: 0.05, S: 0.12 }, bondstoneEligible: true },
-  { id: "MISSION_ASH_RESCUE_8H", name: "Ashlands Furnace Rescue", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3500, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_ascension", tier: 2, count: 2 }], costs: { gold: 1280, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 15, gold: 1080, companionXp: 300, bondXp: 36, materials: { BANNER_ASH: 1 } }, bonusRewards: { companionEssence: 7, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.04, S: 0.1 } },
-  { id: "MISSION_ASH_12H", name: "Ashlands Crucible Watch", originId: "REG_ASHLANDS", durationMs: 12 * 36e5, missionVersion: 2, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4e3, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 20 }, { type: "min_ascension", tier: 2, count: 2 }, { type: "affinity_unique" }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }], bonusOriginId: "REG_ASHLANDS", costs: { gold: 1600, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 22, gold: 1350, companionXp: 400, bondXp: 44, materials: { BANNER_ASH: 1 } }, bonusRewards: { companionEssence: 10, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.04, S: 0.1 }, bondstoneEligible: true },
-  { id: "MISSION_GREENFIELDS_FORAGE_2H", name: "Greenfields Forage Run", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 1, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1e3, requirements: [{ type: "min_level", value: 5 }, { type: "max_rarity", rarity: "rare" }], bonusRequirements: [{ type: "max_rarity", rarity: "standard" }, { type: "affinity_count", affinity: "wild", count: 1 }], specialtyBonus: { label: "Low-rarity mentorship: +25% Companion XP with an all-Standard bonus team.", companionXpMultiplier: 1.25 }, costs: { gold: 260 }, baseRewards: { companionEssence: 2, gold: 230, companionXp: 80, bondXp: 10, materials: { WISP_DUST: 1 } }, bonusRewards: { companionEssence: 2, materials: { MOSS_FIBER: 2 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.1, S: 0.16 } },
-  { id: "MISSION_IRONWOOD_TRACK_4H", name: "Ironwood Tracking Detail", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2200, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 10 }, { type: "origin_count", originId: "REG_001", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 520, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 5, gold: 470, companionXp: 150, bondXp: 18, materials: { THORN_SAP: 2 } }, bonusRewards: { companionEssence: 3, materials: { IRONWOOD_FANG: 2 } }, bonusRewardChanceByGrade: { B: 0.05, A: 0.1, S: 0.16 } },
-  { id: "MISSION_SUNSCAR_RELIC_6H", name: "Sunscar Relic Survey", originId: "REG_SUNSCAR", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3150, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_bond", value: 4, count: 2 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "affinity_count", affinity: "primal", count: 1 }], specialtyBonus: { label: "Relic recovery: +25% base material yield with the regional bonus team.", materialMultiplier: 1.25 }, costs: { gold: 900, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 7, gold: 760, companionXp: 215, bondXp: 26, materials: { ASTRAL_SCRIPT: 1 } }, bonusRewards: { companionEssence: 5, materials: { SUNSTONE_ORE: 2 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.15 } },
-  { id: "MISSION_FROST_RESONANCE_6H", name: "Frostmarch Resonance Survey", originId: "REG_FROSTMARCH", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3250, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "min_bond", value: 5, count: 2 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], specialtyBonus: { label: "Resonant bonding: +30% Bond XP with the regional bonus team.", bondXpMultiplier: 1.3 }, costs: { gold: 940, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 8, gold: 800, companionXp: 225, bondXp: 28, materials: { CHOIR_BLOOM: 1 } }, bonusRewards: { companionEssence: 5, materials: { FROSTIRON: 2 } }, bonusRewardChanceByGrade: { A: 0.07, S: 0.14 } },
-  { id: "MISSION_ASHLANDS_SALVAGE_8H", name: "Blackglass Salvage Run", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 20, recommendedPower: 3600, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_ascension", tier: 1, count: 2 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }, { type: "affinity_count", affinity: "construct", count: 1 }], specialtyBonus: { label: "Salvage expertise: +30% base material yield with the regional bonus team.", materialMultiplier: 1.3 }, costs: { gold: 1250, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 12, gold: 1050, companionXp: 310, bondXp: 36, materials: { BLACKGLASS_CORE: 1 } }, bonusRewards: { companionEssence: 7, materials: { BANNER_ASH: 2 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.13 } },
-  { id: "MISSION_OLD_FRIENDS_8H", name: "Old Friends Patrol", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 6, recommendedPower: 2850, requirements: [{ type: "max_rarity", rarity: "standard" }, { type: "min_bond", value: 6 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], specialtyBonus: { label: "Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.", bondXpMultiplier: 1.35 }, costs: { gold: 950, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 10, gold: 820, companionXp: 280, bondXp: 38, materials: { WISP_DUST: 3 } }, bonusRewards: { companionEssence: 8, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.16 } },
-  { id: "MISSION_PRESTIGE_VIGIL_12H", name: "Sanctuary Prestige Vigil", durationMs: 12 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4250, requirements: [{ type: "min_rarity", rarity: "elite", count: 2 }, { type: "min_ascension", tier: 2, count: 3 }, { type: "min_bond", value: 7, count: 3 }], bonusRequirements: [{ type: "min_rarity", rarity: "prestige", count: 1 }, { type: "affinity_diversity", count: 3 }], specialtyBonus: { label: "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.", companionXpMultiplier: 1.2, essenceMultiplier: 1.1 }, costs: { gold: 1750, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 18, gold: 1450, companionXp: 420, bondXp: 48, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewards: { companionEssence: 12, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.05, S: 0.12 }, bondstoneEligible: true }
+  { id: "MISSION_SCOUT_2H", name: "Asterfall Perimeter Patrol", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 2, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1050, requirements: [{ type: "min_level", value: 5 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 1 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 300 }, baseRewards: { companionEssence: 6, gold: 448, companionXp: 128, bondXp: 24, materials: { IRONWOOD_FANG: 2, COPPER_ORE: 20 } }, bonusRewards: { companionEssence: 4, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.08, A: 0.15, S: 0.2 } },
+  { id: "MISSION_APPRENTICE_3H", name: "Apprentice Field Survey", originId: "REG_001", durationMs: 3 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 8, recommendedPower: 1650, requirements: [{ type: "max_rarity", rarity: "rare" }, { type: "min_level", value: 8 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], specialtyBonus: { label: "Mentorship: +15% Companion XP with the bonus team.", companionXpMultiplier: 1.15 }, costs: { gold: 430, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 10, gold: 624, companionXp: 180, bondXp: 32, materials: { WISP_DUST: 2, GREENWOOD_LOG: 25 } }, bonusRewards: { companionEssence: 4, materials: { SUPPLIES: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.18 } },
+  { id: "MISSION_SILVERBROOK_4H", name: "Silverbrook Relief Run", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2100, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 10 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], costs: { gold: 600, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 14, gold: 832, companionXp: 233, bondXp: 40, materials: { WISP_DUST: 3, SILVERFIN: 35 } }, bonusRewards: { companionEssence: 6, materials: { ECHO_QUARTZ: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.14, S: 0.2 } },
+  { id: "MISSION_SUNSCAR_4H", name: "Sunscar Caravan Guard", originId: "REG_SUNSCAR", durationMs: 4 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2800, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }], bonusOriginId: "REG_SUNSCAR", costs: { gold: 650, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 14, gold: 960, companionXp: 240, bondXp: 40, materials: { AMBERGLASS: 2, DUNEWOOD: 6, OASIS_CARP: 4 } }, bonusRewards: { companionEssence: 8, materials: { AMBERGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.2 } },
+  { id: "MISSION_FROST_SCOUT_4H", name: "Frostmarch Whiteout Scout", originId: "REG_FROSTMARCH", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 15, recommendedPower: 2750, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 15 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "role_count", role: "support", count: 1 }, { type: "affinity_diversity", count: 2 }], costs: { gold: 690, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 14, gold: 976, companionXp: 248, bondXp: 42, materials: { FROSTIRON: 2, WHITEPINE_LOG: 5 } }, bonusRewards: { companionEssence: 8, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { B: 0.06, A: 0.12, S: 0.2 } },
+  { id: "MISSION_ASTERFALL_SHRINE_8H", name: "Forgotten Asterfall Shrine", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 4, recommendedPower: 3e3, requirements: [{ type: "min_bond", value: 4 }, { type: "min_rarity", rarity: "rare", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], costs: { gold: 1050, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 28, gold: 1440, companionXp: 375, bondXp: 60, materials: { IRONWOOD_FANG: 5, ASTER_IRON_ORE: 30, IRONWOOD_LOG: 25 } }, bonusRewards: { companionEssence: 14, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.09, S: 0.2 } },
+  { id: "MISSION_SUNSCAR_RUINS_8H", name: "Sunscar Ruin Survey", originId: "REG_SUNSCAR", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3300, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_bond", value: 5, count: 2 }], costs: { gold: 1200, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 30, gold: 1640, companionXp: 428, bondXp: 68, materials: { ASTRAL_SCRIPT: 2, SUNSTONE_ORE: 10, DUNEWOOD: 6 } }, bonusRewards: { companionEssence: 14, materials: { SUNSTONE_ORE: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 } },
+  { id: "MISSION_FROST_8H", name: "Frostmarch Bell Route", originId: "REG_FROSTMARCH", durationMs: 8 * 36e5, missionVersion: 2, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 15, recommendedPower: 3e3, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_level", value: 15 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_diversity", count: 2 }], bonusOriginId: "REG_FROSTMARCH", costs: { gold: 1100, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 30, gold: 1520, companionXp: 405, bondXp: 64, materials: { RIMEGLASS: 2, WHITEPINE_LOG: 8, ICEFIN: 5 } }, bonusRewards: { companionEssence: 14, materials: { RIMEGLASS: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 }, bondstoneEligible: true },
+  { id: "MISSION_ASH_RESCUE_8H", name: "Ashlands Furnace Rescue", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3500, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "support", count: 1 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }, { type: "min_level", value: 18 }, { type: "affinity_diversity", count: 2 }], bonusRequirements: [{ type: "min_ascension", tier: 2, count: 2 }], costs: { gold: 1280, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 30, gold: 1728, companionXp: 450, bondXp: 72, materials: { BANNER_ASH: 2, CINDERWOOD_LOG: 5, EMBERFIN: 3 } }, bonusRewards: { companionEssence: 14, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.15 } },
+  { id: "MISSION_ASH_12H", name: "Ashlands Crucible Watch", originId: "REG_ASHLANDS", durationMs: 12 * 36e5, missionVersion: 2, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4e3, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 20 }, { type: "min_ascension", tier: 2, count: 2 }, { type: "affinity_unique" }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }], bonusOriginId: "REG_ASHLANDS", costs: { gold: 1600, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 44, gold: 2160, companionXp: 600, bondXp: 88, materials: { BANNER_ASH: 2, BLACKGLASS_ORE: 8, CINDERWOOD_LOG: 6 } }, bonusRewards: { companionEssence: 20, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.06, S: 0.15 }, bondstoneEligible: true },
+  { id: "MISSION_GREENFIELDS_FORAGE_2H", name: "Greenfields Forage Run", originId: "REG_001", durationMs: 2 * 36e5, missionVersion: 1, minCompanions: 1, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 5, recommendedPower: 1e3, requirements: [{ type: "min_level", value: 5 }, { type: "max_rarity", rarity: "rare" }], bonusRequirements: [{ type: "max_rarity", rarity: "standard" }, { type: "affinity_count", affinity: "wild", count: 1 }], specialtyBonus: { label: "Low-rarity mentorship: +25% Companion XP with an all-Standard bonus team.", companionXpMultiplier: 1.25 }, costs: { gold: 260 }, baseRewards: { companionEssence: 4, gold: 368, companionXp: 120, bondXp: 20, materials: { WISP_DUST: 2, GREENWOOD_LOG: 12, MEADOW_PERCH: 12 } }, bonusRewards: { companionEssence: 4, materials: { MOSS_FIBER: 2 } }, bonusRewardChanceByGrade: { B: 0.09, A: 0.15, S: 0.2 } },
+  { id: "MISSION_IRONWOOD_TRACK_4H", name: "Ironwood Tracking Detail", originId: "REG_001", durationMs: 4 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 2, minimumPenLevel: 1, minimumLevel: 10, recommendedPower: 2200, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_level", value: 10 }, { type: "origin_count", originId: "REG_001", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 2 }, { type: "affinity_count", affinity: "wild", count: 1 }], costs: { gold: 520, materials: { SUPPLIES: 1 } }, baseRewards: { companionEssence: 10, gold: 752, companionXp: 225, bondXp: 36, materials: { THORN_SAP: 3, IRONWOOD_LOG: 25, ROOTSTREAM_TROUT: 15 } }, bonusRewards: { companionEssence: 6, materials: { IRONWOOD_FANG: 2 } }, bonusRewardChanceByGrade: { B: 0.08, A: 0.15, S: 0.2 } },
+  { id: "MISSION_SUNSCAR_RELIC_6H", name: "Sunscar Relic Survey", originId: "REG_SUNSCAR", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3150, requirements: [{ type: "role_count", role: "support", count: 1 }, { type: "min_bond", value: 4, count: 2 }, { type: "origin_count", originId: "REG_SUNSCAR", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_SUNSCAR", count: 2 }, { type: "affinity_count", affinity: "primal", count: 1 }], specialtyBonus: { label: "Relic recovery: +25% base material yield with the regional bonus team.", materialMultiplier: 1.25 }, costs: { gold: 900, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 14, gold: 1216, companionXp: 323, bondXp: 52, materials: { ASTRAL_SCRIPT: 2, SUNSTONE_ORE: 9 } }, bonusRewards: { companionEssence: 10, materials: { SUNSTONE_ORE: 2 } }, bonusRewardChanceByGrade: { A: 0.12, S: 0.2 } },
+  { id: "MISSION_FROST_RESONANCE_6H", name: "Frostmarch Resonance Survey", originId: "REG_FROSTMARCH", durationMs: 6 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 18, recommendedPower: 3250, requirements: [{ type: "role_count", role: "tank", count: 1 }, { type: "min_bond", value: 5, count: 2 }, { type: "origin_count", originId: "REG_FROSTMARCH", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_FROSTMARCH", count: 2 }, { type: "affinity_count", affinity: "arcane", count: 1 }], specialtyBonus: { label: "Resonant bonding: +30% Bond XP with the regional bonus team.", bondXpMultiplier: 1.3 }, costs: { gold: 940, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 16, gold: 1280, companionXp: 338, bondXp: 56, materials: { CHOIR_BLOOM: 2, FROSTIRON: 6, ICEFIN: 4 } }, bonusRewards: { companionEssence: 10, materials: { FROSTIRON: 2 } }, bonusRewardChanceByGrade: { A: 0.11, S: 0.2 } },
+  { id: "MISSION_ASHLANDS_SALVAGE_8H", name: "Blackglass Salvage Run", originId: "REG_ASHLANDS", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 2, maxCompanions: 3, minimumPenLevel: 2, minimumLevel: 20, recommendedPower: 3600, requirements: [{ type: "role_count", role: "damage", count: 1 }, { type: "min_ascension", tier: 1, count: 2 }, { type: "origin_count", originId: "REG_ASHLANDS", count: 1 }], bonusRequirements: [{ type: "origin_count", originId: "REG_ASHLANDS", count: 2 }, { type: "affinity_count", affinity: "construct", count: 1 }], specialtyBonus: { label: "Salvage expertise: +30% base material yield with the regional bonus team.", materialMultiplier: 1.3 }, costs: { gold: 1250, materials: { SUPPLIES: 3 } }, baseRewards: { companionEssence: 24, gold: 1680, companionXp: 465, bondXp: 72, materials: { BLACKGLASS_CORE: 2, BLACKGLASS_ORE: 7 } }, bonusRewards: { companionEssence: 14, materials: { BANNER_ASH: 2 } }, bonusRewardChanceByGrade: { A: 0.09, S: 0.2 } },
+  { id: "MISSION_OLD_FRIENDS_8H", name: "Old Friends Patrol", originId: "REG_001", durationMs: 8 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 2, minimumBondLevel: 6, recommendedPower: 2850, requirements: [{ type: "max_rarity", rarity: "standard" }, { type: "min_bond", value: 6 }], bonusRequirements: [{ type: "origin_count", originId: "REG_001", count: 3 }, { type: "affinity_unique" }], specialtyBonus: { label: "Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.", bondXpMultiplier: 1.35 }, costs: { gold: 950, materials: { SUPPLIES: 2 } }, baseRewards: { companionEssence: 20, gold: 1312, companionXp: 420, bondXp: 76, materials: { WISP_DUST: 5, COPPER_ORE: 35, GREENWOOD_LOG: 35 } }, bonusRewards: { companionEssence: 16, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.12, S: 0.2 } },
+  { id: "MISSION_PRESTIGE_VIGIL_12H", name: "Sanctuary Prestige Vigil", durationMs: 12 * 36e5, missionVersion: 1, minCompanions: 3, maxCompanions: 3, minimumPenLevel: 3, minimumLevel: 20, recommendedPower: 4250, requirements: [{ type: "min_rarity", rarity: "elite", count: 2 }, { type: "min_ascension", tier: 2, count: 3 }, { type: "min_bond", value: 7, count: 3 }], bonusRequirements: [{ type: "min_rarity", rarity: "prestige", count: 1 }, { type: "affinity_diversity", count: 3 }], specialtyBonus: { label: "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.", companionXpMultiplier: 1.2, essenceMultiplier: 1.1 }, costs: { gold: 1750, materials: { SUPPLIES: 4 } }, baseRewards: { companionEssence: 36, gold: 2320, companionXp: 630, bondXp: 96, materials: { TRIAL_SANCTUARY_MATERIAL: 2, SUNSTONE_ORE: 6, FROSTIRON: 5, BLACKGLASS_ORE: 4 } }, bonusRewards: { companionEssence: 24, materials: { TRIAL_SANCTUARY_MATERIAL: 1 } }, bonusRewardChanceByGrade: { A: 0.08, S: 0.18 }, bondstoneEligible: true }
 ];
 
 // src/server/companions/combat-adapter.ts
@@ -45706,16 +45733,20 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
   return Math.floor(Math.max(0, quantity) * (1e4 + eventCurrencyPromotionBps(eventId, earnedAtMs)) / 1e4);
 }
 
-// ../apps/mobile/src/core/winter-hearth-2026.ts
-var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
-var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
-
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
 var ZERO = Object.freeze({
   gatheringSpeedBps: 0,
   skillXpBps: 0,
   combatXpBps: 0
 });
+
+// ../apps/mobile/src/core/winter-hearth-2026.ts
+var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
+var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
+var WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP = 250;
+var WINTER_HEARTH_LIGHTS_PER_BATCH = 5;
+var WEEK_MS = 7 * 864e5;
+var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_BATCH;
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
 var FROSTFALL_PETS = [
@@ -45899,7 +45930,7 @@ var COLLECTIBLES = [
   // prototypes. Retain their definitions for future authoring, not the journal.
   ...PROFILE_COLLECTIBLES.filter((row) => row.collectionGroup !== "event")
 ];
-var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Action speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
+var COLLECTIBLE_TARGET_LABELS = { hp: "Maximum HP", attack: "Attack", defense: "Defense", skillXp: "Skill XP", characterXp: "Combat XP", gold: "Ordinary combat Gold", gatheringYield: "Ordinary gathered materials", dropChance: "Ordinary drop chance", actionSpeed: "Combat & Gathering Speed", cookingSpeed: "Cooking speed", herbalismSpeed: "Herbalism speed", healingEffectiveness: "Healing effectiveness", craftingSpeed: "Crafting speed", dungeonReward: "Dungeon reward quantity", fishingSpeed: "Fishing speed", materialPreservation: "Material preservation", guildContribution: "Guild contribution" };
 function validateCollectibleCatalog(catalog2 = COLLECTIBLES) {
   const ids2 = /* @__PURE__ */ new Set();
   for (const row of catalog2) {
@@ -46530,23 +46561,22 @@ function characterNameError(value) {
 
 // ../apps/mobile/src/core/quick-navigation.ts
 var QUICK_NAV_DESTINATIONS = [
-  "Home",
-  "Character",
-  "Skills",
-  "World",
-  "Inventory",
-  "More",
   "Guild",
-  "Dungeon",
   "Quests",
-  "Companions",
-  "Friends",
-  "Settings",
-  "Social",
+  "ResourceCodex",
   "Party",
-  "Empty"
+  "Activity",
+  "Forge",
+  "Dungeon",
+  "Companions",
+  "Pets",
+  "Collections",
+  "Friends",
+  "Social",
+  "Events",
+  "Settings"
 ];
-var DEFAULT_QUICK_NAV_DESTINATIONS = ["Quests", "Dungeon", "Companions", "Guild", "Settings"];
+var DEFAULT_QUICK_NAV_DESTINATIONS = ["Guild", "Quests", "ResourceCodex", "Party", "Activity"];
 var allowed = new Set(QUICK_NAV_DESTINATIONS);
 
 // ../apps/mobile/src/core/account-roster.ts
@@ -47473,8 +47503,8 @@ function createCharacter(state, classId, name = "Adventurer", bodyPresentation =
   }
   return {
     ...state,
-    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION" },
-    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 8 }] },
+    character: { id: "LOCAL_CHAR_1", name: normalizedName || "Adventurer", classId, bodyPresentation, classSkills: classSkillsFor(classId).map((skill2) => ({ skillId: skill2.id, xp: 0, level: 1 })), trainingFocus: "balanced", profileTitle: "New Adventurer", profileBackgroundId: "asterfall-night", ownedPetIds: [], ownedBoostIds: [], profileIconId: "class:" + classId, faith: { favoriteBlessingIds: [], hideWeakerBlessings: true }, level: 1, xp: 0, gold: 100, hp: c.hp, currentHp: maxHp, attack: c.attack, defense: c.defense, equipment, equipmentPouch: { capacity: 30, stacks: [] }, equippedFoodId: "TRAVEL_RATION", starterFoodTutorial: true },
+    inventory: { ...state.inventory, stacks: [{ itemId: "TRAVEL_RATION", quantity: 10 }, { itemId: "COOKED_MEADOW_PERCH", quantity: 10 }] },
     settings: { ...state.settings, seenItemIds: [.../* @__PURE__ */ new Set([...state.settings.seenItemIds ?? [], "TRAVEL_RATION"])] }
   };
 }
@@ -48968,6 +48998,25 @@ function possibleDungeonCompanionCounters(dungeonId) {
   return [...result];
 }
 
+// ../apps/mobile/src/core/frostfall-light-gold.ts
+var FROSTFALL_LIGHT_GOLD_START_MS = Date.parse("2026-12-29T00:00:00Z");
+
+// ../apps/mobile/src/core/ultra-luxe-grants.ts
+var ULTRA_LUXE_GRANT_COLLECTIONS = [
+  { id: "ascendant-celestial-sovereign", background: "ascendant-celestial-astral-sanctum", border: "ascendant-celestial-crown-of-the-cosmos", pet: "ascendant-celestial-aetherion", icon: "ascendant-celestial-crown-icon", title: "ascendant-celestial-title", titleName: "Sovereign of the Stars", badge: "ascendant_sovereign_of_stars", nameStyle: "ascendant-celestial-name" },
+  { id: "ascendant-draconic-dominion", background: "ascendant-draconic-dominion-of-ash", border: "ascendant-draconic-throne-of-embers", pet: "ascendant-draconic-vharaxis", icon: "ascendant-draconic-ruby-icon", title: "ascendant-draconic-title", titleName: "Dragon Sovereign", badge: "ascendant_dragon_sovereign", nameStyle: "ascendant-draconic-name" }
+];
+var ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS = [
+  { id: "ascendant-abyssal-majesty", background: "ascendant-abyssal-forgotten-abyss", border: "ascendant-abyssal-crown-of-the-depths", pet: "ascendant-abyssal-nhalzuun", icon: null, title: "ascendant-abyssal-title", titleName: "Monarch of the Deep", badge: "ascendant_monarch_of_deep", nameStyle: null },
+  { id: "ascendant-paradox-eternal", background: "ascendant-paradox-beyond-the-veil", border: "ascendant-paradox-fractured-eternity", pet: "ascendant-paradox-aeon", icon: null, title: "ascendant-paradox-title", titleName: "Beyond Existence", badge: "ascendant_beyond_existence", nameStyle: null }
+];
+var FOUR_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS];
+var SIX_ONLY_COLLECTIONS = [
+  { id: "ascendant-sakura-enchantment", background: "ascendant-sakura-petal-sanctuary", border: "ascendant-sakura-blossom-crown", pet: "ascendant-sakura-spirit-fox", icon: null, title: "ascendant-sakura-title", titleName: "Sakura Dreamkeeper", badge: "ascendant_sakura_blossom_crest", nameStyle: "ascendant-sakura-name" },
+  { id: "ascendant-stormforged-sovereign", background: "ascendant-stormforged-thunderkeep", border: "ascendant-stormforged-steel-crown", pet: "ascendant-stormforged-direwolf", icon: null, title: "ascendant-stormforged-title", titleName: "Stormforged Warden", badge: "ascendant_stormforged_wolf_crest", nameStyle: "ascendant-stormforged-name" }
+];
+var ALL_COLLECTIONS = [...ULTRA_LUXE_GRANT_COLLECTIONS, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[0], nameStyle: "ascendant-abyssal-name" }, { ...ULTRA_LUXE_CANDIDATE_GRANT_COLLECTIONS[1], nameStyle: "ascendant-paradox-name" }, ...SIX_ONLY_COLLECTIONS];
+
 // ../apps/mobile/src/core/profile-premium-cosmetics.ts
 var PREMIUM_PROFILE_COSMETICS = [
   { id: "celestial-sovereign", name: "Celestial Sovereign", tier: "ascendant", borderId: "premium:celestial-sovereign:crown-of-cosmos", borderName: "Crown of the Cosmos", fallbackBorderId: "guild-border-royal", effectId: "premium:celestial-sovereign:celestial-alignment", effectName: "Celestial Alignment", backgroundId: "premium:celestial-sovereign:astral-sanctum", backgroundName: "Astral Sanctum", fallbackBackgroundId: "bg_frostfall", petId: "premium:celestial-sovereign:aetherion-starborn", petName: "Aetherion, the Starborn", fallbackPetId: "EVT_PET_009", badgeId: "ascendant_sovereign_of_stars", badgeName: "Sovereign of the Stars", accent: "#F5D982", softAccent: "#7181C8" },
@@ -49945,6 +49994,17 @@ var GameplayError = class extends Error {
   status;
 };
 
+// online/frostfall-preview-practice.ts
+var FROSTFALL_PRACTICE_EVENT_ID = "EVT_ANNUAL_012_2026";
+async function readFrostfallPracticeEventId(services, accountId) {
+  try {
+    const result = await services.rpc("frostfall_prelaunch_practice_event_server_v1", { p_account_id: accountId });
+    return result === FROSTFALL_PRACTICE_EVENT_ID ? FROSTFALL_PRACTICE_EVENT_ID : void 0;
+  } catch {
+    return void 0;
+  }
+}
+
 // online/coop-entry.ts
 var headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 var json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers });
@@ -49983,6 +50043,15 @@ function coopEntryHandler(services) {
       }
       const liveRecruitment = await services.rpc("browse_online_coop_lfg_server_v1", { p_account_id: accountId });
       const runtime = loaded.liveEvent, activeLiveEventId = runtime?.enabled && loaded.serverNow >= runtime.startsAtMs && loaded.serverNow < runtime.endsAtMs ? runtime.eventId : void 0;
+      const frostfallPracticeId = await readFrostfallPracticeEventId(services, accountId);
+      let frostfallDailyBudget;
+      if (activeLiveEventId?.startsWith("EVT_ANNUAL_012_") && runtime?.modules?.includes("expedition")) {
+        try {
+          const budget = await services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: activeLiveEventId });
+          if (Number.isInteger(budget) && budget >= 0 && budget <= 2) frostfallDailyBudget = budget;
+        } catch {
+        }
+      }
       return json({
         ...participation,
         serverNow: loaded.serverNow,
@@ -49992,8 +50061,8 @@ function coopEntryHandler(services) {
         ...rewardBudget ? { rewardBudget } : {},
         dungeons: Object.values(EXPEDITIONS).filter(listedRegularDungeon).map((def) => ({ id: def.id, name: def.name, region: def.region, baseMarks: def.baseMarks, expectedMarksByTier: Object.fromEntries(tiers.map((tier) => [tier, baseMarks(def.baseMarks, tier)])), minLevel: regularDungeonTierRequiredLevel(def, 1), recommendedLevel: Math.max(regularDungeonTierRequiredLevel(def, 1), rebasedCombatLevelFromLegacyLevel(def.recommendedLevel)), recommendedLiveTier: !regularDungeonEntryError(def, gameState, character.level, combatPower) && prepared?.assessment.readiness.ready ? regularDungeonReadyTier(def, character.level, prepared.assessment.readiness.normalizedScore, combatPower) : void 0, recommendedPower: regularDungeonTierRequiredPower(def, 1), itemDropRates: [], bossVariants: publishedRegularDungeon(def) ? publishedDungeonBossVariants(def.id) : [], companionCounterIds: possibleDungeonCompanionCounters(def.id), syncLevel: def.recommendedLevel, available: !regularDungeonEntryError(def, gameState, character.level, combatPower, 1, "qmode"), lockedReason: regularDungeonLockedReason(def, gameState, character.level, combatPower, "qmode"), difficulties: tiers, tierMinLevels: Object.fromEntries(tiers.map((tier) => [tier, regularDungeonTierRequiredLevel(def, tier)])), tierMinPower: Object.fromEntries(tiers.map((tier) => [tier, regularDungeonTierRequiredPower(def, tier)])), preBossRoomMin: 7, preBossRoomMax: 7, estimatedMinutes: { min: 8, max: 12 } })),
         eventExpeditions: eventExpeditionPreviews(loaded.serverNow).map((def) => {
-          const matches = Boolean(activeLiveEventId && activeLiveEventId.startsWith(`${def.liveEventSeriesId}_`)), levelReady = character.level >= (isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)), available = matches && levelReady && prepared?.assessment.readiness.ready === true;
-          return { ...def, minLevel: isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel), tiers: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5] : [1], tierMinLevels: isFrostfallEventExpedition(def.id) ? [10, 15, 20, 25, 30] : [rebasedCombatLevelFromLegacyLevel(def.minLevel)], tierRewardMarks: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5].map((tier) => eventTierRewardMarks(def, tier)) : [def.rewardMarks], status: available ? "available" : "preview", liveEventId: matches ? activeLiveEventId : void 0, lockedReason: available ? void 0 : !matches ? `Available only while ${def.eventName} is active.` : !levelReady ? `Requires level ${isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)}` : "Current co-op loadout is not expedition-ready." };
+          const matches = Boolean(activeLiveEventId && activeLiveEventId.startsWith(`${def.liveEventSeriesId}_`)), levelReady = character.level >= (isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)), prelaunchPractice = isFrostfallEventExpedition(def.id) && Boolean(frostfallPracticeId) && !matches, moduleReady = prelaunchPractice || !isFrostfallEventExpedition(def.id) || runtime?.modules?.includes("expedition") === true, available = (matches || prelaunchPractice) && moduleReady && levelReady && prepared?.assessment.readiness.ready === true;
+          return { ...def, ...isFrostfallEventExpedition(def.id) ? { routeNodeCount: void 0, endurance: { checkpointInterval: 7, maxNormalRooms: 42 }, ...prelaunchPractice ? { prelaunchPractice: true } : matches && frostfallDailyBudget !== void 0 ? { rewardedClearsRemaining: frostfallDailyBudget } : {} } : {}, minLevel: isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel), tiers: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5] : [1], tierMinLevels: isFrostfallEventExpedition(def.id) ? [10, 15, 20, 25, 30] : [rebasedCombatLevelFromLegacyLevel(def.minLevel)], tierRewardMarks: isFrostfallEventExpedition(def.id) ? [1, 2, 3, 4, 5].map((tier) => eventTierRewardMarks(def, tier)) : [def.rewardMarks], status: available ? "available" : "preview", liveEventId: prelaunchPractice ? frostfallPracticeId : matches ? activeLiveEventId : void 0, lockedReason: available ? void 0 : !matches && !prelaunchPractice ? `Available only while ${def.eventName} is active.` : !moduleReady ? "Seasonal expedition is not yet available." : !levelReady ? `Requires level ${isFrostfallEventExpedition(def.id) ? def.minLevel : rebasedCombatLevelFromLegacyLevel(def.minLevel)}` : "Current co-op loadout is not expedition-ready." };
         }),
         loadouts: prepared ? [{ id: "current", characterId: character.id, revision: loaded.version, verifiedRevision: loaded.version, name: "Current equipment", characterName: character.name, className: CLASSES.find((row) => row.id === character.classId).name, role: prepared.assessment.readiness.role, status: prepared.assessment.readiness.ready ? "verified" : "ineligible", ready: prepared.assessment.readiness.ready, failures: prepared.assessment.readiness.failures, level: character.level, effectiveLevel: prepared.assessment.normalized.effectiveLevel, beforeStats: prepared.assessment.normalized.before, effectiveStats: prepared.assessment.normalized.snapshot, normalizationVersion: prepared.assessment.normalized.normalizationVersion, verifiedAt: new Date(loaded.serverNow).toISOString(), skills: prepared.record.abilities.map((row) => row.name), equipment: Object.values(character.equipment).filter(Boolean) }] : []
       });
@@ -50501,15 +50570,26 @@ function expeditionBossTelegraph(encounterId) {
   const factory = EXPEDITION_ENCOUNTERS[encounterId];
   return factory ? pveBossTelegraph(factory()) : void 0;
 }
+function withScaledBossShields(enemy4, scale) {
+  if (!enemy4.boss || scale === 1) return enemy4;
+  const effect2 = (e) => e.kind === "shield" && typeof e.flat === "number" ? { ...e, flat: e.flat * scale } : e;
+  return {
+    ...enemy4,
+    abilities: enemy4.abilities.map((a) => ({ ...a, effects: a.effects.map(effect2) })),
+    ...enemy4.phases ? { phases: enemy4.phases.map((p) => ({ ...p, effects: p.effects.map(effect2) })) } : {}
+  };
+}
 function buildExpeditionEncounter(input) {
   const factory = EXPEDITION_ENCOUNTERS[input.encounterId];
   if (!factory) throw new Error(`unknown_encounter:${input.encounterId}`);
+  const shieldScale = input.enemyShieldMultiplier ?? 1;
+  if (!Number.isFinite(shieldScale) || shieldScale < 0 || shieldScale > 1) throw new Error("invalid_enemy_shield_multiplier");
   const tuning = input.bossTuning, removed = new Set(tuning?.removeAbilityIds ?? []);
   return factory().map((enemy4, index) => {
     const minimumRatio = input.encounterId.startsWith("EVENT_FROSTFALL_") ? 0.25 : 0.65;
     const levelRatio = input.enemyLevel === void 0 ? 1 : Math.max(minimumRatio, Math.min(1.2, input.enemyLevel / Math.max(1, enemy4.level)));
     const base = { ...enemy4, level: input.enemyLevel ?? enemy4.level, stats: { ...enemy4.stats, maxHp: enemy4.stats.maxHp * levelRatio * (input.enemyHpMultiplier ?? 1), attackPower: enemy4.stats.attackPower * levelRatio * (input.enemyAttackMultiplier ?? 1), defense: enemy4.stats.defense * levelRatio * (input.enemyDefenseMultiplier ?? 1) } };
-    if (!base.boss || !tuning) return applyCoopRoomModifier(base, input.roomModifierId, index, input.roomModifierElite);
+    if (!base.boss || !tuning) return withScaledBossShields(applyCoopRoomModifier(base, input.roomModifierId, index, input.roomModifierElite), shieldScale);
     const abilities = base.abilities.filter((ability3) => !removed.has(ability3.id)).map((ability3) => {
       const damageMultiplier = tuning.abilityDamageMultipliers?.[ability3.id] ?? 1, cooldownMultiplier = tuning.abilityCooldownMultipliers?.[ability3.id] ?? 1;
       return { ...ability3, cooldownMs: Math.max(500, Math.round(ability3.cooldownMs * cooldownMultiplier)), effects: ability3.effects.map((effect2) => (effect2.kind === "damage" || effect2.kind === "dot") && effect2.coeff !== void 0 ? { ...effect2, coeff: effect2.coeff * damageMultiplier } : effect2) };
@@ -50517,7 +50597,7 @@ function buildExpeditionEncounter(input) {
     for (const added of tuning.addAbilities ?? []) if (!abilities.some((ability3) => ability3.id === added.id)) abilities.push(structuredClone(added));
     const phases = [...base.phases ?? []];
     for (const added of tuning.addPhases ?? []) if (!phases.some((phase2) => phase2.id === added.id)) phases.push(structuredClone(added));
-    return applyCoopRoomModifier({ ...base, abilities, phases }, input.roomModifierId, index, input.roomModifierElite);
+    return withScaledBossShields(applyCoopRoomModifier({ ...base, abilities, phases }, input.roomModifierId, index, input.roomModifierElite), shieldScale);
   });
 }
 function publicReplay(result, initialPlayerState) {
@@ -50844,7 +50924,7 @@ function resolveCoopNode(input) {
     });
     const depthMultiplier = input.node.depth >= balance.lateDepthStart ? balance.lateDepthAttackMultiplier : 1;
     const tierScale = input.tier ? coopTierEnemyMultipliers(input.tier) : { attack: 1, hp: 1, defense: 1 };
-    const combat = resolveExpeditionCombat({ runId: input.runId, nodeIndex: input.node.depth, encounterId: input.node.contentId, serverSeed: input.serverSecret, players, initialPlayerState: state.actors, safetyAiPlayerIds: input.safetyAiPlayerIds, enemyAttackMultiplier: (rootbound ? balance.enemyAttackMultiplier * depthMultiplier : 1) * tierScale.attack * (input.enemyAttackMultiplier ?? 1), enemyHpMultiplier: tierScale.hp * (input.enemyHpMultiplier ?? 1), enemyDefenseMultiplier: tierScale.defense * (input.enemyDefenseMultiplier ?? 1), enemyDamageProfile: input.enemyDamageProfile, enemyLevel: input.enemyLevel, bossTuning: input.bossTuning, maxDurationMs: input.maxDurationMs, roomModifierId: input.node.kind === "elite" ? input.node.modifierId : void 0, roomModifierElite: input.node.kind === "elite" });
+    const combat = resolveExpeditionCombat({ runId: input.runId, nodeIndex: input.node.depth, encounterId: input.node.contentId, serverSeed: input.serverSecret, players, initialPlayerState: state.actors, safetyAiPlayerIds: input.safetyAiPlayerIds, enemyAttackMultiplier: (rootbound ? balance.enemyAttackMultiplier * depthMultiplier : 1) * tierScale.attack * (input.enemyAttackMultiplier ?? 1), enemyHpMultiplier: tierScale.hp * (input.enemyHpMultiplier ?? 1), enemyDefenseMultiplier: tierScale.defense * (input.enemyDefenseMultiplier ?? 1), enemyShieldMultiplier: input.enemyShieldMultiplier, enemyDamageProfile: input.enemyDamageProfile, enemyLevel: input.enemyLevel, bossTuning: input.bossTuning, maxDurationMs: input.maxDurationMs, roomModifierId: input.node.kind === "elite" ? input.node.modifierId : void 0, roomModifierElite: input.node.kind === "elite" });
     state = { ...state, actors: combat.endingPlayerState };
     return { success: combat.success, state, summary: { kind: "combat", ...combat.resultJson, ...input.bossTuning ? { bossTuningProfile: input.bossTuning.profileId } : {} } };
   }
@@ -51006,8 +51086,8 @@ function generateCoopRouteGraph(secret, expeditionId, runId, contentVersion, bal
   const finalBosses = dungeonBossVariantsFor(expeditionId);
   const bossId = finalBosses.length ? finalBosses[deterministicInt(secret, 0, finalBosses.length - 1, "regional-boss-v1", runId, expeditionId, contentVersion, balanceVersion)].bossId : def.bossId;
   const nodes = [];
-  const idsAt = (depth) => Array.from({ length: COOP_ROGUELITE_CONFIG.choicesPerDepth }, (_, choice) => `d${depth}-c${choice}`);
-  nodes.push({ nodeId: "entry", depth: 0, kind: "entry", contentId: "COOP_ENTRY", modifierId: "none", risk: 1, rewardTag: "none", nextNodeIds: idsAt(1) });
+  const idsAt2 = (depth) => Array.from({ length: COOP_ROGUELITE_CONFIG.choicesPerDepth }, (_, choice) => `d${depth}-c${choice}`);
+  nodes.push({ nodeId: "entry", depth: 0, kind: "entry", contentId: "COOP_ENTRY", modifierId: "none", risk: 1, rewardTag: "none", nextNodeIds: idsAt2(1) });
   for (let depth = 1; depth <= preBossNodeCount; depth++) {
     const layerModifierOffset = deterministicInt(secret, 0, MODIFIERS.length - 1, regularRoomSeedVersion, runId, expeditionId, contentVersion, balanceVersion, "modifier-layer", depth);
     const checkpoint = isEndurance && depth > 1 && (depth - 1) % DUNGEON_ENDURANCE.checkpointInterval === 0;
@@ -51022,7 +51102,7 @@ function generateCoopRouteGraph(secret, expeditionId, runId, contentVersion, bal
         const kind2 = choice === 0 ? "camp" : "shrine";
         const pool = coopContentPool(expeditionId, kind2);
         const index = deterministicInt(secret, 0, pool.length - 1, baseGeneratorVersion, runId, expeditionId, contentVersion, balanceVersion, "checkpoint-choice", depth, kind2);
-        nodes.push({ nodeId: `d${depth}-c${choice}`, depth, kind: kind2, contentId: pool[index], modifierId: kind2 === "camp" ? "checkpoint-camp-v2" : "checkpoint-boon-v2", risk: 1, rewardTag: kind2 === "camp" ? "camp" : "boon", nextNodeIds: idsAt(depth + 1) });
+        nodes.push({ nodeId: `d${depth}-c${choice}`, depth, kind: kind2, contentId: pool[index], modifierId: kind2 === "camp" ? "checkpoint-camp-v2" : "checkpoint-boon-v2", risk: 1, rewardTag: kind2 === "camp" ? "camp" : "boon", nextNodeIds: idsAt2(depth + 1) });
         continue;
       }
       let kind = coopKind(secret, expeditionId, runId, contentVersion, balanceVersion, depth, choice);
@@ -51038,7 +51118,7 @@ function generateCoopRouteGraph(secret, expeditionId, runId, contentVersion, bal
       const contentId = contentPool[contentIndex];
       usedContentIds.add(contentId);
       const modifierIndex = (layerModifierOffset + choice) % MODIFIERS.length;
-      nodes.push({ nodeId: `d${depth}-c${choice}`, depth, kind, contentId, modifierId: kind === "elite" ? MODIFIERS[modifierIndex] : "steady", risk: kind === "risk" ? 1.15 : kind === "elite" ? 1.08 : 1, rewardTag: kind, nextNodeIds: depth === preBossNodeCount ? ["boss"] : idsAt(depth + 1) });
+      nodes.push({ nodeId: `d${depth}-c${choice}`, depth, kind, contentId, modifierId: kind === "elite" ? MODIFIERS[modifierIndex] : "steady", risk: kind === "risk" ? 1.15 : kind === "elite" ? 1.08 : 1, rewardTag: kind, nextNodeIds: depth === preBossNodeCount ? ["boss"] : idsAt2(depth + 1) });
     }
   }
   nodes.push({ nodeId: "boss", depth: preBossNodeCount + 1, kind: "boss", contentId: bossId, modifierId: "final", risk: 1.25, rewardTag: "boss", nextNodeIds: [] });
@@ -52660,6 +52740,75 @@ function eventBossMechanicProfile(input) {
   }
 }
 
+// src/server/expeditions/frostfall-endurance.ts
+var FROSTFALL_ENDURANCE_GENERATOR = "event-route-v5-endurance-v2";
+var FROSTFALL_ENDURANCE_DEPTH_REWARDS = [1, 1.15, 1.28, 1.38, 1.46, 1.52];
+var FROSTFALL_ENDURANCE_ENEMY_PACING_V3 = { attack: 0.72, hp: 0.8, defense: 0.9 };
+var FROSTFALL_ENDURANCE_TIER1_EXTRA_V3 = { attack: 0.7, hp: 0.85, defense: 0.9 };
+var FROSTFALL_ENDURANCE_TIER2_EXTRA_V3 = { attack: 0.85, hp: 0.9, defense: 0.95 };
+var FROSTFALL_ENDURANCE_BALANCE_V3 = "event-frostfall-endurance-v3";
+var FROSTFALL_ENDURANCE_DEPTH_CURVE_V3 = { attack: 1.01, hp: 1.016, defense: 1.005 };
+var ORIGINAL_FROSTFALL_DEPTH_CURVE = { attack: 1.022, hp: 1.035, defense: 1.012 };
+function frostfallDepthCurveForGraph(graph2) {
+  return graph2.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR && graph2.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 ? FROSTFALL_ENDURANCE_DEPTH_CURVE_V3 : ORIGINAL_FROSTFALL_DEPTH_CURVE;
+}
+var ORIGINAL_FROSTFALL_ENEMY_PACING = { attack: 1, hp: 1, defense: 1 };
+function frostfallEnemyPacingForGraph(graph2, tier) {
+  if (graph2.generatorVersion !== FROSTFALL_ENDURANCE_GENERATOR || graph2.balanceVersion !== FROSTFALL_ENDURANCE_BALANCE_V3) return ORIGINAL_FROSTFALL_ENEMY_PACING;
+  const extra = tier === 1 ? FROSTFALL_ENDURANCE_TIER1_EXTRA_V3 : tier === 2 ? FROSTFALL_ENDURANCE_TIER2_EXTRA_V3 : null;
+  if (!extra) return FROSTFALL_ENDURANCE_ENEMY_PACING_V3;
+  return {
+    attack: FROSTFALL_ENDURANCE_ENEMY_PACING_V3.attack * extra.attack,
+    hp: FROSTFALL_ENDURANCE_ENEMY_PACING_V3.hp * extra.hp,
+    defense: FROSTFALL_ENDURANCE_ENEMY_PACING_V3.defense * extra.defense
+  };
+}
+var idsAt = (depth) => [0, 1, 2].map((choice) => "d" + depth + "-c" + choice);
+function frostfallRewardMultiplierForBoss(graph2, bossNode) {
+  if (graph2.generatorVersion !== FROSTFALL_ENDURANCE_GENERATOR) return 1;
+  if (bossNode.kind !== "boss" || bossNode.contentId !== graph2.nodes.find((node) => node.nodeId === graph2.bossNodeId)?.contentId) throw new Error("invalid_frostfall_boss_exit");
+  const cleared = bossNode.depth - 1;
+  if (cleared < 7 || cleared > DUNGEON_ENDURANCE.maxNormalRooms || cleared % DUNGEON_ENDURANCE.checkpointInterval !== 0) throw new Error("invalid_frostfall_boss_depth");
+  const canonical2 = graph2.nodes.find((node) => node.nodeId === bossNode.nodeId);
+  if (!canonical2 || canonical2.kind !== "boss" || canonical2.depth !== bossNode.depth || canonical2.contentId !== bossNode.contentId || canonical2.modifierId !== bossNode.modifierId || canonical2.nextNodeIds.length !== 0) throw new Error("invalid_frostfall_boss_exit");
+  return FROSTFALL_ENDURANCE_DEPTH_REWARDS[cleared / DUNGEON_ENDURANCE.checkpointInterval - 1];
+}
+function generateFrostfallEnduranceGraph(def, runId, secret) {
+  if (def.id !== "EVENT_FROSTFALL_AURORA_HOLLOW") throw new Error("invalid_frostfall_definition");
+  const count = DUNGEON_ENDURANCE.maxNormalRooms;
+  const nodes = [{ nodeId: "entry", depth: 0, kind: "entry", contentId: "COOP_ENTRY", modifierId: "none", risk: 1, rewardTag: "none", nextNodeIds: idsAt(1) }];
+  for (let depth = 1; depth <= count; depth++) {
+    const checkpoint = depth > 1 && (depth - 1) % DUNGEON_ENDURANCE.checkpointInterval === 0;
+    const next = depth === count ? ["boss"] : idsAt(depth + 1);
+    const localDepth = (depth - 1) % DUNGEON_ENDURANCE.checkpointInterval + 1;
+    const base = deterministicInt(secret, 1, 3, "frostfall-endurance-v2", def.id, runId, depth);
+    for (const choice of [0, 1, 2]) {
+      const nodeId = "d" + depth + "-c" + choice;
+      if (checkpoint) {
+        if (choice === 2) {
+          nodes.push({ nodeId, depth, kind: "boss", contentId: def.bossEncounterId, modifierId: "checkpoint", risk: 1.25, rewardTag: "boss", nextNodeIds: [], title: def.finalBoss });
+          continue;
+        }
+        const isCamp = choice === 0;
+        nodes.push({ nodeId, depth, kind: isCamp ? "camp" : "shrine", contentId: isCamp ? "EVENT_FROSTFALL_FESTIVAL_HEARTH" : "EVENT_FROSTFALL_AURORA_BRAZIER", modifierId: isCamp ? "checkpoint-camp-v2" : "checkpoint-boon-v2", risk: 1, rewardTag: isCamp ? "camp" : "boon", nextNodeIds: next, title: isCamp ? "Festival Campfire \xB7 Continue" : "Aurora Boon \xB7 Continue", mechanicDelta: isCamp ? 18 : 12, objectiveDelta: isCamp ? 1 : 0 });
+        continue;
+      }
+      const special2 = def.specialNodes.find((item) => item.depth === localDepth && item.choice === choice);
+      if (special2) {
+        nodes.push({ nodeId, depth, kind: special2.kind, contentId: special2.contentId, modifierId: "frostfall-" + choice, risk: special2.risk ?? (special2.kind === "risk" ? 1.18 : special2.kind === "elite" ? 1.1 : 1), rewardTag: special2.rewardTag, nextNodeIds: next, title: special2.title, mechanicDelta: special2.mechanicDelta, objectiveDelta: special2.objectiveDelta ?? 0 });
+        continue;
+      }
+      const contentIndex = (base + choice - 1) % 3 + 1;
+      const highlight = def.routeHighlights[(depth - 1) % def.routeHighlights.length];
+      nodes.push({ nodeId, depth, kind: "battle", contentId: def.encounterPrefix + "_BATTLE_0" + contentIndex, modifierId: "frostfall-" + choice, risk: 1, rewardTag: "battle", nextNodeIds: next, title: "Battle through " + highlight, mechanicDelta: -4, objectiveDelta: 0 });
+    }
+  }
+  nodes.push({ nodeId: "boss", depth: count + 1, kind: "boss", contentId: def.bossEncounterId, modifierId: "final", risk: 1.25, rewardTag: "boss", nextNodeIds: [], title: def.finalBoss });
+  const graph2 = { schemaVersion: 1, generatorVersion: FROSTFALL_ENDURANCE_GENERATOR, runId, expeditionId: def.id, contentVersion: "event-frostfall-endurance-v2", balanceVersion: FROSTFALL_ENDURANCE_BALANCE_V3, preBossNodeCount: count, entryNodeId: "entry", bossNodeId: "boss", nodes };
+  validateCoopRouteGraph(graph2);
+  return graph2;
+}
+
 // src/server/expeditions/event-service.ts
 var MemoryEventRunRepository = class {
   runs = /* @__PURE__ */ new Map();
@@ -52729,7 +52878,7 @@ function eventSyncLevel(definition, players) {
 }
 var displayId = (value) => value.replace(/^EVENT_[A-Z]+_BOSS_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
 function eventBossMechanicProjection(run) {
-  if (run.graph.generatorVersion !== "event-route-v5") return void 0;
+  if (run.graph.generatorVersion !== "event-route-v5" && run.graph.generatorVersion !== FROSTFALL_ENDURANCE_GENERATOR) return void 0;
   const definition = definitionFor(run.eventId), mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run);
   const profile = eventBossMechanicProfile({ eventId: run.eventId, objectiveCount: objective.count, objectiveMax: objective.maxCount, mechanicStatus: mechanic.status });
   const baseBoss = buildExpeditionEncounter({ encounterId: definition.bossEncounterId, enemyLevel: run.syncLevel }).find((enemy4) => enemy4.boss);
@@ -52742,7 +52891,7 @@ function eventBossMechanicProjection(run) {
 }
 function effectiveEventNode(run, node) {
   const next = { ...node };
-  if (!["event-route-v4", "event-route-v5"].includes(run.graph.generatorVersion) || node.kind === "entry" || node.kind === "boss") return next;
+  if (!["event-route-v4", "event-route-v5", FROSTFALL_ENDURANCE_GENERATOR].includes(run.graph.generatorVersion) || node.kind === "entry" || node.kind === "boss") return next;
   const mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run), battleLike = node.kind === "battle" || node.kind === "elite";
   const title2 = () => next.title ?? next.kind.charAt(0).toUpperCase() + next.kind.slice(1);
   const prefix = (label) => {
@@ -52872,10 +53021,11 @@ function healBeforeBoss(state, players, pct) {
 }
 function graph(eventId, runId, serverSecret) {
   const definition = definitionFor(eventId), prefix = definition.encounterPrefix, boss4 = definition.bossEncounterId, count = definition.routeNodeCount;
-  const idsAt = (depth) => [0, 1, 2].map((choice) => `d${depth}-c${choice}`);
-  const nodes = [{ nodeId: "entry", depth: 0, kind: "entry", contentId: "COOP_ENTRY", modifierId: "none", risk: 1, rewardTag: "none", nextNodeIds: idsAt(1) }];
+  if (isFrostfallEventExpedition(eventId)) return generateFrostfallEnduranceGraph(definition, runId, serverSecret);
+  const idsAt2 = (depth) => [0, 1, 2].map((choice) => `d${depth}-c${choice}`);
+  const nodes = [{ nodeId: "entry", depth: 0, kind: "entry", contentId: "COOP_ENTRY", modifierId: "none", risk: 1, rewardTag: "none", nextNodeIds: idsAt2(1) }];
   for (let depth = 1; depth <= count; depth++) {
-    const next = depth === count ? ["boss"] : idsAt(depth + 1);
+    const next = depth === count ? ["boss"] : idsAt2(depth + 1);
     const base = deterministicInt(serverSecret, 1, 3, "event-route-v5", eventId, runId, depth);
     for (const choice of [0, 1, 2]) {
       const special2 = definition.specialNodes.find((item) => item.depth === depth && item.choice === choice);
@@ -52893,6 +53043,7 @@ function graph(eventId, runId, serverSecret) {
   validateCoopRouteGraph(result, { preBossNodeMin: 5, preBossNodeMax: 7 });
   return result;
 }
+var EVENT_EXPEDITION_DAILY_REWARDED_CLEARS = 2;
 var EventExpeditionService = class {
   constructor(repository, serverSecret) {
     this.repository = repository;
@@ -52908,12 +53059,13 @@ var EventExpeditionService = class {
     if (prior) return prior;
     const definition = definitionFor(input.eventId);
     if (!input.activeLiveEventId || !input.activeLiveEventId.startsWith(`${definition.liveEventSeriesId}_`)) throw new Error("event_not_live");
+    if (input.prelaunchPractice && (!isFrostfallEventExpedition(definition.id) || !input.practiceOnly)) throw new Error("invalid_event_practice");
     const tier = input.tier ?? 1, requiredLevel = eventTierMinLevel(definition, tier);
     validateCoopRoster(input.members);
     if (input.players.length !== 4 || input.players.some((player2) => player2.level < requiredLevel)) throw new Error("event_level_requirement");
     validateUniqueDamageClasses(input.players.map((player2) => ({ role: player2.role, classId: player2.classId ?? "" })));
     if (!/^[-a-zA-Z0-9_]{8,128}$/.test(input.requestId) || !/^[-a-zA-Z0-9_]{8,128}$/.test(input.runId)) throw new Error("invalid_event_identity");
-    const syncLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : eventSyncLevel(definition, input.players), run = { id: input.runId, requestId: input.requestId, accountIds: input.members.map((member) => member.accountId), eventId: input.eventId, tier, graph: graph(input.eventId, input.runId, this.serverSecret), players: input.players, persistentState: initialPersistentRunState(input.players), mechanic: { id: definition.mechanic.id, value: definition.mechanic.startValue }, objective: { id: definition.objective.id, count: definition.objective.startCount }, ...syncLevel === void 0 ? {} : { syncLevel }, currentNodeId: "entry", phase: "awaiting_choice", settlement: "pending" };
+    const syncLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : eventSyncLevel(definition, input.players), run = { id: input.runId, requestId: input.requestId, accountIds: input.members.map((member) => member.accountId), eventId: input.eventId, tier, graph: graph(input.eventId, input.runId, this.serverSecret), players: input.players, persistentState: initialPersistentRunState(input.players), mechanic: { id: definition.mechanic.id, value: definition.mechanic.startValue }, objective: { id: definition.objective.id, count: definition.objective.startCount }, ...syncLevel === void 0 ? {} : { syncLevel }, currentNodeId: "entry", phase: "awaiting_choice", settlement: "pending", ...input.practiceOnly ? { practiceOnly: true } : {}, ...input.prelaunchPractice ? { prelaunchPractice: true } : {} };
     this.repository.save(run);
     return structuredClone(run);
   }
@@ -52933,9 +53085,15 @@ var EventExpeditionService = class {
     if (!baseSelected) throw new Error("invalid_event_option");
     const selected2 = effectiveEventNode(run, baseSelected);
     const beforeMechanic = eventMechanicProjection(run), beforeObjective = eventObjectiveProjection(run), bossMechanic = selected2.kind === "boss" ? eventBossMechanicProjection(run) : void 0;
+    const isFrostfallEndurance = run.graph.generatorVersion === FROSTFALL_ENDURANCE_GENERATOR;
+    const depthBeyondOpening = isFrostfallEndurance && ["battle", "elite", "boss"].includes(selected2.kind) ? Math.max(0, selected2.depth - 8) : 0;
+    const curve = frostfallDepthCurveForGraph(run.graph);
+    const depthAttack = Math.pow(curve.attack, depthBeyondOpening), depthHp = Math.pow(curve.hp, depthBeyondOpening), depthDefense = Math.pow(curve.defense, depthBeyondOpening);
+    const seasonalPacing = frostfallEnemyPacingForGraph(run.graph, run.tier ?? 1);
+    const eventBossShieldMultiplier = selected2.kind === "boss" && run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 && isFrostfallEndurance ? seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35) : void 0;
     let startingState = run.persistentState;
     if (selected2.kind === "boss" && beforeObjective.preBossHealPct > 0) startingState = healBeforeBoss(startingState, run.players, beforeObjective.preBossHealPct);
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1, enemyHpMultiplier: selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1, enemyDefenseMultiplier: selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1, bossTuning: bossMechanic?.tuning });
+    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
     run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
     run.persistentState = result.state;
     run.currentNodeId = selected2.nodeId;
@@ -52954,22 +53112,25 @@ var EventExpeditionService = class {
     if (selected2.kind === "boss" && result.success) {
       run.phase = "completed";
       const definition = definitionFor(run.eventId), mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run);
-      run.rewardMarks = eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus;
+      const tierBase = eventTierRewardMarks(definition, run.tier ?? 1), depthMultiplier = isFrostfallEndurance ? frostfallRewardMultiplierForBoss(run.graph, baseSelected) : 1;
+      run.rewardMarks = run.practiceOnly ? 0 : Math.round(tierBase * depthMultiplier) + mechanic.rewardBonus + objective.rewardBonus;
+      if (run.practiceOnly) run.settlement = "claimed";
     }
     this.repository.save(run);
     this.commandReceipts.set(receiptKey, { hash, run: structuredClone(run) });
     return structuredClone(run);
   }
   claimReward(input) {
-    const key = `${input.accountId}:${input.requestId}`, prior = this.claims.get(key);
+    const key = `${input.accountId}:${input.runId}:${input.requestId}`, prior = this.claims.get(key);
     if (prior) return { marks: prior.marks, idempotentReplay: true };
     const run = this.repository.get(input.runId);
     if (!run) throw new Error("event_run_not_found");
     if (!run.accountIds.includes(input.accountId)) throw new Error("not_participant");
+    if (run.prelaunchPractice) throw new Error("event_practice_not_claimable");
     if (run.phase !== "completed" || !run.rewardMarks) throw new Error("event_reward_not_ready");
     if (run.settlement === "claimed") return { marks: run.rewardMarks, idempotentReplay: true };
     const day = new Date(input.nowMs ?? Date.now()).toISOString().slice(0, 10), dailyKey = `${input.accountId}:${run.eventId}:${day}`, used = this.dailyClears.get(dailyKey) ?? 0;
-    if (used >= 2) throw new Error("event_daily_clear_limit");
+    if (used >= EVENT_EXPEDITION_DAILY_REWARDED_CLEARS) throw new Error("event_daily_clear_limit");
     this.dailyClears.set(dailyKey, used + 1);
     run.settlement = "claimed";
     this.repository.save(run);
@@ -52993,7 +53154,8 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
   const options = run.phase === "awaiting_choice" && current ? current.nextNodeIds.map((id) => run.graph.nodes.find((node) => node.nodeId === id)).filter((node) => Boolean(node)).map((node) => effectiveEventNode(run, node)).map((node) => ({ nodeId: node.nodeId, kind: node.kind, risk: node.risk, rewardTag: node.rewardTag, title: node.title, mechanicDelta: node.mechanicDelta ?? 0, objectiveDelta: node.objectiveDelta ?? 0, reactionLabel: node.reactionLabel, ...["battle", "elite", "boss"].includes(node.kind) ? { encounterPreview: expeditionEncounterPreview(node.contentId, run.syncLevel) } : {} })) : [];
   const mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run), bossProfile = eventBossMechanicProjection(run);
   const bossMechanic = bossProfile ? { profileId: bossProfile.profileId, label: bossProfile.label, summary: bossProfile.summary, tone: bossProfile.tone, telegraph: bossProfile.telegraph } : void 0;
-  const summary = run.lastResolution?.nodeId === run.graph.bossNodeId ? run.lastResolution.result.summary : void 0;
+  const wasBossExit = run.graph.nodes.some((node) => node.nodeId === run.lastResolution?.nodeId && node.kind === "boss");
+  const summary = wasBossExit ? run.lastResolution?.result.summary : void 0;
   const list = (value) => Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
   const phaseLabels = new Map(bossProfile?.telegraph.phases.map((item) => [item.id, item.label]) ?? []);
   const abilityLabels = new Map(bossProfile?.telegraph.castAbilities.map((item) => [item.id, item.label]) ?? []);
@@ -53015,6 +53177,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
     stateVersion: version,
     decisionId: run.currentNodeId,
     decisionRevision: version,
+    ...run.graph.generatorVersion === "event-route-v5-endurance-v2" && current ? { endurance: { normalRoomsCleared: Math.min(run.graph.preBossNodeCount, Math.max(0, current.kind === "boss" || run.phase === "failed" ? current.depth - 1 : current.depth)), maxNormalRooms: run.graph.preBossNodeCount }, practiceOnly: run.practiceOnly === true, ...run.prelaunchPractice ? { prelaunchPractice: true } : {} } : {},
     team: run.players.map((member, index) => {
       const state = run.persistentState.actors[member.id], companionId = (member.tags ?? []).find((tag) => tag.startsWith("companion:"))?.slice("companion:".length), bodyTag = (member.tags ?? []).find((tag) => tag.startsWith("body:"))?.slice("body:".length), bodyPresentation = bodyTag === "female" ? "female" : bodyTag === "male" ? "male" : void 0;
       return { memberId: member.id, displayName: member.name, role: role(member.role), classId: member.classId ?? "", bodyPresentation, companionId, kind: index === 0 ? "controller" : "echo", effectiveLevel: member.level, currentHp: state?.hp ?? member.stats.maxHp, maximumHp: member.stats.maxHp, downed: state?.downed ?? false };
@@ -53026,7 +53189,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
     bossRecap,
     lastCombat: projectCombatReplay(run.lastResolution),
     lastRoomOutcome: publicCoopRoomOutcome(run.lastResolution?.nodeId, run.lastResolution?.result.summary),
-    settlement: { status: run.settlement, rewardMarks: run.rewardMarks ?? promotedEventCurrency(liveEventId, eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus, serverNow) }
+    settlement: { status: run.settlement, rewardMarks: run.rewardMarks ?? (run.practiceOnly ? 0 : promotedEventCurrency(liveEventId, eventTierRewardMarks(definition, run.tier ?? 1) + mechanic.rewardBonus + objective.rewardBonus, serverNow)) }
   };
 }
 var OnlineEventExpeditionRuntime = class {
@@ -53047,7 +53210,21 @@ var OnlineEventExpeditionRuntime = class {
     const selectedTier = request.tier ?? 1, requiredLevel = eventTierMinLevel(definition, selectedTier);
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
     const runtime = game.liveEvent;
-    if (!runtime?.enabled || game.serverNow < runtime.startsAtMs || game.serverNow >= runtime.endsAtMs || !runtime.eventId.startsWith(`${definition.liveEventSeriesId}_`)) throw new GameplayError("event_not_live");
+    const frostfall = isFrostfallEventExpedition(definition.id), prelaunchPractice = request.prelaunchPractice === true;
+    let liveEventId;
+    if (prelaunchPractice) {
+      if (!frostfall) throw new GameplayError("event_not_live");
+      const granted = await readFrostfallPracticeEventId(this.services, accountId);
+      if (!granted) throw new GameplayError("event_not_live");
+      liveEventId = granted;
+    } else {
+      if (!runtime?.enabled || game.serverNow < runtime.startsAtMs || game.serverNow >= runtime.endsAtMs || !runtime.eventId.startsWith(`${definition.liveEventSeriesId}_`)) throw new GameplayError("event_not_live");
+      if (frostfall && runtime.modules?.includes("expedition") !== true) throw new GameplayError("event_not_live");
+      liveEventId = runtime.eventId;
+    }
+    const dailyBudget = frostfall && !prelaunchPractice ? await this.services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: liveEventId }) : 2;
+    if (!Number.isInteger(dailyBudget) || dailyBudget < 0 || dailyBudget > 2) throw new GameplayError("event_reward_budget_unavailable", 503);
+    const practiceOnly = prelaunchPractice || frostfall && dailyBudget === 0;
     if (!game.state?.character) throw new GameplayError("character_required");
     const record = deriveOnlineCoopLoadout(accountId, game.state, game.version);
     if (record.characterId !== request.characterId || request.loadoutId !== "current") throw new GameplayError("loadout_not_owned", 403);
@@ -53074,14 +53251,14 @@ var OnlineEventExpeditionRuntime = class {
     const selectedSources = selected2.map((echo) => raw2.find((item) => item.profileId === echo.profileId)).filter((value) => Boolean(value));
     const scaling = definition.levelScaling, averageLobbyLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record.combatScalingLevel ?? record.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
     const controller = freeze(record, averageLobbyLevel), snapshots = [controller, ...selectedSources.map((echo) => freeze(echo.record, averageLobbyLevel))], runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
-    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, activeLiveEventId: runtime.eventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
+    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
     const members = snapshots.map((snapshot, index) => {
       if (index === 0) return { snapshot, sourceHash: onlineCoopLoadoutHash(record), profileId: null };
       const chosen = selected2[index - 1], source = selectedSources[index - 1];
       if (!source) throw new GameplayError("echo_no_longer_eligible", 409);
       return { snapshot, sourceHash: onlineCoopLoadoutHash(source.record), profileId: chosen.profileId };
     });
-    return this.services.rpc("start_online_event_expedition_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: runId, p_live_event_id: runtime.eventId, p_private_state: { run, seed, liveEventId: runtime.eventId }, p_client_projection: projectOnlineEventRun(run, 1, runtime.eventId, game.serverNow), p_members: members, p_seed_hash: digest3(seed) });
+    return this.services.rpc("start_online_event_expedition_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: runId, p_live_event_id: liveEventId, p_private_state: { run, seed, liveEventId }, p_client_projection: projectOnlineEventRun(run, 1, liveEventId, game.serverNow), p_members: members, p_seed_hash: digest3(seed) });
   }
   async load(accountId, runId) {
     const loaded = await this.services.rpc("load_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId });
@@ -53101,7 +53278,7 @@ var OnlineEventExpeditionRuntime = class {
     repository.save(before);
     const domain = new EventExpeditionService(repository, loaded.privateState.seed);
     const run = domain.choose({ runId, accountId, optionNodeId: request.optionId, requestId: request.requestId });
-    if (run.phase === "completed" && before.phase !== "completed" && run.rewardMarks !== void 0) run.rewardMarks = promotedEventCurrency(loaded.privateState.liveEventId, run.rewardMarks, loaded.serverNow);
+    if (run.phase === "completed" && before.phase !== "completed" && !run.practiceOnly && run.rewardMarks !== void 0) run.rewardMarks = promotedEventCurrency(loaded.privateState.liveEventId, run.rewardMarks, loaded.serverNow);
     const result = run.lastResolution;
     if (!result) throw new GameplayError("event_resolution_missing");
     const projection3 = projectOnlineEventRun(run, loaded.stateVersion + 1, loaded.privateState.liveEventId, loaded.serverNow);
@@ -53111,6 +53288,7 @@ var OnlineEventExpeditionRuntime = class {
     const request = { requestId }, hash = digest3(request), prior = await this.receipt(accountId, "event_claim_v1", runId, requestId, hash);
     if (prior) return prior.response;
     const loaded = await this.services.rpc("load_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId });
+    if (loaded.privateState.run.practiceOnly || loaded.privateState.run.prelaunchPractice) throw new GameplayError("event_practice_not_claimable");
     const repository = new MemoryEventRunRepository();
     repository.save(loaded.privateState.run);
     const domain = new EventExpeditionService(repository, loaded.privateState.seed), reward2 = domain.claimReward({ runId, accountId, requestId, nowMs: loaded.serverNow });
@@ -53168,6 +53346,15 @@ function coopHandler(services) {
   const dungeonShop = makeDungeonShopController(services);
   const weeklyDungeonQuest = makeDungeonWeeklyQuestController(services);
   const entry2 = coopEntryHandler(services), runtime = new OnlineQModeRuntime(services), liveRuntime = new OnlineLiveRuntime(services), eventRuntime = new OnlineEventExpeditionRuntime(services), queue = new OnlineLiveQueue(services), lfg = new OnlineCoopLfg(services);
+  const knownQModeRuns = /* @__PURE__ */ new Map();
+  const rememberQMode = (key) => {
+    knownQModeRuns.delete(key);
+    knownQModeRuns.set(key, true);
+    if (knownQModeRuns.size > 256) {
+      const oldest = knownQModeRuns.keys().next();
+      if (!oldest.done) knownQModeRuns.delete(oldest.value);
+    }
+  };
   return async (request) => {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: headers2 });
     const path = new URL(request.url).pathname;
@@ -53309,9 +53496,10 @@ function coopHandler(services) {
         }
         if (!body2 || typeof body2 !== "object" || Array.isArray(body2)) throw new GameplayError("invalid_request");
         const row = body2;
-        const allowed3 = eventStart ? ["requestId", "eventExpeditionId", "tier", "characterId", "loadoutId", "loadoutRevision"] : eventRun?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId"] : ["requestId"];
+        const allowed3 = eventStart ? ["requestId", "eventExpeditionId", "tier", "characterId", "loadoutId", "loadoutRevision", "prelaunchPractice"] : eventRun?.[2] === "choose" ? ["requestId", "decisionId", "decisionRevision", "optionId"] : ["requestId"];
         if (Object.keys(row).some((key) => !allowed3.includes(key)) || typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_request");
         if (eventStart) {
+          if (row.prelaunchPractice !== void 0 && row.prelaunchPractice !== true) throw new GameplayError("invalid_request");
           if (row.tier !== void 0 && (!Number.isInteger(row.tier) || Number(row.tier) < 1 || Number(row.tier) > 5)) throw new GameplayError("invalid_event_tier");
           if (typeof row.eventExpeditionId !== "string" || typeof row.characterId !== "string" || typeof row.loadoutId !== "string" || typeof row.loadoutRevision !== "number" || !Number.isInteger(row.loadoutRevision)) throw new GameplayError("invalid_request");
           return json2(await eventRuntime.start(accountId, row));
@@ -53359,11 +53547,19 @@ function coopHandler(services) {
       const mutation = start || Boolean(run?.[2]);
       if (request.method !== (mutation ? "POST" : "GET")) return json2({ error: "method_not_allowed" }, 405);
       if (!mutation) {
+        const runId = run[1], key = accountId + ":" + runId;
+        if (knownQModeRuns.has(key)) {
+          const projection3 = await runtime.load(accountId, runId);
+          rememberQMode(key);
+          return json2(projection3);
+        }
         try {
-          return json2(await liveRuntime.load(accountId, run[1]));
+          return json2(await liveRuntime.load(accountId, runId));
         } catch (error) {
-          if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.load(accountId, run[1]));
-          throw error;
+          if (!(error instanceof GameplayError) || error.message !== "not_live_run") throw error;
+          const projection3 = await runtime.load(accountId, runId);
+          rememberQMode(key);
+          return json2(projection3);
         }
       }
       const raw2 = await request.text();
@@ -53468,7 +53664,8 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
   };
 }
 function releasePolicyLoader(url2, publicKey) {
-  return async () => {
+  let pending;
+  const load = async () => {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5e3);
     try {
       const response = await fetch(`${url2}/rest/v1/app_release_policy?select=*`, { headers: { apikey: publicKey }, signal: controller.signal });
@@ -53479,6 +53676,12 @@ function releasePolicyLoader(url2, publicKey) {
     } finally {
       clearTimeout(timer);
     }
+  };
+  return () => {
+    if (!pending) pending = load().finally(() => {
+      pending = void 0;
+    });
+    return pending;
   };
 }
 

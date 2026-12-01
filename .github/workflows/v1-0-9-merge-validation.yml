@@ -43,11 +43,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Install mobile dependencies
-        run: pnpm --dir apps/mobile install --frozen-lockfile
+        run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
       - name: Install backend dependencies (including PGlite)
-        run: pnpm --dir backend install --frozen-lockfile
+        run: pnpm --dir backend install --frozen-lockfile --prefer-offline
       # Full core coverage is enforced by mobile-core-validation.yml for these paths.
       # This focused selection also includes the PGlite badge tenure fixture.
       - name: Run focused badge, profile and weapon regressions

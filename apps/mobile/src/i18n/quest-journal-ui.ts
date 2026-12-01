@@ -8,7 +8,7 @@ import {progressionText} from './progression';
  * Columns: de, es, nl, it, fr, ru, tr. */
 type SevenLocales=readonly [string,string,string,string,string,string,string];
 export const questJournalUiRows={
-  "Go to Faith": ["Zu Glauben","Ir a Fe","Naar Geloof","Vai a Fede","Aller à Foi","К Вере","İnanç'a git"],
+  "Go to Faith": ["Zum Glauben","Ir a Fe","Naar Geloof","Vai a Fede","Aller à Foi","К Вере","İnanç'a git"],
   "Go to Exploration": ["Zur Erkundung","Ir a Exploración","Naar Verkenning","Vai a Esplorazione","Aller à Exploration","К Исследованию","Keşif'e git"],
   "Go to Gathering": ["Zum Sammeln","Ir a Recolección","Naar Verzamelen","Vai a Raccolta","Aller à Récolte","К Сбору ресурсов","Toplamaya git"],
   "Go to Crafting": ["Zum Handwerk","Ir a Fabricación","Naar Vervaardigen","Vai ad Artigianato","Aller à Artisanat","К Ремеслу","Üretime git"],
@@ -21,20 +21,20 @@ export const questJournalUiRows={
   "Open Events": ["Events öffnen","Abrir Eventos","Evenementen openen","Apri Eventi","Ouvrir les Événements","Открыть события","Etkinlikleri aç"],
   "Open Inventory": ["Inventar öffnen","Abrir Inventario","Inventaris openen","Apri Inventario","Ouvrir l’Inventaire","Открыть инвентарь","Envanteri aç"],
   "Open Sunscar": ["Sunscar öffnen","Abrir Sunscar","Sunscar openen","Apri Sunscar","Ouvrir Sunscar","Открыть Sunscar","Sunscar'ı aç"],
-  "Regional story leads continue in the World.": ["Die regionale Geschichte geht in der Welt weiter.","Las pistas de la historia regional continúan en el Mundo.","Regionale verhaalsporen gaan verder in de Wereld.","Gli indizi della storia regionale continuano nel Mondo.","Les pistes de l'histoire régionale se poursuivent dans le Monde.","Региональные сюжетные следы продолжаются в разделе «Мир».","Bölgesel hikâye ipuçları Dünya bölümünde devam ediyor."],
+  "Regional story leads continue in the World.": ["Weitere Hinweise zur regionalen Geschichte findest du in der Welt.","Sigue las pistas de la historia regional en Mundo.","Regionale verhaalsporen gaan verder in de Wereld.","Gli indizi della storia regionale continuano nel Mondo.","Les pistes de l'histoire régionale se poursuivent dans le Monde.","Региональные сюжетные следы продолжаются в разделе «Мир».","Bölgesel hikâye ipuçları Dünya bölümünde devam ediyor."],
   "Follow the oathglass signal into Sunscar.": ["Folge dem Oathglass-Signal nach Sunscar.","Sigue la señal del Oathglass hasta Sunscar.","Volg het Oathglass-signaal naar Sunscar.","Segui il segnale del Oathglass fino a Sunscar.","Suivez le signal du Oathglass jusqu’à Sunscar.","Следуйте сигналу Oathglass в Sunscar.","Oathglass sinyalini Sunscar'a kadar izle."],
-  "NEXT FRONTIER": ["NÄCHSTE GRENZE","SIGUIENTE FRONTERA","VOLGEND GRENSGEBIED","PROSSIMA FRONTIERA","PROCHAINE FRONTIÈRE","НОВЫЙ РУБЕЖ","SONRAKİ SINIR"],
+  "NEXT FRONTIER": ["NÄCHSTES GEBIET","SIGUIENTE FRONTERA","VOLGEND GRENSGEBIED","PROSSIMA FRONTIERA","PROCHAINE FRONTIÈRE","НОВЫЙ РУБЕЖ","SONRAKİ SINIR"],
   "ACT PROGRESS": ["AKTFORTSCHRITT","PROGRESO DEL ACTO","VOORTGANG AKTE","PROGRESSO ATTO","PROGRESSION DE L'ACTE","ПРОГРЕСС АКТА","PERDE İLERLEMESİ"],
   "STORY PROGRESS": ["STORYFORTSCHRITT","PROGRESO DE LA HISTORIA","VERHAALVOORTGANG","PROGRESSO STORIA","PROGRESSION DE L'HISTOIRE","ПРОГРЕСС ИСТОРИИ","HİKÂYE İLERLEMESİ"],
-  "The Asterfall chronicle is complete": ["Die Chronik von Asterfall ist abgeschlossen","La crónica de Asterfall está completa","De kroniek van Asterfall is voltooid","La cronaca di Asterfall è completa","La chronique d’Asterfall est terminée","Хроника Астерфолла завершена","Asterfall Güncesi tamamlandı"],
+  "The Asterfall chronicle is complete": ["Die Chronik von Asterfall ist abgeschlossen","Has completado la crónica de Asterfall","De kroniek van Asterfall is voltooid","La cronaca di Asterfall è completa","La chronique d’Asterfall est terminée","Хроника Астерфолла завершена","Asterfall Güncesi tamamlandı"],
   "The road leads onward to Sunscar.": ["Der Weg führt weiter nach Sunscar.","El camino continúa hacia Sunscar.","De weg leidt verder naar Sunscar.","La strada prosegue verso Sunscar.","La route mène désormais à Sunscar.","Дорога ведёт дальше, в Sunscar.","Yol Sunscar'a uzanıyor."],
   "THE CHRONICLE": ["DIE CHRONIK","LA CRÓNICA","DE KRONIEK","LA CRONACA","LA CHRONIQUE","ХРОНИКА","GÜNCE"],
-  "Recovered clues": ["Entdeckte Hinweise","Pistas recuperadas","Gevonden aanwijzingen","Indizi recuperati","Indices retrouvés","Найденные улики","Bulunan ipuçları"],
+  "Recovered clues": ["Entdeckte Hinweise","Pistas descubiertas","Gevonden aanwijzingen","Indizi recuperati","Indices retrouvés","Найденные улики","Bulunan ipuçları"],
   "Read recovered pages": ["Gefundene Seiten lesen","Leer páginas recuperadas","Gevonden pagina's lezen","Leggi le pagine recuperate","Lire les pages retrouvées","Читать найденные страницы","Bulunan sayfaları oku"],
   "Hide recovered pages": ["Gefundene Seiten verbergen","Ocultar páginas recuperadas","Gevonden pagina's verbergen","Nascondi le pagine recuperate","Masquer les pages retrouvées","Скрыть найденные страницы","Bulunan sayfaları gizle"],
-  "No clues recovered yet. Claim story rewards to uncover the old oath.": ["Noch keine Hinweise gefunden. Hole Storybelohnungen ab, um den alten Eid zu enträtseln.","Aún no hay pistas. Reclama recompensas de la historia para descubrir el antiguo juramento.","Nog geen aanwijzingen gevonden. Claim verhaalbeloningen om de oude eed te ontrafelen.","Nessun indizio trovato. Riscatta le ricompense della storia per scoprire l'antico giuramento.","Aucun indice retrouvé. Récupérez les récompenses de l'histoire pour percer l'ancien serment.","Пока нет найденных улик. Получайте награды сюжета, чтобы раскрыть древнюю клятву.","Henüz ipucu bulunmadı. Eski yemini çözmek için hikâye ödüllerini al."],
+  "No clues recovered yet. Claim story rewards to uncover the old oath.": ["Noch keine Hinweise gefunden. Hole Storybelohnungen ab, um den alten Eid zu enträtseln.","Aún no has descubierto pistas. Reclama las recompensas de la historia para desentrañar el antiguo juramento.","Nog geen aanwijzingen gevonden. Claim verhaalbeloningen om de oude eed te ontrafelen.","Nessun indizio trovato. Riscatta le ricompense della storia per scoprire l'antico giuramento.","Aucun indice retrouvé. Récupérez les récompenses de l'histoire pour percer l'ancien serment.","Пока нет найденных улик. Получайте награды сюжета, чтобы раскрыть древнюю клятву.","Henüz ipucu bulunmadı. Eski yemini çözmek için hikâye ödüllerini al."],
   "NEW DISCOVERY": ["NEUE ENTDECKUNG","NUEVO DESCUBRIMIENTO","NIEUWE ONTDEKKING","NUOVA SCOPERTA","NOUVELLE DÉCOUVERTE","НОВАЯ НАХОДКА","YENİ KEŞİF"],
-  "Complete earlier chapters to read this story page.": ["Schließe frühere Kapitel ab, um diese Storyseite zu lesen.","Completa los capítulos anteriores para leer esta página de historia.","Voltooi eerdere hoofdstukken om deze verhaalpagina te lezen.","Completa i capitoli precedenti per leggere questa pagina di storia.","Terminez les chapitres précédents pour lire cette page de l'histoire.","Завершите предыдущие главы, чтобы прочитать эту страницу истории.","Bu hikâye sayfasını okumak için önceki bölümleri tamamla."],
+  "Complete earlier chapters to read this story page.": ["Schließe frühere Kapitel ab, um diese Storyseite zu lesen.","Completa los capítulos anteriores para leer esta página de la historia.","Voltooi eerdere hoofdstukken om deze verhaalpagina te lezen.","Completa i capitoli precedenti per leggere questa pagina di storia.","Terminez les chapitres précédents pour lire cette page de l'histoire.","Завершите предыдущие главы, чтобы прочитать эту страницу истории.","Bu hikâye sayfasını okumak için önceki bölümleri tamamla."],
   "CHAPTER": ["KAPITEL","CAPÍTULO","HOOFDSTUK","CAPITOLO","CHAPITRE","ГЛАВА","BÖLÜM"],
   "Could not claim reward. Please try again.": [
     "Belohnung konnte nicht abgeholt werden. Bitte erneut versuchen.",
@@ -55,8 +55,8 @@ export const questJournalUiRows={
     "Görev Günlüğü"
   ],
   "Your next chapter, story progress and rewards.": [
-    "Dein nächstes Kapitel, der Fortschritt und die Belohnungen.",
-    "Tu siguiente capítulo, progreso y recompensas.",
+    "Dein nächstes Kapitel, dein Storyfortschritt und deine Belohnungen.",
+    "Tu próximo capítulo, progreso de la historia y recompensas.",
     "Je volgende hoofdstuk, voortgang en beloningen.",
     "Il prossimo capitolo, i progressi e le ricompense.",
     "Votre prochain chapitre, votre progression et vos récompenses.",
@@ -92,7 +92,7 @@ export const questJournalUiRows={
   ],
   "Dismiss": [
     "Schließen",
-    "Descartar",
+    "Cerrar",
     "Sluiten",
     "Chiudi",
     "Fermer",
@@ -146,7 +146,7 @@ export const questJournalUiRows={
   ],
   "STORY CHAPTERS": [
     "STORYKAPITEL",
-    "CAPÍTULOS DE HISTORIA",
+    "CAPÍTULOS DE LA HISTORIA",
     "VERHAALHOOFDSTUKKEN",
     "CAPITOLI DELLA STORIA",
     "CHAPITRES DE L'HISTOIRE",
@@ -173,7 +173,7 @@ export const questJournalUiRows={
   ],
   "Change the filter or search to see more chapters.": [
     "Filter oder Suche ändern, um weitere Kapitel zu sehen.",
-    "Cambia el filtro o la búsqueda para ver más capítulos.",
+    "Cambia el filtro o la búsqueda para consultar más capítulos.",
     "Wijzig het filter of de zoekopdracht om meer hoofdstukken te zien.",
     "Cambia il filtro o la ricerca per vedere altri capitoli.",
     "Modifiez le filtre ou la recherche pour voir d'autres chapitres.",
@@ -209,7 +209,7 @@ export const questJournalUiRows={
   ],
   "Your focused weekly job expired. Showing the latest board.": [
     "Dein ausgewählter Wochenauftrag ist abgelaufen. Die aktuelle Übersicht wird angezeigt.",
-    "Tu encargo semanal seleccionado ha caducado. Se muestra el tablón actual.",
+    "El encargo semanal que seguías ha caducado. Se muestra el tablón actual.",
     "Je geselecteerde weekopdracht is verlopen. Het nieuwste bord wordt getoond.",
     "L'incarico settimanale selezionato è scaduto. Ecco la bacheca aggiornata.",
     "Votre mission hebdomadaire sélectionnée a expiré. Voici le tableau actuel.",
@@ -218,7 +218,7 @@ export const questJournalUiRows={
   ],
   "RECOMMENDED NEXT": [
     "ALS NÄCHSTES EMPFOHLEN",
-    "SIGUIENTE RECOMENDACIÓN",
+    "SIGUIENTE PASO RECOMENDADO",
     "VOLGENDE AANBEVOLEN",
     "CONSIGLIATO ORA",
     "PROCHAINE ÉTAPE CONSEILLÉE",
@@ -253,8 +253,8 @@ export const questJournalUiRows={
     "Otomatik Ödüller"
   ],
   "Finish every posting for the full weekly board completion reward. Contract rewards are processed automatically.": [
-    "Schließe alle Aufträge für die volle Wochenprämie ab. Vertragsbelohnungen werden automatisch vergeben.",
-    "Completa todos los encargos para obtener la recompensa semanal completa. Las recompensas se entregan automáticamente.",
+    "Schließe alle Wochenaufträge ab, um die volle Wochenprämie zu erhalten. Auftragsbelohnungen werden automatisch vergeben.",
+    "Completa todos los encargos del tablón para obtener la recompensa semanal de finalización. Las recompensas de los contratos se procesan automáticamente.",
     "Voltooi alle opdrachten voor de volledige weekbeloning. Contractbeloningen worden automatisch verwerkt.",
     "Completa tutti gli incarichi per la ricompensa settimanale completa. Le ricompense vengono assegnate automaticamente.",
     "Terminez toutes les missions pour obtenir la récompense hebdomadaire complète. Les contrats sont récompensés automatiquement.",
@@ -271,8 +271,8 @@ export const questJournalUiRows={
     "Son Yemini Boz"
   ],
   "Up to three rewarded rematch victories per UTC week. Earn Oathglass and bonus boss materials.": [
-    "Bis zu drei belohnte Rückkämpfe pro UTC-Woche. Erhalte Oathglass und zusätzliche Bossmaterialien.",
-    "Hasta tres victorias de revancha con recompensa por semana UTC. Consigue Oathglass y materiales extra del jefe.",
+    "Bis zu drei Siege in Wiederholungskämpfen mit Belohnung pro UTC-Woche. Erhalte Oathglass und zusätzliche Bossmaterialien.",
+    "Hasta tres victorias de revancha con recompensa por semana (UTC). Consigue Oathglass y materiales adicionales del jefe.",
     "Maximaal drie beloonde herkansingen per UTC-week. Verdien Oathglass en extra baasmaterialen.",
     "Fino a tre rivincite premiate per settimana UTC. Ottieni Oathglass e materiali bonus del boss.",
     "Jusqu'à trois victoires de revanche récompensées par semaine UTC. Gagnez de l'Oathglass et des matériaux de boss bonus.",
@@ -326,7 +326,7 @@ export const questJournalUiRows={
   ],
   "REWARDS COLLECTED": [
     "BELOHNUNGEN ABGEHOLT",
-    "RECOMPENSAS RECOGIDAS",
+    "RECOMPENSAS RECLAMADAS",
     "BELONINGEN OPGEHAALD",
     "RICOMPENSE RISCATTATE",
     "RÉCOMPENSES RÉCUPÉRÉES",
@@ -335,7 +335,7 @@ export const questJournalUiRows={
   ],
   "STORY CHAPTER": [
     "STORYKAPITEL",
-    "CAPÍTULO DE HISTORIA",
+    "CAPÍTULO DE LA HISTORIA",
     "VERHAALHOOFDSTUK",
     "CAPITOLO DELLA STORIA",
     "CHAPITRE DE L'HISTOIRE",
@@ -362,7 +362,7 @@ export const questJournalUiRows={
   ],
   "Reward collected · the next objective is ready when unlocked.": [
     "Belohnung erhalten · das nächste Ziel erscheint nach der Freischaltung.",
-    "Recompensa recogida · el siguiente objetivo estará listo al desbloquearse.",
+    "Recompensa reclamada · el siguiente objetivo estará disponible cuando se desbloquee.",
     "Beloning opgehaald · het volgende doel is beschikbaar na ontgrendeling.",
     "Ricompensa riscattata · il prossimo obiettivo sarà disponibile dopo lo sblocco.",
     "Récompense récupérée · le prochain objectif sera prêt une fois débloqué.",
@@ -380,7 +380,7 @@ export const questJournalUiRows={
   ],
   "Claim submitted · waiting for confirmation…": [
     "Anfrage gesendet · Bestätigung wird erwartet…",
-    "Solicitud enviada · esperando confirmación…",
+    "Solicitud de recompensa enviada · esperando confirmación…",
     "Claim ingediend · wachten op bevestiging…",
     "Richiesta inviata · in attesa di conferma…",
     "Demande envoyée · en attente de confirmation…",
@@ -388,7 +388,7 @@ export const questJournalUiRows={
     "Ödül isteği gönderildi · onay bekleniyor…"
   ],
   "Read chapter story": [
-    "Kapitelgeschichte lesen",
+    "Kapitel lesen",
     "Leer la historia del capítulo",
     "Hoofdstukverhaal lezen",
     "Leggi la storia del capitolo",
@@ -397,7 +397,7 @@ export const questJournalUiRows={
     "Bölüm hikâyesini oku"
   ],
   "Rewards process automatically once the server confirms completion; no claim button is needed.": [
-    "Nach Serverbestätigung werden Belohnungen automatisch vergeben; ein Abholen ist nicht nötig.",
+    "Sobald der Server den Abschluss bestätigt, erhältst du die Belohnungen automatisch. Du musst sie nicht selbst abholen.",
     "Las recompensas se entregan automáticamente tras la confirmación del servidor; no es necesario reclamarlas.",
     "Na serverbevestiging worden beloningen automatisch verwerkt; claimen is niet nodig.",
     "Le ricompense vengono assegnate automaticamente dopo la conferma del server; non occorre riscattarle.",
@@ -416,7 +416,7 @@ export const questJournalUiRows={
   ],
   "✓ Reward already collected": [
     "✓ Belohnung bereits abgeholt",
-    "✓ Recompensa ya recogida",
+    "✓ Recompensa ya reclamada",
     "✓ Beloning al opgehaald",
     "✓ Ricompensa già riscattata",
     "✓ Récompense déjà récupérée",
@@ -425,7 +425,7 @@ export const questJournalUiRows={
   ],
   "✓ Objective complete · reward processing automatically": [
     "✓ Ziel abgeschlossen · Belohnung wird automatisch vergeben",
-    "✓ Objetivo completado · recompensa en proceso automático",
+    "✓ Objetivo completado · recompensa en procesamiento automático",
     "✓ Doel voltooid · beloning wordt automatisch verwerkt",
     "✓ Obiettivo completato · ricompensa in elaborazione automatica",
     "✓ Objectif terminé · attribution automatique de la récompense",

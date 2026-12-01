@@ -20,14 +20,41 @@ const owned=[
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,resolveJsonModule:true}}).outputText,filename);
 const {companionCatalogs,companionTranslationRows,companionContent,companionMessage,companionError,translateCompanion,companionUnlockRequirement}=require('../src/i18n/companions.ts');
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const combatGatheringLabels={"en":"Combat & Gathering Speed","de":"Kampf- & Sammelgeschwindigkeit","es":"Velocidad de combate y recolección","nl":"Gevechts- en verzamelsnelheid","it":"Velocità di combattimento e raccolta","fr":"Vitesse de combat et de récolte","ru":"Скорость боя и сбора","tr":"Savaş ve toplama hızı"};
+for(const language of SUPPORTED_LANGUAGES)assert.equal(translateCompanion(language,"Combat & Gathering Speed"),combatGatheringLabels[language],'Collectible speed label '+language);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(match=>match[1]).sort();
 const keys=Object.keys(companionTranslationRows).sort();
 const knownGaps=require('./companions-localization-gaps.json');
 const {companionObjectiveRows,companionObjectiveText}=require('../src/i18n/companion-objectives.ts');
-const {companionGuidanceRows,companionGuidanceText}=require('../src/i18n/companion-guidance.ts');
+const {companionGuidanceRows,companionGuidanceText,germanCollectionGuidance}=require('../src/i18n/companion-guidance.ts');
+const collectionSource=fs.readFileSync(path.join(root,'apps/mobile/src/screens/CollectionsScreen.tsx'),'utf8');
+const collectionUiKeys=['Collection progress','Currently equipped','Search collection','Search collection…','results','source','Try another search or clear your filters.','Clear filters','UNLOCK SOURCE','Cosmetic only','No stat bonuses','COLLECTION BONUS','Owned collectibles contribute passive bonuses. Equipping adds the active bonus, subject to account caps.'];
+for(const key of collectionUiKeys){
+ assert.ok(collectionSource.includes(key),'Collection UI source drift: '+key);
+ assert.ok(Object.prototype.hasOwnProperty.call(germanCollectionGuidance,key),'Missing collection UI translation: '+key);
+ assert.equal(companionContent('de',key),germanCollectionGuidance[key]);
+}
+assert.ok(Object.keys(germanCollectionGuidance).length>=94,'Expanded German collection catalog coverage regressed');
+for(const [english,german] of Object.entries(germanCollectionGuidance)){
+ assert.ok(german.trim(),'Blank German collection copy: '+english);
+ assert.equal(companionGuidanceText('de',english),german);
+ assert.equal(companionGuidanceText('en',english),undefined);
+ for(const lang of SUPPORTED_LANGUAGES.filter(l=>l!=='de'))assert.equal(companionGuidanceText(lang,english),undefined,'German-only fallback: '+lang);
+ assert.deepEqual(placeholders(german),placeholders(english));
+}
+assert.equal(companionContent('de','Pet'),'Haustier');
+assert.equal(companionGuidanceText('de','Player-created title $&'),undefined);
+
 const {companionDynamicRows,companionDynamicText}=require('../src/i18n/companion-dynamic.ts');
 assert.equal(companionContent('de','Defeat 100 Old Mines enemies'),'Besiege 100 Gegner in den Old Mines');
 assert.equal(companionContent('es','Reach Fishing 8'),'Alcanza Pesca 8');
+assert.equal(translateCompanion('es','At Bond 7, techniques can unlock (or at Ascension II).'),'Las técnicas pueden desbloquearse al alcanzar el vínculo 7 (o la ascensión II).');
+assert.equal(translateCompanion('es','+{value0} XP / eligible companion / day',{value0:150}),'+150 EXP / compañero apto / día');
+assert.equal(translateCompanion('es','Housing Tier {value0} · Companion level cap {value1}',{value0:2,value1:35}),'Alojamiento de categoría 2 · Nivel máximo del compañero: 35');
+assert.equal(translateCompanion('es','Training claims cap at 7 days; Essence claims cap at 2 weeks. Training excludes busy companions.'),'Las recompensas de entrenamiento se acumulan hasta 7 días y las de esencia hasta 2 semanas. Los compañeros ocupados no reciben entrenamiento.');
+assert.equal(translateCompanion('es','The pet remains owned account-wide; this only changes the stronger active bonus.'),'Conservas la mascota en toda la cuenta; este cambio solo afecta a la bonificación activa más potente.');
+assert.equal(companionGuidanceText('es','Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).'),'Pesca una vez en Silverbrook Shoal y otra en River Eel Pool (pesca nivel 8).');
+
 assert.equal(companionContent('nl','Rare discovery while mapping Silverbrook'),'Zeldzame ontdekking bij het in kaart brengen van Silverbrook');
 assert.equal(companionContent('it','vulnerability'),'vulnerabilità');
 assert.equal(companionContent('fr','below 50% HP'),'sous 50 % des PV');
@@ -129,7 +156,7 @@ for(const language of SUPPORTED_LANGUAGES){
  assert.equal(companionError(language,new Error('unknown_server_code')),translateCompanion(language,'Unable to complete action.'));
  assert.equal(companionMessage(language,'unknown_server_code'),translateCompanion(language,'Unable to complete action.'));
 }
-assert.equal(companionContent('de','Rare drop from Ironwood Wolf'),'Seltener Fund von Ironwood Wolf');
+assert.equal(companionContent('de','Rare drop from Ironwood Wolf'),'Seltene Beute vom Ironwood Wolf');
 assert.equal(companionUnlockRequirement('nl',"Complete A Hound's Trail"),"Voltooi A Hound's Trail");
 assert.ok(fs.readFileSync(path.join(root,'apps/mobile/src/components/CombatCompanionPanel.tsx'),'utf8').includes("r.type==='affinity_unique'?t('All Affinities unique'):label(String(r.type))"),'Unknown restrictions must not be mislabeled as affinity uniqueness');
 for(const screen of ['CompanionsScreen','PetBonusOverviewScreen'])assert.ok(fs.readFileSync(path.join(root,'apps/mobile/src/screens',screen+'.tsx'),'utf8').includes('companionUnlockRequirement(language,unlock.requirement)'),'Unlock copy must follow authoritative requirements');
@@ -189,6 +216,7 @@ const baseline={
     "btn('companion_upgrade',{ id },!cost || !affordability(cost))",
     "btn('companion_weekly',{ id: d.id },!completed || claimed)",
     "onCommand({ type, args })",
+    "onCommand({ type: 'companion_trial_formation', args: { ids: safeTeam } })",
     "setSection('Codex')",
     "setSection('Collection')",
     "setSection('Collection')",

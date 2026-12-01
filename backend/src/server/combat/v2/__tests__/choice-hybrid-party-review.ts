@@ -133,7 +133,16 @@ assert.equal(metric.damagePctOfMeanDamageRole,60);assert.equal(metric.allyBuffAp
 assert.equal(metric.loggedAllyHealing,25);assert.equal(metric.loggedSelfHealing,8);assert.equal(metric.allyShieldGranted,80);assert.equal(metric.partyObservedShieldAbsorbed,9);assert.equal(metric.cleansedAllyDots,1);assert.equal(metric.damageTakenShare,10);
 assert.equal(observedRoleContributionV2({...metricResult,players:[metricSupport]},'S').damagePctOfMeanDamageRole,null);
 assert.throws(()=>observedRoleContributionV2(metricResult,'missing'),/missing_actor/);
-const rows=[];
+type HybridPartyActivity = {damage:number;buffs:number;debuffs:number;shields:number};
+type HybridPartyRow = {
+ tier:typeof tiers[number];tank:typeof tanks[number];support:typeof supports[number];
+ kit:Kit;supportKit:Kit;seed:number;tankStyle:HybridGearStyleV2;supportStyle:HybridGearStyleV2;
+ tankContribution:ReturnType<typeof observedRoleContributionV2>;supportContribution:ReturnType<typeof observedRoleContributionV2>;
+ victory:boolean;reason:CombatResult['reason'];duration:number;tankDamage:number;tankTaken:number;tankInterrupts:number;
+ supportDamage:number;supportHealing:number;supportActivity:HybridPartyActivity;tankActivity:HybridPartyActivity;
+ damageRoleDamage:number;survivors:number;
+};
+const rows:HybridPartyRow[]=[];
 for(const tier of tiers)for(const tank of tanks)for(const support of supports)for(const kit of [0,1] as const)for(const supportKit of [0,1,2] as const)for(const seed of [0,1])for(const tankStyle of styles)for(const supportStyle of styles){
  const level=levels[tier-1],m=[1,1.8,2.7,3.8,5.2][tier-1],classes:ClassIdV2[]=[tank,'WAYFINDER','HEXWEAVER',support];
  const party=classes.map(c=>fixture(c,tier,level,CLASS_ROLES_V2[c]==='support'?supportKit:kit,CLASS_ROLES_V2[c]==='tank'?tankStyle:supportStyle));
@@ -155,6 +164,17 @@ const summary=tiers.flatMap(tier=>styles.flatMap(tankStyle=>styles.map(supportSt
 const groupKey=(r:typeof rows[number])=>[r.tier,r.tank,r.support,r.kit,r.supportKit,r.seed].join('|');
 const baseline=new Map(rows.filter(r=>r.tankStyle==='original'&&r.supportStyle==='original').map(r=>[groupKey(r),r]));
 assert.equal(baseline.size,360);
+// Each matched scenario must contain exactly one of each tank/support gear-style pair.
+const matchedStyles=new Map<string,Set<string>>();
+for(const r of rows){
+ const key=groupKey(r),styleKey=r.tankStyle+'|'+r.supportStyle;
+ assert.ok(baseline.has(key),'Missing original-style baseline: '+key);
+ const seen=matchedStyles.get(key)??new Set<string>();
+ assert.ok(!seen.has(styleKey),'Duplicate matched gear-style pair: '+key+'|'+styleKey);
+ seen.add(styleKey);matchedStyles.set(key,seen);
+}
+assert.equal(matchedStyles.size,baseline.size);
+for(const seen of matchedStyles.values())assert.equal(seen.size,styles.length*styles.length);
 const pureSupport=tiers.flatMap(tier=>supports.flatMap(support=>styles.map(supportStyle=>{const g=rows.filter(r=>r.tier===tier&&r.support===support&&r.supportKit===2&&r.supportStyle===supportStyle);return {tier,support,supportStyle,cases:g.length,wins:g.filter(r=>r.victory).length,avgAllyHealing:mean(g.map(r=>r.supportContribution.loggedAllyHealing)),avgAllyShieldGranted:mean(g.map(r=>r.supportContribution.allyShieldGranted)),avgSurvivors:mean(g.map(r=>r.survivors)),avgSupportDamage:mean(g.map(r=>r.supportDamage))};})));
 const matched=tiers.flatMap(tier=>styles.flatMap(tankStyle=>styles.map(supportStyle=>{
  const g=rows.filter(r=>r.tier===tier&&r.tankStyle===tankStyle&&r.supportStyle===supportStyle),pairs=g.map(r=>({r,b:baseline.get(groupKey(r))!}));

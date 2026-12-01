@@ -3,10 +3,10 @@ const assert = require('node:assert/strict');
 const config = require('../eas.json');
 
 function assertIosTestflightEnvironment(env) {
-  if (env.EAS_BUILD_PROFILE !== 'ios-testflight') return;
-  assert.equal(env.EAS_BUILD_PLATFORM, 'ios', 'ios-testflight is iOS only');
+  if (!['ios-testflight', 'ios-development'].includes(env.EAS_BUILD_PROFILE)) return;
+  assert.equal(env.EAS_BUILD_PLATFORM, 'ios', 'Selected iOS staging profile is iOS only');
   const stage = config.build.staging.env;
-  const expected = {...stage, ...config.build['ios-testflight'].env};
+  const expected = {...stage, ...config.build[env.EAS_BUILD_PROFILE].env};
   assert.equal(expected.EXPO_PUBLIC_SUPABASE_URL, 'https://iqfmmpvwanvvmxcftfxw.supabase.co');
   assert.equal(expected.EXPO_PUBLIC_COOP_API_URL, 'https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/coop');
   assert.equal(expected.EXPO_PUBLIC_RELEASE_CHANNEL, 'staging');

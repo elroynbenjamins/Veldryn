@@ -12,7 +12,7 @@ import {validateActivityLoadoutSelectionsReview} from './activity-loadout-select
 import {activeFaithPreferences,selectedFaithBlessing} from './faith';
 import {selectCollectible} from './collectibles';
 import {characterLoadoutSlotCount,normalizeCharacterLoadouts,applyCharacterLoadout,saveCharacterLoadout} from './character-loadouts';
-import {claimActivity,stopActivity,startCombat,startGathering,effectiveStats} from './game';
+import {claimActivity,stopActivity,startCombat,startGathering,effectiveStats,startNextQueuedActivity,type QueueBoundaryReview} from './game';
 import {reviewActivityLoadoutRoute,type ActivityLoadoutBinding} from './activity-loadout-routing-review';
 export const ACTIVITY_LOADOUT_TRANSITION_LIVE=false as const;
 export type {ActivityLoadoutSelections} from './activity-loadout-selection-storage';
@@ -133,4 +133,28 @@ export function prepareSettledActivityLoadoutReview(state:GameState,category:str
  }
 
  return {state:next,route};
+}
+
+/** A nonpersisted hook, called only after the actual queue settlement ended.
+ * No claim/start here: the original queue reducer owns time, travel and goals.
+ */
+function queueBoundaryReview(config:ReviewConfig):QueueBoundaryReview{
+ return (state,entry,nowMs,previousKind)=>{
+  if(entry.kind!=='combat'&&entry.kind!=='gathering')return state;
+  const category=categoryForTarget({kind:entry.kind,id:entry.targetId});
+  return prepareSettledActivityLoadoutReview(state,category,nowMs,config,previousKind).state;
+ };
+}
+export function reviewActivityLoadoutQueueStart(state:GameState,nowMs:number,config:ReviewConfig){
+ if(!state.character||state.activity||state.character.classTraining||
+ !Number.isSafeInteger(nowMs)||nowMs<0||config.verifyNoFrozenEncounter(state.character.id)!==true)
+  throw Error('loadout_queue_start_not_authorized');
+ return {state:startNextQueuedActivity(copy(state),nowMs,queueBoundaryReview(config)),persisted:false as const,releaseReady:false as const};
+}
+export function reviewActivityLoadoutOfflineClaim(state:GameState,nowMs:number,config:ReviewConfig){
+ if(!state.character||state.character.classTraining||!Number.isSafeInteger(nowMs)||nowMs<0||
+ nowMs<(state.activity?.lastClaimAtMs??0)||config.verifyNoFrozenEncounter(state.character.id)!==true)
+  throw Error('loadout_claim_not_authorized');
+ const result=claimActivity(copy(state),nowMs,queueBoundaryReview(config));
+ return {...result,persisted:false as const,releaseReady:false as const};
 }

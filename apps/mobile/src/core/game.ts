@@ -261,20 +261,24 @@ function regionalEquippedTierGap(state:GameState,expectedTier:number){
   return (gap+Math.max(0,10-items.length)*expectedTier)/10;
 }
 
-function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true):GameState{
+/** Nonpersisted internal review hook. Existing runtime callers omit it. */
+export type QueueBoundaryReview=(settled:GameState,entry:import('./types').QueuedActivity,nowMs:number,previousKind?:ActiveActivity['kind'])=>GameState;
+function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind']):GameState{
  if(!state.character)throw new Error('Create a character first.');
  if(state.activity)throw new Error('Stop the current activity before starting the queue.');
  const queue=normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)),next=queue[index];
  if(!next)throw new Error('Action queue is empty.');
  try{
-  const readiness=queuedActivityReadiness(state,next,allowAutoTravel);
+  const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
+  if(prepared.activity||prepared.character?.id!==state.character.id||prepared.character?.classTraining)throw Error('queue_boundary_invalid_candidate');
+  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
   // The previous activity has already been settled before this call. Travel
   // changes location only at the actual handoff boundary, never earns extra
   // offline time, and never bypasses travel, content or entitlement gates.
   const launch=allowAutoTravel&&destination&&destination.id!==state.currentRegionId
-   ?{...state,currentRegionId:destination.id}:state;
+   ?{...prepared,currentRegionId:destination.id}:prepared;
   const started=next.kind==='combat'
    ?startCombat(launch,next.targetId,nowMs,next.combatTacticId??'balanced',next.huntGoalId??'open')
    :next.kind==='faith'
@@ -297,41 +301,44 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
   return {...state,character:{...state.character,activityQueue:queue,activityQueuePausedReason:reason}};
  }
 }
-export function startNextQueuedActivity(state:GameState,nowMs:number){
+export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview){
  if(state.activity?.queueGoalCompletedAtMs!==undefined&&state.activity.kind!=='combat'&&state.character?.activityQueueCombatRecovery){
-  state=claimActivity(state,nowMs).state;
+  const before=state.activity;
+  state=claimActivity(state,nowMs,boundaryReview).state;
+  // If the claim already started the next task, never clear it or start twice.
+  if(boundaryReview&&state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs))return state;
   state={...state,activity:null};
  }
- return tryStartNextQueuedActivity(state,nowMs,true);
+ return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview);
 }
 function continueCompletedQueueActivity(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle){
  return {...state,outOfCombatSinceMs:undefined,activity:{...source,lastClaimAtMs:nowMs,queueGoalCompletedAtMs:source.queueGoalCompletedAtMs??nowMs,progressFraction:reward.nextProgressFraction,sessionKills:(source.sessionKills??0)+(source.kind==='combat'?reward.kills:0),sessionChampions:(source.sessionChampions??0)+(reward.championEncounters?.count??0)}};
 }
-function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle){
+function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle,boundaryReview?:QueueBoundaryReview){
  if(!state.character)return state;
  if(!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length){
   if(!source.queueManaged)return state;
   return continueCompletedQueueActivity(state,nowMs,source,reward);
  }
- const next=tryStartNextQueuedActivity(state,nowMs,false);
+ const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind);
  if(next.activity||!state.character.activityQueueCombatRecovery)return next;
  const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready)??-1;
- if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false);
+ if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind);
  return source.kind!=='combat'?continueCompletedQueueActivity(next,nowMs,source,reward):next;
 }
 /** Timed, finite queue entries end cleanly when their work is spent. */
-function startFinishedQueuedActivity(state:GameState,nowMs:number){
+function startFinishedQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind']){
  if(!state.character?.activityQueue?.length)return state;
- return tryStartNextQueuedActivity(state,nowMs,false);
+ return tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,previousKind);
 }
-function recoverCombatQueue(state:GameState,nowMs:number,reason:string){
+function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryReview?:QueueBoundaryReview){
  if(!state.character)return state;
  const rule=activeIdleRuleForState(state);
  const minimumFood=Math.max(state.settings.stopCombatWhenOutOfFood||rule?.stopIfOutOfFood?1:0,...(rule?.conditions.filter(row=>row.enabled&&row.kind==='food_below').map(row=>row.value+1)??[]));
  state={...state,character:{...state.character,activityQueueCombatRecovery:{needsHealing:reason.toLowerCase().includes('injured'),minimumFood}}};
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state));
  const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready);
- return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false):pauseActivityQueue(state,reason);
+ return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat'):pauseActivityQueue(state,reason);
 }
 function pauseActivityQueue(state:GameState,reason:string){
  if(!state.character||!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length)return state;
@@ -840,7 +847,9 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
    progressFraction:current.nextProgressFraction,stoppedReason:current.stoppedReason,lastHit,lastSkillEffect,lastSkillEffects,cursor};
 }
 
-function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number):RewardBundle{
+/** Nonpersisted gathering rate review; ordinary callers omit it. */
+export type GatheringRateReview=(state:GameState)=>{rateMultiplier:number;xpMultiplier:number;rareChanceMultiplier:number};
+function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview):RewardBundle{
   if(!state.activity||!state.character)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:0};
   const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,Math.floor((effectiveNowMs-state.activity.lastClaimAtMs)/1000)));
   const multipliers=characterPermanentMultipliers(state);
@@ -862,7 +871,11 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number)
     const pacing=gatheringPacing(state,g),mastery=professionMasteryMultipliers(g.id,state.account.professionMasteryByAction?.[g.id]),affinity=activeSkillAffinity(state,g.skillId);
     const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=g.skillId==='herbalism'?herbalismMethod(state.activity.herbalismMethodId??state.character.herbalismMethodId,herbLevel):undefined;
     const specialtySpeed=g.skillId==='fishing'?multipliers.fishingSpeedMultiplier:g.skillId==='herbalism'?multipliers.herbalismSpeedMultiplier:1;
-    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier);
+    const gear=rateReview?rateReview(state):{rateMultiplier:1,xpMultiplier:1,rareChanceMultiplier:1};
+    const validGearMultiplier=(value:number,max:number)=>Number.isFinite(value)&&value>=1&&value<=max+1e-9;
+    if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
+    if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');
+    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier);
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
     const timeline=combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,progressFraction:state.activity.progressFraction??0,preparationEncounters:0,cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,candy:eventCandyWindow(state,'skill')});
     const actions=timeline.encounters.length,candyActions=timeline.encounters.filter(row=>row.candy).length;
@@ -874,13 +887,13 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number)
     const quantity=Math.floor(quantityFloat);
     const skill=state.skills.find(x=>x.skillId===g.skillId);
     const xpKey=affinityXpRemainderKey(state.character.id,g.skillId);
-    const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*candyXpMultiplier,state.rewardRemainders?.[xpKey],totalXpAtLevel(100)-(skill?.xp??0));
+    const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*candyXpMultiplier*gear.xpMultiplier,state.rewardRemainders?.[xpKey],totalXpAtLevel(100)-(skill?.xp??0));
     const xp=gain.xp;
     const items:ItemStack[]=quantity?[{itemId:g.itemId,quantity}]:[];
     if(g.skillId==='mining'){
       const essence=MINING_ESSENCE_BY_ZONE[g.zoneId];
       if(essence&&actions>0){
-        const rareChance=Math.min(1,essence.baseChance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier);
+        const rareChance=Math.min(1,essence.baseChance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier*gear.rareChanceMultiplier);
         const rareSeed=`${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:mineral-essence`;
         let rareQuantity=0;
         for(let i=0;i<actions;i++)if(random01(rareSeed,i)<rareChance)rareQuantity++;
@@ -931,8 +944,8 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number)
   const reward:RewardBundle={nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs))};
 }
-function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number){
-  const base=previewStandardActivityRewardRaw(state,effectiveNowMs),mode=dailySupplyActivityMode(state.activity);
+function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview){
+  const base=previewStandardActivityRewardRaw(state,effectiveNowMs,rateReview),mode=dailySupplyActivityMode(state.activity);
   return mode?previewDailySupplyTimedReward(state,base,mode):{reward:base,consumedSeconds:0,nextRemainders:{}};
 }
 
@@ -981,7 +994,7 @@ function projectedIdleContext(state:GameState,reward:RewardBundle,settleAtMs:num
     elapsedSeconds:Math.max(0,Math.floor((settleAtMs-activity.startedAtMs)/1000)),projectedRewardFits:afterOverflow<=beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state:GameState,nowMs:number){
+function idleRuleSettlementWindow(state:GameState,nowMs:number,rateReview?:GatheringRateReview){
   const rule=activeIdleRuleForState(state),activity=state.activity;
   if(!activity||!state.character)return {settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const node=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId),queueGoal=activity.queueGoal;
@@ -990,7 +1003,7 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number){
   if(!rule&&!goalRule&&!activity.queueManaged&&!state.character.activityQueue?.length)return {settleAtMs:nowMs,shouldStop:false as const,safety:false,combatRecovery:false};
   const capAtMs=activity.lastClaimAtMs+offlineCapSeconds(state)*1000,upper=Math.max(activity.lastClaimAtMs,Math.min(nowMs,capAtMs));
   const evaluateAt=(time:number)=>{
-    const reward=previewStandardActivityRewardWithSupplies(state,time).reward,ctx=projectedIdleContext(state,reward,time),saved=rule?evaluateIdleRuleSet(rule,ctx):{shouldStop:false,safety:false},goal=goalRule?evaluateIdleRuleSet(goalRule,ctx):{shouldStop:false,safety:false};
+    const reward=previewStandardActivityRewardWithSupplies(state,time,rateReview).reward,ctx=projectedIdleContext(state,reward,time),saved=rule?evaluateIdleRuleSet(rule,ctx):{shouldStop:false,safety:false},goal=goalRule?evaluateIdleRuleSet(goalRule,ctx):{shouldStop:false,safety:false};
     const evaluation=reward.stoppedReason?{shouldStop:true,safety:true,reason:reward.stoppedReason}:saved.safety?saved:goal.shouldStop?{...goal,reason:queueGoal?'Queue goal reached.':`Hunt goal reached: ${activity.huntGoal?.label??'target'}.`}:saved;
     const combatRecovery=activity.kind==='combat'&&(!!reward.stoppedReason?.toLowerCase().includes('injured')||saved.safety&&(saved.reason==='Food reserve is empty.'||rule?.conditions.some(row=>row.id===saved.conditionId&&row.kind==='food_below')===true));
     return {reward,evaluation,combatRecovery};
@@ -1008,7 +1021,7 @@ function idleRuleSettlementWindow(state:GameState,nowMs:number){
   return {settleAtMs,shouldStop:true as const,safety:final.evaluation.safety,combatRecovery:final.combatRecovery,reason:final.evaluation.reason??'Configured Idle Rule target reached.'};
 }
 
-export function previewActivityReward(state:GameState,nowMs:number):RewardBundle{
+export function previewActivityReward(state:GameState,nowMs:number,rateReview?:GatheringRateReview):RewardBundle{
   if(state.character?.classTraining)return settleClassDrills(state,nowMs,offlineCapSeconds(state)).reward;
   if(state.activity?.kind==='faith'){
     const settled=settleFaithPractice(state,nowMs,offlineCapSeconds(state));
@@ -1024,7 +1037,7 @@ export function previewActivityReward(state:GameState,nowMs:number):RewardBundle
     return previewDailySupplyTimedReward(state,base,'crafting').reward;
   }
   if(!state.activity||!state.character)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:0};
-  const idleWindow=idleRuleSettlementWindow(state,nowMs),reward=previewStandardActivityRewardWithSupplies(state,idleWindow.settleAtMs).reward;
+  const idleWindow=idleRuleSettlementWindow(state,nowMs,rateReview),reward=previewStandardActivityRewardWithSupplies(state,idleWindow.settleAtMs,rateReview).reward;
   return idleWindow.shouldStop&&!reward.stoppedReason?{...reward,stoppedReason:idleWindow.reason}:reward;
 }
 
@@ -1117,15 +1130,15 @@ function queuedReservationEnd(state:GameState):number|undefined{
  return undefined;
 }
 
-export function claimActivity(state:GameState,nowMs:number):{state:GameState;reward:RewardBundle}{
+export function claimActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview):{state:GameState;reward:RewardBundle}{
  const source=state.activity;
- if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs);
+ if(!source||(!source.queueManaged&&!state.character?.activityQueue?.length))return claimActivitySegment(state,nowMs,boundaryReview,rateReview);
  // All handoffs share the original offline allowance, even if progression increases it.
  const until=Math.max(source.lastClaimAtMs,Math.min(nowMs,source.lastClaimAtMs+offlineCapSeconds(state)*1000));
  const results:NonNullable<RewardBundle['activityResults']>=[];
  const limit=(state.character?.activityQueue?.length??0)+2;
  for(let index=0;index<limit&&state.activity;index++){
-  const activity=state.activity,completion=queuedReservationEnd(state),segmentUntil=completion===undefined?until:Math.min(until,Math.max(activity.lastClaimAtMs,completion)),result=claimActivitySegment(state,segmentUntil);
+  const activity=state.activity,completion=queuedReservationEnd(state),segmentUntil=completion===undefined?until:Math.min(until,Math.max(activity.lastClaimAtMs,completion)),result=claimActivitySegment(state,segmentUntil,boundaryReview,rateReview);
   if(completion!==undefined&&completion<=until&&result.state.activity!==activity&&!(result.state.activity?.kind===activity.kind&&result.state.activity.startedAtMs===activity.startedAtMs))result.reward.goalReached=true;
   results.push({activity,reward:result.reward,goalReached:!!result.reward.goalReached});
   state=result.state;
@@ -1150,7 +1163,7 @@ export function claimActivity(state:GameState,nowMs:number):{state:GameState;rew
 /** Respect meal duration even if an entire AFK window is claimed at once.
  * Each side of the expiry is settled with the correct bonuses and no duplicate rewards.
  */
-function claimActivitySegment(state:GameState,nowMs:number):{state:GameState;reward:RewardBundle}{
+function claimActivitySegment(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview):{state:GameState;reward:RewardBundle}{
  // Class drills have a timer but no ActiveActivity; treat their interval as eligible
  // without inventing a persisted activity or changing the class-drill save shape.
  const drill=state.character?.classTraining;
@@ -1160,13 +1173,13 @@ function claimActivitySegment(state:GameState,nowMs:number):{state:GameState;rew
   const cappedEnd=Math.min(nowMs,source.lastClaimAtMs+offlineCapSeconds(state)*1000);
   const cut=source.lastClaimAtMs+buff.remainingSeconds*1000;
   if(cut>source.lastClaimAtMs&&cut<cappedEnd){
-   const first=claimActivitySegmentRaw(state,cut);
+   const first=claimActivitySegmentRaw(state,cut,boundaryReview,rateReview);
    const elapsedState=commitMealActivityTime(first.state,source,first.reward);
    const updated=retimeReservedMealCraft(elapsedState,state.character);
    if(!updated.activity&&!updated.character?.classTraining)return {state:updated,reward:first.reward};
    const nextDrill=updated.character?.classTraining;
    const nextSource=updated.activity??(nextDrill?{kind:'training' as const,targetId:'class_drills',startedAtMs:nextDrill.lastClaimAtMs,lastClaimAtMs:nextDrill.lastClaimAtMs}:source);
-   const second=claimActivitySegment(updated,cappedEnd);
+   const second=claimActivitySegment(updated,cappedEnd,boundaryReview,rateReview);
    const combined=combineActivityRewards([
     {activity:source,reward:first.reward,goalReached:!!first.reward.goalReached},
     {activity:nextSource,reward:second.reward,goalReached:!!second.reward.goalReached},
@@ -1177,10 +1190,10 @@ function claimActivitySegment(state:GameState,nowMs:number):{state:GameState;rew
    return {state:final,reward:{...combined,offlineCapReached:hasCappedRemainder||combined.offlineCapReached}};
   }
  }
- const result=claimActivitySegmentRaw(state,nowMs);
+ const result=claimActivitySegmentRaw(state,nowMs,boundaryReview,rateReview);
  return {state:commitMealActivityTime(result.state,source,result.reward),reward:result.reward};
 }
-function claimActivitySegmentRaw(state:GameState,nowMs:number){
+function claimActivitySegmentRaw(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,rateReview?:GatheringRateReview){
 
   state=reconcileWeeklyOrderRollover(state,nowMs).state;
   if(state.character?.classTraining){const r=settleClassDrills(state,nowMs,offlineCapSeconds(state)),next=reconcileCombatCompanionUnlocks(r.state,nowMs);return {state:next,reward:withCompanionUnlocks(r.reward,state,next)};}
@@ -1198,7 +1211,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
     const next=commitDailySupplyTimedBoost(nextBase,boost),reconciled=reconcileCombatCompanionUnlocks(next,nowMs);
     // Only actually completed and settled Faith practices advance repeatable contracts.
     const credited=recordSeasonalActivity(reconciled,'faith',reward.faithActions??0,nowMs);
-    const queuedState=!faith.practice&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(credited,nowMs):credited;
+    const queuedState=!faith.practice&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(credited,nowMs,boundaryReview,source.kind):credited;
     return {state:queuedState,reward:withCompanionUnlocks(reward,state,queuedState)};
   }
   if(state.activity?.kind==='alchemy'){
@@ -1211,7 +1224,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
     const next=commitDailySupplyTimedBoost(nextBase,boost),actions=reward.craftingActions??0;
     const progressed=actions>0?applyTrustedLongTermProgression(next,[{kind:'crafting',contentId:brew.recipeId,units:actions,skillId:'alchemy',startedAtMs:state.activity.lastClaimAtMs}],reward,nowMs,{accountId:longTermAccountScope(state),eventId:`alchemy:${state.character?.id??'unknown'}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}`}).state:next;
     const eventApplied=applyEventDiscoveries(applyEventDrops(progressed,reward.eventDrops??[]),reward.eventDiscoveries??[]);
-    const queuedState=!reward.nextBrewRemaining&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(eventApplied,nowMs):eventApplied;
+    const queuedState=!reward.nextBrewRemaining&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(eventApplied,nowMs,boundaryReview,source.kind):eventApplied;
     return {state:queuedState,reward};
   }
   if(state.activity?.kind==='processing'){
@@ -1226,11 +1239,11 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
     progressed=applyEventDiscoveries(applyEventDrops(progressed,reward.eventDrops??[]),reward.eventDiscoveries??[]);
     progressed=refreshQuests(progressed);
     const finalState=reconcileCombatCompanionUnlocks(progressed,nowMs);
-    const queuedState=!reward.nextProcessingRemaining&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(finalState,nowMs):finalState;
+    const queuedState=!reward.nextProcessingRemaining&&(source.queueManaged||state.character?.activityQueue?.length)?startFinishedQueuedActivity(finalState,nowMs,boundaryReview,source.kind):finalState;
     return {state:queuedState,reward:withCompanionUnlocks(reward,state,queuedState)};
   }
   if(!state.character||!state.activity){const recovered=settleOutOfCombatRecovery(state,nowMs);return {state:recovered,reward:previewActivityReward(state,nowMs)};}
-  const idleWindow=idleRuleSettlementWindow(state,nowMs),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=previewStandardActivityRewardWithSupplies(state,settledAtMs),boosted=supply.reward;
+  const idleWindow=idleRuleSettlementWindow(state,nowMs,rateReview),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=previewStandardActivityRewardWithSupplies(state,settledAtMs,rateReview),boosted=supply.reward;
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
     const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFromXp(x.xp+reward.xp)}:x);
@@ -1244,7 +1257,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
     const petResult=applyCorePetActivityDrops(eventApplied,petSourceType,state.activity.targetId,reward.kills,`${state.character.id}:${state.activity.lastClaimAtMs}:${settledAtMs}`,undefined,(()=>{const candy=eventCandyWindow(state,'pet');return candy?{startsAtMs:candy.startsAtMs,endsAtMs:candy.endsAtMs,settlementStartsAtMs:state.activity.lastClaimAtMs,settlementEndsAtMs:settledAtMs}:undefined;})());
     const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:[...(reward.petDrops??[]),...petResult.drops]}:reward;
     const finalState=recordCompanionActivity(petResult.state,'gathering',state.activity.targetId,reward.kills,settledAtMs);
-    const queuedState=idleWindow.shouldStop&&!idleWindow.safety?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward):idleWindow.shouldStop?pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.'):finalState;
+    const queuedState=idleWindow.shouldStop&&!idleWindow.safety?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview):idleWindow.shouldStop?pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.'):finalState;
     return {state:queuedState,reward:withCompanionUnlocks(petReward,state,queuedState)};
   }
   const xp=state.character.xp+reward.xp,level=characterLevelFromXp(xp);
@@ -1275,7 +1288,7 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
   const petReward:RewardBundle=petResult.drops.length?{...reward,petDrops:petResult.drops}:reward;
   const finalState=recordCompanionActivity(progressed,'combat',state.activity.targetId,reward.kills,settledAtMs);
   const plannedQueueAdvance=idleWindow.shouldStop&&!idleWindow.safety&&!reward.stoppedReason?.includes('injured')&&!reward.stoppedReason?.includes('Out of food');
-  const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.'):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
+  const queuedState=plannedQueueAdvance?autoAdvanceActivityQueue(finalState,settledAtMs,state.activity,reward,boundaryReview):shouldStop?(idleWindow.combatRecovery?recoverCombatQueue(finalState,combatStoppedAtMs,reward.stoppedReason??idleStopReason??'Combat recovery required.',boundaryReview):pauseActivityQueue(finalState,reward.stoppedReason??idleStopReason??'Safety stop reached.')):finalState;
   // A combat stop can occur well before the player returns. Apply the recovery
   // window from that exact stop time now, rather than requiring a second claim
   // or a new foreground action before offline healing becomes visible.

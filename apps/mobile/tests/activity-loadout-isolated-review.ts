@@ -259,3 +259,83 @@ assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,verifyRese
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:directWood.state}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:{...routeConfig,bindings:routeConfig.bindings.slice(0,1)}}));
 console.log('ACTIVITY_LOADOUT_RESERVATION: five encounter scopes, source revision and copy custody, deterministic no-write projections');
+
+import {enqueueActivity} from '../src/core/activity-queue';
+import {reviewActivityLoadoutQueueStart,reviewActivityLoadoutOfflineClaim} from '../src/core/activity-loadout-transition-review';
+let queued=enqueueActivity(routedState,{kind:'gathering',targetId:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:60}});
+queued=enqueueActivity(queued,{kind:'combat',targetId:'MOSS_RAT',goal:{kind:'duration_seconds',value:60}});
+const queueInitial=reviewActivityLoadoutQueueStart(queued,2000,routeConfig).state;
+assert.equal(queueInitial.activity?.kind,'woodcutting');
+assert.equal(queueInitial.character?.selectedCosmeticPetId,'PET_001');
+const queueSnapshot=JSON.stringify(queueInitial);
+const queueBoundary=reviewActivityLoadoutOfflineClaim(queueInitial,62000,routeConfig);
+assert.equal(queueBoundary.state.activity?.kind,'combat');
+assert.equal(queueBoundary.state.activity?.startedAtMs,62000);
+assert.equal(queueBoundary.state.character?.selectedCosmeticPetId,'PET_018');
+const queueLate=reviewActivityLoadoutOfflineClaim(queueInitial,92000,routeConfig);
+assert.equal(queueLate.state.activity?.kind,'combat');
+assert.equal(queueLate.state.character?.faith?.selectedBlessingIds?.combat,'SUNFIRE_VOW');
+assert.equal(queueLate.reward.activityResults?.some(row=>row.activity.kind==='woodcutting'),true);
+assert.equal(queueLate.reward.activityResults?.some(row=>row.activity.kind==='combat'),true);
+const queueSplit=reviewActivityLoadoutOfflineClaim(queueBoundary.state,92000,routeConfig);
+assert.deepEqual(queueLate.state.character?.equipment,queueSplit.state.character?.equipment);
+assert.equal(queueLate.state.character?.xp,queueSplit.state.character?.xp);
+assert.equal(queueLate.state.character?.gold,queueSplit.state.character?.gold);
+assert.deepEqual(queueLate.state.inventory,queueSplit.state.inventory);
+assert.equal(JSON.stringify(queueInitial),queueSnapshot);
+const paused=reviewActivityLoadoutOfflineClaim(queueInitial,62000,{...routeConfig,bindings:[routeConfig.bindings[0]]});
+assert.equal(paused.state.activity,null);
+assert.equal(paused.state.character?.activityQueue?.length,1);
+assert.equal(paused.state.character?.activityQueuePausedReason,'loadout_combat_setup_confirmation_required');
+assert.equal(paused.state.character?.selectedCosmeticPetId,'PET_001');
+assert.throws(()=>reviewActivityLoadoutOfflineClaim(queueInitial,62000,{...routeConfig,verifyNoFrozenEncounter:()=>false}));
+console.log('ACTIVITY_LOADOUT_QUEUE_REVIEW: actual offline handoffs, split claim parity, missing combat preset pause and reservation fence');
+
+
+// Omission of the optional hook is exact legacy behavior, not an implicit auto-switch.
+import {startNextQueuedActivity} from '../src/core/game';
+assert.deepEqual(startNextQueuedActivity(JSON.parse(JSON.stringify(queued)),2000),startNextQueuedActivity(JSON.parse(JSON.stringify(queued)),2000,undefined));
+assert.deepEqual(claimActivity(JSON.parse(queueSnapshot),62000),claimActivity(JSON.parse(queueSnapshot),62000,undefined));
+assert.throws(()=>reviewActivityLoadoutQueueStart(queued,2000,{...routeConfig,verifyNoFrozenEncounter:()=>false}));
+assert.equal(JSON.stringify(queueInitial),queueSnapshot);
+
+import {reviewGatheringSettlementV2,type FrozenGatheringRateReview} from '../../../backend/online/gathering-speed-settlement-review';
+const frozenGathering:FrozenGatheringRateReview={accountId:'qa-account',characterId:directWood.state.character!.id,
+ activityId:'qa-activity',skill:'woodcutting',targetId:'GREENWOOD_TREE',startedAtMs:2000,
+ gearRatingBps:0,matchingSetPieces:0,exactCopyIds:[],equippedReceiptDigest:'a'.repeat(64)};
+const gatherSource=JSON.stringify(directWood.state);
+let lastActions=-1;
+for(const gearRatingBps of [0,5000,10000,15000,20000,25000,30000]){
+ const frozen={...frozenGathering,gearRatingBps,matchingSetPieces:gearRatingBps?10:0,
+ exactCopyIds:gearRatingBps?Array.from({length:10},(_,i)=>'qa-copy-'+i):[]};
+ const stateDigest=activityLoadoutSnapshotDigest(directWood.state),frozenDigest=activityLoadoutSnapshotDigest(frozen);
+ const input={accountId:'qa-account',state:directWood.state,nowMs:602000,sourceRevision:7,frozen,
+ verifyPersisted:(account:string,revision:number,stateHash:string,rateHash:string)=>account==='qa-account'&&revision===7&&stateHash===stateDigest&&rateHash===frozenDigest};
+ const result=reviewGatheringSettlementV2(input);
+ assert.equal(result.preview.kills,result.candidateReward.kills);
+ assert.equal(result.preview.xp,result.candidateReward.xp);
+ assert.ok(result.candidateReward.kills>lastActions);
+ if(!gearRatingBps)assert.deepEqual(result.candidateReward,result.baselineReward);
+ else assert.ok(result.candidateReward.kills>result.baselineReward.kills);
+ assert.equal(result.persisted,false);assert.equal(result.rewardGranted,false);
+ assert.equal(result.candidateReward.elapsedSeconds,result.baselineReward.elapsedSeconds);
+ assert.equal(JSON.stringify(directWood.state),gatherSource);
+ lastActions=result.candidateReward.kills;
+ console.log('GATHERING_SETTLEMENT_RATE',JSON.stringify({gearRatingBps,effective:result.pace.effectiveRatingBps,baselineActions:result.baselineReward.kills,reviewActions:result.candidateReward.kills,xp:result.candidateReward.xp}));
+ assert.throws(()=>reviewGatheringSettlementV2({...input,frozen:{...frozen,startedAtMs:1000}}));
+ assert.throws(()=>reviewGatheringSettlementV2({...input,frozen:{...frozen,gearRatingBps:gearRatingBps+100}}));
+ assert.throws(()=>reviewGatheringSettlementV2({...input,verifyPersisted:()=>false}));
+}
+console.log('GATHERING_SETTLEMENT_REVIEW: actual 10-minute reward engine, unchanged elapsed time, preview/settlement action and XP parity, independent frozen receipt fence');
+
+
+// Same exact speed, with XP channels: no direct primary yield change.
+const channelFrozen={...frozenGathering,gearRatingBps:10000,matchingSetPieces:10,exactCopyIds:Array.from({length:10},(_,i)=>'qa-copy-'+i)};
+function channelReview(frozen:FrozenGatheringRateReview){const digest=activityLoadoutSnapshotDigest(frozen);return reviewGatheringSettlementV2({accountId:'qa-account',state:directWood.state,nowMs:602000,sourceRevision:7,frozen,verifyPersisted:(account,rev,source,hash)=>account==='qa-account'&&rev===7&&source===activityLoadoutSnapshotDigest(directWood.state)&&hash===digest});}
+const speedOnly=channelReview(channelFrozen),combinedChannels=channelReview({...channelFrozen,rewardChannels:{skillXpAffixBps:3300,rareChanceAffixBps:8250}});
+assert.equal(speedOnly.candidateReward.kills,combinedChannels.candidateReward.kills);
+assert.deepEqual(speedOnly.candidateReward.items,combinedChannels.candidateReward.items);
+assert.ok(combinedChannels.candidateReward.xp>speedOnly.candidateReward.xp);
+assert.equal(combinedChannels.preview.xp,combinedChannels.candidateReward.xp);
+assert.equal(combinedChannels.channels?.xpMultiplier,1.48);
+console.log('GATHERING_CHANNELS: same-speed XP bonus, no extra primary yield, verified frozen snapshot');

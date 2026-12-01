@@ -810,6 +810,45 @@ async function testNonpayingLedgerV97():Promise<void>{
   assert.equal(retried.receipt.claimable,false);
   assert.equal(retried.receipt.rewardGranted,false);
  }
+ // A store's return value alone cannot claim the callback succeeded.
+ const executeBad=(adapter:ReviewLedgerStoreV97)=>recordNonpayingPartyReviewV97({replay:fresh,store:adapter},true);
+ const skipped:ReviewLedgerStoreV97={
+  async transact<T>():Promise<T>{return {receipt:storedBefore,newlyRecorded:false} as unknown as T;}
+ };
+ await assert.rejects(executeBad(skipped),/invalid_transaction_execution/);
+ const substituted:ReviewLedgerStoreV97={
+  async transact(key,fn){
+   const value=await store.transact(key,fn);
+   return {...value,receipt:{...storedBefore,eventId:'QA_SUBSTITUTED'}}; 
+  }
+ };
+ await assert.rejects(executeBad(substituted),/incorrect_transaction_result/);
+ const wrongFlag:ReviewLedgerStoreV97={
+  async transact(key,fn){
+   const value=await store.transact(key,fn);
+   return {...value,newlyRecorded:true};
+  }
+ };
+ await assert.rejects(executeBad(wrongFlag),/invalid_transaction_execution/);
+ const swallowed:ReviewLedgerStoreV97={
+  async transact<T>(_key:string,fn:(tx:Parameters<ReviewLedgerStoreV97['transact']>[1] extends (tx:infer X)=>Promise<unknown>?X:never)=>Promise<T>):Promise<T>{
+   try{await fn({read:async()=>({...storedBefore,eventId:'QA_CONFLICT'}),insert:async()=>{throw Error('unexpected_insert');}});}
+   catch{return {receipt:storedBefore,newlyRecorded:false} as unknown as T;}
+   throw Error('expected_callback_failure');
+  }
+ };
+ await assert.rejects(executeBad(swallowed),/invalid_transaction_execution/);
+ const repeated:ReviewLedgerStoreV97={
+  async transact(key,fn){
+   const value=await store.transact(key,fn);
+   try{await store.transact(key,fn);}catch{/* deliberately broken adapter */}
+   return value;
+  }
+ };
+ await assert.rejects(executeBad(repeated),/invalid_transaction_execution/);
+ assert.equal(saved.size,3);
+ assert.deepEqual(saved.get(storedBefore.key),storedBefore);
+ console.log('PARTY_EVENT_V97_TRANSACTION_RESULT_FENCE_PASS');
  console.log('PARTY_EVENT_V97_DISTINCT_KEY_AND_DETACHED_RECEIPT_PASS');
  console.log('PARTY_EVENT_V96_V97_NONPAYING_REPLAY_LEDGER_PASS');
 }

@@ -28,3 +28,11 @@ CI exercises the actual library in Deno using the public Apple certificate from 
 - Library: https://apple.github.io/app-store-server-library-node/classes/SignedDataVerifier.html
 - Certificate: https://www.apple.com/certificateauthority/
 - Fingerprint: https://support.apple.com/en-mo/121672
+
+## Cross-store entitlement reference model (third pass)
+
+The existing Google Play recompute routine overwrites private.account_commerce_entitlements_v1 with a Google-only projection (see migration 20261028000080_remove_vip_upgrade.sql). Do not write Apple purchases into that row directly. Existing promo grants have their own source. The draft pure ledger model makes original-transaction chain ownership immutable, deduplicates transaction receipts, rejects conflicting same-version evidence and older signed data, retains refund tombstones, and computes independent VIP and VIP+ flags. It is an executable reference model, NOT durable storage or an authoritative runtime entitlement. A later verified refund reversal requires a distinct reviewed transition. Supporter transaction receipts alone never grant benefits: authoritative subscription status reconciliation must supply an independent active/expiry projection.
+
+For effective benefits, take a logical union of the independently verified Google, Apple, and promotional projections; lifetime Supporter wins, otherwise take the latest active expiry, not a sum of overlapping subscription periods. Preserve independent VIP and VIP+ purchases. No existing Google, promo, profile badge, name style, or gameplay code changed. The chosen overlap rule does not extend subscriptions across duplicate paid periods; purchase UI must prevent duplicate checkout where possible.
+
+Before integrating into the database, inspect the current authoritative SQL routines and all readers (including promo expiry extension, badge showcase, gameplay, guest cleanup and account erasure). Implement durable store/environment-scoped transaction and original-chain constraints, persistent account token binding, transactional owner locks, dedupe and atomic effective projections. Do not lose existing promotional/manual entitlements during backfill or Google recomputation. Test concurrent restores, retries, revoked receipts, notification ordering and cross-store refunds. No migration or database write in this pass.

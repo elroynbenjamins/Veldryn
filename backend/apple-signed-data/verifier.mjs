@@ -32,6 +32,11 @@ export function createAppleSandboxVerifier(config){
  // alternate Xcode/local mode, decode-only fallback, or caller-selected roots.
  const verifier=new SignedDataVerifier([trustedRoot(config.appleRootG3)],true,Environment.SANDBOX,APPLE_BUNDLE_ID);
  const policyConfig=Object.freeze({enabled:true,supabaseUrl:STAGING});
+ async function transactionClaims(signedTransaction){
+  if(!compactJws(signedTransaction))throw new AppleSignedDataError('invalid_signed_data');
+  try{return await verifier.verifyAndDecodeTransaction(signedTransaction);}
+  catch{throw new AppleSignedDataError('invalid_signed_data');}
+ }
  return Object.freeze({
   /**
    * owner must be obtained from a verified live session and server-owned
@@ -39,10 +44,7 @@ export function createAppleSandboxVerifier(config){
    * verified facts only, not purchase eligibility or a committed entitlement.
    */
   async transaction(signedTransaction,owner){
-   if(!compactJws(signedTransaction))throw new AppleSignedDataError('invalid_signed_data');
-   let claims;
-   try{claims=await verifier.verifyAndDecodeTransaction(signedTransaction);}
-   catch{throw new AppleSignedDataError('invalid_signed_data');}
+   const claims=await transactionClaims(signedTransaction);
    return normalizeVerifiedAppleTransaction(claims,{...policyConfig,expectedAppAccountToken:owner.expectedAppAccountToken});
   },
   /**
@@ -50,6 +52,17 @@ export function createAppleSandboxVerifier(config){
    * handler still has to verify nested JWS, bind ownership, dedupe the UUID,
    * query subscription status as needed and commit durable state before ACK.
    */
+  // Trusted worker-only lookup. Verify the inner JWS BEFORE any owner lookup.
+  // Never create a binding from notification data or use an unverified claim.
+  async notificationTransaction(signedTransaction,lookupExistingBinding){
+   const claims=await transactionClaims(signedTransaction);
+   const token=claims.appAccountToken;
+   if(typeof token!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(token))throw new AppleSignedDataError('invalid_signed_data');
+   const binding=await lookupExistingBinding(token.toLowerCase());
+   if(!binding||typeof binding.accountId!=='string'||typeof binding.expectedAppAccountToken!=='string')return null;
+   const transaction=normalizeVerifiedAppleTransaction(claims,{...policyConfig,expectedAppAccountToken:binding.expectedAppAccountToken});
+   return {accountId:binding.accountId,transaction};
+  },
   async renewal(signedRenewalInfo){
    if(!compactJws(signedRenewalInfo))throw new AppleSignedDataError('invalid_signed_data');
    try{return await verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo);}

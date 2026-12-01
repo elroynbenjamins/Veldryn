@@ -10,7 +10,7 @@ function requireClient(){if(!supabase)throw new Error('Online services are not c
 type HallProjection={state:GuildHallState;level:number;stage:string;benefits:ReturnType<typeof guildHallBenefits>};
 const hallReads=new ShortLivedReadCache<HallProjection>(60_000);
 export async function loadOnlineGuildHallV44(force=false):Promise<HallProjection|null>{
- const membership=await myGuild();if(!membership){hallReads.clear();return null;}
+ const membership=await myGuild(!force);if(!membership){hallReads.clear();return null;}
  return hallReads.read(membership.account_id+':'+membership.guild_id,()=>readGuildHall(membership),force);
 }
 async function readGuildHall(membership:NonNullable<Awaited<ReturnType<typeof myGuild>>>):Promise<HallProjection>{

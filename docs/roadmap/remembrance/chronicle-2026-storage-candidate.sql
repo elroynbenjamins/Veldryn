@@ -3,7 +3,7 @@
 -- lock/load benchmark and approved deployment before promotion.
 -- Counts verified online settlement outputs, NOT all in-game activity.
 begin;
--- Abort rather than hold up gameplay if the backfill lock cannot be acquired.
+-- Abort rather than hold up gameplay if the short trigger-install lock cannot be acquired.
 set local lock_timeout = '2s';
 set local statement_timeout = '30s';
 
@@ -11,6 +11,7 @@ create table private.remembrance_2026_capture (
  singleton boolean primary key default true check(singleton),
  tracked_since timestamptz not null,
  installed_at timestamptz not null default clock_timestamp(),
+ backfilled_at timestamptz,
  check(tracked_since < timestamptz '2026-12-31 00:00:00+00')
 );
 create table private.remembrance_2026_receipt_totals (
@@ -109,23 +110,46 @@ begin
  return new;
 end $$;
 
--- Backfill and install trigger under a single receipt-table lock. This prevents
--- missing concurrent settlements. Do not execute after the 2026 cutoff.
+-- Phase 2: recover retained history without locking out receipt inserts.
+-- Called separately AFTER the phase-1 transaction commits. The same receipt key
+-- makes concurrent trigger capture and repeated backfill idempotent.
+create function private.backfill_remembrance_2026()
+returns bigint language plpgsql security definer set search_path='' as $$
+declare installed timestamptz; observed timestamptz; inserted bigint;
+begin
+ if clock_timestamp()>=timestamptz '2026-12-31 00:00:00+00' then raise exception 'chronicle_backfill_after_cutoff';end if;
+ select installed_at into installed from private.remembrance_2026_capture where singleton for update;
+ if not found then raise exception 'chronicle_capture_not_installed';end if;
+ -- Serialize only with another backfill or finalizer, not with gameplay.
+ -- Materialize compact extracted rows, NOT a second copy of full save JSON.
+ with retained as materialized (
+  select r.account_id,r.action,r.idempotency_key,r.created_at,d.monsters,d.ore,d.wood,d.fish,d.herbs
+  from public.server_action_receipts r cross join lateral private.remembrance_extract_online_2026(r.response) d
+  where r.action='online_game_v1' and r.created_at>=timestamptz '2026-01-01 00:00:00+00'
+   and r.created_at<timestamptz '2026-12-31 00:00:00+00'
+   and private.remembrance_eligible_receipt_account_2026(r.account_id)
+ ), added as (
+  insert into private.remembrance_2026_receipt_totals(account_id,action,receipt_id,settled_at,monsters,ore,wood,fish,herbs)
+  select account_id,action,idempotency_key,created_at,monsters,ore,wood,fish,herbs from retained
+  where monsters+ore+wood+fish+herbs>0
+  on conflict(account_id,action,receipt_id) do nothing returning 1
+ )
+ select coalesce((select min(created_at) from retained),installed),(select count(*) from added) into observed,inserted;
+ -- Do not certify a historical sweep that straddled the reveal cutoff.
+ if clock_timestamp()>=timestamptz '2026-12-31 00:00:00+00' then raise exception 'chronicle_backfill_after_cutoff';end if;
+ update private.remembrance_2026_capture set tracked_since=least(tracked_since,observed),backfilled_at=clock_timestamp() where singleton;
+ return inserted;
+end $$;
+
+-- Phase 1: install the live trigger under a short bounded receipt-table lock.
+-- No historical receipt scan under this lock. The DDL transaction commits
+-- before backfill is invoked; any post-install receipt is captured atomically.
 lock table public.server_action_receipts in share row exclusive mode;
 do $$ begin
  if clock_timestamp()>=timestamptz '2026-12-31 00:00:00+00' then raise exception 'chronicle_install_after_cutoff';end if;
 end $$;
-insert into private.remembrance_2026_capture(singleton,tracked_since)
-select true,coalesce(min(created_at),clock_timestamp())
-from public.server_action_receipts where action='online_game_v1' and created_at>=timestamptz '2026-01-01 00:00:00+00' and created_at<timestamptz '2026-12-31 00:00:00+00';
-insert into private.remembrance_2026_receipt_totals(account_id,action,receipt_id,settled_at,monsters,ore,wood,fish,herbs)
-select r.account_id,r.action,r.idempotency_key,r.created_at,d.monsters,d.ore,d.wood,d.fish,d.herbs
-from public.server_action_receipts r cross join lateral private.remembrance_extract_online_2026(r.response) d
-where r.action='online_game_v1' and r.created_at>=timestamptz '2026-01-01 00:00:00+00'
- and r.created_at<timestamptz '2026-12-31 00:00:00+00'
- and private.remembrance_eligible_receipt_account_2026(r.account_id)
- and d.monsters+d.ore+d.wood+d.fish+d.herbs>0
-on conflict(account_id,action,receipt_id) do nothing;
+insert into private.remembrance_2026_capture(singleton,tracked_since,installed_at)
+select true,installed,installed from (select clock_timestamp() installed) t;
 create trigger remembrance_capture_online_2026 after insert on public.server_action_receipts
 for each row execute function private.remembrance_capture_online_2026();
 
@@ -135,9 +159,11 @@ for each row execute function private.remembrance_capture_online_2026();
 -- Run via approved scheduler/operator, not a public RPC.
 create function private.finalize_remembrance_chronicle_2026()
 returns bigint language plpgsql security definer set search_path='' as $$
-declare cutoff constant timestamptz:=timestamptz '2026-12-31 00:00:00+00'; captured timestamptz; inserted bigint;
+declare cutoff constant timestamptz:=timestamptz '2026-12-31 00:00:00+00'; captured timestamptz; inserted bigint; completed timestamptz;
 begin
  if clock_timestamp()<cutoff then raise exception 'chronicle_before_cutoff';end if;
+ select backfilled_at into completed from private.remembrance_2026_capture where singleton for update;
+ if completed is null then raise exception 'chronicle_backfill_incomplete';end if;
  lock table public.server_action_receipts in share row exclusive mode;
  captured:=clock_timestamp();
  with totals as (
@@ -164,6 +190,6 @@ end $$;
 -- No client grants; writer/reader access is introduced only after staging review.
 revoke all on function private.remembrance_extract_online_2026(jsonb),
  private.remembrance_eligible_receipt_account_2026(uuid),private.remembrance_capture_online_2026(),
- private.finalize_remembrance_chronicle_2026() from public,anon,authenticated,service_role;
+ private.backfill_remembrance_2026(),private.finalize_remembrance_chronicle_2026() from public,anon,authenticated,service_role;
 
 commit;

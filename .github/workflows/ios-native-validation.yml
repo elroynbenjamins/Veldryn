@@ -108,6 +108,13 @@ jobs:
           node scripts/write-build-source.mjs
       - name: Generate iOS native project
         run: pnpm exec expo prebuild --platform ios --clean --no-install
+      - name: Verify generated Sign in with Apple entitlement
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib
+          files = list(pathlib.Path('ios').glob('*/*.entitlements'))
+          assert any('Default' in plistlib.loads(f.read_bytes()).get('com.apple.developer.applesignin', []) for f in files), 'Generated iOS Apple sign-in entitlement missing'
+          PY
       # Cache downloads only. Never reuse generated Pods, DerivedData, or app binaries.
       - name: Restore CocoaPods download cache
         uses: actions/cache@v4

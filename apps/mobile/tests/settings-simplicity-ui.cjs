@@ -32,15 +32,17 @@ assert(gameplay.includes('stopCombatWhenOutOfFood')&&gameplay.includes('autoTrav
 assert(gameplay.includes('onPress={()=>setConfirmDefaults(true)}')&&src.includes('<ConfirmModal visible={confirmDefaults}'),'Restoring defaults requires confirmation');
 assert(!gameplay.includes('Stop current activity')&&!src.includes('showActivityControls'),'Stop control is not duplicated in Settings');
 assert(chat.includes('autoJoinWorldChat!==false?<View')&&chat.includes('showEmotes?<View'),'Chat options and emotes remain progressively disclosed');
-assert(chat.includes('onTrayChange={chatEmoteTrayIds=>update({chatEmoteTrayIds})}'),'Emote choices are persisted');
+assert(chat.includes('onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error'),'Emote choices are persisted');
 assert(data.includes('online?<Panel>')&&data.includes('<SaveTransferPanel'),'Online save export and offline transfer are preserved');
 assert(data.includes('showDeleteControls?<View')&&data.includes('onPress={()=>setConfirmDelete(true)}'),'Delete controls remain collapsed and require confirmation');
 assert(src.includes('<ConfirmModal visible={confirmDelete}')&&src.includes('onReset();'),'Delete callback is only invoked after confirmation');
 assert(data.includes('onPress={()=>openExternal(PRIVACY_POLICY_URL)}'),'Privacy policy is available');
 assert(storeScreen.includes('onRefreshCommerce={onRefreshCommerce}'),'Store purchase restoration still receives the existing callback');
-const defaults=src.match(/const restoreDefaults=\(\)=>\{?update\(([^;]+);/);
+const defaults=src.match(/const restoreDefaults=async\(\)=>\{if\(await update\(([^;]+);/);
 assert(defaults&&!defaults[1].includes('autoJoinWorldChat')&&!defaults[1].includes('numberMode'),'Gameplay reset does not change Chat or Display choices');
-assert(src.includes('onQuickResourceTravelChange?.(false)'),'Gameplay reset restores default guided travel');
+assert(src.includes('await saveResourceTravel(false)'),'Gameplay reset restores default guided travel');
+assert(src.includes('if(saved===false){setSettingsSaveFailed(true);return false;}')&&src.includes('travelPreferenceBusyRef.current=true'),'Local resource travel reports failure and serializes preference writes');
+assert(app.includes('setQuickResourceTravel(value);return true;')&&app.includes('catch{return false;}'),'Local resource travel confirms persistence only after storage succeeds');
 for(const key of ['Store','Data & Privacy','Chat','AFK details','Deleting your local save removes progress stored on this device.']){
  assert(dictionary.includes(JSON.stringify(key)+':'),'Existing translation key '+key+' remains available');
 }

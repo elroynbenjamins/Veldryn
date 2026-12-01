@@ -108,6 +108,45 @@ assert.equal(evidence.setEffects.length,1);
 assert.equal(evidence.setEffects[0].thresholdId,'eq2_t1_oathplate:2');
 assert.equal(evidence.affixSources.length,1);
 assert.equal(evidence.classPolicyVersion,'synthetic-class-profile-v1');
+const choicePort={
+ players:[{actorId:actor.id,accountId:'A',characterId:'CHAR_1',classId:'IRONWARDEN' as const,level:25,revision:1,policyVersion:'choice-progression-review-v6-equipment-elements',selectedNodeIds:['IRONWARDEN:defense:1']}],
+ enemies:[{actorId:foe.id,kitId:'fixture',revision:1,resistanceBps:{}}],
+ verify:()=>true,
+};
+const chosen=simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:choicePort});
+assert.deepEqual(chosen.equipmentEvidence[0].statStages.afterAffixes,evidence.statStages.afterAffixes);
+assert.equal(chosen.equipmentEvidence[0].statStages.afterChoices?.defense,evidence.statStages.afterAffixes.defense+4);
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],false,undefined,undefined,undefined,{choice:choicePort}),/choice_requires_complete/);
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:{...choicePort,players:[{...choicePort.players[0],characterId:'OTHER'}]}}),/choice_owner_mismatch/);
+
+// A candidate elemental roll replaces part of the existing affix allowance.
+// No extra item stats, no legacy effect, no unselected or banked source.
+const elementalRoll={version:'choice-elemental-equipment-v1' as const,instanceId:'h',itemId:'oath_helm',ownerCharacterId:'CHAR_1',tier:'T1',rarity:'common',quality:80,element:'fire' as const,kind:'resistance' as const,bps:150};
+const typedRuntime={...runtime,elementalRollsByInstanceId:{h:elementalRoll}};
+let sourceChecked=false;
+const typed=simulateUnifiedEquipmentCombatV2(input,[build],[typedRuntime],true,undefined,undefined,undefined,{choice:{
+ ...choicePort,verify:(_i,_p,_e,digest,gear,effectDigest)=>{
+  sourceChecked=true;assert.match(digest,/^[0-9a-f]{64}$/);assert.match(effectDigest,/^[0-9a-f]{64}$/);
+  assert.equal(gear[0].resistance.fire,150);return true;
+ }}});
+assert.ok(sourceChecked);
+assert.deepEqual(typed.equipmentEvidence[0].elementalGear?.sources,[elementalRoll]);
+assert.equal(typed.equipmentEvidence[0].elementalGear?.resistance.fire,150);
+assert.deepEqual(typed.equipmentEvidence[0].statStages,chosen.equipmentEvidence[0].statStages);
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[typedRuntime],true),/requires_choice/);
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[{...typedRuntime,affixPolicy:{...affixPolicy,countsByTierRarity:{'T1:common':1}}}],true,undefined,undefined,undefined,{choice:choicePort}),/shared_roll_budget/);
+for(const bad of [{...elementalRoll,ownerCharacterId:'BANK'},{...elementalRoll,quality:81},{...elementalRoll,bps:201},{...elementalRoll,kind:'damage' as const}]){
+ assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[{...runtime,elementalRollsByInstanceId:{h:bad}}],true,undefined,undefined,undefined,{choice:choicePort}),/choice_elemental_equipment_/);
+}
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[{...runtime,elementalRollsByInstanceId:{banked:elementalRoll}}],true,undefined,undefined,undefined,{choice:choicePort}),/source_mismatch/);
+// Choice must not bypass either final personal-stat ceiling or change the
+// attribution of equipment-only gains. The ceiling admits the base build
+// but rejects the additional passive allocation.
+const tightChoiceCeilings={...ceilings,defense:evidence.statStages.afterAffixes.defense};
+const tightChoiceRuntime={...runtime,basePolicy:{...basePolicy,ceilings:tightChoiceCeilings},setsPolicy:{...setPolicy,ceilings:tightChoiceCeilings}};
+assert.doesNotThrow(()=>simulateUnifiedEquipmentCombatV2(input,[build],[tightChoiceRuntime],true));
+assert.throws(()=>simulateUnifiedEquipmentCombatV2(input,[build],[tightChoiceRuntime],true,undefined,undefined,undefined,{choice:choicePort}),/final_personal_stat_exceeds_ceiling:defense/);
+assert.deepEqual(chosen.equipmentEvidence[0].statContributions,evidence.statContributions);
 assert.deepEqual(evidence.statStages.afterAffixes,resolved.stats);
 assert.equal(evidence.statStages.afterSkills.defense,
  compileServerSkillBuildV2(true,build).stats.defense);

@@ -129,3 +129,34 @@ assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,bindings:[bindings
 assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,bindings:[bindings[0],{...bindings[1],slotIndex:0}]}));
 assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,availablePresets:[availablePresets[0],{...availablePresets[1],id:availablePresets[0].id}]}));
 console.log('ACTIVITY_LOADOUT_ROUTING: 25 slot/category pairs and fail-closed routing; no equip or slot grant');
+
+import {savedLoadoutProtection} from '../src/core/activity-loadout-protection';
+import {normalizeCharacterLoadouts,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout,applyCharacterLoadout,characterLoadoutSlotCount} from '../src/core/character-loadouts';
+import {canDisposeLegacyEquipment} from '../src/core/equipment-enhancement';
+import type {GameState,CharacterLoadoutPreset} from '../src/core/types';
+import {ITEMS} from '../src/content/items';
+import {isReleasedEquipmentItemId} from '../src/content/equipment-release';
+const legacyWeapon=ITEMS.find(i=>i.type==='gear'&&i.slot==='weapon'&&(!i.classRestriction||i.classRestriction==='IRONWARDEN')&&isReleasedEquipmentItemId(i.id));
+assert.ok(legacyWeapon);
+const savedPreset:CharacterLoadoutPreset={id:'locked-five',slotIndex:4,name:'Locked fifth',classId:'IRONWARDEN',equipment:{weapon:legacyWeapon.id},createdAtMs:1,updatedAtMs:1};
+// Minimal detached state: none of these review operations may equip or claim.
+const protectedState={character:{id:'qa-active',classId:'IRONWARDEN',equipment:{},savedLoadouts:[savedPreset]},account:{entitlements:{}},inventory:{stacks:[{itemId:legacyWeapon.id,quantity:3}]},bank:{stacks:[]},overflow:{stacks:[]},otherCharacters:[]} as unknown as GameState;
+assert.equal(characterLoadoutSlotCount(protectedState),1);
+assert.equal(normalizeCharacterLoadouts([savedPreset],'IRONWARDEN')[0].slotIndex,4);
+assert.deepEqual(normalizeCharacterLoadouts([savedPreset],'IRONWARDEN',1),[]);
+assert.throws(()=>applyCharacterLoadout(protectedState,savedPreset.id));
+assert.throws(()=>renameCharacterLoadout(protectedState,savedPreset.id,'New name',2));
+assert.deepEqual(deleteCharacterLoadout(protectedState,savedPreset.id).character!.savedLoadouts,[...normalizeCharacterLoadouts([savedPreset],'IRONWARDEN')]);
+const saved=saveCharacterLoadout(protectedState,0,'Active setup',2);
+assert.deepEqual(saved.character!.savedLoadouts!.map(p=>p.slotIndex),[0,4]);
+assert.equal(savedLoadoutProtection(protectedState,legacyWeapon.id).protected,true);
+assert.equal(canDisposeLegacyEquipment(protectedState,legacyWeapon.id,'inventory',1),false);
+const exactPreset={...savedPreset,equipmentInstanceIds:{weapon:'copy-qa'}};
+const exactState={...protectedState,character:{...protectedState.character!,savedLoadouts:[exactPreset]}};
+assert.equal(savedLoadoutProtection(exactState,legacyWeapon.id,'copy-qa').protected,true);
+assert.equal(savedLoadoutProtection(exactState,legacyWeapon.id,'copy-other').protected,false);
+assert.equal(savedLoadoutProtection(exactState,legacyWeapon.id).protected,false);
+const parked={...exactState,character:{...exactState.character!,savedLoadouts:[]},otherCharacters:[{character:{...exactState.character!,id:'qa-parked',savedLoadouts:[exactPreset]}}] as GameState['otherCharacters']};
+assert.equal(savedLoadoutProtection(parked,legacyWeapon.id,'copy-qa').references[0].characterId,'qa-parked');
+assert.equal(protectedState.character!.savedLoadouts!.length,1);
+console.log('ACTIVITY_LOADOUT_LOCKED_PROTECTION: stable locked slot indexes, preserved presets, exact/legacy and parked-character disposal fences');

@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {EventReward,EventShopOffer,LiveEventDef} from '../content/live-events';
 import {eventCandies} from '../content/live-events';
-import {COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
+import {COLLECTIBLES,COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
 import {EVENT_PET_COLLECTIBLES,FROSTFALL_PETS} from '../content/event-collectible-content-active';
 import {companionLabel,companionTranslator} from '../i18n/companions';
 import type {GameState} from '../core/types';
@@ -66,14 +66,15 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
   <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setSelected(null)}>
   {selected?visible.filter(({offer})=>offer.id===selected).map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName);
-   const pet=offer.reward.kind==='pet'?[...FROSTFALL_PETS,...EVENT_PET_COLLECTIBLES].find(row=>row.id===offer.reward.id):undefined;
+   const cosmetic=offer.reward.kind==='background'||offer.reward.kind==='border';
+   const collectible=[...FROSTFALL_PETS,...EVENT_PET_COLLECTIBLES,...COLLECTIBLES].find(row=>row.kind===offer.reward.kind&&row.id===offer.reward.id);
    const christmas=definition.id==='EVT_ANNUAL_012_2026'&&offer.currency==='common'&&offer.limit===100&&(offer.id==='frostmint_skill'||offer.id==='frostmint_battle');
    const maxBuy=christmas?Math.max(0,Math.min(purchase.remaining,Math.floor(balance/offer.cost))):0;
    const unavailable=sold?purchase.detail:tierLocked?equipmentShopTierLockReason(offer.reward.tier??1):locked?'Level '+offer.minLevel+'+ required':shortfall?'Need '+shortfall.toLocaleString(language)+' more '+name:null;
    return <View key={offer.id} style={s.detailShell}><GameModalHeader eyebrow={gl(kindLabel(offer.reward)).toLocaleUpperCase(language)} title={gl(offer.reward.name)} onClose={()=>setSelected(null)}/><ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.modalBody}><View style={[s.detail,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
      {offer.reward.kind==='background'&&state.character?<ProfileScenePreview state={state} backgroundId={offer.reward.id}/>:null}
      <View style={s.preview}>{offer.reward.kind!=='background'?<RewardArt reward={offer.reward} definition={definition} size={92}/>:null}<View style={s.flex}><Text style={[s.eyebrow,{color:C.info}]}>{gl(offer.reward.rarity).toLocaleUpperCase(language)} · {gl(kindLabel(offer.reward)).toLocaleUpperCase(language)}</Text><Text style={[s.copy,{color:C.text}]}>{gl(description(offer.reward,definition))}</Text></View></View>
-     {pet?<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.title,{color:C.text}]}>{companionLabel(language,COLLECTIBLE_TARGET_LABELS[pet.target])}</Text><Text style={[s.copy,{color:C.info}]}>{t('+{value0} owned passive',{value0:pct(pet.ownedBps)})}</Text><Text style={[s.copy,{color:C.good}]}>{t('+{value0} active',{value0:pct(pet.activeBps)})}</Text></View>:null}
+     {collectible?<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.title,{color:C.text}]}>{companionLabel(language,COLLECTIBLE_TARGET_LABELS[collectible.target])}</Text><Text style={[s.copy,{color:C.info}]}>{t('+{value0} owned passive',{value0:pct(collectible.ownedBps)})}</Text><Text style={[s.copy,{color:C.good}]}>{t('+{value0} active',{value0:pct(collectible.activeBps)})}</Text></View>:cosmetic?<Text style={[s.copy,{color:C.muted}]}>{gl('Cosmetic only · No gameplay bonus')}</Text>:null}
      <Text accessibilityLiveRegion="polite" style={[s.copy,{color:sold?C.good:C.muted}]}>{gl(purchase.detail)}</Text>
      {previewOnly||owned?null:<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.meta,{color:C.muted}]}>{name}</Text><View style={s.balanceNumbers}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Balance')}</Text><Text style={[s.amount,{color:C.text}]}>{balance.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Cost')}</Text><Text style={[s.amount,{color:C.text}]}>{offer.cost.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl(shortfall?'Missing':'After')}</Text><Text style={[s.amount,{color:shortfall?C.warning:C.good}]}>{(shortfall||balance-offer.cost).toLocaleString(language)}</Text></View></View></View>}
      {previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:<GameButton title={pendingId===offer.id?gl('Purchasing…'):sold?gl(owned?'Owned ✓':'Purchase limit reached'):tierLocked?gl(equipmentShopTierLockReason(offer.reward.tier??1)):locked?gl(`Level ${offer.minLevel}+ required`):`${gl('Buy')} · ${offer.cost.toLocaleString(language)} ${name}`} disabled={busy||!!unavailable} loading={pendingId===offer.id} onPress={()=>onBuy(offer)}/>}

@@ -14,6 +14,8 @@ import {
 } from '../enemy-v2-prototype';
 import {prepareAsterfallBossV2} from '../boss-v2-asterfall-prototype';
 import {prepareRegionalBossV2} from '../boss-v2-regional-prototype';
+import {prepareAsterfallBossCounterplayV2} from './boss-counterplay-asterfall-profile';
+import {prepareRegionalBossCounterplayV2} from './boss-counterplay-regional-profile';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {prepareTierOneIntroEnemyV2,t1IntroArchetypeV2,introProfileV2} from './enemy-t1-intro-kit';
 
@@ -31,6 +33,8 @@ interface EnemyKitCoreV2 {
  readonly kitVersion:typeof ENEMY_V2_KIT_VERSION;
  readonly ruleset:typeof ENEMY_V2_RULESET;
  readonly mode:'solo'|'party';
+ /** Explicit opt-in only for isolated authored boss counterplay. Missing retains v1 receipts. */
+ readonly bossProfileVersion?:2;
  readonly encounterId:string;
  /** Private, never expose through player-facing previews. */
  readonly seed:string;
@@ -99,6 +103,7 @@ function prepareEnemyKitsForModeV2(
  enemies:readonly CombatantDefinition[],
  options:EnemyV2ServerOptions,
  mode:'solo'|'party',
+ bossProfileVersion?:2,
 ):EnemyKitCandidateV2{
  assert(options&&options.ruleset===ENEMY_V2_RULESET,'missing_server_ruleset');
  assert(validId(options.encounterId)&&typeof options.serverSeed==='string'&&
@@ -117,6 +122,7 @@ function prepareEnemyKitsForModeV2(
  const bossIds=enemies.filter(e=>e.boss===true).map(e=>e.id);
  assert(bossIds.length<=1&&bossIds.every(id=>permittedBossIds[options.region].includes(id)),
    'boss_requires_regional_profile');
+ assert(bossProfileVersion===undefined||(bossProfileVersion===2&&mode==='solo'&&bossIds.length===1&&enemies.length===1),'invalid_boss_profile_version');
  const names=new Set<string>();
  const preview:EnemyKitPreviewV2[]=[];
  const prepared=enemies.map((base:CombatantDefinition)=>{
@@ -126,10 +132,8 @@ function prepareEnemyKitsForModeV2(
   let profile:string;
   if(base.boss){
    kind='boss';
-   transformed=options.region==='asterfall'?
-     prepareAsterfallBossV2(base,ENEMY_V2_RULESET):
-     prepareRegionalBossV2(base,ENEMY_V2_RULESET);
-   profile=options.region+'-boss-v1';
+   transformed=prepareVersionedBoss(base,options.region,bossProfileVersion);
+   profile=options.region+'-boss-v'+(bossProfileVersion??1);
    assert(transformed!==base&&
      (transformed.tags??[]).some((t:string)=>t.startsWith('enemy-v2:boss-profile:')),
      'unrecognized_authored_boss');
@@ -179,6 +183,7 @@ function prepareEnemyKitsForModeV2(
  return {
   source:'unpersisted-candidate-v2',
   kitVersion:ENEMY_V2_KIT_VERSION,ruleset:ENEMY_V2_RULESET,mode,
+  ...(bossProfileVersion===2?{bossProfileVersion}:{}),
   encounterId:options.encounterId,seed:options.serverSeed,
   region:options.region,equipmentTier:options.equipmentTier,
   eliteEnemyIds:sortedUnique(eliteIds),enemyIds,bossIds,
@@ -188,6 +193,14 @@ function prepareEnemyKitsForModeV2(
  };
 }
 
+function prepareVersionedBoss(base:CombatantDefinition,region:EnemyV2Region,version?:2){
+ if(version===2)return region==='asterfall'?prepareAsterfallBossCounterplayV2(base,ENEMY_V2_RULESET):prepareRegionalBossCounterplayV2(base,ENEMY_V2_RULESET);
+ return region==='asterfall'?prepareAsterfallBossV2(base,ENEMY_V2_RULESET):prepareRegionalBossV2(base,ENEMY_V2_RULESET);
+}
+/** Hidden, separate solo-only candidate entry. Ordinary callers still select v1. */
+export function prepareSoloBossCounterplayKitsV2(enemies:readonly CombatantDefinition[],options:EnemyV2ServerOptions):EnemyKitCandidateV2{
+ return prepareEnemyKitsForModeV2(enemies,options,'solo',2);
+}
 export function prepareSoloEnemyKitsV2(
  enemies:readonly CombatantDefinition[],options:EnemyV2ServerOptions,
 ):EnemyKitCandidateV2{return prepareEnemyKitsForModeV2(enemies,options,'solo');}
@@ -243,6 +256,7 @@ function verifyPersistedEnemyKitsForModeV2(
  assert(JSON.stringify(actualBossIds)===JSON.stringify(snapshot.bossIds)&&
    snapshot.bossIds.every((id:string)=>permittedBossIds[snapshot.region].includes(id)),
    'invalid_stored_boss_profile');
+ assert(snapshot.bossProfileVersion===undefined||(snapshot.bossProfileVersion===2&&mode==='solo'&&actualBossIds.length===1&&baseEnemies.length===1),'invalid_stored_boss_profile_version');
  for(let i=0;i<baseEnemies.length;i++){
   const base=baseEnemies[i],next=snapshot.preparedEnemies[i],p=snapshot.preview[i];
   assert(next.team==='enemies'&&next.role===base.role&&next.name===base.name&&
@@ -314,13 +328,12 @@ function verifyPersistedEnemyKitsForModeV2(
    assert(JSON.stringify(p.traitIds)===JSON.stringify(replay.preview[0]?.traitIds??[])&&
     p.profile===(replay.preview[0]?.archetype??'unrolled'),'stored_seeded_enemy_preview_mismatch');
   }else{
-   assert(p.profile===snapshot.region+'-boss-v1'&&
+   assert(p.profile===snapshot.region+'-boss-v'+(snapshot.bossProfileVersion??1)&&
     p.traitIds.length===0&&
     (next.tags??[]).filter((t:string)=>t.startsWith('enemy-v2:boss-profile:')).length===1,
     'stored_boss_profile_mismatch');
-   // Keep the existing v1 regional profile in the combined engine. Do not
-   // silently change previously frozen party boss mechanics to v2.
-   const authored=snapshot.region==='asterfall'?prepareAsterfallBossV2(base,ENEMY_V2_RULESET):prepareRegionalBossV2(base,ENEMY_V2_RULESET);
+   // Re-derive the exact stored version, never upgrade an in-flight kit.
+   const authored=prepareVersionedBoss(base,snapshot.region,snapshot.bossProfileVersion);
    assert(authored!==base,'stored_boss_authored_source_unavailable');
    const expected=clone({...authored,phases:[...(base.phases??[]),...(authored.phases??[])],tags:[...(authored.tags??[]),KIT_TAG]});
    assert(enemyV2SnapshotDigest(next)===enemyV2SnapshotDigest(expected),'stored_boss_authored_kit_mismatch');

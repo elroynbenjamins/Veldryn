@@ -10,6 +10,7 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Cosmetic only · No gameplay bonus":["Cosmetic only · No gameplay bonus","Nur kosmetisch · Kein Spielbonus","Solo cosmético · Sin bonificación de juego","Alleen cosmetisch · Geen gameplaybonus","Solo estetico · Nessun bonus di gioco","Cosmétique uniquement · Aucun bonus de jeu"],
  // Frostfall surplus exchange.
  "Loading exchange…":["Loading exchange…","Tausch wird geladen…","Cargando intercambio…","Ruil laden…","Caricamento scambio…","Chargement de l’échange…"],
  "Saved exchange":["Saved exchange","Gespeicherter Tausch","Intercambio guardado","Opgeslagen ruil","Scambio salvato","Échange enregistré"],
@@ -1998,6 +1999,7 @@ for(const [english,pair] of Object.entries(toolVaultEarlyLocales)){
 }
 // Tool details from Inventory and Quick Inspect in Russian and Turkish.
 const toolDetailsEarlyLocales={
+ "Cosmetic only · No gameplay bonus":["Только косметика · Без игровых бонусов","Yalnızca kozmetik · Oynanış bonusu yok"],
  "GATHERING TOOL DETAILS":["СВЕДЕНИЯ ОБ ИНСТРУМЕНТЕ","TOPLAMA ALETİ DETAYLARI"],
  "Tool {number}":["Инструмент {number}","Alet {number}"],
  "Legacy tool":["Старый инструмент","Eski Alet"],

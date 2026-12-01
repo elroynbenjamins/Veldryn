@@ -5,6 +5,7 @@ on:
     branches:
       - review/v2-private-gem-isolation-hardening-20261126
       - review/v2-private-hybrid-mixed-gems-20261127
+      - review/v2-set-milestone-budget-20261129
     paths:
       - 'docs/2-0/compact-*-review.test.mjs'
       - '.github/workflows/compact-stat-review.yml'
@@ -13,6 +14,7 @@ on:
     branches:
       - review/v2-compact-class-stat-scale-20261126
       - review/v2-private-unified-calibration-20261127
+      - feature/gathering-v2-resource-families-20261129
   workflow_dispatch:
 
 permissions:

@@ -16,7 +16,7 @@ import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-navigation';
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
-type GameplayPhase='auth'|'receipt'|'activity'|'state_load'|'guild_bonus'|'guard'|'simulation'|'commit'|'quest'|'outcome'|'serialization'|'other_rpc';
+type GameplayPhase='auth'|'receipt'|'activity'|'state_load'|'state_projection'|'guild_bonus'|'guard'|'simulation'|'commit'|'quest'|'outcome'|'serialization'|'other_rpc';
 export interface GameplayPhaseSample{
  method:'GET'|'POST';commandType:string;status:number;totalMs:number;
  // Concurrent phases may overlap: durations are not additive.
@@ -125,6 +125,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
    request.method==='GET'?recordActivity('foreground'):activityRead,
   ]);
+  const projectionStart=mark();
   // A stored legacy claim must be frozen using trusted server data BEFORE the
   // old account projection is migrated to the currently active character.
   if(privateGrants&&!Array.isArray(loaded.ultraLuxeCollectionIds))throw new Error('ultra_luxe_grant_projection_missing');
@@ -158,6 +159,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   state.guildSkillEffects=undefined;
   // The two account-scoped projections are independent; fail closed individually.
   state.winterHearthBonusWindows=undefined;
+  finish('state_projection',projectionStart);
   if(state.account.guildMember){
    await Promise.all([
     (async()=>{try{state.guildSkillEffects=await rpc('guild_skill_effects_server_v1',{p_account_id:accountId});}catch{/* no bonus this resolution */}})(),

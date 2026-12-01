@@ -36,3 +36,21 @@ The existing Google Play recompute routine overwrites private.account_commerce_e
 For effective benefits, take a logical union of the independently verified Google, Apple, and promotional projections; lifetime Supporter wins, otherwise take the latest active expiry, not a sum of overlapping subscription periods. Preserve independent VIP and VIP+ purchases. No existing Google, promo, profile badge, name style, or gameplay code changed. The chosen overlap rule does not extend subscriptions across duplicate paid periods; purchase UI must prevent duplicate checkout where possible.
 
 Before integrating into the database, inspect the current authoritative SQL routines and all readers (including promo expiry extension, badge showcase, gameplay, guest cleanup and account erasure). Implement durable store/environment-scoped transaction and original-chain constraints, persistent account token binding, transactional owner locks, dedupe and atomic effective projections. Do not lose existing promotional/manual entitlements during backfill or Google recomputation. Test concurrent restores, retries, revoked receipts, notification ordering and cross-store refunds. No migration or database write in this pass.
+
+## Fourth pass: runtime compatibility and durable storage prototype
+
+The first Deno verifier CI failed during npm dependency loading. After correcting resolution, Deno rejected the known-good Apple root at the X509 trust-configuration boundary. The root's published SHA-256 matched the downloaded DER. The Supabase Edge Runtime has a reported X509Certificate compatibility problem with the Apple library (https://github.com/supabase/edge-runtime/issues/761). Do not turn off online certificate checks, allow decoded-only evidence, or assume successful negative tests prove the runtime can validate a real signed transaction.
+
+The verifier and tests now live in an isolated Node 22 package at backend/apple-signed-data, with the same pinned Apple library, exact DER trust pin, online checks, bundle and Sandbox restrictions. CI tests real certificate verification and rejects forged evidence. The first run generates a package-lock.json for review; commit the generated lock, validate npm ci, and require genuine sandbox positive evidence before integration. Hosting and service-to-service authentication of the separate Node verifier remain open architecture decisions. No server, route or service is deployed.
+
+The persistent ledger SQL prototype is in backend/tests/fixtures/apple-commerce-ledger-prototype.sql, intentionally outside migrations. Its disposable PostgreSQL 16 CI schema:
+- Unique server-owned account binding and appAccountToken.
+- Original transaction chain bound immutably to account, token and product; unique transaction ID scoped to Apple Sandbox.
+- RLS, no grants to anon/authenticated/service_role; owner-only security-invoker record routine, no public RPC.
+- Transactional locks, duplicate and stale receipt handling, signed-version conflict rejection, sticky refund tombstones, independent renewal receipt records.
+- Foreign key restrictions preserve custody pending a financial-retention/account-erasure design. They are NOT proposed as permanent deletion blockers in production; resolve that lifecycle explicitly before migration.
+- Synthetic SQL tests and independent connections for duplicate/cross-account races.
+
+This does not write the existing Google Play entitlement projection, change promo grants, implement subscription-status reconciliation, or grant any account benefit. Before a real migration, use the Supabase CLI to generate it, audit current schema and roles, integrate the approved source-union projection and account-erasure contract, run staging database/privilege/race checks, and verify rollout with checkout disabled. Do not copy fixture roles or schema blindly into a deployed database.
+
+Both PRs were reported non-mergeable at the beginning of this pass after main advanced. Reconcile against current main without discarding changes, and require exact-head CI before merge.

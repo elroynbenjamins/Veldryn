@@ -187,6 +187,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;
  // Reconcile retired story rewards within the same authoritative command write.
  state=reconcileAccountProfileIcon(migrateRetiredStoryRewards(state,now));
+ state=game.recoverOrphanedFaithPractice(state,now);
  // Advance all running Forge slots exactly once before a command can replace
  // or activate a Supply tier. In particular, never give past work a fresh
  // Crafting Speed boost. Alchemy/processing retains priority if concurrently
@@ -594,6 +595,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'event_candy':state=events.consumeEventCandy(state,now,oneOf(a.kind,['skill','combat','companion','pet']) as import('../content/live-events').EventCandyKind,a.companionId===undefined?undefined:text(a,'companionId',80),a.quantity===undefined?1:integer(a,'quantity',1,120));break;
   default:throw new Error('invalid_command');
  }
+ state=game.recoverOrphanedFaithPractice(state,now);
  if(companionMetricBefore)state=recordCompanionCommandMetrics(state,command.type,companionMetricBefore);
  // Includes loot added by combat, quests, co-op and old save actions.
  // Re-evaluate milestones earned by this command (fishing, mastery, bosses,

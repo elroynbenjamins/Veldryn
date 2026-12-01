@@ -2,7 +2,7 @@
  * Maximum matched-subset local damage is an unapproved diagnostic floor,
  * not a reward or World HP formula. All nonempty subsets must be present. */
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
-import type {simulateWorldBossSharedEngineReviewV2} from './unified-equipment-encounter';
+import {isIntactWorldBossFairnessEvidenceV2,type simulateWorldBossSharedEngineReviewV2} from './unified-equipment-encounter';
 type Raid=ReturnType<typeof simulateWorldBossSharedEngineReviewV2>;
 const idKey=(ids:readonly string[])=>JSON.stringify([...ids].sort());
 const base=(r:Raid)=>{
@@ -37,6 +37,7 @@ export function reviewWorldBossAccountFairnessV2(full:Raid,subsets:readonly Raid
    members.some(m=>!r.compiledActorDigests.some(a=>a.actorId===m.actorId&&a.digest===fullActors.get(m.actorId)))||
    members.some(m=>!r.combat.players.some(p=>p.definition.id===m.actorId)))
    throw Error('world_boss_fairness_member_mismatch');
+  if(!isIntactWorldBossFairnessEvidenceV2(r))throw Error('world_boss_fairness_unissued_or_modified_review');
   seen.add(key);
   return {characterIds:[...ids].sort(),localHpLoss:r.localBossHpLoss};
  });

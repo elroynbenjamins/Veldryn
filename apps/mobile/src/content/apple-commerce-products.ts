@@ -1,0 +1,21 @@
+import type {CommerceProductId} from './commerce-products';
+
+export type AppleProductId='vip'|'vipplus'|'supporter';
+export type AppleProductType='in-app'|'subs';
+
+// App Store IDs are case-sensitive and deliberately independent of Google Play.
+// Supporter is provisional until the exact subscription ID is confirmed in ASC.
+export const APPLE_COMMERCE_PRODUCTS={
+ vip:{productId:'vip',productType:'in-app'},
+ vip_plus:{productId:'vipplus',productType:'in-app'},
+ supporter_monthly:{productId:'supporter',productType:'subs'},
+} as const satisfies Record<CommerceProductId,{productId:AppleProductId;productType:AppleProductType}>;
+
+export const APPLE_ONE_TIME_PRODUCT_IDS=Object.values(APPLE_COMMERCE_PRODUCTS).filter(p=>p.productType==='in-app').map(p=>p.productId);
+export const APPLE_SUBSCRIPTION_PRODUCT_IDS=Object.values(APPLE_COMMERCE_PRODUCTS).filter(p=>p.productType==='subs').map(p=>p.productId);
+
+export function appleCommerceProduct(id:CommerceProductId){return APPLE_COMMERCE_PRODUCTS[id];}
+export function canonicalAppleProductId(productId:string):CommerceProductId|undefined{
+ return (Object.keys(APPLE_COMMERCE_PRODUCTS) as CommerceProductId[]).find(id=>APPLE_COMMERCE_PRODUCTS[id].productId===productId);
+}
+// No native checkout or restore is enabled by defining this catalog.

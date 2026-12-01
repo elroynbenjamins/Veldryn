@@ -1,7 +1,7 @@
 import {recipeDef} from '../content/skills';
 import {ActiveActivity,CombatTacticId,GameState,RewardBundle} from './types';
 import type {HuntGoalId} from './hunt-goals';
-import {claimActivity,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
+import {claimActivity,settleOutOfCombatRecovery,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {equipmentCraftAvailability} from './equipment-crafting-queue';
 import {processingAvailability} from './processing';
@@ -28,7 +28,7 @@ export function settleStartupActivity(state:GameState,nowMs:number):{state:GameS
   const activity=state.activity,claimed=claimActivity(state,nowMs);
   if(!activity&&!state.character.classTraining)return {state:claimed.state,reward:null,activity:null};
   if(state.character.classTraining)return {state:claimed.state,reward:rewardHasProgress(claimed.reward)?claimed.reward:null,activity:null};
-  return rewardHasProgress(claimed.reward)?{state:claimed.state,reward:claimed.reward,activity}:{state:claimed.state.character?.currentHp!==state.character?.currentHp?claimed.state:state,reward:null,activity:null};
+  return rewardHasProgress(claimed.reward)?{state:claimed.state,reward:claimed.reward,activity}:{state:settleOutOfCombatRecovery(state,nowMs),reward:null,activity:null};
 }
 
 /** Reuse the pure craft operation so UI checks include bank use and output capacity. */

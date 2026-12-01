@@ -16,7 +16,8 @@
       }
     },
     "ios": {
-      "bundleIdentifier": "com.elroybenjamins.veldryn"
+      "bundleIdentifier": "com.elroybenjamins.veldryn",
+      "usesAppleSignIn": true
     },
     "extra": {
       "eas": {
@@ -45,7 +46,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-apple-authentication"
     ]
   }
 }

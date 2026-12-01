@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,ambientFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -304,11 +304,7 @@ for(const profile of signatureProfiles){
    const samples=MOTION_STEPS.map(f=>samplePresentedCosmeticTrack(profile,tracks[index],f,w,h,index));
    ok(JSON.stringify(samples[0])===JSON.stringify(samples[120]),profile+' choreographed loop closes');
    ok(samples.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.opacity>=0&&p.opacity<=(index===4?.44:.88)&&p.scale>=.68&&p.scale<=1),profile+' choreographed geometry and opacity bounded');
-   if(index===4){
-    const ratio=samples[0].width/samplePresentedCosmeticTrack(profile,tracks[5],0,w,h,5).width;
-    if(profile==='frostbound')ok(ratio>0&&ratio<=.60,profile+' distant snow is smaller than the foreground crystal');
-    else ok(Math.abs(ratio-.60)<1e-8,profile+' smaller trail footprint');
-   }
+   if(index===4)ok(Math.abs(samples[0].width/samplePresentedCosmeticTrack(profile,tracks[5],0,w,h,5).width-.60)<1e-8,profile+' smaller trail footprint');
   }
  }
  for(const index of [5,6]){
@@ -356,3 +352,104 @@ ok(renderer.includes("enabled=running&&size.width>0&&size.height>0")&&renderer.i
 ok(renderer.includes('useNativeDriver:LOOP_NATIVE_DRIVER')&&renderer.includes('StaticSignatureSprite profile={runtime.motionProfile} size={d}'),'native-device driver and static signature thumbnail');
 ok(renderer.includes('standardTrackInterpolation(art.motionProfile')&&renderer.includes('standardTrackInterpolation(runtime.motionProfile'),'both scene paths hide lifetime reset');
 console.log('PASS final presentation: invisible path reset, bounded native graphs, cached phase timelines and static wardrobe signature');
+
+// Frostbound's quieter snow presentation must keep the seven native tracks and
+// hide every lifetime reset, with a visibly smaller distant-particle footprint.
+const frost=standard.find(r=>r.motionProfile==='frostbound')!;
+const snowTracks=standardCosmeticTracks('frostbound',frost.tracks);
+for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]]){
+ const mid=(index:number)=>samplePresentedCosmeticTrack('frostbound',snowTracks[index],.5,w,h,index,.5);
+ ok(snowTracks.length===7&&mid(1).width<mid(0).width&&mid(3).width<mid(2).width,'snow has distinct distance sizes');
+ ok(mid(1).opacity<=.36&&mid(4).opacity<=.26&&mid(5).opacity<=.73,'snow has restrained depth opacity');
+ for(const [index,t] of snowTracks.entries()){
+  const p=mid(index);
+  ok(Math.abs(p.rotation)<=60&&p.scale>=.88&&p.scale<=.96+1e-8,'snow rotation and scale restrained');
+  const g=standardTrackInterpolation('frostbound',t,w,h,index,f=>samplePresentedCosmeticTrack('frostbound',t,f,w,h,index));
+  ok(JSON.stringify(g.samples[0])===JSON.stringify(g.samples[g.samples.length-1]),'snow closes exactly');
+ }
+}
+for(const name of ['far','crystal','flake']){
+ const png=readFileSync('assets/profile-cosmetics-frost/'+name+'.png');
+ ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'snow sprite is transparent RGBA pixel art: '+name);
+}
+console.log('PASS Frostbound layered snowfall geometry and sprite assets');
+
+// Original normal sets share the rendering budget, but each owns distinct ambient art.
+for(const name of ['wisp','arcane-spark','ember','ember-spark','leaf','firefly']){
+ const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
+ ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'ambient sprite RGBA dimensions: '+name);
+}
+const ambientNames=['wisp','arcane-spark','ember','ember-spark','leaf','firefly'];
+ok(new Set(ambientNames.map(n=>createHash('sha256').update(readFileSync('assets/profile-cosmetics-ambient/'+n+'.png')).digest('hex'))).size===6,'six unique ambient sprites');
+for(const profile of ['gloamward','amberglass','briarbound'] as const){
+ const row=standard.find(r=>r.motionProfile===profile)!;
+ const tracks=standardCosmeticTracks(profile,row.tracks);
+ for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
+  const g=standardTrackInterpolation(profile,t,w,h,i,f=>samplePresentedCosmeticTrack(profile,t,f,w,h,i));
+  ok(tracks.length===7&&g.samples.every(p=>p.scale>=.84&&p.scale<=1&&p.opacity<=(i===4?.33:.78)+1e-8),'subtle normal ambient motion: '+profile);
+  ok(JSON.stringify(g.samples[0])===JSON.stringify(g.samples[g.samples.length-1]),'ambient scene closes: '+profile);
+ }
+}
+console.log('PASS distinct original standard ambient sprites and restrained motion');
+
+// Wave 2 keeps its hashed base artwork/manifest and native budget; only its
+// presentation chooses richer primary motifs and theme-specific motion.
+for(const name of ['pearl-bubble','brass-gear','lightning-branch','scarlet-petal']){
+ const png=readFileSync('assets/profile-cosmetics-ambient/'+name+'.png');
+ ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'wave2 ambient RGBA dimensions: '+name);
+}
+for(const set of WAVE2_SETS){
+ const profile=set.id;
+ const manifest=JSON.parse(readFileSync('assets/profile-cosmetics-wave2/'+profile+'/manifest.json','utf8')) as {tracks:ManifestTrack[]};
+ const tracks=standardCosmeticTracks(profile,manifest.tracks);
+ for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]])for(const [i,t] of tracks.entries()){
+  const g=standardTrackInterpolation(profile,t,w,h,i,f=>samplePresentedCosmeticTrack(profile,t,f,w,h,i));
+  ok(tracks.length===7&&g.samples.every(p=>p.scale>=.84&&p.scale<=1&&p.opacity<=(i===4?.33:.78)+1e-8),'subtle wave2 ambient motion: '+profile);
+  ok(JSON.stringify(g.samples[0])===JSON.stringify(g.samples[g.samples.length-1]),'wave2 ambient scene closes: '+profile);
+ }
+}
+console.log('PASS Wave 2 ambient artwork, native motion budget and closed loops');
+
+// Four genuinely different frames per standard ambient hero, no extra clock.
+const ambientAtlasHashes=new Set<string>();
+for(const profile of signatureProfiles){
+ const png=readFileSync('assets/profile-cosmetics-ambient-motion/'+profile+'.png');
+ ok(png.readUInt32BE(16)===96&&png.readUInt32BE(20)===24&&png[24]===8&&png[25]===6,profile+' four 24px RGBA frames');
+ const idat:Buffer[]=[];let pos=8;
+ while(pos+12<=png.length){const n=png.readUInt32BE(pos),tag=png.toString('ascii',pos+4,pos+8);if(tag==='IDAT')idat.push(png.subarray(pos+8,pos+8+n));pos+=n+12;}
+ const raw=inflateSync(Buffer.concat(idat));
+ ok(raw.length===24*385,profile+' decoded RGBA atlas');
+ const frames=Array.from({length:4},()=>[] as number[]);
+ for(let y=0;y<24;y++){
+  ok(raw[y*385]===0,profile+' unfiltered atlas');
+  for(let x=0;x<96;x++){
+   const start=y*385+1+x*4,alpha=raw[start+3];
+   if(x%24===0||x%24===23||y===0||y===23)ok(alpha===0,profile+' transparent gutter');
+   frames[Math.floor(x/24)].push(raw.readUInt32BE(start));
+  }
+ }
+ ok(new Set(frames.map(f=>f.join(','))).size===4,profile+' every artwork frame changes');
+ ok(frames.every(f=>f.filter(v=>(v&255)>0).length>=30),profile+' visible particle artwork');
+ ok(frames.slice(1).every((f,i)=>f.filter((v,j)=>v!==frames[i][j]).length>=8),profile+' noticeable frame detail changes');
+ ambientAtlasHashes.add(createHash('sha256').update(png).digest('hex'));
+ const {inputRange,frames:held}=ambientFrameTimeline(profile);
+ ok(inputRange[0]===0&&inputRange[inputRange.length-1]===1&&held[0]===held[held.length-1]&&new Set(held).size===4,profile+' closed ambient frame loop');
+ ok(inputRange.length<=61&&inputRange.slice(1).every((t,i)=>t>inputRange[i]),profile+' bounded held-frame graph');
+ ok(renderer.includes('profile-cosmetics-ambient-motion/'+profile+'.png'),profile+' atlas is bundled in native renderer');
+}
+ok(ambientAtlasHashes.size===8,'eight distinct ambient animation atlases');
+for(const profile of ['celestial','draconic','abyssal','paradox'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
+console.log('PASS eight unique four-frame ambient sprite atlases and closed native cadence');
+
+// The native ambient atlas now follows authored lifetime instead of spinning
+// independently; center readability and border ornaments are kept restrained.
+for(const profile of signatureProfiles){
+ const track:MotionTrack={points:[[.1,.2],[.5,.5],[.9,.8]],phase:36,width:.04,maxDp:16,opacity:.65,rotation:100,cycles:1.15};
+ const {inputRange,frames}=ambientFrameTimeline(profile,track);
+ ok(inputRange[0]===0&&inputRange[inputRange.length-1]===1&&frames[0]===frames[frames.length-1],profile+' lifetime atlas closes');
+ ok(new Set(frames).size===4&&inputRange.length<=65&&inputRange.slice(1).every((v,i)=>v>inputRange[i]),profile+' bounded lifetime artwork transitions');
+ const center=samplePresentedCosmeticTrack(profile,track,.5,340,205,0,.5);
+ const edge=samplePresentedCosmeticTrack(profile,{...track,points:[[.1,.2],[.1,.5],[.1,.8]]},.5,340,205,0,.5);
+ ok(center.opacity<edge.opacity&&center.opacity>0,profile+' text-safe center attenuation');
+}
+console.log('PASS lifetime-locked ambient artwork and center readability');

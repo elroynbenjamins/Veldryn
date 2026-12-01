@@ -51,3 +51,35 @@ npx eas-cli@latest submit --platform ios --profile ios-testflight --id YOUR_EAS_
 Complete Apple's signing prompts locally and select the correct App Store Connect app. Verify the exact build profile, commit, version, build number and staging configuration before submitting; do not use --latest or auto-submit. In App Store Connect > VELDRYN > TestFlight, resolve processing/compliance prompts accurately, create an internal group of authorized users, add the specific build and invite testers. Do not select App Store review or external beta review. Do not assign staging builds to any automatically distributed group intended for production builds. See https://docs.expo.dev/submit/testflight/ and https://docs.expo.dev/submit/ios/.
 
 Physical QA: cold start, guest onboarding, tutorial, combat/collection, gathering/restart, chat and multiplayer, Frostfall, safe areas, keyboard, audio/background/resume, account linking and deletion. Use disposable staging-only credentials, never a player's production account. Record staging user ID and test run dates and clean up only the exact authorized test identity after QA; the automated simulator cleanup cannot delete human testers. Do not test real purchases until the StoreKit path is implemented. No build, upload, or real-device pass is claimed by this configuration change.
+
+## Physical iPhone development client (Expo Go alternative)
+
+Stock Expo Go lacks Veldryn's custom native modules. Use a separate ad hoc development client for Fast Refresh; it is not a TestFlight archive. The `ios-development` profile is staging-only and uses the existing bundle identifier, so installing it may replace a TestFlight installation. Do not mix production credentials or local progress with staging testing.
+
+**Dependency gate:** the SDK-matched `expo-dev-client` package is not yet pinned in the repository. From a clean checkout of this branch, install and review the generated package/lockfile changes before building:
+
+```sh
+cd apps/mobile
+pnpm install --frozen-lockfile
+pnpm exec expo install expo-dev-client --pnpm
+pnpm exec expo install --check
+node tests/ios-release-foundation.cjs
+```
+
+Commit the generated package.json and pnpm-lock.yaml changes for repeatable builds after reviewing the diff. Do not hand-edit dependency resolutions. Then, on the owner's machine, register the iPhone and build:
+
+```sh
+npx eas-cli@latest login
+npx eas-cli@latest device:create
+npx eas-cli@latest build --platform ios --profile ios-development
+```
+
+Open the device registration link on the iPhone, follow Apple's prompts, then install from the completed EAS build link and enable Developer Mode if prompted. EAS must have access to the owner's Apple team. Start Metro from apps/mobile with:
+
+```sh
+node scripts/start-ios-development.cjs
+# If LAN connectivity is unavailable:
+node scripts/start-ios-development.cjs --tunnel
+```
+
+The launcher overrides inherited release/server variables with staging configuration and disables dotenv loading. Scan the development server QR code with the registered iPhone. Only share the development server with trusted testers; stop it when finished. JavaScript changes can refresh without rebuilding; native dependency changes require a new client. Keep TestFlight for independent, signed release testing. No physical build has yet been verified.

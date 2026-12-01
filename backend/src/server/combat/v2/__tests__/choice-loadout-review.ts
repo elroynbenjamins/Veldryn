@@ -1,0 +1,116 @@
+import {strict as assert} from 'node:assert';
+import {emptyCharacterBuildStateV2} from '../build-mutations';
+import type {BuildSelectionV2} from '../build-contract';
+import {serverBuildCatalogV2,SKILL_IDENTITIES_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
+import {classChoiceTreeV2,compileChoiceNodesV2} from '../choice-progression-engine-authority';
+import {initializeChoiceLoadoutsV2,planChoiceLoadoutMutationV2,selectedChoiceLoadoutV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from '../choice-loadout-review';
+const cls='DAWNKEEPER' as const,characterId='C',accountId='A';
+const ctx:ChoiceLoadoutContextV2={authenticatedAccountId:accountId,authenticatedCharacterId:characterId,verified:{classId:cls,level:75,ownedInstanceIds:new Set()},catalog:serverBuildCatalogV2({},{}),allowedSlots:[0,1]};
+const skill=(name:string)=>{const s=SKILL_IDENTITIES_V2.find(x=>x.classId===cls&&x.name===name)!;return {skillId:s.id,variantId:s.variants[0].id};};
+const specs=SPECIALIZATIONS_V2.filter(s=>s.classId===cls);
+const selection=(i:0|1,names:string[]):BuildSelectionV2=>({specializationId:specs[i].id,equipment:{},activeSkills:names.map(skill),talentRanks:{},signaturePassiveIds:[],capstoneId:specs[i].capstoneId});
+const full=selection(0,['Dawn Mend','Sunthread','Solar Hymn']),hybrid=selection(1,['Dawn Mend','Sun Smite','Solar Hymn']);
+let state=initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(characterId));
+const apply=(request:ChoiceLoadoutMutationV2)=>{state=planChoiceLoadoutMutationV2(state,ctx,request);};
+apply({action:'save',slot:0,expectedRevision:0,name:'Full support',selected:full});
+apply({action:'save',slot:1,expectedRevision:1,name:'Solo damage',selected:hybrid});
+assert.deepEqual(state.trees,[[],[]]);
+const graph=classChoiceTreeV2(cls),by=new Map(graph.nodes.map(n=>[n.id,n]));
+const paths:[string[],string[]]=[[],[]];
+for(const slot of [0,1] as const){
+ const chosen=new Set<string>();
+ const root=graph.roots[slot];assert.ok(root);
+ for(let i=0;i<74;i++){
+  const frontier=new Set(i===0?[root]:[...chosen].flatMap(id=>by.get(id)!.neighbors));
+  const options=[...frontier].filter(id=>!chosen.has(id)).sort();
+  const next=slot===0?options[0]:options.at(-1);assert.ok(next);
+  apply({action:'tree',slot,expectedRevision:state.builds.revision,operation:{kind:'allocate',nodeId:next}});chosen.add(next);paths[slot].push(next);
+ }
+ assert.equal(state.trees[slot]!.length,74);
+}
+assert.notDeepEqual(state.trees[0],state.trees[1]);
+assert.equal(state.trees[0]!.length+state.trees[1]!.length,148);
+for(const slot of [0,1] as const){
+ apply({action:'activate',slot,expectedRevision:state.builds.revision});
+ const active=selectedChoiceLoadoutV2(state,ctx,'P');
+ assert.equal(active.slot,slot);assert.equal(active.source.selectedNodeIds.length,74);
+ assert.deepEqual(active.effects,compileChoiceNodesV2(cls,75,paths[slot]));
+ assert.deepEqual(active.selected,slot===0?full:hybrid);
+ assert.equal(active.source.revision,state.builds.revision+1);
+}
+const saved=state;
+const reject=(override:Partial<ChoiceLoadoutContextV2>,request:ChoiceLoadoutMutationV2,re:RegExp)=>assert.throws(()=>planChoiceLoadoutMutationV2(saved,{...ctx,...override},request),re);
+const reset={action:'tree',slot:0,expectedRevision:saved.builds.revision,operation:{kind:'reset'}} as const;
+reject({busyReason:'dungeon'},reset,/busy/);reject({authenticatedAccountId:'OTHER'},reset,/ownership/);reject({allowedSlots:[1]},reset,/slot_locked/);
+reject({}, {...reset,expectedRevision:0},/stale_revision/);
+const spare=graph.nodes.find(n=>!saved.trees[0]!.includes(n.id))!;
+assert.throws(()=>planChoiceLoadoutMutationV2(saved,ctx,{...reset,operation:{kind:'allocate',nodeId:spare.id}}));
+apply(reset);assert.deepEqual(state.trees[0],[]);assert.equal(state.trees[1]!.length,74);
+apply({action:'save',slot:1,expectedRevision:state.builds.revision,name:'Renamed',selected:hybrid});assert.equal(state.trees[1]!.length,74);
+apply({action:'delete',slot:1,expectedRevision:state.builds.revision});assert.equal(state.trees[1],null);assert.equal(state.builds.selectedSlot,null);
+apply({action:'save',slot:1,expectedRevision:state.builds.revision,name:'New',selected:hybrid});assert.deepEqual(state.trees[1],[]);
+assert.throws(()=>initializeChoiceLoadoutsV2(ctx,saved.builds,paths[0]),/migration_destination_required/);
+const migrated=initializeChoiceLoadoutsV2(ctx,saved.builds,paths[0],0);
+assert.deepEqual(migrated.trees[0],[...paths[0]].sort());assert.deepEqual(migrated.trees[1],[]);
+assert.throws(()=>selectedChoiceLoadoutV2(saved,{...ctx,allowedSlots:[0]},'P'),/active_slot_required/);
+assert.throws(()=>selectedChoiceLoadoutV2({...saved,trees:[null,saved.trees[1]]} as ChoiceLoadoutStateV2,ctx,'P'),/tree_preset_mismatch/);
+console.log('PASS: independent full 74-point trees per prototype preset, selected-only effects, skill selections, revision/ownership/entitlement/busy guards, reset/delete/recreate and explicit migration.');
+
+const extrasCtx:ChoiceLoadoutContextV2={...ctx,extrasCatalog:{faith:[{id:'heal',category:'support',label:'Heal'},{id:'ward',category:'support',label:'Ward'},{id:'fire',category:'offense',label:'Fire'}],pets:[{id:'pet1',label:'Pet 1'},{id:'pet2',label:'Pet 2'}],companions:[{id:'comp1',label:'Comp 1',available:true},{id:'comp2',label:'Comp 2',available:true},{id:'busy',label:'Busy',available:false}]}};
+let extended=saved;
+const change=(slot:0|1,selected:import('../choice-loadout-extras-review').LoadoutExtrasV2)=>{extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'extras',slot,expectedRevision:extended.builds.revision,selected});};
+const supportExtras={faith:{support:'heal'},petId:'pet1',companionId:'comp1'};
+const soloExtras={faith:{support:'ward',offense:'fire'},petId:'pet2',companionId:'comp2'};
+assert.throws(()=>selectedChoiceLoadoutV2(extended,extrasCtx,'P'),/extras_unresolved/);
+change(0,supportExtras);change(1,soloExtras);
+assert.deepEqual(extended.trees,saved.trees);
+assert.deepEqual(selectedChoiceLoadoutV2(extended,extrasCtx,'P').extras,soloExtras);
+extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'activate',slot:0,expectedRevision:extended.builds.revision});
+assert.deepEqual(selectedChoiceLoadoutV2(extended,extrasCtx,'P').extras,supportExtras);
+assert.throws(()=>change(0,{...supportExtras,petId:'unknown'}),/pet_not_owned/);
+assert.throws(()=>change(0,{...supportExtras,faith:{offense:'heal'}}),/faith_not_unlocked/);
+assert.throws(()=>change(0,{...supportExtras,companionId:'unknown'}),/companion_not_owned/);
+assert.throws(()=>change(0,{...supportExtras,companionId:'busy'}),/companion_busy/);
+change(1,{...soloExtras,companionId:'busy'});
+assert.throws(()=>planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'activate',slot:1,expectedRevision:extended.builds.revision}),/companion_busy/);
+assert.deepEqual(selectedChoiceLoadoutV2(extended,extrasCtx,'P').extras,supportExtras);
+assert.throws(()=>selectedChoiceLoadoutV2(extended,ctx,'P'),/extras_context_unavailable/);
+extended=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'delete',slot:1,expectedRevision:extended.builds.revision});
+assert.equal(extended.extras?.[1],null);assert.deepEqual(extended.extras?.[0],supportExtras);
+console.log('PASS: independent auxiliary selections, explicit initialization, category and ownership checks, companion availability, selected-only extraction and deletion.');
+
+const skillOnly=({equipment,...rest}:import('../build-contract').BuildSelectionV2)=>rest;
+const edited=planChoiceLoadoutMutationV2(extended,extrasCtx,{action:'skills',slot:0,expectedRevision:extended.builds.revision,selected:skillOnly(hybrid)});
+assert.deepEqual(edited.builds.presets[0]?.selected.activeSkills,hybrid.activeSkills);
+assert.deepEqual(edited.builds.presets[0]?.selected.equipment,extended.builds.presets[0]?.selected.equipment);
+assert.deepEqual(edited.trees,extended.trees);assert.deepEqual(edited.extras,extended.extras);
+assert.equal(edited.builds.selectedSlot,extended.builds.selectedSlot);
+assert.equal(edited.builds.presets[1],extended.builds.presets[1]);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:0,expectedRevision:edited.builds.revision,selected:{...skillOnly(full),activeSkills:[{skillId:'unowned',variantId:'unknown'}]}}),/skills_validation/);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:0,expectedRevision:edited.builds.revision,selected:{...full}}),/skills_invalid/);
+assert.throws(()=>planChoiceLoadoutMutationV2(edited,extrasCtx,{action:'skills',slot:1,expectedRevision:edited.builds.revision,selected:skillOnly(full)}),/empty_slot/);
+console.log('PASS: skill-only edit preserves gear, passive allocations and auxiliary choices; invalid skills and injected equipment rejected.');
+
+const gearItems:Record<string,import('../build-contract').EquipmentInstanceV2>={
+ one:{instanceId:'one',slot:'weapon',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
+ two:{instanceId:'two',slot:'weapon',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
+ shield:{instanceId:'shield',slot:'offhand',eligibleRoles:['support'],tier:'T1',requiredLevel:1},
+ wrong:{instanceId:'wrong',slot:'helmet',eligibleRoles:['tank'],tier:'T1',requiredLevel:1},
+ locked:{instanceId:'locked',slot:'chest',eligibleRoles:['support'],tier:'T5',requiredLevel:80},
+ foreign:{instanceId:'foreign',slot:'ring',eligibleRoles:['support'],tier:'T1',requiredLevel:1}
+};
+const display=(instanceId:string,hands?:'one'|'two')=>({instanceId,label:instanceId,rarity:'common',quality:50,hands,primary:[{key:'attack',label:'Attack',value:10,unit:'flat' as const}],bonus:[],innate:[]});
+const gearCtx:ChoiceLoadoutContextV2={...extrasCtx,verified:{...extrasCtx.verified,ownedInstanceIds:new Set(['one','two','shield','wrong','locked'])},catalog:serverBuildCatalogV2(gearItems,{}),gearDisplayById:{one:display('one','one'),two:display('two','two'),shield:display('shield')}};
+const chooseGear=(selected:unknown)=>planChoiceLoadoutMutationV2(edited,gearCtx,{action:'gear',slot:0,expectedRevision:edited.builds.revision,selected:selected as BuildSelectionV2['equipment']});
+const equipped=chooseGear({weapon:'one',offhand:'shield'});
+assert.deepEqual(equipped.builds.presets[0]?.selected.equipment,{weapon:'one',offhand:'shield'});
+assert.deepEqual(equipped.trees,edited.trees);assert.deepEqual(equipped.extras,edited.extras);
+assert.deepEqual(equipped.builds.presets[0]?.selected.activeSkills,edited.builds.presets[0]?.selected.activeSkills);
+assert.equal(equipped.builds.selectedSlot,edited.builds.selectedSlot);
+for(const selection of [{weapon:'two',offhand:'shield'},{offhand:'shield'}])assert.throws(()=>chooseGear(selection),/gear_hands/);
+for(const selection of [{ring:'foreign'},{helmet:'wrong'},{chest:'locked'},{weapon:'shield'}])assert.throws(()=>chooseGear(selection),/gear_validation/);
+for(const selection of [{weapon:'one',offhand:'one'},{power:100},{weapon:{id:'one',attack:100}}])assert.throws(()=>chooseGear(selection),/gear_invalid/);
+const missingGrip={...gearCtx,gearDisplayById:{}};
+assert.throws(()=>selectedChoiceLoadoutV2(equipped,missingGrip,'P'),/gear_hands/);
+assert.deepEqual(selectedChoiceLoadoutV2(equipped,gearCtx,'P').selected.equipment,{weapon:'one',offhand:'shield'});
+console.log('PASS: independent gear edits preserve all other choices; ownership, role, level, slot, duplicate and grip checks.');

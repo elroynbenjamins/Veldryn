@@ -32,6 +32,24 @@ const overCap=compileElementalGearV2('P','C',selected,instances,definitions,ordi
 assert.equal(overCap.outgoing.fire,1200);assert.equal(overCap.rawOutgoing.fire,1600);assert.equal(overCap.sources.length,4);
 delete rolls.ring;
 assert.equal(compileElementalGearV2('P','C',selected,instances,definitions,ordinary,policy,rolls).outgoing.fire,1200);
+// Adversarial standalone calls: the outer combined compiler is not the
+// only protection against ambiguous equipment and malformed budget sources.
+const check=(gear=selected,items=instances,defs=definitions,normal=ordinary,budget=policy,elemental=rolls)=>compileElementalGearV2('P','C',gear,items,defs,normal,budget,elemental);
+assert.throws(()=>check({...selected,gloves:'weapon'}),/invalid_selection/);
+assert.throws(()=>check({...selected,invalid:'weapon'} as typeof selected),/invalid_selection/);
+assert.throws(()=>check({...selected,gloves:'constructor'}),/invalid_selection/);
+assert.throws(()=>check(selected,Object.create(instances)),/invalid_source_maps/);
+assert.throws(()=>check(selected,instances,Object.create(definitions)),/invalid_source_maps/);
+assert.throws(()=>check(selected,instances,definitions,Object.create(ordinary)),/invalid_source_maps/);
+assert.throws(()=>check(selected,instances,definitions,ordinary,{...policy,countsByTierRarity:Object.create(policy.countsByTierRarity)}),/invalid_source_maps/);
+assert.throws(()=>check(selected,{...instances,weapon:{...instances.weapon,quality:101}},definitions,{...ordinary,weapon:{...ordinary.weapon,quality:101}},policy,{...rolls,weapon:{...rolls.weapon,quality:101}}),/source_mismatch/);
+assert.throws(()=>check(selected,instances,definitions,{...ordinary,weapon:{...ordinary.weapon,affixes:new Array(1)}},{...policy,countsByTierRarity:{'T5:rare':2}}),/shared_roll_budget/);
+assert.throws(()=>check(selected,instances,definitions,{...ordinary,weapon:{...ordinary.weapon,affixes:[{id:'attack_pct',value:.05}]}},policy),/shared_roll_budget/);
+assert.throws(()=>check(selected,instances,definitions,ordinary,{...policy,countsByTierRarity:{'T5:rare':0}}),/shared_roll_budget/);
+assert.throws(()=>check(selected,instances,definitions,ordinary,policy,Object.create(rolls)),/invalid_rows/);
+assert.equal(check(selected,instances,definitions,{...ordinary,weapon:{...ordinary.weapon,affixes:[{id:'attack_pct',value:.05}]}},{...policy,countsByTierRarity:{'T5:rare':2}}).outgoing.fire,1200);
+assert.deepEqual(check(),check());
+console.log('PASS: 12 malformed elemental source/budget cases and valid shared-budget replay.');
 let profiles=0;
 for(const tier of [1,2,3,4,5])for(const region of ['asterfall','sunscar','frostmarch'] as const)for(const kind of ['normal','elite','boss'] as const){
  const p=candidateEnemyElementsV2(region,tier,kind);

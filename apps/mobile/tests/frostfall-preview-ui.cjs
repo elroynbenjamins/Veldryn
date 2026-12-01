@@ -36,9 +36,11 @@ for (const asset of arts) {
   assert.ok(fs.existsSync(path.resolve(path.dirname(previewFile), asset)), 'missing preview artwork: ' + asset);
 }
 const shop = fs.readFileSync(path.join(mobile, 'src/components/EventShopCatalogue.tsx'), 'utf8');
-assert.match(shop, /\[\.\.\.FROSTFALL_PETS,\.\.\.EVENT_PET_COLLECTIBLES\]\.find\(row=>row\.id===offer\.reward\.id\)/, 'shop must resolve authored pet bonuses even before the runtime catalogue is released');
-assert.match(shop, /COLLECTIBLE_TARGET_LABELS\[pet\.target\]/, 'show the actual affected stat');
-assert.match(shop, /pct\(pet\.ownedBps\)/, 'show the authored ownership bonus');
-assert.match(shop, /pct\(pet\.activeBps\)/, 'show the authored active bonus');
-assert.ok(shop.indexOf('pct(pet.activeBps)') < shop.indexOf("{previewOnly?<GameButton"), 'bonus details must render before the preview or purchase action');
+assert.match(shop, /\[\.\.\.FROSTFALL_PETS,\.\.\.EVENT_PET_COLLECTIBLES,\.\.\.COLLECTIBLES\]\.find\(row=>row\.kind===offer\.reward\.kind&&row\.id===offer\.reward\.id\)/, 'shop must resolve authored pet bonuses even before the runtime catalogue is released');
+assert.match(shop, /COLLECTIBLE_TARGET_LABELS\[collectible\.target\]/, 'show the actual affected stat');
+assert.match(shop, /pct\(collectible\.ownedBps\)/, 'show the authored ownership bonus');
+assert.match(shop, /pct\(collectible\.activeBps\)/, 'show the authored active bonus');
+assert.ok(shop.indexOf('pct(collectible.activeBps)') < shop.indexOf("{previewOnly?<GameButton"), 'bonus details must render before the preview or purchase action');
+assert.match(shop, /offer\.reward\.kind==='background'\|\|offer\.reward\.kind==='border'/, 'backgrounds and borders must disclose cosmetic-only status when no bonus is configured');
+assert.match(shop, /Cosmetic only · No gameplay bonus/, 'do not promise nonexistent cosmetic bonuses');
 console.log('PASS: Frostfall teaser assets, schedule gate and read-only release protection');

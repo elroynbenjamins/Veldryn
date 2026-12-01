@@ -15,9 +15,11 @@ for(const language of SUPPORTED_LANGUAGES){
 assert.equal(SCOUTING_2_UI_CUTOVER_RELEASED,false);
 assert.deepEqual(SCOUTING_2_COMPANION_SECTIONS,['Collection','Training','Sanctuary','Trials']);
 assert.equal(scouting2CompanionSectionAllowed('Expeditions'),false);
-assert.equal(scouting2CutoverDestination({surface:'companion_expeditions'}).skillId,'exploration');
-assert.equal(scouting2CutoverDestination({surface:'companion_expedition_claim',assignmentId:'old1'}).tab,'Reports');
-assert.equal(scouting2CutoverDestination({surface:'companion_sanctuary_pens'}).focus,'scouting-camp');
+assert.deepEqual(scouting2CutoverDestination({surface:'companion_expeditions'}),{screen:'Skills',skillId:'exploration',tab:'Routes'});
+assert.deepEqual(scouting2CutoverDestination({surface:'companion_expedition_claim',assignmentId:'old1'}),{screen:'Skills',skillId:'exploration',tab:'Reports',reportId:'old1'});
+assert.deepEqual(scouting2CutoverDestination({surface:'companion_sanctuary_pens'}),{screen:'Companions',section:'Sanctuary',focus:'scouting-camp'});
+assert.deepEqual(scouting2CutoverDestination({surface:'saved_companion_section',section:'Expeditions'}),{screen:'Skills',skillId:'exploration',tab:'Routes'});
+assert.deepEqual(scouting2CutoverDestination({surface:'saved_companion_section',section:'Training'}),{screen:'Companions',section:'Training'});
 
 const completeIds=SCOUT_ROUTES.filter(r=>r.released).map(r=>r.legacyId);
 const account:AccountExploration={version:ACCOUNT_EXPLORATION_VERSION,accountId:'a',xp:100000,level:20,creditedDiscoveryIds:completeIds,retainedSlots:2,sourceCharacterIds:['c1','c2']};

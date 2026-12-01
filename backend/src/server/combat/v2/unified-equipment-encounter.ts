@@ -7,10 +7,17 @@
  *
  * PRODUCTION OFF: no router imports this module.
  */
-import {simulateCombat} from '../engine';
+import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
+import type {ActionStreamRngReviewPolicy} from '../deterministic-rng';
 import {compileDraftDungeonRewardCombatV2,type VerifiedDungeonRewardSnapshotV2} from './dungeon-rewards-v2';
 import {issueDungeonRewardEngineAuthorityV2} from './dungeon-reward-engine-v2';
-import {issueEquipmentV2TraitAuthority} from './equipment-trait-engine-authority';
+import {issueEquipmentV2TraitAuthority,issuePersistedPartyEquipmentV2TraitAuthority,
+ type VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
+import {issuePartySyncAuthorityV2,type PartySyncScopeV2} from './party-sync-authority';
+import {planPartySynchronizationV2,type SyncPlanV2,type SyncModeV2} from './party-synchronization';
+import {reviewPartyV2RunBinding,partySyncScopeFromRunBindingV2,type PartyV2RunBindingResult} from './party-dungeon-persistence-review';
+import type {FrozenLoadoutSnapshot} from '../../coop/loadout-snapshots';
+import type {ReadyCheckRecord} from '../../coop/ready-checks';
 import {
  compileExactEquipmentTraitSourceV2,type TrustedEquipmentTraitReceiptPortV2,
 } from './equipment-trait-exact-copy-adapter';
@@ -21,15 +28,15 @@ import {serverBuildCatalogV2} from './skill-catalog';
 import {compileServerSkillBuildV2,type VerifiedSkillBuildV2} from './skill-effects';
 import {issueClassOnlyActorV2,type ApprovedClassBaselinePolicyV2} from './class-baseline';
 import {compileEnemiesForCombatV2} from './enemy-bridge';
-import {verifyPersistedEnemyKitsV2,type PersistedEnemyKitV2} from './enemy-kit-composer';
-import {issueEnemyV2EngineAuthority} from './enemy-engine-authority';
+import {verifyPersistedEnemyKitsV2,verifyPersistedPartyEnemyKitsV2,type PersistedEnemyKitV2} from './enemy-kit-composer';
+import {enemyV2SnapshotDigest,issueEnemyV2EngineAuthority,issuePersistedPartyEnemyV2EngineAuthority} from './enemy-engine-authority';
 import {resolveVerifiedEquipmentBaseV2,
   type StoredEquipmentInstanceV2,type EquipmentBaseDefinitionV2,
   type ApprovedEquipmentBasePolicyV2,type BaseEquipmentSourceV2} from './equipment-base-stats';
 import {applyVerifiedSetBonusesV2,
   type ApprovedSetPolicyV2,type ResolvedSetEffectV2} from './equipment-set-effects';
 import {assertApprovedEquipmentScalingV2,type ApprovedRarityLadderV2} from './equipment-scaling-policy';
-import {evaluatePowerCompositionV2,
+import {reviewPowerAttributionV2,
   type ApprovedPowerCompositionPolicyV2,type PowerCompositionDiagnosticV2} from './power-composition';
 import {compileTrustedEquipmentAffixesV2,
   type TrustedEquipmentItemAffixesV2,type ServerAffixPolicyV2,
@@ -53,21 +60,67 @@ export interface TrustedEquipmentRuntimeV2 {
  /** Optional until canonical CP weights are approved; no invented shares. */
  readonly compositionPolicy?:ApprovedPowerCompositionPolicyV2;
 }
+interface PersonalStatStagesV2{
+ readonly classOnly:CombatStats;
+ readonly afterSkills:CombatStats;
+ readonly afterItemBase:CombatStats;
+ readonly afterSets:CombatStats;
+ readonly afterAffixes:CombatStats;
+}
+interface PersonalStatContributionsV2{
+ readonly classOnly:CombatStats;
+ readonly skills:CombatStats;
+ readonly itemBase:CombatStats;
+ readonly sets:CombatStats;
+ readonly affixes:CombatStats;
+}
+const personalStatKeys:readonly (keyof CombatStats)[]=[
+ 'maxHp','attackPower','healingPower','defense','accuracy','evasion',
+ 'critChance','critMultiplier','haste',
+];
+/** Preserve the existing stage rounding and multiplicative semantics. Both
+ * base and set policies describe FINAL ceilings; neither may be bypassed
+ * by a later stage. This is a rejection boundary, not a new stat cap curve. */
+function finalizePersonalStatsV2(
+ stages:PersonalStatStagesV2,
+ basePolicy:ApprovedEquipmentBasePolicyV2,
+ setsPolicy:ApprovedSetPolicyV2,
+):PersonalStatContributionsV2{
+ for(const key of personalStatKeys){
+  const baseLimit=basePolicy.ceilings[key],setLimit=setsPolicy.ceilings[key];
+  if(!Number.isFinite(baseLimit)||baseLimit<=0||
+     !Number.isFinite(setLimit)||setLimit<=0)
+   throw Error('combat_v2_missing_final_personal_stat_ceiling:'+key);
+  const actual=stages.afterAffixes[key];
+  if(!Number.isFinite(actual)||actual<0||
+    (key==='maxHp'&&actual<=0)||(key==='critMultiplier'&&actual<1))
+   throw Error('combat_v2_invalid_final_personal_stat:'+key);
+  if(actual>Math.min(baseLimit,setLimit))
+   throw Error('combat_v2_final_personal_stat_exceeds_ceiling:'+key);
+ }
+ // Deltas are ordered/marginal, so cross-stage multipliers and historical
+ // rounding are attributed exactly once to the stage that applied them.
+ const delta=(before:CombatStats,after:CombatStats):CombatStats=>
+  Object.fromEntries(personalStatKeys.map(key=>[key,after[key]-before[key]])) as unknown as CombatStats;
+ return {classOnly:{...stages.classOnly},
+  skills:delta(stages.classOnly,stages.afterSkills),
+  itemBase:delta(stages.afterSkills,stages.afterItemBase),
+  sets:delta(stages.afterItemBase,stages.afterSets),
+  affixes:delta(stages.afterSets,stages.afterAffixes)};
+}
 export interface EquipmentEncounterEvidenceV2 {
  readonly actorId:string;
  /** QA-only source trace. Not public CP, player stat UI, or untrusted input. */
  readonly classPolicyVersion:string;
- readonly statStages:Readonly<{
-   classOnly:CombatStats;
-   afterSkills:CombatStats;
-   afterItemBase:CombatStats;
-   afterSets:CombatStats;
-   afterAffixes:CombatStats;
- }>;
+ readonly statStages:Readonly<PersonalStatStagesV2>;
+ /** Marginal deltas at the existing stage order, not independently priced CP.
+  * Encounter effects, advanced affixes and unimplemented sources are separate. */
+ readonly statContributions:Readonly<PersonalStatContributionsV2>;
  readonly baseSources:readonly BaseEquipmentSourceV2[];
  readonly setEffects:readonly ResolvedSetEffectV2[];
  readonly affixSources:readonly AppliedEquipmentAffixV2[];
  readonly composition?:PowerCompositionDiagnosticV2;
+ readonly powerAttribution?:ReturnType<typeof reviewPowerAttributionV2>;
  /** QA-only: verified reward overlay applied after all equipment/skill stats. */
  readonly afterDungeonReward?:CombatStats;
 }
@@ -83,10 +136,23 @@ export interface TrustedDungeonRewardPortV2 {
  readonly snapshot:VerifiedDungeonRewardSnapshotV2;
  readonly verifyPersisted:(snapshot:VerifiedDungeonRewardSnapshotV2,inputDigest:string)=>boolean;
 }
+/** Private flexible-party rehearsal, separate from signed persisted dungeon execution. */
+export interface TrustedPartySyncRehearsalV2 {
+ readonly scope:PartySyncScopeV2;
+ readonly verifyPersisted:(scope:PartySyncScopeV2,digest:string)=>boolean;
+}
+export interface UnifiedEncounterReviewOptionsV2 {
+ readonly synchronizationMode?:SyncModeV2;
+ readonly synchronization?:TrustedPartySyncRehearsalV2;
+ readonly aiPolicy?:'tactical'|'authored-priority';
+}
 export interface UnifiedEquipmentEncounterResultV2 {
  readonly combat:CombatResult;
  readonly enemyMechanicLabels:readonly string[];
  readonly equipmentEvidence:readonly EquipmentEncounterEvidenceV2[];
+ readonly synchronizationReview?:SyncPlanV2;
+ readonly synchronizationRehearsal?:{readonly releaseEnabled:false;readonly unsupported:readonly string[]};
+ readonly partyPersistenceReview?:PartyV2RunBindingResult;
 }
 function compileEquippedActor(
  actor:CombatantDefinition,
@@ -140,21 +206,61 @@ function compileEquippedActor(
  const set=applyVerifiedSetBonusesV2(base.actor,checked,runtime.setsPolicy,true);
  const affixes=compileTrustedEquipmentAffixesV2(
   set.actor,ids.map(id=>runtime.affixesByInstanceId[id]),runtime.affixPolicy,true);
+ const statStages:PersonalStatStagesV2={
+  classOnly:{...classOnly.stats},afterSkills:{...skills.stats},
+  afterItemBase:{...base.actor.stats},afterSets:{...set.actor.stats},
+  afterAffixes:{...affixes.actor.stats},
+ };
+ const statContributions=finalizePersonalStatsV2(statStages,runtime.basePolicy,runtime.setsPolicy);
+ const powerAttribution=runtime.compositionPolicy?
+  reviewPowerAttributionV2(statStages,base.sources.length,runtime.compositionPolicy):undefined;
  return {
   actor:affixes.actor,
   evidence:{actorId:actor.id,classPolicyVersion:runtime.classBaselinePolicy.version,
-    statStages:{
-     classOnly:{...classOnly.stats},afterSkills:{...skills.stats},
-     afterItemBase:{...base.actor.stats},afterSets:{...set.actor.stats},
-     afterAffixes:{...affixes.actor.stats},
-    },
+    statStages,statContributions,
     baseSources:base.sources,
     setEffects:set.applied,affixSources:affixes.sources,
-    ...(runtime.compositionPolicy?{
-      composition:evaluatePowerCompositionV2(base.classLevelStats,affixes.actor.stats,
-        base.sources.length,runtime.compositionPolicy),
-    }:{}),},
+    ...(powerAttribution?{composition:powerAttribution.composition,powerAttribution}:{}),},
  };
+}
+/** One assembly path for fresh and persisted encounters. Array order of
+ * independent server snapshots is never an identity or custody proof. */
+function compileEquippedEncounterActors(
+ input:CombatInput,builds:readonly VerifiedSkillBuildV2[],
+ runtime:readonly TrustedEquipmentRuntimeV2[],
+){
+ if(builds.length!==input.players.length||runtime.length!==input.players.length)
+  throw Error('combat_v2_complete_build_and_gear_snapshots_required');
+ const byId=new Map<string,VerifiedSkillBuildV2>();
+ const gearById=new Map<string,TrustedEquipmentRuntimeV2>();
+ const characters=new Set<string>(),actors=new Set<string>(),copies=new Set<string>();
+ for(const build of builds){
+  if(byId.has(build.actor.id))throw Error('combat_v2_duplicate_build_actor');
+  byId.set(build.actor.id,build);
+ }
+ for(const gear of runtime){
+  if(gearById.has(gear.actorId))throw Error('combat_v2_duplicate_equipment_actor');
+  if(!gear.characterId||characters.has(gear.characterId))
+   throw Error('combat_v2_duplicate_or_missing_equipment_character');
+  characters.add(gear.characterId);
+  gearById.set(gear.actorId,gear);
+ }
+ const evidence:EquipmentEncounterEvidenceV2[]=[];
+ const players=input.players.map(actor=>{
+  if(actors.has(actor.id))throw Error('combat_v2_duplicate_encounter_actor');
+  actors.add(actor.id);
+  const build=byId.get(actor.id),gear=gearById.get(actor.id);
+  if(!build||!gear)throw Error('combat_v2_missing_equipped_build_actor');
+  const compiled=compileEquippedActor(actor,build,gear);
+  for(const copy of Object.values(build.selected.equipment)){
+   if(typeof copy!=='string')continue;
+   if(copies.has(copy))throw Error('combat_v2_duplicate_encounter_equipment_copy');
+   copies.add(copy);
+  }
+  evidence.push(compiled.evidence);
+  return compiled.actor;
+ });
+ return {byId,gearById,evidence,players};
 }
 export function simulateUnifiedEquipmentCombatV2(
  input:CombatInput,
@@ -164,13 +270,18 @@ export function simulateUnifiedEquipmentCombatV2(
  authoredEnemyKit?:TrustedPersistedEnemyKitV2,
  traitPort?:TrustedEquipmentTraitReceiptPortV2,
  dungeonRewardPort?:TrustedDungeonRewardPortV2,
+ review?:UnifiedEncounterReviewOptionsV2,
 ):UnifiedEquipmentEncounterResultV2{
  if(!serverEnabled){
+  if(review!==undefined)throw Error('combat_v2_sync_requires_complete_v2');
   if(traitPort)throw Error('combat_v2_trait_port_requires_complete_v2');
   if(dungeonRewardPort)throw Error('combat_v2_dungeon_reward_requires_complete_v2');
   if(authoredEnemyKit)throw Error('combat_v2_enemy_kit_requires_complete_v2');
   return {combat:simulateCombat(input),enemyMechanicLabels:[],equipmentEvidence:[]};
  }
+ if(review?.synchronization&&(authoredEnemyKit||traitPort||dungeonRewardPort||
+    review.synchronizationMode!==review.synchronization.scope.mode))
+  throw Error('combat_v2_sync_rehearsal_scope_conflict');
  // Trait execution is limited to new, fully persisted SOLO Enemy/Boss 2.0
  // encounters until authenticated party/dungeon replay custody is implemented.
  if(traitPort&&(!authoredEnemyKit||input.players.length!==1||
@@ -190,26 +301,12 @@ export function simulateUnifiedEquipmentCombatV2(
  // verified, versioned state-conversion adapter.
  if(input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0)
    throw Error('combat_v2_persistent_state_adapter_required');
- if(builds.length!==input.players.length||runtime.length!==input.players.length)
-   throw Error('combat_v2_complete_build_and_gear_snapshots_required');
- const byId=new Map<string,VerifiedSkillBuildV2>();
- const gearById=new Map<string,TrustedEquipmentRuntimeV2>();
- for(const build of builds){
-  if(byId.has(build.actor.id))throw Error('combat_v2_duplicate_build_actor');
-  byId.set(build.actor.id,build);
- }
- for(const gear of runtime){
-  if(gearById.has(gear.actorId))throw Error('combat_v2_duplicate_equipment_actor');
-  gearById.set(gear.actorId,gear);
- }
- const evidence:EquipmentEncounterEvidenceV2[]=[];
- const players=input.players.map(actor=>{
-  const build=byId.get(actor.id),gear=gearById.get(actor.id);
-  if(!build||!gear)throw Error('combat_v2_missing_equipped_build_actor');
-  const compiled=compileEquippedActor(actor,build,gear);
-  evidence.push(compiled.evidence);
-  return compiled.actor;
- });
+ const {byId,gearById,evidence,players}=compileEquippedEncounterActors(input,builds,runtime);
+ const synchronizationReview=review?.synchronizationMode===undefined?undefined:
+  planPartySynchronizationV2(review.synchronizationMode,input.players.map(actor=>({
+   classId:byId.get(actor.id)!.verified.classId,
+   characterId:gearById.get(actor.id)!.characterId,
+  })));
  if(authoredEnemyKit){
   const snapshot=authoredEnemyKit.snapshot;
   const proof=verifyPersistedEnemyKitsV2(input.enemies,snapshot);
@@ -235,7 +332,9 @@ export function simulateUnifiedEquipmentCombatV2(
     issueDungeonRewardEngineAuthorityV2(finalInput,dungeonRewardPort.snapshot,
       dungeonRewardPort.verifyPersisted):undefined;
   return {
-    combat:simulateCombat(finalInput,authority,traitAuthority,rewardAuthority),
+    combat:simulateCombatWithServerAuthoritiesV2(finalInput,{
+     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,
+    }),
     enemyMechanicLabels:proof.preview.flatMap(p=>[
       ...p.abilityNames.map(name=>p.enemyId+': '+name),
       ...p.phaseNames.map(name=>p.enemyId+': '+name),
@@ -244,12 +343,136 @@ export function simulateUnifiedEquipmentCombatV2(
     equipmentEvidence:dungeonRewardPort?evidence.map(row=>({...row,
      afterDungeonReward:{...finalInput.players.find(p=>p.id===row.actorId)!.stats},
     })):evidence,
+    ...(synchronizationReview?{synchronizationReview}:{}),
   };
  }
  const enemies=compileEnemiesForCombatV2(input.enemies,true);
+ const finalInput={...input,players,enemies:[...enemies.enemies]};
+ const rehearsal=review?.synchronization;
+ if(rehearsal&&(!synchronizationReview||rehearsal.scope.members.length!==players.length||
+   rehearsal.scope.members.some((m,i)=>m.actorId!==players[i].id||
+    m.characterId!==gearById.get(m.actorId)?.characterId||m.classId!==byId.get(m.actorId)?.verified.classId)))
+  throw Error('combat_v2_sync_rehearsal_roster_mismatch');
+ const syncAuthority=rehearsal?issuePartySyncAuthorityV2(rehearsal.scope,finalInput,rehearsal.verifyPersisted):undefined;
  return {
-  combat:simulateCombat({...input,players,enemies:[...enemies.enemies]}),
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy}),
   enemyMechanicLabels:enemies.mechanicLabels,
   equipmentEvidence:evidence,
+  ...(synchronizationReview?{synchronizationReview}:{}),
+  ...(rehearsal?{synchronizationRehearsal:{releaseEnabled:false as const,unsupported:[]}}:{}),
+ };
+}
+
+export interface TrustedPersistedPartyExecutionV2{
+ readonly runId:string;
+ readonly nodeId:string;
+ readonly encounterRevision:number;
+ readonly stateRevision:number;
+ readonly contentVersion:string;
+ readonly balanceVersion:string;
+ readonly readyCheck:ReadyCheckRecord;
+ readonly frozenRoster:readonly FrozenLoadoutSnapshot[];
+ readonly traitPorts:readonly TrustedEquipmentTraitReceiptPortV2[];
+ readonly enemyKit?:TrustedPersistedEnemyKitV2;
+ readonly verifyPersisted:(binding:PartyV2RunBindingResult['binding'],
+  sources:readonly VerifiedV2EquipmentEffectSource[],combatInputDigest:string)=>boolean;
+}
+
+/**
+ * Hidden persisted four-player execution rehearsal.
+ * Uses the current co-op ready-check/loadout provenance plus exact-copy EQ2
+ * receipts. Required party-mode Enemy/Boss 2.0 receipts are verified
+ * against the same finalized run digest as traits and Synchronization.
+ */
+export function simulateUnifiedEquipmentPersistedPartyCombatV2(
+ input:CombatInput,
+ builds:readonly VerifiedSkillBuildV2[],
+ runtime:readonly TrustedEquipmentRuntimeV2[],
+ party:TrustedPersistedPartyExecutionV2,
+ serverEnabled=false,
+ synchronizationEnabled=true,
+ reviewAiPolicy:'tactical'|'authored-priority'='tactical',
+ rngReviewPolicy?:ActionStreamRngReviewPolicy,
+):UnifiedEquipmentEncounterResultV2{
+ if(!serverEnabled)throw Error('combat_v2_persisted_party_disabled');
+ if(!party||typeof party.verifyPersisted!=='function'||input.players.length!==4||
+   builds.length!==4||runtime.length!==4||party.traitPorts.length!==4||
+   input.enemyDamageProfile!==undefined)
+  throw Error('combat_v2_invalid_persisted_party_scope');
+ const {byId,gearById,evidence,players}=compileEquippedEncounterActors(input,builds,runtime);
+ const portByCharacter=new Map<string,TrustedEquipmentTraitReceiptPortV2>();
+ for(const port of party.traitPorts){
+  if(!port||!port.characterId||portByCharacter.has(port.characterId))
+   throw Error('combat_v2_duplicate_or_invalid_trait_port_character');
+  portByCharacter.set(port.characterId,port);
+ }
+ const sources=players.map(actor=>{
+  const build=byId.get(actor.id)!,gear=gearById.get(actor.id)!;
+  const port=portByCharacter.get(gear.characterId);
+  if(!port)throw Error('combat_v2_missing_trait_port_for_character');
+  return compileExactEquipmentTraitSourceV2(build,gear,port);
+ });
+ const kit=party.enemyKit;
+ if(!kit||typeof kit.verifyPersisted!=='function')
+  throw Error('combat_v2_party_enemy_kit_required');
+ const partyEnemySnapshot=structuredClone(kit.snapshot);
+ const kitDigest=enemyV2SnapshotDigest(partyEnemySnapshot);
+ const verifyKit=kit.verifyPersisted;
+ let finalEnemies:readonly CombatantDefinition[];
+ let enemyMechanicLabels:readonly string[];
+ {
+  const proof=verifyPersistedPartyEnemyKitsV2(input.enemies,partyEnemySnapshot);
+  if(partyEnemySnapshot.seed!==input.seed)
+   throw Error('combat_v2_party_enemy_kit_seed_mismatch');
+  if(partyEnemySnapshot.encounterId!==party.runId+':'+party.nodeId||
+     partyEnemySnapshot.revision!==party.encounterRevision)
+   throw Error('combat_v2_party_enemy_kit_revision_mismatch');
+  finalEnemies=proof.enemies;
+  enemyMechanicLabels=proof.preview.flatMap(p=>[
+   ...p.abilityNames.map(name=>p.enemyId+': '+name),
+   ...p.phaseNames.map(name=>p.enemyId+': '+name),
+   ...p.traitIds.map(id=>p.enemyId+': '+id),
+  ]);
+ }
+ const finalInput:CombatInput={...input,players,enemies:[...finalEnemies]};
+ const persistence=reviewPartyV2RunBinding({
+  runId:party.runId,nodeId:party.nodeId,encounterRevision:party.encounterRevision,
+  stateRevision:party.stateRevision,contentVersion:party.contentVersion,
+  balanceVersion:party.balanceVersion,seed:finalInput.seed,
+  readyCheck:party.readyCheck,frozenRoster:party.frozenRoster,
+  actorCharacterIds:Object.fromEntries(runtime.map(row=>[row.actorId,row.characterId])),
+  combatInput:finalInput,
+ });
+ const scope=partySyncScopeFromRunBindingV2(persistence);
+ // Verify the exact immutable receipt set once. A per-character verifier must
+ // also approve its own source; the combined callback alone is insufficient.
+ const verifyRun=party.verifyPersisted;
+ const verifyPorts=players.map(actor=>portByCharacter.get(gearById.get(actor.id)!.characterId)!.verifyPersisted);
+ let verifiedDigest:string|undefined;
+ const traitAuthority=issuePersistedPartyEquipmentV2TraitAuthority(
+  finalInput,sources,persistence.binding,(binding,verifiedSources,digest)=>{
+   if(!verifiedSources.every((row,i)=>verifyPorts[i]([row],digest)===true)||
+      verifyRun(binding,verifiedSources,digest)!==true)return false;
+   verifiedDigest=digest;
+   return true;
+  });
+ const syncAuthority=synchronizationEnabled?
+  issuePartySyncAuthorityV2(scope,finalInput,(_scope,digest)=>digest===verifiedDigest):undefined;
+ const enemyAuthority=issuePersistedPartyEnemyV2EngineAuthority(
+  finalInput,persistence.binding,partyEnemySnapshot.enemyIds,partyEnemySnapshot.bossIds,
+  (_binding,digest)=>digest===verifiedDigest&&
+   enemyV2SnapshotDigest(partyEnemySnapshot)===kitDigest&&
+   enemyV2SnapshotDigest(kit.snapshot)===kitDigest&&
+   verifyKit(partyEnemySnapshot,digest)===true&&
+   enemyV2SnapshotDigest(partyEnemySnapshot)===kitDigest&&
+   enemyV2SnapshotDigest(kit.snapshot)===kitDigest);
+ const synchronizationReview=planPartySynchronizationV2('dungeon',scope.members);
+ return {
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy,rngReviewPolicy}),
+  enemyMechanicLabels,
+  equipmentEvidence:evidence,
+  synchronizationReview,
+  synchronizationRehearsal:{releaseEnabled:false,unsupported:[]},
+  partyPersistenceReview:persistence,
  };
 }

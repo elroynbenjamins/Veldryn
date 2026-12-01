@@ -25,7 +25,7 @@ const context={
  require:name=>name==='react'?React:name==='./supabase'?{supabase:fakeClient}:
   name==='./coop-client'?{coopErrorMessage:reason=>reason instanceof Error?reason.message:String(reason)}:
   name==='../core/coop-sync-policy'?{
-    coopSyncIntervalMs:(mode,urgency,connected)=>urgency==='decision'?(connected?3500:2000):urgency==='combat'?(connected?6000:2500):connected?(mode==='live'?12000:20000):mode==='live'?4000:6000,
+    coopSyncIntervalMs:(mode,urgency,connected)=>urgency==='decision'?(mode==='qmode'?(connected?8000:5000):(connected?3500:2000)):urgency==='combat'?(mode==='qmode'?1000:(connected?6000:2500)):connected?(mode==='live'?12000:20000):mode==='live'?4000:6000,
   }:(()=>{throw Error('Unexpected dependency: '+name)})(),
 };
 vm.runInNewContext(js,context,{filename:'useCoopRunSync.js'});

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
+import {gameplayHandler,GameplayError,type GameplayServices,type GameplayPhaseSample} from '../gameplay';
 import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
@@ -21,7 +21,10 @@ async function latencyReadOverlap(){
  const saved={accountId:'alice',state,version:7,serverNow:1000};
  const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('{"args":{},"type":"claim"}')))).map(b=>b.toString(16).padStart(2,'0')).join('');
  let analyticsActive=false,readActive=false,overlaps=0,analyticsCalls=0,authoritativeCalls=0;
+ const profiles:GameplayPhaseSample[]=[];
  const services:GameplayServices={
+  sampleGameplayProfile:()=>true,
+  reportGameplayProfile:sample=>profiles.push(sample),
   authenticate:async token=>token==='alice-token'?'alice':null,
   randomId:()=>{throw new Error('unexpected_random');},randomRoll:()=>{throw new Error('unexpected_random');},
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
@@ -56,6 +59,14 @@ async function latencyReadOverlap(){
  assert.equal(overlaps,2,'POST analytics and receipt read must overlap');
  assert.equal(authoritativeCalls,2,'Replay avoids a second full game read');
  assert.equal(analyticsCalls,2);
+ assert.equal(profiles.length,2,'unauthenticated requests are not profiled');
+ assert.equal(profiles[0].commandType,'snapshot');
+ assert.equal(profiles[1].commandType,'claim');
+ assert.equal(profiles[1].status,200);
+ for(const phase of ['auth','activity','state_load','serialization'] as const)assert.ok(Number.isFinite(profiles[0].phaseMs[phase]));
+ for(const phase of ['auth','activity','receipt','outcome','serialization'] as const)assert.ok(Number.isFinite(profiles[1].phaseMs[phase]));
+ assert.equal(profiles[1].phaseMs.state_load,undefined,'replay profiling must not trigger extra state reads');
+ assert.ok(profiles.every(sample=>Number.isFinite(sample.totalMs)&&!JSON.stringify(sample).includes('alice')));
  console.log('PASS gameplay read overlap, analytics failure isolation and authoritative receipt replay');
 }
 

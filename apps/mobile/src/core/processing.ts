@@ -98,15 +98,15 @@ export function startProcessingUntilLimited(state:GameState,recipeId:string,nowM
  return startProcessingBatch(state,recipeId,batches,nowMs);
 }
 
-export function previewProcessingReward(state:GameState,elapsed:number):RewardBundle{
+export function previewProcessingReward(state:GameState,elapsed:number,xpFactorAtWorkTime?:(atMs:number)=>number):RewardBundle{
   const activity=state.activity,processing=activity?.processing;
   if(activity?.kind!=='processing'||!processing)throw new Error('Missing reserved processing batch.');
   const seasonal=isWinterHearthLightRecipe(processing.recipeId),progress=elapsed/processing.cycleSeconds+(activity.progressFraction??0),actions=Math.min(processing.remainingBatches,seasonal?winterHearthCompletedBatchAllowance(state,activity.startedAtMs):MAX_PROCESSING_BATCHES,Math.max(0,Math.floor(progress+1e-10))),remaining=processing.remainingBatches-actions,remainders={...(state.rewardRemainders??{})};
-  const xpKey=activity.skillAffinity?affinityXpRemainderKey(state.character!.id,processing.skillId):`xp:processing:${processing.skillId}`,rawXp=actions*processing.xpPerBatch+(remainders[xpKey]??0),wholeXp=Math.floor(rawXp+1e-10),skill=state.skills.find(row=>row.skillId===processing.skillId);
+  const first=Math.max(0,(1-(activity.progressFraction??0))*processing.cycleSeconds),times=Array.from({length:actions},(_,index)=>Math.round(activity.lastClaimAtMs+(first+index*processing.cycleSeconds)*1000));
+  const xpKey=activity.skillAffinity?affinityXpRemainderKey(state.character!.id,processing.skillId):`xp:processing:${processing.skillId}`,rawXp=(xpFactorAtWorkTime?times.reduce((sum,at)=>sum+xpFactorAtWorkTime(at),0):actions)*processing.xpPerBatch+(remainders[xpKey]??0),wholeXp=Math.floor(rawXp+1e-10),skill=state.skills.find(row=>row.skillId===processing.skillId);
   const xp=Math.max(0,Math.min(wholeXp,totalXpAtLevel(100)-(skill?.xp??0)));remainders[xpKey]=xp<wholeXp?0:Math.max(0,rawXp-wholeXp);
   const mastery=professionMasteryMultipliers(processing.recipeId,state.account.professionMasteryByAction?.[processing.recipeId]),yieldKey=`mastery:processing:${processing.recipeId}:yield`,yieldRaw=actions*processing.outputPerBatch.quantity*mastery.yield+(remainders[yieldKey]??0),yieldQuantity=seasonal?actions*WINTER_HEARTH_LIGHTS_PER_BATCH:processing.fixedMealOutput?actions:Math.floor(yieldRaw+1e-10);
   if(!seasonal&&!processing.fixedMealOutput)remainders[yieldKey]=Math.max(0,yieldRaw-yieldQuantity);
-  const first=Math.max(0,(1-(activity.progressFraction??0))*processing.cycleSeconds),times=Array.from({length:actions},(_,index)=>Math.round(activity.lastClaimAtMs+(first+index*processing.cycleSeconds)*1000));
   const qualifyingActivitySeconds=remaining?elapsed:actions?Math.max(0,Math.min(elapsed,(times[times.length-1]-activity.lastClaimAtMs)/1000)):0;
   return {xp,gold:0,items:actions&&yieldQuantity?[{itemId:processing.outputPerBatch.itemId,quantity:yieldQuantity}]:[],kills:0,craftingActions:actions,elapsedSeconds:elapsed,qualifyingActivitySeconds,
     nextProcessingRemaining:remaining,nextProgressFraction:remaining?Math.max(0,Math.min(1-Number.EPSILON,progress-actions)):0,nextRewardRemainders:remainders,craftingCompletedAtMs:times,

@@ -14,7 +14,7 @@ export interface GearEnhancementState { rank:number; failures:number; statGemId?
 export type ActivityKind = 'combat' | 'mining' | 'woodcutting' | 'fishing' | 'herbalism' | 'alchemy' | 'processing' | 'faith' | 'training' | 'exploration';
 export type CombatTacticId='assault'|'balanced'|'guarded';
 export interface ActivityQueueGoal {kind:'duration_seconds'|'item_quantity'|'skill_level'|'session_kills';value:number;}
-export interface QueuedActivity {kind:'combat'|'gathering'|'faith'|'exploration'|'alchemy'|'processing';targetId:string;combatTacticId?:CombatTacticId;huntGoalId?:import('./hunt-goals').HuntGoalId;faithPracticeCount?:number;goal?:ActivityQueueGoal;}
+export interface QueuedActivity {kind:'combat'|'gathering'|'faith'|'exploration'|'alchemy'|'processing';targetId:string;combatTacticId?:CombatTacticId;huntGoalId?:import('./hunt-goals').HuntGoalId;faithPracticeCount?:number|'all';goal?:ActivityQueueGoal;}
 export type GatheringSkillId='mining'|'woodcutting'|'fishing'|'herbalism';
 export type SeasonId='spring'|'summer'|'autumn'|'winter';
 export type WeatherId='clear'|'rain'|'mist'|'storm'|'bloomwind'|'heatwave'|'harvest_wind'|'snow'|'frost';
@@ -96,6 +96,8 @@ export interface CharacterState {
 export interface EquipmentCraftJob{
   /** XP and affinity are captured for the crafting owner when inputs are reserved. */
   xpPerCraft?:number;
+  /** Frozen once the job completes, before the owner's candy can be replaced. */
+  seasonalSkillXpBps?:number;
   skillAffinity?:import('./class-skill-affinities').SkillAffinitySnapshot;
   id:string;
   recipeId:string;
@@ -195,6 +197,8 @@ export interface RewardBundle {
   craftingActions?:number; nextBrewRemaining?:number; nextProcessingRemaining?:number; craftingCompletedAtMs?:number[]; faithActions?:number; faithXp?:number; holyWaterConsumed?:number; faithWaterRefund?:number; nextFaithRemaining?:number; /** Remaining enemy HP after the last settled hunt hit. */ nextCombatEnemyHp?:number; nextProgressFraction?:number; nextRewardRemainders?:Record<string,number>;
   masteryMaterialRemainders?:Record<string,number>;
   classSkillXp?:Array<{skillId:string;xp:number}>;
+  /** Internal authoritative combat preview remainder, committed with awarded class XP. */
+  nextCombatClassSkillRemainders?:Record<string,number>;
   trainingActions?:number;
   xp:number; gold:number; items:ItemStack[]; kills:number; elapsedSeconds:number; qualifyingActivitySeconds?:number;
   preparationEncounters?:number; foodConsumed?:number; foodConsumedById?:ItemStack[]; endHp?:number; stoppedReason?:string;

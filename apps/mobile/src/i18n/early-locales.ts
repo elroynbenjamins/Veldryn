@@ -15,6 +15,14 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Apple account": ["Аккаунт Apple","Apple hesabı"],
+  "Sign in with Apple": ["Войти через Apple","Apple ile giriş yap"],
+  "Link Apple to keep your progress.": ["Привяжите Apple, чтобы сохранить прогресс.","İlerlemeni korumak için Apple hesabını bağla."],
+  "Apple account linked. Your progress is kept.": ["Аккаунт Apple привязан. Ваш прогресс сохранён.","Apple hesabı bağlandı. İlerlemen korundu."],
+  "Could not verify the Apple account link.": ["Не удалось подтвердить привязку Apple.","Apple hesap bağlantısı doğrulanamadı."],
+  "This Apple account is already linked to another VELDRYN account.": ["Этот аккаунт Apple уже связан с другим аккаунтом VELDRYN.","Bu Apple hesabı zaten başka bir VELDRYN hesabına bağlı."],
+  "Apple sign-in is unavailable in this build.": ["Вход через Apple недоступен в этой сборке.","Bu sürümde Apple ile giriş kullanılamıyor."],
+  "Apple sign-in could not be completed.": ["Не удалось завершить вход через Apple.","Apple ile giriş tamamlanamadı."],
   "Memberships": ["Подписки","Üyelikler"],
   "New purchases are not available in this iOS test build. Your existing account benefits remain active.": ["Новые покупки недоступны в этой тестовой версии для iOS. Действующие преимущества вашего аккаунта сохраняются.","Bu iOS test sürümünde yeni satın alımlar yapılamaz. Mevcut hesap avantajların etkin kalır."],
   "Combat & Gathering Speed": ["Скорость боя и сбора","Savaş ve toplama hızı"],

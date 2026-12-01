@@ -198,18 +198,29 @@ export class SoloEncounterPersistenceServiceV2 {
  async replay(
   scope:TrustedSoloIdentityV2,serverEnabled=false,
  ):Promise<CombatResult>{
-  const snapshot=await this.load(scope,serverEnabled);
+  return (await this.replayBound(scope,serverEnabled)).result;
+ }
+
+ /** Pair the replay with the SAME validated immutable snapshot. Settlement
+  * must not combine an earlier load with a separately loaded replay. */
+ async replayBound(
+  scope:TrustedSoloIdentityV2,serverEnabled=false,
+ ):Promise<{readonly snapshot:StoredSoloEncounterV2;readonly result:CombatResult}>{
+  if(!serverEnabled)fail('feature_disabled');
+  validateScope(scope);
+  const frozenScope=Object.freeze({...scope});
+  const snapshot=await this.load(frozenScope,true);
   const input=detached(snapshot.combatInput);
   const kit=snapshot.preparedKit;
   // The persistence port is already the authoritative read path and scope
   // verifier. The exact kit/actor hash was checked by validateStored.
   const authority=issueEnemyV2EngineAuthority({
    source:'server-persisted-v2',version:2,ruleset:kit.ruleset,
-   mode:'solo',encounterId:scope.encounterId,
+   mode:'solo',encounterId:frozenScope.encounterId,
    revision:kit.revision,seed:kit.seed,
    playerIds:input.players.map(p=>p.id),
    enemyIds:kit.enemyIds,bossIds:kit.bossIds,
   },input,(_evidence,digest)=>digest===enemyV2SnapshotDigest(input));
-  return simulateCombat(input,authority);
+  return {snapshot,result:simulateCombat(input,authority)};
  }
 }

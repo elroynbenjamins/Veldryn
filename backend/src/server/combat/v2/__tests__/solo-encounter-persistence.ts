@@ -125,7 +125,14 @@ async function run(){
  assert.equal(prepared.combatInput.enemies[0].id,basicEnemy.id);
  assert.equal(prepared.snapshotDigest,enemyV2SnapshotDigest(
   Object.fromEntries(Object.entries(prepared).filter(([k])=>k!=='snapshotDigest'))));
+ const readsBefore=seenRpcs.filter(name=>name===SOLO_SNAPSHOT_READ_RPC_V2).length;
+ const bound=await service.replayBound(scope,true);
+ assert.equal(seenRpcs.filter(name=>name===SOLO_SNAPSHOT_READ_RPC_V2).length,readsBefore+1);
+ assert.deepEqual(bound.snapshot,prepared);
  const first=await service.replay(scope,true);
+ assert.deepEqual(bound.result,first);
+ bound.snapshot.combatInput.enemies[0].stats.attackPower=99999;
+ assert.deepEqual(await service.load(scope,true),prepared);
  const second=await service.replay(scope,true);
  assert.deepEqual(first,second,'Exact stored CombatInput replays deterministically');
  assert.ok(first.events.length>1);

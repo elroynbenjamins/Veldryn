@@ -62,7 +62,7 @@ export interface SoloRewardSettlementStoreV2 {
   Promise<SoloRewardReceiptV2>;
 }
 export interface SoloRewardSettlementDepsV2 {
- readonly solo:Pick<SoloEncounterPersistenceServiceV2,'load'|'replay'>;
+ readonly solo:Pick<SoloEncounterPersistenceServiceV2,'replayBound'>;
  readonly store:SoloRewardSettlementStoreV2;
  readonly policy:ApprovedSoloRewardPolicyV2;
 }
@@ -163,22 +163,42 @@ export class SoloRewardSettlementServiceV2 {
   if(!scope||!id(scope.accountId)||!id(scope.characterId)||!id(scope.encounterId))
    denied('invalid_scope');
   // ALWAYS use validated persistence, never caller-provided result or loot.
-  const snapshot=await this.deps.solo.load(scope,true);
-  const result=await this.deps.solo.replay(scope,true);
+  const frozenScope=Object.freeze({...scope});
+  const bound=await this.deps.solo.replayBound(frozenScope,true);
+  const snapshot=bound.snapshot,result=bound.result;
+  if(!snapshot||snapshot.accountId!==frozenScope.accountId||
+   snapshot.characterId!==frozenScope.characterId||
+   snapshot.encounterId!==frozenScope.encounterId||
+   !validDigest(snapshot.snapshotDigest))denied('replay_scope_mismatch');
   const outcomeDigest=battleOutcomeDigest(snapshot,result);
-  const previous=await this.deps.store.load(scope);
-  if(previous)return validateReceipt(scope,snapshot,outcomeDigest,previous);
+  // A trusted port must still return immutable evidence throughout this call.
+  const snapshotEvidence=digest(snapshot),resultEvidence=digest(result);
+  const unchanged=()=>digest(snapshot)===snapshotEvidence&&digest(result)===resultEvidence;
+  const previous=await this.deps.store.load(frozenScope);
+  if(!unchanged())denied('replay_evidence_changed');
+  if(previous)return validateReceipt(frozenScope,snapshot,outcomeDigest,previous);
   if(!result.victory||result.reason!=='victory')denied('combat_not_victorious');
   // The policy must be explicitly approved by server code before any grant
   // computation; replay receipt bypasses a later rotated policy.
   if(!this.deps.policy||this.deps.policy.approved!==true)
    denied('unapproved_policy');
-  const plan=makeReceipt(scope,snapshot,outcomeDigest,this.deps.policy,
-   await this.deps.policy.quote(snapshot,result));
-  const committed=await this.deps.store.commitOnce(scope,plan);
+  // Quote only detached evidence, never the canonical snapshot or replay.
+  const quoteSnapshot=JSON.parse(JSON.stringify(snapshot)) as StoredSoloEncounterV2;
+  const quoteResult=JSON.parse(JSON.stringify(result)) as CombatResult;
+  const policy=this.deps.policy;
+  const policyFields=()=>({policyId:policy.policyId,approved:policy.approved,
+   maxGrantAmount:policy.maxGrantAmount,allowedResources:policy.allowedResources});
+  const policyEvidence=digest(policyFields()),quote=policy.quote;
+  const raw=await quote.call(policy,quoteSnapshot,quoteResult);
+  if(!unchanged()||digest(quoteSnapshot)!==snapshotEvidence||digest(quoteResult)!==resultEvidence||
+   digest(policyFields())!==policyEvidence||policy.quote!==quote||this.deps.policy!==policy)
+   denied('quote_evidence_changed');
+  const plan=makeReceipt(frozenScope,snapshot,outcomeDigest,policy,raw);
+  const committed=await this.deps.store.commitOnce(frozenScope,JSON.parse(JSON.stringify(plan)) as SoloRewardReceiptV2);
+  if(!unchanged())denied('replay_evidence_changed');
   // The store may return the first existing receipt after a concurrent caller.
   // Never require its policy to be the currently selected one, but always
   // require the exact immutable encounter and replay outcome.
-  return validateReceipt(scope,snapshot,outcomeDigest,committed);
+  return validateReceipt(frozenScope,snapshot,outcomeDigest,committed);
  }
 }

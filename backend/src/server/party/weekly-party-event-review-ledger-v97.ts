@@ -54,6 +54,12 @@ function sameReceipt(
 ):boolean{
  return enemyV2SnapshotDigest(a)===enemyV2SnapshotDigest(b);
 }
+// Return a detached plain receipt after canonical readback comparison.
+// In-memory adapters can retain references; a caller must never receive
+// the store's internal row or nested account array.
+function detachedReceipt(r:NonpayingReviewReceiptV97):NonpayingReviewReceiptV97{
+ return {...r,accountIds:[...r.accountIds]};
+}
 function requireCanonicalReceipt(r:NonpayingReviewReceiptV97){
  if(!r||r.version!==PARTY_EVENT_REVIEW_LEDGER_V97_VERSION||
   r.status!=='qa_evidence_only'||!validDigest(r.key)||
@@ -118,16 +124,16 @@ export async function recordNonpayingPartyReviewV97(input:{
   if(prior!==null){
    requireCanonicalReceipt(prior);
    if(!sameReceipt(prior,expected))fail('conflicting_replay');
-   return {receipt:prior,newlyRecorded:false};
+   return {receipt:detachedReceipt(expected),newlyRecorded:false};
   }
   // Never give the store the object used as our comparison baseline.
   // An adapter mutating its insert argument must not change expected.
-  await tx.insert({...expected,accountIds:[...expected.accountIds]});
+  await tx.insert(detachedReceipt(expected));
   const readback=await tx.read(key);
   // Throw explicitly so strict TypeScript narrows the nullable store read.
   if(readback===null)throw Error('party_event_v97_missing_readback');
   requireCanonicalReceipt(readback);
   if(!sameReceipt(readback,expected))fail('incorrect_readback');
-  return {receipt:readback,newlyRecorded:true};
+  return {receipt:detachedReceipt(expected),newlyRecorded:true};
  });
 }

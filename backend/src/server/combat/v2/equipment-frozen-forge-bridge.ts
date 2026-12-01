@@ -227,7 +227,7 @@ export function compileRealFrozenForgeActorV2(
  }
  // The verifier must be attached to a real locked account snapshot in a
  // future privileged adapter, not to input JSON. No such adapter is mounted.
- const digest=enemyV2SnapshotDigest({
+ const readDigest=()=>enemyV2SnapshotDigest({
   source:'EQ2_FROZEN_FORGE_COMBAT_QA',accountId:source.accountId,
   ledgerRevision:source.ledgerRevision,
   jobs:source.jobs,awards:source.awards,
@@ -244,8 +244,14 @@ export function compileRealFrozenForgeActorV2(
   }).sort((a,b)=>a.requestId.localeCompare(b.requestId)),
   build:build.selected,
  });
- if(!source.verifyPersisted(digest,source.ledgerRevision))
+ const digest=readDigest();
+ // A privileged reader must explicitly approve this exact revision, and
+ // must not change any digest-bound ledger/build data during verification.
+ // Rehash the same complete evidence, including already resolved references;
+ // a successful callback cannot turn an older snapshot into new gear.
+ if(source.verifyPersisted(digest,source.ledgerRevision)!==true)
   reject('persisted_custody_not_verified');
+ if(readDigest()!==digest)reject('verified_snapshot_changed_during_read');
  const classOnly=issueClassOnlyActorV2(actor,build.verified,source.classBaselinePolicy);
  const skilled=compileServerSkillBuildV2(true,{...build,actor:classOnly});
  const sum={attack:0,defense:0,hp:0};

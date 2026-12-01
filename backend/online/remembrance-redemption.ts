@@ -15,7 +15,7 @@ export interface TrustedRemembranceContext{
 }
 const season=REMEMBRANCE_2026;
 const runtimeId='EVT_ANNUAL_001_2026';
-function runtimeMatches(context:TrustedRemembranceContext):boolean{
+export function remembranceRuntimeMatches(context:TrustedRemembranceContext):boolean{
  const e=context.liveEvent;
  return !!e?.enabled&&e.eventId===runtimeId&&e.startsAtMs===season.startsAtMs&&
  e.endsAtMs===season.endsAtMs&&e.graceEndsAtMs===season.claimsEndAtMs;
@@ -26,7 +26,7 @@ export function remembranceOwned(state:GameState,kind:RemembranceKind,id:string)
  return normalizeOwnedPetIds(state.account.unlockedCosmeticPetIds,state.character?.ownedPetIds,
    ...(state.otherCharacters??[]).map(row=>row.character.ownedPetIds)).includes(id);
 }
-function validatedReceipts(state:GameState):readonly RemembranceReceipt[]{
+export function validatedRemembranceReceipts(state:GameState):readonly RemembranceReceipt[]{
  const rows=state.account.remembranceRedemptionsByYear?.['2026']??[];
  if(!Array.isArray(rows))throw new Error('remembrance_invalid_ledger');
  const seen=new Set<string>();
@@ -47,9 +47,9 @@ function validatedReceipts(state:GameState):readonly RemembranceReceipt[]{
 export function redeemRemembranceReward(previous:GameState,rewardId:string,context:TrustedRemembranceContext):GameState{
  const offer=remembranceOffer(season.year,rewardId);
  if(!offer||!context.releasedSourceEventIds.includes(offer.sourceEventId))throw new Error('remembrance_ineligible_reward');
- const rows=validatedReceipts(previous);
+ const rows=validatedRemembranceReceipts(previous);
  const count=rows.filter(row=>remembranceOffer(season.year,row.rewardId)?.kind===offer.kind).length;
- const status=remembranceOfferStatus({season,serverNowMs:context.serverNowMs,enabled:runtimeMatches(context),
+ const status=remembranceOfferStatus({season,serverNowMs:context.serverNowMs,enabled:remembranceRuntimeMatches(context),
    createdAtMs:context.accountCreatedAtMs,offer,owned:remembranceOwned(previous,offer.kind,rewardId),redeemedCount:count});
  if(status!=='available')throw new Error('remembrance_'+status);
  // A receipt without ownership indicates inconsistent persisted state; never grant again.

@@ -37,7 +37,11 @@ jobs:
           pnpm --dir backend install --frozen-lockfile
           pnpm --dir apps/mobile install --frozen-lockfile
       - name: Typecheck and exercise Remembrance
-        run: pnpm --dir backend test:remembrance
+        run: |
+          pnpm --dir backend test:remembrance
+          node backend/dist/online/backend/online/tests/event-expedition-runtime.js
+          pnpm --dir apps/mobile typecheck
+          node apps/mobile/tests/turning-of-the-age-preview-ui.cjs
       - name: Rebuild and verify canonical bundles
         run: |
           pnpm --dir backend build:online

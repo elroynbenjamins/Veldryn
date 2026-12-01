@@ -63,6 +63,8 @@ export class OnlineEventExpeditionRuntime{
   return prior;
  }
  async start(accountId:string,request:OnlineEventExpeditionStartRequest){
+  // Turning was replaced by the annual Remembrance festival, not a dungeon.
+  if(request.eventExpeditionId==='EVENT_TURNING_CHRONICLE_VAULT')throw new GameplayError('unknown_event_expedition');
   const hash=digest(request),prior=await this.receipt(accountId,'event_start_v1',accountId,request.requestId,hash);if(prior)return prior.response;
   const definition=EVENT_EXPEDITIONS.find(item=>item.id===request.eventExpeditionId);if(!definition)throw new GameplayError('unknown_event_expedition');
   const selectedTier=request.tier??1,requiredLevel=eventTierMinLevel(definition,selectedTier);

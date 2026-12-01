@@ -20,6 +20,7 @@ function preparedState(classId:ClassId,name:string,level:number,characterId:stri
 async function main(){
  for(const definition of EVENT_EXPEDITIONS){
   const mobile=seasonalEventExpeditionInfo(definition.liveEventSeriesId+'_2026');
+  if(definition.id==='EVENT_TURNING_CHRONICLE_VAULT'){assert.equal(mobile,undefined,'Archived Turning route must not appear in live identity lookup');continue;}
   assert.ok(mobile,`mobile identity missing for ${definition.id}`);
   assert.deepEqual({
    expeditionId:mobile!.expeditionId,eventName:mobile!.eventName,name:mobile!.name,description:mobile!.description,
@@ -149,6 +150,8 @@ async function main(){
   },
  };
  const runtime=new OnlineEventExpeditionRuntime(services);
+ await assert.rejects(()=>runtime.start(controllerRecord.accountId,{requestId:'retired-turning-0001',eventExpeditionId:'EVENT_TURNING_CHRONICLE_VAULT',characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}),/unknown_event_expedition/);
+ assert.equal(stored,undefined,'Retired expedition must not persist a run');
  const start=await runtime.start(controllerRecord.accountId,{requestId:'event-start-0001',eventExpeditionId:'EVENT_SUNCREST_SHATTERED_ISLES',characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:6}) as any;
  assert.ok(stored,'an older UI revision must still start an eligible seasonal dungeon from authoritative server gear');
  assert.equal(frozenControllerSnapshot?.revision,7,'event controller must be frozen from current server revision');

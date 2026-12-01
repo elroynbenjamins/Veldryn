@@ -50,6 +50,11 @@ export function createAppleSandboxVerifier(config){
    * handler still has to verify nested JWS, bind ownership, dedupe the UUID,
    * query subscription status as needed and commit durable state before ACK.
    */
+  async renewal(signedRenewalInfo){
+   if(!compactJws(signedRenewalInfo))throw new AppleSignedDataError('invalid_signed_data');
+   try{return await verifier.verifyAndDecodeRenewalInfo(signedRenewalInfo);}
+   catch{throw new AppleSignedDataError('invalid_signed_data');}
+  },
   async notification(signedPayload){
    if(!compactJws(signedPayload))throw new AppleSignedDataError('invalid_signed_data');
    try{return await verifier.verifyAndDecodeNotification(signedPayload);}

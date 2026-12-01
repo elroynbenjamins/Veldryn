@@ -18,6 +18,7 @@ export function useRemembrance(mode:Mode,visible:boolean){
  const entryRef=useRef<{scope:string;view:Payload|null}|null>(null);
  const sequence=useRef(0);
  const [entry,setEntry]=useState<{scope:string;view:Payload|null}|null>(null);
+ const [failedScope,setFailedScope]=useState<string|null>(null);
  const refresh=useCallback(async()=>{
   if(!scope||!accountId||!supabase||!url||!key)throw Error('remembrance_unavailable');
   const requestId=++sequence.current;
@@ -42,11 +43,11 @@ export function useRemembrance(mode:Mode,visible:boolean){
     }
    }
    if(!current())throw Error('account_changed');
-   entryRef.current={scope,view};setEntry(entryRef.current);
-  }catch(e){if(current()){entryRef.current=null;setEntry(null);}throw e;}finally{clearTimeout(timeout);}
+   entryRef.current={scope,view};setEntry(entryRef.current);setFailedScope(null);
+  }catch(e){if(current()){setFailedScope(scope);}throw e;}finally{clearTimeout(timeout);}
  },[scope,accountId,mode]);
  useEffect(()=>{
-  entryRef.current=null;setEntry(null);
+  entryRef.current=null;setEntry(null);setFailedScope(null);
   if(!scope)return;
   void refresh().catch(()=>{});
   // Retry a failed initial read or a not-yet-released event without requiring
@@ -55,5 +56,5 @@ export function useRemembrance(mode:Mode,visible:boolean){
   const timer=setInterval(tick,60000),sub=AppState.addEventListener('change',status=>{if(status==='active')tick()});
   return()=>{sequence.current++;clearInterval(timer);sub.remove();};
  },[scope,refresh]);
- return {view:entry&&entry.scope===scope?entry.view:null,refresh:scope?refresh:undefined};
+ return {view:entry&&entry.scope===scope?entry.view:null,stale:!!scope&&failedScope===scope,refresh:scope?refresh:undefined};
 }

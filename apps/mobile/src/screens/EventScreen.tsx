@@ -41,7 +41,7 @@ import type {GuildPveEncounter} from '../core/guild-pve-encounters';
 import type {EventActivitySource} from '../content/live-events';
 import {EventAdditionalRewards} from '../components/EventAdditionalRewards';
 
-type Props={state:GameState;remembranceView?:RemembranceFestivalView;onRefreshRemembrance?:()=>Promise<void>;onRefreshExchange?:()=>Promise<void>;exchangeGameplayBusy?:boolean;onChange:(state:GameState)=>void|Promise<unknown>;onCommand?:(command:GameCommand)=>Promise<boolean>;onOpenSeasonalExpedition?:(liveEventId:string,prelaunchPractice?:true)=>void;onOpenGuildEventBoss?:()=>void;onOpenEventActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;authoritativeGuildPve?:boolean};
+type Props={state:GameState;remembranceViewStale?:boolean;remembranceView?:RemembranceFestivalView;onRefreshRemembrance?:()=>Promise<void>;onRefreshExchange?:()=>Promise<void>;exchangeGameplayBusy?:boolean;onChange:(state:GameState)=>void|Promise<unknown>;onCommand?:(command:GameCommand)=>Promise<boolean>;onOpenSeasonalExpedition?:(liveEventId:string,prelaunchPractice?:true)=>void;onOpenGuildEventBoss?:()=>void;onOpenEventActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;authoritativeGuildPve?:boolean};
 type Tab='Overview'|'Activities'|'Shop'|'Rewards';
 function CurrencyBalance({amount,name,source}:{amount:number;name:string;source?:number}){
  const language=useGameLanguage();
@@ -61,7 +61,7 @@ export function EventScreen(props:Props){
   runtime?.enabled===true&&runtime.eventId==='EVT_ANNUAL_001_2026'&&runtime.startsAtMs===REMEMBRANCE_2026.startsAtMs&&runtime.endsAtMs===REMEMBRANCE_2026.endsAtMs&&runtime.graceEndsAtMs===REMEMBRANCE_2026.claimsEndAtMs&&
   (view.phase==='festival'||view.phase==='claiming')&&view.serverNowMs>=REMEMBRANCE_2026.startsAtMs&&view.serverNowMs<REMEMBRANCE_2026.claimsEndAtMs&&view.claimsEndAtMs===REMEMBRANCE_2026.claimsEndAtMs;
  const colors=useMemo(()=>eventTheme(base,remembrance?{accent:'#e4bd63',visualKey:'turning_of_the_age'}:event?.definition),[base,remembrance,event?.definition.accent,event?.definition.visualKey]);
- if(remembrance&&view)return <GameThemeScope colors={colors}><View style={{flex:1,minHeight:0,backgroundColor:colors.bg}}><RemembranceFestival key={view.accountId+':2026'} view={view} reduceMotion={props.state.settings.reduceMotion} onRefresh={props.onRefreshRemembrance} onRedeem={props.onCommand&&props.onRefreshRemembrance&&!props.exchangeGameplayBusy?id=>props.onCommand!({type:'event_remembrance_redeem',args:{id}}):undefined}/></View></GameThemeScope>;
+ if(remembrance&&view)return <GameThemeScope colors={colors}><View style={{flex:1,minHeight:0,backgroundColor:colors.bg}}><RemembranceFestival key={view.accountId+':2026'} view={view} stale={props.remembranceViewStale} reduceMotion={props.state.settings.reduceMotion} onRefresh={props.onRefreshRemembrance} onRedeem={props.onCommand&&props.onRefreshRemembrance&&!props.exchangeGameplayBusy&&!props.remembranceViewStale?id=>props.onCommand!({type:'event_remembrance_redeem',args:{id}}):undefined}/></View></GameThemeScope>;
  return <GameThemeScope colors={colors}><View style={{flex:1,minHeight:0,backgroundColor:colors.bg}}><EventContent {...props} now={now}/></View></GameThemeScope>;
 }
 function EventContent({state,onChange,onCommand,onRefreshExchange,exchangeGameplayBusy,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenEventActivity,authoritativeGuildPve=false,now}:Props&{now:number}){

@@ -39,6 +39,12 @@ const rows={
  professionActions:['Profession actions','Berufsaktionen','Acciones de profesión','Beroepsacties','Azioni di professione','Actions de métier','Действия профессий','Meslek işlemleri'],
  estimatedOnlineSeconds:['Estimated online time','Geschätzte Onlinezeit','Tiempo en línea estimado','Geschatte online tijd','Tempo online stimato','Temps en ligne estimé','Примерное время онлайн','Tahmini çevrimiçi süre'],
  activitySeconds:['Tracked activity time','Erfasste Aktivitätszeit','Tiempo de actividad registrado','Bijgehouden activiteitstijd','Tempo di attività registrato','Temps d’activité suivi','Учтённое время активности','Takip edilen etkinlik süresi'],
+ adventure:['Adventure','Abenteuer','Aventura','Avontuur','Avventura','Aventure','Приключение','Macera'],
+ gathering:['Gathering','Sammeln','Recolección','Verzamelen','Raccolta','Collecte','Собирательство','Toplama'],
+ professions:['Professions','Berufe','Profesiones','Beroepen','Professioni','Métiers','Профессии','Meslekler'],
+ time:['Time in the realm','Zeit im Reich','Tiempo en el reino','Tijd in het rijk','Tempo nel regno','Temps dans le royaume','Время в мире','Diyarda geçirilen süre'],
+ frozen:['Chronicle cutoff','Stichtag der Chronik','Fecha de cierre de la crónica','Peildatum kroniek','Data di chiusura della cronaca','Date de clôture de la chronique','Дата завершения хроники','Günlük kapanış tarihi'],
+ claimPeriod:['Final voucher redemption period','Letzte Einlösefrist','Último plazo de canje','Laatste inwisselperiode','Ultimo periodo di riscatto','Dernière période d’échange','Последний срок обмена','Son kupon kullanma dönemi'],
  activeDays:['Active days','Aktive Tage','Días activos','Actieve dagen','Giorni attivi','Jours actifs','Активные дни','Aktif günler'],
  charactersCreated:['Heroes created','Erstellte Helden','Héroes creados','Gemaakte helden','Eroi creati','Héros créés','Созданные герои','Oluşturulan kahramanlar'],
 } satisfies Record<string,Row>;

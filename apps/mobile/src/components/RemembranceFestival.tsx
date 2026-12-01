@@ -8,6 +8,8 @@ import {localizeGameplay} from '../i18n/gameplay';
 import {remembranceText,type RemembranceTextKey} from '../i18n/remembrance';
 import {useGameTheme} from '../theme/ThemeContext';
 import {BoardTabs} from './BoardTabs';
+import {UiIcon} from './UiIcon';
+import type {UiIconName} from '../theme/ui-icons';
 import {Panel} from './Panel';
 import {GameButton} from './GameButton';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
@@ -17,6 +19,12 @@ import {EVENT_COMPANIONS} from '../content/event-companions-v2';
 
 type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
+const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
+ {label:'adventure',icon:'character',keys:['monstersDefeated','charactersCreated']},
+ {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
+ {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions']},
+ {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds']},
+];
 const date=(value:number,language:string)=>new Date(value).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
 function metricValue(metric:ChronicleMetric,language:string){
  if(metric.key==='estimatedOnlineSeconds'||metric.key==='activitySeconds'){
@@ -30,6 +38,7 @@ function metricValue(metric:ChronicleMetric,language:string){
  * change a server-sealed Chronicle into a revealed one. */
 export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key);
+ const {width,fontScale}=useWindowDimensions(),compact=width<400||fontScale>=1.2;
  if(view.status==='sealed'){
   const minutes=Math.max(0,Math.ceil((view.revealsAtMs-view.serverNowMs)/60000));
   const remaining=Math.floor(minutes/1440)+'d '+Math.floor(minutes%1440/60)+'h '+minutes%60+'m';
@@ -46,28 +55,40 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
  const metrics=view.metrics.filter(metric=>metric.key!=='activeDays');
  return <View style={s.stack}>
   <Panel accentColor={C.selectionLine}>
-   <Text style={[s.eyebrow,{color:C.accent}]}>{t('chronicle')} · {view.year}</Text>
-   <Text style={[s.copy,{color:C.muted}]}>{t('joined')}</Text>
-   <Text style={[s.large,{color:C.text}]}>{date(view.accountCreatedAtMs,language)}</Text>
-   <Text style={[s.copy,{color:C.muted}]}>{date(view.cutoffAtMs,language)} · 00:00 UTC</Text>
+   <View style={s.detailRow}><UiIcon name="calendar" size={30}/><View style={s.flex}>
+    <Text style={[s.eyebrow,{color:C.accent}]}>{t('chronicle')} · {view.year}</Text>
+    <Text style={[s.copy,{color:C.muted}]}>{t('joined')}</Text>
+    <Text style={[s.large,{color:C.text}]}>{date(view.accountCreatedAtMs,language)}</Text>
+   </View></View>
+   <View style={[s.cutoff,{borderTopColor:C.line}]}>
+    <Text style={[s.meta,{color:C.muted}]}>{t('frozen')}</Text>
+    <Text style={[s.meta,{color:C.text}]}>{date(view.cutoffAtMs,language)} · 00:00 UTC</Text>
+   </View>
   </Panel>
   {metrics.some(metric=>metric.coverage==='partial')?<Text style={[s.copy,{color:C.muted}]}>{t('partial')}</Text>:null}
-  {metrics.length?metrics.map(metric=><Panel key={metric.key} style={s.stat}>
-   <View style={s.flex}><Text style={[s.title,{color:C.text}]}>{t(metric.key)}</Text>
-    {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t('tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
-   </View>
-   <Text style={[s.large,{color:C.accent}]}>{metricValue(metric,language)}</Text>
-  </Panel>):<Panel><Text style={[s.copy,{color:C.muted}]}>{t('noMetrics')}</Text></Panel>}
+  {chronicleGroups.map(group=>{
+   const rows=group.keys.flatMap(key=>metrics.filter(metric=>metric.key===key));
+   if(!rows.length)return null;
+   return <Panel key={group.label}>
+    <View style={s.groupHeading}><UiIcon name={group.icon} size={22}/><Text style={[s.title,{color:C.text,flex:1}]}>{t(group.label)}</Text></View>
+    <View style={[s.metricGrid,!compact&&s.grid]}>{rows.map(metric=><View key={metric.key} style={[s.metricCard,!compact&&s.half,{backgroundColor:C.panel2,borderColor:C.line}]}>
+      <Text style={[s.metricValue,{color:C.accent}]}>{metricValue(metric,language)}</Text>
+      <Text style={[s.title,{color:C.text}]}>{t(metric.key)}</Text>
+      {metric.coverage==='partial'?<Text style={[s.meta,{color:C.muted}]}>{t('tracked')} {date(metric.trackedSinceMs,language)}</Text>:null}
+    </View>)}</View>
+   </Panel>;
+  })}
+  {!metrics.length?<Panel><Text style={[s.copy,{color:C.muted}]}>{t('noMetrics')}</Text></Panel>:null}
  </View>;
 }
 
 export interface RemembranceFestivalProps{
- view:RemembranceFestivalView;reduceMotion:boolean;
+ view:RemembranceFestivalView;reduceMotion:boolean;stale?:boolean;
  /** No optimistic grant; caller returns true only after authoritative commit. */
  onRedeem?:(rewardId:string)=>Promise<boolean>;
  onRefresh?:()=>Promise<void>;
 }
-export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:RemembranceFestivalProps){
+export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRefresh}:RemembranceFestivalProps){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key),gl=(value:string)=>localizeGameplay(language,value);
  const [tab,setTab]=useState<Tab>('year'),[kind,setKind]=useState<RemembranceKind>('pet'),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false);
  const lock=useRef(false),mounted=useRef(true);
@@ -76,7 +97,7 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
  const entries=remembranceDisplayRows(view),visible=entries.filter(row=>row.kind===kind);
  const selection=entries.find(row=>row.reward.id===selected);
  const remaining=selection?view.remaining[selection.kind]:0;
- const redeemable=!!selection&&selection.status==='available'&&remaining>0&&!!onRedeem&&!uncertain&&!busy&&view.serverNowMs<view.claimsEndAtMs;
+ const redeemable=!!selection&&selection.status==='available'&&remaining>0&&!!onRedeem&&!uncertain&&!stale&&!busy&&view.serverNowMs<view.claimsEndAtMs;
  const refresh=async()=>{if(lock.current||!onRefresh)return;lock.current=true;setBusy(true);try{await onRefresh();if(mounted.current)setUncertain(false)}catch{if(mounted.current)setUncertain(true)}finally{lock.current=false;if(mounted.current)setBusy(false)}};
  // Refresh against server time while the festival screen is foregrounded.
  // The interval itself cannot unlock a sealed Chronicle.
@@ -97,9 +118,9 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
  const pet=selection?.kind==='pet'?[...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS].find(row=>row.id===selection.reward.id):undefined;
  const companion=selection?.kind==='companion'?EVENT_COMPANIONS.find(row=>row.id===selection.reward.id):undefined;
  return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.page}>
-  <ImageBackground source={require('../../assets/card-backgrounds/cosmic_gate_wide_v2.webp')} resizeMode="cover" style={s.hero} imageStyle={s.heroImage}>
+  <ImageBackground source={require('../../assets/card-backgrounds/cosmic_gate_wide_v2.webp')} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
    <View style={s.shade}/><View style={s.heroCopy}>
-    <Text style={s.heroKicker}>2026 / 2027</Text><Text style={s.heroTitle}>{t('title')}</Text>
+    <View style={s.heroKickerRow}><View style={s.heroRule}/><Text style={s.heroKicker}>2026 / 2027</Text><View style={s.heroRule}/></View><Text style={s.heroTitle}>{t('title')}</Text>
     <Text style={s.heroSubtitle}>{t('subtitle')}</Text>
    </View>
   </ImageBackground>
@@ -110,17 +131,18 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
     <View style={[s.vouchers,!two&&s.vouchersStack]}>{kinds.map(k=><Pressable key={k} accessibilityRole="button" accessibilityState={{selected:kind===k}} accessibilityLabel={t(k)+' '+view.remaining[k]+'/'+REMEMBRANCE_VOUCHERS[k]} onPress={()=>{setKind(k);setSelected(null)}} style={[s.voucher,{backgroundColor:kind===k?C.selection:C.panel2,borderColor:kind===k?C.selectionLine:C.line}]}>
      <Text style={[s.large,{color:C.accent}]}>{view.remaining[k]}/{REMEMBRANCE_VOUCHERS[k]}</Text><Text style={[s.meta,{color:C.text,textAlign:'center'}]}>{t(k)}</Text>
     </Pressable>)}</View>
+    {view.phase==='claiming'?<Text style={[s.copy,{color:C.warning}]}>{t('claimPeriod')}</Text>:null}
     <Text style={[s.meta,{color:C.muted}]}>{t('expires')} {date(view.claimsEndAtMs,language)} · 00:00 UTC</Text>
    </Panel>
    <View style={[s.cards,two&&s.grid]}>{visible.map(row=><Pressable key={row.reward.id} accessibilityRole="button" accessibilityLabel={gl(row.reward.name)+' · '+t(row.status)} onPress={()=>setSelected(row.reward.id)} style={[s.card,two&&s.half,{backgroundColor:C.panel,borderColor:C.line}]}>
-    <RewardArt reward={row.reward} definition={row.definition} size={64}/>
+    <View style={s.rewardArtWrap}><RewardArt reward={row.reward} definition={row.definition} size={64}/>{row.status==='owned'?<View accessible={false} style={[s.ownedMark,{backgroundColor:C.panel,borderColor:C.good}]}><Text style={[s.ownedGlyph,{color:C.good}]}>✓</Text></View>:null}</View>
     <Text style={[s.title,{color:C.text,textAlign:'center'}]}>{gl(row.reward.name)}</Text>
     <Text style={[s.meta,{color:eventRewardRarity[row.reward.rarity],textAlign:'center'}]}>{gl(row.reward.rarity)} · {gl(row.definition.name)}</Text>
     <Text style={[s.status,{color:row.status==='owned'?C.good:row.status==='available'?C.accent:C.muted}]}>{row.status==='owned'?'✓ ':''}{t(row.status)}</Text>
    </Pressable>)}</View>
    {!visible.length?<Panel><Text style={[s.copy,{color:C.muted}]}>{t('empty')}</Text></Panel>:null}
   </View>}
-  {uncertain?<Text accessibilityLiveRegion="polite" style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>:null}
+  {(uncertain||stale)?<Text accessibilityLiveRegion="polite" style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>:null}
   {onRefresh?<GameButton compact tone="secondary" title={t('refresh')} loading={busy&&!selected} disabled={busy} onPress={refresh}/>:null}
   <GameModalSurface visible={!!selection} onClose={close} dismissOnBackdrop={!busy} reduceMotion={reduceMotion} presentation="sheet">
    {selection?<View style={s.stack}><GameModalHeader eyebrow={gl(selection.definition.name)} title={gl(selection.reward.name)} onClose={close}/>
@@ -133,10 +155,10 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
      </View></View>
      {pet?.description?<Text style={[s.copy,{color:C.text}]}>{gl(pet.description)}</Text>:null}
      {companion?<Text style={[s.copy,{color:C.text}]}>{gl(companion.description)}</Text>:null}
-     <Text style={[s.copy,{color:C.muted}]}>{t('vouchers')}: {remaining} → {Math.max(0,remaining-1)}</Text>
+     <Text style={[s.copy,{color:C.muted}]}>{t('vouchers')}: {remaining}{selection.status==='available'&&remaining>0?' → '+(remaining-1):''}</Text>
      {selection.status==='available'?<Text style={[s.copy,{color:C.warning}]}>{t('irreversible')}</Text>:null}
      <GameButton title={t(selection.status==='available'?'confirm':selection.status)} disabled={!redeemable} loading={busy} onPress={redeem}/>
-     {uncertain?<><Text style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>{onRefresh?<GameButton tone="secondary" title={t('refresh')} disabled={busy} onPress={refresh}/>:null}</>:null}
+     {(uncertain||stale)?<><Text style={[s.copy,{color:C.warning}]}>{t('retry')}</Text>{onRefresh?<GameButton tone="secondary" title={t('refresh')} disabled={busy} onPress={refresh}/>:null}</>:null}
     </ScrollView>
    </View>:null}
   </GameModalSurface>
@@ -144,7 +166,10 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
 }
 const s=StyleSheet.create({
  page:{padding:12,gap:12,paddingBottom:24},stack:{gap:10},flex:{flex:1,minWidth:0,gap:4},
- hero:{minHeight:142,justifyContent:'flex-end',overflow:'hidden',borderRadius:10},heroImage:{borderRadius:10},shade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'rgba(12,13,28,0.65)'},heroCopy:{padding:14,gap:4},
+ hero:{minHeight:152,justifyContent:'flex-end',overflow:'hidden',borderRadius:10,borderWidth:1},heroImage:{borderRadius:10},shade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'rgba(12,13,28,0.58)'},heroCopy:{padding:14,gap:4},
+ heroKickerRow:{flexDirection:'row',alignItems:'center',gap:8},heroRule:{width:18,height:1,backgroundColor:'#e4bd80',opacity:.8},
+ cutoff:{borderTopWidth:1,paddingTop:8,gap:3},groupHeading:{flexDirection:'row',alignItems:'center',gap:8},metricGrid:{gap:8},metricCard:{borderWidth:1,borderRadius:8,padding:12,gap:4,minWidth:0},metricValue:{fontSize:24,fontWeight:'900',fontVariant:['tabular-nums']},
+ rewardArtWrap:{position:'relative'},ownedMark:{position:'absolute',right:-4,top:-4,width:22,height:22,borderRadius:11,borderWidth:1,alignItems:'center',justifyContent:'center'},ownedGlyph:{fontSize:12,fontWeight:'900'},
  heroKicker:{color:'#e4bd80',fontSize:11,fontWeight:'800',letterSpacing:1.6},heroTitle:{color:'#fff1d2',fontSize:25,fontWeight:'900'},heroSubtitle:{color:'#f1e7fa',fontSize:13,lineHeight:19},
  sealed:{alignItems:'center',paddingVertical:24,gap:10},seal:{fontSize:44,fontWeight:'800'},heading:{fontSize:20,fontWeight:'800'},large:{fontSize:19,fontWeight:'900',fontVariant:['tabular-nums']},title:{fontSize:14,fontWeight:'700'},copy:{fontSize:13,lineHeight:19},meta:{fontSize:11,lineHeight:16},eyebrow:{fontSize:12,fontWeight:'800'},stat:{flexDirection:'row',alignItems:'center',gap:10},
  vouchers:{flexDirection:'row',gap:6},vouchersStack:{flexDirection:'column'},voucher:{flex:1,minWidth:0,minHeight:52,borderWidth:1,borderRadius:8,padding:8,alignItems:'center',gap:3},

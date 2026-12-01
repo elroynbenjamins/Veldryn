@@ -61526,22 +61526,63 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
     if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
     const startedAt = Date.now();
     let telemetryCommandType;
+    let sampled = false;
+    try {
+      sampled = !!services2.reportGameplayProfile && services2.sampleGameplayProfile?.() === true;
+    } catch {
+    }
+    const profileStart = sampled ? performance.now() : 0;
+    const phaseMs = {};
+    let authenticated = false, profileStatus = 503;
+    const mark = () => sampled ? performance.now() : 0;
+    const finish = (phase, start) => {
+      if (sampled) phaseMs[phase] = Math.round(((phaseMs[phase] ?? 0) + Math.max(0, performance.now() - start)) * 10) / 10;
+    };
+    const rpcPhase = (name) => {
+      if (name === receiptRpc) return "receipt";
+      if (name === loadRpc) return "state_load";
+      if (name === "record_player_activity_server_v1") return "activity";
+      if (name === "guild_skill_effects_server_v1" || name === "winter_hearth_2026_bonus_windows_server_v1") return "guild_bonus";
+      if (name === "character_delete_coop_guard_server_v1" || name === "frostfall_light_exchange_mode_2026") return "guard";
+      if (name.startsWith("commit_")) return "commit";
+      if (name === "guild_quest_record_contributions_v1") return "quest";
+      if (name === "record_online_command_outcome_server_v1") return "outcome";
+      return "other_rpc";
+    };
+    const rpc = (name, args) => {
+      if (!sampled) return services2.rpc(name, args);
+      const phase = rpcPhase(name), start = mark();
+      return services2.rpc(name, args).finally(() => finish(phase, start));
+    };
+    const reply = (body, status = 200) => {
+      profileStatus = status;
+      const start = mark();
+      try {
+        return json(body, status);
+      } finally {
+        finish("serialization", start);
+      }
+    };
     const recordOutcome = (outcome) => {
       if (!telemetryCommandType) return;
-      return services2.rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
+      return rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
       });
     };
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-      if (!bearer) return json({ error: "auth_required" }, 401);
+      if (!bearer) return reply({ error: "auth_required" }, 401);
+      const authStart = mark();
       const player = await authenticatePlayer2(bearer);
-      if (!player) return json({ error: "invalid_session" }, 401);
+      finish("auth", authStart);
+      if (!player) return reply({ error: "invalid_session" }, 401);
+      authenticated = true;
       const { accountId, adminQa } = player;
-      const recordActivity = (kind) => services2.rpc("record_player_activity_server_v1", { p_account_id: accountId, p_kind: kind }).catch(() => void 0);
+      const recordActivity = (kind) => rpc("record_player_activity_server_v1", { p_account_id: accountId, p_kind: kind }).catch(() => void 0);
       let body, command, requestHash;
+      let activityRead = Promise.resolve();
       if (request.method === "POST") {
         const raw2 = await request.text();
-        if (raw2.length > 16384) return json({ error: "request_too_large" }, 413);
+        if (raw2.length > 16384) return reply({ error: "request_too_large" }, 413);
         try {
           body = JSON.parse(raw2);
         } catch {
@@ -61551,9 +61592,9 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         if (typeof body.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(body.requestId) || !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 0) throw new GameplayError("invalid_request");
         if (body.command?.type === ULTRA_LUXE_FULL_SET_COMMAND) {
           telemetryCommandType = ULTRA_LUXE_FULL_SET_COMMAND;
-          const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc: services2.rpc, hash: hash2 }, accountId, body);
+          const result2 = await executeUltraLuxeFullSetCommand({ enabled: fullSetAuthority, rpc, hash: hash2 }, accountId, body);
           await recordOutcome(result2.replayed ? "replayed" : "committed");
-          return json(result2);
+          return reply(result2);
         }
         if (body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX)) throw new GameplayError("invalid_request");
         try {
@@ -61564,23 +61605,24 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         }
         if (command.type.startsWith("qa_") && !adminQa) throw new GameplayError("admin_qa_required", 403);
         requestHash = await hash2(canonical(command));
-        const [prior] = await Promise.all([
-          services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId }),
-          recordActivity(command.type.startsWith("event_") ? "event_action" : "gameplay_action")
-        ]);
+        const receiptRead = rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
+        activityRead = recordActivity(command.type.startsWith("event_") ? "event_action" : "gameplay_action");
+        const prior = await receiptRead;
         if (prior) {
+          await activityRead;
           if (prior.requestHash !== requestHash) {
             await recordOutcome("conflict");
-            return json({ error: "idempotency_key_conflict" }, 409);
+            return reply({ error: "idempotency_key_conflict" }, 409);
           }
           await recordOutcome("replayed");
-          return json(prior.response);
+          return reply(prior.response);
         }
       }
       const [loaded] = await Promise.all([
-        services2.rpc(loadRpc, { p_account_id: accountId }),
-        request.method === "GET" ? recordActivity("foreground") : Promise.resolve()
+        rpc(loadRpc, { p_account_id: accountId }),
+        request.method === "GET" ? recordActivity("foreground") : activityRead
       ]);
+      const projectionStart = mark();
       if (privateGrants && !Array.isArray(loaded.ultraLuxeCollectionIds)) throw new Error("ultra_luxe_grant_projection_missing");
       const trustedCollectionIds = privateGrants ? loaded.ultraLuxeCollectionIds.map((id) => {
         const canonicalId = canonicalUltraLuxeCollection(id);
@@ -61599,18 +61641,19 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       if (state.character && loaded.walletGold !== null) state.character.gold = loaded.walletGold;
       state.guildSkillEffects = void 0;
       state.winterHearthBonusWindows = void 0;
+      finish("state_projection", projectionStart);
       if (state.account.guildMember) {
         await Promise.all([
           (async () => {
             try {
-              state.guildSkillEffects = await services2.rpc("guild_skill_effects_server_v1", { p_account_id: accountId });
+              state.guildSkillEffects = await rpc("guild_skill_effects_server_v1", { p_account_id: accountId });
             } catch {
             }
           })(),
           (async () => {
             if (WINTER_HEARTH_GUILD_RELEASED) {
               try {
-                const windows = await services2.rpc("winter_hearth_2026_bonus_windows_server_v1", { p_account_id: accountId });
+                const windows = await rpc("winter_hearth_2026_bonus_windows_server_v1", { p_account_id: accountId });
                 state.winterHearthBonusWindows = validateWinterHearthBonusWindows(windows);
               } catch {
               }
@@ -61618,29 +61661,30 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           })()
         ]);
       }
-      if (!body || !command) return json({ state, version: loaded.version, serverNow: loaded.serverNow, accountId });
+      if (!body || !command) return reply({ state, version: loaded.version, serverNow: loaded.serverNow, accountId });
       if (body.expectedVersion !== loaded.version) {
-        const committed2 = await services2.rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
+        const committed2 = await rpc(receiptRpc, { p_account_id: accountId, p_request_id: body.requestId });
         if (committed2) {
           if (committed2.requestHash === requestHash) {
             await recordOutcome("replayed");
-            return json(committed2.response);
+            return reply(committed2.response);
           }
           await recordOutcome("conflict");
-          return json({ error: "idempotency_key_conflict" }, 409);
+          return reply({ error: "idempotency_key_conflict" }, 409);
         }
         await recordOutcome("conflict");
-        return json({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
+        return reply({ error: "stale_state", state, version: loaded.version, serverNow: loaded.serverNow, accountId }, 409);
       }
       if (command.type === "roster_delete") {
         const characterId = command.args.id;
-        const guard2 = await services2.rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
+        const guard2 = await rpc("character_delete_coop_guard_server_v1", { p_account_id: accountId, p_character_id: characterId });
         if (guard2?.blocked) throw new GameplayError(guard2.reason ?? "Leave co-op before deleting this character.");
       }
       if (command.type === "event_light_gold") {
-        const mode = await services2.rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
+        const mode = await rpc("frostfall_light_exchange_mode_2026", { p_account_id: accountId });
         if (mode !== "gold") throw new GameplayError("The gold exchange opens after Frostfall claims close.");
       }
+      const simulationStart = mark();
       let result;
       try {
         result = executeGameCommand(state, command, loaded.serverNow, { characterId: command.type === "create" || command.type === "roster_create" || command.type === "qa_prepare" && !loaded.characterId ? services2.randomId() : loaded.characterId ?? services2.randomId(), randomRoll: services2.randomRoll(), accountId, eventId: String(body.requestId), adminQa });
@@ -61675,20 +61719,26 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         ...projectSegments.some(({ activity }) => activity.kind === "alchemy" || activity.kind === "processing") ? [] : contributions.filter((event) => event.kind === "crafting" && event.units > 0).map((event) => ({ kind: "crafting", units: Math.min(100, event.units) }))
       ];
       const response = { guildProjectEffort, guildPveEffort, state: restoreCumulativeMonsterUnlocks(result.state), version: loaded.version + 1, serverNow: loaded.serverNow, accountId, reward: result.reward, activity: result.activity, message: result.message, won: result.won, storyBossBattle: result.storyBossBattle, upgrade: result.upgrade, forgeResults: result.forgeResults };
+      finish("simulation", simulationStart);
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
-      const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
+      const committed = await rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       if (contributions.length > 0) try {
-        await services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) });
+        await rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) });
       } catch {
       }
       await recordOutcome("committed");
-      return json(committed);
+      return reply(committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
       const conflict = /stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);
       const status = conflict ? 409 : error instanceof GameplayError || error instanceof FullSetCommandError ? error.status : 503;
       await recordOutcome(conflict ? "conflict" : status === 503 ? "retryable_failure" : "rejected");
-      return json({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
+      return reply({ error: status === 503 ? "Server temporarily unavailable. Retry the pending action." : message }, status);
+    } finally {
+      if (sampled && authenticated) try {
+        services2.reportGameplayProfile?.({ method: request.method, commandType: telemetryCommandType ?? (request.method === "GET" ? "snapshot" : "unclassified"), status: profileStatus, totalMs: Math.round((performance.now() - profileStart) * 10) / 10, phaseMs: { ...phaseMs } });
+      } catch {
+      }
     }
   };
 }
@@ -63057,7 +63107,10 @@ async function authenticatePlayer(token) {
   const meta = user.app_metadata;
   return { accountId: user.id, adminQa: meta?.admin_qa === true || Array.isArray(meta?.roles) && meta.roles.includes("admin_qa") };
 }
+var phaseProfiling = Deno.env.get("GAMEPLAY_PHASE_PROFILE") === "true";
 var services = {
+  sampleGameplayProfile: () => phaseProfiling && Math.random() < 0.1,
+  reportGameplayProfile: (sample) => console.log(JSON.stringify({ event: "gameplay_phase_profile_v1", ...sample })),
   // Both opt-in flags require the unified server schema and completed rendering QA.
   ultraLuxeGrantAuthority: Deno.env.get("ULTRA_LUXE_GRANT_AUTHORITY") === "true",
   ultraLuxeFullSetAuthority: Deno.env.get("ULTRA_LUXE_FULL_SET_AUTHORITY") === "true",

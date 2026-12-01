@@ -73,11 +73,22 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  // Compact cards need a readable silhouette; reserve the space before clamping the path.
  const signatureSize=Math.min(22,Math.min(width,height)*.18,Math.max(9,width*.052));
  const diameter=trail?signatureSize*.60:signatureSize;
- const track={...t,points:trail?sig.paths[0]:t.points,rotation:trail?sig.turns[0]:t.rotation,width:paired&&width>0?diameter/width:t.width*1.22,maxDp:paired?diameter:Math.min(22,t.maxDp*1.22)};
- const p=sampleTrackPhase(track,f,width,height,paired);
+ const snow=profile==='frostbound'&&index>=0;
+ // Perspective through a fixed seven-sprite budget: far dust, middle crystals,
+ // and occasional foreground flakes. Slow rotation and continuous wind drift.
+ const far=snow&&(index===1||index===3||index===4);
+ const factor=snow?(far?.64:.86):1.22;
+ const track={...t,points:trail?sig.paths[0]:t.points,rotation:(trail?sig.turns[0]:t.rotation)*(snow?.28:1),width:paired&&width>0?diameter/width:t.width*factor,maxDp:paired?diameter:Math.min(22,t.maxDp*factor)};
+ const p=sampleTrackPhase(track,f,width,height,paired||snow);
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
  const moment=paired?standardSignatureMoment(profile,f):0;
+ if(snow){
+  const ceiling=index===4?.26:far?.36:index===5?.73:index===6?.54:.64;
+  // Subtle crystalline glints, not a repeated full-size pulse. Fixed-size flakes
+  // retain their silhouette; brightness and depth are independent of spin.
+  return {...p,opacity:Math.min(ceiling,t.opacity)*envelope**1.25*(.84+.16*accent),scale:.88+.08*envelope};
+ }
  // The trailing sprite uses its existing source artwork, stays quieter than the lead,
  // and fades in/out on the same local lifetime instead of generating extra nodes.
  if(trail)return {...p,opacity:Math.min(.44,(.18+.26*moment)*envelope**1.4),scale:clamp(.70+.25*envelope+.05*moment,.68,1)};

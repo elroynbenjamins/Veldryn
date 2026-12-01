@@ -352,3 +352,24 @@ ok(renderer.includes("enabled=running&&size.width>0&&size.height>0")&&renderer.i
 ok(renderer.includes('useNativeDriver:LOOP_NATIVE_DRIVER')&&renderer.includes('StaticSignatureSprite profile={runtime.motionProfile} size={d}'),'native-device driver and static signature thumbnail');
 ok(renderer.includes('standardTrackInterpolation(art.motionProfile')&&renderer.includes('standardTrackInterpolation(runtime.motionProfile'),'both scene paths hide lifetime reset');
 console.log('PASS final presentation: invisible path reset, bounded native graphs, cached phase timelines and static wardrobe signature');
+
+// Frostbound's quieter snow presentation must keep the seven native tracks and
+// hide every lifetime reset, with a visibly smaller distant-particle footprint.
+const frost=standard.find(r=>r.motionProfile==='frostbound')!;
+const snowTracks=standardCosmeticTracks('frostbound',frost.tracks);
+for(const [w,h] of [[48,48],[104,72],[340,205],[480,270]]){
+ const mid=(index:number)=>samplePresentedCosmeticTrack('frostbound',snowTracks[index],.5,w,h,index,.5);
+ ok(snowTracks.length===7&&mid(1).width<mid(0).width&&mid(3).width<mid(2).width,'snow has distinct distance sizes');
+ ok(mid(1).opacity<=.36&&mid(4).opacity<=.26&&mid(5).opacity<=.73,'snow has restrained depth opacity');
+ for(const [index,t] of snowTracks.entries()){
+  const p=mid(index);
+  ok(Math.abs(p.rotation)<=60&&p.scale>=.88&&p.scale<=.96+1e-8,'snow rotation and scale restrained');
+  const g=standardTrackInterpolation('frostbound',t,w,h,index,f=>samplePresentedCosmeticTrack('frostbound',t,f,w,h,index));
+  ok(JSON.stringify(g.samples[0])===JSON.stringify(g.samples[g.samples.length-1]),'snow closes exactly');
+ }
+}
+for(const name of ['far','crystal','flake']){
+ const png=readFileSync('assets/profile-cosmetics-frost/'+name+'.png');
+ ok(png.readUInt32BE(16)===16&&png.readUInt32BE(20)===16&&png[25]===6,'snow sprite is transparent RGBA pixel art: '+name);
+}
+console.log('PASS Frostbound layered snowfall geometry and sprite assets');

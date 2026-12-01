@@ -304,7 +304,11 @@ for(const profile of signatureProfiles){
    const samples=MOTION_STEPS.map(f=>samplePresentedCosmeticTrack(profile,tracks[index],f,w,h,index));
    ok(JSON.stringify(samples[0])===JSON.stringify(samples[120]),profile+' choreographed loop closes');
    ok(samples.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6&&p.opacity>=0&&p.opacity<=(index===4?.44:.88)&&p.scale>=.68&&p.scale<=1),profile+' choreographed geometry and opacity bounded');
-   if(index===4)ok(Math.abs(samples[0].width/samplePresentedCosmeticTrack(profile,tracks[5],0,w,h,5).width-.60)<1e-8,profile+' smaller trail footprint');
+   if(index===4){
+    const ratio=samples[0].width/samplePresentedCosmeticTrack(profile,tracks[5],0,w,h,5).width;
+    if(profile==='frostbound')ok(ratio>0&&ratio<=.60,profile+' distant snow is smaller than the foreground crystal');
+    else ok(Math.abs(ratio-.60)<1e-8,profile+' smaller trail footprint');
+   }
   }
  }
  for(const index of [5,6]){

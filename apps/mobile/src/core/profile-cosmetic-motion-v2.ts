@@ -77,7 +77,10 @@ const FROST_DEPTH:readonly {points:MotionTrack['points'];width:number;maxDp:numb
 ];
 function sampleFrostboundDepth(t:MotionTrack,f:number,width:number,height:number,index:number){
  const depth=FROST_DEPTH[index];
- const p=sampleTrackPhase({...t,points:depth.points,width:depth.width,maxDp:depth.maxDp,opacity:depth.opacity,rotation:depth.turn},f,width,height,true);
+ const minDimension=Math.min(width,height);
+ const readable=index>=5?Math.min(9,minDimension*.18):index===0||index===2?Math.min(6,minDimension*.12):Math.min(3,minDimension*.06);
+ const diameter=Math.min(depth.maxDp,minDimension*.18,Math.max(readable,width*depth.width));
+ const p=sampleTrackPhase({...t,points:depth.points,width:width>0?diameter/width:0,maxDp:diameter,opacity:depth.opacity,rotation:depth.turn},f,width,height,true);
  const envelope=Math.max(0,Math.sin(Math.PI*f));
  const glint=Math.sin(Math.PI*f*2+index*.8)**2;
  return {...p,opacity:depth.opacity*envelope**1.25*(.84+.16*glint),scale:.86+.10*envelope+.04*glint};

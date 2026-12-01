@@ -1,0 +1,131 @@
+import {strict as assert} from 'node:assert';
+import {reviewActivityLoadoutRoute} from '../src/core/activity-loadout-routing-review';
+
+import {reviewActivityLoadoutUnlocks,type RegionalLoadoutUnlockProof} from '../src/core/activity-loadout-unlocks-review';
+const regionalProof:RegionalLoadoutUnlockProof={accountId:'qa-account',characterId:'qa-character',
+ region:'sunscar',encounterId:'qa-sunscar-final',settlementId:'qa-victory-1',
+ outcome:'victory',encounterKind:'regional_final_boss',status:'committed'};
+const frostProof:RegionalLoadoutUnlockProof={...regionalProof,region:'frostmarch',
+ encounterId:'qa-frostmarch-final',settlementId:'qa-victory-2',characterId:'qa-other-character'};
+const unlockContext={accountId:'qa-account',premiumSlots:0,
+ finalBossIds:{sunscar:'qa-sunscar-final',frostmarch:'qa-frostmarch-final'},verifyPersisted:()=>true};
+for(let premiumSlots=0;premiumSlots<=2;premiumSlots++)for(const proofs of [[],[regionalProof],[regionalProof,frostProof]]){
+ const result=reviewActivityLoadoutUnlocks({...unlockContext,premiumSlots,proofs});
+ assert.equal(result.slotCount,1+premiumSlots+proofs.length);
+ assert.equal(result.canGrantSlots,false);
+}
+assert.equal(reviewActivityLoadoutUnlocks({...unlockContext,proofs:[regionalProof,regionalProof,
+ {...regionalProof,settlementId:'qa-victory-3'},frostProof]}).slotCount,3);
+for(const invalid of [
+ {...unlockContext,proofs:[{...regionalProof,accountId:'foreign'}]},
+ {...unlockContext,proofs:[{...regionalProof,encounterId:'qa-dungeon-boss'}]},
+ {...unlockContext,proofs:[regionalProof],finalBossIds:{sunscar:null,frostmarch:null}},
+ {...unlockContext,proofs:[regionalProof],verifyPersisted:()=>false},
+ {...unlockContext,proofs:[regionalProof,{...frostProof,settlementId:regionalProof.settlementId}]},
+]){
+ let rejected=false;try{reviewActivityLoadoutUnlocks(invalid);}catch{rejected=true;}
+ assert.equal(rejected,true);
+}
+console.log('ACTIVITY_LOADOUT_UNLOCK_REVIEW: 9 progression/entitlement cases, repeated victories, foreign and unverified proof rejected; no grants');
+
+import {reviewGatheringSpeedV2,gatheringSpeedEffectiveRatingV2,reviewGatheringRewardChannelsV2} from '../src/core/gathering-speed-v2-review';
+for(const [raw,effective] of [[0,0],[10000,10000],[15000,13750],[20000,17500],[25000,20000]]){
+ assert.equal(gatheringSpeedEffectiveRatingV2(raw),effective);
+}
+for(const toolTimeMultiplier of [1.15,1,.8,.5,.2])for(const existingRateMultiplier of [1,1.1,1.5,2]){
+ let previous=Infinity;
+ for(let gearRatingBps=0;gearRatingBps<=30000;gearRatingBps+=100){
+  const result=reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier,existingRateMultiplier,gearRatingBps,setTimeMultiplier:1});
+  assert.ok(result.actionSeconds<previous&&result.actionSeconds>0);
+  assert.equal(result.releaseReady,false);
+  if(gearRatingBps===0)assert.equal(result.actionSeconds,10*toolTimeMultiplier/existingRateMultiplier);
+  previous=result.actionSeconds;
+ }
+}
+const gearPace=reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier:.2,existingRateMultiplier:1,gearRatingBps:10000,setTimeMultiplier:.96});
+assert.equal(gearPace.setRatingBps,417);
+assert.ok(gearPace.actionSeconds<1&&gearPace.actionSeconds>0);
+assert.throws(()=>gatheringSpeedEffectiveRatingV2(-1));
+assert.throws(()=>reviewGatheringSpeedV2({baseActionSeconds:10,toolTimeMultiplier:0,existingRateMultiplier:1,gearRatingBps:0,setTimeMultiplier:1}));
+console.log('GATHERING_SPEED_V2_REVIEW: 6020 monotonic pace cases; preserve legacy tool/buff baseline and positive action times');
+
+import {buildGatheringBonusDisplayReview} from '../src/core/gathering-bonus-display-review';
+for(const skill of ['mining','woodcutting','fishing'] as const)for(let pieces=0;pieces<=10;pieces++){
+ const input={skill,matchingSetPieces:pieces,gearRatingBps:pieces*1000};
+ const display=buildGatheringBonusDisplayReview(input);
+ const pace=reviewGatheringSpeedV2({baseActionSeconds:1,toolTimeMultiplier:1,existingRateMultiplier:1,gearRatingBps:input.gearRatingBps,setTimeMultiplier:pieces>=8?.96:1});
+ assert.equal(display.effectiveSpeedPercent,Math.round(pace.effectiveRatingBps)/100);
+ assert.equal(display.rareConsumerAvailable,skill==='mining');
+ assert.equal(display.unlockedThresholds.length,Math.floor(pieces/2));
+ assert.equal(display.releaseReady,false);
+}
+const fullDisplay=buildGatheringBonusDisplayReview({skill:'mining',matchingSetPieces:10,gearRatingBps:10000});
+assert.equal(fullDisplay.rawSpeedPercent,104.17);
+assert.equal(fullDisplay.effectiveSpeedPercent,103.13);
+assert.equal(fullDisplay.actionTimeReductionPercent,50.77);
+assert.equal(fullDisplay.xpPercent,15);
+assert.equal(Object.prototype.hasOwnProperty.call(fullDisplay,'yieldPercent'),false);
+assert.equal(fullDisplay.rareRelativePercent,10);
+assert.throws(()=>buildGatheringBonusDisplayReview({skill:'mining',matchingSetPieces:1,gearRatingBps:3000}));
+console.log('GATHERING_BONUS_DISPLAY: 33 skill/set profiles use same review engine; raw/effective duration and rare-consumer clarity');
+
+import {WORLD_BOSS_GATHERING_PIECES_V64 as catalogPieces108,WORLD_BOSS_GATHERING_SETS_V64 as catalogSets108,gatheringEquipmentDefinitionReview as catalogDef108} from '../src/content/world-boss-gathering-catalog-review';
+import {reviewGatheringLoadoutCatalogV2 as catalogLoadout108,type GatheringLoadoutCopyReview} from '../src/core/gathering-loadout-catalog-review';
+assert.equal(catalogPieces108.length,30);
+assert.equal(new Set(catalogPieces108.map(x=>x.itemId)).size,30);
+for(const set of catalogSets108){
+ const pieces=catalogPieces108.filter(x=>x.setId===set.setId);
+ assert.equal(pieces.length,10);
+ const equipment=Object.fromEntries(pieces.map(p=>[p.slot,p.itemId]));
+ const equipmentInstanceIds=Object.fromEntries(pieces.map(p=>[p.slot,'copy-'+p.slot]));
+ const copies:GatheringLoadoutCopyReview[]=pieces.map(p=>({instanceId:'copy-'+p.slot,itemId:p.itemId,accountId:'catalog-owner',
+ holderCharacterId:p.slot==='weapon'?null:'catalog-hero',location:p.slot==='weapon'?'bank':'inventory'}));
+ const input={accountId:'catalog-owner',characterId:'catalog-hero',category:set.skill,equipment,equipmentInstanceIds,copies};
+ const ready=catalogLoadout108(input);
+ assert.equal(ready.matchingPieces,10);assert.equal(ready.offSkillPieces,0);assert.equal(ready.mayEquip,false);
+ assert.equal(ready.requiresMixedEquipmentValidation,false);
+ const offSkill=catalogLoadout108({...input,category:set.skill==='mining'?'fishing':'mining'});
+ assert.equal(offSkill.matchingPieces,0);assert.equal(offSkill.offSkillPieces,10);
+ for(const p of pieces){
+  const def=catalogDef108(p.itemId)!;
+  assert.equal(def.rollVersion,96);assert.equal(def.releaseReady,false);
+  assert.deepEqual(def.combatStats,{attack:0,defense:0,hp:0});
+  assert.equal(def.combatPowerBonus,0);
+  assert.equal(def.equipRequirementsFinalized,false);
+ }
+ let rejected=0;
+ for(const invalid of [
+  {...input,category:'combat' as const},
+  {...input,copies:copies.slice(1)},
+  {...input,equipmentInstanceIds:{...equipmentInstanceIds,weapon:equipmentInstanceIds.offhand}},
+  {...input,copies:copies.map(x=>x.instanceId==='copy-helmet'?{...x,holderCharacterId:'other-hero'}:x)},
+  {...input,copies:copies.map(x=>x.instanceId==='copy-helmet'?{...x,location:'unclaimed' as const,holderCharacterId:null}:x)},
+  {...input,equipment:{...equipment,helmet:'WB64_UNKNOWN'}},
+ ]){try{catalogLoadout108(invalid);}catch{rejected++;}}
+ assert.equal(rejected,6);
+}
+console.log('GATHERING_LOADOUT_CATALOG_V108: 30 gathering-only identities, same-skill/off-skill, exact bank/inventory copy, combat/foreign/unclaimed/duplicate/missing rejection');
+
+// All four gathering skills have a dedicated routing category in the 2.0
+// design. This does not invent a fourth World Boss gear set or grant slots.
+const categories=['combat','mining','woodcutting','fishing','herbalism'] as const;
+const availablePresets=categories.map((category,slotIndex)=>({id:'qa-'+category,slotIndex}));
+const bindings=categories.map((category,slotIndex)=>({category,slotIndex,presetId:'qa-'+category}));
+for(let slotCount=1;slotCount<=5;slotCount++){
+ for(let i=0;i<categories.length;i++){
+  const input={slotCount,autoSwitch:true,activity:categories[i],bindings,availablePresets};
+  const result=reviewActivityLoadoutRoute(input);
+  assert.equal(result.decision,i<slotCount?'candidate':'locked');
+  assert.equal(result.presetId,i<slotCount?'qa-'+categories[i]:null);
+  assert.equal(result.mayEquip,false);assert.equal(result.releaseReady,false);
+  assert.equal(reviewActivityLoadoutRoute({...input,autoSwitch:false}).decision,'manual');
+ }
+}
+const routeContext={slotCount:5,autoSwitch:true,activity:'herbalism',bindings,availablePresets};
+assert.equal(reviewActivityLoadoutRoute({...routeContext,bindings:bindings.slice(0,4)}).decision,'unassigned');
+assert.equal(reviewActivityLoadoutRoute({...routeContext,availablePresets:availablePresets.slice(0,4)}).decision,'missing');
+assert.equal(reviewActivityLoadoutRoute({...routeContext,activity:'smithing'}).decision,'manual');
+assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,bindings:[bindings[0],{...bindings[1],category:'combat'}]}));
+assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,bindings:[bindings[0],{...bindings[1],slotIndex:0}]}));
+assert.throws(()=>reviewActivityLoadoutRoute({...routeContext,availablePresets:[availablePresets[0],{...availablePresets[1],id:availablePresets[0].id}]}));
+console.log('ACTIVITY_LOADOUT_ROUTING: 25 slot/category pairs and fail-closed routing; no equip or slot grant');

@@ -11,18 +11,18 @@ END $$;
 -- a worker key. This last-line guard rolls back all preceding writes in the
 -- same transaction; future authenticated ingress must also reject the prefix.
 CREATE FUNCTION market_review.guard_expiry_request_namespace() RETURNS trigger
- LANGUAGE plpgsql SET search_path='' AS $
+ LANGUAGE plpgsql SET search_path='' AS $$
 BEGIN
- IF left(NEW.request_id,12)='auto-expire:' AND NOT (
+ IF left(NEW.request_id,12)='auto-expire:' AND (
   (NEW.args->>0='expire' AND NEW.args->7='true'::jsonb
    AND NEW.request_id='auto-expire:equipment:'||(NEW.args->>3))
   OR (NEW.args->>0='resource' AND NEW.args->>1='expire' AND NEW.args->8='true'::jsonb
    AND NEW.request_id='auto-expire:resource:'||(NEW.args->>2))
- ) IS TRUE THEN
+ ) IS NOT TRUE THEN
   RAISE EXCEPTION 'reserved_expiry_request';
  END IF;
  RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER expiry_request_namespace BEFORE INSERT ON market_review.request
  FOR EACH ROW EXECUTE FUNCTION market_review.guard_expiry_request_namespace();
 CREATE TABLE market_review.fixture_item(

@@ -1,0 +1,117 @@
+name: One-shot hidden 2.0 Edge artifact import (2026-12-01)
+
+# Owner-requested private branch repair. Never runs for pull requests or main.
+# Only this workflow's creation directly on the reviewed source head can start it.
+on:
+  push:
+    branches:
+      - review/v2-set-milestone-budget-20261129
+    paths:
+      - '.github/workflows/import-hidden-v2-edge-review-20261201.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hidden-v2-edge-import-20261201
+  cancel-in-progress: false
+
+jobs:
+  import_exact:
+    if: ${{ github.repository == 'elroynbenjamins/Veldryn' && github.event_name == 'push' && github.ref == 'refs/heads/review/v2-set-milestone-budget-20261129' && github.event.before == '81556f909a0ac75c001d4c9b635ebb721edb9b40' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      imported_sha: ${{ steps.import.outputs.imported_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: true
+      - name: Apply only the pinned verified generated-file patch
+        id: import
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_PARENT: '81556f909a0ac75c001d4c9b635ebb721edb9b40'
+          TARGET_BRANCH: 'review/v2-set-milestone-budget-20261129'
+          WORKFLOW_PATH: '.github/workflows/import-hidden-v2-edge-review-20261201.yml'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$EXPECTED_PARENT"
+          test "$(git diff --name-only "$EXPECTED_PARENT" HEAD)" = "$WORKFLOW_PATH"
+          test -z "$(git status --porcelain)"
+          test "$(git ls-remote origin "refs/heads/$TARGET_BRANCH" | cut -f1)" = "$GITHUB_SHA"
+
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/elroynbenjamins/Veldryn/actions/artifacts/15538517162/zip" \
+            -o "$dir/artifact.zip"
+          printf '%s  %s\n' '4ee3e8dabd9aff67ea5a21dfe9658bbc0068f1a7073389b1deabf455e4a12b7c' "$dir/artifact.zip" | sha256sum -c -
+          test "$(unzip -Z1 "$dir/artifact.zip" | LC_ALL=C sort)" = "$(printf '%s\n' PROVENANCE SHA256SUMS coop.ts edge.patch gameplay.ts)"
+          unzip -q "$dir/artifact.zip" -d "$dir/review"
+          (cd "$dir/review" && sha256sum --strict -c SHA256SUMS)
+          printf 'checkout_sha=%s\nhead_sha=%s\nbase_sha=%s\nrun_id=%s\n' \
+            "$EXPECTED_PARENT" "$EXPECTED_PARENT" '8cac86391bb93abbbc35828b54f219f42a06b7b6' '46737692841' > "$dir/expected-provenance"
+          cmp "$dir/expected-provenance" "$dir/review/PROVENANCE"
+          gameplay=backend/supabase/functions/gameplay/index.ts
+          coop=backend/supabase/functions/coop/index.ts
+          test "$(git rev-parse "HEAD:$gameplay")" = '7ca246085a0fa6d7bf9f071f5a58724dda82eebb'
+          test "$(git rev-parse "HEAD:$coop")" = '2d945823d0036bd964499c1e2d2bad45fd38fca0'
+          test "$(git hash-object "$dir/review/gameplay.ts")" = 'aee0ca9874af1d93134ae6b23d18db07468deb77'
+          test "$(git hash-object "$dir/review/coop.ts")" = '277dd477421b0a119bf04ed033975f83e93e055f'
+
+          git apply --check --index "$dir/review/edge.patch"
+          git apply --index "$dir/review/edge.patch"
+          test "$(git diff --cached --name-only | LC_ALL=C sort)" = "$(printf '%s\n' "$coop" "$gameplay" | LC_ALL=C sort)"
+          cmp "$gameplay" "$dir/review/gameplay.ts"
+          cmp "$coop" "$dir/review/coop.ts"
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore(edge): import verified private 2.0 gameplay and coop bundles'
+          test "$(git rev-parse "HEAD:$gameplay")" = 'aee0ca9874af1d93134ae6b23d18db07468deb77'
+          test "$(git rev-parse "HEAD:$coop")" = '277dd477421b0a119bf04ed033975f83e93e055f'
+          test "$(git rev-parse HEAD^)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin "refs/heads/$TARGET_BRANCH" | cut -f1)" = "$GITHUB_SHA"
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          imported_sha="$(git rev-parse HEAD)"
+          test "$(git ls-remote origin "refs/heads/$TARGET_BRANCH" | cut -f1)" = "$imported_sha"
+          printf 'imported_sha=%s\n' "$imported_sha" >> "$GITHUB_OUTPUT"
+          echo "Imported pinned generated files: $imported_sha"
+
+  verify_import:
+    needs: import_exact
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.import_exact.outputs.imported_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 10
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Verify actual imported commit against the canonical builder
+        env:
+          IMPORTED_SHA: ${{ needs.import_exact.outputs.imported_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$IMPORTED_SHA"
+          node tools/verify-gameplay-edge.mjs
+          test -z "$(git status --porcelain)"
+          echo "Verified imported hidden branch bundles at $IMPORTED_SHA; no deployment."

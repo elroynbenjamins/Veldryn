@@ -69,7 +69,7 @@ SELECT market_review.expect_error($q$SELECT market_review.act('cancel','a','auto
 SELECT market_review.expect_error($q$SELECT market_review.resource_act('cancel','a','auto-expire:resource:read-ore','read-ore',1,p_now=>302)$q$,'reserved_expiry_request');
 SELECT market_review.expect_error($q$SELECT market_review.claim_resource_delivery('b','auto-expire:resource:future','b','read-buy-ore','bank')$q$,'reserved_expiry_request');
 SELECT market_review.expect_error($q$SELECT market_review.act('claim','b','auto-expire:equipment:future','x',2,p_recipient=>'b1')$q$,'reserved_expiry_request');
-DO $ BEGIN
+DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM market_review.request WHERE left(request_id,12)='auto-expire:')
  OR EXISTS(SELECT 1 FROM market_review.resource_delivery WHERE left(request_id,12)='auto-expire:')
  OR EXISTS(SELECT 1 FROM market_review.resource_claim)
@@ -80,7 +80,7 @@ DO $ BEGIN
  OR (SELECT revision FROM market_review.resource_offer WHERE id='read-ore') IS DISTINCT FROM 1::bigint
  OR market_review.read_inbox('b',false)->>'pendingCount' IS DISTINCT FROM '2'
  THEN RAISE EXCEPTION 'reserved_expiry_request_rollback_failed'; END IF;
-END $;
+END $$;
 SELECT market_review.act('claim','b','read-claim-x','x',2,p_recipient=>'b1');
 SELECT market_review.act('list','b','read-relist-x','x',3,'read-resale',150,400);
 SELECT market_review.act('buy','c','read-resale-buy','x',4,'read-resale',150,401,'c1');

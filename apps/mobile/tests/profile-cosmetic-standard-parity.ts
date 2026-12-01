@@ -440,3 +440,16 @@ for(const profile of signatureProfiles){
 ok(ambientAtlasHashes.size===8,'eight distinct ambient animation atlases');
 for(const profile of ['celestial','draconic','abyssal','paradox'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
 console.log('PASS eight unique four-frame ambient sprite atlases and closed native cadence');
+
+// The native ambient atlas now follows authored lifetime instead of spinning
+// independently; center readability and border ornaments are kept restrained.
+for(const profile of signatureProfiles){
+ const track:MotionTrack={points:[[.1,.2],[.5,.5],[.9,.8]],phase:36,width:.04,maxDp:16,opacity:.65,rotation:100,cycles:1.15};
+ const {inputRange,frames}=ambientFrameTimeline(profile,track);
+ ok(inputRange[0]===0&&inputRange[inputRange.length-1]===1&&frames[0]===frames[frames.length-1],profile+' lifetime atlas closes');
+ ok(new Set(frames).size===4&&inputRange.length<=65&&inputRange.slice(1).every((v,i)=>v>inputRange[i]),profile+' bounded lifetime artwork transitions');
+ const center=samplePresentedCosmeticTrack(profile,track,.5,340,205,0,.5);
+ const edge=samplePresentedCosmeticTrack(profile,{...track,points:[[.1,.2],[.1,.5],[.1,.8]]},.5,340,205,0,.5);
+ ok(center.opacity<edge.opacity&&center.opacity>0,profile+' text-safe center attenuation');
+}
+console.log('PASS lifetime-locked ambient artwork and center readability');

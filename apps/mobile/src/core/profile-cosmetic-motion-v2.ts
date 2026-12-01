@@ -87,11 +87,17 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
  const moment=paired?standardSignatureMoment(profile,f):0;
+ // A rare local crest gives each edge accent a moment to breathe, rather
+ // than permanently competing with the profile. It is phase-local and smooth.
+ const flourish=signature?standardSignatureMoment(profile,f):0;
+ const clearance=width>0?clamp((width-90)/120,0,1):0;
+ const centerDistance=Math.abs((p.x+p.width/2)/Math.max(width,1)-.5);
+ const readability=1-.18*clearance*clamp((.24-centerDistance)/.24,0,1);
  if(snow){
   const ceiling=index===4?.26:far?.36:index===5?.73:index===6?.54:.64;
   // Subtle crystalline glints, not a repeated full-size pulse. Fixed-size flakes
   // retain their silhouette; brightness and depth are independent of spin.
-  return {...p,opacity:Math.min(ceiling,t.opacity)*envelope**1.25*(.84+.16*accent),scale:.88+.08*envelope};
+  return {...p,opacity:Math.min(ceiling,t.opacity)*envelope**1.25*(.80+.14*accent+.06*flourish)*readability,scale:.88+.08*envelope};
  }
  if(ambient){
   const ceiling=trail?.33:small?.43:signature?(index===5?.78:.60):.72;
@@ -99,7 +105,7 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
   // Never strobe, and do not animate React state per frame.
   const flicker=profile==='amberglass'?.82+.18*Math.sin(3*Math.PI*f)**2:profile==='gloamward'?.90+.10*accent:profile==='stormforged'?.76+.24*accent:profile==='clockwork'?.88+.12*accent:.96+.04*accent;
   const swell=profile==='tideborne'?.88+.08*envelope:profile==='clockwork'?.91+.05*accent:.84+.10*envelope+.06*moment;
-  return {...p,opacity:Math.min(ceiling,t.opacity+.09)*envelope**1.15*flicker,scale:clamp(swell,.84,1)};
+  return {...p,opacity:Math.min(ceiling,t.opacity+.09)*envelope**1.15*flicker*(signature?.80+.20*flourish:1)*readability,scale:clamp(swell,.84,1)};
  }
  // The trailing sprite uses its existing source artwork, stays quieter than the lead,
  // and fades in/out on the same local lifetime instead of generating extra nodes.
@@ -121,17 +127,36 @@ export function samplePresentedCosmeticGlow(profile:MotionProfile,clock:number,p
  const angle=(Math.atan2(y-.5,x-.5)/(2*Math.PI)+1)%1;
  const f=periodicCosmeticPhase(clock,laps,angle*direction);
  const crest=Math.sin(Math.PI*f)**4*(.72+.28*Math.sin(beats*Math.PI*f)**2);
- return {opacity:clamp(base+(peak-base)*mix*crest,0,peak),scale:clamp(.76+.24*crest+.16*base/Math.max(peak,.001),.76,1)};
+ // Keep each edge ornament legible at rest, then illuminate it in a
+ // narrow traveling crest. Never brighten the entire frame simultaneously.
+ const rest=base*.84;
+ return {opacity:clamp(rest+(peak-rest)*mix*crest,0,peak),scale:clamp(.82+.13*crest+.05*base/Math.max(peak,.001),.82,1)};
 }
 // Slow, theme-specific ambient artwork timing on the existing native clock.
 const AMBIENT_CADENCE:Record<StandardProfile,readonly [number,number]>={
  gloamward:[1,3],frostbound:[0,2],amberglass:[2,5],briarbound:[3,3],
  tideborne:[4,2],clockwork:[0,4],stormforged:[5,5],'crimson-oath':[2,3],
 };
-export function ambientFrameTimeline(profile:MotionProfile){
+export function ambientFrameTimeline(profile:MotionProfile,track?:MotionTrack){
  if(!isStandardCosmeticMotion(profile))return {inputRange:[0,1],frames:[0,0]};
  const [offset,cycles]=AMBIENT_CADENCE[profile];
- return signatureFrameTimeline(offset,cycles);
+ if(!track)return signatureFrameTimeline(offset,cycles);
+ // Phase-lock artwork to the actual particle lifetime. The existing native
+ // transform clock still owns both paths, including invisible wrap anchors.
+ const order=[0,1,2,3,2,1];
+ const frame=(clock:number)=>order[(Math.floor(periodicCosmeticPhase(clock,track.cycles,track.phase/120)*cycles*6)+offset)%6];
+ const inputRange=[0],frames=[frame(0)];let previous=frames[0];
+ for(let i=1;i<=480;i++){
+  const t=i/480,next=frame(t);if(next===previous)continue;
+  let lo=(i-1)/480,hi=t;
+  for(let j=0;j<16;j++){const mid=(lo+hi)/2;if(frame(mid)===previous)lo=mid;else hi=mid;}
+  const last=inputRange[inputRange.length-1];
+  if(hi-.00004>last){inputRange.push(hi-.00004);frames.push(previous);}
+  if(hi>last){inputRange.push(hi);frames.push(next);}
+  previous=next;
+ }
+ if(inputRange[inputRange.length-1]<1){inputRange.push(1);frames.push(frames[0]);}
+ return {inputRange,frames};
 }
 /** Native interpolation uses held frame positions with a sub-millisecond transition.
  * Eight complete ping-pong cycles per clock; exact endpoint avoids a reset jump. */

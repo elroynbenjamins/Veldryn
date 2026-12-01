@@ -218,7 +218,7 @@ export async function myGuild(sharePending=false):Promise<OwnGuildMembership|nul
  if(userError)throw userError;
  const user=session?.user;
  if(!user){guildMembershipPending=undefined;throw new Error('Sign in before viewing a guild.');}
- const token=session.access_token;
+ const token=session?.access_token;
  const read=async()=>{
   const query=client.from('guild_members').select('guild_id,role').eq('account_id',user.id);
   // Pin the request to the session that supplied the account identity.

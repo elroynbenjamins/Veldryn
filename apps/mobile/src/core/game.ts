@@ -849,7 +849,7 @@ export function activeCombatHitProjection(state:GameState,nowMs:number,previous?
 }
 
 /** Nonpersisted gathering rate review; ordinary callers omit it. */
-export type GatheringRateReview=(state:GameState)=>{rateMultiplier:number;xpMultiplier:number;rareChanceMultiplier:number};
+export type GatheringRateReview=(state:GameState)=>{rateMultiplier:number;xpMultiplier:number;rareChanceMultiplier:number;toolEffects?:{timeMultiplier:number;skillXpMultiplier:number;rarityChanceMultiplier:number}};
 function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview):RewardBundle{
   if(!state.activity||!state.character)return {xp:0,gold:0,items:[],kills:0,elapsedSeconds:0};
   const elapsed=Math.min(offlineCapSeconds(state),Math.max(0,Math.floor((effectiveNowMs-state.activity.lastClaimAtMs)/1000)));
@@ -872,11 +872,14 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const pacing=gatheringPacing(state,g),mastery=professionMasteryMultipliers(g.id,state.account.professionMasteryByAction?.[g.id]),affinity=activeSkillAffinity(state,g.skillId);
     const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=g.skillId==='herbalism'?herbalismMethod(state.activity.herbalismMethodId??state.character.herbalismMethodId,herbLevel):undefined;
     const specialtySpeed=g.skillId==='fishing'?multipliers.fishingSpeedMultiplier:g.skillId==='herbalism'?multipliers.herbalismSpeedMultiplier:1;
-    const gear=rateReview?rateReview(state):{rateMultiplier:1,xpMultiplier:1,rareChanceMultiplier:1};
+    const gear=rateReview?rateReview(state):{rateMultiplier:1,xpMultiplier:1,rareChanceMultiplier:1,toolEffects:undefined};
     const validGearMultiplier=(value:number,max:number)=>Number.isFinite(value)&&value>=1&&value<=max+1e-9;
     if(!gear||!validGearMultiplier(gear.rateMultiplier,6.75)||!validGearMultiplier(gear.xpMultiplier,1.48)||!validGearMultiplier(gear.rareChanceMultiplier,1.925))throw Error('gathering_review_invalid_multiplier');
     if(g.skillId==='herbalism'&&(gear.rateMultiplier!==1||gear.xpMultiplier!==1||gear.rareChanceMultiplier!==1))throw Error('gathering_review_herbalism_not_authored');
-    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier);
+    const tools=gear.toolEffects;
+    if(tools&&(g.skillId==='herbalism'||!Number.isFinite(tools.timeMultiplier)||tools.timeMultiplier<.2-1e-9||tools.timeMultiplier>1.15+1e-9||!validGearMultiplier(tools.skillXpMultiplier,1.6)||!validGearMultiplier(tools.rarityChanceMultiplier,1.2)))throw Error('gathering_review_invalid_tool_effects');
+    const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
+    const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier);
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
     const timeline=combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,progressFraction:state.activity.progressFraction??0,preparationEncounters:0,cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,candy:eventCandyWindow(state,'skill')});
     const actions=timeline.encounters.length,candyActions=timeline.encounters.filter(row=>row.candy).length;
@@ -888,13 +891,13 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const quantity=Math.floor(quantityFloat);
     const skill=state.skills.find(x=>x.skillId===g.skillId);
     const xpKey=affinityXpRemainderKey(state.character.id,g.skillId);
-    const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*candyXpMultiplier*gear.xpMultiplier,state.rewardRemainders?.[xpKey],totalXpAtLevel(100)-(skill?.xp??0));
+    const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*candyXpMultiplier*gear.xpMultiplier*(tools?.skillXpMultiplier??1),state.rewardRemainders?.[xpKey],totalXpAtLevel(100)-(skill?.xp??0));
     const xp=gain.xp;
     const items:ItemStack[]=quantity?[{itemId:g.itemId,quantity}]:[];
     if(g.skillId==='mining'){
       const essence=MINING_ESSENCE_BY_ZONE[g.zoneId];
       if(essence&&actions>0){
-        const rareChance=Math.min(1,essence.baseChance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier*gear.rareChanceMultiplier);
+        const rareChance=Math.min(1,essence.baseChance*effect.dropChanceMultiplier*multipliers.dropChanceMultiplier*gear.rareChanceMultiplier*(tools?.rarityChanceMultiplier??1));
         const rareSeed=`${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:mineral-essence`;
         let rareQuantity=0;
         for(let i=0;i<actions;i++)if(random01(rareSeed,i)<rareChance)rareQuantity++;

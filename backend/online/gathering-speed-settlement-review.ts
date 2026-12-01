@@ -5,6 +5,7 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 import {claimActivity,previewActivityReward,type GatheringRateReview} from '../../apps/mobile/src/core/game';
 import {reviewGatheringSpeedV2,reviewGatheringRewardChannelsV2,type GatheringGearSkillV2} from '../../apps/mobile/src/core/gathering-speed-v2-review';
 import {activityLoadoutSnapshotDigest} from './activity-loadout-reservation-review';
+import {reviewCumulativeTools} from '../../apps/mobile/src/core/gathering-tool-cumulative-review';
 export const GATHERING_SETTLEMENT_REVIEW_LIVE=false as const;
 import type {FrozenGatheringRateReview} from '../../apps/mobile/src/core/gathering-activity-snapshot-review';
 export type {FrozenGatheringRateReview} from '../../apps/mobile/src/core/gathering-activity-snapshot-review';
@@ -38,18 +39,19 @@ export function reviewGatheringSettlementV2(input:{
  // The hook can never follow another activity or character. The ordinary
  // reward engine retains all tool, weather, meal, mastery and XP effects.
  const channels=frozen.rewardChannels===undefined?null:reviewGatheringRewardChannelsV2({matchingSetPieces:frozen.matchingSetPieces,skillXpAffixBps:frozen.rewardChannels.skillXpAffixBps,rareChanceAffixBps:frozen.rewardChannels.rareChanceAffixBps});
+ const toolEffects=frozen.cumulativeTools===undefined?undefined:reviewCumulativeTools(state,frozen.skill,frozen.cumulativeTools,frozen.exactCopyIds);
  const rateReview:GatheringRateReview=segment=>{
   if(segment.character?.id!==c.id||segment.activity?.kind!==frozen.skill||
    segment.activity.targetId!==frozen.targetId||segment.activity.startedAtMs!==frozen.startedAtMs)
    throw Error('gathering_review_activity_changed');
   return {rateMultiplier:pace.gearRateMultiplier,xpMultiplier:channels?.xpMultiplier??1,
-   rareChanceMultiplier:channels?.rareChanceMultiplier??1};
+   rareChanceMultiplier:channels?.rareChanceMultiplier??1,toolEffects};
  };
  const preview=previewActivityReward(structuredClone(state),nowMs,rateReview);
  const baseline=claimActivity(structuredClone(state),nowMs);
  const candidate=claimActivity(structuredClone(state),nowMs,undefined,rateReview);
  if(activityLoadoutSnapshotDigest(state)!==stateDigest)throw Error('gathering_review_source_mutated');
- return {pace,channels,preview,baselineReward:baseline.reward,candidateReward:candidate.reward,
+ return {pace,channels,toolEffects,preview,baselineReward:baseline.reward,candidateReward:candidate.reward,
   candidateState:candidate.state,stateDigest,frozenDigest,
   persisted:false as const,rewardGranted:false as const,releaseReady:false as const};
 }

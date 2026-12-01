@@ -319,8 +319,8 @@ export function SkillsV2PreviewScreen({
    <Text style={s.helper}>Build changes will be validated by the server, blocked during combat, and linked to character-specific presets. Your current gear/companion presets will not be erased or automatically converted.</Text>
   </Panel>
  </View>;
- if(loadoutRepository?.classId===classId)return <ScrollView contentContainerStyle={s.root}><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
- return <><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
+ if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+ return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
    <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Skills 2.0</Text>

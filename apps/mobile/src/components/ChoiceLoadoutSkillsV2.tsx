@@ -21,7 +21,7 @@ export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery
    <View style={s.row}><GameButton compact tone="secondary" style={s.flex} selected={tab==='skills'} title={'Skills '+draft.activeSkills.length+'/'+options.activeSlots} onPress={()=>setTab('skills')}/><GameButton compact tone="secondary" style={s.flex} selected={tab==='talents'} title={'Talents '+spent+'/'+options.talentPoints} onPress={()=>setTab('talents')}/></View>
    {locked?<Text style={s.warning}>Changes locked during combat.</Text>:null}
    {needsRecovery?<View style={s.notice}><Text style={s.body} accessibilityLiveRegion="polite">Save not confirmed.</Text><GameButton compact title="Refresh" disabled={busy} onPress={onRecover}/></View>:null}
-   <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+   <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
     {tab==='skills'?<>
      <Text accessibilityRole="header" style={s.section}>SPECIALIZATION</Text>
      <View style={[s.row,compact&&s.stack]}>{options.specializations.map(x=><GameButton key={x.id} style={s.flex} compact tone="secondary" selected={draft.specializationId===x.id} title={x.label+(x.unlocked?'':' · Lv 10')} disabled={blocked||!x.unlocked} onPress={()=>setDraft(d=>d.specializationId===x.id?d:{...d,specializationId:x.id,capstoneId:null})}/>)}</View>

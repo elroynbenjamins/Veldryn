@@ -12,13 +12,188 @@ import {createCharacter,effectiveStats,newGame} from '../../../apps/mobile/src/c
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
+// Exercise the actual handler with intentionally delayed analytics. Avoid a
+// hardware-dependent time threshold: require both independent reads to be in
+// flight before either completes, and let the best-effort analytics fail.
+async function latencyReadOverlap(){
+ const nextTurn=()=>new Promise<void>(resolve=>setImmediate(resolve));
+ const state=createCharacter(newGame(0),'IRONWARDEN','Latency Fixture');
+ const saved={accountId:'alice',state,version:7,serverNow:1000};
+ const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('{"args":{},"type":"claim"}')))).map(b=>b.toString(16).padStart(2,'0')).join('');
+ let analyticsActive=false,readActive=false,overlaps=0,analyticsCalls=0,authoritativeCalls=0;
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,
+  randomId:()=>{throw new Error('unexpected_random');},randomRoll:()=>{throw new Error('unexpected_random');},
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'){
+    assert.equal(args.p_account_id,'alice');
+    analyticsCalls++;analyticsActive=true;
+    if(readActive)overlaps++;
+    await nextTurn();analyticsActive=false;
+    throw new Error('analytics unavailable');
+   }
+   if(name==='load_online_game_server_v1'||name==='read_online_game_receipt_server_v1'){
+    assert.equal(args.p_account_id,'alice');
+    authoritativeCalls++;readActive=true;
+    if(analyticsActive)overlaps++;
+    await nextTurn();readActive=false;
+    return (name==='read_online_game_receipt_server_v1'?{requestHash,response:saved}:{state:structuredClone(state),version:7,serverNow:1000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{}}) as T;
+   }
+   if(name==='record_online_command_outcome_server_v1')return null as T;
+   throw new Error('unexpected mutation: '+name);
+  },
+ };
+ const handle=gameplayHandler(services),headers={Authorization:'Bearer alice-token'};
+ assert.equal((await handle(new Request('https://example.invalid/gameplay'))).status,401);
+ assert.equal(analyticsCalls,0);assert.equal(authoritativeCalls,0,'Unauthenticated requests launch neither projection');
+ const get=await handle(new Request('https://example.invalid/gameplay',{headers}));
+ assert.equal(get.status,200,'Analytics failure cannot prevent a valid gameplay snapshot');
+ assert.equal((await get.json()).version,7);
+ assert.equal(overlaps,1,'GET analytics and authoritative snapshot read must overlap');
+ const replay=await handle(new Request('https://example.invalid/gameplay',{method:'POST',headers,body:JSON.stringify({requestId:'replay-overlap-01',expectedVersion:6,command:{type:'claim'}})}));
+ assert.equal(replay.status,200,'Receipt replay remains available when analytics fails');
+ assert.deepEqual(await replay.json(),JSON.parse(JSON.stringify(saved)),'Replay returns the committed wire response without another settlement');
+ assert.equal(overlaps,2,'POST analytics and receipt read must overlap');
+ assert.equal(authoritativeCalls,2,'Replay avoids a second full game read');
+ assert.equal(analyticsCalls,2);
+ console.log('PASS gameplay read overlap, analytics failure isolation and authoritative receipt replay');
+}
+
+async function fullSetHttpRouting(){
+ const uid='alice',cid='11111111-1111-4111-8111-111111111111';
+ const state=createCharacter(newGame(0),'IRONWARDEN','Full Set Fixture');
+ state.character!.id=cid;
+ const collection='ascendant-sakura-enchantment',preset='ascendant-sakura-name';
+ const command={type:'ultra_luxe_full_set',args:{collectionId:collection,characterId:cid,expectedNameId:null}};
+ const body={requestId:'luxe_full_set_http_fixture_123456789',expectedVersion:7,command};
+ let reads=0,commits=0,mode:'normal'|'stale'='normal';
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?uid:null,randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>{throw Error('unexpected_random');},
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1')return null as T;
+   assert.equal(args.p_account_id,uid);
+   if(name==='load_online_game_ultra_luxe_v1'){reads++;return {state,version:7,walletGold:state.character!.gold,serverNow:1,ultraLuxeCollectionIds:[collection]} as T;}
+   assert.equal(name,'commit_ultra_luxe_full_set_server_v1');commits++;
+   if(mode==='stale')throw new GameplayError('STALE_ULTRA_LUXE_NAME_SELECTION');
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character?.profileTitle,'Sakura Dreamkeeper');
+   assert.equal(response.state.character?.profileBackgroundId,'ascendant-sakura-petal-sanctuary');
+   return {gameplay:response,replayed:false,nameSelection:{accountId:uid,ownedIds:[preset],selectedId:preset}} as T;
+  }
+ };
+ const request=(flags:Partial<GameplayServices>,payload:unknown=body,token='alice-token')=>gameplayHandler({...services,...flags})(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(payload)}));
+ const enabled={ultraLuxeGrantAuthority:true,ultraLuxeFullSetAuthority:true};
+ assert.equal((await request({})).status,403);
+ assert.equal((await request({ultraLuxeFullSetAuthority:true})).status,403);
+ assert.equal((await request({ultraLuxeGrantAuthority:true})).status,403);
+ assert.equal((await request(enabled,body,'invalid-token')).status,401);
+ assert.equal((await request(enabled,{...body,command:{type:'claim'}})).status,400);
+ assert.equal((await request(enabled,{...body,command:{...command,args:{...command.args,accountId:'other'}}})).status,400);
+ assert.equal(reads,0);assert.equal(commits,0);
+ const accepted=await request(enabled);assert.equal(accepted.status,200);
+ assert.equal((await accepted.json()).nameSelection.selectedId,preset);
+ assert.equal(reads,1);assert.equal(commits,1);
+ mode='stale';assert.equal((await request(enabled)).status,409);
+ assert.equal(reads,2);assert.equal(commits,2);
+ console.log('PASS combined Ultra Luxe HTTP dispatch, independent authority flags, receipt prefix, account scope and stale conflict');
+}
+
+
+async function grantAuthoritySurvivesFullSetPause(){
+ const state=createCharacter(newGame(0),'IRONWARDEN','Grant Pause Fixture');
+ const cid='11111111-1111-4111-8111-111111111111';
+ state.character!.id=cid;
+ const sakura='ascendant-sakura-enchantment',storm='ascendant-stormforged-sovereign';
+ const scene='ascendant-sakura-petal-sanctuary',frame='ascendant-sakura-blossom-crown',pet='ascendant-sakura-spirit-fox';
+ Object.assign(state.character!,{profileBackgroundId:scene,profileBorderId:frame,selectedCosmeticPetId:pet,profileTitle:'Sakura Dreamkeeper'});
+ const originalGold=state.character!.gold;
+ let grants:unknown=[storm,sakura],commits=0;
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,
+  randomId:()=>{throw Error('unexpected_random');},randomRoll:()=>.25,
+  ultraLuxeGrantAuthority:true,ultraLuxeFullSetAuthority:false,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1')return null as T;
+   assert.equal(args.p_account_id,'alice');
+   if(name==='read_online_game_receipt_ultra_luxe_v1')return null as T;
+   if(name==='load_online_game_ultra_luxe_v1')return {state:structuredClone(state),version:7,serverNow:1,characterId:cid,walletGold:originalGold,guildMember:false,communityProgress:{},ultraLuxeCollectionIds:grants} as T;
+   assert.equal(name,'commit_online_game_ultra_luxe_v1');
+   assert.deepEqual(args.p_expected_grants,[sakura,storm]);
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character?.profileBackgroundId,scene);
+   assert.equal(response.state.character?.profileBorderId,frame);
+   assert.equal(response.state.character?.selectedCosmeticPetId,pet);
+   assert.equal(response.state.character?.profileTitle,'Sakura Dreamkeeper');
+   assert.equal(response.state.character?.gold,originalGold);
+   assert(response.state.account.unlockedTitleIds?.includes('ascendant-stormforged-title'));
+   commits++;return response as T;
+  },
+ };
+ const handle=gameplayHandler(services),headers={Authorization:'Bearer alice-token'};
+ const get=()=>handle(new Request('https://example.invalid/gameplay',{headers}));
+ const post=(command:unknown,requestId:string)=>handle(new Request('https://example.invalid/gameplay',{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion:7})}));
+ const read=await get();assert.equal(read.status,200);
+ const snapshot=await read.json();assert.equal(snapshot.state.character.profileBackgroundId,scene);
+ assert(snapshot.state.account.unlockedTitleIds.includes('ascendant-stormforged-title'));
+ const saved=await post({type:'claim'},'grant-pause-claim-01');assert.equal(saved.status,200,await saved.clone().text());assert.equal(commits,1);
+ assert.equal((await post({type:'ultra_luxe_full_set',args:{collectionId:storm,characterId:cid,expectedNameId:null}},'luxe_full_set_pause_fixture_123456789')).status,403);
+ for(const malformed of [undefined,{},[sakura,'unknown-grant'],[sakura,sakura],['sakura-enchantment']]){
+  grants=malformed;assert.equal((await get()).status,503);
+  assert.equal((await post({type:'claim'},'grant-pause-invalid-01')).status,503);
+ }
+ assert.equal(commits,1,'malformed authority never settles gameplay');
+ console.log('PASS ordinary gameplay and owned six-set cosmetics survive combined-equip pause; malformed grants fail closed');
+}
+
+async function frostfallGoldExchangeAuthority(){
+ const cid='11111111-1111-4111-8111-111111111111',id='FROSTFALL_CHRISTMAS_LIGHTS_2026';
+ const initial=createCharacter(newGame(0),'IRONWARDEN','Light Exchange');
+ initial.character!.id=cid;initial.character!.gold=100;initial.inventory={...initial.inventory,stacks:[{itemId:id,quantity:30}]};
+ let state=initial,mode='closed',version=7,commits=0,modeReads=0;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={
+  authenticate:async token=>token==='alice-token'?'alice':null,randomId:()=>cid,randomRoll:()=>.25,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+   assert.equal(args.p_account_id,'alice');
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:Date.UTC(2026,11,29),characterId:cid,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='frostfall_light_exchange_mode_2026'){modeReads++;return mode as T;}
+   assert.equal(name,'commit_online_game_guild_pve_v1');
+   assert.equal(args.p_expected_version,version);assert.equal(args.p_expected_gold,100);
+   const response=args.p_response as {state:GameState;version:number};
+   assert.equal(response.state.character!.gold,115);
+   assert.equal(response.state.inventory.stacks.filter(x=>x.itemId===id).reduce((n,x)=>n+x.quantity,0),15);
+   assert.deepEqual(args.p_contributions,[]);
+   commits++;state=response.state;version=response.version;
+   receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+   return response as T;
+  }
+ };
+ const handle=gameplayHandler(services),body={requestId:'light-gold-authority-001',expectedVersion:7,command:{type:'event_light_gold',args:{characterId:cid,quantity:15}}};
+ const request=(payload=body,token='alice-token')=>handle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(payload)}));
+ assert.equal((await request(body,'invalid')).status,401);
+ assert.equal((await request()).status,400);assert.equal(commits,0);
+ mode='tokens';assert.equal((await request()).status,400);assert.equal(commits,0);
+ mode='gold';const accepted=await request();assert.equal(accepted.status,200);
+ assert.equal((await accepted.json()).state.character.gold,115);assert.equal(commits,1);
+ mode='closed';const replay=await request();assert.equal(replay.status,200);assert.equal((await replay.json()).state.character.gold,115);
+ assert.equal(commits,1);assert.equal(modeReads,3,'Only fresh requests check current server eligibility; confirmed receipt remains replayable');
+ console.log('PASS authoritative Frostfall gold exchange schedule, wallet CAS and receipt replay');
+}
+
 async function main(){
+ await frostfallGoldExchangeAuthority();
+ await latencyReadOverlap();
+ await fullSetHttpRouting();
+ await grantAuthoritySurvivesFullSetPause();
  let state:GameState|null=null,version=0,commits=0,clock=1700000000000,transportFailure=false,suppressLiveEvent=false,generatedIds=0,blockedDeleteCharacterId:string|null=null,deletedCommitCharacterId:string|null=null;
- const commandMetrics:Record<string,unknown>[]=[];
+ const commandMetrics:Record<string,unknown>[]=[],guildQuestCalls:Record<string,unknown>[]=[];
  const receipts=new Map<string,{response:unknown;requestHash:string}>();
  const services:GameplayServices={authenticate:async token=>token==='alice-token'?'alice':null,randomId:()=>['11111111-1111-4111-8111-111111111111','33333333-3333-4333-8333-333333333333'][generatedIds++]??'44444444-4444-4444-8444-444444444444',randomRoll:()=>.25,
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name==='record_online_command_outcome_server_v1'){commandMetrics.push(args);return null as T;}
+   if(name==='guild_quest_record_contributions_v1'){guildQuestCalls.push(args);return null as T;}
    if(name==='read_online_game_receipt_server_v1')return (receipts.get(args.p_request_id as string)??null) as T;
    if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId:state?.character?.id??null,walletGold:state?.character?.gold??null,guildMember:false,liveEvent:suppressLiveEvent?undefined:state?.account.liveEvent,communityProgress:{}} as T;
    if(name==='character_delete_coop_guard_server_v1')return {blocked:args.p_character_id===blockedDeleteCharacterId,reason:'Leave the Live co-op queue or ready check before deleting this character.'} as T;
@@ -37,12 +212,17 @@ async function main(){
  assert.equal((await request({type:'claim',args:{xp:100000}},'inject-xp-01',0)).status,400);
  assert.equal((await request({type:'create',args:{classId:'IRONWARDEN',name:'Alice Hero'}},'create-00001',0)).status,200);
  assert.equal((await request({args:{name:'Alice Hero',classId:'IRONWARDEN'},type:'create'},'create-00001',0)).status,200);assert.equal(commits,1,'canonical replay');
+ assert.equal(guildQuestCalls.length,0,'creation and replay have no guild quest contribution call');
  state={...state!,inventory:{...state!.inventory,stacks:[...state!.inventory.stacks,{itemId:'HOLY_WATER',quantity:1}]},character:{...state!.character!,gold:100},skills:state!.skills.map(skill=>skill.skillId==='alchemy'||skill.skillId==='herbalism'?{...skill,xp:0,level:1}:skill)};
  assert.equal((await request({type:'faith_practice',args:{tierId:'FAITH_QUIET',count:1}},'faith-00001',1)).status,200,'Faith reservation persists through online command');
  assert.equal((await request({type:'stop'},'faith-stop-01',2)).status,200,'Faith refund persists through online command');
  assert.equal((await request({type:'start',args:{kind:'gathering',id:'DEWLEAF_PATCH'}},'herb-start-01',3)).status,200,'Herbalism activity starts online');
+ assert.equal(guildQuestCalls.length,0,'faith and activity start without earned contributions skip the bridge');
  clock+=60000;
  const herbClaim=await request({type:'claim'},'herb-claim-01',4);assert.equal(herbClaim.status,200,'Herbalism settlement persists online');const herbPayload=await herbClaim.json();assert.equal(herbPayload.guildProjectEffort[0].kind,'skilling');assert.equal(herbPayload.guildProjectEffort[0].endsAtMs-herbPayload.guildProjectEffort[0].startsAtMs,60000);assert.deepEqual(herbPayload.guildPveEffort,[],'Gathering does not damage bosses');
+ assert.equal(guildQuestCalls.length,1,'earned gathering contribution still reaches bridge');
+ assert.equal(guildQuestCalls[0].p_account_id,'alice');
+ assert.ok((guildQuestCalls[0].p_contributions as Array<{kind:string;units:number}>).some(e=>e.kind==='gathering'&&e.units>0),'actual quest units preserved');
  // The healing potion recipe now charges five times the original ingredients.
  const dewleafCost=alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')!.inputs.find(input=>input.itemId==='DEWLEAF')!.quantity;
  state={...state!,inventory:{...state!.inventory,stacks:state!.inventory.stacks.map(stack=>stack.itemId==='DEWLEAF'?{...stack,quantity:dewleafCost}:stack)}};
@@ -124,7 +304,7 @@ async function main(){
  const removed=await request({type:'roster_delete',args:{id:rosterId,confirmation:'DELETE Second Hero'}},'roster-delete-01',20);assert.equal(removed.status,200,'roster deletion routes through authenticated gameplay');
  const removedPayload=await removed.json();const rosterIds=[removedPayload.state.character?.id,...(removedPayload.state.otherCharacters??[]).map((entry:any)=>entry.character.id)];assert.ok(!rosterIds.includes(rosterId),'server-authoritative deletion removes the requested character');assert.equal(deletedCommitCharacterId,rosterId,'roster deletion must use the atomic delete-aware commit RPC');
  const deniedQa=await request({type:'qa_refill'},'qa-denied-001',21);assert.equal(deniedQa.status,403,'normal authenticated accounts cannot invoke Admin QA commands');
- const qaHandle=gameplayHandler({...services,authenticate:async token=>token==='qa-token'?'alice':null,adminQa:async token=>token==='qa-token'});
+ const qaHandle=gameplayHandler(services,async token=>token==='qa-token'?{accountId:'alice',adminQa:true}:null);
  const qaRequest=(command:unknown,requestId:string,expectedVersion:number)=>qaHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer qa-token'},body:JSON.stringify({command,requestId,expectedVersion})}));
  const qaPrepared=await qaRequest({type:'qa_prepare',args:{classId:'STONECALLER'}},'qa-prepare-001',21);assert.equal(qaPrepared.status,200,'trusted Admin QA account can prepare a server-owned QA profile');
  const qaPayload=await qaPrepared.json();assert.equal(qaPayload.state.character.classId,'STONECALLER');assert.equal(qaPayload.state.character.level,100);assert.equal(qaPayload.state.character.classSkills.every((skill:any)=>skill.level===100),true,'Admin QA class disciplines are maxed');assert.equal(qaPayload.state.skills.every((skill:any)=>skill.level===100),true,'Admin QA professions are maxed');
@@ -283,6 +463,88 @@ async function main(){
  const forgedLegacy=await request({type:'seasonal',args:{period:'daily',id:'DAILY_2026-11-14_1'}},'online-legacy-no-history-1',version);
  assert.equal(forgedLegacy.status,400,'No old historical claims means no entitlement');
  assert.equal(commits,beforeLegacy+1,'Forged migration cannot commit');
+ // Chat line-count requests must not submit or validate unrelated legacy preferences.
+ const chatFixture=createCharacter(newGame(clock),'IRONWARDEN','Chat Fixture');
+ state={...chatFixture,settings:{...chatFixture.settings,chatDockLines:2,defaultWorldChat:99 as unknown as 1}};
+ const beforeChat=commits;
+ for(const lines of [1,3,2]){
+  const response=await request({type:'chat_dock_lines',args:{lines}},'chat-lines-'+lines,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,'Chat setting must save independently: '+JSON.stringify(payload).slice(0,200));
+  assert.equal(payload.state.settings.chatDockLines,lines);
+  assert.equal(payload.state.settings.autoJoinWorldChat,chatFixture.settings.autoJoinWorldChat);
+  assert.equal(payload.state.character.gold,chatFixture.character!.gold);
+ }
+ assert.equal(commits,beforeChat+3);
+ for(const [index,lines] of [0,4,1.5,'2',null].entries()){
+  const response=await request({type:'chat_dock_lines',args:{lines}},'chat-invalid-'+index,version);
+  assert.equal(response.status,400);
+ }
+ assert.equal((await request({type:'chat_dock_lines',args:{lines:1,gold:100}},'chat-injection-1',version)).status,400);
+ assert.equal(commits,beforeChat+3,'Invalid chat preference requests cannot commit');
+ // Shortcut changes must be accepted independently, including older valid orders.
+ const shortcutFixture=createCharacter(newGame(clock),'IRONWARDEN','Shortcut Fixture');
+ state={...shortcutFixture,settings:{...shortcutFixture.settings,defaultWorldChat:99 as unknown as 1}};
+ const beforeShortcuts=commits;
+ const shortcutChoices=[['Forge','Pets','Collections','Events','ResourceCodex'],['Quests','Dungeon','Companions','Guild','Settings'],['Guild','Quests','ResourceCodex','Party','Activity']];
+ for(const [index,destinations] of shortcutChoices.entries()){
+  const response=await request({type:'quick_nav_destinations',args:{destinations}},'quick-nav-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings.quickNavDestinations,destinations);
+  assert.equal(payload.state.settings.defaultWorldChat,99);
+  assert.equal(payload.state.character.gold,shortcutFixture.character!.gold);
+ }
+ for(const [index,args] of [{},{destinations:[]},{destinations:['Guild','Guild','Party','Forge','Events']},{destinations:['Guild','Party','Forge','Events','Unknown']},{destinations:['Guild','Party','Forge','Events','Empty']},{destinations:shortcutChoices[0],gold:999}].entries()){
+  assert.equal((await request({type:'quick_nav_destinations',args},'quick-nav-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforeShortcuts+3,'Only valid shortcut selections commit');
+ // Gameplay settings must also be isolated from unrelated legacy preferences.
+ const gameplayFixture=createCharacter(newGame(clock),'IRONWARDEN','Preference Fixture');
+ state={...gameplayFixture,settings:{...gameplayFixture.settings,defaultWorldChat:99 as unknown as 1,autoTravelQueuedActivities:false}};
+ const beforePreferences=commits;
+ for(const threshold of [20,60,80,40]){
+  const response=await request({type:'gameplay_preferences',args:{autoEatThresholdPct:threshold}},'gameplay-threshold-'+threshold,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.equal(payload.state.settings.autoEatThresholdPct,threshold);
+  assert.equal(payload.state.settings.stopCombatWhenOutOfFood,gameplayFixture.settings.stopCombatWhenOutOfFood);
+ }
+ const stop=await request({type:'gameplay_preferences',args:{stopCombatWhenOutOfFood:false}},'gameplay-stop-food',version);
+ assert.equal(stop.status,200);assert.equal((await stop.json()).state.settings.stopCombatWhenOutOfFood,false);
+ const denied=await request({type:'gameplay_preferences',args:{autoTravelQueuedActivities:true}},'gameplay-travel-denied',version);
+ assert.equal(denied.status,400);
+ assert.equal(commits,beforePreferences+5);
+ for(const [index,args] of [{},{autoEatThresholdPct:21},{autoEatThresholdPct:'80'},{autoEatThresholdPct:null},{stopCombatWhenOutOfFood:1},{autoTravelQueuedActivities:'true'},{autoEatThresholdPct:20,gold:999}].entries()){
+  assert.equal((await request({type:'gameplay_preferences',args},'gameplay-prefs-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePreferences+5,'Invalid preferences must not commit');
+ state={...state,account:{...state.account,entitlements:{...state.account.entitlements,vip:true}}};
+ const travel=await request({type:'gameplay_preferences',args:{autoTravelQueuedActivities:true}},'gameplay-travel-allowed',version);
+ assert.equal(travel.status,200);assert.equal((await travel.json()).state.settings.autoTravelQueuedActivities,true);
+ const reset=await request({type:'gameplay_preferences',args:{autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false}},'gameplay-prefs-reset',version);
+ assert.equal(reset.status,200);
+ const resetSettings=(await reset.json()).state.settings;
+ assert.equal(resetSettings.autoEatThresholdPct,40);assert.equal(resetSettings.stopCombatWhenOutOfFood,true);assert.equal(resetSettings.autoTravelQueuedActivities,false);
+ assert.equal(commits,beforePreferences+7);
+ // All synced settings use one narrow authenticated patch command; legacy malformed
+ // inventory/chat values cannot block unrelated settings or be silently replaced.
+ const patchFixture=createCharacter(newGame(clock),'IRONWARDEN','Settings Fixture');
+ state={...patchFixture,settings:{...patchFixture.settings,defaultWorldChat:99 as unknown as 1}};
+ const beforePatches=commits;
+ const patches=[{language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},{autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},{defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},{quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}];
+ for(const [index,patch] of patches.entries()){
+  const before:GameState['settings']=structuredClone(state.settings);
+  const response=await request({type:'settings_patch',args:{patch}},'settings-patch-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings,{...before,...patch});
+  assert.equal(payload.state.character.gold,patchFixture.character!.gold);
+ }
+ for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{chatEmoteTrayIds:Array(5).fill('male_01')},{chatEmoteTrayIds:null},{lockedItemIds:[]},{defaultWorldChat:99},{textScale:1.2},{quickNavDestinations:['Guild']}].entries()){
+  assert.equal((await request({type:'settings_patch',args:{patch}},'settings-patch-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePatches+patches.length,'Invalid/unauthorized preferences cannot commit');
  console.log('PASS authenticated gameplay HTTP, input authority, Admin QA authorization, canonical replay, stale version, lost-response recovery and aggregate command telemetry');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

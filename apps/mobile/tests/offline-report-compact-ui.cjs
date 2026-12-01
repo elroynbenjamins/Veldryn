@@ -35,10 +35,10 @@ assert(timeline.includes('if(compact)return <View'));
 assert(timeline.includes('<MonsterPortraitFrame monster={monster} size={40} framed={false}/>'));
 assert(timeline.includes('<MonsterPortraitFrame monster={monster} size={28} framed={false}/>'));
 assert(timeline.includes('reward.pendingQueue?.map'));
-assert(timeline.includes('recipeDef(row.activity.targetId)?.name'));
+assert(timeline.includes('recipeDef(row.activity.targetId)')&&timeline.includes('recipe?.name')&&timeline.includes('localizedRecipeName(language,recipe)'),'Resolve actual recipe names, retaining English fallback and German localization');
 assert(timeline.includes('compactStatus'));
 assert(timeline.includes('!currentShownInTimeline||current.queueGoalsCompleted'));
-assert(timeline.includes('numberOfLines={2}'));
+assert(timeline.includes("numberOfLines={language==='de'?undefined:2}"));
 assert(timeline.includes('numberOfLines={1} adjustsFontSizeToFit'));
 assert(timeline.includes('reward.offlineCapReached'));
 

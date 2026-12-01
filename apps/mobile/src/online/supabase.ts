@@ -3,6 +3,7 @@ import {createClient,processLock,type SupabaseClient} from '@supabase/supabase-j
 import {Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {chunkedAuthStorage} from '../core/auth-callback';
+import {iosSmokeGuestMetadata} from '../core/ios-smoke-guest';
 import {currentNetworkMetricsRoute,networkRequestCategory,networkRequestMetricsEnabled,recordNetworkRequest} from '../core/network-request-metrics';
 
 declare const process:{env:Record<string,string|undefined>};
@@ -16,6 +17,9 @@ const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??(!__DEV__?PRODUCTION_SUPABA
 /** Publishable client configuration for authenticated custom Edge GET routes. */
 export const supabasePublicEndpoint=url;
 export const supabasePublicKey=key;
+export const iosSmokeSignupMetadata=iosSmokeGuestMetadata(Platform?.OS,process.env.EXPO_PUBLIC_RELEASE_CHANNEL,url,process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID);
+// A marked QA binary must never fall back to an untagged signup or production.
+if(process.env.EXPO_PUBLIC_IOS_SMOKE_RUN_ID&&!iosSmokeSignupMetadata)throw new Error('Invalid iOS staging smoke configuration');
 
 const secureStorage={
   getItem:(storageKey:string)=>SecureStore.getItemAsync(storageKey),

@@ -34,7 +34,12 @@ test('Option A shows selection-first Gear controls only on narrow screens',()=>{
 });
 
 test('approved comparison exposes transfers and disposal at all sizes',()=>{
- assert.ok(compare.includes('hasStorageActions?<View style={s.footerActionRow}'),'storage stays visible above the divider');
+ const storage=compare.indexOf('hasStorageActions?<View style={[s.footerActionRow,stackFooterActions&&s.footerActionRowStacked]}>');
+ const disposal=compare.indexOf('hasDisposalActions?<View style={s.footerDisposal}>');
+ assert.ok(storage>=0&&disposal>storage,'storage stays visible above the disposal divider in both layouts');
+ assert.ok(compare.includes('{scrollWithActions?footer:null}')&&compare.includes('{!scrollWithActions?footer:null}'),'one shared action footer is reachable in both scroll and fixed layouts');
+ assert.ok(compare.includes("footerActionCellStacked:{flex:0,flexShrink:0,width:'100%'}"),'stacked controls keep intrinsic heights');
+ assert.equal((compare.match(/stackFooterActions&&s\.footerActionCellStacked/g)||[]).length,5,'all storage and disposal controls use the stacked height rule');
  assert.ok(compare.includes('hasDisposalActions?<View style={s.footerDisposal}'),'Sell and Salvage stay visible below the divider');
  assert.ok(!compare.includes('compactPinnedBank')&&!compare.includes('actionsOpen'),'comparison has no hidden action drawer at any width');
  assert.ok(compare.includes("if(!onMoveToBank||busy)return;"),'Bank transfer retains pending guard');
@@ -49,7 +54,9 @@ test('compact Inventory controls remain reachable without changing full-size siz
  assert.ok(inventory.includes('compactInspector&&s.inspectStepCompact'));
  assert.ok(inventory.includes('stackInspectorActions&&s.inspectQuickButtonsStacked'));
  assert.ok(inventory.includes('inspectAmount>=inspectStock&&s.inspectStepDisabled'));
- assert.ok(inventory.includes('disabled={inspectAmount===inspectStock}'),'All cannot issue redundant changes');
+ assert.ok(inventory.includes('disabled={inspectAmountValid&&inspectAmount===inspectStock}'),'All is disabled only when a valid quantity already equals stock');
+ assert.ok(inventory.includes('accessibilityState={{disabled:inspectAmountValid&&inspectAmount===inspectStock}}'),'All announces the same disabled state');
+ assert.ok(inventory.includes('onPress={()=>setInspectQuantity(inspectStock)}'),'All can restore a valid full-stock quantity from invalid input');
  assert.ok(inventory.includes('accessibilityState={{disabled:inspectAmount<=1}}'),'decrement announces disabled state');
  assert.ok(inventory.includes('accessibilityState={{disabled:inspectAmount>=inspectStock}}'),'increment announces disabled state');
 });

@@ -63,8 +63,8 @@ ok(systemLog.includes('systemNotifications(state,now)')&&systemLog.includes('No 
 ok(systemLog.includes('worldMilestoneFeedV43(20)')&&systemLog.includes("id:'world:'+row.feed_id"),'System chat must include recent opted-in player milestones from the authenticated world feed');
 
 const app=read('App.tsx');
-ok(app.includes('onEmoteTrayChange={ids=>commit('),'Global chat tray edits must persist through normal settings save flow');
-ok(app.includes('onTrayChange={ids=>commit('),'Direct Guild Chat tray edits must persist through normal settings save flow');
+ok(app.includes('onEmoteTrayChange={async ids=>{if(!await saveSettingsPatch({chatEmoteTrayIds:ids},state))'),'Global chat tray edits must persist through normal settings save flow');
+ok(app.includes('onTrayChange={async ids=>{if(!await saveSettingsPatch({chatEmoteTrayIds:ids},state))'),'Direct Guild Chat tray edits must persist through normal settings save flow');
 
 const emoteAssets=read('src/theme/chat-emote-assets.ts');
 ok(emoteAssets.includes("art['emotes/'+id]"),'Live chat must resolve prepared custom emote artwork');

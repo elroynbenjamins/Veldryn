@@ -10,6 +10,17 @@ function load(file,mocks,extra={}){
  return module.exports;
 }
 async function main(){
+ // The root shell must retain its time-based invalidation without running
+ // account projections during a blocked startup or on unrelated UI updates.
+ const appSource=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
+ assert.match(appSource,/const shellAttentionReady=versionGateChecked&&!versionGateOwnsScreen&&ready&&\(!serverGameplayEnabled\|\|\(!auth\.loading&&!online\.loading&&!!auth\.session&&!auth\.recovering&&!!online\.snapshot\)\);/);
+ assert.match(appSource,/const shellAttention=useMemo\(\(\)=>\{\s*if\(!shellAttentionReady\|\|!state\?\.character\)return null;/);
+ assert.match(appSource,/\},\[state,now,shellAttentionReady\]\);\s*const renderApp=/,'Quest, supply and forge clocks must continue to invalidate shell attention');
+ assert.match(appSource,/retireGoalPlanner\(migrateRetiredStoryRewards\(snapshot\.state,Date\.now\(\)\)\)[\s\S]*?setState\(next\);setLoadError\(''\);\},\[online\.snapshot\]\);/,'Snapshot migration is driven by snapshot changes only');
+ assert.match(appSource,/useEffect\(\(\)=>\{if\(serverGameplayEnabled\)\{setReady\(!online\.loading\);setLoadError\(''\);\}\},\[online\.loading\]\);/,'Loading state still controls readiness');
+ const onlineCommit=appSource.slice(appSource.indexOf('async function commit('),appSource.indexOf('if(current?.character&&candidate.character&&current.character.selectedCosmeticPetId'));
+ assert.equal((onlineCommit.match(/JSON\.stringify\(candidate\)/g)||[]).length,1,'Serialize the incoming full save once');
+ for(const check of ['serializedCandidate===JSON.stringify(current)','serializedCandidate===JSON.stringify({...current,settings:candidate.settings})','serializedCandidate===JSON.stringify({...current,activity:null})','serializedCandidate===JSON.stringify({...current,character:{...current.character,...patch}})'])assert.ok(onlineCommit.includes(check),'Retain full JSON equality fence: '+check);
  const core=load('src/core/app-release-policy.ts',{});
  const store=new Map();let offline=false,reads=0;
  let row={latest_version:'1.0.0',minimum_version:'1.0.0',force_after:null,maintenance_mode:false};
@@ -37,6 +48,7 @@ async function main(){
  class CommandError extends Error{constructor(message,definitive){super(message);this.definitive=definitive;}}
  const session={user:{id:'account'},access_token:'valid'};
  const services={
+  '../core/ultra-luxe-full-set-command':{ULTRA_LUXE_FULL_SET_COMMAND:'ultra_luxe_full_set'},
   './versioned-fetch':{versionedFetch:async()=>new Response(JSON.stringify({error:'app_update_required'}),{status:426})},
   './supabase':{supabase:{auth:{getSession:async()=>({data:{session}})}}},
   '@react-native-async-storage/async-storage':mocks['@react-native-async-storage/async-storage'],
@@ -63,8 +75,8 @@ async function main(){
  const stale=gate.fetchAppVersionGate();await new Promise(setImmediate);
  await gate.rememberAppPolicy({...row,minimum_version:'1.0.0'});release({data:row});assert.equal((await stale).updateRequired,true);mocks['./supabase'].supabase.from=previous;
  const React=require('react'),{act,create}=require('react-test-renderer');global.IS_REACT_ACT_ENVIRONMENT=true;
- const native={SafeAreaView:'SafeAreaView',View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:styles=>styles}};
- const uiMocks={'../storage/audio':{playSound(){}},react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,'../theme/theme':{C:{},radii:{},spacing:{},typography:{}},'../theme/ThemeContext':{useGameTheme:()=>({})},'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/shared':{sharedText:(_,text)=>text}};
+ const native={SafeAreaView:'SafeAreaView',View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',useWindowDimensions:()=>({width:390,height:844,fontScale:1}),StyleSheet:{create:styles=>styles}};
+ const uiMocks={'../i18n/german-ui-layout':load('src/i18n/german-ui-layout.ts',{}),'../storage/audio':{playSound(){}},react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,'../theme/theme':{C:{},radii:{},spacing:{},typography:{}},'../theme/ThemeContext':{useGameTheme:()=>({})},'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/shared':{sharedText:(_,text)=>text}};
  const button=load('src/components/GameButton.tsx',uiMocks);
  const {UpdateRequiredScreen}=load('src/components/UpdateRequiredScreen.tsx',{...uiMocks,'./GameButton':button});
  let tree,finish,calls=0;const retry=new Promise(resolve=>{finish=resolve;});

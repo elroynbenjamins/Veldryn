@@ -65,3 +65,48 @@ for(const [filename,id] of assets){
  console.log('PASS',id,filename,JSON.stringify(check));
 }
 console.log('PASS: Frostfall companion PNG assets are registered, transparent, correctly sized and unclipped');
+
+// Dedicated ability icons are compact indexed PNGs, separate from portrait art.
+const abilityNames=["rimeshard_mark","aurora_pursuit","shattering_trail","hearthguard_aegis","woolen_bulwark","hearthbound_vow","frostbell_cycle","winter_cadence","grand_bell"];
+const abilityRegistry=fs.readFileSync(path.resolve(__dirname,'../src/theme/frostfall-companion-ability-art.ts'),'utf8');
+const abilityHashes=new Set();
+for(const name of abilityNames){
+ const filename=name+'.png',png=fs.readFileSync(path.join(base,'../abilities',filename));
+ assert.ok(abilityRegistry.includes('/abilities/'+filename),'Ability asset registration: '+name);
+ assert.ok(png.subarray(0,8).equals(signature),'Ability PNG signature: '+name);
+ assert.equal(png.readUInt32BE(16),96);assert.equal(png.readUInt32BE(20),96);
+ assert.equal(png[24],4);assert.equal(png[25],3);
+ assert.ok(png.length<4096,'Compact ability icon: '+name);
+ const chunks=[];let alpha;for(let p=8;p+12<=png.length;){const n=png.readUInt32BE(p),type=png.toString('ascii',p+4,p+8);assert.ok(p+n+12<=png.length,'Complete chunk '+name);const data=png.subarray(p+8,p+8+n);if(type==='tRNS')alpha=data;if(type==='IDAT')chunks.push(data);p+=12+n;if(type==='IEND')break;}
+ assert.ok(alpha&&alpha.includes(0),'Transparent icon: '+name);assert.equal(zlib.inflateSync(Buffer.concat(chunks)).length,96*49,'Decodable 4-bit PNG: '+name);
+ abilityHashes.add(require('node:crypto').createHash('sha256').update(png).digest('hex'));
+}
+assert.equal(abilityHashes.size,9,'All nine ability icons are distinct');
+console.log('PASS: Frostfall ability icons are registered, transparent, compact and distinct');
+
+// The event catalogue must use the same actual art as the wardrobe and companion gallery.
+const visualSource=fs.readFileSync(path.resolve(__dirname,'../src/ui/live-event-visuals-active.ts'),'utf8');
+const frostfallBlock=visualSource.slice(visualSource.indexOf('const FROSTFALL:'),visualSource.indexOf('const GENERIC:'));
+const dedicatedRewardArt={
+ EVT_UNIT_009:'event_collectibles/frostfall_festival/companions/EVT_UNIT_009_Frostbell_Herald.png',
+ EVT_UNIT_012:'event_collectibles/frostfall_festival/companions/EVT_UNIT_012_Rimeshard_Wolverine.png',
+ EVT_UNIT_013:'event_collectibles/frostfall_festival/companions/EVT_UNIT_013_Hearthguard_Ram.png',
+ EVT_PET_015:'event_collectibles/frostfall_festival/pets/EVT_PET_015_Snowbell_Pup.png',
+ EVT_PET_017:'event_collectibles/frostfall_festival/pets/EVT_PET_017_Aurora_Fox.png',
+ frame_frostfall_aurora_bellframe:'profile-borders/frame_frostfall_aurora_bellframe.webp',
+ bg_frostfall:'profile-backgrounds/bg_frostfall.webp',
+ 'event:frostfall-2026-snowbell':'profile-icons-v1/frostfall-2026-snowman.webp',
+ 'event:frostfall-2026-maiden':'profile-icons-v1/frostfall-2026-maiden.webp',
+ 'event:frostfall-2026-adventurer':'profile-icons-v1/frostfall-2026-adventurer.webp',
+ 'EVT_ANNUAL_012_2026:candy:skill':'events/frostfall/candy_frostmint.png',
+ 'EVT_ANNUAL_012_2026:candy:combat':'events/frostfall/candy_frostmint.png',
+ 'EVT_ANNUAL_012_2026:candy:companion':'events/frostfall/candy_frostmint.png',
+};
+for(const [id,asset] of Object.entries(dedicatedRewardArt)){
+ const entry=id.includes(':')?"'"+id+"'":id;
+ assert.ok(frostfallBlock.includes(entry+":require('../../assets/"+asset+"')"),'Correct Frostfall catalogue image for '+id);
+ assert.ok(fs.statSync(path.resolve(__dirname,'../assets',asset)).size>100,'Dedicated reward file present for '+id);
+}
+assert.ok(frostfallBlock.includes("commonCurrencyIcon:require('../../assets/events/frostfall/currency_frostbell_token.png')"));
+assert.ok(frostfallBlock.includes("prestigeCurrencyIcon:require('../../assets/events/frostfall/currency_aurora_chime.png')"));
+console.log('PASS Frostfall catalogue artwork, both currency icons and real reward asset paths');

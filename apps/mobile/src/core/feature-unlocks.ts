@@ -27,8 +27,21 @@ export const EARLY_FEATURE_UNLOCKS={
 } as const;
 
 /** Convert internal gameplay permission failures into actionable player feedback. */
-export function playerFacingGameplayError(message:string){
- return /unknown event-shop offer/i.test(message)?'This Event Shop offer is not supported by the current game server. Your currency was not spent. The gameplay server needs an update.':message==='pending_action'?'Your previous action is still waiting to be confirmed. Retry it before starting another action.':message==='events_locked'?'Events are temporarily unavailable. Please try again.':message==='contract_board_locked'?EARLY_FEATURE_UNLOCKS.contracts.requirement+' and claim its quest reward to unlock the Contract Board.':message;
+export function playerFacingGameplayError(message:string,commandType?:string){
+ const settingCommand=['settings','settings_patch','quick_nav_destinations','chat_dock_lines','gameplay_preferences'].includes(commandType??'');
+ if(message==='invalid_quick_nav_destinations')return 'Choose five different available shortcuts and try again.';
+ if(message==='invalid_setting_chatEmoteTrayIds')return 'Choose five different available emotes and try again.';
+ if(message==='invalid_setting_autoEatThresholdPct')return 'Choose one of the available auto-eat thresholds.';
+ if(message==='invalid_setting_chatDockLines'||(settingCommand&&message==='invalid_lines'))return 'Choose one, two or three chat lines.';
+ if(message==='invalid_settings_patch'||message.startsWith('invalid_setting_')||(settingCommand&&['invalid_choice','invalid_command_arguments'].includes(message)))return 'This setting is not supported. Choose an available option and try again.';
+ if(settingCommand&&message==='invalid_command')return 'This setting requires a compatible game server. Please try again after the update.';
+ if(settingCommand&&/already being saved|pending_action/i.test(message))return 'Another change is still being saved. Please try again.';
+ if(settingCommand&&/network|fetch failed|timeout|timed out|connection/i.test(message))return 'Could not confirm the save. Check your connection and try again.';
+ if(settingCommand&&['stale_state','idempotency_key_conflict','account_mismatch'].includes(message))return 'Your game state changed while saving. Refresh and try again.';
+ if(settingCommand&&['invalid_session','auth_required','not_authenticated'].includes(message))return 'Your session expired. Sign in again to save settings.';
+ if(settingCommand&&!['invalid_settings','invalid_gameplay_preferences','auto_travel_premium_required'].includes(message))return 'Settings save was not confirmed. Please try again.';
+
+ return /unknown event-shop offer/i.test(message)?'This Event Shop offer is not supported by the current game server. Your currency was not spent. The gameplay server needs an update.':message==='invalid_settings'||message==='invalid_gameplay_preferences'?'These settings could not be saved. Please try again.':message==='auto_travel_premium_required'?'Auto-travel requires VIP, VIP+ or Supporter.':message==='pending_action'?'Your previous action is still waiting to be confirmed. Retry it before starting another action.':message==='events_locked'?'Events are temporarily unavailable. Please try again.':message==='contract_board_locked'?EARLY_FEATURE_UNLOCKS.contracts.requirement+' and claim its quest reward to unlock the Contract Board.':message;
 }
 
 export interface FeatureUnlockHost{character?:{level?:number}|null;quests?:readonly {questId:string;status:string}[];otherCharacters?:readonly {level?:number;quests:readonly {questId:string;status:string}[]}[];account:{guildMember?:boolean};}

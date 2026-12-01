@@ -13,6 +13,7 @@ import {canonicalGemMetaV1,formatGemValueV1} from './gem-progression-v1';
 import {gemRolledValueV1,mobileGemFamilyV1} from '../content/gems-v1';
 import {gemPouchBonusDisplayV1} from './gem-pouch-bonus-display';
 import {effectiveStats} from './game';
+import {combatPowerRating} from './combat-power';
 import {previewEquipment} from './equipment-preview';
 import {rarityMeta} from './item-rarity';
 import {craftedGearDisplayQuality,craftedGearInstances,craftedInstancesForItem,effectiveOwnedGearRarity} from './crafted-gear-instances';
@@ -29,6 +30,7 @@ export interface ItemRecipeUse{recipeId:string;name:string;outputItemId:string;o
 export interface ItemGearDecision{
  compatible:boolean;previewAvailable:boolean;alreadyEquipped:boolean;replaces?:{itemId:string;name:string;rank:number};
  loadoutBefore:{attack:number;defense:number;hp:number;power:number};loadoutAfter:{attack:number;defense:number;hp:number;power:number};loadoutDelta:{attack:number;defense:number;hp:number;power:number};
+ combatPower:{before:number;after:number;delta:number;maxGain:number};
  maxRank:number;maxItemStats:{attack:number;defense:number;hp:number};maxLoadoutGain:{attack:number;defense:number;hp:number;power:number};
  gems:Array<{id:string;name:string;kind:'stat'|'effect';detail:string;stat?:string;percent?:number}>;
  set?:{name:string;tier:string;currentPieces:number;previewPieces:number;required:number;reached?:{pieces:number;bonus:string};next?:{pieces:number;bonus:string};active:readonly {pieces:number;bonus:string;runtime:'live'|'trigger-hook-pending'}[]};
@@ -151,17 +153,18 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
          return {id,name:gem.name,kind,detail,stat:kind==='stat'?family?.name??title(gem.gemStat??'stat'):'Effect',percent:value};
        });
       let after=before,maxAfter=before;
+      const beforeCP=combatPowerRating(state).total;let afterCP=beforeCP,maxCP=beforeCP;
       let maxItemStats=enhancedGearStatsAtRank(previewState,itemId,MAX_UPGRADE_RANK,selectedCopy?.id);
       if(previewAvailable){
         try{
-          after=effectiveStats(previewState);
+          after=effectiveStats(previewState);afterCP=combatPowerRating(previewState).total;maxCP=afterCP;
           // Project the real selected Forge copy, rather than a legacy itemId
           // enhancement which has no effect on that instance.
           const instance=equippedCraftedInstance(previewState,itemId);
           const maxState:GameState=instance
             ?{...previewState,account:{...previewState.account,craftedGearInstances:craftedGearInstances(previewState).map(copy=>copy.id===instance.id?{...copy,enhancement:{...copy.enhancement,rank:MAX_UPGRADE_RANK}}:copy)}}
             :{...previewState,character:{...previewState.character!,gearEnhancements:{...(previewState.character!.gearEnhancements??{}),[itemId]:{...gearEnhancement(previewState,itemId),rank:MAX_UPGRADE_RANK}}}};
-          maxAfter=effectiveStats(maxState);
+          maxAfter=effectiveStats(maxState);maxCP=combatPowerRating(maxState).total;
           maxItemStats=enhancedGearStatsAtRank(previewState,itemId,MAX_UPGRADE_RANK);
         }catch{
           // An item-ID-only inspector must not pretend an unspecified unique
@@ -176,6 +179,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
         setDecision={name:set.name,tier:set.tier,currentPieces,previewPieces,required:10,reached:[...milestones].reverse().find(row=>row.pieces<=previewPieces),next:milestones.find(row=>row.pieces>previewPieces),active:milestones.filter(row=>row.pieces<=previewPieces).map(row=>({...row,runtime:row.pieces===6&&!isLiveSixPieceBonus(set)?'trigger-hook-pending':'live'} as const))};
       }
       gearDecision={compatible,previewAvailable,alreadyEquipped:equippedSame&&previewAvailable,replaces:currentItem?{itemId:currentItem.id,name:currentItem.name,rank:currentRank}:undefined,
+        combatPower:{before:beforeCP,after:afterCP,delta:afterCP-beforeCP,maxGain:maxCP-afterCP},
         loadoutBefore:{attack:before.attack,defense:before.defense,hp:before.hp,power:before.power},loadoutAfter:{attack:after.attack,defense:after.defense,hp:after.hp,power:after.power},
         loadoutDelta:{attack:after.attack-before.attack,defense:after.defense-before.defense,hp:after.hp-before.hp,power:after.power-before.power},maxRank:MAX_UPGRADE_RANK,maxItemStats,
         maxLoadoutGain:{attack:maxAfter.attack-after.attack,defense:maxAfter.defense-after.defense,hp:maxAfter.hp-after.hp,power:maxAfter.power-after.power},gems,set:setDecision};

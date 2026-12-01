@@ -53,7 +53,13 @@ test('weekly quest is compact, accessible, and claims without entering detail mo
 test('Echo selection retains automatic role fills and gives explicit disabled reasons',()=>{
  const source=read('src/components/coop/CoopSocialEchoPicker.tsx');
  const loadout=read('src/components/coop/CoopLoadoutSelection.tsx');
- assert.match(source,/roleSlots\(hostRole,candidates,selectedIds\)/);
+ assert.match(source,/roleSlots\(hostRole,candidates,selectedIds,hostCombatPower\)/);
+ assert.match(source,/kind:'host' as const,combatPower:hostCombatPower/);
+ assert.match(source,/kind:'chosen' as const,combatPower:person\.combatPower/);
+ assert.match(source,/kind:'auto' as const,combatPower:null/);
+ assert.match(source,/slot\.combatPower===null\?'CP —':'CP '\+displayCombatPower\(slot\.combatPower,true\)/);
+ assert.match(source,/CP \{displayCombatPower\(candidate\.combatPower\)\}/);
+ assert.match(loadout,/hostCombatPower=\{combatPowerRating\(state\)\.total\}/);
  assert.match(source,/accessibilityRole="checkbox"/);
  assert.match(source,/reasonLabel=disabled\?disabledReason\(why\)/);
  assert.match(source,/accessibilityHint=\{disabled\?reasonLabel/);
@@ -72,7 +78,17 @@ test('hub and loadout use one correct progression path and compact readiness',()
  assert.ok(browser.indexOf('{sortedEvents.length>0?')<browser.indexOf('<View style={s.modeSegment}>'));
  assert.match(browser,/onQuickMatch/);
  assert.match(browser,/onShop/);
- assert.match(loadout,/portrait:\{width:70,height:88\}/);
+ // The old 70×88 rectangle distorted cosmetic portrait atlas cells.
+ const identity=read('src/components/SocialIdentity.tsx');
+ const icon=read('src/components/ProfileIcon.tsx');
+ assert.match(loadout,/<IdentityArtwork[^>]+profileIconId=\{state\.character!\.profileIconId\?\?null\}[^>]+size=\{76\}/);
+ assert.doesNotMatch(loadout,/portrait:\{width:70,height:88\}/);
+ assert.match(identity,/width:size,height:size/);
+ assert.match(identity,/resizeMode="contain"/);
+ assert.match(identity,/<ProfileIcon[^>]+size=\{viewportSize\}/);
+ assert.match(icon,/width:size,height:size/);
+ assert.match(loadout,/<RoleBadge compact role=\{selected\.role\}/);
+ assert.match(loadout,/<StateChip compact label=\{clt\(language,'ready'\)\}/);
  assert.match(loadout,/!selected\.selectable\|\|selected\.blockingReasons\.length>0/);
  assert.match(loadout,/T\$\{tier\}/);
  assert.match(loadout,/stickyAction=/);
@@ -80,7 +96,9 @@ test('hub and loadout use one correct progression path and compact readiness',()
 test('Endurance boss exits are distinct without changing server-owned route submission',()=>{
  const route=read('src/components/coop/DungeonRouteChoices.tsx');
  const strip=read('src/components/coop/RoutePathStrip.tsx');
- assert.match(route,/const bossAvailable=options\.length>1&&options\.some\(candidate=>candidate\.kind==='boss'\)/);
+ assert.match(route,/const orderedOptions=useMemo\(\(\)=>\[\.\.\.options\]\.sort\(/,'Boss choice must be sorted first without mutating server-owned options');
+ assert.match(route,/\{orderedOptions\.map\(\(option,optionIndex\)=>\{/,'The actual route cards must render in boss-priority order');
+ assert.match(route,/const bossAvailable=orderedOptions\.length>1&&orderedOptions\.some\(option=>option\.kind==='boss'\)/);
  assert.match(route,/const bossExit=option\.kind==='boss'&&bossAvailable/);
  assert.match(route,/const continueChoice=bossAvailable&&option\.kind!=='boss'/);
  assert.match(route,/dungeonUxText\(language,'bossHint'\)/);

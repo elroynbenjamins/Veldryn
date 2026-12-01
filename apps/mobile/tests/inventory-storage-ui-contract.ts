@@ -88,7 +88,7 @@ ok(slot.includes('borderWidth:meta.borderWidth'),'Equipped item slots must use r
 ok(card.includes('rarityNameColor')&&card.includes("fontWeight:'800'"),'Inventory item names must use bold accessible rarity emphasis');
 ok(slot.includes('rarityNameColor')&&slot.includes("fontWeight:'800'"),'Equipment slot names must use bold accessible rarity emphasis');
 
-ok(screenSource.includes('onMoveToBank={previewId&&onCommand?async()=>')&&screenSource.includes("type:'gear_move',args:{instanceId,to:'bank'}")&&gearPreview.includes('onMoveToBank')&&gearPreview.includes("gearText('Move to Bank')"),'Crafted and ordinary copies must expose direct shared-Bank deposit from the equipment comparison, including class-restricted fallback');
+ok(screenSource.includes('onMoveToBank={previewId&&onCommand?async()=>')&&screenSource.includes("type:'gear_move',args:{instanceId,to:'bank'}")&&gearPreview.includes('onMoveToBank')&&gearPreview.includes("gearText('To Bank')"),'Crafted and ordinary copies must expose direct shared-Bank deposit from the equipment comparison, including class-restricted fallback');
 ok(bulk.includes('moveCraftedGearInstance(next,id.slice(5)')&&bulk.includes("stack.instanceId===undefined")&&bulk.includes("const transferable=stacks.filter(stack=>location==='bank'||stack.itemId!==autoEatId)"),'Bulk bank transfer must preserve exact Forge instance IDs and distinguish ordinary copies');
 ok(screenSource.includes('onStoreInGear={previewId&&onCommand?async()=>')&&screenSource.includes("type:'gear_move',args:{instanceId,to:'equipment_pouch'}")&&screenSource.includes("type:'equipment_pouch_move',args:{itemId:id,quantity:1,from:'inventory',to:'equipment_pouch'}"),'Equipment comparison must allow one-tap Inventory-to-Gear storage for exact and ordinary copies');
 ok(gearPreview.includes("gearText('Store in Gear')")&&gearPreview.includes('canStoreInGear')&&gearPreview.includes('onStoreInGear'),'Equipment comparison must expose a distinct storage action with a capacity guard');
@@ -126,7 +126,8 @@ ok(inspect.includes("const isBonusRoll=(line:string)=>line.startsWith('Equipment
    &&inspect.includes("source==='bank'?gt('Bank'):gl('Gear')"),
    'Shared Inspect must derive new and legacy bonus stats from exact item-inspection receipts in Gear Storage');
 ok(!inspect.includes("gt('BONUS STATS')")&&inspect.includes("bonusRows.map(roll=>")
-   &&inspect.includes("otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line))"),
+   &&inspect.includes("otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line)&&(!traitLine||line!==traitLine)")
+   &&inspect.includes('const traitLine=item.type===\'gear\'?item.passive?.trim():undefined'),
    'Bonus stats must be prominent, compact, and not duplicated under expanded equipment details');
 ok(gearPreview.includes("gl('BONUS STATS')")&&!gearPreview.includes('rollTrack')
    &&!gearPreview.includes('weaponBonusStrength')&&!gearPreview.includes('rollBadge'),

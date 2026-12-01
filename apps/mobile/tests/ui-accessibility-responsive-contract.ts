@@ -1,9 +1,19 @@
+import {compactGermanButtonLabel} from '../src/i18n/german-ui-layout';
 export {};
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
 
 const button=read('src/components/GameButton.tsx');
+for(const width of [320,360,380]){
+ ok(compactGermanButtonLabel('de',width,1,true,'Schadensreduktion'),'Long German compact label at '+width);
+ ok(!compactGermanButtonLabel('de',width,1.25,true,'Schadensreduktion'),'Never shrink accessibility text at '+width);
+ ok(!compactGermanButtonLabel('de',width,1,false,'Schadensreduktion'),'Never shrink normal buttons at '+width);
+ ok(!compactGermanButtonLabel('en',width,1,true,'Schadensreduktion'),'No other locale changes at '+width);
+}
+ok(!compactGermanButtonLabel('de',381,1,true,'Schadensreduktion'),'No reduction beyond narrow screen threshold');
+ok(!compactGermanButtonLabel('de',320,1,true,'Abholen'),'No short label reduction');
+ok(button.includes('compactGermanButtonLabel(language,width,fontScale,compact,title)')&&button.includes('compactGermanLabel:{fontSize:13,lineHeight:19}'),'Shared button must use the tested 1sp reduction policy');
 ok(button.includes('touchTargetMin')&&button.includes('compact:{minHeight:touchTargetMin'),'Compact buttons must retain the 44px minimum touch target');
 
 const feedback=read('src/components/ActionFeedback.tsx');
@@ -24,7 +34,7 @@ const modal=read('src/components/GameModalSurface.tsx');
 ok(modal.includes('KeyboardAvoidingView'),'Shared modals must protect focused fields from the iOS keyboard');
 ok(modal.includes('onAccessibilityEscape={onClose}'),'Shared modals must support the accessibility escape gesture');
 ok(modal.includes('accessible={false}')&&modal.includes('no-hide-descendants'),'Modal backdrops must not become redundant screen-reader focus targets');
-ok(modal.includes("behavior={Platform.OS==='ios'?'padding':undefined}")&&modal.includes("Keyboard.addListener('keyboardDidHide'")&&modal.includes('keyboardOverlap>0&&{paddingBottom:keyboardOverlap}'),'Shared modals must preserve Android keyboard clearance and clear stale overlap on dismiss');
+ok(modal.includes("behavior={Platform.OS==='ios'?'padding':undefined}")&&modal.includes("Keyboard.addListener('keyboardDidHide'")&&modal.includes('setAndroidKeyboardTop(null);return;')&&modal.includes('resolveModalBottomInset({')&&modal.includes('resolveModalKeyboardOverlap({')&&modal.includes('paddingBottom:bottomClearance')&&modal.includes("const bottomClearance=sheet?Math.max(safeBottom,keyboardOverlap)"),'Shared modals must preserve Android keyboard clearance and clear stale overlap on dismiss');
 
 const reward=read('src/components/RewardPopup.tsx');
 ok(reward.includes('useSafeAreaInsets')&&reward.includes('statusBarTranslucent'),'Reward results must honor modal safe areas on edge-to-edge devices');
@@ -71,7 +81,11 @@ const recruitmentFilters=read('src/components/RecruitmentFiltersPanel.tsx');
 ok(recruitmentFilters.includes('clear:{minHeight:44')&&recruitmentFilters.includes('chip:{minHeight:44'),'Recruitment filter clear/chip actions must retain 44px touch targets');
 
 const inventoryTouch=read('src/screens/InventoryScreen.tsx');
-ok(inventoryTouch.includes('markSeen:{minHeight:44')&&inventoryTouch.includes('selectModeButton:{minHeight:44')&&inventoryTouch.includes('selectionQuickButton:{minHeight:44'),'Inventory utility and bulk-selection controls must retain 44px touch targets');
+ok(inventoryTouch.includes('viewOptionsTrigger:{flex:1,minWidth:0,minHeight:44')
+  &&inventoryTouch.includes('textAction:{minHeight:44')
+  &&inventoryTouch.includes('protectionToolbarButton:{width:44,minHeight:44')
+  &&inventoryTouch.includes('selectionQuickButton:{minHeight:44'),
+  'Current Inventory filter, bulk selection and protection buttons must retain 44px touch targets');
 
 const companionTrainingTouch=read('src/components/CompanionTrainingV50Panel.tsx');
 ok(companionTrainingTouch.includes('tab:{flex:1,minHeight:44')&&companionTrainingTouch.includes('sourceButton:{minWidth:56,minHeight:44'),'Companion Training tabs and source actions must retain 44px touch targets');
@@ -94,7 +108,7 @@ ok(guildFuture.includes("'Guild vs Guild'")&&guildFuture.includes("'Guild Raids'
 ok(guildFuture.includes("onlineSection==='Future'?<GuildFutureContent/>"),'Guild future content must have a dedicated destination');
 ok(guildFuture.includes('<GuildNavigation value={onlineSection}')&&guildNavigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'"),'Online Guild navigation must prioritize five primary destinations');
 ok(guildFuture.includes("onlineSection==='Home'?<GuildOnlineHome"),'Online Guild must expose a dedicated overview home');
-ok(guildFuture.includes('<OnlineGuildMusterPanel/>')&&guildFuture.includes('projects={onlineProjects}')&&guildFuture.includes("onlineSection==='Progress'?<GuildProgressPanel")&&guildFuture.includes("onlineSection==='PvE'?(isValidElement")&&guildFuture.includes('cloneElement(onlinePve,{headerHelp:headerGuide})'),"Guild navigation must separate Muster, Progress Projects and PvE");
+ok(guildFuture.includes('<OnlineGuildMusterPanel/>')&&guildFuture.includes('projects={onlineProjects}')&&guildFuture.includes("onlineSection==='Progress'?<GuildProgressPanel")&&guildFuture.includes("onlineSection==='PvE'?(isValidElement")&&guildFuture.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),"Guild navigation must separate Muster, Progress Projects and PvE");
 ok(guildFuture.includes("onlineSection==='Manage'?<View style={s.sectionStack}")&&guildFuture.includes('{onlineCustomize}')&&!guildFuture.includes('{onlineDirectory}'),'Member-only management must keep customization without displaying guild creation');
 ok(guildFuture.includes('<GuildDiscoveryFlow onJoined=')&&guildFuture.includes('setGuildTourJustJoined(true)'),'Nonmembers must only see Guild discovery and creation');
 ok(guildFuture.includes("homeGrid:{flexDirection:'row',flexWrap:'wrap'"),'Guild Home destination cards must wrap on narrow layouts');
@@ -103,7 +117,7 @@ ok(guildHall.includes('Future Guild Legacy will preserve major trophies and seas
 
 const skills=read('src/screens/SkillsScreen.tsx');
 ok(skills.includes('useWindowDimensions')&&skills.includes('narrowNavigator=width<380||fontScale>=1.3||state.settings.textScale>=1.3'),'Skills filter must adapt on narrow phones or large text');
-ok(skills.includes('narrowNavigator&&searchExpanded?<SearchField')&&skills.includes('navigatorRow:{minHeight:72'),'Skills must preserve readable full-width skill rows and accessible search at larger text sizes');
+ok(skills.includes('narrowNavigator&&searchExpanded?<SearchField')&&skills.includes("stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25")&&skills.includes('stackCards&&hubStyles.skillCardWide'),'Skills must stack cards for narrow phones and large text while preserving accessible search');
 ok(skills.includes('accessibilityHint'),'Skill cards must expose an action hint');
 ok(skills.includes('modeChip:{minHeight:44'),'Skill mode controls must retain a 44px touch target');
 ok(skills.includes('keyboardDismissMode="on-drag"'),'Skills search/crafting flow must dismiss the keyboard on drag');
@@ -155,7 +169,10 @@ const modalSurface=read('src/components/GameModalSurface.tsx');
 ok(modalSurface.includes("style={[s.keyboardAvoider,fullscreen?s.keyboardFullscreen:sheet?s.keyboardSheet:s.keyboardDialog]}")&&modalSurface.includes("keyboardFullscreen:{justifyContent:'flex-start'}")&&modalSurface.includes("keyboardAvoider:{width:'100%',flex:1")&&modalSurface.includes("keyboardDialog:{justifyContent:'center'}"),'Dialog and sheet percentage heights must resolve against a full safe-area container');
 const bestiaryModal=read('src/screens/BestiaryScreen.tsx');
 ok(bestiaryModal.includes("sheet:{maxHeight:'92%'")&&bestiaryModal.includes('detailScroll:{maxHeight:520,flexShrink:1')&&bestiaryModal.includes("filters:{flexDirection:'row',flexWrap:'wrap',gap:6}")&&bestiaryModal.includes('resetLink:{minHeight:32')&&bestiaryModal.includes('autoExpand?')&&bestiaryModal.includes('showsHorizontalScrollIndicator={false}'),'Codex filter chips and reset remain in the scrollable screen, with bounded details on short displays');
-ok(eventShop.includes('<GameModalSurface visible={selected!==null} presentation="sheet"')&&eventShop.includes('selected?visible.filter(({offer})=>offer.id===selected)')&&eventShop.includes("preview:{flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'}")&&eventShop.includes('<GameButton title={pendingId===offer.id'),'Event offer previews must expand inline, wrap their content and keep the purchase action visible');
+ok(eventShop.includes('<GameModalSurface visible={selected!==null} presentation="sheet"')&&eventShop.includes('selected?visible.filter(({offer})=>offer.id===selected)')&&eventShop.includes("preview:{flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'}")&&eventShop.includes('<GameButton title={pendingId===offer.id'),'Event offer previews must open in the shared sheet, wrap their content and keep the purchase action visible');
+const previewPath=eventResponsive.slice(eventResponsive.indexOf('if(previewDefinition&&preview&&now<preview.expiresAtMs)'),eventResponsive.indexOf('if(!event)return <ScrollView'));
+ok(previewPath.includes('previewOnly onBuy={async()=>{}}')&&!previewPath.includes('onCommand(')&&!previewPath.includes('onChange(')&&!previewPath.includes('setLocalEventEnabled'),'Private event previews must remain separate from the gameplay command and save paths');
+ok(eventShop.includes("{previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:")&&eventShop.includes('canBuy:!previewOnly'),'Preview offers must be inspectable without any purchase action or affordability eligibility');
 const playerProfileModal=read('src/components/PlayerProfileCard.tsx');
 ok(playerProfileModal.includes('ScrollView')&&playerProfileModal.includes("card:{width:'100%',maxWidth:460,maxHeight:'92%'")&&playerProfileModal.includes('scroll:{flexShrink:1}'),'Profile cards must scroll inside a bounded dialog on short screens');
 

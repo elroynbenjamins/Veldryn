@@ -1,3 +1,8 @@
+import {companionContent,companionLabel} from '../src/i18n/companions';
+import {CORE_PET_COLLECTIBLES} from '../src/content/core-pets';
+import {GUILD_PET_COLLECTIBLES} from '../src/content/guild-pets-v1';
+import {DUNGEON_SHOP_COLLECTIBLES_V1} from '../src/content/dungeon-shop-collectibles-v1';
+import {EVENT_PET_COLLECTIBLES,FROSTFALL_PETS} from '../src/content/event-collectible-content-active';
 import {newGame} from '../src/core/game';
 import {normalizeSave} from '../src/core/save-normalization';
 import {LANGUAGE_NAMES,MESSAGE_COUNT,OPERATIONAL_MESSAGE_COUNT,SUPPORTED_LANGUAGES,ot,t,translatedMessageCount} from '../src/i18n';
@@ -70,7 +75,7 @@ for(const [english,german] of [
  ['Turning of the Age','Zeitenwende'],
  ['Veil Shards','Schleiersplitter'],
  ['Frostbell Tokens','Frostglocken-Marken'],
- ['The event has ended. Candy purchases and activation are closed; collectibles and other supplies remain available during the claim window.','Das Ereignis ist beendet. Süßigkeiten können nicht mehr gekauft oder aktiviert werden. Sammlerstücke und andere Vorräte sind während der Abholfrist weiterhin erhältlich.'],
+ ['The event has ended. Candy purchases and activation are closed; collectibles and other supplies remain available during the claim window.','Das Event ist beendet. Süßigkeiten können nicht mehr gekauft oder aktiviert werden. Sammlerstücke und andere Vorräte bleiben während der Abholfrist erhältlich.'],
 ] as const){
  ok(localizeGameplay('de',english)===german,`German UI text missing: ${english}`);
  ok(localizeGameplay('en',english)===english,`English UI fallback unexpectedly changed: ${english}`);
@@ -149,5 +154,41 @@ for(const [path,expected] of [
 ] as const){
  ok(fs.readFileSync(path,'utf8').includes(expected),`German event rendering missing: ${path} ${expected}`);
 }
+
+// Authored pet and cosmetic source copy must be localized on the collection presentation path,
+// including staged event rows, without changing catalog IDs, names, or English output.
+for(const row of [...CORE_PET_COLLECTIBLES,...GUILD_PET_COLLECTIBLES,...DUNGEON_SHOP_COLLECTIBLES_V1,...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS]){
+ for(const source of [row.source,row.description]){
+  if(!source)continue;
+  ok(companionContent('de',source)!==source,`Missing German collectible copy: ${row.id} · ${source}`);
+  ok(companionContent('en',source)===source,`English collectible copy changed: ${row.id} · ${source}`);
+ }
+}
+ok(companionContent('de','0.025% drop from Oathglass Revenant')==='0,025 % Beutechance beim Oathglass Revenant','German pet drop chance must preserve its precision');
+ok(companionContent('de','Cosmetics set · Account ownership')==='Kosmetikset · Kontobesitz','Account cosmetic source must be German');
+ok(companionLabel('de','Guild')==='Gilde','Guild pet region label must be German');
+ok(companionContent('de','Pebblemole')==='Pebblemole','Canonical pet names must remain stable');
+ok(companionContent('de','Unknown pet source {player}')==='Unknown pet source {player}','Unknown free-form content must not be rewritten');
+
+// German authored transaction warnings and Codex content must use the runtime path.
+for(const [english,german] of [
+ ['Sell this gathering tool?','Dieses Sammelwerkzeug verkaufen?'],
+ ['Sell this copy','Dieses Exemplar verkaufen'],
+ ['Salvage this copy','Dieses Exemplar zerlegen'],
+ ['Updating equipment lock…','Ausrüstungssperre wird aktualisiert…'],
+ ['LOOT GATHERED','GESAMMELTE BEUTE'],
+ ['Show where this resource can be found','Anzeigen, wo diese Ressource zu finden ist'],
+ ['View ingredients and crafting requirements','Zutaten und Herstellungsanforderungen anzeigen'],
+ ['Equipment gem sockets and gem progression.','Edelsteinsockel der Ausrüstung und Edelsteinfortschritt.'],
+] as const){
+ ok(localizeGameplay('de',english)===german,'Missing German inventory/Codex text: '+english);
+ ok(localizeGameplay('en',english)===english,'English fallback changed: '+english);
+}
+const resourceCodexUi=fs.readFileSync('src/screens/ResourceCodexScreen.tsx','utf8');
+const recipeCodexUi=fs.readFileSync('src/screens/RecipeCodexPanel.tsx','utf8');
+ok(resourceCodexUi.includes('localizedItemName(language,entry.id)')&&resourceCodexUi.includes('[entry.name,resourceName(language,entry)]'),'Resource Codex German display and search must share item names');
+ok(recipeCodexUi.includes('localizedRecipeName(language,entry.recipe)')&&recipeCodexUi.includes('recipeMatchesLocalizedSearch(language,entry.recipe,needle)')&&recipeCodexUi.includes('localizedItemName(language,input.itemId)'),'Recipe Codex German search must include recipes, output names and ingredients');
+ok(fs.readFileSync('src/screens/InventoryScreen.tsx','utf8').includes('title={gl("Sell this gathering tool?")}'),'Exact-copy destructive confirmation must use translated copy');
+ok(fs.readFileSync('src/components/RewardPopup.tsx','utf8').includes("gl('LOOT GATHERED')"),'Offline reward heading must use localized display text');
 
 console.log(`Localization tests passed (${SUPPORTED_LANGUAGES.length} languages, ${MESSAGE_COUNT} shared and ${OPERATIONAL_MESSAGE_COUNT} operational messages each).`);

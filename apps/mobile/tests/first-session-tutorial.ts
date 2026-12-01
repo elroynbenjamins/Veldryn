@@ -6,6 +6,8 @@ let checks=0;
 function check(name:string,run:()=>void){run();checks++;console.log('PASS '+name)}
 check('no tutorial before character creation',()=>assert.equal(step({...at(0),character:null}),undefined));
 check('fresh character opens Combat for the first hunt',()=>{assert.equal(step(at(0))?.id,'first_hunt');assert.equal(step(at(0))?.destination,'Combat');assert.equal(step(at(0))?.highlightPrimary,undefined)});
+check('new starter supplies introduce HP food setup before hunting',()=>{const s=at(0);s.character!.starterFoodTutorial=true;s.inventory={stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};assert.equal(step(s)?.id,'food_setup');assert.equal(step(s,['food_primary'])?.id,'food_setup');assert.equal(step(s,['food_setup'])?.id,'first_hunt');s.inventory={stacks:[]};assert.equal(step(s)?.id,'first_hunt');});
+check('starter food tutorial does not interrupt an active hunt',()=>{const s=at(0);s.character!.starterFoodTutorial=true;s.inventory={stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};s.activity={kind:'combat',targetId:'MOSS_RAT'};assert.equal(step(s)?.id,'first_hunt_collect');});
 check('acknowledged start is not nagged',()=>assert.equal(step(at(0),['first_hunt']),undefined));
 check('running Moss Rat hunt explains Collect',()=>{const s=at(0);s.activity={kind:'combat',targetId:'MOSS_RAT'};assert.equal(step(s,['first_hunt'])?.id,'first_hunt_collect');assert.equal(step(s)?.destination,'Home');assert.equal(step(s)?.highlightPrimary,undefined)});
 check('unrelated hunt does not imply Moss Rat progress',()=>{const s=at(0);s.activity={kind:'combat',targetId:'FIELD_WISP'};assert.equal(step(s)?.id,'first_hunt')});

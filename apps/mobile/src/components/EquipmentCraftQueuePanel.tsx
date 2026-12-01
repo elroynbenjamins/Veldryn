@@ -1,6 +1,6 @@
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo,useState} from 'react';
-import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AppState,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import type {ForgeCraftResult} from '../core/game-commands';
 import {equipmentCraftQueueModel} from '../core/equipment-crafting-queue';
@@ -11,6 +11,8 @@ import {GameButton} from './GameButton';
 import {ForgeClaimBanner} from './ForgeResultFeedback';
 import {ItemArtwork} from './ItemArtwork';
 import {forgeAnticipation} from '../core/progress-anticipation';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {localizedCompactDuration} from '../i18n/duration-format';
 
 const NOOP=()=>{};
 
@@ -24,10 +26,40 @@ function duration(seconds:number){
 export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMoveWaiting,forgeResults,onDismissForgeResults,onSetAutoSell}:{state:GameState;onClaim:(jobId:string)=>void;onClaimAll:()=>void;onSetAutoSell?:(enabled:boolean)=>void|Promise<unknown>;onCancel:(jobId:string)=>void;onMoveWaiting:(jobId:string,direction:'up'|'down')=>void;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
  const {gt,gl,language}=useGameplayText();
   const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
-  const [now,setNow]=useState(Date.now()),[showUnlocks,setShowUnlocks]=useState(false),[showAutoSell,setShowAutoSell]=useState(false);
-   const {width}=useWindowDimensions(),narrow=width<380;
-  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[]);
-  const model=equipmentCraftQueueModel(state,now),earnedBonus=model.slotInfo.sources.filter(row=>row.id!=='base'&&row.earned).length;
+  const [now,setNow]=useState(Date.now),[projectionVersion,setProjectionVersion]=useState(0),[showUnlocks,setShowUnlocks]=useState(false),[showAutoSell,setShowAutoSell]=useState(false);
+   const {width,fontScale}=useWindowDimensions(),narrow=width<380||(language==='de'&&(width<=400||Math.max(fontScale,state.settings.textScale)>=1.2));
+   const jobName=(job:{name:string;outputItemId?:string;forgeKind:string})=>language==='de'&&job.outputItemId&&job.forgeKind!=='gem'?localizedItemName(language,job.outputItemId):language==='de'?gl(job.name):job.name;
+   const timeLabel=(seconds:number)=>localizedCompactDuration(language,duration(seconds));
+  const model=useMemo(()=>equipmentCraftQueueModel(state,Date.now()),[state,projectionVersion]);
+  const nextTransition=Math.min(...model.jobs.flatMap(job=>job.waiting?[job.startedAtMs]:job.active?[job.completesAtMs]:[]));
+  useEffect(()=>{
+    if(!Number.isFinite(nextTransition))return;
+    let timer:ReturnType<typeof setInterval>|undefined;
+    function stop(){
+      if(timer!==undefined)clearInterval(timer);
+      timer=undefined;
+    }
+    function tick(){
+      const current=Date.now();
+      setNow(current);
+      if(current>=nextTransition){
+        stop();
+        setProjectionVersion(version=>version+1);
+      }
+    }
+    function start(){
+      stop();
+      timer=setInterval(tick,1000);
+      tick();
+    }
+    const subscription=AppState.addEventListener('change',status=>{
+      if(status==='active')start();
+      else stop();
+    });
+    if(AppState.currentState===null||AppState.currentState==='active')start();
+    return ()=>{stop();subscription.remove();};
+  },[nextTransition]);
+  const earnedBonus=model.slotInfo.sources.filter(row=>row.id!=='base'&&row.earned).length;
   const readyJobs=model.jobs.filter(job=>job.status==='ready'),activeJobs=model.jobs.filter(job=>job.status==='active'),waitingJobs=model.jobs.filter(job=>job.status==='waiting');
   const mergeOdds=(job:{recipeId:string;combineSuccessChancePercent?:number})=>job.recipeId.startsWith('gem_combine:')
     ?<Text style={[s.mergeOdds,{color:(job.combineSuccessChancePercent??100)>=70?C.good:C.warning}]}>{job.combineSuccessChancePercent??100}% {gt("success chance")}</Text>
@@ -36,12 +68,12 @@ export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMo
     <View style={s.head}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{gt("Crafting Queue")}</Text><Text style={s.meta}>{model.active}/{model.slotInfo.capacity} {gl('active')} · {model.waiting}/{model.waitingCapacity} {gl('Waiting')}{readyJobs.length?' · '+readyJobs.length+' '+gt('Ready'):''}</Text></View><View style={[s.slotBadge,{borderColor:model.freeSlots?C.good:C.warning}]}><Text style={[s.slotValue,{color:model.freeSlots?C.good:C.warning}]}>{model.slotInfo.capacity}</Text><Text style={s.slotLabel}>{gt("ACTIVE")}</Text></View></View>
     {!!forgeResults?.length&&<ForgeClaimBanner results={forgeResults} reduceMotion={state.settings.reduceMotion} onDismiss={onDismissForgeResults??NOOP}/>}
     {readyJobs.length>0&&<View style={[s.group,s.collectGroup]}><View style={s.groupHead}><View style={s.flex}><Text style={s.collectLabel}>{gt("Ready to collect")} · {readyJobs.length}</Text><Text style={s.meta}>{gt("Finished · ready to claim")}</Text></View>{readyJobs.length>1?<GameButton compact title={gt("Claim All")} onPress={onClaimAll}/>:null}</View>{readyJobs.map(job=>
-      <View key={job.id} style={[s.job,narrow&&s.jobNarrow,s.jobReady]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.flex}><Text numberOfLines={2} style={s.jobName}>{job.name}</Text>{mergeOdds(job)}<Text style={s.meta}>{gt("Finished · ready to claim")}{job.forgeKind==='equipment'?' · '+gt("Rarity revealed on claim"):job.forgeKind==='tool'?' · '+gt('Tool bonus revealed on claim'):''}</Text></View><GameButton compact title={gt("Claim")} onPress={()=>onClaim(job.id)}/></View>
+      <View key={job.id} style={[s.job,narrow&&s.jobNarrow,s.jobReady]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.flex}><Text numberOfLines={language==='de'?undefined:2} style={s.jobName}>{jobName(job)}</Text>{mergeOdds(job)}<Text style={s.meta}>{gt("Finished · ready to claim")}{job.forgeKind==='equipment'?' · '+gt("Rarity revealed on claim"):job.forgeKind==='tool'?' · '+gt('Tool bonus revealed on claim'):''}</Text></View><GameButton compact title={gt("Claim")} onPress={()=>onClaim(job.id)}/></View>
     )}</View>}
 
-    {activeJobs.length>0&&<View style={s.group}><Text style={s.groupLabel}>{gt("CRAFTING NOW")}</Text>{activeJobs.map(job=>{const progress=Math.max(2,Math.min(100,100-(job.remainingSeconds/job.durationSeconds)*100)),anticipation=forgeAnticipation(job.remainingSeconds,job.durationSeconds),near=anticipation.band!=='none';return <View key={job.id} style={[s.job,narrow&&s.jobNarrow,near&&s.jobNear]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.flex}><Text style={s.jobName}>{job.name}</Text>{mergeOdds(job)}<Text style={[s.meta,near&&s.nearText]}>{near?(anticipation.band==='urgent'?gt("ALMOST DONE ·"):gt("FINISHING SOON ·")):''}{duration(job.remainingSeconds)} remaining · {duration(job.durationSeconds)} craft</Text><View style={s.track}><View style={[s.fill,near&&s.fillNear,{width:(progress+'%') as `${number}%`}]}/></View></View><View style={s.jobActions}><Text style={[s.running,near&&s.runningNear]}>{near?gt("SOON"):gt("Crafting").toLocaleUpperCase(language)}</Text><GameButton compact title={gt("Cancel")} tone="secondary" onPress={()=>onCancel(job.id)}/><Text style={s.refundHint}>{gt('No Gold refunded')}</Text></View></View>})}</View>}
+    {activeJobs.length>0&&<View style={s.group}><Text style={s.groupLabel}>{gt("CRAFTING NOW")}</Text>{activeJobs.map(job=>{const remainingSeconds=Math.max(0,Math.ceil((job.completesAtMs-now)/1000));const progress=Math.max(2,Math.min(100,100-(remainingSeconds/job.durationSeconds)*100)),anticipation=forgeAnticipation(remainingSeconds,job.durationSeconds),near=anticipation.band!=='none';return <View key={job.id} style={[s.job,narrow&&s.jobNarrow,near&&s.jobNear]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.flex}><Text style={s.jobName}>{jobName(job)}</Text>{mergeOdds(job)}<Text style={[s.meta,near&&s.nearText]}>{near?(anticipation.band==='urgent'?gt("ALMOST DONE ·"):gt("FINISHING SOON ·")):''}{language==='de'?`${timeLabel(remainingSeconds)} übrig · ${timeLabel(job.durationSeconds)} Herstellzeit`:`${duration(remainingSeconds)} remaining · ${duration(job.durationSeconds)} craft`}</Text><View style={s.track}><View style={[s.fill,near&&s.fillNear,{width:(progress+'%') as `${number}%`}]}/></View></View><View style={s.jobActions}><Text style={[s.running,near&&s.runningNear]}>{near?gt("SOON"):gt("Crafting").toLocaleUpperCase(language)}</Text><GameButton compact title={gt("Cancel")} tone="secondary" onPress={()=>onCancel(job.id)}/><Text style={s.refundHint}>{gt('No Gold refunded')}</Text></View></View>})}</View>}
 
-    {waitingJobs.length>0&&<View style={s.group}><View style={s.groupHead}><Text style={s.groupLabel}>{gt("WAITING BACKLOG")}</Text><Text style={s.meta}>{waitingJobs.length}/{model.waitingCapacity}</Text></View>{waitingJobs.map((job,index)=><View key={job.id} style={[s.job,narrow&&s.jobNarrow,s.jobWaiting]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.waitBadge}><Text style={s.waitNumber}>#{job.waitingPosition}</Text><Text style={s.waitText}>{gt("WAIT")}</Text></View><View style={s.flex}><Text style={s.jobName}>{job.name}</Text>{mergeOdds(job)}<Text style={s.meta}>Starts in ~{duration(job.startInSeconds)} · {duration(job.durationSeconds)} craft</Text><Text style={s.waitRefund}>{gt("Reserved · materials returned on cancel; no Gold")}</Text></View><View style={s.waitActions}><View style={s.priorityRow}><Pressable accessibilityRole="button" accessibilityLabel={'Move '+job.name+' earlier'} disabled={index===0} onPress={()=>onMoveWaiting(job.id,'up')} style={[s.priority,index===0&&s.disabled]}><Text style={s.priorityText}>↑</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={'Move '+job.name+' later'} disabled={index===waitingJobs.length-1} onPress={()=>onMoveWaiting(job.id,'down')} style={[s.priority,index===waitingJobs.length-1&&s.disabled]}><Text style={s.priorityText}>↓</Text></Pressable></View><GameButton compact title={gt("Cancel")} tone="secondary" onPress={()=>onCancel(job.id)}/></View></View>)}</View>}
+    {waitingJobs.length>0&&<View style={s.group}><View style={s.groupHead}><Text style={s.groupLabel}>{gt("WAITING BACKLOG")}</Text><Text style={s.meta}>{waitingJobs.length}/{model.waitingCapacity}</Text></View>{waitingJobs.map((job,index)=><View key={job.id} style={[s.job,narrow&&s.jobNarrow,s.jobWaiting]}>{job.outputItemId?<ItemArtwork itemId={job.outputItemId} size={narrow?34:44}/>:null}<View style={s.waitBadge}><Text style={s.waitNumber}>#{job.waitingPosition}</Text><Text style={s.waitText}>{gt("WAIT")}</Text></View><View style={s.flex}><Text style={s.jobName}>{jobName(job)}</Text>{mergeOdds(job)}<Text style={s.meta}>{language==='de'?`Start in ~${timeLabel(Math.max(0,(job.startedAtMs-now)/1000))} · ${timeLabel(job.durationSeconds)} Herstellzeit`:`Starts in ~${duration(Math.max(0,(job.startedAtMs-now)/1000))} · ${duration(job.durationSeconds)} craft`}</Text><Text style={s.waitRefund}>{gt("Reserved · materials returned on cancel; no Gold")}</Text></View><View style={s.waitActions}><View style={s.priorityRow}><Pressable accessibilityRole="button" accessibilityLabel={language==='de'?jobName(job)+' nach vorne verschieben':'Move '+job.name+' earlier'} disabled={index===0} onPress={()=>onMoveWaiting(job.id,'up')} style={[s.priority,index===0&&s.disabled]}><Text style={s.priorityText}>↑</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={language==='de'?jobName(job)+' nach hinten verschieben':'Move '+job.name+' later'} disabled={index===waitingJobs.length-1} onPress={()=>onMoveWaiting(job.id,'down')} style={[s.priority,index===waitingJobs.length-1&&s.disabled]}><Text style={s.priorityText}>↓</Text></Pressable></View><GameButton compact title={gt("Cancel")} tone="secondary" onPress={()=>onCancel(job.id)}/></View></View>)}</View>}
 
     {!model.jobs.length?<Text style={s.empty}>{gt("No equipment or tools are being crafted. Start a gear or tool recipe in Smithing or Tailoring.")}</Text>:null}
     {activeJobs.length+waitingJobs.length>0?<Text style={s.cancelNote}>{gt("Cancelling returns all reserved materials and no Gold.")}</Text>:null}
@@ -50,7 +82,7 @@ export function EquipmentCraftQueuePanel({state,onClaim,onClaimAll,onCancel,onMo
       <View style={s.flex}><Text style={s.unlockTitle}>{gt("Auto-sell settings")}</Text><Text style={s.meta}>{state.account.craftedGearAutoSellMode==='keep_best_seven'?gt("Auto-sell ON"):gt("Auto-sell OFF")} · {gt("Keep best {count}",{count:TARGET_CRAFTED_GEAR_COPIES_PER_ITEM})}</Text></View>
       <Text style={s.chevron}>{showAutoSell?'−':'+'}</Text>
     </Pressable>
-    {showAutoSell?<View style={s.settingsContent}><Text style={s.groupLabel}>{gt('Keep best {count}',{count:TARGET_CRAFTED_GEAR_COPIES_PER_ITEM}).toLocaleUpperCase(language)} · {gt('Per equipment type').toLocaleUpperCase(language)}</Text><Text style={s.meta}>Optional auto-sell compares rarity and quality for regular gear. At the copy limit, equipment with random bonus stats requires your choice; rolled copies are never auto-sold. Equipped, locked, upgraded and saved-loadout gear remain protected.</Text><GameButton compact tone={state.account.craftedGearAutoSellMode==='keep_best_seven'?'primary':'secondary'} title={state.account.craftedGearAutoSellMode==='keep_best_seven'?'Auto-sell ON':'Auto-sell OFF'} disabled={!onSetAutoSell} onPress={()=>onSetAutoSell?.(state.account.craftedGearAutoSellMode!=='keep_best_seven')}/></View>:null}
+    {showAutoSell?<View style={s.settingsContent}><Text style={s.groupLabel}>{gt('Keep best {count}',{count:TARGET_CRAFTED_GEAR_COPIES_PER_ITEM}).toLocaleUpperCase(language)} · {gt('Per equipment type').toLocaleUpperCase(language)}</Text><Text style={s.meta}>{gl('Optional auto-sell compares rarity and quality for regular gear. At the copy limit, equipment with random bonus stats requires your choice; rolled copies are never auto-sold. Equipped, locked, upgraded and saved-loadout gear remain protected.')}</Text><GameButton compact tone={state.account.craftedGearAutoSellMode==='keep_best_seven'?'primary':'secondary'} title={language==='de'?gt(state.account.craftedGearAutoSellMode==='keep_best_seven'?'Auto-sell ON':'Auto-sell OFF'):state.account.craftedGearAutoSellMode==='keep_best_seven'?'Auto-sell ON':'Auto-sell OFF'} disabled={!onSetAutoSell} onPress={()=>onSetAutoSell?.(state.account.craftedGearAutoSellMode!=='keep_best_seven')}/></View>:null}
 
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showUnlocks}} onPress={()=>setShowUnlocks(value=>!value)} style={s.unlockToggle}><View style={s.flex}><Text style={s.unlockTitle}>Forge capacity · {model.slotInfo.capacity}/{model.slotInfo.max} active + {model.waitingCapacity} waiting</Text><Text style={s.meta}>{earnedBonus?earnedBonus+' bonus source'+(earnedBonus===1?'':'s')+' active':'3 base slots active'}</Text></View><Text style={s.chevron}>{showUnlocks?'−':'+'}</Text></Pressable>
     {showUnlocks&&<View style={s.sources}>{model.slotInfo.sources.map(row=><View key={row.id} style={s.source}><Text style={[s.sourceMark,row.earned?s.earned:s.locked]}>{row.earned?'✓':'○'}</Text><View style={s.flex}><Text style={s.sourceName}>{row.label}</Text><Text style={s.meta}>{row.id==='base'?'+3 base slots':'+1 active slot'+(model.slotInfo.capacity>=model.slotInfo.max&&row.earned?' · active cap reached':'')}</Text></View></View>)}<Text style={s.capNote}>{gt("Forge supports up to {active} active slots and {waiting} waiting jobs.",{active:model.slotInfo.max,waiting:model.waitingCapacity})}</Text></View>}

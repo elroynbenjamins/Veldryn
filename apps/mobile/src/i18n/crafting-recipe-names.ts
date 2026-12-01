@@ -10,7 +10,7 @@ import {interpolateTranslation} from './translator';
 type SevenLanguages=readonly [string,string,string,string,string,string,string];
 export const craftingActionRows={
   "Smelt {item}": [
-    "Schmelze {item}",
+    "{item} schmelzen",
     "Fundir {item}",
     "Smelt {item}",
     "Fondi {item}",
@@ -19,7 +19,7 @@ export const craftingActionRows={
     "{item} erit"
   ],
   "Forge {item}": [
-    "Schmiede {item}",
+    "{item} schmieden",
     "Forjar {item}",
     "Smeed {item}",
     "Forgia {item}",
@@ -28,7 +28,7 @@ export const craftingActionRows={
     "{item} döv"
   ],
   "Synthesize {item}": [
-    "Synthetisiere {item}",
+    "{item} synthetisieren",
     "Sintetizar {item}",
     "Synthetiseer {item}",
     "Sintetizza {item}",
@@ -37,7 +37,7 @@ export const craftingActionRows={
     "{item} sentezle"
   ],
   "Cook {item}": [
-    "Koche {item}",
+    "{item} kochen",
     "Cocinar {item}",
     "Kook {item}",
     "Cucina {item}",
@@ -46,7 +46,7 @@ export const craftingActionRows={
     "{item} pişir"
   ],
   "Roast {item}": [
-    "Brate {item}",
+    "{item} braten",
     "Asar {item}",
     "Rooster {item}",
     "Arrostisci {item}",
@@ -55,7 +55,7 @@ export const craftingActionRows={
     "{item} kızart"
   ],
   "Sear {item}": [
-    "Brate {item} scharf an",
+    "{item} scharf anbraten",
     "Sellar {item}",
     "Schroei {item} dicht",
     "Rosola {item}",
@@ -64,7 +64,7 @@ export const craftingActionRows={
     "{item} mühürle"
   ],
   "Bake {item}": [
-    "Backe {item}",
+    "{item} backen",
     "Hornear {item}",
     "Bak {item}",
     "Cuoci al forno {item}",
@@ -73,7 +73,7 @@ export const craftingActionRows={
     "{item} fırınla"
   ],
   "Grill {item}": [
-    "Grille {item}",
+    "{item} grillen",
     "Asar a la parrilla {item}",
     "Grill {item}",
     "Griglia {item}",
@@ -82,7 +82,7 @@ export const craftingActionRows={
     "{item} ızgarala"
   ],
   "Char {item}": [
-    "Röste {item} dunkel",
+    "{item} kräftig rösten",
     "Tostar {item}",
     "Rooster {item} donker",
     "Abbrustolisci {item}",
@@ -91,7 +91,7 @@ export const craftingActionRows={
     "{item} közle"
   ],
   "Roast Oathscale": [
-    "Brate Eidschuppen",
+    "Eidschuppen-Hecht braten",
     "Asar escamas juradas",
     "Rooster eedschub",
     "Arrostisci squame del giuramento",
@@ -100,7 +100,7 @@ export const craftingActionRows={
     "Yeminpulunu kızart"
   ],
   "Refine Oathglass into Dune Binder": [
-    "Veredle Eidglas zu Dünenbinder",
+    "Eidglas zu Dünen-Bindeharz verarbeiten",
     "Refinar cristal jurado en aglutinante de dunas",
     "Verfijn eedglas tot duinbinder",
     "Raffina vetro del giuramento in legante delle dune",
@@ -109,7 +109,7 @@ export const craftingActionRows={
     "Yemin Camını Kumul Bağlayıcıya dönüştür"
   ],
   "Refine Oathglass into Glassbound Binder": [
-    "Veredle Eidglas zu Glasbinder",
+    "Eidglas zu Glasbinder verarbeiten",
     "Refinar cristal jurado en aglutinante de cristal",
     "Verfijn eedglas tot glasbinder",
     "Raffina vetro del giuramento in legante del vetro",

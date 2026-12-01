@@ -23,7 +23,7 @@ assert(memory.includes('pouchOpen:false')&&memory.includes('foodRequest:request,
 assert(pouch.includes('standalone||drawerOpen'),'Standalone mode never collapses the dedicated pouch');
 assert(pouch.includes('accessible={!standalone}')&&pouch.includes("accessibilityRole={standalone?'header':undefined}"),'Standalone Pouch heading is accessible without a disabled disclosure');
 assert(inventory.includes('storageChipTopCompact'),'All four storage tabs fit narrow devices and large text');
-assert((inventory.match(/<StorageChip label="Gear" selected=\{equipmentPouchOpen\}/g)||[]).length===3,'All four views must expose character-only Equipment storage');
+assert((inventory.match(/<StorageChip label=\{language==='de'\?gl\("Gear"\):"Gear"\} selected=\{equipmentPouchOpen\} status=\{storageCapacityStatus\(equipmentPouch\(state\)\.stacks,equipmentPouch\(state\)\.capacity\)\} onPress=\{openEquipmentPouch\}/g)||[]).length===3,'All four views must expose localized character-only Equipment storage');
 assert(inventory.includes('<EquipmentPouchPanel state={state}'),'The Equipment Pouch must have its own compact storage view');
 assert(gearPouch.includes('equipment_pouch_upgrade')&&gearPouch.includes('equipment_pouch_equip'),'Equipment Pouch supports capacity upgrades and direct equipping');
 assert(pouch.includes('const columns=gridWidth>=600?8:gridWidth>=440?6:gridWidth>=345?5:4')&&pouch.includes('{width:slotWidth,minHeight:Math.max(slotWidth,62)}'),'Gem grid responds to available width without fixed percentage overflow');

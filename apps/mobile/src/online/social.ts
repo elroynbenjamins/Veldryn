@@ -1,5 +1,8 @@
+import {isFrostfallGuildCosmetic} from '../core/guild-customization';
 import {supabase} from './supabase';
-import {currentPlayerIdentityViewer,ensurePlayerIdentityViewer,peekPlayerIdentity,playerIdentityDetailsNeedRefresh,playerIdentityNeedsRefresh,storePlayerIdentities,type CachedPlayerIdentity} from './player-identity-cache';
+import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from './social-identity-client-gate';
+import {projectChatSenderNames,type CurrentChatSenderName} from '../core/chat-sender-projection';
+import {currentPlayerIdentityViewer,ensurePlayerIdentityViewer,peekPlayerIdentity,playerIdentityDetailsNeedRefresh,playerIdentityNeedsRefresh,storePlayerIdentities,playerIdentityIconWriteVersion,type CachedPlayerIdentity} from './player-identity-cache';
 import {CHAT_RECENT_MESSAGE_LIMIT,GUILD_CHAT_RECENT_MESSAGE_LIMIT} from './chat-history';
 import {socialListIdentityIds,withSocialListIdentities} from '../core/social-list-projection';
 import {normalizePlayerBadges,type PlayerBadgeIdentity} from '../core/player-badges';
@@ -79,10 +82,11 @@ export async function guildIdentities(accountIds:readonly string[]):Promise<Map<
   for(let i=0;i<missing.length;i+=100){
    const batch=missing.slice(i,i+100);
    const query=(async()=>{
-    const args={p_account_ids:batch};
+    const args={p_account_ids:batch},iconWriteVersion=playerIdentityIconWriteVersion();
+    let hasIcon=includeIcon;
     let result=await client.rpc(includeIcon?'guild_identities_v3':'guild_identities_v2',args);
-    if(result.error?.code==='PGRST202')result=await client.rpc('guild_identities_v2',args);
-    if(result.error?.code==='PGRST202')result=await client.rpc('guild_identities',args);
+    if(result.error?.code==='PGRST202'){hasIcon=false;result=await client.rpc('guild_identities_v2',args);}
+    if(result.error?.code==='PGRST202'){hasIcon=false;result=await client.rpc('guild_identities',args);}
     if(result.error)throw result.error;
     if(currentPlayerIdentityViewer()!==viewer)return;
     const found=new Map<string,CachedPlayerIdentity>();
@@ -93,7 +97,7 @@ export async function guildIdentities(accountIds:readonly string[]):Promise<Map<
       player_name_style:row.player_name_style??null,player_badges:normalizePlayerBadges(row.player_badges),
      });
     }
-    storePlayerIdentities(found,Date.now(),includeIcon);
+    storePlayerIdentities(found,Date.now(),hasIcon,iconWriteVersion);
    })();
    for(const id of batch)pendingIdentityQueries.set(viewer+':'+id,query);
    void query.finally(()=>{for(const id of batch){if(pendingIdentityQueries.get(viewer+':'+id)===query)pendingIdentityQueries.delete(viewer+':'+id);}}).catch(()=>{});
@@ -109,29 +113,41 @@ export async function guildIdentities(accountIds:readonly string[]):Promise<Map<
 }
 async function withGuildIdentities<T extends {account_id:string|null}>(rows:T[]){const identities=await guildIdentities(rows.map(row=>row.account_id).filter((id):id is string=>typeof id==='string'&&id.length>0));return rows.map(row=>({...row,...(row.account_id?identities.get(row.account_id):undefined)}));}
 /** Cosmetic identity lookup failure must not hide already-authorized messages. */
-export async function withChatIdentities<T extends {account_id:string|null}>(rows:T[]):Promise<T[]>{try{return await withGuildIdentities(rows);}catch{return rows;}}
+export async function withChatIdentities<T extends {account_id:string|null;sender_name:string}>(rows:T[]):Promise<T[]>{
+ const decorated=await withGuildIdentities(rows).catch(()=>rows);
+ // The chat_messages.sender_name field is a write-time snapshot. Resolve
+ // current account identities on every feed refresh, including old messages.
+ // Older builds must not call this new RPC until Social Names are enabled.
+ if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED||!decorated.length)return decorated;
+ const ids=[...new Set(decorated.map(row=>row.account_id).filter((id):id is string=>!!id))];
+ if(!ids.length)return decorated;
+ try{
+  const current:CurrentChatSenderName[]=[];
+  for(let i=0;i<ids.length;i+=100){
+   const {data,error}=await requireClient().rpc('chat_sender_names_v1',{p_account_ids:ids.slice(i,i+100)});
+   if(error)throw error;
+   current.push(...((data??[]) as CurrentChatSenderName[]));
+  }
+  return projectChatSenderNames(decorated,current);
+ }catch{
+  // Name projection must never hide messages already authorized by chat RLS.
+  return decorated;
+ }
+}
 export async function worldMessages(channelId:string){const client=requireClient();const {data,error}=await client.from('chat_messages').select('id,account_id,sender_name,body,created_at').eq('channel_type','world').eq('channel_id',channelId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(CHAT_RECENT_MESSAGE_LIMIT);if(error)throw error;return withChatIdentities(((data??[]) as WorldMessage[]).reverse());}
 export function worldChatCommandKey(){return `world-chat-${Date.now()}-${Math.random().toString(36).slice(2,14)}`;}
 export async function postWorldMessage(channelId:string,body:string,senderName:string,idempotencyKey:string){const client=requireClient();const clean=body.trim();if(!clean)throw new Error('Write a message first.');const {data,error}=await client.rpc('send_world_chat_v2',{p_channel_id:channelId,p_body:clean,p_sender_name:senderName.slice(0,20)||'Adventurer',p_idempotency_key:idempotencyKey});if(error)throw error;return data as string;}
 const guildFields='id,name,tag,tag_color_id,level,member_cap,minimum_level,join_policy,banner_id,profile_frame_id,name_color_id,nameplate_id,motto';
-async function readGuildProjection(guildId?:string){
- const client=requireClient();
- const query=(fields:string)=>guildId?client.from('guilds').select(fields).eq('id',guildId).single():client.from('guilds').select(fields).order('level',{ascending:false}).limit(25);
- let result=await query(guildFields+',background_id');
- // Keep the existing directory usable during a staged server/client rollout.
- if(result.error&&['42703','PGRST204'].includes(result.error.code)&&result.error.message.includes('background_id'))result=await query(guildFields);
- if(result.error)throw result.error;
- return result.data;
-}
-export async function browseGuilds(){return (await readGuildProjection()??[]) as unknown as OnlineGuild[];}
+/** All list capacity is supplied by the same server projection used by recruitment. */
+export async function browseGuilds(){return searchOnlineGuilds('','all',25);}
 /** Search the actual directory, not just the top 25 cached guilds. */
-export async function searchOnlineGuilds(search='',filter:'recruiting'|'open'|'apply'|'all'='recruiting'){
+export async function searchOnlineGuilds(search='',filter:'recruiting'|'open'|'apply'|'all'='recruiting',limit=50){
  const client=requireClient();
  // A new member-count projection keeps private Guild rosters undisclosed.
  // Older deployments still use the original directory query.
 
  const clean=search.trim().replace(/[^a-zA-Z0-9 '\-]/g,'').slice(0,40);
- const directory=await client.rpc('guild_directory_v1',{p_search:clean,p_filter:filter,p_limit:50});
+ const directory=await client.rpc('guild_directory_v1',{p_search:clean,p_filter:filter,p_limit:limit});
  if(!directory.error)return (directory.data??[]) as unknown as OnlineGuild[];
  if(!['PGRST202','42883'].includes(directory.error.code??''))throw directory.error;
  const build=(fields:string)=>{
@@ -139,7 +155,7 @@ export async function searchOnlineGuilds(search='',filter:'recruiting'|'open'|'a
   if(filter==='recruiting')query=query.in('join_policy',['open','apply']);
   else if(filter!=='all')query=query.eq('join_policy',filter);
   if(clean)query=query.or(`name.ilike.%${clean}%,tag.ilike.%${clean}%`);
-  return query.order('level',{ascending:false}).limit(50);
+  return query.order('level',{ascending:false}).limit(limit);
  };
  let result=await build(guildFields+',background_id');
  if(result.error&&['42703','PGRST204'].includes(result.error.code)&&result.error.message.includes('background_id'))result=await build(guildFields);
@@ -192,8 +208,38 @@ export async function guildRoster(guildId:string){
 }
 export async function guildApplications(guildId:string){const client=requireClient();const {data,error}=await client.from('guild_applications').select('id,account_id,created_at,status').eq('guild_id',guildId).eq('status','pending').order('created_at');if(error)throw error;return (data??[]) as GuildApplication[];}
 export async function reviewGuildApplication(applicationId:string,accept:boolean){const client=requireClient();const {data,error}=await client.rpc('review_guild_application',{p_application_id:applicationId,p_accept:accept});if(error)throw error;return data as 'accepted'|'declined';}
-export async function myGuild(){const client=requireClient();const {data:{session},error:userError}=await client.auth.getSession();if(userError)throw userError;const user=session?.user;if(!user)throw new Error('Sign in before viewing a guild.');const {data,error}=await client.from('guild_members').select('guild_id,role').eq('account_id',user.id).maybeSingle();if(error)throw error;return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;}
-export async function guildDetails(guildId:string){return await readGuildProjection(guildId) as unknown as OnlineGuild;}
+type OwnGuildMembership={guild_id:string;role:'leader'|'officer'|'member';account_id:string};
+let guildMembershipPending:{accountId:string;token:string;promise:Promise<OwnGuildMembership|null>}|undefined;
+/** Only passive, overlapping reads share work. No completed membership/role cache.
+ * Explicit refreshes and permission-sensitive callers keep the fresh-read default. */
+export async function myGuild(sharePending=false):Promise<OwnGuildMembership|null>{
+ const client=requireClient();
+ const {data:{session},error:userError}=await client.auth.getSession();
+ if(userError)throw userError;
+ const user=session?.user;
+ if(!user){guildMembershipPending=undefined;throw new Error('Sign in before viewing a guild.');}
+ const token=session?.access_token;
+ const read=async()=>{
+  const query=client.from('guild_members').select('guild_id,role').eq('account_id',user.id);
+  // Pin the request to the session that supplied the account identity.
+  if(token)query.setHeader('Authorization','Bearer '+token);
+  const {data,error}=await query.maybeSingle();
+  if(error)throw error;
+  return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;
+ };
+ if(!sharePending||!token){guildMembershipPending=undefined;return read();}
+ if(guildMembershipPending?.accountId===user.id&&guildMembershipPending.token===token)return guildMembershipPending.promise;
+ const promise=read().finally(()=>{if(guildMembershipPending?.promise===promise)guildMembershipPending=undefined;});
+ guildMembershipPending={accountId:user.id,token,promise};
+ return promise;
+}
+export async function guildDetails(guildId:string):Promise<OnlineGuild>{
+ const client=requireClient();
+ const {data,error}=await client.rpc('guild_details_v2',{p_guild_id:guildId});
+ if(error)throw error;
+ if(!data||data.id!==guildId)throw new Error('Guild details unavailable.');
+ return data as unknown as OnlineGuild;
+}
 export async function updateGuildCustomization(input:{bannerId:GuildBannerId;profileFrameId:GuildFrameId;nameplateId:GuildNameplateId;motto:string}){const client=requireClient();const {data,error}=await client.rpc('update_guild_customization',{p_banner_id:input.bannerId,p_profile_frame_id:input.profileFrameId,p_nameplate_id:input.nameplateId,p_motto:input.motto});if(error)throw error;return (data?.[0]??null) as {guild_id:string;banner_id:GuildBannerId;profile_frame_id:GuildFrameId;nameplate_id:GuildNameplateId;motto:string}|null;}
 export async function guildAppearanceEntitlements(){
  const client=requireClient();
@@ -207,26 +253,32 @@ export async function guildAppearanceEntitlements(){
  if(constructed.error&&constructed.error.code!=='PGRST202'&&constructed.error.code!=='42883')
   throw constructed.error;
  const row=base.data?.[0];
+ const eventCosmeticIds=(row?.event_cosmetic_ids??[]) as string[];
+ const seasonal=eventCosmeticIds.some(isFrostfallGuildCosmetic)?await client.rpc('guild_frostfall_cosmetic_releases_v1'):null;
+ const releasedEventCosmeticIds=seasonal&&!seasonal.error&&Array.isArray(seasonal.data)?seasonal.data.filter((id:unknown):id is string=>typeof id==='string'&&isFrostfallGuildCosmetic(id)):[];
  const rewardRows=(Array.isArray(constructed.data)?constructed.data:[]) as
   Array<{unlock_id:string;cosmetic_kind:string;owned:boolean;released:boolean}>;
  return {
   guildLevel:Number(row?.guild_level??1),
   bannerGalleryTier:Number(row?.banner_gallery_tier??0),
   pveAchievementIds:(row?.pve_achievement_ids??[]) as string[],
-  eventCosmeticIds:(row?.event_cosmetic_ids??[]) as string[],
+  eventCosmeticIds,releasedEventCosmeticIds,
   revealedEventColorIds:(row?.revealed_event_color_ids??[]) as string[],
   constructionUnlockIds:rewardRows.filter(reward=>reward.owned).map(reward=>reward.unlock_id),
   constructionReleasedIds:rewardRows.filter(reward=>reward.released).map(reward=>reward.unlock_id),
  } satisfies GuildAppearanceEntitlements;
 }
 export async function updateGuildAppearance(input:{backgroundId:GuildBackgroundId;bannerId:GuildBannerId;borderId:GuildFrameId;nameColorId:GuildNameColorId;tagColorId:GuildTagColorId;nameplateId:GuildNameplateId;motto:string}){const client=requireClient();const usesConstruction=input.bannerId==='guild_banner_stormwatch'||input.borderId==='guild_frame_verdant';
- let {data,error}=await client.rpc(usesConstruction?'update_guild_appearance_with_construction_v1':'update_guild_appearance_with_background_v3',{p_background_id:input.backgroundId,p_banner_id:input.bannerId,p_border_id:input.borderId,p_name_color_id:input.nameColorId,p_tag_color_id:input.tagColorId,p_nameplate_id:input.nameplateId,p_motto:input.motto});if(error)throw error;if(!data?.[0])throw new Error('Guild appearance update was not confirmed.');return data[0] as {background_id?:GuildBackgroundId;guild_id:string;banner_id:GuildBannerId;border_id:GuildFrameId;name_color_id:GuildNameColorId;tag_color_id:GuildTagColorId;nameplate_id:GuildNameplateId;motto:string;revision:number}|undefined;}
+ const usesFrostfall=[input.backgroundId,input.bannerId,input.borderId,input.nameColorId].some(isFrostfallGuildCosmetic);
+ let {data,error}=await client.rpc(usesFrostfall?'update_guild_appearance_with_frostfall_v1':usesConstruction?'update_guild_appearance_with_construction_v1':'update_guild_appearance_with_background_v3',{p_background_id:input.backgroundId,p_banner_id:input.bannerId,p_border_id:input.borderId,p_name_color_id:input.nameColorId,p_tag_color_id:input.tagColorId,p_nameplate_id:input.nameplateId,p_motto:input.motto});if(error)throw error;if(!data?.[0])throw new Error('Guild appearance update was not confirmed.');return data[0] as {background_id?:GuildBackgroundId;guild_id:string;banner_id:GuildBannerId;border_id:GuildFrameId;name_color_id:GuildNameColorId;tag_color_id:GuildTagColorId;nameplate_id:GuildNameplateId;motto:string;revision:number}|undefined;}
 export type GuildWeeklyState={guild_id:string;project_progress:number;project_goal:number;boss_hp:number;boss_max_hp:number};
 export async function guildWeeklyState(){const client=requireClient();const {data,error}=await client.rpc('guild_weekly_state');if(error)throw error;return (data?.[0]??null) as GuildWeeklyState|null;}
 export async function guildContribute(kind:'project'|'boss',amount:number){const client=requireClient();const {data,error}=await client.rpc('guild_contribute',{p_kind:kind,p_amount:amount});if(error)throw error;return (data?.[0]??null) as {project_progress:number;boss_hp:number}|null;}
 export async function searchPlayers(query:string){const client=requireClient();const clean=query.trim();if(clean.length<2)throw new Error('Enter at least two characters.');const {data,error}=await client.rpc('social_player_search',{p_query:clean,p_limit:20});if(error)throw error;return withGuildIdentities((data??[]) as FriendSearchResult[]);}
 export async function friends(){const client=requireClient();const {data,error}=await client.rpc('friend_list');if(error)throw error;return withGuildIdentities((data??[]) as FriendEntry[]);}
 export async function friendRequests(){const client=requireClient();const {data,error}=await client.rpc('friend_request_list');if(error)throw error;return withGuildIdentities((data??[]) as FriendRequest[]);}
+/** Badge polling only needs a count, not public profile or guild identity enrichment. */
+export async function incomingFriendRequestCount():Promise<number>{const client=requireClient();const {data,error}=await client.rpc('friend_request_list');if(error)throw error;return ((data??[]) as FriendRequest[]).filter(request=>request.direction==='incoming').length;}
 /** Load social lists once, then resolve public cosmetics in one bounded batch.
  * Membership and block decisions still come from the existing server RPCs.
  * Blocked players are not included in the public cosmetic lookup.
@@ -312,6 +364,6 @@ export async function guildPveAttemptTimeline(encounterId:string){
 }
 export async function guildPveBoard(){const {data,error}=await requireClient().rpc('guild_pve_board_v1');if(error)throw error;return (data??[]) as import('../core/guild-pve-encounters').GuildPveEncounter[];}
 export async function guildPveTreasury(){const {data,error}=await requireClient().rpc('guild_pve_treasury_summary_v1');if(error)throw error;return (data??{gold:0,materials:{},guildXp:0}) as {gold:number;materials:Record<string,number>;guildXp:number};}
-export async function claimGuildPve(encounterId:string,milestone:number){const {data,error}=await requireClient().rpc('claim_guild_pve_v1',{p_encounter:encounterId,p_milestone:milestone});if(error)throw error;return data as {alreadyClaimed:boolean;gold?:number};}
+export async function claimGuildPve(encounterId:string,milestone:number){const {data,error}=await requireClient().rpc('claim_guild_pve_v1',{p_encounter:encounterId,p_milestone:milestone});if(error)throw error;return data as {alreadyClaimed:boolean;gold?:number;guildTokens?:number};}
 export function guildPveAttemptKey(){return `guild-boss-${Date.now()}-${Math.random().toString(36).slice(2,14)}`;}
 export async function attemptGuildPve(encounterId:string,idempotencyKey:string){const {data,error}=await requireClient().rpc('attempt_guild_pve_v3',{p_encounter:encounterId,p_request_id:idempotencyKey});if(error)throw error;return data as {attemptsUsed:number;attemptCap:number;resolvesAt:string};}

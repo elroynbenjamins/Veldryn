@@ -2,6 +2,9 @@ import {useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {EventReward,EventShopOffer,LiveEventDef} from '../content/live-events';
 import {eventCandies} from '../content/live-events';
+import {COLLECTIBLES,COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
+import {EVENT_PET_COLLECTIBLES,FROSTFALL_PETS} from '../content/event-collectible-content-active';
+import {companionLabel,companionTranslator} from '../i18n/companions';
 import type {GameState} from '../core/types';
 import {eventOfferPurchaseCount} from '../core/live-events';
 import {eventShopPurchaseStatus} from '../core/event-shop-presentation';
@@ -32,18 +35,19 @@ function description(reward:EventReward,definition:LiveEventDef){
  if(reward.kind==='background')return 'Permanent background for your personal profile card. Equip it from Character → Customize → Backgrounds after unlocking.';
  return `Permanent ${kindLabel(reward).toLowerCase()} · Account unlock`;
 }
-export function EventShopCatalogue({state,definition,offers,currency,prestige,busy,pendingId,onBuy}:{state:GameState;definition:LiveEventDef;offers:EventShopOffer[];currency:number;prestige:number;busy:boolean;pendingId:string|null;onBuy:(offer:EventShopOffer)=>Promise<void>}){
+export function EventShopCatalogue({state,definition,offers,currency,prestige,busy,pendingId,onBuy,previewOnly=false}:{state:GameState;definition:LiveEventDef;offers:EventShopOffer[];currency:number;prestige:number;busy:boolean;pendingId:string|null;previewOnly?:boolean;onBuy:(offer:EventShopOffer,quantity?:number)=>Promise<void>}){
  const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),[filter,setFilter]=useState<Filter>('all'),[selected,setSelected]=useState<string|null>(null),[affordableOnly,setAffordableOnly]=useState(false),visuals=liveEventVisuals(definition.visualKey);
  const {width,fontScale}=useWindowDimensions(),twoColumns=width>=350&&fontScale<1.35;
+ const t=companionTranslator(language),pct=(bps:number)=>(bps/100).toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
  const entries=offers.map(offer=>{
   const count=eventOfferPurchaseCount(state,definition.id,offer.id),purchase=eventShopPurchaseStatus(offer,count),tierLocked=offer.reward.kind==='crafting_material'&&(!offer.reward.tier||!equipmentShopTierUnlocked(state,offer.reward.tier)),locked=tierLocked||(state.character?.level??0)<(offer.minLevel??1),sold=purchase.complete,balance=offer.currency==='common'?currency:prestige,shortfall=Math.max(0,offer.cost-balance);
-  return {offer,purchase,locked,tierLocked,sold,balance,shortfall,owned:sold&&!supply(offer.reward)&&offer.limit===1,canBuy:!locked&&!sold&&shortfall===0};
+  return {offer,purchase,locked,tierLocked,sold,balance,shortfall,owned:sold&&!supply(offer.reward)&&offer.limit===1,canBuy:!previewOnly&&!locked&&!sold&&shortfall===0};
  });
  const categoryEntries=entries.filter(({offer})=>filter==='all'||supply(offer.reward)===(filter==='supplies'));
  const available=categoryEntries.filter(row=>row.canBuy).length;
- const visible=categoryEntries.filter(row=>!affordableOnly||row.canBuy);
+ const visible=categoryEntries.filter(row=>previewOnly||!affordableOnly||row.canBuy);
  return <View style={s.stack}>
-  <View style={s.toolbar}><View style={s.categories}><BoardTabs compact items={FILTERS.map(row=>({...row,label:gl(row.label)}))} value={filter} label={gl('Shop categories')} onChange={next=>{setFilter(next);setSelected(null)}}/></View><Pressable accessibilityRole="checkbox" aria-checked={affordableOnly} accessibilityState={{checked:affordableOnly}} accessibilityLabel={gl(`Show offers I can afford · ${available} available`)} onPress={()=>{setAffordableOnly(value=>!value);setSelected(null)}} style={({pressed})=>[s.affordable,{borderColor:affordableOnly?C.selectionLine:C.line,backgroundColor:affordableOnly?C.selection:C.panel},pressed&&s.pressed]}><Text style={[s.meta,{color:affordableOnly?C.text:C.muted}]}>{affordableOnly?'✓ ':''}{gl('Can afford')}</Text></Pressable></View>
+  <View style={s.toolbar}><View style={s.categories}><BoardTabs compact items={FILTERS.map(row=>({...row,label:gl(row.label)}))} value={filter} label={gl('Shop categories')} onChange={next=>{setFilter(next);setSelected(null)}}/></View>{!previewOnly?<Pressable accessibilityRole="checkbox" aria-checked={affordableOnly} accessibilityState={{checked:affordableOnly}} accessibilityLabel={gl(`Show offers I can afford · ${available} available`)} onPress={()=>{setAffordableOnly(value=>!value);setSelected(null)}} style={({pressed})=>[s.affordable,{borderColor:affordableOnly?C.selectionLine:C.line,backgroundColor:affordableOnly?C.selection:C.panel},pressed&&s.pressed]}><Text style={[s.meta,{color:affordableOnly?C.text:C.muted}]}>{affordableOnly?'✓ ':''}{gl('Can afford')}</Text></Pressable>:null}</View>
   <Text accessibilityLiveRegion="polite" style={[s.meta,{color:C.muted}]}>{gl(`${visible.length} offers${affordableOnly?' · affordable':''}`)}</Text>
   <View style={[s.offers,twoColumns&&s.offersGrid]}>{visible.map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName),icon=offer.currency==='common'?visuals.commonCurrencyIcon:visuals.prestigeCurrencyIcon,expanded=selected===offer.id;
@@ -55,20 +59,26 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
      <Text style={[s.inspect,twoColumns&&s.inspectCompact,{color:expanded?C.accent:C.muted}]}>{gl(expanded?'Selected':'Details')}</Text>
     </Pressable>
     <View style={[s.purchaseStatus,sold&&{backgroundColor:C.goodSurface,borderColor:C.good},!sold&&purchase.bought>0&&{backgroundColor:C.selection,borderColor:C.selectionLine}]}><Text numberOfLines={1} style={[s.purchaseStatusText,{color:sold?C.good:purchase.bought?C.text:C.muted}]}>{gl(purchase.label)}</Text></View>
-    {unavailable&&!sold?<Text numberOfLines={1} style={[s.availability,{color:C.warning}]}>{gl(unavailable)}</Text>:null}
+    {!previewOnly&&unavailable&&!sold?<Text numberOfLines={1} style={[s.availability,{color:C.warning}]}>{gl(unavailable)}</Text>:null}
     
    </View>;
   })}</View>
   <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setSelected(null)}>
   {selected?visible.filter(({offer})=>offer.id===selected).map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName);
+   const cosmetic=offer.reward.kind==='background'||offer.reward.kind==='border';
+   const collectible=[...FROSTFALL_PETS,...EVENT_PET_COLLECTIBLES,...COLLECTIBLES].find(row=>row.kind===offer.reward.kind&&row.id===offer.reward.id);
+   const christmas=definition.id==='EVT_ANNUAL_012_2026'&&offer.currency==='common'&&offer.limit===100&&(offer.id==='frostmint_skill'||offer.id==='frostmint_battle');
+   const maxBuy=christmas?Math.max(0,Math.min(purchase.remaining,Math.floor(balance/offer.cost))):0;
    const unavailable=sold?purchase.detail:tierLocked?equipmentShopTierLockReason(offer.reward.tier??1):locked?'Level '+offer.minLevel+'+ required':shortfall?'Need '+shortfall.toLocaleString(language)+' more '+name:null;
    return <View key={offer.id} style={s.detailShell}><GameModalHeader eyebrow={gl(kindLabel(offer.reward)).toLocaleUpperCase(language)} title={gl(offer.reward.name)} onClose={()=>setSelected(null)}/><ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.modalBody}><View style={[s.detail,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
      {offer.reward.kind==='background'&&state.character?<ProfileScenePreview state={state} backgroundId={offer.reward.id}/>:null}
      <View style={s.preview}>{offer.reward.kind!=='background'?<RewardArt reward={offer.reward} definition={definition} size={92}/>:null}<View style={s.flex}><Text style={[s.eyebrow,{color:C.info}]}>{gl(offer.reward.rarity).toLocaleUpperCase(language)} · {gl(kindLabel(offer.reward)).toLocaleUpperCase(language)}</Text><Text style={[s.copy,{color:C.text}]}>{gl(description(offer.reward,definition))}</Text></View></View>
+     {collectible?<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.title,{color:C.text}]}>{companionLabel(language,COLLECTIBLE_TARGET_LABELS[collectible.target])}</Text><Text style={[s.copy,{color:C.info}]}>{t('+{value0} owned passive',{value0:pct(collectible.ownedBps)})}</Text><Text style={[s.copy,{color:C.good}]}>{t('+{value0} active',{value0:pct(collectible.activeBps)})}</Text></View>:cosmetic?<Text style={[s.copy,{color:C.muted}]}>{gl('Cosmetic only · No gameplay bonus')}</Text>:null}
      <Text accessibilityLiveRegion="polite" style={[s.copy,{color:sold?C.good:C.muted}]}>{gl(purchase.detail)}</Text>
-     {owned?null:<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.meta,{color:C.muted}]}>{name}</Text><View style={s.balanceNumbers}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Balance')}</Text><Text style={[s.amount,{color:C.text}]}>{balance.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Cost')}</Text><Text style={[s.amount,{color:C.text}]}>{offer.cost.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl(shortfall?'Missing':'After')}</Text><Text style={[s.amount,{color:shortfall?C.warning:C.good}]}>{(shortfall||balance-offer.cost).toLocaleString(language)}</Text></View></View></View>}
-     <GameButton title={pendingId===offer.id?gl('Purchasing…'):sold?gl(owned?'Owned ✓':'Purchase limit reached'):tierLocked?gl(equipmentShopTierLockReason(offer.reward.tier??1)):locked?gl(`Level ${offer.minLevel}+ required`):`${gl('Buy')} · ${offer.cost.toLocaleString(language)} ${name}`} disabled={busy||!!unavailable} loading={pendingId===offer.id} onPress={()=>onBuy(offer)}/>
+     {previewOnly||owned?null:<View style={[s.balanceReview,{backgroundColor:C.panel2}]}><Text style={[s.meta,{color:C.muted}]}>{name}</Text><View style={s.balanceNumbers}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Balance')}</Text><Text style={[s.amount,{color:C.text}]}>{balance.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl('Cost')}</Text><Text style={[s.amount,{color:C.text}]}>{offer.cost.toLocaleString(language)}</Text></View><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{gl(shortfall?'Missing':'After')}</Text><Text style={[s.amount,{color:shortfall?C.warning:C.good}]}>{(shortfall||balance-offer.cost).toLocaleString(language)}</Text></View></View></View>}
+     {previewOnly?<GameButton title={gl('Preview only')} disabled onPress={()=>{}}/>:<GameButton title={pendingId===offer.id?gl('Purchasing…'):sold?gl(owned?'Owned ✓':'Purchase limit reached'):tierLocked?gl(equipmentShopTierLockReason(offer.reward.tier??1)):locked?gl(`Level ${offer.minLevel}+ required`):`${gl('Buy')} · ${offer.cost.toLocaleString(language)} ${name}`} disabled={busy||!!unavailable} loading={pendingId===offer.id} onPress={()=>onBuy(offer)}/>}
+     {!previewOnly&&christmas?<><Text style={[s.copy,{color:C.good}]}>{gl('Christmas candy sale')} · −50 {name}</Text>{maxBuy>1?<View style={{gap:6}}>{[10,25,maxBuy].filter((n,i,a)=>n>1&&n<=maxBuy&&a.indexOf(n)===i).map(n=><GameButton key={n} compact tone="secondary" title={gl('Buy')+' '+n.toLocaleString(language)+' · '+(n*offer.cost).toLocaleString(language)+' '+name} disabled={busy||locked||sold} onPress={()=>onBuy(offer,n)}/>)}</View>:null}</>:null}
     </View></ScrollView></View>;
   }):null}
   </GameModalSurface>

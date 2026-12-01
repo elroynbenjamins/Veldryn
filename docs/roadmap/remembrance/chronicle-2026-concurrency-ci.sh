@@ -31,6 +31,12 @@ for attempt in $(seq 1 50); do
 done
 if [ "$ready" != true ]; then cat "$tmp/writer"; echo "writer did not reach transaction hold"; exit 1; fi
 
+# Recovery must finish even while an unrelated receipt writer holds its transaction.
+# A table-level write-blocking recovery lock would exceed this timeout.
+test "$(PGOPTIONS='-c statement_timeout=2000' q "select private.backfill_remembrance_2026()")" = 0
+test "$(q "select exists(select 1 from pg_stat_activity where application_name='chronicle-ci-writer' and wait_event='PgSleep')")" = t
+echo 'PASS: historical backfill completes while receipt transaction is open'
+
 PGAPPNAME=chronicle-ci-finalizer psql -X -v ON_ERROR_STOP=1 -Atqc "select private.finalize_remembrance_chronicle_2026()" >"$tmp/finalizer" 2>&1 &
 finalizer=$!
 blocked=false

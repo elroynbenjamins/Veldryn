@@ -128,10 +128,10 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
      <View style={s.detailRow}><RewardArt reward={selection.reward} definition={selection.definition} size={96}/><View style={s.flex}>
       <Text style={[s.title,{color:eventRewardRarity[selection.reward.rarity]}]}>{gl(selection.reward.rarity)}</Text>
       <Text style={[s.copy,{color:C.text}]}>{t('account')}</Text>
-      {pet?<Text style={[s.copy,{color:C.muted}]}>{gl(pet.buff)}</Text>:null}
+      {pet?.buff?<Text style={[s.copy,{color:C.muted}]}>{gl(pet.buff)}</Text>:null}
       {companion?<Text style={[s.copy,{color:C.muted}]}>{gl(companion.role)}</Text>:null}
      </View></View>
-     {pet?<Text style={[s.copy,{color:C.text}]}>{gl(pet.description)}</Text>:null}
+     {pet?.description?<Text style={[s.copy,{color:C.text}]}>{gl(pet.description)}</Text>:null}
      {companion?<Text style={[s.copy,{color:C.text}]}>{gl(companion.description)}</Text>:null}
      <Text style={[s.copy,{color:C.muted}]}>{t('vouchers')}: {remaining} → {Math.max(0,remaining-1)}</Text>
      {selection.status==='available'?<Text style={[s.copy,{color:C.warning}]}>{t('irreversible')}</Text>:null}
@@ -144,7 +144,7 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
 }
 const s=StyleSheet.create({
  page:{padding:12,gap:12,paddingBottom:24},stack:{gap:10},flex:{flex:1,minWidth:0,gap:4},
- hero:{minHeight:142,justifyContent:'flex-end',overflow:'hidden',borderRadius:10},heroImage:{borderRadius:10},shade:{...StyleSheet.absoluteFillObject,backgroundColor:'rgba(12,13,28,0.65)'},heroCopy:{padding:14,gap:4},
+ hero:{minHeight:142,justifyContent:'flex-end',overflow:'hidden',borderRadius:10},heroImage:{borderRadius:10},shade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'rgba(12,13,28,0.65)'},heroCopy:{padding:14,gap:4},
  heroKicker:{color:'#e4bd80',fontSize:11,fontWeight:'800',letterSpacing:1.6},heroTitle:{color:'#fff1d2',fontSize:25,fontWeight:'900'},heroSubtitle:{color:'#f1e7fa',fontSize:13,lineHeight:19},
  sealed:{alignItems:'center',paddingVertical:24,gap:10},seal:{fontSize:44,fontWeight:'800'},heading:{fontSize:20,fontWeight:'800'},large:{fontSize:19,fontWeight:'900',fontVariant:['tabular-nums']},title:{fontSize:14,fontWeight:'700'},copy:{fontSize:13,lineHeight:19},meta:{fontSize:11,lineHeight:16},eyebrow:{fontSize:12,fontWeight:'800'},stat:{flexDirection:'row',alignItems:'center',gap:10},
  vouchers:{flexDirection:'row',gap:6},vouchersStack:{flexDirection:'column'},voucher:{flex:1,minWidth:0,minHeight:52,borderWidth:1,borderRadius:8,padding:8,alignItems:'center',gap:3},

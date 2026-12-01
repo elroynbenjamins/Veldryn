@@ -12,7 +12,7 @@ export function AppleBrandButton({disabled,onPress}:AppleBrandButtonProps){
   return()=>{alive=false;};
  },[]);
  if(!appleAccountLinkingEnabled||!available)return null;
- return <View pointerEvents={disabled?'none':'auto'} accessibilityElementsHidden={Boolean(disabled)} style={{opacity:disabled?.5:1}}>
+ return <View pointerEvents={disabled?'none':'auto'} accessibilityElementsHidden={Boolean(disabled)} style={{opacity:disabled ? 0.5 : 1}}>
   <Apple.AppleAuthenticationButton buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
    buttonStyle={Apple.AppleAuthenticationButtonStyle.WHITE} cornerRadius={8}
    style={{width:'100%',height:48}} onPress={()=>{if(!disabled)onPress();}}/>

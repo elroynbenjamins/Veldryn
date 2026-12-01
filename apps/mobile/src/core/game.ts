@@ -260,7 +260,7 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
   // Keep hundredths of HP so frequent claims and small max-HP pools do not
   // change the rate. Advance the cursor exactly once per complete interval.
   const carry=state.outOfCombatRegenRemainder;
-  const units=Math.round(maxHp*100)*OUT_OF_COMBAT_REGEN_FRACTION*ticks+(typeof carry==='number'&&Number.isFinite(carry)?Math.max(0,Math.min(99,carry)):0);
+  const units=Math.round(maxHp*100*OUT_OF_COMBAT_REGEN_FRACTION)*ticks+(typeof carry==='number'&&Number.isFinite(carry)?Math.max(0,Math.min(99,carry)):0);
   const gained=Math.floor(units/100),nextHp=Math.min(maxHp,currentHp+gained);
   return {...state,character:{...state.character,currentHp:nextHp},outOfCombatSinceMs:nextHp>=maxHp?undefined:since+ticks*OUT_OF_COMBAT_REGEN_INTERVAL_MS,outOfCombatRegenRemainder:nextHp>=maxHp?undefined:units-gained*100};
 }
@@ -1351,11 +1351,11 @@ function claimActivitySegmentRaw(state:GameState,nowMs:number){
   const idleWindow=idleRuleSettlementWindow(state,nowMs),settledAtMs=idleWindow.settleAtMs,idleStopReason=idleWindow.shouldStop?idleWindow.reason:undefined,supply=idleWindow.supply,boosted=supply.reward;
   const reward:RewardBundle=idleWindow.shouldStop&&!boosted.stoppedReason?{...boosted,stoppedReason:idleStopReason,goalReached:!idleWindow.safety}:boosted;
   if(state.activity.kind!=='combat'){
-    state=settleOutOfCombatRecovery(state,settledAtMs);
+    const recovering=settleOutOfCombatRecovery(state,settledAtMs);
     const skills=state.skills.map(x=>x.skillId===state.activity!.kind?{...x,xp:x.xp+reward.xp,level:levelFromXp(x.xp+reward.xp)}:x);
-    const routed=routeRewards(state,reward.items,settledAtMs);
+    const routed=routeRewards(recovering,reward.items,settledAtMs);
     const exploredRouteIds=state.activity.kind==='exploration'&&reward.kills>0?[...new Set([...(state.exploredRouteIds??[]),state.activity.targetId])]:(state.exploredRouteIds??[]);
-    const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;
+    const nextBase={...recovering,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...(reward.explorationDiscoveries??[])])],exploredRouteIds,activity:idleWindow.shouldStop?null:{...state.activity,lastClaimAtMs:settledAtMs,progressFraction:reward.nextProgressFraction}} as GameState;
     const next=commitDailySupplyTimedBoost(nextBase,supply);
     const progression=applyTrustedLongTermProgression(next,[{kind:'gathering',contentId:state.activity.targetId,units:reward.kills,startedAtMs:state.activity.lastClaimAtMs}],reward,settledAtMs,{accountId:longTermAccountScope(state),eventId:`activity:${state.character.id}:${state.activity.targetId}:${state.activity.lastClaimAtMs}:${settledAtMs}`}).state;
     const eventApplied=refreshQuests(applyEventDiscoveries(applyEventDrops(progression,reward.eventDrops??[]),reward.eventDiscoveries??[]));

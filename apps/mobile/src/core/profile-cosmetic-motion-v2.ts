@@ -63,6 +63,25 @@ export function standardCosmeticTracks<T extends MotionTrack>(profile:MotionProf
  const signature=STANDARD_SIGNATURES[profile];
  return [...tracks,...signature.paths.map((points,i)=>({...tracks[signature.sources[i]],points,phase:i===0?36:89,width:i===0?.034:.029,maxDp:i===0?16:14,opacity:i===0?.56:.49,rotation:signature.turns[i],cycles:i===0?1.15:.9}))];
 }
+/** Frostbound depth is authored as seven existing tracks: three distant dust
+ * / shard tracks, two midground crystals and two nearer edge crystals.
+ * Distinct scale, contrast and speed imply depth without another scene layer. */
+const FROST_DEPTH:readonly {points:MotionTrack['points'];width:number;maxDp:number;opacity:number;turn:number}[]=[
+ {points:[[.12,-.05],[.16,.27],[.11,.63],[.18,1.04]],width:.034,maxDp:14,opacity:.72,turn:54},
+ {points:[[.24,-.05],[.20,.34],[.26,.66],[.22,1.04]],width:.018,maxDp:7,opacity:.38,turn:-24},
+ {points:[[.86,-.05],[.80,.28],[.88,.65],[.82,1.04]],width:.033,maxDp:14,opacity:.68,turn:-48},
+ {points:[[.94,-.06],[.91,.28],[.95,.62],[.89,1.04]],width:.017,maxDp:7,opacity:.34,turn:22},
+ {points:[[.79,-.04],[.76,.29],[.80,.65],[.75,1.04]],width:.021,maxDp:8,opacity:.42,turn:30},
+ {points:[[.07,-.04],[.13,.25],[.07,.62],[.15,1.04]],width:.047,maxDp:19,opacity:.80,turn:68},
+ {points:[[.94,-.04],[.87,.26],[.94,.60],[.86,1.04]],width:.043,maxDp:17,opacity:.72,turn:-62},
+];
+function sampleFrostboundDepth(t:MotionTrack,f:number,width:number,height:number,index:number){
+ const depth=FROST_DEPTH[index];
+ const p=sampleTrackPhase({...t,points:depth.points,width:depth.width,maxDp:depth.maxDp,opacity:depth.opacity,rotation:depth.turn},f,width,height,true);
+ const envelope=Math.max(0,Math.sin(Math.PI*f));
+ const glint=Math.sin(Math.PI*f*2+index*.8)**2;
+ return {...p,opacity:depth.opacity*envelope**1.25*(.84+.16*glint),scale:.86+.10*envelope+.04*glint};
+}
 /** Enlarged sprite footprint, animated scale and a theme-specific smooth secondary pulse.
  * Scale never exceeds the reserved footprint. Reduced motion uses a fixed sample. */
 export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack,clock:number,width:number,height:number,index=-1,phaseOverride?:number){
@@ -70,11 +89,13 @@ export function samplePresentedCosmeticTrack(profile:MotionProfile,t:MotionTrack
  const sig=STANDARD_SIGNATURES[profile],signature=index===5||index===6,trail=index===4;
  const paired=signature||trail;
  const f=phaseOverride??(paired?standardSignaturePhase(profile,clock,index):periodicCosmeticPhase(clock,t.cycles,t.phase/120));
+ if(profile==='frostbound'&&index>=0&&index<FROST_DEPTH.length)return sampleFrostboundDepth(t,f,width,height,index);
  // Compact cards need a readable silhouette; reserve the space before clamping the path.
  const signatureSize=Math.min(22,Math.min(width,height)*.18,Math.max(9,width*.052));
  const diameter=trail?signatureSize*.60:signatureSize;
  const track={...t,points:trail?sig.paths[0]:t.points,rotation:trail?sig.turns[0]:t.rotation,width:paired&&width>0?diameter/width:t.width*1.22,maxDp:paired?diameter:Math.min(22,t.maxDp*1.22)};
- const p=sampleTrackPhase(track,f,width,height,paired);
+ const legacyDrift=profile==='gloamward'||profile==='amberglass'||profile==='briarbound';
+ const p=sampleTrackPhase(track,f,width,height,paired||legacyDrift);
  const envelope=Math.sin(Math.PI*f);
  const accent=Math.sin(sig.pulse*Math.PI*f)**2;
  const moment=paired?standardSignatureMoment(profile,f):0;

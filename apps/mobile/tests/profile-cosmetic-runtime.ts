@@ -198,3 +198,30 @@ for(const row of PROFILE_COSMETIC_RUNTIME){
 }
 ok(motionSource.includes('standardCosmeticTracks(art.motionProfile,art.tracks)')&&motionSource.includes('samplePresentedCosmeticTrack(art.motionProfile')&&motionSource.includes('samplePresentedCosmeticTrack(runtime.motionProfile'),'bitmap and procedural paths both use the presentation upgrade');
 console.log('PASS standard signature sprite budget, bounded presentation and premium isolation');
+
+ // Indexed Frostbound renderer: depth separation, seamless drift and safe perimeter.
+const frostRuntime=PROFILE_COSMETIC_RUNTIME.find(r=>r.motionProfile==='frostbound')!;
+const frostTracks=standardCosmeticTracks('frostbound',frostRuntime.tracks);
+for(const [w,h] of [[104,72],[260,174],[340,205],[480,270]]){
+ const mid=frostTracks.map((track,index)=>samplePresentedCosmeticTrack('frostbound',track,.5,w,h,index,.5));
+ ok(mid[5].width>mid[0].width&&mid[0].width>mid[1].width,'frost foreground, middle and distant sizes are distinct');
+ ok(mid[5].opacity>mid[1].opacity,'frost foreground is brighter than distant snow');
+ for(const [index,track] of frostTracks.entries()){
+  const a=samplePresentedCosmeticTrack('frostbound',track,0,w,h,index);
+  equal(JSON.stringify(a),JSON.stringify(samplePresentedCosmeticTrack('frostbound',track,1,w,h,index)),'indexed frost closes');
+  for(let i=0;i<=120;i++){
+   const p=samplePresentedCosmeticTrack('frostbound',track,i/120,w,h,index);
+   ok(p.x>=-1e-6&&p.y>=-1e-6&&p.x+p.width<=w+1e-6&&p.y+p.height<=h+1e-6,'indexed frost remains clipped');
+   ok(p.x+p.width<=w*.34||p.x>=w*.66,'indexed frost keeps center clear');
+   ok(p.opacity>=0&&p.opacity<=.80&&p.scale>=.86&&p.scale<=1.000001,'indexed frost light and scale bounded');
+  }
+  equal(samplePresentedCosmeticTrack('frostbound',track,0,w,h,index,0).opacity,0,'snow fades in');
+  ok(samplePresentedCosmeticTrack('frostbound',track,1,w,h,index,1).opacity<1e-12,'snow fades out');
+ }
+}
+ok(motionSource.includes('standardParticleArtwork(runtime.motionProfile,i)')&&motionSource.includes('<StandardParticleArtwork'),'new sprites are wired to previews and procedural scenes');
+const particleRegistry=fs.readFileSync('src/theme/standard-particle-art-v1.ts','utf8');
+for(const name of ['frost-crystal','frost-shard','frost-dust','arcane-wisp','arcane-spark','ember-flare','ember-spark','verdant-leaf','verdant-mote']){
+ ok(particleRegistry.includes(name+'.png'),'authored asset registered: '+name);
+}
+console.log('PASS: Frostbound indexed depth and original standard pixel sprite wiring');

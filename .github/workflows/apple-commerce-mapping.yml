@@ -6,6 +6,8 @@ on:
       - 'apps/mobile/src/content/commerce-products.ts'
       - 'backend/supabase/functions/_shared/apple-commerce-policy.mjs'
       - 'backend/tests/apple-commerce-policy.test.mjs'
+      - 'backend/supabase/functions/_shared/apple-commerce-ledger.mjs'
+      - 'backend/tests/apple-commerce-ledger.test.mjs'
       - '.github/workflows/apple-commerce-mapping.yml'
 permissions:
   contents: read
@@ -18,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node --test backend/tests/apple-commerce-policy.test.mjs
+      - run: node --test backend/tests/apple-commerce-policy.test.mjs backend/tests/apple-commerce-ledger.test.mjs

@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
-import {ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AppState,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
-import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
+import {REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
 import {remembranceText,type RemembranceTextKey} from '../i18n/remembrance';
@@ -78,6 +78,15 @@ export function RemembranceFestival({view,reduceMotion,onRedeem,onRefresh}:Remem
  const remaining=selection?view.remaining[selection.kind]:0;
  const redeemable=!!selection&&selection.status==='available'&&remaining>0&&!!onRedeem&&!uncertain&&!busy&&view.serverNowMs<view.claimsEndAtMs;
  const refresh=async()=>{if(lock.current||!onRefresh)return;lock.current=true;setBusy(true);try{await onRefresh();if(mounted.current)setUncertain(false)}catch{if(mounted.current)setUncertain(true)}finally{lock.current=false;if(mounted.current)setBusy(false)}};
+ // Refresh against server time while the festival screen is foregrounded.
+ // The interval itself cannot unlock a sealed Chronicle.
+ const refreshRef=useRef(refresh);refreshRef.current=refresh;
+ useEffect(()=>{
+  if(!onRefresh)return;
+  const tick=()=>{if(AppState.currentState==='active')void refreshRef.current()};
+  const timer=setInterval(tick,60000),sub=AppState.addEventListener('change',status=>{if(status==='active')tick()});
+  return()=>{clearInterval(timer);sub.remove()};
+ },[Boolean(onRefresh),view.accountId]);
  const redeem=async()=>{if(!redeemable||lock.current||!selection||!onRedeem)return;lock.current=true;setBusy(true);try{
   const ok=await onRedeem(selection.reward.id);
   if(!ok)throw Error('not confirmed');

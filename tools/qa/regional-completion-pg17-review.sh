@@ -2,8 +2,23 @@
 # Against a newly created disposable DB only.
 set -euo pipefail
 : "${PGDATABASE:?Set disposable PGDATABASE}"
-[[ "$PGDATABASE" == regional_completion_review ]] || { echo "Unexpected DB name"; exit 1; }
-p() { psql -X -v ON_ERROR_STOP=1 -At "$@"; }
+[[ "${REGIONAL_COMPLETION_DISPOSABLE_DB:-}" == YES_TEST_DATABASE ]] || { echo 'Disposable DB opt-in required' >&2; exit 1; }
+[[ "$PGDATABASE" == regional_completion_review ]] || { echo 'Unexpected DB name' >&2; exit 1; }
+[[ "${PGHOST:-}" == 127.0.0.1 && "${PGPORT:-}" == 5432 && "${PGUSER:-}" == postgres &&
+   ( -z "${PGHOSTADDR:-}" || "$PGHOSTADDR" == 127.0.0.1 ) &&
+   -z "${PGSERVICE:-}" && -z "${PGSERVICEFILE:-}" ]] || { echo 'Refuse non-disposable connection settings' >&2; exit 1; }
+cd "$(dirname "$0")/../.."
+p() { psql -X -h 127.0.0.1 -p 5432 -U postgres -d regional_completion_review -v ON_ERROR_STOP=1 -At "$@"; }
+# Inspect the actual connection before executing any fixture DDL. This
+# must be a fresh PG17 test database, not an existing local game database.
+preflight="$(p -c "SELECT
+ (current_database()='regional_completion_review')::int,
+ (current_user='postgres')::int,
+ (current_setting('server_version_num')::int BETWEEN 170000 AND 179999)::int,
+ (NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname IN ('completion_review','auth','private','storage','supabase_migrations')))::int,
+ (NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('completion_review_service','completion_review_client','anon','authenticated','service_role')))::int,
+ (NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f','S')))::int;")"
+[[ "$preflight" == '1|1|1|1|1|1' ]] || { echo 'Refuse non-fresh PG17 review database' >&2; exit 1; }
 service() { p -c "SET ROLE completion_review_service;" -c "$1" | tail -n 1; }
 denied() {
  local msg="$1"; shift

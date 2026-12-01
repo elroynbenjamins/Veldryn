@@ -28,6 +28,10 @@ jobs:
       - run: pnpm --dir backend build
       - run: node backend/dist/server/combat/v2/__tests__/enemy-t1-intro-kit.js
       - run: node backend/dist/server/combat/v2/__tests__/enemy-kit-composer.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-counterplay-contract.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-trait-runtime.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-pacing-diagnostics.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-cross-system-readiness.js
       - run: node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
       - run: node backend/dist/server/combat/__tests__/combat-smoke.js
       - run: node apps/mobile/tests/boss-v2-preview-runtime.cjs

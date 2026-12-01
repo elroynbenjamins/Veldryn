@@ -150,7 +150,7 @@ export async function recordNonpayingPartyReviewV97(input:{
   return finish(true);
  }).finally(()=>{closed=true;});
  if(calls!==1||!completed||!returned||returned.newlyRecorded!==completed.newlyRecorded)
-  fail('invalid_transaction_execution');
+  throw Error('party_event_v97_invalid_transaction_execution');
  requireCanonicalReceipt(returned.receipt);
  if(!sameReceipt(returned.receipt,expected))fail('incorrect_transaction_result');
  return {receipt:detachedReceipt(expected),newlyRecorded:completed.newlyRecorded};

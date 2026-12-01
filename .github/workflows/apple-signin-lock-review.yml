@@ -1,0 +1,37 @@
+name: Apple sign-in dependency lock review
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/package.json'
+      - '.github/workflows/apple-signin-lock-review.yml'
+permissions:
+  contents: read
+jobs:
+  generate-lock-review:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/ios-apple-signin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Resolve pinned Apple SDK dependency without lifecycle scripts
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Print reviewable lockfile patch
+        run: |
+          echo 'BEGIN_APPLE_LOCK_PATCH'
+          git diff --no-color -- pnpm-lock.yaml
+          echo 'END_APPLE_LOCK_PATCH'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-signin-lockfile
+          path: apps/mobile/pnpm-lock.yaml
+          retention-days: 3
+          if-no-files-found: error

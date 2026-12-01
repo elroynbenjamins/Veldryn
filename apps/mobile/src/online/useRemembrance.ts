@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {AppState} from 'react-native';
 import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
 import {versionedFetch as fetch} from './versioned-fetch';
@@ -14,6 +15,7 @@ export function useRemembrance(mode:Mode,visible:boolean){
  const {session}=useAuthSession(),accountId=session?.user.id;
  const scope=remembranceEnabled&&visible&&accountId?accountId+':'+mode:null;
  const active=useRef(scope);active.current=scope;
+ const entryRef=useRef<{scope:string;view:Payload|null}|null>(null);
  const sequence=useRef(0);
  const [entry,setEntry]=useState<{scope:string;view:Payload|null}|null>(null);
  const refresh=useCallback(async()=>{
@@ -40,13 +42,18 @@ export function useRemembrance(mode:Mode,visible:boolean){
     }
    }
    if(!current())throw Error('account_changed');
-   setEntry({scope,view});
-  }catch(e){if(current())setEntry(null);throw e;}finally{clearTimeout(timeout);}
+   entryRef.current={scope,view};setEntry(entryRef.current);
+  }catch(e){if(current()){entryRef.current=null;setEntry(null);}throw e;}finally{clearTimeout(timeout);}
  },[scope,accountId,mode]);
  useEffect(()=>{
-  setEntry(null);
-  if(scope)void refresh().catch(()=>{});
-  return()=>{sequence.current++;};
+  entryRef.current=null;setEntry(null);
+  if(!scope)return;
+  void refresh().catch(()=>{});
+  // Retry a failed initial read or a not-yet-released event without requiring
+  // navigation away. Once the festival view is visible its screen owns refresh.
+  const tick=()=>{if(AppState.currentState==='active'&&active.current===scope&&!entryRef.current?.view)void refresh().catch(()=>{});};
+  const timer=setInterval(tick,60000),sub=AppState.addEventListener('change',status=>{if(status==='active')tick()});
+  return()=>{sequence.current++;clearInterval(timer);sub.remove();};
  },[scope,refresh]);
  return {view:entry&&entry.scope===scope?entry.view:null,refresh:scope?refresh:undefined};
 }

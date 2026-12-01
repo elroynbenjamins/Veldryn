@@ -61,6 +61,14 @@ async function checkQModeReadRouting(){
  assert.equal(response.status,403,'another account cannot reuse the routing hint');
  assert.equal(seen.at(-1),'load_coop_runtime_server_v1');
  allowed=false;
+ offset=seen.length;
+ response=await choose();
+ assert.equal(response.status,403,'revoked Q-mode membership still rejects a fresh choice');
+ assert.deepEqual(seen.slice(offset),['read_online_coop_receipt_server_v1','load_online_qmode_server_v1']);
+ offset=seen.length;
+ response=await choose('invalid');
+ assert.equal(response.status,401);
+ assert.equal(seen.length,offset,'unauthenticated mutation performs no reads');
  response=await read();
  assert.equal(response.status,403,'warm routing must still enforce membership on every poll');
  assert.equal(seen.at(-1),'load_online_qmode_server_v1');

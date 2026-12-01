@@ -1,8 +1,7 @@
 name: Gameplay fixes branch validation
+# Historical branch integrated in PR #590. Retain explicit diagnostics only.
+# For a historical release, select the matching release ref when dispatching.
 on:
-  push:
-    branches:
-      - codex/2026-10-15-gameplay-fixes
   workflow_dispatch:
 jobs:
   validate:

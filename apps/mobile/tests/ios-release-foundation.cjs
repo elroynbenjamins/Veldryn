@@ -27,3 +27,44 @@ const billing = read('src/components/GooglePlayCommercePanel.tsx');
 assert.match(billing, /if\(Platform\.OS!=='android'\)return <NonAndroidCommercePanel/);
 assert.match(billing, /if\(Platform\.OS==='ios'\)return <Panel>/);
 console.log('iOS foundation: identifiers, staging isolation, unsigned build profile and Android service fences passed');
+
+const ts = require('typescript');
+const vm = require('node:vm');
+const markerModule = {exports:{}};
+vm.runInNewContext(ts.transpileModule(read('src/core/ios-smoke-guest.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:markerModule.exports});
+const tag=markerModule.exports.iosSmokeGuestMetadata;
+const stage='https://iqfmmpvwanvvmxcftfxw.supabase.co', prod='https://nyjwigipamnvpdvpauuv.supabase.co';
+const marker='ios-123-1-'+'a'.repeat(32);
+assert.equal(tag('ios','staging',stage,marker).veldryn_ios_smoke_run,marker);
+for (const args of [['android','staging',stage,marker],['ios','production',stage,marker],['ios','staging',prod,marker],['ios','staging',stage,'bad'],['ios','staging',stage,undefined]]) assert.equal(tag(...args),undefined);
+console.log('iOS staging guest marker is excluded from Android and production');
+
+// Signed TestFlight is a staging-only iOS profile, not the simulator or production.
+const tf = eas.build['ios-testflight'];
+assert.equal(tf.extends, 'staging');
+assert.equal(tf.distribution, 'store');
+assert.equal(tf.environment, 'preview');
+assert.equal(tf.autoIncrement, true);
+assert.equal(tf.ios.simulator, false);
+assert.equal(eas.cli.appVersionSource, 'remote');
+assert.equal(tf.env.EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED, 'false');
+assert.equal(tf.env.EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED, 'false');
+assert.equal(tf.env.EXPO_NO_DOTENV, '1');
+assert.ok(eas.submit['ios-testflight'].ios);
+const {assertIosTestflightEnvironment} = require('../scripts/assert-ios-testflight.cjs');
+const tfEnv = {...eas.build.staging.env, ...tf.env, EAS_BUILD_PROFILE:'ios-testflight', EAS_BUILD_PLATFORM:'ios'};
+assert.doesNotThrow(() => assertIosTestflightEnvironment(tfEnv));
+assert.doesNotThrow(() => assertIosTestflightEnvironment({EAS_BUILD_PROFILE:'production', EAS_BUILD_PLATFORM:'android'}));
+for (const [key, value] of Object.entries({
+  EAS_BUILD_PLATFORM:'android',
+  EXPO_PUBLIC_SUPABASE_URL:prod,
+  EXPO_PUBLIC_SUPABASE_ANON_KEY:eas.build.production.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  EXPO_PUBLIC_COOP_API_URL:prod+'/functions/v1/coop',
+  EXPO_PUBLIC_RELEASE_CHANNEL:'production',
+  EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker,
+  EXPO_PUBLIC_GOOGLE_ACCOUNT_LINKING_ENABLED:'true',
+  EXPO_PUBLIC_SOCIAL_NAMES_PRODUCTION_ENABLED:'true',
+  EXPO_NO_DOTENV:undefined
+})) assert.throws(() => assertIosTestflightEnvironment({...tfEnv,[key]:value}), undefined, key);
+assert.match(read('scripts/write-build-source.mjs'), /assertIosTestflightEnvironment\(process\.env\)/);
+console.log('iOS TestFlight profile and fail-closed staging environment passed');

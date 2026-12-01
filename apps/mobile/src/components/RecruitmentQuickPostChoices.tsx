@@ -1,6 +1,7 @@
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useSocialText} from '../i18n/social';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import type {RecruitmentActivityLevel,RecruitmentMainInterest} from '../core/party-social';
@@ -40,9 +41,10 @@ export function RecruitmentQuickPostChoices({interest,activityLevel,onInterestCh
 }
 
 function Choice({label,selected,onPress}:{label:string;selected:boolean;onPress:()=>void}){
- const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- return <Pressable accessibilityRole="radio" accessibilityState={{checked:selected}} onPress={onPress} style={({pressed})=>[s.choice,selected&&s.selected,pressed&&s.pressed]}>
-  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.choiceText,selected&&s.selectedText]}>{label}</Text>
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),language=useGameLanguage();
+ const compactGermanLabel=language==='de'?({'Fertigkeiten':'Skillen','Entspannt':'Locker','Regelmäßig':'Regelm.'} as Record<string,string>)[label]??label:label;
+ return <Pressable accessibilityRole="radio" accessibilityState={{checked:selected}} accessibilityLabel={label} onPress={onPress} style={({pressed})=>[s.choice,selected&&s.selected,pressed&&s.pressed]}>
+  <Text numberOfLines={language==='de'?undefined:1} adjustsFontSizeToFit={language!=='de'} minimumFontScale={0.75} style={[s.choiceText,selected&&s.selectedText]}>{compactGermanLabel}</Text>
  </Pressable>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

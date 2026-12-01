@@ -9,11 +9,15 @@ export interface AccountAuthUser {
  email_confirmed_at?:string;
  is_anonymous?:boolean;
  user_metadata?:Record<string,unknown>;
+ identities?:readonly {provider:string}[];
 }
 export type AccountLinkStep='guest'|'verify_email'|'set_password'|'linked';
 export function verifiedAccountEmail(user:AccountAuthUser){return user.is_anonymous!==true&&Boolean(user.email&&user.email_confirmed_at);}
 export function pendingAccountEmail(user:AccountAuthUser){return user.new_email||user.email||'';}
 export function accountLinkStep(user:AccountAuthUser):AccountLinkStep{
+ // A server-confirmed Apple identity secures the account even with a relay email
+ // or a previously abandoned email/password upgrade. Editable metadata is not proof.
+ if(user.is_anonymous===false&&user.identities?.some(identity=>identity.provider==='apple'))return 'linked';
  if(verifiedAccountEmail(user))return user.user_metadata?.[GUEST_PASSWORD_PENDING]===true?'set_password':'linked';
  if(pendingAccountEmail(user)||user.user_metadata?.[GUEST_PASSWORD_PENDING]===true)return 'verify_email';
  return user.is_anonymous?'guest':'linked';

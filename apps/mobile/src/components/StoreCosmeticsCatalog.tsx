@@ -31,7 +31,7 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
   <View accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} style={s.tabs}>
    {PROFILE_COSMETIC_STORE_COLLECTIONS.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:selected===row.id}} onPress={()=>setSelected(row.id)}
     style={({pressed})=>[s.tab,{borderColor:selected===row.id?row.accent:C.line,backgroundColor:selected===row.id?C.selection:C.panel},pressed&&s.pressed]}>
-    <Text numberOfLines={1} style={[s.tabText,{color:selected===row.id?C.text:C.muted}]}>{row.name}</Text>
+    <Text numberOfLines={language==='de'?undefined:1} style={[s.tabText,{color:selected===row.id?C.text:C.muted}]}>{row.name}</Text>
    </Pressable>)}
   </View>
 

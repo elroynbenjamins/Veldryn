@@ -7,8 +7,8 @@ function load(file,dependencies,globals={}){
  const sandbox={exports:{},Error,Promise,setTimeout,clearTimeout,process:{env:{}},console:{warn:()=>{}},...globals,require:name=>dependencies[name]??(name==='react'?React:name==='react/jsx-runtime'?require(name):{})};
  vm.runInNewContext(code,sandbox);return sandbox.exports;
 }
-const native={Pressable:'Pressable',Text:'Text',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:styles=>styles},AppState:{currentState:'active',addEventListener:()=>({remove(){}})}};
-const theme={'../storage/audio':{playSound(){}},'react-native':native,'../theme/ThemeContext':{useGameTheme:()=>({text:'#fff',bg:'#000',good:'#0f0',primaryButtonText:'#fff'})},'../theme/theme':{radii:{},spacing:{},typography:{}}};
+const native={Pressable:'Pressable',Text:'Text',ActivityIndicator:'ActivityIndicator',useWindowDimensions:()=>({width:390,height:844,fontScale:1}),StyleSheet:{create:styles=>styles},AppState:{currentState:'active',addEventListener:()=>({remove(){}})}};
+const theme={'../i18n/german-ui-layout':load('src/i18n/german-ui-layout.ts',{}),'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../storage/audio':{playSound(){}},'react-native':native,'../theme/ThemeContext':{useGameTheme:()=>({text:'#fff',bg:'#000',good:'#0f0',primaryButtonText:'#fff'})},'../theme/theme':{radii:{},spacing:{},typography:{}}};
 async function buttons(){
  for(const [name,label,busy] of [['GameButton','title','loading'],['SocialActionButton','label','busy']]){
   const Button=load(`src/components/${name}.tsx`,theme)[name];let renderer,pending=deferred(),calls=0;
@@ -249,7 +249,7 @@ function wiring(){
  assert.ok(app.includes('if(online.pending){')&&app.includes('onlinePendingRecoveryArrivalRef.current!==arrivalKey')&&app.includes('onlinePendingRecoveryArrivalRef.current=arrivalKey;')&&app.includes('void perform();'),'Durable retry runs once on arrival without needing a tap');
  assert.ok(app.includes('flexShrink:0,zIndex:31,elevation:2'),'Retry occupies a reserved and raised touch target');
  assert.ok(app.includes('const startupOverlayVisible=startupBlocking;')&&app.includes('{startupBlocking&&<View style={s.startupOverlay}>')&&!app.includes('appEntranceY'),'Ready app has no splash overlay or transformed interactive root');
- assert.ok(app.includes('const popupBlocked=(serverGameplayEnabled&&online.pending)||'),'Pending recovery cannot compete with automatic announcements');
+ assert.ok(app.includes('const popupBlocked=foodGuideActive||(serverGameplayEnabled&&online.pending)||'),'Pending recovery cannot compete with automatic announcements');
  assert.ok(app.includes('const recoveryPreviewNow=serverGameplayEnabled&&(online.busy||online.pending)?online.snapshot?.serverNow??now:now;')&&app.includes('activityRewardPreviewClock(recoveryPreviewNow,'),'Pending writes reuse a stable reward preview checkpoint');
 
 }

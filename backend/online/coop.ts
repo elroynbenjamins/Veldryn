@@ -23,6 +23,14 @@ export function coopHandler(services:GameplayServices){
  const dungeonShop=makeDungeonShopController(services);
   const weeklyDungeonQuest=makeDungeonWeeklyQuestController(services);
  const entry=coopEntryHandler(services),runtime=new OnlineQModeRuntime(services),liveRuntime=new OnlineLiveRuntime(services),eventRuntime=new OnlineEventExpeditionRuntime(services),queue=new OnlineLiveQueue(services),lfg=new OnlineCoopLfg(services);
+ // Routing hints only: never cache snapshots, permissions, or mutation results.
+ // Q-mode's own SQL loader still checks the controller and active membership
+ // on every poll. Run modes are immutable; the bounded map is per handler.
+ const knownQModeRuns=new Map<string,true>();
+ const rememberQMode=(key:string)=>{
+  knownQModeRuns.delete(key);knownQModeRuns.set(key,true);
+  if(knownQModeRuns.size>256){const oldest=knownQModeRuns.keys().next();if(!oldest.done)knownQModeRuns.delete(oldest.value);}
+ };
  return async(request:Request):Promise<Response>=>{
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   const path=new URL(request.url).pathname;
@@ -132,9 +140,10 @@ export function coopHandler(services:GameplayServices){
     let body:unknown;try{body=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}
     if(!body||typeof body!=='object'||Array.isArray(body))throw new GameplayError('invalid_request');
     const row=body as Record<string,unknown>;
-    const allowed=eventStart?['requestId','eventExpeditionId','tier','characterId','loadoutId','loadoutRevision']:eventRun?.[2]==='choose'?['requestId','decisionId','decisionRevision','optionId']:['requestId'];
+    const allowed=eventStart?['requestId','eventExpeditionId','tier','characterId','loadoutId','loadoutRevision','prelaunchPractice']:eventRun?.[2]==='choose'?['requestId','decisionId','decisionRevision','optionId']:['requestId'];
     if(Object.keys(row).some(key=>!allowed.includes(key))||typeof row.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId))throw new GameplayError('invalid_request');
     if(eventStart){
+     if(row.prelaunchPractice!==undefined&&row.prelaunchPractice!==true)throw new GameplayError('invalid_request');
      if(row.tier!==undefined&&(!Number.isInteger(row.tier)||Number(row.tier)<1||Number(row.tier)>5))throw new GameplayError('invalid_event_tier');
       if(typeof row.eventExpeditionId!=='string'||typeof row.characterId!=='string'||typeof row.loadoutId!=='string'||typeof row.loadoutRevision!=='number'||!Number.isInteger(row.loadoutRevision))throw new GameplayError('invalid_request');
      return json(await eventRuntime.start(accountId,row as unknown as OnlineEventExpeditionStartRequest));
@@ -173,8 +182,17 @@ export function coopHandler(services:GameplayServices){
    const mutation=start||Boolean(run?.[2]);
    if(request.method!==(mutation?'POST':'GET'))return json({error:'method_not_allowed'},405);
    if(!mutation){
-    try{return json(await liveRuntime.load(accountId,run![1]));}
-    catch(error){if(error instanceof GameplayError&&error.message==='not_live_run')return json(await runtime.load(accountId,run![1]));throw error;}
+    const runId=run![1],key=accountId+':'+runId;
+    if(knownQModeRuns.has(key)){
+     const projection=await runtime.load(accountId,runId);
+     rememberQMode(key);return json(projection);
+    }
+    try{return json(await liveRuntime.load(accountId,runId));}
+    catch(error){
+     if(!(error instanceof GameplayError)||error.message!=='not_live_run')throw error;
+     const projection=await runtime.load(accountId,runId);
+     rememberQMode(key);return json(projection);
+    }
    }
    const raw=await request.text();if(raw.length>4096)return json({error:'request_too_large'},413);
    let body:unknown;try{body=JSON.parse(raw);}catch{throw new GameplayError('invalid_json');}

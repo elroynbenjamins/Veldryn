@@ -56,6 +56,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
  const ui=(label:string)=>equipmentPouchText(language,label);
  const contentText=(value:string)=>itemDetailContent(language,value,gl);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,height,fontScale}=useWindowDimensions(),compactHeader=width<390||fontScale>=1.25;
+ const compactGermanTitle=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
   // Very narrow screens stack the footer even at normal font scale. Keep
   // the entire inspector reachable instead of reserving an oversized footer.
   const scrollWholeSheet=width<345||height<650||fontScale>=1.25;
@@ -120,7 +121,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface}]}><InspectArt itemId={itemId} model={model}/></View>
           <View style={[s.heroCopy,compactHeader&&s.heroCopyCompact]}>
             <Text style={[s.rarity,{color:rarity.color}]}>{rarity.symbol+' '+contentText(rarity.label).toLocaleUpperCase(language)+(model.selectedQuality!==undefined?' · Q'+model.selectedQuality:'')+' · '+contentText(item.type).toLocaleUpperCase(language)}</Text>
-            <Text numberOfLines={2} style={[s.name,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
+            <Text numberOfLines={language==='de'?undefined:2} style={[s.name,compactGermanTitle&&s.compactGermanTitle,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
             <Text numberOfLines={2} style={s.owned}>{item.type==='gear'?(source==='bank'?gt('Bank'):gl('Gear'))+' '+formatGameNumber(source==='bank'?model.bankQuantity:source==='equipment_pouch'?storedGearCount:model.inventoryQuantity,state.settings.numberMode,language)+' · '+(state.character?.name??gl('Character')):gl('Carried')+' '+formatGameNumber(model.inventoryQuantity,state.settings.numberMode,language)+' · '+gt('Bank')+' '+formatGameNumber(model.bankQuantity,state.settings.numberMode,language)}</Text>
             {isExactEquippedGear?<View style={s.equippedPill}><Text style={s.equippedPillText}>{gt('Equipped').toLocaleUpperCase(language)}</Text></View>:null}
           </View>
@@ -160,7 +161,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
           {canPreviewGear&&gearDecision?<View style={s.gearSummary} accessibilityLabel={ui("EQUIPMENT IMPACT")}>
             <View style={s.gearSummaryHead}>
               <Text style={s.statHeading}>{ui("EQUIPMENT IMPACT")}</Text>
-              <Text numberOfLines={1} style={s.gearSummaryTarget}>{gearDecision.alreadyEquipped?gt('Equipped'):gearDecision.replaces?ui('Replacing equipped item'):gl('Empty slot')}</Text>
+              <Text numberOfLines={language==='de'?undefined:1} style={s.gearSummaryTarget}>{gearDecision.alreadyEquipped?gt('Equipped'):gearDecision.replaces?ui('Replacing equipped item'):gl('Empty slot')}</Text>
             </View>
             <View style={s.gearSummaryMetrics}>
               <View style={s.gearMetric}>
@@ -270,6 +271,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   equippedPill:{alignSelf:'flex-start',paddingHorizontal:7,paddingVertical:2,borderRadius:radii.sm,borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
   equippedPillText:{fontSize:9,lineHeight:13,fontWeight:'900',color:C.good},
   heroCopy:{flex:1,minWidth:0,gap:3},heroCopyCompact:{minWidth:160},rarity:{...typography.caption,fontWeight:'900',letterSpacing:.7},name:{...typography.title,fontWeight:'800'},owned:{...typography.caption,color:C.muted},
+  compactGermanTitle:{fontSize:18,lineHeight:24},
   close:{width:44,height:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},closeText:{fontSize:24,lineHeight:27,color:C.text,fontWeight:'700'},
   scroll:{maxHeight:520,flexShrink:1,minHeight:0},wholeScroll:{maxHeight:'100%'},scrollContent:{flexGrow:0},content:{padding:spacing.sm,gap:spacing.sm,paddingBottom:spacing.md},
    foodActions:{gap:spacing.xs},

@@ -6,12 +6,17 @@
  */
 type Obj=Record<string,unknown>;
 type Location='inventory'|'pouch'|'bank'|'equipped'|'overflow';
-type Copy={location:Location;characterId:string|null;itemId:string|null};
+type Copy={location:Location;characterId:string|null;itemId:string};
 const obj=(x:unknown):x is Obj=>!!x&&typeof x==='object'&&!Array.isArray(x)&&
  (Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null);
 const id=(x:unknown):x is string=>typeof x==='string'&&x.length>0&&x.length<=180&&
  !['__proto__','constructor','prototype'].includes(x);
 const safe=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
+// Mirrors GameState GearSlot; reject unknown slots and orphan exact IDs
+// rather than assuming an ambiguous legacy equipment reference is harmless.
+const gearSlots=new Set(['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring']);
+const gearMap=(x:unknown):x is Obj=>obj(x)&&Object.entries(x).every(([slot,value])=>gearSlots.has(slot)&&id(value));
+const own=(x:Obj,key:string)=>Object.prototype.hasOwnProperty.call(x,key);
 type Input={actorAccountId:string;expectedRevision:number;ownedCharacterIds:readonly string[];
  row:unknown;instanceId:string;itemId:string;expectedLocation:Location;
  expectedCharacterId:string|null;protectedInstanceIds:readonly string[]};
@@ -45,17 +50,17 @@ export function inspectMarketPhysicalReadback(input:Input):MarketPhysicalReadbac
    }
   };
   const owners=new Set<string>();
-  let savedLoadoutProtected=false;
+  let savedLoadoutProtected=false,activeLegacyProtected=false;
   const character=(c:unknown,inventory:unknown,overflow:unknown)=>{
    if(!obj(c)||!id(c.id)||owners.has(c.id))throw Error('invalid_character');
    owners.add(c.id);
    if(c.savedLoadouts!==undefined){
     if(!Array.isArray(c.savedLoadouts)||c.savedLoadouts.length>5)throw Error('invalid_saved_loadouts');
     for(const preset of c.savedLoadouts){
-     if(!obj(preset)||!obj(preset.equipment)||(preset.equipmentInstanceIds!==undefined&&!obj(preset.equipmentInstanceIds)))throw Error('invalid_saved_loadout');
-     const exact=obj(preset.equipmentInstanceIds)?preset.equipmentInstanceIds:{};
-     if(Object.values(exact).some(value=>!id(value))||Object.values(preset.equipment).some(value=>!id(value)))throw Error('invalid_saved_loadout_item');
-     if(Object.values(exact).includes(input.instanceId)||Object.entries(preset.equipment).some(([slot,value])=>value===input.itemId&&!exact[slot]))savedLoadoutProtected=true;
+     if(!obj(preset)||!gearMap(preset.equipment)||(preset.equipmentInstanceIds!==undefined&&!gearMap(preset.equipmentInstanceIds)))throw Error('invalid_saved_loadout');
+     const exact=gearMap(preset.equipmentInstanceIds)?preset.equipmentInstanceIds:{};
+     if(Object.keys(exact).some(slot=>!own(preset.equipment as Obj,slot))||new Set(Object.values(exact)).size!==Object.keys(exact).length)throw Error('invalid_saved_loadout_item');
+     if(Object.values(exact).includes(input.instanceId)||Object.entries(preset.equipment).some(([slot,value])=>value===input.itemId&&!own(exact,slot)))savedLoadoutProtected=true;
     }
    }
    scan(inventory,'inventory',c.id);
@@ -63,10 +68,16 @@ export function inspectMarketPhysicalReadback(input:Input):MarketPhysicalReadbac
    // Missing optional legacy pouch is ambiguous for an authoritative EQ2
    // inspection; require complete materialized state rather than assume empty.
    scan(c.equipmentPouch,'pouch',c.id);
-   if(!obj(c.equipmentInstanceIds))throw Error('missing_equipped_map');
-   for(const value of Object.values(c.equipmentInstanceIds)){
-    if(value!==undefined&&!id(value))throw Error('invalid_equipped_id');
-    if(value===input.instanceId)copies.push({location:'equipped',characterId:c.id,itemId:null});
+   if(!gearMap(c.equipment)||!gearMap(c.equipmentInstanceIds))throw Error('missing_or_invalid_equipped_map');
+   const exact=c.equipmentInstanceIds,definitions=c.equipment;
+   if(Object.keys(exact).some(slot=>!own(definitions,slot))||new Set(Object.values(exact)).size!==Object.keys(exact).length)throw Error('invalid_equipped_id');
+   for(const [slot,definition] of Object.entries(definitions)){
+    if(!own(exact,slot)){
+     if(definition===input.itemId)activeLegacyProtected=true;
+    }else if(exact[slot]===input.instanceId){
+     // The actual definition must agree with the exact ID; no null wildcard.
+     copies.push({location:'equipped',characterId:c.id,itemId:definition as string});
+    }
    }
   };
   scan(state.bank,'bank',null);
@@ -85,9 +96,10 @@ export function inspectMarketPhysicalReadback(input:Input):MarketPhysicalReadbac
   if(copies.length!==1)return result('physical_copy_count');
   const copy=copies[0];
   if(copy.location!==input.expectedLocation||copy.characterId!==input.expectedCharacterId||
-     (copy.itemId!==null&&copy.itemId!==input.itemId))return result('physical_location_mismatch');
+     copy.itemId!==input.itemId)return result('physical_location_mismatch');
   if(copy.location==='equipped'||copy.location==='overflow'||copy.location==='bank')return result('location_not_listable',true);
   const protectedIds=[...state.settings.lockedItemIds,...state.settings.favoriteItemIds,...input.protectedInstanceIds];
+  if(activeLegacyProtected)return result('active_legacy_equipment_protected',true);
   if(savedLoadoutProtected)return result('saved_loadout_protected',true);
   if(protectedIds.includes(input.instanceId)||protectedIds.includes(input.itemId))return result('protected_copy',true);
   return result('physical_match_requires_original_mint_and_atomic_recheck',true);

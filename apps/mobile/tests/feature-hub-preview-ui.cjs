@@ -323,7 +323,7 @@ test('event hub and Winter Hearth reclaim both bars without affecting normal nav
  const guild=read('src/screens/GuildScreen.tsx');
  assert.match(route,/isFeatureHubPreviewRoute\(route\)\|\|route==='Events'\|\|\(route==='Guild'&&guildEventPageOpen\)/);
  assert.match(app,/onEventPageChange=\{setGuildEventPageOpen\}/);
- assert.match(guild,/onEventPageChange\?\.\(winterHearthVisible\);return\(\)=>onEventPageChange\?\.\(false\)/);
+ assert.match(guild,/onEventPageChange\?\.\(winterHearthVisible\|\|onlineSection==='Events'\);return\(\)=>onEventPageChange\?\.\(false\)/);
  assert.match(app,/hideDock=\{tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell\.hideGlobalChatDock\|\|foodGuideActive\}/);
  assert.match(app,/onOpenChat=\{\(\)=>\{setChatInitialChannel\('world'\);setShowChatOverlay\(true\)\}\}/);
  assert.match(app,/<PrimaryNavigation destinations=\{primaryTabs\}/);

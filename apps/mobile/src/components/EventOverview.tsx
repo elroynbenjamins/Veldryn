@@ -27,11 +27,11 @@ function rateLabel(rate:number,source:EventActivitySource){
 }
 function chanceLabel(chance:number){return `${Number((chance*100).toFixed(chance<.01?2:1))}%`}
 
-export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildBossError=false,guildBossChecked=false,onClaimDaily,dailyClaimed=false,dailyPending=false,actionBusy=false,dailyDay,dailyReward,candyPendingKind,onUseCandy,onOpenActivity,onOpenActivities,onOpenRewards,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenWinterHearth,onOpenShop,readyClaims=0}:{
+export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildBossError=false,guildBossChecked=false,onClaimDaily,dailyClaimed=false,dailyPending=false,actionBusy=false,dailyDay,dailyReward,candyPendingKind,onUseCandy,onOpenActivity,onOpenActivities,onOpenRewards,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenShop,readyClaims=0}:{
  state:GameState;now:number;guildBoss?:GuildPveEncounter|null;guildBossLoading?:boolean;guildBossError?:boolean;guildBossChecked?:boolean;
  onClaimDaily?:()=>unknown;dailyClaimed?:boolean;dailyPending?:boolean;actionBusy?:boolean;dailyDay?:number;dailyReward?:number;
  candyPendingKind?:EventCandyKind;onUseCandy:(kind:EventCandyKind,companionId?:string,quantity?:number)=>unknown;
- onOpenActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;onOpenActivities:()=>void;onOpenRewards:()=>void;onOpenSeasonalExpedition?:(eventId:string)=>void;onOpenGuildEventBoss?:()=>void;onOpenWinterHearth?:()=>void;onOpenShop?:()=>void;readyClaims?:number;
+ onOpenActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;onOpenActivities:()=>void;onOpenRewards:()=>void;onOpenSeasonalExpedition?:(eventId:string)=>void;onOpenGuildEventBoss?:()=>void;onOpenShop?:()=>void;readyClaims?:number;
 }){
  const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),view=eventOverview(state,now),[showRates,setShowRates]=useState(false);
  if(!view)return null;
@@ -58,7 +58,6 @@ export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildB
   {frostfall?<>
    <Panel accentColor={C.lineStrong}><Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{gl('Play the event')}</Text>{dailyDay&&dailyReward!==undefined?<View style={s.dailyAction}><View style={s.sectionCopy}><Text style={[s.kicker,{color:C.good}]}>{gl('DAILY FESTIVAL GIFT · DAY')} {dailyDay}</Text><Text style={[s.body,{color:C.muted}]}>+{dailyReward.toLocaleString(language)} {gl(definition.currencyName)} · {gl('and one of each event candy.')}</Text></View><GameButton compact title={gl(dailyClaimed?'Claimed':'Claim daily gift')} loading={dailyPending} disabled={dailyClaimed||dailyPending||actionBusy||!active||!onClaimDaily} onPress={()=>onClaimDaily?.()}/></View>:null}<View style={s.quickRow}><View style={s.quickButton}><GameButton tone="secondary" title={gl('Weekly activities')} onPress={onOpenActivities}/></View><View style={s.quickButton}><GameButton tone="secondary" title={gl('Reward trail')+(readyClaims?' ('+readyClaims.toLocaleString(language)+')':'')} onPress={onOpenRewards}/></View></View></Panel>
    {expeditionPanel}
-   {active&&onOpenWinterHearth?<Panel accentColor={C.lineStrong}><View style={s.activityTop}><View style={[s.activityIcon,{backgroundColor:C.accentSurface}]}><ThemedIcon name="guild" size={32}/></View><View style={s.sectionCopy}><Text style={[s.activityType,{color:C.accent}]}>{gl('GUILD CHRISTMAS MARKET')}</Text><Text accessibilityRole="header" style={[s.activityTitle,{color:C.text}]}>{gl('Winter Hearth')}</Text><Text style={[s.body,{color:C.muted}]}>{gl('Build the market together and earn permanent guild cosmetics.')}</Text></View></View><GameButton title={gl('Open guild event')} disabled={!view.guildMember} onPress={onOpenWinterHearth}/>{!view.guildMember?<Text style={[s.note,{color:C.muted}]}>{gl('Join a Guild to participate.')}</Text>:null}</Panel>:null}
    {progressPanel}
    {bossPanel}
    {onOpenShop?<Panel><Text style={[s.title,{color:C.text}]}>{gl('Shop')}</Text><GameButton tone="secondary" title={gl('Shop')} onPress={onOpenShop}/></Panel>:null}

@@ -223,3 +223,65 @@ export async function resendGuestAccountConfirmation(accountId:string){
  if(error)accountFailure(error);
  });
 }
+
+export type AppleAccountConnection=GoogleAccountConnection;
+export async function inspectAppleAccountConnection(accountId:string):Promise<AppleAccountConnection>{
+ const client=supabase;
+ if(!client||!accountId)return {status:'unavailable',message:'Apple sign-in is unavailable in this build.'};
+ try{
+  const before=await currentSession();
+  if(before?.user.id!==accountId)throw new Error('Your signed-in account changed. Reopen Account and try again.');
+  const {data,error}=await client.auth.getUserIdentities();
+  if(error)throw error;
+  const after=await currentSession();
+  if(after?.user.id!==accountId)throw new Error('Your signed-in account changed. Reopen Account and try again.');
+  return {status:data.identities.some(item=>item.provider==='apple')?'linked':'not_linked'};
+ }catch{return {status:'error',message:'Could not verify the Apple account link.'};}
+}
+function appleAccountFailure(error:unknown):never{
+ const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
+ if(['identity_already_exists','email_exists','user_already_exists'].includes(code))
+  throw new Error('This Apple account is already linked to another VELDRYN account.');
+ throw new Error('Apple sign-in could not be completed.');
+}
+/** Explicit link and sign-in intents must never substitute for each other. */
+export async function signInOrLinkApple(expectedAccountId:string|null){
+ return mutateAccount(async()=>{
+  const client=supabase;if(!client)throw new Error('Online services are not configured in this build.');
+  const ensureSession=async()=>{
+   const session=await currentSession();
+   if((session?.user.id??null)!==expectedAccountId)throw new Error('Your signed-in account changed. Reopen Account and try again.');
+   return session;
+  };
+  const before=await ensureSession();
+  if(before){
+   const {data,error}=await client.auth.getUserIdentities();
+   if(error)appleAccountFailure(error);
+   const latest=await ensureSession();
+   if(data.identities.some(item=>item.provider==='apple')){
+    if(latest?.user.is_anonymous)throw new Error('Could not verify the Apple account link.');
+    return latest!.user;
+   }
+  }
+  const {requestNativeAppleIdentity}=await import('./apple-signin');
+  const identity=await requestNativeAppleIdentity();
+  if(!identity)return null;
+  await ensureSession();
+  if(before){
+   const {error}=await client.auth.linkIdentity({provider:'apple',token:identity.idToken,nonce:identity.nonce});
+   if(error)appleAccountFailure(error);
+   const refreshed=await client.auth.refreshSession();
+   if(refreshed.error)throw new Error('Could not verify the Apple account link.');
+   const latest=await ensureSession();
+   if(!latest||latest.user.is_anonymous||refreshed.data.user?.id!==expectedAccountId)throw new Error('Could not verify the Apple account link.');
+   const verified=await client.auth.getUserIdentities();
+   await ensureSession();
+   if(verified.error||!verified.data?.identities.some(item=>item.provider==='apple'))throw new Error('Could not verify the Apple account link.');
+   return latest.user;
+  }
+  const {data,error}=await client.auth.signInWithIdToken({provider:'apple',token:identity.idToken,nonce:identity.nonce});
+  if(error)appleAccountFailure(error);
+  if(!data.user||!data.session||data.session.user.id!==data.user.id)throw new Error('Apple sign-in could not be completed.');
+  return data.user;
+ });
+}

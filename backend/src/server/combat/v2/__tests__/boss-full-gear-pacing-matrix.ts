@@ -1,6 +1,9 @@
 /**
  * PRIVATE / SYNTHETIC ONLY. Six regional bosses × nine classes × two specs
- * × two verified three-slot equipment profiles = 216 combined V2 encounters.
+ * × two low/high profiles = 216 encounters per scope (432 total).
+ * Keeps the historical three-slot baseline and adds synthetic full-slot QA.
+ * Grip follows the pinned T1–T4 armament manifest; T5 extrapolates it.
+ * Extra slot stats are test inputs, NOT finalized Forge values.
  * Exercises actual class / skill / owned equipment / 2-piece set / affix /
  * persisted enemy pipeline. No live numbers, drops, player data or rollout.
  */
@@ -8,7 +11,7 @@ import {strict as assert} from 'node:assert';
 import type {CombatStats,CombatantDefinition,CombatInput} from '../../types';
 import {launchPlayer,rootboundHeartBoss,bellWardenBoss} from '../../content/launch-combat';
 import {CLASS_NAMES_V2,SKILL_IDENTITIES_V2,SKILLS_V2,SPECIALIZATIONS_V2} from '../skill-catalog';
-import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2} from '../build-contract';
+import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2} from '../build-contract';
 import {simulateUnifiedEquipmentCombatV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
 import {prepareSoloEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
 import {projectPersistedBossCounterplayV2} from '../boss-counterplay-contract';
@@ -39,7 +42,32 @@ const traitStatusTags:Readonly<Record<Boss['id'],readonly string[]>>={
  BOSS_EXP_BELLBEAST:['bleed','defense_pct'],
  BOSS_EXP_CANTOR:['haste','dissonance'],
 };
-const slots=['helmet','chest','weapon'] as const satisfies readonly GearSlotV2[];
+type GearScope='three-slot'|'full-slot';
+const baselineSlots=['helmet','chest','weapon'] as const satisfies readonly GearSlotV2[];
+// Snapshot from equipment-crafting-v2-armament-manifest.ts, blob 800cd8cf98f6641892650b10419f8d0f784c88c6.
+// Same grip for each class at T1–T4. T5 is a provisional QA assumption only.
+const grip:Readonly<Record<ClassIdV2,'one'|'two'|'dual'>>={
+ IRONWARDEN:'one',BASTION:'one',DREADGUARD:'two',WAYFINDER:'two',
+ RAVAGER:'two',HEXWEAVER:'one',KNIFE_DANCER:'dual',DAWNKEEPER:'one',STONECALLER:'two',
+};
+function slotsFor(classId:ClassIdV2,scope:GearScope):readonly GearSlotV2[]{
+ if(scope==='three-slot')return baselineSlots;
+ return GEAR_SLOTS_V2.filter(slot=>slot!=='offhand'||grip[classId]==='one');
+}
+// Synthetic extra base values only; intentionally retain the original three-slot
+// inputs and two-piece bonus so the incremental slot effect is measurable.
+function extraSlotStats(slot:GearSlotV2,tier:number):Partial<Record<keyof CombatStats,number>>{
+ switch(slot){
+  case 'gloves':return {attackPower:tier*6};
+  case 'legs':return {maxHp:tier*60,defense:tier*8};
+  case 'boots':return {maxHp:tier*30,defense:tier*4};
+  case 'cape':return {maxHp:tier*35};
+  case 'amulet':return {attackPower:tier*5,healingPower:tier*3};
+  case 'ring':return {attackPower:tier*5};
+  case 'offhand':return {maxHp:tier*35,defense:tier*8};
+  default:throw Error('unexpected_extra_qa_slot:'+slot);
+ }
+}
 const statKeys:readonly (keyof CombatStats)[]=[
  'maxHp','attackPower','healingPower','defense','accuracy','evasion',
  'critChance','critMultiplier','haste',
@@ -60,9 +88,9 @@ function baseBoss(b:Boss):CombatantDefinition{
   basicAttackMs:2800,basicAttackCoeff:.65,abilities:[],tags:[],phases:[],
  };
 }
-function verifiedThreeSlotGear(
+function verifiedSyntheticGear(
  classId:ClassIdV2,b:Boss,profile:QualityProfile,
- actor:CombatantDefinition,specId:string,capstoneId:string,
+ actor:CombatantDefinition,specId:string,capstoneId:string,scope:GearScope,
 ):{build:VerifiedSkillBuildV2;runtime:TrustedEquipmentRuntimeV2}{
  const role=CLASS_ROLES_V2[classId],high=profile==='high',tierNumber=Number(b.tier.slice(1));
  const quality=high?100:0,rarity=high?'rare':'common';
@@ -71,7 +99,7 @@ function verifiedThreeSlotGear(
  const equipment:Partial<Record<GearSlotV2,string>>={};
  const ownedItemsById:Record<string,{
   instanceId:string;slot:GearSlotV2;tier:string;eligibleRoles:typeof role[];
-  setFamilyId?:string;requiredLevel:number;
+  setFamilyId?:string;requiredLevel:number;eligibleClasses?:readonly ClassIdV2[];
  }>={};
  const instances:Record<string,{
   id:string;itemId:string;tier:string;rarity:string;quality:number;ownerCharacterId:string;
@@ -85,12 +113,17 @@ function verifiedThreeSlotGear(
   instanceId:string;slot:GearSlotV2;tier:string;rarity:string;quality:number;
   affixes:{id:'max_hp_pct'|'attack_pct';value:number}[];
  }>={};
+ const slots=slotsFor(classId,scope);
+ assert.equal(new Set(slots).size,slots.length);
+ assert.equal(slots.length,scope==='three-slot'?3:grip[classId]==='one'?10:9);
+ assert.equal(slots.includes('offhand'),scope==='full-slot'&&grip[classId]==='one');
  for(const slot of slots){
   const instanceId='QA_BOSS_'+classId+'_'+b.tier+'_'+profile+'_'+slot;
   const itemId='QA_BOSS_ITEM_'+b.tier+'_'+slot;
   equipment[slot]=instanceId;
   ownedItemsById[instanceId]={
    instanceId,slot,tier:b.tier,eligibleRoles:[role],requiredLevel:1,
+   ...(scope==='full-slot'&&(slot==='weapon'||slot==='offhand')?{eligibleClasses:[classId]}:{}),
    ...(slot==='helmet'||slot==='chest'?{setFamilyId:setId}:{}),
   };
   instances[instanceId]={id:instanceId,itemId,tier:b.tier,rarity,quality,
@@ -99,7 +132,8 @@ function verifiedThreeSlotGear(
    itemId,tier:b.tier,slot,
    primaryStats:slot==='helmet'?{maxHp:tierNumber*70}
     :slot==='chest'?{maxHp:tierNumber*90,defense:tierNumber*12}
-    :{attackPower:tierNumber*24,healingPower:tierNumber*6},
+    :slot==='weapon'?{attackPower:tierNumber*24,healingPower:tierNumber*6}
+    :extraSlotStats(slot,tierNumber),
   };
   affixes[instanceId]={instanceId,slot,tier:b.tier,rarity,quality,
    affixes:high&&slot==='weapon'?[{id:'attack_pct',value:.06}]:
@@ -122,7 +156,7 @@ function verifiedThreeSlotGear(
  const stats={...actor.stats};
  const runtime:TrustedEquipmentRuntimeV2={
   actorId:actor.id,characterId,
-  classBaselinePolicy:{version:'synthetic-boss-three-slot-v1',profiles:{
+  classBaselinePolicy:{version:'synthetic-boss-'+scope+'-v1',profiles:{
    [classId]:{
     classId,minLevel:1,maxLevel:75,statsAtLevel:()=>({...stats}),
     basicAttackMs:actor.basicAttackMs,basicAttackCoeff:actor.basicAttackCoeff,
@@ -154,11 +188,12 @@ function verifiedThreeSlotGear(
 
 type Measurement={
  bossId:string;classId:string;specId:string;profile:QualityProfile;
- finalAttack:number;finalHp:number;finalDefense:number;
+ slotCount:number;finalAttack:number;finalHp:number;finalDefense:number;
  playerDamage:number;playerHealing:number;playerTaken:number;
  traitObserved:boolean;traitEventCount:number;reflectEventCount:number;
  pacing:BossPacingObservationV2;
 };
+function runMatrix(scope:GearScope):Measurement[]{
 const report:Measurement[]=[];
 let reconciledPairs=0,deterministicReplays=0;
 for(const b of bosses){
@@ -188,8 +223,8 @@ for(const b of bosses){
    };
    const results:Measurement[]=[];
    for(const profile of profiles){
-    const {build,runtime}=verifiedThreeSlotGear(
-     classId,b,profile,actor,spec.id,spec.capstoneId);
+    const {build,runtime}=verifiedSyntheticGear(
+     classId,b,profile,actor,spec.id,spec.capstoneId,scope);
     // Synthetic authority only. It cannot sign a real persistent receipt.
     const trusted={
      snapshot:stored,verifyPersisted:(
@@ -202,7 +237,14 @@ for(const b of bosses){
     deterministicReplays++;
     assert.equal(first.equipmentEvidence.length,1);
     const evidence=first.equipmentEvidence[0];
-    assert.equal(evidence.baseSources.length,3);
+    const expectedSlots=slotsFor(classId,scope);
+    assert.deepEqual(Object.keys(build.selected.equipment).sort(),[...expectedSlots].sort());
+    assert.equal(evidence.baseSources.length,expectedSlots.length);
+    assert.deepEqual(evidence.baseSources.map(x=>x.instanceId).sort(),
+     Object.values(build.selected.equipment).sort());
+    assert.equal(new Set(evidence.baseSources.map(x=>x.instanceId)).size,expectedSlots.length);
+    assert.ok(evidence.baseSources.every(x=>x.tier===b.tier&&
+     x.quality===(profile==='high'?100:0)&&x.rarity===(profile==='high'?'rare':'common')));
     assert.equal(evidence.setEffects.length,1);
     assert.equal(evidence.affixSources.length,profile==='high'?2:0);
     assert.ok(evidence.statStages.afterAffixes.attackPower>=
@@ -236,7 +278,7 @@ for(const b of bosses){
      traitStatusTags[b.id].includes(e.statusTag??''));
     const traitEventCount=reflects.length+traitStatuses.length;
     const measurement:Measurement={
-     bossId:b.id,classId,specId:spec.id,profile,
+     bossId:b.id,classId,specId:spec.id,profile,slotCount:expectedSlots.length,
      finalAttack:evidence.statStages.afterAffixes.attackPower,
      finalHp:evidence.statStages.afterAffixes.maxHp,
      finalDefense:evidence.statStages.afterAffixes.defense,
@@ -304,10 +346,41 @@ const perBossComparison=results[0].bosses.map((low,i)=>{
 assert.equal(perBossComparison.length,6);
 // This is a diagnostic comparison, NEVER a release win rate or numeric goal.
 console.log(JSON.stringify({
- type:'SYNTHETIC_THREE_SLOT_EQUIPMENT_V2_BOSS_PACING_NOT_RELEASE_TUNING',
+ type:scope==='three-slot'?'SYNTHETIC_THREE_SLOT_EQUIPMENT_V2_BOSS_PACING_NOT_RELEASE_TUNING':
+  'SYNTHETIC_FULL_SLOT_EQUIPMENT_V2_BOSS_PACING_NOT_RELEASE_TUNING',
  scenarios:report.length,pairs:reconciledPairs,deterministicReplays,
- itemsPerProfile:3,armorSetThreshold:2,
+ itemsPerProfile:scope==='three-slot'?3:null,
+ nineSlotScenarios:report.filter(r=>r.slotCount===9).length,
+ tenSlotScenarios:report.filter(r=>r.slotCount===10).length,
+ armorSetThreshold:2,
  highProfileAffixCount:2,lowProfileAffixCount:0,
  maxDurationMs:30000,results,perBossComparison,
 }));
-console.log('PASS: 216 private deterministic six-boss x 18-spec x low/high 3-slot set/affix/skills/gear/seeded-enemy encounters');
+console.log('PASS: 216 private deterministic six-boss x 18-spec x low/high '+scope+' encounters');
+return report;
+}
+const baseline=runMatrix('three-slot');
+const full=runMatrix('full-slot');
+assert.equal(full.filter(x=>x.slotCount===10).length,96);
+assert.equal(full.filter(x=>x.slotCount===9).length,120);
+assert.equal(full.reduce((n,x)=>n+x.slotCount,0),2040);
+const key=(r:Measurement)=>[r.bossId,r.classId,r.specId,r.profile].join('|');
+const byKey=new Map(baseline.map(r=>[key(r),r]));
+assert.equal(byKey.size,216);
+assert.equal(new Set(full.map(key)).size,216);
+for(const row of full){
+ const previous=byKey.get(key(row));
+ assert.ok(previous,'Missing matched historical baseline');
+ assert.equal(previous.slotCount,3);
+ assert.ok(row.finalAttack>previous.finalAttack);
+ assert.ok(row.finalHp>previous.finalHp);
+ assert.ok(row.finalDefense>previous.finalDefense);
+}
+console.log(JSON.stringify({
+ type:'SYNTHETIC_SLOT_EXPANSION_NOT_RELEASE_TUNING',
+ baselineScenarios:baseline.length,fullScenarios:full.length,
+ matchedSlotComparisons:full.length,totalScenarios:baseline.length+full.length,
+ fullNineSlot:120,fullTenSlot:96,fullEquippedSources:2040,
+ tier5Grip:'provisional T1-T4 extrapolation',
+}));
+console.log('PASS: 432 deterministic gear scenarios, 216 matched slot-expansion comparisons');

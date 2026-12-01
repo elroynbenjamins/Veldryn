@@ -881,6 +881,28 @@ assert.throws(()=>compileRealFrozenForgeActorV2(
 const denied={...initial.source,verifyPersisted:()=>false};
 assert.throws(()=>compileRealFrozenForgeActorV2(
  initial.actor,initial.build,denied),/persisted_custody_not_verified/);
+// The independent verifier approves only the exact frozen ledger/build.
+const truthyForgery={...initial.source,verifyPersisted:()=>1 as unknown as boolean};
+assert.throws(()=>compileRealFrozenForgeActorV2(initial.actor,initial.build,truthyForgery),/persisted_custody_not_verified/);
+const mutableRevision={...initial.source,verifyPersisted:()=>{
+ Object.assign(mutableRevision,{ledgerRevision:initial.source.ledgerRevision+1});
+ return true;
+}};
+assert.throws(()=>compileRealFrozenForgeActorV2(initial.actor,initial.build,mutableRevision),/verified_snapshot_changed_during_read/);
+const mutableLedger={...initial.source,verifyPersisted:()=>{
+ Object.assign(mutableLedger,{awards:[]});
+ return true;
+}};
+assert.throws(()=>compileRealFrozenForgeActorV2(initial.actor,initial.build,mutableLedger),/verified_snapshot_changed_during_read/);
+const mutableForgeBuild:VerifiedSkillBuildV2={...initial.build,selected:{...initial.build.selected,equipment:{...initial.build.selected.equipment}}};
+const changedSelection={...initial.source,verifyPersisted:()=>{
+ Object.assign(mutableForgeBuild.selected,{equipment:{}});
+ return true;
+}};
+assert.throws(()=>compileRealFrozenForgeActorV2(initial.actor,mutableForgeBuild,changedSelection),/verified_snapshot_changed_during_read/);
+assert.deepEqual(compileRealFrozenForgeActorV2(initial.actor,initial.build,initial.source),
+ compileRealFrozenForgeActorV2(initial.actor,initial.build,initial.source));
+console.log('PASS: frozen Forge verifier strict approval, revision/ledger/build mutation rejection and intact replay.');
 const banked={...initial.source,custody:{...initial.source.custody,
  copies:initial.source.custody.copies.map(x=>({...x,location:'bank' as const,
   equippedSlot:undefined,ownerCharacterId:null}))}};

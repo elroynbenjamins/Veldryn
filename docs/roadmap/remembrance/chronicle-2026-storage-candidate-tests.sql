@@ -10,7 +10,7 @@ begin
   jsonb_build_object('activity',jsonb_build_object('kind','fishing'),'reward',jsonb_build_object('items',jsonb_build_array(jsonb_build_object('itemId','CROWN_CARP','quantity',5),jsonb_build_object('itemId','FROSTFALL_CHRISTMAS_LIGHTS_2026','quantity',99)))),
   jsonb_build_object('activity',jsonb_build_object('kind','herbalism'),'reward',jsonb_build_object('items',jsonb_build_array(jsonb_build_object('itemId','WINTERMINT','quantity',3),jsonb_build_object('itemId','DEWLEAF','quantity',-1)))),
   jsonb_build_object('activity',jsonb_build_object('kind','combat'),'reward',jsonb_build_object('kills',11))
- ))))));
+ )))));
  if (d.monsters,d.ore,d.wood,d.fish,d.herbs) is distinct from (11::bigint,7::bigint,6::bigint,5::bigint,3::bigint) then raise exception 'incorrect segmented settlement';end if;
 
  select * into d from private.remembrance_extract_online_2026('{"result":{"activity":{"kind":"mining"},"reward":{"activityResults":[],"items":[{"itemId":"COPPER_ORE","quantity":12}]}}}'::jsonb);

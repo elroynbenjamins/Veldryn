@@ -13,7 +13,11 @@ const validId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9:_-]{1,1
 function canonical(v:unknown):string{
  if(v===null||typeof v==='string'||typeof v==='boolean')return JSON.stringify(v);
  if(typeof v==='number'&&Number.isFinite(v))return JSON.stringify(v);
- if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';
+ if(Array.isArray(v)){
+  // Sparse arrays are not valid persisted JSON; map/join could otherwise
+  // hash a one-hole array identically to an empty array.
+  return '['+Array.from(v,canonical).join(',')+']';
+ }
  if(v&&typeof v==='object')return '{'+Object.entries(v).filter(([,x])=>x!==undefined).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,x])=>JSON.stringify(k)+':'+canonical(x)).join(',')+'}';
  throw Error('loadout_snapshot_invalid_value');
 }
@@ -35,18 +39,28 @@ export function reviewCombatLoadoutReservation(input:{
  !kinds.includes(scope.encounterKind)||!Number.isSafeInteger(scope.sourceRevision)||scope.sourceRevision<1||
  state.character?.id!==scope.characterId||!Number.isSafeInteger(nowMs)||nowMs<0||
  nowMs<(state.activity?.lastClaimAtMs??0)||typeof input.verifyPersistedState!=='function'||
- typeof input.verifyReservationCustody!=='function'||typeof config.verifyNoFrozenEncounter!=='function'||
- config.verifyNoFrozenEncounter(scope.characterId)!==true)throw Error('loadout_reservation_invalid_scope');
+ typeof input.verifyReservationCustody!=='function'||!config||typeof config.verifyNoFrozenEncounter!=='function'||
+ typeof config.autoSwitch!=='boolean'||!Array.isArray(config.bindings))throw Error('loadout_reservation_invalid_scope');
  // Only a genuinely settled idle state is eligible for this first bridge.
  // Background gathering remains untouched; no concurrent copy policy assumed.
  if(state.activity||state.character.classTraining||state.character.activityQueue?.length)throw Error('loadout_reservation_requires_idle_boundary');
  const sourceDigest=activityLoadoutSnapshotDigest(state),scopeDigest=activityLoadoutSnapshotDigest(scope);
- if(input.verifyPersistedState(Object.freeze({...scope}),sourceDigest)!==true||
-  activityLoadoutSnapshotDigest(state)!==sourceDigest||activityLoadoutSnapshotDigest(scope)!==scopeDigest)
+ const routing=()=>({autoSwitch:config.autoSwitch,bindings:config.bindings});
+ const routingDigest=activityLoadoutSnapshotDigest(routing());
+ const guard=config.verifyNoFrozenEncounter;
+ const unchanged=()=>activityLoadoutSnapshotDigest(state)===sourceDigest&&
+  activityLoadoutSnapshotDigest(scope)===scopeDigest&&activityLoadoutSnapshotDigest(routing())===routingDigest&&
+  config.verifyNoFrozenEncounter===guard;
+ // Capture all review inputs BEFORE invoking a verifier. Routing is a
+ // server-owned candidate, not independently authenticated by this digest.
+ const frozenConfig:ReviewConfig={...structuredClone(routing()),verifyNoFrozenEncounter:guard};
+ if(guard(scope.characterId)!==true||!unchanged())throw Error('loadout_reservation_invalid_scope');
+ if(input.verifyPersistedState(Object.freeze({...scope}),sourceDigest)!==true||!unchanged())
   throw Error('loadout_reservation_unverified_state');
- const prepared=prepareSettledActivityLoadoutReview(state,'combat',nowMs,config);
+ const prepared=prepareSettledActivityLoadoutReview(state,'combat',nowMs,frozenConfig);
+ if(!unchanged())throw Error('loadout_reservation_unverified_state');
  const next=prepared.state,character=next.character!;
- if(config.autoSwitch&&prepared.route.decision!=='candidate')throw Error('loadout_reservation_combat_preset_required');
+ if(frozenConfig.autoSwitch&&prepared.route.decision!=='candidate')throw Error('loadout_reservation_combat_preset_required');
  const audit=auditCraftedGearOwnership(next);
  if(audit.problems.length)throw Error('loadout_reservation_ownership_conflict');
  const rawCopies=Object.values(character.equipmentInstanceIds??{});
@@ -55,9 +69,9 @@ export function reviewCombatLoadoutReservation(input:{
  if(new Set(exactCopyIds).size!==exactCopyIds.length||exactCopyIds.some(id=>!audit.linked.some(row=>row.instanceId===id&&row.holderCharacterId===character.id&&row.place==='equipped')))
   throw Error('loadout_reservation_invalid_exact_copies');
  if(input.verifyReservationCustody(Object.freeze({...scope}),Object.freeze([...exactCopyIds]))!==true||
- activityLoadoutSnapshotDigest(state)!==sourceDigest||activityLoadoutSnapshotDigest(scope)!==scopeDigest)
+ !unchanged())
   throw Error('loadout_reservation_custody_rejected');
- const projection={scope:{...scope},sourceDigest,presetId:prepared.route.presetId,
+ const projection={scope:{...scope},sourceDigest,routingDigest,presetId:prepared.route.presetId,
   classId:character.classId,equipment:{...character.equipment},equipmentInstanceIds:{...character.equipmentInstanceIds},
   exactCopyIds,petId:character.selectedCosmeticPetId??null,faithSelections:{...captureActivityLoadoutSelections(next).faithSelections},
   companionId:character.equippedCombatCompanionId??null,foodId:character.equippedFoodId??null,

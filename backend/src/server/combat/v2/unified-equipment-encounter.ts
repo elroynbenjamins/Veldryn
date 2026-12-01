@@ -12,7 +12,7 @@ import {deriveWorldBossPreparationReviewV2,applyWorldBossStartingHpReviewV2,crea
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
 import {compileElementalGearV2,type StoredElementalRollV2,type ElementalGearEvidenceV2} from './choice-elemental-equipment';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
-import type {ActionStreamRngReviewPolicy} from '../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy} from '../deterministic-rng';
 import {compileDraftDungeonRewardCombatV2,type VerifiedDungeonRewardSnapshotV2} from './dungeon-rewards-v2';
 import {issueDungeonRewardEngineAuthorityV2} from './dungeon-reward-engine-v2';
 import {issueEquipmentV2TraitAuthority,issuePersistedPartyEquipmentV2TraitAuthority,
@@ -408,6 +408,11 @@ export function simulateUnifiedEquipmentCombatV2(
  };
 }
 
+/** Explicit private balance version; no existing run or live route opts in.
+ * Frozen run verification must independently confirm this exact version.
+ * The legacy review argument remains available for historical A/B evidence. */
+export const PARTY_V2_FULL_RANGE_BALANCE_REVIEW='balance_v2_action_stream_full_range_review_1' as const;
+
 export interface TrustedPersistedPartyExecutionV2{
  readonly runId:string;
  readonly nodeId:string;
@@ -488,6 +493,12 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
   actorCharacterIds:Object.fromEntries(runtime.map(row=>[row.actorId,row.characterId])),
   combatInput:finalInput,
  });
+ // The candidate is selected by the immutable, subsequently verified run
+ // binding, not by an unversioned change to the live RNG default.
+ const versionedFullRange=persistence.binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW;
+ if(versionedFullRange&&rngReviewPolicy!==undefined&&rngReviewPolicy!==ACTION_STREAM_RNG_QA_V2)
+  throw Error('combat_v2_rng_review_balance_version_mismatch');
+ const selectedRngReviewPolicy=versionedFullRange?ACTION_STREAM_RNG_QA_V2:rngReviewPolicy;
  const scope=partySyncScopeFromRunBindingV2(persistence);
  // Verify the exact immutable receipt set once. A per-character verifier must
  // also approve its own source; the combined callback alone is insufficient.
@@ -513,7 +524,7 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
    enemyV2SnapshotDigest(kit.snapshot)===kitDigest);
  const synchronizationReview=planPartySynchronizationV2('dungeon',scope.members);
  return {
-  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy,rngReviewPolicy}),
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy,rngReviewPolicy:selectedRngReviewPolicy}),
   enemyMechanicLabels,
   equipmentEvidence:evidence,
   synchronizationReview,

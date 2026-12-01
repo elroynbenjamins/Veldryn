@@ -7,10 +7,12 @@ import {GameButton} from './GameButton';
 import {SocialNameEditor} from './SocialNameEditor';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from '../online/social-identity-client-gate';
 import {GoogleBrandButton} from './GoogleBrandButton';
+import {AppleBrandButton} from './AppleBrandButton';
+import {appleAccountLinkingEnabled} from '../online/apple-signin';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {Panel} from './Panel';
 import type {GameState} from '../core/types';
-import {createOnlineAccount,finishGuestAccount,requestPasswordRecovery,resendAccountConfirmation,resendGuestAccountConfirmation,sendMagicLink,signInAsGuest,signInOrLinkGoogle,signInWithPassword,signOut,updateAccountPassword,upgradeGuestAccount,inspectGoogleAccountConnection,type GoogleAccountConnection} from '../online/account';
+import {createOnlineAccount,finishGuestAccount,requestPasswordRecovery,resendAccountConfirmation,resendGuestAccountConfirmation,sendMagicLink,signInAsGuest,signInOrLinkGoogle,signInWithPassword,signOut,updateAccountPassword,upgradeGuestAccount,inspectGoogleAccountConnection,type GoogleAccountConnection,inspectAppleAccountConnection,signInOrLinkApple,type AppleAccountConnection} from '../online/account';
 import {onlineConfigured} from '../online/supabase';
 import {googleSignInConfigured,googleAccountLinkingEnabled} from '../online/google-signin';
 import {inspectPlayGamesConnection,signInPlayGames,type PlayGamesConnection} from '../online/play-games';
@@ -35,6 +37,9 @@ export function OnlineAccountPanel({state}:{state:GameState}){
  const setGoogleConnection=(data:GoogleAccountConnection|{status:'checking'})=>setGoogleConnectionRecord({accountId,data});
  const [playGamesConnection,setPlayGamesConnection]=useState<PlayGamesConnection|{status:'checking'}>({status:'checking'});
  const googleLinked=googleConnection.status==='linked';
+ const [appleRecord,setAppleRecord]=useState<{accountId:string;data:AppleAccountConnection|{status:'checking'}}>({accountId:'',data:{status:'checking'}});
+ const appleConnection=appleRecord.accountId===accountId?appleRecord.data:{status:'checking'} as const;
+ const appleLinked=appleConnection.status==='linked';
  const active=useRef(true),currentAccount=useRef(accountId),accountGeneration=useRef(0),running=useRef<object|null>(null),currentRecovery=useRef(auth.clearRecovery);
  if(currentAccount.current!==accountId){currentAccount.current=accountId;accountGeneration.current++;running.current=null;}
  const recoveryGeneration=useRef(0);
@@ -69,6 +74,14 @@ export function OnlineAccountPanel({state}:{state:GameState}){
   return()=>{alive=false;revision++;subscription.remove();};
  },[accountId]);
 
+ useEffect(()=>{
+  if(!appleAccountLinkingEnabled||!accountId)return;
+  let alive=true,revision=0;
+  const check=()=>{const request=++revision;void inspectAppleAccountConnection(accountId).then(data=>{if(alive&&request===revision)setAppleRecord({accountId,data});});};
+  check();
+  const subscription=AppState.addEventListener('change',next=>{if(next==='active')check();});
+  return()=>{alive=false;revision++;subscription.remove();};
+ },[accountId]);
  useEffect(()=>{setPasswordVisible(false);},[creating,editingPassword,linkStep]);
  useEffect(()=>{if(auth.recovering){setChangingPassword(false);setPassword('');setPasswordVisible(false);setNotice('');}},[auth.recovering,auth.clearRecovery]);
  useEffect(()=>{if(linkStep==='set_password'){setNotice('');setEditingLink(false);}},[linkStep]);
@@ -106,6 +119,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
      <Pressable accessibilityRole="tab" accessibilityLabel={a(creating?"Sign in instead":"Sign in")} accessibilityState={{selected:!creating,disabled:busy}} disabled={busy} onPress={()=>{setCreating(false);setNotice('');setPassword('');}} style={[s.authTab,!creating&&s.authTabSelected]}><Text style={[s.authTabText,!creating&&s.authTabTextSelected]}>{a("Sign in")}</Text></Pressable>
      <Pressable accessibilityRole="tab" accessibilityLabel={a("Create a new account")} accessibilityState={{selected:creating,disabled:busy}} disabled={busy} onPress={()=>{setCreating(true);setNotice('');setPassword('');}} style={[s.authTab,creating&&s.authTabSelected]}><Text style={[s.authTabText,creating&&s.authTabTextSelected]}>{a("Create account")}</Text></Pressable>
     </View>
+    {appleAccountLinkingEnabled&&<AppleBrandButton disabled={busy||auth.refreshing} onPress={()=>void run(async()=>{await signInOrLinkApple(null);})}/>}
     {googleAccountLinkingEnabled&&<><GoogleBrandButton title={busy?a("Connecting…"):a("Continue with Google")} disabled={!googleSignInConfigured} loading={busy} onPress={()=>void run(async()=>{await signInOrLinkGoogle();success('Signed in with Google.');})}/><Text style={s.googleHint}>{googleSignInConfigured?a("Use your Google account. No VELDRYN password is needed."):a("Google sign-in is unavailable in this Android build. Update VELDRYN to use it.")}</Text><View style={s.divider}><View style={s.dividerRule}/><Text style={s.dividerText}>{a("OR USE EMAIL")}</Text><View style={s.dividerRule}/></View></>}
     {creating&&<><Text style={s.label}>{a("Username")}</Text><TextInput accessibilityLabel={a("Username")} value={username} onChangeText={setUsername} editable={!busy} maxLength={20} placeholder={a("Username")} placeholderTextColor={C.muted} style={s.input}/></>}
     {emailInput}{passwordInput}
@@ -124,6 +138,19 @@ export function OnlineAccountPanel({state}:{state:GameState}){
      <Text style={s.statusDescription}>{a(linkStep==='linked'?'Your account can be used on another device.':linkStep==='guest'?'Secure your account to protect your progress.':linkStep==='verify_email'?'Verify your email to continue linking.':'Finish securing your account with a password.')}</Text>
     </View>
    </View>
+   {appleAccountLinkingEnabled&&<View style={s.serviceCard}>
+    <View style={s.serviceRow}><View style={s.serviceCopy}><Text style={s.serviceTitle}>{a("Apple account")}</Text><Text style={s.serviceDescription}>{a(appleLinked?"Sign in with Apple":"Link Apple to keep your progress.")}</Text></View>
+     {appleLinked&&<View style={s.servicePill}><Text style={s.servicePillText}>✓ {a("Linked")}</Text></View>}
+    </View>
+    {!appleLinked&&appleConnection.status==='not_linked'&&<AppleBrandButton disabled={busy||auth.refreshing} onPress={()=>void run(async()=>{
+     const linked=await signInOrLinkApple(accountId);if(!linked||!ownsView())return;
+     const status=await inspectAppleAccountConnection(accountId);if(!ownsView())return;
+     setAppleRecord({accountId,data:status});
+     if(status.status!=='linked')throw new Error('Could not verify the Apple account link.');
+     success('Apple account linked. Your progress is kept.');
+    })}/>}
+    {appleConnection.status==='error'&&<Text style={s.serviceError}>{a(appleConnection.message)}</Text>}
+   </View>}
    {(linkStep==='guest'||(linkStep==='verify_email'&&editingLink))&&<>
     <Text style={s.flowStep}>{a("STEP 1 OF 3 · LINK EMAIL")}</Text>
     <Text style={s.text}>{a("Add an email first. After verification, choose a password. Your characters and progress stay with this account.")}</Text>

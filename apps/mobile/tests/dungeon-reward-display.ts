@@ -44,6 +44,10 @@ expect(parseDungeonCombatMarks({normal:4,elite:3,partial:0,total:27,cap:25}),und
 const legacy=parseDungeonCombatMarks({normal:8,elite:2,total:34,cap:null});
 if(!legacy)throw new Error('Legacy run Mark receipts remain readable');
 expect(legacy.cap,undefined,'Legacy runs should never show an invented 25 Mark cap');
+const screenshotReceipt={claimed_at:'2026-12-01T01:45:00Z',reward_json:{marks:50}};
+expect(dungeonRunMarksBreakdown([screenshotReceipt],completed,legacy,budget).total,84,'Victory summary combines 34 combat Marks and 50 completion Marks exactly once');
+expect(dungeonRunMarksBreakdown([screenshotReceipt],completed,legacy,budget).estimated,false,'Confirmed full-run total is exact');
+expect(dungeonRunMarksBreakdown([screenshotReceipt,{claimed_at:null,reward_json:{marks:7}}],completed,legacy,budget).total,91,'Partial claims keep all known entitlements in the run total');
 expect(dungeonRunMarksBreakdown([unclaimed],completed,combat,budget).total,151,'Unclaimed completion and already credited combat total are shown together');
 expect(dungeonRunMarksBreakdown([unclaimed],completed,combat,budget).estimated,true,'Pending total must be flagged as estimated');
 expect(dungeonRunMarksBreakdown([claimedReceipt],completed,combat,budget).total,39,'Claimed completion is added to combat exactly once');

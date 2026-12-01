@@ -1,7 +1,7 @@
 import {CRIMSON_GLOWS,CRIMSON_TRACKS,CRIMSON_EFFECT_PERIOD_MS,CRIMSON_GLOW_PERIOD_MS} from '../src/dev/crimson-oath-motion-review';
 import {STORMFORGED_GLOWS,STORMFORGED_TRACKS,STORMFORGED_EFFECT_PERIOD_MS,STORMFORGED_GLOW_PERIOD_MS} from '../src/dev/stormforged-motion-review';
 import {PROFILE_COSMETIC_RUNTIME} from '../src/theme/profile-cosmetic-runtime-v1';
-import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
+import {cosmeticGlowOpacity,MOTION_STEPS,sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,samplePresentedCosmeticGlow,signatureFrameTimeline,ambientFrameTimeline,standardSignatureMoment,standardOrnamentFrame,standardSignaturePhase,standardSignatureFrame,signatureSceneFrameTimeline,standardTrackInterpolation,standardTrackWrapTimes,type MotionProfile,type MotionTrack} from '../src/core/profile-cosmetic-motion-v2';
 import {profileSceneFrameSegments} from '../src/core/profile-frame-layout';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS} from '../src/core/profile-cosmetic-wave2';
 import {wardrobeVisualSections,wardrobeVisualTier,wardrobeCollectionLabel,wardrobeCollectionName} from '../src/components/profile/wardrobe-visual-tiers';
@@ -409,3 +409,34 @@ for(const set of WAVE2_SETS){
  }
 }
 console.log('PASS Wave 2 ambient artwork, native motion budget and closed loops');
+
+// Four genuinely different frames per standard ambient hero, no extra clock.
+const ambientAtlasHashes=new Set<string>();
+for(const profile of signatureProfiles){
+ const png=readFileSync('assets/profile-cosmetics-ambient-motion/'+profile+'.png');
+ ok(png.readUInt32BE(16)===96&&png.readUInt32BE(20)===24&&png[24]===8&&png[25]===6,profile+' four 24px RGBA frames');
+ const idat:Buffer[]=[];let pos=8;
+ while(pos+12<=png.length){const n=png.readUInt32BE(pos),tag=png.toString('ascii',pos+4,pos+8);if(tag==='IDAT')idat.push(png.subarray(pos+8,pos+8+n));pos+=n+12;}
+ const raw=inflateSync(Buffer.concat(idat));
+ ok(raw.length===24*385,profile+' decoded RGBA atlas');
+ const frames=Array.from({length:4},()=>[] as number[]);
+ for(let y=0;y<24;y++){
+  ok(raw[y*385]===0,profile+' unfiltered atlas');
+  for(let x=0;x<96;x++){
+   const start=y*385+1+x*4,alpha=raw[start+3];
+   if(x%24===0||x%24===23||y===0||y===23)ok(alpha===0,profile+' transparent gutter');
+   frames[Math.floor(x/24)].push(raw.readUInt32BE(start));
+  }
+ }
+ ok(new Set(frames.map(f=>f.join(','))).size===4,profile+' every artwork frame changes');
+ ok(frames.every(f=>f.filter(v=>(v&255)>0).length>=30),profile+' visible particle artwork');
+ ok(frames.slice(1).every((f,i)=>f.filter((v,j)=>v!==frames[i][j]).length>=8),profile+' noticeable frame detail changes');
+ ambientAtlasHashes.add(createHash('sha256').update(png).digest('hex'));
+ const {inputRange,frames:held}=ambientFrameTimeline(profile);
+ ok(inputRange[0]===0&&inputRange[inputRange.length-1]===1&&held[0]===held[held.length-1]&&new Set(held).size===4,profile+' closed ambient frame loop');
+ ok(inputRange.length<=61&&inputRange.slice(1).every((t,i)=>t>inputRange[i]),profile+' bounded held-frame graph');
+ ok(renderer.includes('profile-cosmetics-ambient-motion/'+profile+'.png'),profile+' atlas is bundled in native renderer');
+}
+ok(ambientAtlasHashes.size===8,'eight distinct ambient animation atlases');
+for(const profile of ['celestial','draconic','abyssal','paradox'] as const)ok(ambientFrameTimeline(profile).frames.join(',')==='0,0','premium excluded from new artwork cadence');
+console.log('PASS eight unique four-frame ambient sprite atlases and closed native cadence');

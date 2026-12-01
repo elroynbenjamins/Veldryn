@@ -1,7 +1,7 @@
 import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,View,type ImageSourcePropType,type LayoutChangeEvent,type NativeScrollEvent,type NativeSyntheticEvent} from 'react-native';
 import {profileFrameSegments,profileSceneFrameSegments,profileSceneGlowBounds,profileSceneArtworkGlowBounds} from '../core/profile-frame-layout';
-import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,samplePresentedCosmeticGlow,signatureFrameTimeline,signatureSceneFrameTimeline,standardTrackInterpolation,standardOrnamentFrame,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
+import {sampleCosmeticTrack,samplePresentedCosmeticTrack,standardCosmeticTracks,isStandardCosmeticMotion,samplePresentedCosmeticGlow,signatureFrameTimeline,signatureSceneFrameTimeline,ambientFrameTimeline,standardTrackInterpolation,standardOrnamentFrame,cosmeticViewportVisible,MOTION_STEPS as steps} from '../core/profile-cosmetic-motion-v2';
 import type {CosmeticRenderArt} from '../theme/profile-cosmetic-render-art';
 import {usesArtworkGlowAnchors,type ProfileCosmeticRuntime,type ProfileParticleKind} from '../theme/profile-cosmetic-runtime-v1';
 import {useCosmeticMotionPolicy,LOOP_NATIVE_DRIVER} from './anim/motion';
@@ -48,8 +48,23 @@ function ambientParticle(profile:Parameters<typeof isStandardCosmeticMotion>[0],
  const small=profile==='briarbound'?index>=3:index===3||index===4;
  return small?pair.small:pair.main;
 }
+// One hero ambient particle per standard set gets genuine frame changes.
+const AMBIENT_ATLAS={
+ 'gloamward':require('../../assets/profile-cosmetics-ambient-motion/gloamward.png'),
+ 'frostbound':require('../../assets/profile-cosmetics-ambient-motion/frostbound.png'),
+ 'amberglass':require('../../assets/profile-cosmetics-ambient-motion/amberglass.png'),
+ 'briarbound':require('../../assets/profile-cosmetics-ambient-motion/briarbound.png'),
+ 'tideborne':require('../../assets/profile-cosmetics-ambient-motion/tideborne.png'),
+ 'clockwork':require('../../assets/profile-cosmetics-ambient-motion/clockwork.png'),
+ 'stormforged':require('../../assets/profile-cosmetics-ambient-motion/stormforged.png'),
+ 'crimson-oath':require('../../assets/profile-cosmetics-ambient-motion/crimson-oath.png'),
+} as const;
 type SignatureSprite={source:ImageSourcePropType;translateX:Animated.AnimatedInterpolation<number>};
 function signatureSprite(profile:Parameters<typeof isStandardCosmeticMotion>[0],index:number,width:number,clock:Animated.Value,ornament=false):SignatureSprite|undefined{
+ if(!ornament&&isStandardCosmeticMotion(profile)&&index===0&&width>=7){
+  const timeline=ambientFrameTimeline(profile);
+  return {source:AMBIENT_ATLAS[profile],translateX:clock.interpolate({inputRange:timeline.inputRange,outputRange:timeline.frames.map(frame=>-frame*width)})};
+ }
  if(!isStandardCosmeticMotion(profile)||(!ornament&&profile==='frostbound')||(ornament?!standardOrnamentFrame(profile,index,width):index<5))return undefined;
  const timeline=ornament?signatureFrameTimeline(index===0?0:3,4):signatureSceneFrameTimeline(profile,index);
  return {source:SIGNATURE_ATLAS[profile],translateX:clock.interpolate({inputRange:timeline.inputRange,outputRange:timeline.frames.map(frame=>-frame*width)})};

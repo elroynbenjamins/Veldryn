@@ -123,6 +123,16 @@ export function samplePresentedCosmeticGlow(profile:MotionProfile,clock:number,p
  const crest=Math.sin(Math.PI*f)**4*(.72+.28*Math.sin(beats*Math.PI*f)**2);
  return {opacity:clamp(base+(peak-base)*mix*crest,0,peak),scale:clamp(.76+.24*crest+.16*base/Math.max(peak,.001),.76,1)};
 }
+// Slow, theme-specific ambient artwork timing on the existing native clock.
+const AMBIENT_CADENCE:Record<StandardProfile,readonly [number,number]>={
+ gloamward:[1,3],frostbound:[0,2],amberglass:[2,5],briarbound:[3,3],
+ tideborne:[4,2],clockwork:[0,4],stormforged:[5,5],'crimson-oath':[2,3],
+};
+export function ambientFrameTimeline(profile:MotionProfile){
+ if(!isStandardCosmeticMotion(profile))return {inputRange:[0,1],frames:[0,0]};
+ const [offset,cycles]=AMBIENT_CADENCE[profile];
+ return signatureFrameTimeline(offset,cycles);
+}
 /** Native interpolation uses held frame positions with a sub-millisecond transition.
  * Eight complete ping-pong cycles per clock; exact endpoint avoids a reset jump. */
 export function signatureFrameTimeline(offset=0,cycles=8){

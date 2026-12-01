@@ -47,13 +47,10 @@ const policy:ApprovedSoloRewardPolicyV2={
  },
 };
 const solo={
- async load(request:TrustedSoloIdentityV2){
+ async replayBound(request:TrustedSoloIdentityV2){
   if(request.accountId!==scope.accountId||request.characterId!==scope.characterId)
    throw Error('character_mismatch');
-  return clone(snapshot);
- },
- async replay(){
-  return clone(result);
+  return {snapshot:clone(snapshot),result:clone(result)};
  },
 };
 const store:SoloRewardSettlementStoreV2={
@@ -133,6 +130,27 @@ async function run(){
   ...policy,approved:false as true,
  }});
  await rejects(disabledPolicy.settle(scope,true),/unapproved_policy/);
+ assert.equal(row,null);
+ // A quote may not rewrite the frozen evidence or its approved policy.
+ const mutationPolicy=new SoloRewardSettlementServiceV2({solo,store,policy:{
+  ...policy,async quote(snap,battle){
+   battle.players[0].hp=9999;
+   return [{kind:'gold' as const,resourceId:'gold',amount:1}];
+  },
+ }});
+ await rejects(mutationPolicy.settle(scope,true),/quote_evidence_changed/);
+ const foreignSnapshot=new SoloRewardSettlementServiceV2({store,policy,solo:{
+  async replayBound(){return {snapshot:{...clone(snapshot),characterId:'foreign'},result:clone(victory)};},
+ }});
+ await rejects(foreignSnapshot.settle(scope,true),/replay_scope_mismatch/);
+ const retained={...policy,allowedResources:clone(policy.allowedResources)};
+ const changedPolicy=new SoloRewardSettlementServiceV2({solo,store,policy:{
+  ...retained,async quote(){
+   (this.allowedResources.gold as string[]).push('unapproved_gold');
+   return [{kind:'gold' as const,resourceId:'unapproved_gold',amount:1}];
+  },
+ }});
+ await rejects(changedPolicy.settle(scope,true),/quote_evidence_changed/);
  assert.equal(row,null);
  const final=await service.settle(scope,true);
  assert.equal(final.encounterId,scope.encounterId);

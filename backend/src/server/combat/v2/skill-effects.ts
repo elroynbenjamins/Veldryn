@@ -48,7 +48,9 @@ const specMods:Readonly<Record<string,Modifiers>>={
   Bloodbound:{hp:.04,heal:.09},Harbinger:{attack:.05,direct:.04},
   Deadeye:{critChance:.02,direct:.04},Pathfinder:{haste:.04,cooldown:-.03},
   Executioner:{direct:.05,critMultiplier:.04},Berserker:{haste:.05,attack:.02},
-  Cursebinder:{dot:.12,heal:.02},Voidcaller:{direct:.06,critChance:.01},
+  // Hidden balance candidate: modest shared spell-power floor, separate DoT/direct identities.
+  // Preserve healing, critical chance, control timing and resource mechanics.
+  Cursebinder:{attack:.06,dot:.20,heal:.02},Voidcaller:{attack:.06,direct:.14,critChance:.01},
   Bladedancer:{haste:.04,critChance:.015},Shadowblade:{evasion:28,defense:.02},
   Lightbringer:{heal:.10,hot:.06},Sunwarden:{direct:.05,shield:.04},
   Earthwarden:{shield:.12,defense:.03},Runeshaper:{haste:.03,direct:.04},

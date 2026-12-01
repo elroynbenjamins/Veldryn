@@ -1,3 +1,6 @@
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
+import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {issueEquipmentV2TraitAuthority} from '../equipment-trait-engine-authority';
 import {strict as assert} from 'node:assert';
 import type {CombatInput} from '../../types';
 import {makeWorldBossWarCampSnapshotV11} from '../../world-boss-war-camp-v11';
@@ -88,6 +91,14 @@ for(const boss of cases)for(const phase of phases)for(let size=1;size<=3;size++)
  count++;
 }
 const f=fixture(cases[0],phases[0],3);
+// Guard/protection is a distinct review lane: never combine its accounting
+// with a separate RNG or private Gem experiment. Reject before mutating trace.
+const isolatedInput:CombatInput={...f.input,players:f.compiled.players};
+const isolatedAuthority=issueEquipmentV2TraitAuthority(isolatedInput,f.compiled.sources,()=>true);
+const isolatedTrace:import('../world-boss-protection-review').ProtectionTraceV2[]=[];
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(isolatedInput,{equipmentTrait:isolatedAuthority,protectionTrace:isolatedTrace,rngReviewPolicy:ACTION_STREAM_RNG_QA_V2}),/combat_v2_invalid_protection_review_scope/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(isolatedInput,{equipmentTrait:isolatedAuthority,protectionTrace:isolatedTrace,privateDamageGem:{} as NonNullable<import('../../engine').ServerCombatAuthoritiesV2['privateDamageGem']>}),/combat_v2_invalid_protection_review_scope/);
+assert.equal(isolatedTrace.length,0);
 const run=(input=f.input,scope=f.scope,ports=f.traitPorts,verify=f.verify,enabled=true)=>
  simulateWorldBossSharedEngineReviewV2(input,f.builds,f.runtime,ports,scope,verify,enabled);
 assert.throws(()=>run(f.input,f.scope,f.traitPorts,f.verify,false),/disabled/);

@@ -1,0 +1,4915 @@
+{
+  "schema": "gathering-v2-resource-families-review-v1",
+  "releaseEnabled": false,
+  "sourceRefs": {
+    "equipment": "087be0d98978c7fdf4889f9a1c4f74c13cafb233",
+    "materialBoundary": "0d9451dd522ceb99cd6740141ca231af45887e1f"
+  },
+  "policy": {
+    "tierLevelsProvisional": true,
+    "requiresCombatLevel": false,
+    "requiresActualProfessionTravelEntitlement": true,
+    "rareRollPerCompletedAction": true,
+    "rareMandatoryForOrdinaryGear": false,
+    "legacyIdsPreserved": true,
+    "legacyStockMigrationAuthorized": false,
+    "mayGrant": false,
+    "mayTrade": false,
+    "tierLevelNote": "1/12/26/40/46 are catalogue review grouping floors, not final gathering or crafting unlocks. Existing nodes and previously authored hidden source candidates keep their original level/location. Resolve independent-career, tools and travel gates before activation.",
+    "candidatePaceNote": "Illustrative expected rates only; do not override existing node durations, XP, loot, methods or rare essence rolls."
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "region": "Asterfall",
+      "zoneId": "GREENFIELDS",
+      "reviewLevel": 1
+    },
+    {
+      "tier": 2,
+      "region": "Asterfall",
+      "zoneId": "IRONWOOD",
+      "reviewLevel": 12
+    },
+    {
+      "tier": 3,
+      "region": "Sunscar",
+      "zoneId": "SUNSCAR",
+      "areaId": "ZONE_006",
+      "reviewLevel": 26
+    },
+    {
+      "tier": 4,
+      "region": "Sunscar",
+      "zoneId": "SUNSCAR",
+      "areaId": "ZONE_008",
+      "reviewLevel": 40
+    },
+    {
+      "tier": 5,
+      "region": "Frostmarch",
+      "zoneId": "FROSTMARCH",
+      "areaId": "ZONE_011",
+      "reviewLevel": 46
+    }
+  ],
+  "resources": [
+    {
+      "skill": "herbalism",
+      "tier": 1,
+      "family": "herb",
+      "name": "Dewleaf",
+      "itemId": "DEWLEAF",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "DEWLEAF_PATCH",
+        "existingNodeId": "DEWLEAF_PATCH",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 35,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 1,
+      "family": "fibre",
+      "name": "Moss Fibre",
+      "itemId": "MOSS_FIBER",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_MOSS_FIBER",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "tailoring",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 40,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 1,
+      "family": "sap",
+      "name": "Amber Sap",
+      "itemId": "EQ2_GATHER_AMBER_SAP",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_AMBER_SAP",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 45,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 1,
+      "family": "root_fungus",
+      "name": "Earthroot",
+      "itemId": "EQ2_GATHER_EARTHROOT",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_EARTHROOT",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 50,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 1,
+      "family": "rare_blossom",
+      "name": "Dawnblossom",
+      "itemId": "EQ2_GATHER_DAWNBLOSSOM",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 2,
+      "family": "herb",
+      "name": "River Mint",
+      "itemId": "RIVER_MINT",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "RIVER_MINT_BED",
+        "existingNodeId": "RIVER_MINT_BED",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 55,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 2,
+      "family": "fibre",
+      "name": "Thorn Fibre",
+      "itemId": "EQ2_THORN_FIBRE",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_THORN_FIBRE_PATCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "tailoring",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 60,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 2,
+      "family": "sap",
+      "name": "Thorn Resin",
+      "itemId": "EQ2_GATHER_THORN_RESIN",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_THORN_RESIN",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 65,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 2,
+      "family": "root_fungus",
+      "name": "Ironroot",
+      "itemId": "EQ2_GATHER_IRONROOT",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONROOT",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 70,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 2,
+      "family": "rare_blossom",
+      "name": "Oathpetal",
+      "itemId": "EQ2_GATHER_OATHPETAL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 3,
+      "family": "herb",
+      "name": "Sunscale Bloom",
+      "itemId": "SUNSCALE",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "SUNSCALE_BLOOM",
+        "existingNodeId": "SUNSCALE_BLOOM",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 80,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 3,
+      "family": "fibre",
+      "name": "Dune Fibre",
+      "itemId": "EQ2_DUNE_FIBRE",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_DUNE_FIBRE_PATCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "tailoring",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 85,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 3,
+      "family": "sap",
+      "name": "Golden Resin",
+      "itemId": "EQ2_GATHER_GOLDEN_RESIN",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GOLDEN_RESIN",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 90,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 3,
+      "family": "root_fungus",
+      "name": "Sunroot",
+      "itemId": "EQ2_GATHER_SUNROOT",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUNROOT",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 95,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 3,
+      "family": "rare_blossom",
+      "name": "Emberbloom",
+      "itemId": "EQ2_GATHER_EMBERBLOOM",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 4,
+      "family": "herb",
+      "name": "Mirage Sage",
+      "itemId": "EQ2_GATHER_MIRAGE_SAGE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_MIRAGE_SAGE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 105,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 4,
+      "family": "fibre",
+      "name": "Soul Fibre",
+      "itemId": "EQ2_SOUL_FIBRE",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_SOUL_FIBRE_PATCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_007",
+          "unlockLevel": 34
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "tailoring",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 110,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 4,
+      "family": "sap",
+      "name": "Glassbark Sap",
+      "itemId": "EQ2_GATHER_GLASSBARK_SAP",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSBARK_SAP",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 115,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 4,
+      "family": "root_fungus",
+      "name": "Gloomroot",
+      "itemId": "EQ2_GATHER_GLOOMROOT",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLOOMROOT",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 120,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 4,
+      "family": "rare_blossom",
+      "name": "Mirage Orchid",
+      "itemId": "EQ2_GATHER_MIRAGE_ORCHID",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 5,
+      "family": "herb",
+      "name": "Wintermint",
+      "itemId": "WINTERMINT",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "WINTERMINT_PATCH",
+        "existingNodeId": "WINTERMINT_PATCH",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 48
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 130,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 5,
+      "family": "fibre",
+      "name": "Frostflax Fibre",
+      "itemId": "EQ2_T5_FROSTFLAX",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_T5_FROSTFLAX_PATCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "tailoring",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 135,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 5,
+      "family": "sap",
+      "name": "Glacial Sap",
+      "itemId": "EQ2_GATHER_GLACIAL_SAP",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLACIAL_SAP",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 140,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 5,
+      "family": "root_fungus",
+      "name": "Snowcap",
+      "itemId": "EQ2_GATHER_SNOWCAP",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SNOWCAP",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "alchemy",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 145,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "herbalism",
+      "tier": 5,
+      "family": "rare_blossom",
+      "name": "Moonpetal",
+      "itemId": "EQ2_GATHER_MOONPETAL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "alchemy",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 1,
+      "family": "ore",
+      "name": "Copper Ore",
+      "itemId": "COPPER_ORE",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "GREENFIELDS_COPPER_OUTCROP",
+        "existingNodeId": "GREENFIELDS_COPPER_OUTCROP",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 35,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 1,
+      "family": "stone",
+      "name": "Fieldstone",
+      "itemId": "EQ2_GATHER_FIELDSTONE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FIELDSTONE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 40,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 1,
+      "family": "crystal",
+      "name": "Clear Quartz",
+      "itemId": "EQ2_GATHER_CLEAR_QUARTZ",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_CLEAR_QUARTZ",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "enchanting",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 45,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 1,
+      "family": "mineral",
+      "name": "Chalk",
+      "itemId": "EQ2_GATHER_CHALK",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_CHALK",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "alchemy",
+        "smithing"
+      ],
+      "preview": {
+        "seconds": 50,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 1,
+      "family": "rare_gem",
+      "name": "Dawn Opal",
+      "itemId": "EQ2_GATHER_DAWN_OPAL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "enchanting",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 2,
+      "family": "ore",
+      "name": "Aster-Iron Ore",
+      "itemId": "ASTER_IRON_ORE",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "ASTER_IRON_VEIN",
+        "existingNodeId": "ASTER_IRON_VEIN",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "OLD_MINES",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 55,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 2,
+      "family": "stone",
+      "name": "Thornstone",
+      "itemId": "EQ2_THORNSTONE",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_THORNSTONE_FIND",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 60,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 2,
+      "family": "crystal",
+      "name": "Echo Quartz",
+      "itemId": "ECHO_QUARTZ",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "ECHO_QUARTZ_GEODE",
+        "existingNodeId": "ECHO_QUARTZ_GEODE",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "OLD_MINES",
+          "areaId": null,
+          "unlockLevel": 20
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "enchanting",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 65,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 2,
+      "family": "mineral",
+      "name": "Iron Sulphur",
+      "itemId": "EQ2_GATHER_IRON_SULPHUR",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRON_SULPHUR",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
+      },
+      "uses": [
+        "alchemy",
+        "smithing"
+      ],
+      "preview": {
+        "seconds": 70,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 2,
+      "family": "rare_gem",
+      "name": "Oath Ruby",
+      "itemId": "EQ2_GATHER_OATH_RUBY",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "enchanting",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 3,
+      "family": "ore",
+      "name": "Sunstone Ore",
+      "itemId": "SUNSTONE_ORE",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "SUNSTONE_OUTCROP",
+        "existingNodeId": "SUNSTONE_OUTCROP",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 80,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 3,
+      "family": "stone",
+      "name": "Dune Slate",
+      "itemId": "EQ2_GATHER_DUNE_SLATE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_DUNE_SLATE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 85,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 3,
+      "family": "crystal",
+      "name": "Sun Crystal",
+      "itemId": "EQ2_GATHER_SUN_CRYSTAL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUN_CRYSTAL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "enchanting",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 90,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 3,
+      "family": "mineral",
+      "name": "Salt Mineral",
+      "itemId": "EQ2_GATHER_SALT_MINERAL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SALT_MINERAL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "alchemy",
+        "smithing"
+      ],
+      "preview": {
+        "seconds": 95,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 3,
+      "family": "rare_gem",
+      "name": "Mirage Topaz",
+      "itemId": "EQ2_GATHER_MIRAGE_TOPAZ",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "enchanting",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 4,
+      "family": "ore",
+      "name": "Glassbound Ore",
+      "itemId": "EQ2_GATHER_GLASSBOUND_ORE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSBOUND_ORE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "smithing",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 105,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 4,
+      "family": "stone",
+      "name": "Glassbound Shard",
+      "itemId": "EQ2_GLASSBOUND_SHARD",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GLASSBOUND_SHARD_SEAM",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_007",
+          "unlockLevel": 34
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 110,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 4,
+      "family": "crystal",
+      "name": "Glass Crystal",
+      "itemId": "EQ2_GATHER_GLASS_CRYSTAL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASS_CRYSTAL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "enchanting",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 115,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 4,
+      "family": "mineral",
+      "name": "Glassbound Dust",
+      "itemId": "EQ2_GLASSBOUND_DUST",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GLASSBOUND_DUST_SEAM",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_007",
+          "unlockLevel": 34
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "alchemy",
+        "smithing"
+      ],
+      "preview": {
+        "seconds": 120,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 4,
+      "family": "rare_gem",
+      "name": "Solar Diamond",
+      "itemId": "EQ2_GATHER_SOLAR_DIAMOND",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "enchanting",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 5,
+      "family": "ore",
+      "name": "Frostiron",
+      "itemId": "FROSTIRON",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "FROSTIRON_VEIN",
+        "existingNodeId": "FROSTIRON_VEIN",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 130,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 5,
+      "family": "stone",
+      "name": "Rime Slate",
+      "itemId": "EQ2_GATHER_RIME_SLATE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_RIME_SLATE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 135,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 5,
+      "family": "crystal",
+      "name": "Ice Quartz",
+      "itemId": "EQ2_GATHER_ICE_QUARTZ",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_ICE_QUARTZ",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "enchanting",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 140,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 5,
+      "family": "mineral",
+      "name": "Frost Salt",
+      "itemId": "EQ2_GATHER_FROST_SALT",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROST_SALT",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "alchemy",
+        "smithing"
+      ],
+      "preview": {
+        "seconds": 145,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "mining",
+      "tier": 5,
+      "family": "rare_gem",
+      "name": "Glacial Sapphire",
+      "itemId": "EQ2_GATHER_GLACIAL_SAPPHIRE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "enchanting",
+        "rare_equipment"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 1,
+      "family": "timber",
+      "name": "Greenwood Log",
+      "itemId": "GREENWOOD_LOG",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "GREENWOOD_TREE",
+        "existingNodeId": "GREENWOOD_TREE",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 35,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 1,
+      "family": "bark",
+      "name": "Greenwood Bark",
+      "itemId": "EQ2_GATHER_GREENWOOD_BARK",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GREENWOOD_BARK",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "tailoring",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 40,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 1,
+      "family": "branch",
+      "name": "Springwood Branch",
+      "itemId": "EQ2_GATHER_SPRINGWOOD_BRANCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SPRINGWOOD_BRANCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 45,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 1,
+      "family": "wood_resin",
+      "name": "Greenwood Pitch",
+      "itemId": "EQ2_GATHER_GREENWOOD_PITCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GREENWOOD_PITCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "equipment",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 50,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 1,
+      "family": "rare_heartwood",
+      "name": "Dawn Heartwood",
+      "itemId": "EQ2_GATHER_DAWN_HEARTWOOD",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 2,
+      "family": "timber",
+      "name": "Ironwood Log",
+      "itemId": "IRONWOOD_LOG",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "IRONWOOD_TREE",
+        "existingNodeId": "IRONWOOD_TREE",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 7
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 55,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 2,
+      "family": "bark",
+      "name": "Ironbark",
+      "itemId": "EQ2_GATHER_IRONBARK",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONBARK",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
+      },
+      "uses": [
+        "tailoring",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 60,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 2,
+      "family": "branch",
+      "name": "Crownwood Log",
+      "itemId": "CROWNWOOD_LOG",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "CROWNWOOD_TREE",
+        "existingNodeId": "CROWNWOOD_TREE",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 15
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 65,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 2,
+      "family": "wood_resin",
+      "name": "Ironwood Pitch",
+      "itemId": "EQ2_GATHER_IRONWOOD_PITCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONWOOD_PITCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
+      },
+      "uses": [
+        "equipment",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 70,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 2,
+      "family": "rare_heartwood",
+      "name": "Oath Heartwood",
+      "itemId": "EQ2_GATHER_OATH_HEARTWOOD",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 3,
+      "family": "timber",
+      "name": "Dunewood",
+      "itemId": "DUNEWOOD",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "DUNEWOOD_TREE",
+        "existingNodeId": "DUNEWOOD_TREE",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 80,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 3,
+      "family": "bark",
+      "name": "Dunebark",
+      "itemId": "EQ2_GATHER_DUNEBARK",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_DUNEBARK",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "tailoring",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 85,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 3,
+      "family": "branch",
+      "name": "Oasis Branch",
+      "itemId": "EQ2_GATHER_OASIS_BRANCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_OASIS_BRANCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 90,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 3,
+      "family": "wood_resin",
+      "name": "Sunwood Pitch",
+      "itemId": "EQ2_GATHER_SUNWOOD_PITCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUNWOOD_PITCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "equipment",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 95,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 3,
+      "family": "rare_heartwood",
+      "name": "Ember Heartwood",
+      "itemId": "EQ2_GATHER_EMBER_HEARTWOOD",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 4,
+      "family": "timber",
+      "name": "Glasswood Log",
+      "itemId": "EQ2_GATHER_GLASSWOOD_LOG",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_LOG",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "smithing",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 105,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 4,
+      "family": "bark",
+      "name": "Glasswood Bark",
+      "itemId": "EQ2_GATHER_GLASSWOOD_BARK",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_BARK",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "tailoring",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 110,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 4,
+      "family": "branch",
+      "name": "Mirage Branch",
+      "itemId": "EQ2_GATHER_MIRAGE_BRANCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_MIRAGE_BRANCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 115,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 4,
+      "family": "wood_resin",
+      "name": "Glasswood Pitch",
+      "itemId": "EQ2_GATHER_GLASSWOOD_PITCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_PITCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "equipment",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 120,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 4,
+      "family": "rare_heartwood",
+      "name": "Mirage Heartwood",
+      "itemId": "EQ2_GATHER_MIRAGE_HEARTWOOD",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 5,
+      "family": "timber",
+      "name": "Whitepine Log",
+      "itemId": "WHITEPINE_LOG",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "WHITEPINE_TREE",
+        "existingNodeId": "WHITEPINE_TREE",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "smithing",
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 130,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 5,
+      "family": "bark",
+      "name": "Whitepine Bark",
+      "itemId": "EQ2_GATHER_WHITEPINE_BARK",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_WHITEPINE_BARK",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "tailoring",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 135,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 5,
+      "family": "branch",
+      "name": "Frostpine Branch",
+      "itemId": "EQ2_GATHER_FROSTPINE_BRANCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROSTPINE_BRANCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 140,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 5,
+      "family": "wood_resin",
+      "name": "Whitepine Pitch",
+      "itemId": "EQ2_GATHER_WHITEPINE_PITCH",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_WHITEPINE_PITCH",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "equipment",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 145,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "woodcutting",
+      "tier": 5,
+      "family": "rare_heartwood",
+      "name": "Winter Heartwood",
+      "itemId": "EQ2_GATHER_WINTER_HEARTWOOD",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 1,
+      "family": "food_fish",
+      "name": "Meadow Perch",
+      "itemId": "MEADOW_PERCH",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "MEADOW_PERCH_POOL",
+        "existingNodeId": "MEADOW_PERCH_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking"
+      ],
+      "preview": {
+        "seconds": 35,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 1,
+      "family": "oily_fish",
+      "name": "Silverfin",
+      "itemId": "SILVERFIN",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "SILVERBROOK_SHOAL",
+        "existingNodeId": "SILVERBROOK_SHOAL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 40,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 1,
+      "family": "aquatic_material",
+      "name": "Riverstone",
+      "itemId": "EQ2_RIVERSTONE",
+      "identityKind": "existing_hidden_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_RIVERSTONE_FIND",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        },
+        "authoredLocation": null
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 45,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 1,
+      "family": "shellfish",
+      "name": "Brook Mussel",
+      "itemId": "EQ2_GATHER_BROOK_MUSSEL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_BROOK_MUSSEL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "GREENFIELDS",
+          "areaId": null,
+          "unlockLevel": 1
+        }
+      },
+      "uses": [
+        "cooking",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 50,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 1,
+      "family": "rare_catch",
+      "name": "Pearlscale",
+      "itemId": "EQ2_GATHER_PEARLSCALE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "cooking"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 2,
+      "family": "food_fish",
+      "name": "Crown Carp",
+      "itemId": "CROWN_CARP",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "CROWN_CARP_POOL",
+        "existingNodeId": "CROWN_CARP_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "KINGS_ROAD",
+          "areaId": null,
+          "unlockLevel": 20
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking"
+      ],
+      "preview": {
+        "seconds": 55,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 2,
+      "family": "oily_fish",
+      "name": "River Eel",
+      "itemId": "RIVER_EEL",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "RIVER_EEL_POOL",
+        "existingNodeId": "RIVER_EEL_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 8
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 60,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 2,
+      "family": "aquatic_material",
+      "name": "Oathscale Pike",
+      "itemId": "OATHSCALE_PIKE",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "OATHSCALE_POOL",
+        "existingNodeId": "OATHSCALE_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SILVERBROOK",
+          "areaId": null,
+          "unlockLevel": 16
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 65,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 2,
+      "family": "shellfish",
+      "name": "Ironbank Clam",
+      "itemId": "EQ2_GATHER_IRONBANK_CLAM",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_IRONBANK_CLAM",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "IRONWOOD",
+          "areaId": null,
+          "unlockLevel": 12
+        }
+      },
+      "uses": [
+        "cooking",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 70,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 2,
+      "family": "rare_catch",
+      "name": "Royal Pearl",
+      "itemId": "EQ2_GATHER_ROYAL_PEARL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "cooking"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 3,
+      "family": "food_fish",
+      "name": "Oasis Carp",
+      "itemId": "OASIS_CARP",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "OASIS_CARP_POOL",
+        "existingNodeId": "OASIS_CARP_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking"
+      ],
+      "preview": {
+        "seconds": 80,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 3,
+      "family": "oily_fish",
+      "name": "Dune Eel",
+      "itemId": "EQ2_GATHER_DUNE_EEL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_DUNE_EEL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "cooking",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 85,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 3,
+      "family": "aquatic_material",
+      "name": "Oasis Reed",
+      "itemId": "EQ2_GATHER_OASIS_REED",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_OASIS_REED",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 90,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 3,
+      "family": "shellfish",
+      "name": "Sunscar Crab",
+      "itemId": "EQ2_GATHER_SUNSCAR_CRAB",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SUNSCAR_CRAB",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_006",
+          "unlockLevel": 26
+        }
+      },
+      "uses": [
+        "cooking",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 95,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 3,
+      "family": "rare_catch",
+      "name": "Sun Pearl",
+      "itemId": "EQ2_GATHER_SUN_PEARL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "cooking"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 4,
+      "family": "food_fish",
+      "name": "Glassfin",
+      "itemId": "GLASSFIN",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "GLASSFIN_POOL",
+        "existingNodeId": "GLASSFIN_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 36
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking"
+      ],
+      "preview": {
+        "seconds": 105,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 4,
+      "family": "oily_fish",
+      "name": "Mirage Eel",
+      "itemId": "EQ2_GATHER_MIRAGE_EEL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_MIRAGE_EEL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "cooking",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 110,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 4,
+      "family": "aquatic_material",
+      "name": "Glassscale",
+      "itemId": "EQ2_GATHER_GLASSSCALE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSSCALE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 115,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 4,
+      "family": "shellfish",
+      "name": "Glasswater Clam",
+      "itemId": "EQ2_GATHER_GLASSWATER_CLAM",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_GLASSWATER_CLAM",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "SUNSCAR",
+          "areaId": "ZONE_008",
+          "unlockLevel": 40
+        }
+      },
+      "uses": [
+        "cooking",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 120,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 4,
+      "family": "rare_catch",
+      "name": "Mirage Pearl",
+      "itemId": "EQ2_GATHER_MIRAGE_PEARL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "cooking"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 5,
+      "family": "food_fish",
+      "name": "Icefin",
+      "itemId": "ICEFIN",
+      "identityKind": "existing_legacy_identity",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "ICEFISH_POOL",
+        "existingNodeId": "ICEFISH_POOL",
+        "requiresSourceRegistration": true,
+        "authoredLocation": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        },
+        "locationCandidate": null
+      },
+      "uses": [
+        "cooking"
+      ],
+      "preview": {
+        "seconds": 130,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 5,
+      "family": "oily_fish",
+      "name": "Frost Eel",
+      "itemId": "EQ2_GATHER_FROST_EEL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROST_EEL",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "cooking",
+        "alchemy"
+      ],
+      "preview": {
+        "seconds": 135,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 5,
+      "family": "aquatic_material",
+      "name": "Rime Scale",
+      "itemId": "EQ2_GATHER_RIME_SCALE",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_RIME_SCALE",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "equipment",
+        "tools"
+      ],
+      "preview": {
+        "seconds": 140,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 5,
+      "family": "shellfish",
+      "name": "Snowcrab",
+      "itemId": "EQ2_GATHER_SNOWCRAB",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "targeted_node",
+        "candidateNodeId": "EQ2_GATHER_NODE_GATHER_SNOWCRAB",
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": {
+          "zoneId": "FROSTMARCH",
+          "areaId": "ZONE_011",
+          "unlockLevel": 46
+        }
+      },
+      "uses": [
+        "cooking",
+        "equipment"
+      ],
+      "preview": {
+        "seconds": 145,
+        "quantityMin": 1,
+        "quantityMax": 2,
+        "bonusChance": null
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    },
+    {
+      "skill": "fishing",
+      "tier": 5,
+      "family": "rare_catch",
+      "name": "Frost Pearl",
+      "itemId": "EQ2_GATHER_FROST_PEARL",
+      "identityKind": "new_candidate",
+      "source": {
+        "kind": "bonus_discovery",
+        "candidateNodeId": null,
+        "existingNodeId": null,
+        "requiresSourceRegistration": true,
+        "authoredLocation": null,
+        "locationCandidate": null
+      },
+      "uses": [
+        "rare_equipment",
+        "cooking"
+      ],
+      "preview": {
+        "seconds": null,
+        "quantityMin": null,
+        "quantityMax": null,
+        "bonusChance": 0.015
+      },
+      "releaseEnabled": false,
+      "mayGrant": false,
+      "mayTrade": false
+    }
+  ],
+  "equipmentAlchemyHandoff": [
+    {
+      "tier": 1,
+      "materials": [
+        "MOSS_FIBER",
+        "DEWLEAF"
+      ],
+      "outputRefs": [
+        "EQ2_MOSS_CLOTH",
+        "VERDANT_BINDING_RESIN",
+        "DEWLEAF_DRAUGHT"
+      ],
+      "status": "reference_targets_not_recipe_changes"
+    },
+    {
+      "tier": 2,
+      "materials": [
+        "EQ2_THORN_FIBRE",
+        "RIVER_MINT"
+      ],
+      "outputRefs": [
+        "EQ2_THORN_CLOTH",
+        "IRONWOOD_BINDING_RESIN",
+        "RIVERHEART_DRAUGHT"
+      ],
+      "status": "reference_targets_not_recipe_changes"
+    },
+    {
+      "tier": 3,
+      "materials": [
+        "EQ2_DUNE_FIBRE",
+        "SUNSCALE"
+      ],
+      "outputRefs": [
+        "EQ2_DUNE_CLOTH",
+        "SUNSCAR_DUNE_BINDER",
+        "GREATER_VIGOR_TONIC"
+      ],
+      "status": "reference_targets_not_recipe_changes"
+    },
+    {
+      "tier": 4,
+      "materials": [
+        "EQ2_SOUL_FIBRE",
+        "EQ2_GLASSBOUND_DUST",
+        "EQ2_GLASSBOUND_SHARD"
+      ],
+      "outputRefs": [
+        "EQ2_SOULWEAVE_CLOTH",
+        "EQ2_GLASSBOUND_ALLOY_BAR",
+        "GLASSBOUND_BINDER"
+      ],
+      "status": "reference_targets_not_recipe_changes"
+    },
+    {
+      "tier": 5,
+      "materials": [
+        "EQ2_T5_FROSTFLAX",
+        "WINTERMINT"
+      ],
+      "outputRefs": [
+        "RIMEWARD_DISTILLATE",
+        "OATH_VIGOR_TONIC",
+        "EQ2_T5_FROSTWEAVE_CLOTH",
+        "EQ2_T5_BINDING_RESIN"
+      ],
+      "status": "reference_targets_not_recipe_changes"
+    }
+  ],
+  "legacyPreservation": {
+    "keepAllLegacyNodes": true,
+    "keepExistingRegionalEssenceDrops": true,
+    "keepExistingRecipes": true,
+    "noItemIdRenaming": true,
+    "notes": "T1 Moss Fibre has an existing item identity, not a verified herbalism node. River Mint and Crown Carp are existing nodes in different local zones; preserve their actual zone rather than replacing it with tier default. Hidden identities remain unregistered."
+  },
+  "recipeReview": {
+    "status": "PROPOSED_INPUT_MATRIX_NOT_RUNTIME_RECIPES",
+    "note": "Illustrative quantities, not approved costs or a replacement for existing recipes. Existing outputRef values identify alternative recipe targets only; new outputRef values are placeholder identities. Rare materials are optional specialization only. Gold, XP, duration, effect values and stock/custody need separate approved calibration.",
+    "plans": [
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_CLOTH",
+        "tier": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "MOSS_FIBER",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_GREENWOOD_BARK",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_MOSS_CLOTH",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_BINDER",
+        "tier": 1,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "DEWLEAF",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_AMBER_SAP",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GREENWOOD_PITCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_CHALK",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "VERDANT_BINDING_RESIN",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_TREATED_TIMBER",
+        "tier": 1,
+        "profession": "woodcutting",
+        "inputs": [
+          {
+            "itemId": "GREENWOOD_LOG",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_GREENWOOD_PITCH",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_GREENWOOD_PLANK",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_FITTING",
+        "tier": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "COPPER_ORE",
+            "quantity": 4
+          },
+          {
+            "itemId": "EQ2_GATHER_FIELDSTONE",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_CLEAR_QUARTZ",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_FITTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_RESTORATIVE_EXTRACT",
+        "tier": 1,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "DEWLEAF",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_EARTHROOT",
+            "quantity": 2
+          },
+          {
+            "itemId": "SILVERFIN",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_RESTORATIVE_EXTRACT_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_MEAL",
+        "tier": 1,
+        "profession": "cooking",
+        "inputs": [
+          {
+            "itemId": "MEADOW_PERCH",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_BROOK_MUSSEL",
+            "quantity": 1
+          },
+          {
+            "itemId": "DEWLEAF",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_MEAL_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_TACKLE",
+        "tier": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_RIVERSTONE",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_SPRINGWOOD_BRANCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "MOSS_FIBER",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_TACKLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_RARE_BOTANICAL_INFUSION",
+        "tier": 1,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_DAWNBLOSSOM",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_AMBER_SAP",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_RARE_BOTANICAL_INFUSION_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_RARE_JEWEL_SETTING",
+        "tier": 1,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_DAWN_OPAL",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_CLEAR_QUARTZ",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_RARE_JEWEL_SETTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_RARE_TOOL_HANDLE",
+        "tier": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_DAWN_HEARTWOOD",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_SPRINGWOOD_BRANCH",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_RARE_TOOL_HANDLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T1_RARE_PEARL_INLAY",
+        "tier": 1,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_PEARLSCALE",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_RIVERSTONE",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T1_RARE_PEARL_INLAY_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_CLOTH",
+        "tier": 2,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_THORN_FIBRE",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_IRONBARK",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_THORN_CLOTH",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_BINDER",
+        "tier": 2,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "RIVER_MINT",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_THORN_RESIN",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_IRONWOOD_PITCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_IRON_SULPHUR",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "IRONWOOD_BINDING_RESIN",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_TREATED_TIMBER",
+        "tier": 2,
+        "profession": "woodcutting",
+        "inputs": [
+          {
+            "itemId": "IRONWOOD_LOG",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_IRONWOOD_PITCH",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_IRONWOOD_PLANK",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_FITTING",
+        "tier": 2,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "ASTER_IRON_ORE",
+            "quantity": 4
+          },
+          {
+            "itemId": "EQ2_THORNSTONE",
+            "quantity": 2
+          },
+          {
+            "itemId": "ECHO_QUARTZ",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_FITTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_RESTORATIVE_EXTRACT",
+        "tier": 2,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "RIVER_MINT",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_IRONROOT",
+            "quantity": 2
+          },
+          {
+            "itemId": "RIVER_EEL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_RESTORATIVE_EXTRACT_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_MEAL",
+        "tier": 2,
+        "profession": "cooking",
+        "inputs": [
+          {
+            "itemId": "CROWN_CARP",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_IRONBANK_CLAM",
+            "quantity": 1
+          },
+          {
+            "itemId": "RIVER_MINT",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_MEAL_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_TACKLE",
+        "tier": 2,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "OATHSCALE_PIKE",
+            "quantity": 2
+          },
+          {
+            "itemId": "CROWNWOOD_LOG",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_THORN_FIBRE",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_TACKLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_RARE_BOTANICAL_INFUSION",
+        "tier": 2,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_OATHPETAL",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_THORN_RESIN",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_RARE_BOTANICAL_INFUSION_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_RARE_JEWEL_SETTING",
+        "tier": 2,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_OATH_RUBY",
+            "quantity": 1
+          },
+          {
+            "itemId": "ECHO_QUARTZ",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_RARE_JEWEL_SETTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_RARE_TOOL_HANDLE",
+        "tier": 2,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_OATH_HEARTWOOD",
+            "quantity": 1
+          },
+          {
+            "itemId": "CROWNWOOD_LOG",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_RARE_TOOL_HANDLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T2_RARE_PEARL_INLAY",
+        "tier": 2,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_ROYAL_PEARL",
+            "quantity": 1
+          },
+          {
+            "itemId": "OATHSCALE_PIKE",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T2_RARE_PEARL_INLAY_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_CLOTH",
+        "tier": 3,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_DUNE_FIBRE",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_DUNEBARK",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_DUNE_CLOTH",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_BINDER",
+        "tier": 3,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "SUNSCALE",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GOLDEN_RESIN",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_SUNWOOD_PITCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_SALT_MINERAL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "SUNSCAR_DUNE_BINDER",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_TREATED_TIMBER",
+        "tier": 3,
+        "profession": "woodcutting",
+        "inputs": [
+          {
+            "itemId": "DUNEWOOD",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_SUNWOOD_PITCH",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_TREATED_DUNEWOOD",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_FITTING",
+        "tier": 3,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "SUNSTONE_ORE",
+            "quantity": 4
+          },
+          {
+            "itemId": "EQ2_GATHER_DUNE_SLATE",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_SUN_CRYSTAL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_FITTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_RESTORATIVE_EXTRACT",
+        "tier": 3,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "SUNSCALE",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_SUNROOT",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_DUNE_EEL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_RESTORATIVE_EXTRACT_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_MEAL",
+        "tier": 3,
+        "profession": "cooking",
+        "inputs": [
+          {
+            "itemId": "OASIS_CARP",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_SUNSCAR_CRAB",
+            "quantity": 1
+          },
+          {
+            "itemId": "SUNSCALE",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_MEAL_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_TACKLE",
+        "tier": 3,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_OASIS_REED",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_OASIS_BRANCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_DUNE_FIBRE",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_TACKLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_RARE_BOTANICAL_INFUSION",
+        "tier": 3,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_EMBERBLOOM",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_GOLDEN_RESIN",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_RARE_BOTANICAL_INFUSION_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_RARE_JEWEL_SETTING",
+        "tier": 3,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_TOPAZ",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_SUN_CRYSTAL",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_RARE_JEWEL_SETTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_RARE_TOOL_HANDLE",
+        "tier": 3,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_EMBER_HEARTWOOD",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_OASIS_BRANCH",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_RARE_TOOL_HANDLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T3_RARE_PEARL_INLAY",
+        "tier": 3,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_SUN_PEARL",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_OASIS_REED",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T3_RARE_PEARL_INLAY_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_CLOTH",
+        "tier": 4,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_SOUL_FIBRE",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSWOOD_BARK",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_SOULWEAVE_CLOTH",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_BINDER",
+        "tier": 4,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_SAGE",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSBARK_SAP",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSWOOD_PITCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GLASSBOUND_DUST",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "GLASSBOUND_BINDER",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_TREATED_TIMBER",
+        "tier": 4,
+        "profession": "woodcutting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_GLASSWOOD_LOG",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSWOOD_PITCH",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_REINFORCED_DUNEWOOD",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_FITTING",
+        "tier": 4,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_GLASSBOUND_ORE",
+            "quantity": 4
+          },
+          {
+            "itemId": "EQ2_GLASSBOUND_SHARD",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASS_CRYSTAL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_FITTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_RESTORATIVE_EXTRACT",
+        "tier": 4,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_SAGE",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GLOOMROOT",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_EEL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_RESTORATIVE_EXTRACT_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_MEAL",
+        "tier": 4,
+        "profession": "cooking",
+        "inputs": [
+          {
+            "itemId": "GLASSFIN",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSWATER_CLAM",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_SAGE",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_MEAL_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_TACKLE",
+        "tier": 4,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_GLASSSCALE",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_BRANCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_SOUL_FIBRE",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_TACKLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_RARE_BOTANICAL_INFUSION",
+        "tier": 4,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_ORCHID",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSBARK_SAP",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_RARE_BOTANICAL_INFUSION_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_RARE_JEWEL_SETTING",
+        "tier": 4,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_SOLAR_DIAMOND",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASS_CRYSTAL",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_RARE_JEWEL_SETTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_RARE_TOOL_HANDLE",
+        "tier": 4,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_HEARTWOOD",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_BRANCH",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_RARE_TOOL_HANDLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T4_RARE_PEARL_INLAY",
+        "tier": 4,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MIRAGE_PEARL",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_GLASSSCALE",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T4_RARE_PEARL_INLAY_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_CLOTH",
+        "tier": 5,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_T5_FROSTFLAX",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_WHITEPINE_BARK",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_T5_FROSTWEAVE_CLOTH",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_BINDER",
+        "tier": 5,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "WINTERMINT",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_GLACIAL_SAP",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_WHITEPINE_PITCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_FROST_SALT",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_T5_BINDING_RESIN",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_TREATED_TIMBER",
+        "tier": 5,
+        "profession": "woodcutting",
+        "inputs": [
+          {
+            "itemId": "WHITEPINE_LOG",
+            "quantity": 6
+          },
+          {
+            "itemId": "EQ2_GATHER_WHITEPINE_PITCH",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_T5_FROSTWOOD_PLANK",
+        "existingTarget": true,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_FITTING",
+        "tier": 5,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "FROSTIRON",
+            "quantity": 4
+          },
+          {
+            "itemId": "EQ2_GATHER_RIME_SLATE",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_ICE_QUARTZ",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_FITTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_RESTORATIVE_EXTRACT",
+        "tier": 5,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "WINTERMINT",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_SNOWCAP",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_FROST_EEL",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_RESTORATIVE_EXTRACT_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_MEAL",
+        "tier": 5,
+        "profession": "cooking",
+        "inputs": [
+          {
+            "itemId": "ICEFIN",
+            "quantity": 3
+          },
+          {
+            "itemId": "EQ2_GATHER_SNOWCRAB",
+            "quantity": 1
+          },
+          {
+            "itemId": "WINTERMINT",
+            "quantity": 1
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_MEAL_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_TACKLE",
+        "tier": 5,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_RIME_SCALE",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_GATHER_FROSTPINE_BRANCH",
+            "quantity": 2
+          },
+          {
+            "itemId": "EQ2_T5_FROSTFLAX",
+            "quantity": 2
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_TACKLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": false,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_RARE_BOTANICAL_INFUSION",
+        "tier": 5,
+        "profession": "alchemy",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_MOONPETAL",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_GLACIAL_SAP",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_RARE_BOTANICAL_INFUSION_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_RARE_JEWEL_SETTING",
+        "tier": 5,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_GLACIAL_SAPPHIRE",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_ICE_QUARTZ",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_RARE_JEWEL_SETTING_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_RARE_TOOL_HANDLE",
+        "tier": 5,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_WINTER_HEARTWOOD",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_FROSTPINE_BRANCH",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_RARE_TOOL_HANDLE_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      },
+      {
+        "candidateRecipeId": "EQ2_GATHER_REVIEW_T5_RARE_PEARL_INLAY",
+        "tier": 5,
+        "profession": "enchanting",
+        "inputs": [
+          {
+            "itemId": "EQ2_GATHER_FROST_PEARL",
+            "quantity": 1
+          },
+          {
+            "itemId": "EQ2_GATHER_RIME_SCALE",
+            "quantity": 3
+          }
+        ],
+        "outputRef": "EQ2_GATHER_REVIEW_T5_RARE_PEARL_INLAY_OUTPUT",
+        "existingTarget": false,
+        "optionalRare": true,
+        "quantity": 1,
+        "requiresSecondarySkill": false,
+        "requiresCombatLevel": false,
+        "requiresRegisteredSourceReceipts": true,
+        "mayCraft": false,
+        "mayMint": false,
+        "mayTrade": false,
+        "balanceApproved": false
+      }
+    ]
+  }
+}

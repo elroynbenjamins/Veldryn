@@ -1,3 +1,5 @@
+import {reviewWorldBossProtectionV2,type ProtectionTraceV2} from './world-boss-protection-review';
+import {deriveWorldBossPreparationReviewV2,applyWorldBossStartingHpReviewV2,createWorldBossGuardRuntimeReviewV2,type WorldBossPreparationReviewV2} from './world-boss-preparation-review';
 /**
  * STRICT, hidden full Equipment + Classes + Enemies 2.0 encounter.
  *
@@ -8,8 +10,7 @@
  * PRODUCTION OFF: no router imports this module.
  */
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
-import {reviewWorldBossProtectionV2,type ProtectionTraceV2} from './world-boss-protection-review';
-import {deriveWorldBossPreparationReviewV2,applyWorldBossStartingHpReviewV2,createWorldBossGuardRuntimeReviewV2,type WorldBossPreparationReviewV2} from './world-boss-preparation-review';
+import type {ActionStreamRngReviewPolicy} from '../deterministic-rng';
 import {compileDraftDungeonRewardCombatV2,type VerifiedDungeonRewardSnapshotV2} from './dungeon-rewards-v2';
 import {issueDungeonRewardEngineAuthorityV2} from './dungeon-reward-engine-v2';
 import {issueEquipmentV2TraitAuthority,issuePersistedPartyEquipmentV2TraitAuthority,
@@ -393,6 +394,7 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
  serverEnabled=false,
  synchronizationEnabled=true,
  reviewAiPolicy:'tactical'|'authored-priority'='tactical',
+ rngReviewPolicy?:ActionStreamRngReviewPolicy,
 ):UnifiedEquipmentEncounterResultV2{
  if(!serverEnabled)throw Error('combat_v2_persisted_party_disabled');
  if(!party||typeof party.verifyPersisted!=='function'||input.players.length!==4||
@@ -468,7 +470,7 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
    enemyV2SnapshotDigest(kit.snapshot)===kitDigest);
  const synchronizationReview=planPartySynchronizationV2('dungeon',scope.members);
  return {
-  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy}),
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy,rngReviewPolicy}),
   enemyMechanicLabels,
   equipmentEvidence:evidence,
   synchronizationReview,
@@ -476,7 +478,6 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
   partyPersistenceReview:persistence,
  };
 }
-
 
 /** World Boss V90C/V91A — PRIVATE NONPAYING QA, not an event reservation.
  * Current review limit is three owned characters. No dungeon ready-check,

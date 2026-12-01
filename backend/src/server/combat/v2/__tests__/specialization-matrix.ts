@@ -7,10 +7,11 @@
 import {strict as assert} from 'node:assert';
 import type {CombatantDefinition} from '../../types';
 import {launchPlayer} from '../../content/launch-combat';
-import {simulateCombatWithSkillsV2,type VerifiedSkillBuildV2} from '../skill-effects';
+import {compileServerSkillBuildV2,simulateCombatWithSkillsV2,type VerifiedSkillBuildV2} from '../skill-effects';
 import {CLASS_NAMES_V2,SPECIALIZATIONS_V2,SKILL_IDENTITIES_V2} from '../skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {RESOURCE_CAP_V2} from '../resource-runtime';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
 
 const classes=Object.keys(CLASS_NAMES_V2) as ClassIdV2[];
 const target:CombatantDefinition={
@@ -68,3 +69,35 @@ assert.equal(Object.values(report).filter(x=>x.role==='support').length,4);
 console.log('Synthetic class-spec balance baseline (not final tuned numbers):');
 console.log(JSON.stringify(report));
 console.log('PASS: 18 specialization replay fixtures, resource caps, role coverage and proc-loop limits');
+
+// Party-protection scope regression: all three authored variants must retain
+// their distinct self / party / party+renewal behavior, including actual targets.
+for(const spec of SPECIALIZATIONS_V2.filter(s=>s.classId==='DAWNKEEPER')){
+ const caster={...launchPlayer('Dawnkeeper',50),id:'BEACON_CASTER'};
+ const allies=[caster,{...launchPlayer('Bastion',50),id:'BEACON_TANK'},
+  {...launchPlayer('Ravager',50),id:'BEACON_DAMAGE'},
+  {...launchPlayer('Wayfinder',50),id:'BEACON_RANGED'}];
+ const skill=SKILL_IDENTITIES_V2.find(s=>s.classId==='DAWNKEEPER'&&s.name==='Beacon of Hope')!;
+ for(const [index,variant] of skill.variants.entries()){
+  const build:VerifiedSkillBuildV2={actor:caster,
+   verified:{classId:'DAWNKEEPER',level:50,ownedInstanceIds:new Set()},
+   selected:{specializationId:spec.id,equipment:{},activeSkills:[{skillId:skill.id,variantId:variant.id}],
+    talentRanks:{},signaturePassiveIds:[],capstoneId:null},ownedItemsById:{},setsById:{}};
+  const compiled=compileServerSkillBuildV2(true,build);
+  const ability=compiled.abilities[0];
+  const ward=ability.effects.find(e=>e.kind==='buff'&&e.tag==='damage_taken');
+  assert.equal(ward?.target,index===0?'self':'all_allies');
+  assert.equal(ward?.value,index===0?-.09:index===1?-.04:-.05);
+  assert.equal(ability.effects.some(e=>e.kind==='hot'),index===2);
+  assert.equal(compileServerSkillBuildV2(false,build),caster);
+  const result=simulateCombatWithServerAuthoritiesV2({
+   seed:'BEACON_SCOPE_'+spec.id+'_'+index,players:[compiled,...allies.slice(1)],
+   enemies:[target],maxDurationMs:5000,tickMs:100,
+  },{aiPolicy:'authored-priority'});
+  const applied=result.events.filter(e=>e.actorId===caster.id&&e.abilityId===ability.id&&
+   e.type==='status_apply'&&e.statusTag==='damage_taken');
+  assert.deepEqual([...new Set(applied.map(e=>e.targetId))].sort(),
+   (index===0?[caster.id]:allies.map(p=>p.id)).sort(),variant.name+' ward recipients');
+ }
+}
+console.log('PASS: Beacon of Hope self/party ward recipient regression, both specializations');

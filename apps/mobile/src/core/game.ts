@@ -260,7 +260,9 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
   // Keep hundredths of HP so frequent claims and small max-HP pools do not
   // change the rate. Advance the cursor exactly once per complete interval.
   const carry=state.outOfCombatRegenRemainder;
-  const units=Math.round(maxHp*100*OUT_OF_COMBAT_REGEN_FRACTION)*ticks+(typeof carry==='number'&&Number.isFinite(carry)?Math.max(0,Math.min(99,carry)):0);
+  const effectGems=equippedEffectGemBonuses(state),setCombat=equipmentSetCombatModifiers(state);
+  // Preserve the existing recovery gem and equipment potency bonuses on the new base rate.
+  const units=Math.round(maxHp*100*OUT_OF_COMBAT_REGEN_FRACTION*(1+effectGems.recovery)*setCombat.recoveryMultiplier)*ticks+(typeof carry==='number'&&Number.isFinite(carry)?Math.max(0,Math.min(99,carry)):0);
   const gained=Math.floor(units/100),nextHp=Math.min(maxHp,currentHp+gained);
   return {...state,character:{...state.character,currentHp:nextHp},outOfCombatSinceMs:nextHp>=maxHp?undefined:since+ticks*OUT_OF_COMBAT_REGEN_INTERVAL_MS,outOfCombatRegenRemainder:nextHp>=maxHp?undefined:units-gained*100};
 }

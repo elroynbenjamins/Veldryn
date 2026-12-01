@@ -1,4 +1,6 @@
 import {assert} from './test-assert';
+import {equippedEffectGemBonuses} from '../src/core/equipment-enhancement';
+import {equipmentSetCombatModifiers} from '../src/core/equipment-set-runtime';
 import {effectiveStats,previewActivityReward,claimActivity,settleOutOfCombatRecovery,startGathering,stopActivity,OUT_OF_COMBAT_REGEN_INTERVAL_MS} from '../src/core/game';
 import {normalizeSave} from '../src/core/save-normalization';
 import {switchAccountCharacter} from '../src/core/account-actions';
@@ -44,7 +46,8 @@ resting.activity=null;
 resting.character!.currentHp=1;
 resting.outOfCombatSinceMs=T;
 const maxHp=effectiveStats(resting).hp;
-const expected=(ticks:number)=>Math.min(maxHp,1+Math.floor(maxHp*2*ticks/100));
+const baseUnits=Math.round(maxHp*2*(1+equippedEffectGemBonuses(resting).recovery)*equipmentSetCombatModifiers(resting).recoveryMultiplier);
+const expected=(ticks:number)=>Math.min(maxHp,1+Math.floor(baseUnits*ticks/100));
 assert.equal(settleOutOfCombatRecovery(resting,T+interval-1).character!.currentHp,1,'no early recovery');
 const first=settleOutOfCombatRecovery(resting,T+interval);
 assert.equal(first.character!.currentHp,expected(1),'two percent per complete interval');
@@ -59,6 +62,20 @@ assert.equal(split.outOfCombatRegenRemainder,batch.outOfCombatRegenRemainder,'fr
 assert.equal(settleOutOfCombatRecovery(resting,T+50*interval).character!.currentHp,maxHp,'full recovery capped at max HP');
 const perked=structuredClone(resting);perked.account.entitlements={vip:true,vip_plus:true};
 assert.equal(settleOutOfCombatRecovery(perked,T+interval).character!.currentHp,first.character!.currentHp,'VIP does not accelerate recovery');
+// Explicitly verify the unmodified base rate and the existing Renewal gem entitlement.
+const bare=structuredClone(resting);
+bare.character!.equipment={};bare.character!.gearEnhancements={};
+assert.equal(settleOutOfCombatRecovery(bare,T+interval).character!.currentHp,Math.min(effectiveStats(bare).hp,1+Math.floor(effectiveStats(bare).hp*.02)),'unmodified recovery is 2% maximum HP per five minutes');
+const socketed=structuredClone(resting);
+const itemId=Object.values(socketed.character!.equipment).find((id):id is string=>typeof id==='string'&&id.length>0);
+if(!itemId)throw new Error('Recovery gem fixture requires an equipped item');
+socketed.character!.gearEnhancements={...socketed.character!.gearEnhancements,[itemId]:{rank:0,failures:0,effectGemId:'RENEWAL_SIGIL',gemIds:['RENEWAL_SIGIL']}};
+const bonus=equippedEffectGemBonuses(socketed).recovery;
+assert.ok(bonus>0,'Renewal gem fixture exposes its existing recovery bonus');
+const gemHp=effectiveStats(socketed).hp,gemUnits=Math.round(gemHp*2*(1+bonus)*equipmentSetCombatModifiers(socketed).recoveryMultiplier);
+const gemResult=settleOutOfCombatRecovery(socketed,T+interval);
+assert.equal(gemResult.character!.currentHp,Math.min(gemHp,1+Math.floor(gemUnits/100)),'Renewal gem multiplies the new base recovery');
+assert.equal(gemResult.outOfCombatRegenRemainder,gemUnits%100,'fractional Renewal recovery is retained');
 const fighting={...resting,activity:state.activity};
 assert.equal(settleOutOfCombatRecovery(fighting,T+interval).character!.currentHp,1,'combat and searching never regenerate');
 const gathering=startGathering(resting,'GREENWOOD_TREE',T);

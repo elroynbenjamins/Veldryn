@@ -628,6 +628,37 @@ export interface WorldBossSharedPreviewBindingV2 {
  * gems/alchemy migration, or synchronization is implied. The independent
  * verifier must confirm the complete binding; synthetic fixtures are QA only.
  */
+// Process-local integrity for the subset diagnostic only. This is not a
+// durable certificate or a settlement authorization. Hash just the evidence
+// consumed by fairness, not a long (>1024 events) combat timeline.
+interface WorldBossFairnessEvidenceV2{
+ readonly binding:WorldBossSharedPreviewBindingV2;
+ readonly reviewRulesDigest:string;
+ readonly compiledActorDigests:readonly {actorId:string;digest:string}[];
+ readonly combat:CombatResult;
+ readonly localBossHpLoss:number;
+ readonly globalHpCredited:number;
+ readonly releaseReady:boolean;
+ readonly persisted:boolean;
+ readonly rewardGranted:boolean;
+}
+const issuedWorldBossFairnessEvidence=new WeakMap<object,string>();
+function worldBossFairnessEvidenceDigest(r:WorldBossFairnessEvidenceV2):string{
+ return enemyV2SnapshotDigest({
+  binding:r.binding,reviewRulesDigest:r.reviewRulesDigest,compiledActorDigests:r.compiledActorDigests,
+  players:r.combat.players.map(p=>p.definition),
+  enemies:r.combat.enemies.map(e=>({definition:e.definition,hp:e.hp})),
+  localBossHpLoss:r.localBossHpLoss,globalHpCredited:r.globalHpCredited,
+  releaseReady:r.releaseReady,persisted:r.persisted,rewardGranted:r.rewardGranted,
+ });
+}
+export function isIntactWorldBossFairnessEvidenceV2(value:unknown):boolean{
+ if(!value||typeof value!=='object')return false;
+ const issued=issuedWorldBossFairnessEvidence.get(value);
+ if(!issued)return false;
+ try{return issued===worldBossFairnessEvidenceDigest(value as WorldBossFairnessEvidenceV2);}
+ catch{return false;}
+}
 export function simulateWorldBossSharedEngineReviewV2(
  input:CombatInput,
  builds:readonly VerifiedSkillBuildV2[],
@@ -674,10 +705,12 @@ export function simulateWorldBossSharedEngineReviewV2(
  const protection=collectProtection?reviewWorldBossProtectionV2(trace,finalInput.players.map(p=>p.id),
   Object.fromEntries([...combat.players,...combat.enemies].map(p=>[p.definition.id,p.shield]))):null;
  const {players:_reviewPlayers,enemies:_reviewEnemies,...reviewRules}=finalInput;
- return {combat,binding,reviewRulesDigest:enemyV2SnapshotDigest(reviewRules),protection,guardReview:guardRuntime?.read()??null,preparation:preparation??null,compiledActorDigests:compiled.compiledActorDigests,
+ const review={combat,binding,reviewRulesDigest:enemyV2SnapshotDigest(reviewRules),protection,guardReview:guardRuntime?.read()??null,preparation:preparation??null,compiledActorDigests:compiled.compiledActorDigests,
   equipmentEvidence:compiled.evidence,
   localBossHpLoss:Math.max(0,finalInput.enemies[0].stats.maxHp-combat.enemies[0].hp),
   globalHpCredited:0 as const,releaseReady:false as const,
   persisted:false as const,rewardGranted:false as const,
   enemyKitAuthority:false as const,guardSettlement:false as const};
+ issuedWorldBossFairnessEvidence.set(review,worldBossFairnessEvidenceDigest(review));
+ return review;
 }

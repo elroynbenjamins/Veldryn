@@ -259,3 +259,42 @@ assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,verifyRese
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:directWood.state}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:{...routeConfig,bindings:routeConfig.bindings.slice(0,1)}}));
 console.log('ACTIVITY_LOADOUT_RESERVATION: five encounter scopes, source revision and copy custody, deterministic no-write projections');
+
+import {enqueueActivity} from '../src/core/activity-queue';
+import {reviewActivityLoadoutQueueStart,reviewActivityLoadoutOfflineClaim} from '../src/core/activity-loadout-transition-review';
+let queued=enqueueActivity(routedState,{kind:'gathering',targetId:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:60}});
+queued=enqueueActivity(queued,{kind:'combat',targetId:'MOSS_RAT',goal:{kind:'duration_seconds',value:60}});
+const queueInitial=reviewActivityLoadoutQueueStart(queued,2000,routeConfig).state;
+assert.equal(queueInitial.activity?.kind,'woodcutting');
+assert.equal(queueInitial.character?.selectedCosmeticPetId,'PET_001');
+const queueSnapshot=JSON.stringify(queueInitial);
+const queueBoundary=reviewActivityLoadoutOfflineClaim(queueInitial,62000,routeConfig);
+assert.equal(queueBoundary.state.activity?.kind,'combat');
+assert.equal(queueBoundary.state.activity?.startedAtMs,62000);
+assert.equal(queueBoundary.state.character?.selectedCosmeticPetId,'PET_018');
+const queueLate=reviewActivityLoadoutOfflineClaim(queueInitial,92000,routeConfig);
+assert.equal(queueLate.state.activity?.kind,'combat');
+assert.equal(queueLate.state.character?.faith?.selectedBlessingIds?.combat,'SUNFIRE_VOW');
+assert.equal(queueLate.reward.activityResults?.some(row=>row.activity.kind==='woodcutting'),true);
+assert.equal(queueLate.reward.activityResults?.some(row=>row.activity.kind==='combat'),true);
+const queueSplit=reviewActivityLoadoutOfflineClaim(queueBoundary.state,92000,routeConfig);
+assert.deepEqual(queueLate.state.character?.equipment,queueSplit.state.character?.equipment);
+assert.equal(queueLate.state.character?.xp,queueSplit.state.character?.xp);
+assert.equal(queueLate.state.character?.gold,queueSplit.state.character?.gold);
+assert.deepEqual(queueLate.state.inventory,queueSplit.state.inventory);
+assert.equal(JSON.stringify(queueInitial),queueSnapshot);
+const paused=reviewActivityLoadoutOfflineClaim(queueInitial,62000,{...routeConfig,bindings:[routeConfig.bindings[0]]});
+assert.equal(paused.state.activity,null);
+assert.equal(paused.state.character?.activityQueue?.length,1);
+assert.equal(paused.state.character?.activityQueuePausedReason,'loadout_combat_setup_confirmation_required');
+assert.equal(paused.state.character?.selectedCosmeticPetId,'PET_001');
+assert.throws(()=>reviewActivityLoadoutOfflineClaim(queueInitial,62000,{...routeConfig,verifyNoFrozenEncounter:()=>false}));
+console.log('ACTIVITY_LOADOUT_QUEUE_REVIEW: actual offline handoffs, split claim parity, missing combat preset pause and reservation fence');
+
+
+// Omission of the optional hook is exact legacy behavior, not an implicit auto-switch.
+import {startNextQueuedActivity} from '../src/core/game';
+assert.deepEqual(startNextQueuedActivity(JSON.parse(JSON.stringify(queued)),2000),startNextQueuedActivity(JSON.parse(JSON.stringify(queued)),2000,undefined));
+assert.deepEqual(claimActivity(JSON.parse(queueSnapshot),62000),claimActivity(JSON.parse(queueSnapshot),62000,undefined));
+assert.throws(()=>reviewActivityLoadoutQueueStart(queued,2000,{...routeConfig,verifyNoFrozenEncounter:()=>false}));
+assert.equal(JSON.stringify(queueInitial),queueSnapshot);

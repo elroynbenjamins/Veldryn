@@ -38,6 +38,7 @@ export const socialEarlyRows={
   // Compact victory receipt labels (Russian and Turkish).
   "To claim": ["К получению","Alınacak"],
   "Already earned": ["Уже начислено","Zaten kazanıldı"],
+  "Completion reward": ["Награда за завершение","Tamamlama ödülü"],
   "Total from this run": ["Всего за этот поход","Bu seferden toplam"],
   "Estimated until claimed.": ["Предварительно до получения награды.","Ödül alınana kadar tahminidir."],
   "Reward details": ["Сведения о награде","Ödül ayrıntıları"],

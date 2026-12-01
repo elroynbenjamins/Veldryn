@@ -25,9 +25,23 @@ insert into public.server_action_receipts values
 \ir chronicle-2026-storage-candidate.sql
 \ir chronicle-2026-storage-candidate-tests.sql
 
+-- The install commits before historical recovery; live receipts are captured immediately.
+do $begin
+ if (select count(*) from private.remembrance_2026_receipt_totals)<>0 then raise exception 'installation unexpectedly scanned historical receipts';end if;
+ if (select backfilled_at from private.remembrance_2026_capture where singleton) is not null then raise exception 'backfill marked complete too soon';end if;
+end $;
+insert into public.server_action_receipts values
+ ('00000000-0000-4000-8000-000000000001','online_game_v1','new-fish','{"result":{"activity":{"kind":"fishing"},"reward":{"items":[{"itemId":"SILVERFIN","quantity":7}]}}}','2026-11-30 00:00+00');
+do $begin
+ if (select count(*) from private.remembrance_2026_receipt_totals)<>1 then raise exception 'live trigger unavailable before backfill';end if;
+ if private.backfill_remembrance_2026()<>1 then raise exception 'historical backfill should add only unseen receipt';end if;
+ if private.backfill_remembrance_2026()<>0 then raise exception 'backfill replay duplicated receipts';end if;
+ if (select backfilled_at from private.remembrance_2026_capture where singleton) is null then raise exception 'backfill completion missing';end if;
+end $;
+
 do $$
 begin
- if (select count(*) from private.remembrance_2026_receipt_totals)<>1 then raise exception 'backfill or QA exclusion failed';end if;
+ if (select count(*) from private.remembrance_2026_receipt_totals)<>2 then raise exception 'backfill or QA exclusion failed';end if;
  if (select ore from private.remembrance_2026_receipt_totals where receipt_id='old-ore')<>5 then raise exception 'backfill count failed';end if;
  if has_table_privilege('anon','private.remembrance_chronicle_snapshots','SELECT') or has_table_privilege('authenticated','private.remembrance_2026_receipt_totals','SELECT') or has_table_privilege('service_role','private.remembrance_chronicle_snapshots','SELECT') then raise exception 'private table leaked';end if;
  begin
@@ -40,7 +54,6 @@ end $$;
 
 -- New, duplicate, pruned and future-dated receipt paths.
 insert into public.server_action_receipts values
- ('00000000-0000-4000-8000-000000000001','online_game_v1','new-fish','{"result":{"activity":{"kind":"fishing"},"reward":{"items":[{"itemId":"SILVERFIN","quantity":7}]}}}','2026-11-30 00:00+00'),
  ('00000000-0000-4000-8000-000000000001','online_game_v1','future-fish','{"result":{"activity":{"kind":"fishing"},"reward":{"items":[{"itemId":"SILVERFIN","quantity":100}]}}}','2026-12-31 00:00+00');
 delete from public.server_action_receipts where idempotency_key='new-fish';
 insert into public.server_action_receipts values
@@ -60,7 +73,19 @@ begin
  definition:=pg_get_functiondef('private.finalize_remembrance_chronicle_2026()'::regprocedure);
  execute replace(definition,'clock_timestamp()', '(timestamptz ''2026-12-31 00:01:00+00'')');
 end $$;
-do $$
+-- Even at reveal, refuse an incomplete backfill. Roll back the injected flag.
+begin;
+update private.remembrance_2026_capture set backfilled_at=null where singleton;
+do $begin
+ begin
+  perform private.finalize_remembrance_chronicle_2026();
+  raise exception 'incomplete backfill unexpectedly finalized';
+ exception when raise_exception then
+  if sqlerrm<>'chronicle_backfill_incomplete' then raise;end if;
+ end;
+end $;
+rollback;
+do $
 declare view jsonb;
 begin
  if private.finalize_remembrance_chronicle_2026()<>2 then raise exception 'snapshot account count failed';end if;

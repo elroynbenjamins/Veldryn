@@ -82,3 +82,64 @@ jobs:
         run: |
           pnpm --dir backend exec tsc -p tsconfig.online.json
           node backend/dist/online/backend/online/tests/coop-loadout.js
+
+  # Exact branch-head patch is separate from the ordinary PR merge-checkout
+  # parity gate. Never use a merge artifact to overwrite a different tree.
+  # Restricted to the existing hidden consolidated 2.0 draft; no writes to
+  # Git refs, no deployment credentials and no relaxed required checks.
+  exact_head_review:
+    name: Hidden 2.0 exact-head Edge regeneration patch
+    needs: verify
+    if: ${{ always() && needs.verify.result == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.number == 2008 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'review/v2-set-milestone-budget-20261129' && github.event.pull_request.base.ref == 'review/v2-equipment-specialization-synergy-20261129' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Build exact-head review patch and verify both isolated bundles
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test -z "$(git status --porcelain)"
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+          gameplay=backend/supabase/functions/gameplay/index.ts
+          coop=backend/supabase/functions/coop/index.ts
+          # Refuse unexpected generated or tracked files. A clean branch
+          # after regeneration is also a valid result (empty patch).
+          while IFS= read -r changed; do
+            case "$changed" in
+              ""|"$gameplay"|"$coop") ;;
+              *) echo "Unexpected regenerated path: $changed"; exit 1 ;;
+            esac
+          done < <(git diff --name-only HEAD)
+          test -z "$(git ls-files --others --exclude-standard)"
+          mkdir -p /tmp/v2-edge-head-review
+          git diff --binary --full-index HEAD -- "$gameplay" "$coop" > /tmp/v2-edge-head-review/edge.patch
+          cp "$gameplay" /tmp/v2-edge-head-review/gameplay.ts
+          cp "$coop" /tmp/v2-edge-head-review/coop.ts
+          printf 'checkout_sha=%s\nhead_sha=%s\nbase_sha=%s\nrun_id=%s\n' "$EXPECTED_HEAD" "$EXPECTED_HEAD" "$EXPECTED_BASE" "$GITHUB_RUN_ID" > /tmp/v2-edge-head-review/PROVENANCE
+          (cd /tmp/v2-edge-head-review && sha256sum gameplay.ts coop.ts edge.patch PROVENANCE > SHA256SUMS)
+      - name: Retain verified exact-head patch for manual hidden-branch import
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-edge-head-review-${{ github.event.pull_request.head.sha }}
+          path: /tmp/v2-edge-head-review/
+          if-no-files-found: error
+          retention-days: 7

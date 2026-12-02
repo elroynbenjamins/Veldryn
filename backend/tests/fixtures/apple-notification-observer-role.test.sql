@@ -45,6 +45,21 @@ begin
    has_function_privilege(role_name,
    'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE')
  then raise exception 'OBSERVER_CAN_EXECUTE_WORKER_FUNCTION';end if;
+ -- Granting the observer role must not create inheritance or PUBLIC
+ -- permissions for the three Supabase Data API roles.
+ if exists (
+  select 1 from unnest(array['anon','authenticated','service_role']::text[]) as test_role(role_name)
+  where has_table_privilege(test_role.role_name,
+    'private.apple_notification_inbox_candidate','SELECT') or
+   has_table_privilege(test_role.role_name,
+    'private.apple_notification_tasks_candidate','SELECT') or
+   has_table_privilege(test_role.role_name,
+    'private.apple_notification_receipts_candidate','SELECT') or
+   has_function_privilege(test_role.role_name,
+    'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE') or
+   has_function_privilege(test_role.role_name,
+    'private.apple_notification_claim_kind_candidate(text)','EXECUTE')
+ ) then raise exception 'OBSERVER_PRIVILEGES_LEAKED_TO_CLIENT_ROLES';end if;
  if (select count(*) from pg_policies
   where schemaname='private' and
    policyname in ('apple_inbox_observer_read_candidate',

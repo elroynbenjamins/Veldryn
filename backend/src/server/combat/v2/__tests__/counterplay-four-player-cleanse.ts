@@ -4,7 +4,7 @@
  * Dungeon/Party 2.0 adapter or a production roster/gear receipt test.
  */
 import {strict as assert} from 'node:assert';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import type {AbilityDefinition,CombatInput,CombatantDefinition,CombatV2Resource} from '../../types';
 
 const stats={

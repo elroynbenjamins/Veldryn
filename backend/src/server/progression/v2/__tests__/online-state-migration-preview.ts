@@ -1,4 +1,4 @@
-import {previewOnlineSnapshotMigrationV2} from '../online-state-migration-preview';
+import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2} from '../online-state-migration-preview';
 import {
   legacySkillTotalXpAtLevelV1,legacyCombatLevelFromXpV1,
 } from '../legacy-migration-preview';
@@ -65,3 +65,29 @@ fails(()=>previewOnlineSnapshotMigrationV2({...live,state:{...live.state,skills:
 fails(()=>previewOnlineSnapshotMigrationV2({...live,state:{...live.state,skills:[{skillId:'injected',level:100,xp:9999999}]}}),'unknown skill');
 fails(()=>previewOnlineSnapshotMigrationV2({...live,state:{...live.state,character:{id:activeId,level:0,xp:0}}}),'invalid combat level');
 console.log('PASS: current online_game_states JSON active/parked migration projection, drift recovery, authorization identifiers and immutable legacy saves');
+
+const {otherCharacters: omittedRoster,...legacyState}=live.state;
+const oldSingle={...live,state:legacyState};
+const rosterProof={accountId:account,gameRevision:19,completeOwnedCharacterIds:[activeId]};
+const legacyBefore=JSON.stringify(oldSingle);
+fails(()=>previewOnlineSnapshotMigrationV2(oldSingle),'strict path still rejects missing roster');
+const legacyProjection=previewLegacySingleCharacterSnapshotMigrationV2(oldSingle,rosterProof);
+eq(legacyProjection.characters.length,1,'verified legacy single character');
+eq(legacyProjection.characters[0].characterId,activeId,'legacy active exact');
+eq(JSON.stringify(legacyProjection.characters[0]),JSON.stringify(result.characters[0]),'same projection as explicit roster');
+eq(JSON.stringify(oldSingle),legacyBefore,'legacy source remains byte-equivalent JSON');
+for(const proof of [
+  {...rosterProof,accountId:parkedId},
+  {...rosterProof,gameRevision:18},
+  {...rosterProof,completeOwnedCharacterIds:[]},
+  {...rosterProof,completeOwnedCharacterIds:[activeId,parkedId]},
+  {...rosterProof,completeOwnedCharacterIds:[activeId,activeId]},
+  {...rosterProof,completeOwnedCharacterIds:[parkedId]},
+  {...rosterProof,completeOwnedCharacterIds:Array(1)},
+])fails(()=>previewLegacySingleCharacterSnapshotMigrationV2(oldSingle,proof),'reject incomplete or mismatched relational roster');
+for(const otherCharacters of [null,undefined,{},[],[live.state.otherCharacters[0]]])
+  fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,otherCharacters}},rosterProof),'never override explicit roster');
+fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,character_id:null},rosterProof),'no active identity');
+fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,character:null}},rosterProof),'no active character');
+fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,character:{...legacyState.character,id:parkedId}}},rosterProof),'wrong active identity');
+console.log('PASS: omitted legacy roster requires exact relational identity and revision; no source mutation');

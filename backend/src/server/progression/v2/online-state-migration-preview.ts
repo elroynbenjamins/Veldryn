@@ -109,3 +109,38 @@ export function previewOnlineSnapshotMigrationV2(row:OnlineSnapshotRowV1):Online
     preservesSourceSnapshot:true,
   };
 }
+
+/** REVIEW ONLY. Caller must obtain the COMPLETE relational roster in the
+ * same consistent database snapshot as the game row. No auth/write authority. */
+export interface LegacySingleCharacterRosterProofV2 {
+  readonly accountId: unknown;
+  readonly gameRevision: unknown;
+  readonly completeOwnedCharacterIds: readonly unknown[];
+}
+
+/** Old single-character saves omitted otherCharacters. Never assume that
+ * omission means an empty roster, or repair a present but malformed roster. */
+export function previewLegacySingleCharacterSnapshotMigrationV2(
+  row:OnlineSnapshotRowV1,proof:LegacySingleCharacterRosterProofV2,
+):OnlineSnapshotMigrationV2{
+  const state=object(row?.state);
+  if(!state||Object.prototype.hasOwnProperty.call(state,'otherCharacters'))
+    throw Error('state_migration_v2_not_legacy_single_character');
+  if(!row||!isUuid(row.account_id)||!isUuid(row.character_id)||
+     !Number.isSafeInteger(row.revision)||Number(row.revision)<0||
+     !proof||!isUuid(proof.accountId)||
+     proof.accountId.toLowerCase()!==row.account_id.toLowerCase()||
+     proof.gameRevision!==row.revision||
+     !Array.isArray(proof.completeOwnedCharacterIds)||
+     proof.completeOwnedCharacterIds.length!==1||
+     !Object.prototype.hasOwnProperty.call(proof.completeOwnedCharacterIds,0)||
+     !isUuid(proof.completeOwnedCharacterIds[0])||
+     proof.completeOwnedCharacterIds[0].toLowerCase()!==row.character_id.toLowerCase())
+    throw Error('state_migration_v2_unverified_single_roster');
+  const active=object(state.character);
+  if(!active||!isUuid(active.id)||active.id.toLowerCase()!==row.character_id.toLowerCase())
+    throw Error('state_migration_v2_active_character_mismatch');
+  return previewOnlineSnapshotMigrationV2({
+    ...row,state:{...state,otherCharacters:[]},
+  });
+}

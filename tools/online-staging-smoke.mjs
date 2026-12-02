@@ -40,6 +40,26 @@ async function edge(endpoint,method,body){
 }
 const gameplay=(method,body)=>edge('gameplay',method,body);
 
+
+// Optional pre-release private-route rehearsal. Dedicated authenticated staging
+// account only; never simulate dates or insert release attestations. No grants.
+const sealedRemembrance=process.env.ONLINE_SMOKE_REMEMBRANCE_SEALED==='true';
+async function checkSealedRemembrance(){
+  for(const view of ['remembrance','remembrance-archive']){
+    // A client-supplied account id must never select another identity.
+    const path='gameplay?view='+view+'&accountId=00000000-0000-4000-8000-000000000000';
+    const result=await fetch(`${base}/functions/v1/${path}`,{headers:gameplayHeaders,signal:AbortSignal.timeout(20000)});
+    if(!result.ok)throw Error('Sealed Remembrance '+view+' returned HTTP '+result.status);
+    if(!/no-store/i.test(result.headers.get('cache-control')??''))throw Error('Private Remembrance response must not be cached');
+    const payload=await result.json();
+    if(payload.accountId!==session.user.id||payload.view!==null)throw Error('Sealed Remembrance account scope or release gate failed: '+view);
+    const denied=await fetch(`${base}/functions/v1/${path}`,{method:'POST',headers:gameplayHeaders,body:'{}',signal:AbortSignal.timeout(20000)});
+    if(denied.status!==405)throw Error('Private Remembrance route accepted a write: '+view);
+  }
+  console.log('PASS: authenticated Remembrance routes sealed, account-scoped, no-store and GET-only');
+}
+if(sealedRemembrance)await checkSealedRemembrance();
+
 const before=await gameplay('GET');
 if(before.accountId!==session.user.id||!before.state||!Number.isSafeInteger(before.version))throw new Error('Gameplay read returned an invalid account-scoped snapshot.');
 if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check.');

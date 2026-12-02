@@ -11,6 +11,7 @@ create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table private.account_erasure_write_fence_candidate(
  account_id uuid primary key,fenced boolean not null);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 create table private.apple_notification_inbox_candidate(
  notification_id uuid primary key,state text not null,task_kind text not null,
  account_id uuid,original_transaction_id text,transaction_id text);
@@ -39,6 +40,8 @@ insert into auth.users values
 insert into private.account_erasure_write_fence_candidate values
  ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('00000000-0000-4000-8000-000000000001');
 insert into private.apple_account_bindings_candidate values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 insert into private.apple_notification_inbox_candidate values
@@ -181,6 +184,7 @@ begin
  delete from private.apple_notification_receipts_candidate
  where notification_id=supporter and revision=2;
 
+ perform private.account_erasure_serial_gate_begin_candidate(account);
  update private.account_erasure_write_fence_candidate
  set fenced=true where account_id=account;
  denied:=false;

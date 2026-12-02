@@ -264,6 +264,11 @@ const supplies=fixture();supplies.account.companionSanctuary!.expeditionPensLeve
 supplies.account.companionMaterials={...supplies.account.companionMaterials,SUPPLIES:5};
 const suppliesGold=supplies.character!.gold;rejects(()=>command(supplies,'companion_supplies'),'retired supply purchase rejected');
 ok(supplies.account.companionMaterials!.SUPPLIES===5&&supplies.character!.gold===suppliesGold,'retired purchase does not modify existing balances');
+const supplyBank=supplies.bank.gold??0,converted=command(supplies,'companion_unequip');
+ok(converted.bank.gold===supplyBank+250&&converted.character!.gold===suppliesGold&&converted.account.companionMaterials!.SUPPLIES===undefined,'legacy supplies convert to shared Gold at original price');
+ok(converted.account.companionMaterials!.IRONWOOD_FANG===supplies.account.companionMaterials!.IRONWOOD_FANG,'unrelated companion materials preserved');
+const convertedAgain=command(parseSaveBackup(createSaveBackup(converted)),'companion_unequip');
+ok(convertedAgain.bank.gold===supplyBank+250,'supply compensation survives reload without replay');
 let bondReward=fixture();rejects(()=>command(bondReward,'companion_bond_reward',{id:'UNIT_001'}),'bond reward needs real progression');bondReward.account.combatCompanionProgress!.UNIT_001=applyCompanionBondXp(bondReward.account.combatCompanionProgress!.UNIT_001,270);
 const bondEssence=bondReward.account.companionEssence!;bondReward=command(bondReward,'companion_bond_reward',{id:'UNIT_001'});ok(bondReward.account.companionEssence===bondEssence+20,'bond milestone paid');
 bondReward=parseSaveBackup(createSaveBackup(bondReward));rejects(()=>command(bondReward,'companion_bond_reward',{id:'UNIT_001'}),'bond reward cannot replay after reload');

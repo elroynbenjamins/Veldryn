@@ -51,7 +51,7 @@ const craftButton=collection.indexOf('accessibilityState={{disabled:!ready||craf
 const detailsAt=collection.indexOf('<RecipeCard key={recipe.id}');
 ok(craftButton>collection.indexOf('style={s.itemHero}')&&detailsAt>craftButton&&collection.includes('detailsOnly externalQuantity={craftCount}'),
  'Selected gear must offer a craft action before compact details');
-ok(recipeCard.includes("<ForgeOddsGuide itemId={output.id} forgeLevel={state.skills.find(row=>row.skillId==='forge')?.level??1}/>")&&recipeCard.includes("detailTab==='stats'")&&!collection.includes('<ForgeOddsGuide'),
+ok(recipeCard.includes("<ForgeOddsGuide key={output.id} itemId={output.id} forgeLevel={state.skills.find(row=>row.skillId==='forge')?.level??1} alwaysOpen textScale={state.settings.textScale??1}/>")&&recipeCard.includes("detailTab==='rarity'")&&oddsGuide.includes("alwaysOpen||open")&&!collection.includes('<ForgeOddsGuide'),
  'Rarity odds guide must be inside equipment Stats tab without duplicate queue contents');
 ok(collection.includes("type EquipmentCraftingSkill='smithing'|'tailoring'")&&read('src/screens/SkillsScreen.tsx').includes("initialSkill==='smithing'||initialSkill==='tailoring'"),
  'Smithing and Tailoring must use the same odds-bearing equipment crafting collection');
@@ -66,7 +66,7 @@ ok(oddsGuide.includes('craftedGearQualityChanceAtLeast(quality)')&&oddsGuide.inc
 ok(oddsGuide.includes("gt('Rarity and quality roll on claim.')")&&oddsGuide.includes("gt('Rarity and quality both affect stats.')"),
  'Rarity/quality preview must explain claim-time randomness and real stat effects without misleading tier-based rarity odds');
 
-ok(oddsGuide.includes('style={s.chanceGrid}')&&oddsGuide.includes('s.chanceTile')&&oddsGuide.includes("const stacked=width<320||fontScale>=1.45"),
+ok(oddsGuide.includes('style={s.chanceGrid}')&&oddsGuide.includes('s.chanceTile')&&oddsGuide.includes("const stacked=width<320||Math.max(fontScale,textScale)>=1.3"),
  'Forge odds must use space-efficient two-column tiles that expand for accessibility or narrow screens');
 ok(oddsGuide.includes('const usableWidth=trackWidth-2*SLIDER_INSET')&&oddsGuide.includes('position-SLIDER_INSET'),
  'Quality slider taps must account for its inset so Q0 and Q100 can be reached accurately');

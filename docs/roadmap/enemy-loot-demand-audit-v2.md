@@ -100,3 +100,24 @@ These are separate marginal estimates, not additive total crafting duration or a
 - For optional rare trophies, target at least one clearly identified reachable specialist, a secondary route when practical, and predictable upper-tail progression (test pity explicitly before enabling). Do not require a rare roll to complete the tutorial.
 - Do not use the Market as a 2.0 prerequisite. If a material lacks a legitimate reachable source at launch, replace the draft requirement with a verified material or defer the affected item; do not enable a broken recipe.
 - Next: use actual validated combat throughput for all nine class builds with level-appropriate gear, victory rate, food and interruptions, then evaluate complete mixed-slot upgrades and actual small sets. Candidate T5 recipes and final source aliases must be reconciled before making any authoritative recipe changes.
+
+
+## Approved design direction — diversified equipment bills (2026-12-02)
+
+Owner approved the resource-diversity approach and higher requirements for unique/rare sets. This supersedes blanket quantity increases as the primary difficulty mechanism; earlier projections are historical sensitivity evidence, not final recipes. Preserve slower overall acquisition and faster starter/tutorial gear. Review every bill recursively through components, binders and processing. Target ordinary equipment at no more than 25–30% of total acquisition effort attributable to a single enemy, accounting for shared drops, actual achievable throughput and all nested inputs. Prefer multiple viable enemy families rather than multiplying copies of one trophy. Measure effort, not item counts. Exception review required for deliberately specialized unique gear.
+
+| Tier | Underlying resources | Reusable crafted components | Rare drop types | Enemy families |
+| --- | --- | --- | --- | --- |
+| T1 | 3–4 | 1–2 | 0 | 1 |
+| T2 | 4–6 | 2–3 | 0–1 | 1–2 |
+| T3 | 5–8 | 3–4 | 1 | 2–3 |
+| T4 | 7–10 | 4–5 | 1–2 | 2–4 |
+| T5 | 8–12 | 4–6 | 2–3 | 3–4 |
+
+Flexible design targets, not hard per-slot minima. Do not invent ingredients merely to meet counts. Illustrative advanced ordinary effort split: 35% gathered resources, 30% common combat materials, 25% processing/assembly, 10% rare combat materials. These categories are mutually exclusive time buckets, not stack proportions. Keep recipes compact, typically a handful of reusable components and a small number of signature trophies. Different armor/weapon archetypes should have materially distinct bills. Keep craft and wear gates separate; basic profession progression must not depend on combat or a second profession's level, and ordinary gear cannot depend on the future Market.
+
+Unique/rare sets: initial **review** budget 1.25–1.5× comparable ordinary acquisition time; exceptionally gated prestige pieces may exceed it with explicit justification. Increase breadth and signature rarity first, rather than bulk trophy count. Compare matched tier/slot/role and actual small set size; no automatic higher rarity/stat roll or arbitrary scarcity premium from choosing another ordinary route. Dungeon-exclusive drops remain exclusive, not duplicated in crafting. No mandatory rare tutorial ingredient.
+
+Example T4 plate chest design (unregistered proposal): alloy bars (ore + Amberglass + Dust), reinforced leather (hide + wood + botanical Sunscale), rivets (ingots + plate), binder (existing verified Alchemy formula), one rare construct trophy. Validate identities, bill quantities, existing component recipes, and source unlocks before authoring; don't silently replace canonical binder or processing definitions. Avoid creating separate variants of equivalent resources.
+
+Next review: recursively expand source-pinned #1598 ordinary recipes and compare role-specific bills. Flag hidden raw-material concentration, single-source mandatory trophies, unknown inputs, repeated processing dependencies, and route inequity. Use true server reward/throughput evidence before evaluating enemy effort; unknown source or rates remain unresolved, not zero. Reconcile T5 #2180 and rare/unique source classification. Then author revised candidate bills and compare complete set acquisition across nine classes before updating canonical client/server recipes. Keep all reward and mint gates closed.

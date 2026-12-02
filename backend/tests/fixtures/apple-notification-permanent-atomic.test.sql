@@ -106,6 +106,22 @@ begin
  if exists(select 1 from private.apple_transactions_candidate) or
     exists(select 1 from private.apple_notification_receipts_candidate)
  then raise exception 'NEGATIVE_CASE_PERSISTED';end if;
+ -- Without a provisioned per-account serial gate, a valid signed fact
+ -- MUST fail before writing any ledger row or a durable receipt.
+ delete from private.account_erasure_serial_gate_candidate where account_id=a;
+ denied:=false;
+ begin
+  perform private.apple_notification_commit_permanent_candidate(
+   purchase_id,1,(claim->>'leaseToken')::uuid,
+   'vip','1002','1001',buy_time,signed_time,null,repeat('e',64));
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'MISSING_GATE_SETTLED_VIP';end if;
+ if exists(select 1 from private.apple_transactions_candidate)
+ then raise exception 'MISSING_GATE_CHANGED_LEDGER';end if;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(a);
  proof:=private.apple_notification_commit_permanent_candidate(
   purchase_id,1,(claim->>'leaseToken')::uuid,
   'vip','1002','1001',buy_time,signed_time,null,repeat('e',64));

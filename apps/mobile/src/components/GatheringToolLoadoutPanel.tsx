@@ -167,7 +167,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
    <View style={s.metric}><Text style={s.eyebrow}>{gt('RARE FINDS')}</Text><Text style={[s.totalNumber,{color:C.info}]}>+{gatheringToolPercent(totals.rarityChanceRelativePercent)}%</Text><Text style={s.sub}>{gt('relative chance')}</Text></View>
    <View style={s.metric}><Text style={s.eyebrow}>{gl(skillId)} XP</Text><Text style={s.totalNumber}>+{gatheringToolPercent(totals.skillXpRelativePercent)}%</Text></View>
   </View>
-  <ScrollView ref={selector} horizontal nestedScrollEnabled showsHorizontalScrollIndicator
+  <ScrollView ref={selector} horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}
     contentContainerStyle={s.tiers} keyboardShouldPersistTaps="handled"
     onContentSizeChange={()=>{contentMeasured.current=true;revealInitialTier();}}>
    {tools.map(tool=>{

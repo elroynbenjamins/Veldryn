@@ -26,9 +26,10 @@ async function run(){
    create table private.combat_v2_solo_snapshots_v1(encounter_id text primary key,account_id uuid,character_id uuid,snapshot_digest text,payload jsonb);
    create table private.combat_v2_solo_reward_receipts_v1(encounter_id text primary key,account_id uuid,character_id uuid,source_key text unique,snapshot_digest text,outcome_digest text,grant_digest text,receipt_digest text,policy_id text,receipt jsonb);
    create table private.qa_gold_inbox(source_key text primary key);
+   create table private.reward_inbox_v1(id uuid primary key default gen_random_uuid(),account_id uuid not null,source_key text not null,source_kind text not null check(source_kind in ('party','guild','dungeon','gift')),source_id uuid not null,title text not null,body text not null,attachments jsonb not null,claimed_at timestamptz,unique(account_id,source_key));
    insert into public.characters values ('${characterId}','${accountId}',100),('${otherId}','${accountId}',50);
    insert into public.character_wallets values ('${characterId}',100),('${otherId}',50);
-   insert into public.online_game_states values ('${accountId}','${characterId}','{"character":{"id":"${characterId}","gold":100},"inventory":{"stacks":[]},"account":{"bondstones":12},"otherCharacters":[{"character":{"id":"${otherId}","gold":50}}]}',12);
+   insert into public.online_game_states values ('${accountId}','${characterId}','{"character":{"id":"${characterId}","gold":100},"inventory":{"capacity":2,"stacks":[]},"account":{"bondstones":12},"otherCharacters":[{"character":{"id":"${otherId}","gold":50}}]}',12);
   `);
   async function seed(s){
    await db.query('insert into private.combat_v2_solo_snapshots_v1 values ($1,$2::uuid,$3::uuid,$4,$5::jsonb)',[s.encounterId,s.accountId,s.characterId,snapshotDigest,JSON.stringify({snapshotDigest})]);
@@ -100,12 +101,45 @@ async function run(){
   await assert.rejects(store.commitOnce(mixed,receipt(mixed,7,'material','ore')),/gold_review_requires_single_canonical_grant/);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed,Number.MAX_SAFE_INTEGER)),/gold_overflow/);
   assert.deepEqual(await state(),essenceCredit);
+  const materialStore=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalMaterialReviewOnly:true,canonicalClaimedHistoryReviewOnly:true});
+  assert.throws(()=>transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalClaimedHistoryReviewOnly:true}),/history_requires_canonical_review_mode/);
+  const dust=scope('QA_DUST');await seed(dust);
+  const dustPlan=receipt(dust,99998,'material','GEM_DUST');
+  assert.deepEqual(await materialStore.commitOnce(dust,dustPlan),dustPlan);
+  const dustCredit=await state();
+  assert.deepEqual(dustCredit,{...essenceCredit,rev:'16',inventory:{capacity:2,stacks:[{itemId:'GEM_DUST',quantity:99998}]}});
+  const dust2=scope('QA_DUST_2');await seed(dust2);
+  const dustPlan2=receipt(dust2,3,'material','GEM_DUST');
+  assert.deepEqual(await materialStore.commitOnce(dust2,dustPlan2),dustPlan2);
+  const dustCredit2=await state();
+  assert.deepEqual(dustCredit2,{...dustCredit,rev:'17',inventory:{capacity:2,stacks:[{itemId:'GEM_DUST',quantity:99999},{itemId:'GEM_DUST',quantity:2}]}});
+  assert.deepEqual(await materialStore.commitOnce(dust2,dustPlan2),dustPlan2);
+  assert.deepEqual(await state(),dustCredit2);
+  const {rows:history}=await db.query("select source_key,source_kind,attachments,claimed_at is not null as claimed,body from private.reward_inbox_v1 order by source_key");
+  assert.equal(history.length,2);
+  assert.ok(history.every(row=>row.source_kind==='gift'&&row.claimed&&row.attachments.length===0));
+  assert.ok(history.some(row=>row.source_key===dustPlan2.sourceKey&&row.body.includes(dustPlan2.receiptDigest)));
+  const dustFull=scope('QA_DUST_FULL');await seed(dustFull);
+  await assert.rejects(materialStore.commitOnce(dustFull,receipt(dustFull,1,'material','GEM_DUST')),/material_inventory_full_no_verified_overflow/);
+  await assert.rejects(materialStore.commitOnce(dustFull,receipt(dustFull,1,'material','ore')),/material_review_requires_single_dust_grant/);
+  const dustParked={...scope('QA_DUST_PARKED'),characterId:otherId};await seed(dustParked);
+  await assert.rejects(materialStore.commitOnce(dustParked,receipt(dustParked,1,'material','GEM_DUST')),/material_review_active_character_required/);
+  assert.equal(await materialStore.load(dustFull),null);
+  assert.deepEqual(await state(),dustCredit2);
+  // A pre-existing unrelated history row must roll back a new Gold credit.
+  const historyCollision=scope('QA_HISTORY_COLLISION');await seed(historyCollision);
+  const historyPlan=receipt(historyCollision);
+  const realHistoryGold=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalGoldReviewOnly:true,canonicalClaimedHistoryReviewOnly:true});
+  await db.query("insert into private.reward_inbox_v1(account_id,source_key,source_kind,source_id,title,body,attachments) values ($1::uuid,$2,'gift',gen_random_uuid(),'existing','existing','[]'::jsonb)",[accountId,historyPlan.sourceKey]);
+  await assert.rejects(realHistoryGold.commitOnce(historyCollision,historyPlan),/duplicate key/i);
+  assert.equal(await realHistoryGold.load(historyCollision),null);
+  assert.deepEqual(await state(),dustCredit2);
   await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
   assert.equal((await state()).w,'99');
   assert.equal((await state()).g,'107');
   assert.equal(connections,0);
-  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection');
+  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback');
  }finally{await db.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

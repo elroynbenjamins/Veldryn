@@ -54,6 +54,10 @@ export interface CombatV2RewardSqlStoreDeps {
  readonly canonicalGoldReviewOnly?:true;
  /** Hidden account Essence-only projection rehearsal, mutually exclusive with Gold. */
  readonly canonicalEssenceReviewOnly?:true;
+ /** Hidden ordinary material credit. Currently GEM_DUST only, active inventory only. */
+ readonly canonicalMaterialReviewOnly?:true;
+ /** Use existing already-claimed account history rather than a synthetic Inbox writer. */
+ readonly canonicalClaimedHistoryReviewOnly?:true;
 }
 interface LockedSnapshotRow {
  readonly account_id:string; readonly character_id:string;
@@ -239,6 +243,86 @@ async function creditCanonicalEssenceReview(
  await writeCurrency(tx,scope,row,path,next,value.value,value.value_type===null);
  return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
 }
+// Review-only GEM_DUST path. Match the first-stack behavior of game.ts.
+// Use base capacity conservatively; never infer paid slots or spill to a different custody location.
+const MATERIAL_INVENTORY=`select state#>'{inventory,stacks}' as stacks,
+ jsonb_typeof(state#>'{inventory,capacity}') as capacity_type,
+ state#>>'{inventory,capacity}' as capacity
+ from public.online_game_states where account_id=$1::uuid`;
+const MATERIAL_WRITE=`update public.online_game_states
+ set state=jsonb_set(state,'{inventory,stacks}',$3::jsonb,false),revision=revision+1,updated_at=now()
+ where account_id=$1::uuid and character_id=$2::uuid and revision=$4::bigint
+ and state#>>'{character,id}'=$2::text and state#>'{inventory,stacks}'=$5::jsonb
+ returning state#>'{inventory,stacks}' as stacks,revision::text as revision`;
+const DUST_CAP=99999;
+async function creditCanonicalMaterialReview(
+ tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,
+):Promise<CombatV2RewardGrantWriteProof>{
+ if(grant.kind!=='material'||grant.resourceId!=='GEM_DUST'||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
+  fail('material_review_requires_single_dust_grant');
+ if(grant.amount>DUST_CAP)fail('material_review_batch_limit');
+ const {row}=await lockedCurrencyState(tx,scope);
+ if(row.character_id!==scope.characterId)fail('material_review_active_character_required');
+ const owner=await tx.query<GoldRow>(GOLD_PROFILE,[scope.characterId,scope.accountId]);
+ if(owner.rows.length!==1)fail('material_review_ownership_unverified');
+ const revision=checkedGold(row.revision);
+ if(revision>=MAX_SAFE)fail('material_review_revision_overflow');
+ const r=await tx.query<{stacks:unknown;capacity_type:string|null;capacity:string|null}>(MATERIAL_INVENTORY,[scope.accountId]);
+ const inv=r.rows[0];
+ if(r.rows.length!==1||!inv||inv.capacity_type!=='number'||!Array.isArray(inv.stacks))
+  throw Error('combat_v2_reward_sql_material_inventory_unverified');
+ const capacity=checkedGold(inv.capacity);
+ if(capacity<1n||BigInt(inv.stacks.length)>capacity)fail('material_inventory_capacity_unverified');
+ const original=inv.stacks as unknown[];
+ const next:Record<string,unknown>[]=[];
+ for(const raw of original){
+  if(!record(raw)||typeof raw.itemId!=='string'||!raw.itemId||
+     typeof raw.quantity!=='number'||!Number.isSafeInteger(raw.quantity)||raw.quantity<1)
+   throw Error('combat_v2_reward_sql_material_stack_unverified');
+  if(raw.itemId==='GEM_DUST'&&(raw.instanceId!==undefined||raw.quantity>DUST_CAP))
+   fail('material_dust_stack_unverified');
+  next.push({...raw});
+ }
+ let remaining=grant.amount;
+ const first=next.find(stack=>stack.itemId==='GEM_DUST');
+ if(first){
+  const before=first.quantity as number;
+  const add=Math.min(remaining,DUST_CAP-before);
+  first.quantity=before+add;remaining-=add;
+ }
+ if(remaining){
+  if(BigInt(next.length)>=capacity)fail('material_inventory_full_no_verified_overflow');
+  next.push({itemId:'GEM_DUST',quantity:remaining});
+ }
+ const saved=await tx.query<{stacks:unknown;revision:string}>(MATERIAL_WRITE,
+  [scope.accountId,scope.characterId,JSON.stringify(next),String(revision),JSON.stringify(original)]);
+ if(saved.rows.length!==1||saved.rows[0].revision!==String(revision+1n)||
+    enemyV2SnapshotDigest(saved.rows[0].stacks)!==enemyV2SnapshotDigest(next))
+  fail('material_inventory_write_mismatch');
+ return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
+}
+// Existing Inbox schema accepts gift history. No claimable attachments; no second payout.
+// No ON CONFLICT ignore: an unexpected pre-existing notice must abort the new settlement.
+const INSERT_CLAIMED_HISTORY=`insert into private.reward_inbox_v1
+ (account_id,source_key,source_kind,source_id,title,body,attachments,claimed_at)
+ values ($1::uuid,$2,'gift',gen_random_uuid(),'Combat reward received',$3,'[]'::jsonb,now())
+ returning account_id::text as account_id,source_key,source_kind,source_id::text as source_id,
+ title,body,attachments,claimed_at is not null as claimed`;
+async function appendCanonicalClaimedHistoryReview(
+ tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,receipt:SoloRewardReceiptV2,
+):Promise<CombatV2RewardInboxWriteProof>{
+ const grant=receipt.grants[0];
+ const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':'Gem Dust';
+ const body=grant.amount+' '+label+' has already been credited. No claim is needed. Receipt: '+receipt.receiptDigest+'.';
+ const result=await tx.query<{account_id:string;source_key:string;source_kind:string;source_id:string;title:string;body:string;attachments:unknown;claimed:boolean}>(
+  INSERT_CLAIMED_HISTORY,[scope.accountId,receipt.sourceKey,body]);
+ const r=result.rows[0];
+ if(result.rows.length!==1||!r||r.account_id!==scope.accountId||r.source_key!==receipt.sourceKey||
+    r.source_kind!=='gift'||!uuid(r.source_id)||r.title!=='Combat reward received'||r.body!==body||
+    !Array.isArray(r.attachments)||r.attachments.length!==0||r.claimed!==true)
+  fail('canonical_history_write_mismatch');
+ return {sourceKey:receipt.sourceKey,accountId:scope.accountId,characterId:scope.characterId};
+}
 const INSERT_RECEIPT=
 `insert into private.combat_v2_solo_reward_receipts_v1
  (encounter_id,account_id,character_id,source_key,snapshot_digest,
@@ -259,7 +343,11 @@ export function transactionalSoloRewardStoreV2(
  const pool=deps.pool;
  const canonicalGoldReviewOnly=deps.canonicalGoldReviewOnly===true;
  const canonicalEssenceReviewOnly=deps.canonicalEssenceReviewOnly===true;
- if(canonicalGoldReviewOnly&&canonicalEssenceReviewOnly)fail('currency_review_modes_conflict');
+ const canonicalMaterialReviewOnly=deps.canonicalMaterialReviewOnly===true;
+ const canonicalClaimedHistoryReviewOnly=deps.canonicalClaimedHistoryReviewOnly===true;
+ const canonicalModes=Number(canonicalGoldReviewOnly)+Number(canonicalEssenceReviewOnly)+Number(canonicalMaterialReviewOnly);
+ if(canonicalModes>1)fail('currency_review_modes_conflict');
+ if(canonicalClaimedHistoryReviewOnly&&canonicalModes!==1)fail('history_requires_canonical_review_mode');
  const applyGrant=deps.writers.applyGrant.bind(deps.writers);
  const appendInbox=deps.writers.appendInbox.bind(deps.writers);
  return {
@@ -326,18 +414,23 @@ export function transactionalSoloRewardStoreV2(
      fail('gold_review_requires_single_canonical_grant');
     if(canonicalEssenceReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='companion_essence'||receipt.grants[0].resourceId!=='essence'))
      fail('essence_review_requires_single_canonical_grant');
+    if(canonicalMaterialReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='material'||receipt.grants[0].resourceId!=='GEM_DUST'))
+     fail('material_review_requires_single_dust_grant');
     // Every grant + Inbox call MUST use the same pinned transaction.
     for(const grant of receipt.grants){
      const proof=canonicalGoldReviewOnly
       ?await creditCanonicalGoldReview(grantTx,scope,grant)
       :canonicalEssenceReviewOnly?await creditCanonicalEssenceReview(grantTx,scope,grant)
+      :canonicalMaterialReviewOnly?await creditCanonicalMaterialReview(grantTx,scope,grant)
       :await applyGrant(grantTx,clone(scope),clone(grant));
      if(!proof||proof.grantSourceId!==grant.grantSourceId||
       proof.kind!==grant.kind||proof.resourceId!==grant.resourceId||
       proof.amount!==grant.amount)
       fail('grant_write_not_verified');
     }
-    const inboxProof=await appendInbox(grantTx,clone(scope),clone(receipt));
+    const inboxProof=canonicalClaimedHistoryReviewOnly
+     ?await appendCanonicalClaimedHistoryReview(grantTx,scope,receipt)
+     :await appendInbox(grantTx,clone(scope),clone(receipt));
     if(!inboxProof||inboxProof.sourceKey!==receipt.sourceKey||
      inboxProof.accountId!==scope.accountId||
      inboxProof.characterId!==scope.characterId)

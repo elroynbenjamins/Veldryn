@@ -66,3 +66,18 @@ Applied hidden Supabase migration 20261124123857 to Veldryn Staging only, follow
 
 ## Pass 34 — authoritative Skills → Exploration online cutover
 Added a gated online Exploration surface backed only by the authenticated Scouting snapshot endpoint. When SCOUTING_2_UI_CUTOVER_RELEASED remains false, the current ExplorationPanel is unchanged. When enabled later, Skills → Exploration switches to the server account snapshot: account level/XP, zero character-slot contribution, retained per-character regions/areas/routes, camp occupancy, new assignments and legacy-report count. If server configuration or snapshot ownership fails, the 2.0 view fails closed and explicitly does not fall back to character-local Exploration XP. Dispatch/claim controls remain absent until settlement functions are implemented and the final DB release check passes. This completes the safe read-side cutover wiring without enabling 2.0.
+
+
+## 2 December 2026 — current-main rebuild
+The original review branch had drifted 1,766 mainline commits and could not be forward-merged safely. It has therefore **not** been force-merged. A replacement review branch was rebuilt from current main instead.
+
+- 56 of the original 58 Scouting review files had no path overlap with current main and were transplanted unchanged as hidden review code.
+- The only overlapping live files were `SkillsScreen.tsx` and `CombatCompanionPanel.tsx`. Their Scouting-specific cutover hooks were manually reapplied onto the newer current-main implementations, preserving later Companion Trial/team-picker and Skills-screen work.
+- `SCOUTING_2_UI_CUTOVER_RELEASED` remains hard `false`; current Exploration and Companion Expeditions behavior is unchanged.
+- The authenticated Scouting mobile client performs no request at import time. It additionally requires `EXPO_PUBLIC_SCOUTING_2=true`, an API endpoint and a signed-in Supabase session before any HTTP request can occur.
+- Dispatch and claim controls remain absent from the review UI. The persisted staging dispatch/claim functions still fail closed pending settlement completion.
+- Static dependency audit on the rebuilt tree resolved **269 relative imports across 48 TypeScript/TSX/MJS files with zero missing modules**. This is source-compatibility evidence only, not a substitute for TypeScript/runtime CI.
+- The hidden foundation and index migrations are installed on **Veldryn Staging only**. Production has no Exploration/Scouting 2.0 migration history and was not changed during this rebuild.
+- Because connector-origin commits do not spawn normal GitHub Actions in this session, no fresh exact-head green-CI claim is made. Keep the replacement PR draft until a normal exact-head review workflow runs.
+
+The coordinated release guard remains fail-closed. Tutorial 2.0 integration is being refreshed separately; release evidence must eventually join authenticated settlement, legacy report drain, companion custody, account-wide XP migration, achievements, translations, economy approval and device QA on one coordinated candidate.

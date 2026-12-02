@@ -9,6 +9,7 @@
  */
 import {PROFESSION_IDS_V2,type ProfessionIdV2} from './character-progression';
 import {previewLegacyCareerMigrationV2} from './legacy-migration-preview';
+import {previewCombinedClassSkillMigrationV2,type CombinedClassSkillMigrationReviewV2} from '../../combat/v2/solo-reward-xp-projection-review';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KNOWN:ReadonlySet<string>=new Set(PROFESSION_IDS_V2);
@@ -36,6 +37,9 @@ export interface CharacterMigrationProjectionV2{
   readonly unmappedLegacySkills:Readonly<Partial<Record<'hunting',{xp:number;level:number}>>>;
   /** A progressed unmapped skill requires an explicit migration policy before any write. */
   readonly requiresLegacySkillPolicy:boolean;
+  /** Separate combined class skill, not legacy character combat level. */
+  readonly combinedClassSkill:CombinedClassSkillMigrationReviewV2|null;
+  readonly requiresClassSkillMigrationPolicy:boolean;
 }
 export interface OnlineSnapshotMigrationV2{
   readonly accountId:string;
@@ -82,6 +86,9 @@ function projectCharacter(characterRaw:unknown,skillsRaw:unknown):CharacterMigra
     mappedProfessionXp:proposal.professionXpV2,
     unmappedLegacySkills,
     requiresLegacySkillPolicy:Object.values(unmappedLegacySkills).some(s=>s.xp>0||s.level>1),
+    // Missing source requires evidence; never assume both disciplines were zero.
+    combinedClassSkill:Object.prototype.hasOwnProperty.call(character,'classSkills')?previewCombinedClassSkillMigrationV2(character):null,
+    requiresClassSkillMigrationPolicy:!Object.prototype.hasOwnProperty.call(character,'classSkills'),
   };
 }
 

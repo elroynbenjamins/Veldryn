@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ts=require('typescript');
-const {projectClassXpReviewV2,projectProfessionXpReviewV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
+const {projectClassXpReviewV2,projectProfessionXpReviewV2,previewCombinedClassSkillMigrationV2,projectCombinedClassXpReviewV2,combinedClassSkillTotalXpAtLevelV2,projectMigratedProfessionXpReviewV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
 const root=path.resolve(__dirname,'../../apps/mobile/src');
 const cache=new Map();
 function sourceModule(rel){
@@ -60,3 +60,43 @@ assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:0,level:2}],
 assert.throws(()=>projectProfessionXpReviewV2([],'mining',1),/profession_target_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'faith',1),/profession_not_approved/);
 console.log('PASS: '+cases+' source parity cases; invalid targets, drift and cap rejection. Pure projection only.');
+
+let combinedCases=0;
+for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
+ for(let l=1;l<=100;l++){
+  const xp=progression.classCombatSkillTotalXpAtLevel(l);
+  const original={classId,trainingFocus:'primary',classSkills:defs.map(d=>({skillId:d.id,xp,level:l}))};
+  const frozen=JSON.stringify(original);
+  const migration=previewCombinedClassSkillMigrationV2(original);
+  assert.deepEqual(migration.combined,{version:1,skillId:'class_combat',classId,xp:2*xp,level:l,fractionalXp:0});
+  assert.equal(combinedClassSkillTotalXpAtLevelV2(l),2*xp);
+  assert.equal(JSON.stringify(original),frozen);
+  if(l<100)assert.equal(projectCombinedClassXpReviewV2(migration.combined,1).xp,2*xp+1);
+  combinedCases++;
+ }
+}
+const unequal={classId:'BASTION',classSkills:[
+ {skillId:'guardcraft',xp:progression.classCombatSkillTotalXpAtLevel(40),level:40},
+ {skillId:'warding',xp:progression.classCombatSkillTotalXpAtLevel(10),level:10}],
+ classSkillRemainders:{guardcraft:.75,warding:.5}};
+const merged=previewCombinedClassSkillMigrationV2(unequal);
+assert.equal(merged.combined.xp,unequal.classSkills[0].xp+unequal.classSkills[1].xp+1);
+assert.equal(merged.combined.fractionalXp,.25);
+assert.equal(merged.legacyDisciplines[0].fractionalXp,.75);
+assert.equal(merged.legacyDisciplines[1].fractionalXp,.5);
+assert.equal(projectCombinedClassXpReviewV2(merged.combined,100).xp,merged.combined.xp+100);
+assert.throws(()=>projectCombinedClassXpReviewV2({...merged.combined,level:1},1),/combined_level_drift/);
+assert.throws(()=>previewCombinedClassSkillMigrationV2({...unequal,classSkillRemainders:{unknown:.5}}),/combined_unknown_remainder/);
+assert.throws(()=>previewCombinedClassSkillMigrationV2({classId:'BASTION'}),/combined_legacy_unverified/);
+const v2=require('../dist/server/progression/v2/character-progression.js');
+let migratedCases=0;
+for(const id of ['mining','woodcutting','fishing','herbalism','smithing','cooking','alchemy','tailoring','enchanting']){
+ for(let l=1;l<100;l++){
+  const xp=v2.professionTotalXpForLevelV2(l+1)-1;
+  const before={[id]:xp};
+  const actual=projectMigratedProfessionXpReviewV2(before,id,1);
+  assert.deepEqual(actual,{professionXp:{[id]:xp+1},skillId:id,level:l+1});
+  assert.equal(before[id],xp);migratedCases++;
+ }
+}
+console.log('PASS: '+combinedCases+' combined class migration thresholds and '+migratedCases+' migrated profession thresholds; fractional conservation, no focus split, no source changes.');

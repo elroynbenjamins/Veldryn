@@ -14,13 +14,13 @@ const weights={
  2:{plate:[8,3,2],leather:[6,3,2],cloth:[7,4,2],jewelry:[3,2,2],melee:[8,3,2],ranged:[7,3,2],arcane:[7,3,2],shield:[8,4,2]},
  3:{plate:[9,4,2,3],leather:[8,5,3],cloth:[9,4,3],jewelry:[5,3,4],melee:[10,5,4,2],ranged:[8,4,3,2],arcane:[8,5,3],shield:[9,5,3,2]},
  4:{plate:[12,6,6,4],leather:[10,6,4,3],cloth:[8,8,3,4],jewelry:[4,4,3],melee:[13,6,5,4],ranged:[10,5,6,4],arcane:[10,6,4,4],shield:[12,6,5,4]},
- 5:{plate:[12,5,5,3,2],leather:[10,6,4,3],cloth:[11,5,4],jewelry:[5,4,3],melee:[13,6,5,4],ranged:[12,5,4,3],arcane:[12,7,4],shield:[12,6,5,4]},
+ 5:{plate:[7,5,5,3,3],leather:[5,6,5,3],cloth:[8,5,4,3,2],jewelry:[5,2,2,2,1],melee:[8,6,5,3,3],ranged:[12,4,5,3,2],arcane:[10,7,4,4,2],shield:[8,6,5,4,3]},
 };
 const rareSets={
  eq2_rare_t5_shardrunner:'EQ2_RIMEFANG_CLASP',
- eq2_rare_t5_dawnspire:'EQ2_RIMEFANG_FOCUS',
- eq2_rare_t5_citadel:'EQ2_RIMEFANG_CLASP',
- eq2_rare_t5_bloodsteel:'EQ2_RIMEFANG_CLASP',
+ eq2_rare_t5_dawnspire:'EQ2_RIMECAP_FOCUS',
+ eq2_rare_t5_citadel:'EQ2_INSIGNIA_SETTING',
+ eq2_rare_t5_bloodsteel:'EQ2_HORN_INLAY',
 };
 const round=(n)=>Math.round(n*100)/100;
 function model(sun,other){
@@ -91,9 +91,9 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
    assert.equal(unknown.length,0,'Unknown floor '+row.id);
    assert(!ids.some(id=>raw.get(id).source.kind==='boss_exclusive_candidate'));
    if(row.tier===1||row.tier===3||row.tier===5&&!rare)assert.equal(rareIds.length,0);
-   if(rare)assert(rareIds.includes('EQ2_RIME_FANG'));
+   if(rare)assert.equal(rareIds.length,1,'One rare signature per blueprint piece');
    const old=route.original;
-   result.push({id:route.id,pieceId:row.id,tier:row.tier,slot:row.slot,archetype:row.archetype,setId:row.setId,route:route.route,acquisition:row.acquisition,blueprintRequired:rare,inputs,raw:e.raw,batches:e.batches,surplus:e.surplus,rareIds,sourceFloor:Math.max(...ids.map(id=>floor(raw.get(id)))),wearLevelCandidate:row.wearLevelCandidate,profession:old?.profession??null,professionLevel:old?.professionLevel??null,gold:old?.gold??null,xp:old?.xp??null,seconds:old?.seconds??null,reviewOnly:true,craftable:false,mayMint:false,mayDrop:false,mayEquip:false,mayTrade:false});
+   result.push({id:route.id,pieceId:row.id,tier:row.tier,slot:row.slot,archetype:row.archetype,setId:row.setId,route:route.route,acquisition:row.acquisition,blueprintRequired:rare,inputs,raw:e.raw,batches:e.batches,surplus:e.surplus,rareIds,sourceFloor:Math.max(...ids.map(id=>floor(raw.get(id)))),wearLevelCandidate:row.wearLevelCandidate,profession:old?.profession??row.professionCandidate??null,professionLevel:old?.professionLevel??row.craftLevelCandidate??null,gold:old?.gold??null,xp:old?.xp??null,seconds:old?.seconds??null,reviewOnly:true,craftable:false,mayMint:false,mayDrop:false,mayEquip:false,mayTrade:false});
   }
  }
  assert.equal(result.length,842);
@@ -103,6 +103,9 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
  for(const rows of byPiece.values())if(rows.length===2){
   const signature=r=>JSON.stringify(r.rareIds.sort().map(id=>[id,r.raw[id]]));
   assert.equal(signature(rows[0]),signature(rows[1]),'Alternate rare parity');
+  if(JSON.stringify(rows[0].inputs)===JSON.stringify(rows[1].inputs)){
+   for(const r of rows)r.routeReview='DUPLICATE_AFTER_ROUNDING_CONSOLIDATE_OR_REDESIGN';
+  }
  }
  const tiers=[1,2,3,4,5].map(tier=>{
   const rows=result.filter(r=>r.tier===tier),types=rows.map(r=>Object.keys(r.raw).length);

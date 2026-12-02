@@ -7,6 +7,14 @@
 
 create role veldryn_apple_notification_preflight_candidate
  nologin noinherit nobypassrls;
+-- Credential placeholder only: remains NOLOGIN until deployment provisions
+-- a dedicated secret through its private service account vault. Membership
+-- allows SET ROLE but explicitly forbids inherited group privileges.
+create role veldryn_apple_notification_preflight_login
+ nologin noinherit nobypassrls;
+grant veldryn_apple_notification_preflight_candidate
+ to veldryn_apple_notification_preflight_login
+ with inherit false,set true;
 grant usage on schema private to veldryn_apple_notification_preflight_candidate;
 
 -- Only the minimum columns necessary for a claim/owner/gate preflight.

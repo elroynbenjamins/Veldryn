@@ -53,7 +53,7 @@ export function starterUpgradePathReview(scope:Scope,evidence?:Bound<StarterUpgr
  const missing=v.inputs.flatMap(input=>{
   const held=input.inventory+input.bank,needed=Math.max(0,input.required-held);
   if(!needed)return [];
-  const sources=input.sources.filter(source=>source.released&&source.accessible).map(source=>({...source}));
+  const sources=input.sources.filter((source:StarterMaterialSource)=>source.released&&source.accessible).map((source:StarterMaterialSource)=>({...source}));
   return [{itemId:input.itemId,required:input.required,held,needed,sources}];
  });
  if(missing.length){

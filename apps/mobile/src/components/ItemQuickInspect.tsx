@@ -137,6 +137,25 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
         <ScrollView style={[s.scroll,scrollWholeSheet&&s.wholeScroll]} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
           {scrollWholeSheet?header:null}
           <View style={s.content}>
+          {canPreviewGear&&gearDecision?<View style={s.gearSummary} accessibilityLabel={ui("EQUIPMENT IMPACT")}>
+            <View style={s.gearSummaryHead}>
+              <Text style={s.statHeading}>{ui("EQUIPMENT IMPACT")}</Text>
+              <Text numberOfLines={language==='de'?undefined:1} style={s.gearSummaryTarget}>{gearDecision.alreadyEquipped?gt('Equipped'):gearDecision.replaces?ui('Replacing equipped item'):gl('Empty slot')}</Text>
+            </View>
+            <View style={s.gearSummaryMetrics}>
+              <View style={s.gearMetric}>
+                <Text style={s.gearMetricLabel}>CP</Text>
+                <Text style={[s.gearMetricValue,{color:gearDecision.combatPower.delta>0?C.good:gearDecision.combatPower.delta<0?C.bad:C.muted}]}>{signedCombatPower(gearDecision.combatPower.delta,language)}</Text>
+              </View>
+              {gearDecision.set?<View style={s.gearMetric}>
+                <Text style={s.gearMetricLabel}>{ui("SET PIECES")}</Text>
+                <Text style={s.gearMetricValue}>{gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces+' / '+gearDecision.set.required}</Text>
+              </View>:null}
+            </View>
+            {gearDecision.set?<Text numberOfLines={2} style={s.gearSummaryNote}>{gearDecision.set.name}</Text>:null}
+            {visibleStatDeltas.length>0?<Text style={s.gearSummaryNote}>{visibleStatDeltas.map(([label,delta])=>label+' '+signedPreviewStat(delta)).join(' · ')}</Text>:null}
+            <Text style={s.gearSummaryNote}>{gearDecision.alreadyEquipped?gt('Currently equipped · loadout change is zero.'):gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
+          </View>:null}
           {item.type==='gear'&&model.stats&&(model.stats.attack!==0||model.stats.defense!==0||model.stats.hp!==0)?<View style={s.statGroup}>
             <StatHelpDisclosure key={itemId+':'+instanceId+':base'} label={gt("BASE STATS")} entries={gearHelpEntries}/>
             <View style={s.basePanel} accessibilityLabel={gt("Equipment base stats")}>
@@ -157,25 +176,6 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
                 <Text style={[s.bonusValue,{color:rarityNameColor(model.rarityId,C.dark,C.good)}]}>{germanPercentSpacing(language,roll.value)}</Text>
               </View>)}
             </View>
-          </View>:null}
-          {canPreviewGear&&gearDecision?<View style={s.gearSummary} accessibilityLabel={ui("EQUIPMENT IMPACT")}>
-            <View style={s.gearSummaryHead}>
-              <Text style={s.statHeading}>{ui("EQUIPMENT IMPACT")}</Text>
-              <Text numberOfLines={language==='de'?undefined:1} style={s.gearSummaryTarget}>{gearDecision.alreadyEquipped?gt('Equipped'):gearDecision.replaces?ui('Replacing equipped item'):gl('Empty slot')}</Text>
-            </View>
-            <View style={s.gearSummaryMetrics}>
-              <View style={s.gearMetric}>
-                <Text style={s.gearMetricLabel}>CP</Text>
-                <Text style={[s.gearMetricValue,{color:gearDecision.combatPower.delta>0?C.good:gearDecision.combatPower.delta<0?C.bad:C.muted}]}>{signedCombatPower(gearDecision.combatPower.delta,language)}</Text>
-              </View>
-              {gearDecision.set?<View style={s.gearMetric}>
-                <Text style={s.gearMetricLabel}>{ui("SET PIECES")}</Text>
-                <Text style={s.gearMetricValue}>{gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces+' / '+gearDecision.set.required}</Text>
-              </View>:null}
-            </View>
-            {gearDecision.set?<Text numberOfLines={2} style={s.gearSummaryNote}>{gearDecision.set.name}</Text>:null}
-            {visibleStatDeltas.length>0?<Text style={s.gearSummaryNote}>{visibleStatDeltas.map(([label,delta])=>label+' '+signedPreviewStat(delta)).join(' · ')}</Text>:null}
-            <Text style={s.gearSummaryNote}>{gearDecision.alreadyEquipped?gt('Currently equipped · loadout change is zero.'):gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
           </View>:null}
           {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{item.classRestriction.replaceAll('_',' ')}</Text>}</View>
@@ -286,10 +286,10 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   bonusRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,minHeight:24},
   bonusLabel:{...typography.bodyStrong,color:C.text,flex:1},
   bonusValue:{...typography.bodyStrong,color:C.good,fontWeight:'900'},
-  gearSummary:{gap:7,padding:10,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+  gearSummary:{gap:5,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   gearSummaryHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
   gearSummaryTarget:{...typography.caption,color:C.muted,flexShrink:1},
-  gearSummaryMetrics:{flexDirection:'row',alignItems:'center',gap:10,flexWrap:'wrap'},
+  gearSummaryMetrics:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},
   gearMetric:{flex:1,minWidth:100,gap:3},
   gearMetricLabel:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.5,color:C.muted},
   gearMetricValue:{...typography.title,color:C.text,fontWeight:'900',fontVariant:['tabular-nums']},

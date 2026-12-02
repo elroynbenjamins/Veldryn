@@ -128,7 +128,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
   return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
 
-    <SkillHero state={state} skillId={initialSkill} kind={detailKind} region={mode==='gathering'?region:undefined}/>
+    {mode!=='faith'&&initialSkill!=='faith'?<SkillHero state={state} skillId={initialSkill} kind={detailKind} region={mode==='gathering'?region:undefined}/>:null}
 
 
 

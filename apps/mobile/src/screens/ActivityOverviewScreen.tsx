@@ -103,20 +103,23 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
  };
  return <>
   <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <View style={s.titleRow}>
+   <View style={s.rosterOverview}><View style={s.titleRow}>
     <View style={s.flex}>
      <Text accessibilityRole="header" style={s.heading}>{a('Characters')}</Text>
      <Text style={s.subtitle}>{r('{count} characters · {working} working',{count:entries.length,working:workingCount})}</Text>
     </View>
     <View style={s.slotBadge}><Text style={s.slotBadgeText}>{r('{count}/{total} slots',{count:entries.length,total:visibleSlots})}</Text></View>
    </View>
-   <View style={s.rosterOverview}>
     <View style={s.overviewLine}><Text style={s.sectionLabel}>{r('Character roster')}</Text><Text style={s.skillTotal}>{a('ACCOUNT SKILL')} {skillTotal.toLocaleString(language)}</Text></View>
     {nextThreshold!==undefined?<View style={s.slotProgress}>
       <View style={s.slotProgressHead}><Text style={s.slotHint}>{r('Next slot at {count}',{count:nextThreshold})}</Text><Text style={s.slotCount}>{Math.min(skillTotal,nextThreshold).toLocaleString(language)}/{nextThreshold.toLocaleString(language)}</Text></View>
       <View style={s.track} accessible accessibilityRole="progressbar" accessibilityLabel={a('Account skill')} accessibilityValue={{min:0,max:nextThreshold,now:Math.min(nextThreshold,skillTotal)}}><View style={[s.trackFill,{width:`${Math.min(100,Math.max(0,skillTotal/Math.max(1,nextThreshold)*100))}%`}]}/></View>
      </View>:null}
     {slots>=MAX_NEW_ACCOUNT_CHARACTERS?<Text style={s.slotHint}>{legacy?r('Legacy roster preserved'):r('Three role slots unlocked')}</Text>:null}
+   <View style={s.rolesPanel}>
+    <Text style={s.rolesTitle}>{r('Role slots')}</Text>
+    <View style={s.roleRow}>{roles.map(role=><View key={role} style={[s.roleChip,occupiedRoles.has(role)&&s.roleChipFilled]}><Text style={[s.roleChipText,occupiedRoles.has(role)&&s.roleChipTextFilled]}>{occupiedRoles.has(role)?'✓ ':'○ '}{r(role)}</Text></View>)}</View>
+   </View>
    </View>
    {!!switchError&&<Text accessibilityRole="alert" style={s.error}>{accountError(language,switchError)}</Text>}
    <View style={s.list}>
@@ -127,8 +130,8 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
        <View style={s.identityRow}>
         <View style={s.smallPortrait}><ProfileIcon id={character.profileIconId} classId={character.classId} size={40}/></View>
         <View style={s.flex}>
-         <Text numberOfLines={1} style={s.name}>{character.name}</Text>
-         <Text numberOfLines={1} style={s.meta}>{a('{className} · Level {level}',{className:classDef?.name??character.classId,level:character.level})}{classDef?' · '+r(classDef.role):''}</Text>
+         <Text numberOfLines={stackRows?undefined:1} style={s.name}>{character.name}</Text>
+         <Text numberOfLines={stackRows?undefined:1} style={s.meta}>{a('{className} · Level {level}',{className:classDef?.name??character.classId,level:character.level})}{classDef?' · '+r(classDef.role):''}</Text>
         </View>
        </View>
        <View style={[s.actions,stackRows&&s.actionsStack]}>
@@ -140,10 +143,6 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
       <View style={[s.activityRow,stackRows&&s.activityRowStack]}><View style={[s.dot,activity?s.dotOn:s.dotIdle]}/><Text numberOfLines={2} style={[s.activity,activity?activityTone(activity.kind,s):s.idle]}>{activity?a(activityLabel(activity))+' · '+a(activityTargetLabel(activity)):a('Idle')}</Text>{activity?<Text numberOfLines={1} style={s.duration}>{accountDuration(language,(now-activity.startedAtMs)/1000)}</Text>:null}</View>
      </View>;
     })}
-   </View>
-   <View style={s.rolesPanel}>
-    <Text style={s.rolesTitle}>{r('Role slots')}</Text>
-    <View style={s.roleRow}>{roles.map(role=><View key={role} style={[s.roleChip,occupiedRoles.has(role)&&s.roleChipFilled]}><Text style={[s.roleChipText,occupiedRoles.has(role)&&s.roleChipTextFilled]}>{occupiedRoles.has(role)?'✓ ':'○ '}{r(role)}</Text></View>)}</View>
    </View>
    {canCreate?<GameButton title={a('Create another character')} tone="secondary" disabled={controlsBusy} onPress={()=>onCreate?.()}/>:null}
   </ScrollView>
@@ -185,7 +184,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
 
  root:{padding:spacing.sm,gap:spacing.sm,paddingBottom:110,maxWidth:660,width:'100%',alignSelf:'center'},
  flex:{flex:1,minWidth:0},
- titleRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
+ titleRow:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:6},
  heading:{...typography.hero,color:C.text},
  subtitle:{...typography.caption,color:C.muted},
  slotBadge:{paddingHorizontal:9,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
@@ -197,7 +196,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  skillTotal:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'800'},
  slotHint:{...typography.caption,color:C.muted,flex:1},
  slotProgress:{gap:4},
- slotProgressHead:{flexDirection:'row',alignItems:'center',gap:6},
+ slotProgressHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
  slotCount:{fontSize:11,fontWeight:'900',color:C.info},
  track:{height:5,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},
  trackFill:{height:'100%',backgroundColor:C.info},
@@ -224,7 +223,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  idle:{color:C.muted},
  combatTone:{color:C.bad},gatheringTone:{color:equipmentColors.goldSoft},trainingTone:{color:C.info},faithTone:{color:C.special},
  duration:{...typography.caption,color:C.muted,flexShrink:0,marginLeft:'auto'},
- rolesPanel:{padding:9,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel,gap:6},
+ rolesPanel:{paddingTop:5,borderTopWidth:1,borderColor:C.line,gap:4},
  rolesTitle:{...typography.caption,color:C.muted,fontWeight:'900'},
  roleRow:{flexDirection:'row',gap:6,flexWrap:'wrap'},
  roleChip:{minHeight:30,paddingHorizontal:8,paddingVertical:5,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},

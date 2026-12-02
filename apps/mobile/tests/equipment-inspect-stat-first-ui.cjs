@@ -16,8 +16,8 @@ const rolls=sheet.indexOf("ui('RANDOM BONUS ROLLS')");
 const summary=sheet.indexOf('canPreviewGear&&gearDecision?');
 const vendor=sheet.indexOf("Sell value · {gold} gold each");
 const details=sheet.indexOf("accessibilityLabel={ui('Details & sources')}");
-assert(base>=0&&base<innate&&innate<rolls&&rolls<summary&&summary<vendor&&vendor<details,
-  'An equipment copy must show stats, innate trait, affixes, comparison, value, then collapsed details');
+assert(summary>=0&&summary<base&&base<innate&&innate<rolls&&rolls<vendor&&vendor<details,
+  'An equipment copy must show its verified impact first, then distinct stats, innate trait, affixes, value and collapsed details');
 assert(sheet.includes("const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')||line.startsWith('Weapon roll · ')"),
   'Only authenticated weapon/equipment roll lines become random affixes');
 assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('rarityNameColor(model.rarityId,C.dark,C.good)'),

@@ -18,7 +18,7 @@ import {MasteryHallPanel} from '../components/MasteryHallPanel';
 
 export type JournalDestination='Collections'|'Profile'|'Bestiary';
 export function AdventurersJournalScreen({state,onNavigate}:{state:GameState;onNavigate:(destination:JournalDestination)=>void}){
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackTiles=width<355||fontScale>=1.3;
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackTiles=width<355||Math.max(fontScale,state.settings.textScale??1)>=1.3;
   const [showMastery,setShowMastery]=useState(false),[showRecords,setShowRecords]=useState(false),[showAchievementInfo,setShowAchievementInfo]=useState(false);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
@@ -41,15 +41,14 @@ export function AdventurersJournalScreen({state,onNavigate}:{state:GameState;onN
  const nextAchievement=useMemo(()=>JOURNAL_ACHIEVEMENTS_V42.filter(row=>journal?.unlockedAchievements?.[row.id]===undefined).map(row=>({row,progress:Math.max(0,metrics[row.metricKey]??0)})).sort((a,b)=>b.progress/b.row.target-a.progress/a.row.target)[0],[journal,metrics]);
  const discoveryPercent=codexTotal?Math.round(codexDiscovered/codexTotal*100):100;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <Text style={s.kicker}>{t("COLLECTIONS & PROGRESS")}</Text>
-  <Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>
-  <Text style={s.sub}>{t("Long-term achievements, titles, records and collection progress in one place.")}</Text>
-  <View style={s.stats}>
+  <View style={s.journalHeader}><Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>
+  <View style={[s.accountTotal,stackTiles&&s.accountTotalStack]}><Text style={s.overline}>{t("Account Progress")}</Text><Text style={s.accountLevels}>{(currentLevels+reserveLevels).toLocaleString(language)}</Text></View>
+  <View style={[s.stats,stackTiles&&s.statsStack]}>
     <View style={s.stat}><Text style={s.statValue}>{earnedAchievements}<Text style={s.statTotal}>/{JOURNAL_ACHIEVEMENTS_V42.length}</Text></Text><Text style={s.statLabel}>{t("ACHIEVEMENTS")}</Text></View>
     <View style={s.stat}><Text style={s.statValue}>{earnedTitles}<Text style={s.statTotal}>/{JOURNAL_TITLES_V42.length}</Text></Text><Text style={s.statLabel}>{t("TITLES")}</Text></View>
     <View style={s.stat}><Text style={s.statValue}>{earnedRecords}<Text style={s.statTotal}>/{PERSONAL_RECORDS_V43.length}</Text></Text><Text style={s.statLabel}>{t("RECORDS")}</Text></View>
   </View>
-  <View style={[s.accountTotal,stackTiles&&s.accountTotalStack]}><View style={s.flex}><Text style={s.overline}>{t("Account Progress")}</Text><Text style={s.accountLevels}>{(currentLevels+reserveLevels).toLocaleString(language)}</Text></View><Text style={[s.totalDescription,stackTiles&&s.totalDescriptionStack]}>{t("Combined account skill levels across your character roster.")}</Text></View>
+  <Text style={s.sub}>{t("Combined account skill levels across your character roster.")}</Text></View>
   <View style={s.section}>
     <View style={s.sectionTitle}><Text style={s.title}>{p("Monster Codex")}</Text><Text style={s.sectionValue}>{codexDiscovered}/{codexTotal}</Text></View>
     <View accessibilityRole="progressbar" accessibilityLabel={p("Monster Codex")} accessibilityValue={{min:0,max:100,now:discoveryPercent}} style={s.track}><View style={[s.trackFill,{width:`${discoveryPercent}%`}]}/></View>
@@ -84,10 +83,10 @@ export function AdventurersJournalScreen({state,onNavigate}:{state:GameState;onN
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,gap:spacing.md,paddingBottom:110},kicker:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:1.1},heading:{...typography.hero,color:C.text},title:{...typography.title,color:C.text},sub:{...typography.caption,color:C.muted,lineHeight:18},overline:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.7},flex:{flex:1,minWidth:0},
- stats:{flexDirection:'row',gap:7},stat:{flex:1,minWidth:0,minHeight:72,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,borderRadius:12,alignItems:'center',justifyContent:'center',padding:6},statValue:{color:C.text,fontSize:22,fontWeight:'900'},statTotal:{fontSize:12,color:C.muted},statLabel:{color:C.muted,fontSize:9,fontWeight:'900',letterSpacing:.7},
- accountTotal:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:12,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},accountTotalStack:{flexDirection:'column',alignItems:'flex-start'},accountLevels:{fontSize:25,fontWeight:'900',color:C.text},totalDescription:{...typography.caption,color:C.muted,maxWidth:165,lineHeight:17},totalDescriptionStack:{maxWidth:'100%'},
- section:{padding:12,gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},sectionTitle:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},sectionValue:{...typography.bodyStrong,color:C.accent},track:{height:6,overflow:'hidden',borderRadius:6,backgroundColor:C.panel2},trackFill:{height:'100%',borderRadius:6,backgroundColor:C.good},
- destinations:{flexDirection:'row',gap:8},destinationsStack:{flexDirection:'column'},destination:{flex:1,minWidth:0,minHeight:52,paddingHorizontal:10,gap:7,flexDirection:'row',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},destinationLabel:{fontSize:12,color:C.text,fontWeight:'800',flex:1},
+ journalHeader:{padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},stats:{flexDirection:'row',gap:5,flexWrap:'wrap'},statsStack:{flexDirection:'column'},stat:{flex:1,minWidth:0,minHeight:54,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,borderRadius:12,alignItems:'center',justifyContent:'center',padding:6},statValue:{color:C.text,fontSize:22,fontWeight:'900'},statTotal:{fontSize:12,color:C.muted},statLabel:{color:C.muted,fontSize:10,fontWeight:'700',textAlign:'center',flexShrink:1},
+ accountTotal:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},accountTotalStack:{flexDirection:'column',alignItems:'flex-start'},accountLevels:{fontSize:20,fontWeight:'800',color:C.text},
+ section:{padding:12,gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},sectionTitle:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},sectionValue:{...typography.bodyStrong,color:C.accent},track:{height:6,overflow:'hidden',borderRadius:6,backgroundColor:C.panel2},trackFill:{height:'100%',borderRadius:6,backgroundColor:C.good},
+ destinations:{flexDirection:'row',gap:8},destinationsStack:{flexDirection:'column'},destination:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:10,gap:7,flexDirection:'row',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},destinationLabel:{fontSize:12,color:C.text,fontWeight:'800',flex:1},
  disclosure:{minHeight:62,padding:12,flexDirection:'row',alignItems:'center',gap:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},chevron:{fontSize:22,fontWeight:'800',color:C.accent},expanded:{paddingHorizontal:12,paddingBottom:8},nextAchievement:{gap:8,padding:12,borderRadius:10,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},nextTitle:{...typography.bodyStrong,color:C.text},
  profileAction:{minHeight:60,flexDirection:'row',alignItems:'center',gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},actionText:{fontSize:11,color:C.accent,fontWeight:'800',maxWidth:110},pressed:{opacity:.76}
 });}

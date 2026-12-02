@@ -16,6 +16,14 @@ for(const [i,source] of files.entries()){
 }
 assert.ok(home.includes('<HomeAdventureHeader state={state} compactHome/>'),'Compact Home must retain real character/region art');
 assert.ok(header.includes('ZoneSceneArtwork')&&header.includes('CharacterPortrait')&&header.includes('compactHome&&s.heroCompact'),'Compact header must keep real assets');
+assert.ok(header.includes('{!compactHome&&<View style={s.screenHeading}>'),'Standalone heading must be limited to non-compact usage');
+const heroStart=header.indexOf('<View style={[s.hero,compactHome&&s.heroCompact]}>');
+const bannerStart=header.indexOf('{compactHome&&<View style={s.bannerHeading}>');
+const identityStart=header.indexOf('<View style={[s.identity');
+assert.ok(heroStart>=0&&heroStart<bannerStart&&bannerStart<identityStart,'Compact heading belongs inside the artwork banner above identity');
+const banner=header.slice(bannerStart,identityStart);
+assert.ok(banner.includes("a('Home')")&&banner.includes('a(region.name)')&&banner.includes('accessibilityRole="header"'),'Integrated heading must retain localization, region and accessibility');
+assert.match(header,/bannerHeading:\{[^}]*flexWrap:'wrap'/,'Compact heading must allow wrapping on small screens and with large text');
 assert.ok(home.includes('<HomeActivityFocus title={activityName}')&&home.includes('kind={state.activity.kind}')&&home.includes('preview={preview}'),'Home focus must use real live activity projections');
 assert.ok(focus.includes('<ActivityCard {...props}')&&focus.includes('detailOpen?<GameModalSurface visible')&&focus.includes('GameModalHeader'),'Detailed activity remains available in shared native sheet');
 assert.ok(focus.includes("const requestStop=()=>{setStopFor(activityKey);setStopOpen(true)}")&&focus.includes('presentation="dialog"')&&focus.includes("title={gl('Keep running')}")&&focus.includes("if(stopFor!==activityKey)")&&focus.includes("props.onStop()"),'Collect & stop must require confirmation and protect against stale activity');

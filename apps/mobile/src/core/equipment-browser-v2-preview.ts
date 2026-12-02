@@ -11,6 +11,8 @@ export type EquipmentBrowserFiltersV2={
 export const defaultEquipmentBrowserFiltersV2:EquipmentBrowserFiltersV2={
  tier:'all',classScope:'compatible',slot:'all',membership:'all',search:'',profession:'all',
 };
+const piecesById=new Map(EQUIPMENT_V2_ALL_CRAFTABLE_PIECES.map(piece=>[piece.id,piece] as const));
+const setsById=new Map(EQUIPMENT_V2_SETS.map(set=>[set.id,set] as const));
 const recipesByOutput=new Map<string,(typeof EQUIPMENT_V2_RECIPES)[number][]>();
 for(const recipe of EQUIPMENT_V2_RECIPES){
  const rows=recipesByOutput.get(recipe.outputId)??[];
@@ -35,7 +37,7 @@ export function equipmentBrowserItemsV2(filters:EquipmentBrowserFiltersV2,active
   if(filters.tier!=='all'&&piece.tier!==filters.tier)return false;
   if(filters.slot!=='all'&&piece.slot!==filters.slot)return false;
   if(filters.membership==='set'&&!piece.setId||filters.membership==='standalone'&&piece.setId)return false;
-  const set=EQUIPMENT_V2_SETS.find(s=>s.id===piece.setId);
+  const set=piece.setId?setsById.get(piece.setId):undefined;
   return !search||[piece.name,piece.id,piece.slot,piece.role,restriction??'',set?.name??''].join(' ').toLocaleLowerCase().includes(search);
  }).sort((a,b)=>a.tier-b.tier||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
 }
@@ -43,7 +45,7 @@ export function equipmentBrowserSetsV2(matches:readonly EquipmentV2CraftablePiec
  const matched=new Set(matches.map(p=>p.id));
  return EQUIPMENT_V2_SETS.filter(set=>set.tier<=5&&set.pieces.some(p=>matched.has(p.id))).map(set=>({
   set,matchingIds:set.pieces.filter(p=>matched.has(p.id)).map(p=>p.id),
-  members:set.pieces.map(p=>({piece:p,entry:EQUIPMENT_V2_ALL_CRAFTABLE_PIECES.find(row=>row.id===p.id)})),
+  members:set.pieces.map(p=>({piece:p,entry:piecesById.get(p.id)})),
  }));
 }
 export function equipmentBrowserSelectedV2(matches:readonly EquipmentV2CraftablePiece[],selectedId:string|undefined){

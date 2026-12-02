@@ -69,13 +69,17 @@ assert(notificationsPanel.includes('await saveNotificationPreferences(accountId,
 assert(notificationsPanel.includes('return()=>{lifetime.current++;};'),'Unmount retires pending work');
 
 const notificationTransport=fs.readFileSync(path.join(root,'src/online/notification-preferences.ts'),'utf8');
-for(const method of ['notification_preferences','notification_preferences_set','notification_reminder_register','afk_reminder_register_cap','afk_reminder_pending','afk_reminder_ack'])assert(notificationTransport.includes("rpc('"+method+"_v2'"),'Custom reminder transport uses account-bound '+method);
+for(const method of ['notification_preferences','notification_preferences_set','notification_reminder_register','afk_reminder_register_cap','afk_reminder_pending'])assert(notificationTransport.includes("rpc('"+method+"_v2'"),'Custom reminder transport uses account-bound '+method);
 assert.equal((notificationTransport.match(/p_expected_account_id:expectedAccountId/g)||[]).length,6,'Every custom RPC includes the expected identity');
 assert(notificationsPanel.includes('registerNotificationTimeZone(accountId,deviceTimeZone())'),'Custom timezone write is account-bound');
 
 const afkConsumer=fs.readFileSync(path.join(root,'src/online/useAfkReminder.ts'),'utf8');
 assert(app.includes('useAfkReminder(CUSTOM_REMINDERS_RELEASED&&loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined'),'AFK consumer cannot run with disabled release gate');
-for(const call of ['registerAfkReminderCap(accountId,characterId,capHours)','pendingAfkReminder(accountId)','acknowledgeAfkReminder(accountId,reminder)'])assert(afkConsumer.includes(call),'AFK operation bound to current account: '+call);
+for(const call of ['registerAfkReminderCap(accountId,characterId,capHours)','pendingAfkReminder(accountId)','claimAfkReminder(accountId,reminder)'])assert(afkConsumer.includes(call),'AFK operation bound to current account: '+call);
 assert(afkConsumer.includes('reminder.characterId!==characterId'),'Consumer does not acknowledge another active character reminder');
 assert(afkConsumer.includes('onPress:()=>{if(current())openRef.current();}'),'Stale popup action cannot navigate a replacement scope');
 assert(afkConsumer.includes("AppState.currentState!=='active'"),'AFK reminder processing requires foreground');
+
+assert(notificationTransport.includes("rpc('afk_reminder_claim_v3'"),'AFK consumer uses atomic claim RPC');
+assert(notificationTransport.includes("if(typeof data!=='boolean')throw new Error('Invalid AFK claim receipt.')"),'Malformed receipt must fail closed');
+assert(afkConsumer.includes('if(!claimed)return;'),'Only first claimant may display reminder');

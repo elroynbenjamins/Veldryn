@@ -143,9 +143,11 @@
           "scarcity": "bulk",
           "status": "existing_identity",
           "source": {
-            "kind": "unresolved_gather_candidate",
-            "level": null,
-            "note": "Existing item; establish exact early gathering node/independent route before making mandatory."
+            "kind": "legacy_enemy_candidate",
+            "enemy": "MOSS_RAT",
+            "level": 1,
+            "existingDrop": true,
+            "note": "Current legacy combat source exists; independent gathering route is still unresolved, so do not claim profession-only acquisition."
           }
         },
         {
@@ -173,6 +175,20 @@
             "enemy": "FOREST_TROLL",
             "level": 14,
             "existingDrop": false
+          }
+        },
+        {
+          "id": "EQ2_MOSS_RAT_PELT",
+          "name": "Moss Rat Pelt",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "MOSS_RAT",
+            "level": 1,
+            "existingDrop": false,
+            "note": "Proposed starter tanning-quality pelt from a mammal. Must be optional until real grant; check if existing suitable early hide identity can substitute."
           }
         }
       ],
@@ -317,6 +333,17 @@
           },
           "output": 1,
           "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_STARTER_SOFT_LEATHER",
+          "name": "Starter Soft Leather",
+          "tier": 1,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_MOSS_RAT_PELT": 2
+          },
+          "output": 1,
+          "status": "new_candidate"
         }
       ],
       "bills": [
@@ -386,6 +413,19 @@
             "RUNEBOUND_CORE": 1
           },
           "note": "Optional late T2 unique weapon, not required for progression."
+        },
+        {
+          "id": "T1_STARTER_SOFT_ARMOR_EXAMPLE",
+          "tier": 1,
+          "archetype": "light starter armor",
+          "kind": "starter",
+          "candidateLevel": 2,
+          "inputs": {
+            "EQ2_STARTER_SOFT_LEATHER": 2,
+            "EQ2_GREENWOOD_PLANK": 1,
+            "EQ2_WISP_POLISH": 1
+          },
+          "note": "Candidate starter pelt and source must be registered before required. Alternate starter grant/cloth route must avoid rare drops."
         }
       ]
     },

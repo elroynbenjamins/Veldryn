@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import testflightGuard from './assert-ios-testflight.cjs';
 
 testflightGuard.assertIosTestflightEnvironment(process.env);
+testflightGuard.assertIosProductionEnvironment(process.env);
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 

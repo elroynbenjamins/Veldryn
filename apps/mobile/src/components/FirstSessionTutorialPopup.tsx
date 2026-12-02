@@ -1,7 +1,8 @@
 import {creationT,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import {tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
+import {QUESTS} from '../content/quests';
+import {tutorialObjectiveProgress,tutorialPreparationProgress,type FirstSessionTutorialHost,type FirstSessionTutorialStep,type TutorialPreparationSkill} from '../core/first-session-tutorial';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
 import {ItemArtwork} from './ItemArtwork';
@@ -27,7 +28,11 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const nextSkill=rows.find(row=>!row.practiced)?.skillId;
  const level=state.character?.level??0;
  const targetLevel=prepare?7:step.id==='level_ten'?10:undefined;
- const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):0;
+ const quest=QUESTS.find(row=>row.id===step.questId);
+ const objective=!targetLevel&&!required&&quest?tutorialObjectiveProgress(state,step,quest.required):undefined;
+ const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?.current??0;
+ const progressTarget=targetLevel??objective?.target;
+ const progressLabel=targetLevel?t(prepare?'Ironwood access':'Character level'):quest?t(quest.description):'';
  const primaryLabel=prepare?(nextSkill?preparation[nextSkill].label:'Show Combat'):step.actionLabel;
  const completed=step.id.startsWith('claim_qst');
  return <OnboardingModalShell contentKey={step.id} onClose={required?()=>{}:onLater} footer={<View style={[s.actions,stackActions&&s.actionsStack]}>
@@ -54,9 +59,9 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
     <Text accessible={false} style={[s.arrow,{color:C.muted}]}>›</Text>
    </Pressable>;
   })}</View>:<View style={[s.hint,{borderColor:C.selectionLine,backgroundColor:C.panel2}]}><Text style={[s.hintMark,{color:C.accent}]}>›</Text><Text style={[s.hintText,{color:C.text}]}>{t(step.hint)}</Text></View>}
-  {targetLevel!==undefined?<View style={s.levelProgress}>
-   <View style={s.levelRow}><Text style={[s.meta,{color:C.muted}]}>{t(prepare?'Ironwood access':'Character level')}</Text><Text style={[s.stepTitle,{color:C.accent}]}>{level} / {targetLevel}</Text></View>
-   <View accessibilityRole="progressbar" accessibilityLabel={t(prepare?'Ironwood access':'Character level')} accessibilityValue={{min:0,max:targetLevel,now:progress}} style={[s.track,{backgroundColor:C.panel2}]}><View style={[s.fill,{backgroundColor:C.accent,width:`${progress/targetLevel*100}%`}]}/></View>
+  {progressTarget!==undefined?<View style={s.levelProgress}>
+   <View style={s.levelRow}><Text style={[s.meta,s.progressCopy,{color:C.muted}]}>{progressLabel}</Text><Text style={[s.stepTitle,{color:progress===progressTarget?C.good:C.accent}]}>{progress} / {progressTarget}</Text></View>
+   <View accessibilityRole="progressbar" accessibilityLabel={progressLabel} accessibilityValue={{min:0,max:progressTarget,now:progress}} style={[s.track,{backgroundColor:C.panel2}]}><View style={[s.fill,{backgroundColor:progress===progressTarget?C.good:C.accent,width:`${progress/progressTarget*100}%`}]}/></View>
   </View>:null}
  </OnboardingModalShell>;
 }
@@ -65,6 +70,6 @@ const s=StyleSheet.create({
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'800',letterSpacing:.6},title:{...typography.title,fontSize:18,lineHeight:23},body:{...typography.body,lineHeight:19},
  steps:{gap:4},step:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,borderRadius:radii.sm,borderWidth:1,paddingHorizontal:8,paddingVertical:5},number:{width:23,height:23,alignItems:'center',justifyContent:'center',borderRadius:radii.sm},numberText:{fontSize:12,fontWeight:'800'},stepTitle:{...typography.bodyStrong,lineHeight:18},meta:{...typography.caption},arrow:{fontSize:22},
  hint:{borderLeftWidth:2,borderRadius:radii.sm,padding:8,flexDirection:'row',alignItems:'flex-start',gap:8},hintMark:{fontSize:18,lineHeight:19,fontWeight:'900'},hintText:{flex:1,...typography.body,lineHeight:19},
- levelProgress:{gap:4,paddingTop:2},levelRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'},track:{height:5,borderRadius:3,overflow:'hidden'},fill:{height:'100%',borderRadius:3},
+ progressCopy:{flexShrink:1},levelProgress:{gap:4,paddingTop:2},levelRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'},track:{height:5,borderRadius:3,overflow:'hidden'},fill:{height:'100%',borderRadius:3},
  actions:{flexDirection:'row',flexWrap:'wrap',gap:8},actionsStack:{flexDirection:'column'},secondary:{flexGrow:1,minHeight:44,justifyContent:'center',paddingHorizontal:12,paddingVertical:8,borderWidth:1,borderRadius:radii.sm},secondaryText:{fontSize:13,fontWeight:'700',textAlign:'center'},primary:{flexGrow:2,flexShrink:1,minHeight:44,justifyContent:'center',paddingHorizontal:14,paddingVertical:8,borderWidth:1,borderRadius:radii.sm},primaryText:{fontSize:14,fontWeight:'800',textAlign:'center'},pressed:{opacity:.72},
 });

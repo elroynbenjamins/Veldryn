@@ -41,3 +41,7 @@ Create hero and explain class role → first hunt and HP/food → collect progre
 
 ## Delivery discipline
 Finish and verify coordinated 2.0 core, migration and onboarding before expanding live scope. Each later release requires fresh exact-head CI, appropriate staging and device validation, economic/role balance and explicit activation approval. 2.1 prioritizes core feedback and accessibility; 2.5 prioritizes economy/social refinements after 2.2–2.4. Reuse existing systems, avoid unnecessary currencies and XP bars, and maintain idle-first play. Seasonal events, fixes and small QoL patches can continue independently subject to release gates.
+
+
+## Enemy loot and material economy — 2.0 release checkpoint
+See [material demand audit](enemy-loot-demand-audit-v2.md) and run `node tools/audit-enemy-loot-demand-v2.mjs` when recipe/source data changes. The 1.2.0 legacy Sunscar adjustment remains independently gated. For 2.0, resolve canonical item IDs, identify legitimate consumers, reconcile overlapping raw/direct costs and the final tier ladder, and implement authoritative ordinary material settlement and matching source previews before release. Do not rely on the 2.4 market to resolve launch crafting bottlenecks. Keep draft-only rewards disabled and retain existing inventories and legacy uses.

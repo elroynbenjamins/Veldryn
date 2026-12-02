@@ -1,0 +1,57 @@
+name: Equipment 2.0 material economy review
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/eq2-material-economy-review.yml'
+      - 'tools/review-eq2-*.mjs'
+      - 'tools/audit-enemy-loot-demand-v2.mjs'
+      - 'docs/2-0/*material-family-review-v1.json'
+      - 'apps/mobile/src/content/monsters.ts'
+      - 'apps/mobile/src/content/skills.ts'
+      - 'apps/mobile/src/content/herbalism.ts'
+      - 'backend/src/server/content/*region-v2*.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate regional dependency graphs
+        run: |
+          node tools/review-eq2-material-families.mjs > /tmp/eq2-sunscar.json
+          node tools/review-eq2-regional-material-families.mjs > /tmp/eq2-regions.json
+          node tools/audit-enemy-loot-demand-v2.mjs > /tmp/eq2-legacy-demand.json
+      - name: Fetch exact historical review inputs without switching checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/eq2-pins"
+          while IFS='|' read -r key commit file; do
+            git fetch --no-tags --depth=1 origin "$commit"
+            git show "$commit:$file" > "$RUNNER_TEMP/eq2-pins/$key"
+          done <<'PINS'
+          recipes|6416159f7fdd7c759496a10f5fca8eaedb89f4ab|docs/equipment-2-0/t1-t4-48-set-unified-recipe-review-v3.json
+          core|a6ec83b858b868f0cf4de0fb2a7784cb145a1667|backend/src/server/equipment/equipment-crafting-v2-manifest.ts
+          expansion|a6ec83b858b868f0cf4de0fb2a7784cb145a1667|backend/src/server/equipment/equipment-crafting-v2-expansion-manifest.ts
+          arms|a6ec83b858b868f0cf4de0fb2a7784cb145a1667|backend/src/server/equipment/equipment-crafting-v2-armament-manifest.ts
+          t5|49e8202594390dafddc70236b716714689791dc2|apps/mobile/src/content/equipment-v2-t5-review.ts
+          PINS
+      - name: Run source-pinned pacing, acquisition and catalogue checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-slower-pacing.mjs "$p/recipes" > /tmp/eq2-pacing.json
+          node tools/review-eq2-acquisition-time.mjs "$p/recipes" > /tmp/eq2-acquisition.json
+          node tools/review-eq2-catalogue-material-crosswalk.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > /tmp/eq2-catalogue.json
+          node tools/review-eq2-individual-recipes.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > /tmp/eq2-individual.json
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-individual.json","utf8")); assert.equal(d.routes,842); assert.equal(d.pieces,469); assert.equal(d.preservedDungeonDrops,29); assert(d.recipes.every(r=>!r.craftable&&!r.mayMint&&!r.mayDrop&&!r.mayEquip&&!r.mayTrade)); console.log(JSON.stringify(d.tiers,null,2));'
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-catalogue.json","utf8")); assert.equal(d.counts.total,498); assert.equal(d.counts.entryFloorBlockedRows,0); assert.equal(d.counts.acquisition.dungeon_drop_candidate,29); assert(d.rows.every(r=>!r.mayCraft&&!r.mayDrop&&!r.mayEquip&&!r.mayMint&&!r.mayTrade)); console.log(JSON.stringify(d.counts,null,2));'
+      - name: Verify read-only checkout
+        run: git diff --exit-code

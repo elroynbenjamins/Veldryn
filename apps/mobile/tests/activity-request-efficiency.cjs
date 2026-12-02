@@ -63,3 +63,72 @@ const recipeBrowser=fs.readFileSync(path.join(__dirname,'../src/components/Craft
 assert.ok(recipeBrowser.includes("state.character?.classId+':'+Number(winterHearthVisible)"),'event visibility is part of cache identity');
 assert.ok(recipeBrowser.includes('},[skillId,state.character?.classId,winterHearthVisible])'));
 assert.ok(recipeBrowser.includes('for(const group of matching)'));
+
+const notifications=read('useSocialNotificationCounts.ts'),social=read('social.ts');
+assert.ok(notifications.includes('socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId)'));
+assert.ok(!notifications.includes('incomingFriendRequestCount()'));
+assert.ok(!notifications.includes('socialInvitations()'));
+assert.ok(!notifications.includes('socialChatAttention()'));
+async function notificationBatchRegression(){
+ const ts=require('typescript'),vm=require('node:vm');
+ const start=social.indexOf('export async function socialNotificationSnapshot('),end=social.indexOf('export async function markSocialChatRead(',start);
+ assert.ok(start>=0&&end>start);
+ const module={exports:{}};
+ const invites={guild:[],party:[]},chat={guild:{unread:2},party:{unread:0}};
+ let result={data:{incoming:3,invites,chat}},batch=0,legacy=0,current=true;
+ vm.runInNewContext(ts.transpileModule(social.slice(start,end),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
+  module,exports:module.exports,
+  requireClient:()=>({rpc:async name=>{assert.equal(name,'social_notification_snapshot_v1');batch++;return result;}}),
+  incomingFriendRequestCount:async()=>{legacy++;return 4;},
+  socialInvitations:async()=>{legacy++;return invites;},
+  socialChatAttention:async()=>{legacy++;return chat;},
+ });
+ const readBatch=()=>module.exports.socialNotificationSnapshot(()=>current);
+ const first=await readBatch();assert.equal(first.incoming,3);assert.equal(first.invites,invites);assert.equal(first.chat,chat);
+ assert.equal(batch,1);assert.equal(legacy,0);
+ result={data:{incoming:null,invites,chat:null}};
+ const partial=await readBatch();assert.equal(partial.incoming,undefined);assert.equal(partial.chat,null);assert.equal(partial.invites,invites);
+ result={error:{code:'PGRST202'}};assert.equal((await readBatch()).incoming,4);assert.equal(legacy,3);
+ result={error:{code:'57014'}};assert.equal((await readBatch()).incoming,undefined);assert.equal(legacy,3,'no fan-out on timeout');
+ current=false;const before=batch;assert.equal((await readBatch()).incoming,undefined);assert.equal(batch,before,'retired account does not start another read');
+ console.log('PASS notification batch: one RPC, partial failure, missing endpoint fallback, no timeout fan-out, account fence');
+}
+notificationBatchRegression().catch(error=>{console.error(error);process.exitCode=1;});
+
+const pollStart=notifications.indexOf('export function socialNotificationPollDelay('),pollEnd=notifications.indexOf('export function useSocialNotificationCounts(',pollStart);
+assert.ok(pollStart>=0&&pollEnd>pollStart);
+const pollModule={exports:{}};
+require('node:vm').runInNewContext(require('typescript').transpileModule(notifications.slice(pollStart,pollEnd),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2022}}).outputText,{module:pollModule,exports:pollModule.exports});
+const delay=pollModule.exports.socialNotificationPollDelay;
+assert.equal(delay(false,0,0),30000);
+assert.equal(delay(true,0,0),60000);
+assert.equal(delay(false,0,1),35000);
+assert.equal(delay(true,0,1),65000);
+assert.equal(delay(false,1,0),60000);
+assert.equal(delay(false,2,1),120000);
+assert.equal(delay(false,99,1),120000);
+assert.ok(notifications.includes("mine===null&&chat?.guild.channelId===null&&chat?.party.channelId===null"),'Only verified solo accounts slow down');
+assert.ok(notifications.includes('else if(resumed)void poll(true)'),'Foreground refresh is immediate');
+assert.ok(notifications.includes('claimableOnlineGuildProjectRewardCount(mine,forceGuildRead)'),'Manual refresh bypasses reward cache');
+assert.ok(notifications.includes('if(force)inFlight.current.refreshAgain=true'),'Explicit actions retain trailing refresh');
+console.log('PASS adaptive notifications: healthy active and solo cadence, jitter, bounded failure backoff, manual refresh');
+
+assert.ok(notifications.includes('pendingGuildApplicationCount(mine.guild_id)'));
+assert.ok(!notifications.includes('guildApplications(mine.guild_id)'));
+const applicationStart=social.indexOf('export async function pendingGuildApplicationCount('),applicationEnd=social.indexOf('export async function guildApplications(',applicationStart);
+assert.ok(applicationStart>=0&&applicationEnd>applicationStart);
+const applicationModule={exports:{}};
+let applicationCount=2,applicationError=null;
+const applicationFilters=[];
+const applicationQuery={select:(column,options)=>{assert.equal(column,'id');assert.equal(options.count,'exact');assert.equal(options.head,true);return applicationQuery;},eq:(key,value)=>{applicationFilters.push([key,value]);return applicationQuery;},then:resolve=>resolve({count:applicationCount,error:applicationError})};
+require('node:vm').runInNewContext(require('typescript').transpileModule(social.slice(applicationStart,applicationEnd),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2022}}).outputText,{module:applicationModule,exports:applicationModule.exports,requireClient:()=>({from:name=>{assert.equal(name,'guild_applications');return applicationQuery;}})});
+async function applicationCountRegression(){
+ const count=applicationModule.exports.pendingGuildApplicationCount;
+ assert.equal(await count('guild-one'),2);
+ assert.deepEqual(applicationFilters,[['guild_id','guild-one'],['status','pending']]);
+ applicationCount=0;assert.equal(await count('guild-one'),0);
+ applicationCount=null;await assert.rejects(count('guild-one'),/Invalid guild application count/);
+ applicationError={code:'57014'};await assert.rejects(count('guild-one'),e=>e.code==='57014');
+ console.log('PASS guild application badge count-only query, zero and failure semantics');
+}
+applicationCountRegression().catch(error=>{console.error(error);process.exitCode=1;});

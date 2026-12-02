@@ -7,7 +7,7 @@ Veldryn is a mobile-first idle MMORPG with pixel-art presentation, offline progr
 | Track | Status |
 | --- | --- |
 | 1.x | Live game; ongoing content, balance, performance and quality-of-life updates |
-| Main branch | Android release candidate configured as **1.0.13** |
+| Main branch | Android release candidate configured as **1.2.0** |
 | 2.0 | In development; not available in the live game |
 
 The version in [app.json](apps/mobile/app.json) is the source of truth for the configured app version, not proof of Google Play publication. Store availability and deployed backend versions must be verified separately.

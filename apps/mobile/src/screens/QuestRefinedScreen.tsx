@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
 import type {GameState,SkillId} from '../core/types';
 import {QUESTS,QUEST_ACTS,type QuestDef} from '../content/quests';
 import {JOURNAL_TITLES_V42} from '../core/adventurers-journal-v42';
@@ -92,17 +93,17 @@ function CompactQuestRow({title,subtitle,eyebrow,status,current,max,art,reward,r
   <Text accessible={false} style={[styles.chevron,{color:status==='ready'?C.good:C.accent}]}>{status==='ready'?(readyLabel??questJournalText(language,'Claim')):status==='processing'?'…':'›'}</Text>
  </Pressable>;
 }
-function StoryArt({quest}:{quest:QuestDef}){return <QuestObjectiveArtwork quest={quest} size={42}/>;}
-function OrderArt({order}:{order:WeeklyOrder}){
+function StoryArt({quest,size=42}:{quest:QuestDef;size?:number}){return <QuestObjectiveArtwork quest={quest} size={size}/>;}
+function OrderArt({order,size=42}:{order:WeeklyOrder;size?:number}){
  const monster=order.kind==='hunt'?MONSTERS.find(row=>row.id===order.targetId):undefined;
- if(monster)return <MonsterPortraitFrame monster={monster} size={40} framed={false} reduceMotion/>;
- if(order.source.kind==='item')return <ItemArtwork itemId={order.source.id} size={38}/>;
- if(order.kind==='regional')return <View style={styles.orderZone}><ActivityArtwork id="exploration" size={38}/></View>;
+ if(monster)return <MonsterPortraitFrame monster={monster} size={size-2} framed={false} reduceMotion/>;
+ if(order.source.kind==='item')return <ItemArtwork itemId={order.source.id} size={size-4}/>;
+ if(order.kind==='regional')return <View style={[styles.orderZone,{width:size,height:size}]}>{size>64&&order.regionId?<ZoneSceneArtwork regionId={order.regionId}/>:<ActivityArtwork id="exploration" size={size-4}/>}</View>;
  const destination=weeklyOrderDestination(order);
- return <ActivityArtwork id={destination.kind==='skills'?destination.skillId??'exploration':'smithing'} size={38}/>;
+ return <ActivityArtwork id={destination.kind==='skills'?destination.skillId??'exploration':'smithing'} size={size-4}/>;
 }
-function ChallengeArt({quest}:{quest:SeasonalQuest}){
- return <ActivityArtwork id={quest.tag==='boss'?'combat':quest.tag==='event'?'exploration':quest.tag==='equipment'||quest.tag==='crafting'?'smithing':quest.tag==='gathering'?'woodcutting':quest.tag} size={38}/>;
+function ChallengeArt({quest,size=42}:{quest:SeasonalQuest;size?:number}){
+ return <ActivityArtwork id={quest.tag==='boss'?'combat':quest.tag==='event'?'exploration':quest.tag==='equipment'||quest.tag==='crafting'?'smithing':quest.tag==='gathering'?'woodcutting':quest.tag} size={size-4}/>;
 }
 function Rail({items,selected,onChange,C}:{items:{id:string;label:string}[];selected:string;onChange:(value:any)=>void;C:ThemeColors}){
  return <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail}>
@@ -241,6 +242,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
   }
   const summaries={story:{title:p('Quest Journal'),subtitle:p('Your next chapter, story progress and rewards.')},contracts:{title:p('Weekly Contracts'),subtitle:p('Weekly assignments and automatic reward processing.')},challenges:{title:p('Class Challenges'),subtitle:p('Your daily, weekly and monthly class objectives.')}};
  const summary=summaries[mode];
+ const {width:screenWidth,fontScale}=useWindowDimensions();
+ const detailArtSize=screenWidth>=700?136:screenWidth<350||fontScale>=1.3?88:112;
+ const scenicRegion=mode==='contracts'?'KINGS_ROAD':mode==='challenges'?'IRONWOOD':act.act===1?'GREENFIELDS':act.act===2?'IRONWOOD':'KINGS_ROAD';
  const completeChallengeCount=allChallenges.filter(q=>q.progress>=q.required).length;
  const nextReward=challengeReady[0];
  const fallenKnight=state.defeatedBossIds.includes('FALLEN_KNIGHT')?fallenKnightWeeklyStatus(state,Date.now()):undefined;
@@ -257,17 +261,13 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const hasClaim=selectedStatus==='ready'&&(!!chosenStory||!!chosenChallenge);
  return <View style={styles.screen}>
   <ScrollView contentContainerStyle={styles.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <View style={styles.heading}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('QUESTS & OBJECTIVES')}</Text>
-    <Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
-    <Text style={[styles.subtitle,{color:C.muted}]}>{summary.subtitle}</Text>
-   </View>
    <QuestModeSwitch mode={mode} onChange={changeMode} storyMeta={storyReady?t('{count} ready',{count:storyReady}):t('{current}/{total} claimed',{current:storyClaimed,total:QUESTS.length})}
     contractMeta={t('{current}/{total} complete',{current:boardCompleted,total:board.orders.length})}
     challengeMeta={challengeReady.length?t('{count} ready',{count:challengeReady.length}):t('{current}/{total} claimed',{current:currentChallengeClaimedCount,total:allChallenges.length})}
     storyAttention={storyReady} challengeAttention={challengeReady.length}/>
    {mode==='story'?<>
-    <View style={[styles.hero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}>
-     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('ACT')+' '+(act.act===1?'I':act.act===2?'II':'III')+' · '+localizedQuestActText(language,act,'name').toLocaleUpperCase(language)}</Text><Text style={[styles.mini,{color:C.muted}]}>{storyClaimed}/{QUESTS.length}</Text></View>
+    <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
+     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('ACT')+' '+(act.act===1?'I':act.act===2?'II':'III')+' · '+localizedQuestActText(language,act,'name')}</Text></View>
      <Text style={[styles.heroTitle,{color:C.text}]}>{campaignFinished?p('The Asterfall chronicle is complete'):p('The story continues')}</Text>
      <Text style={[styles.subtitle,{color:C.muted}]}>{campaignFinished?p('The road leads onward to Sunscar.'):localizedQuestActText(language,act,'subtitle')}</Text>
      <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('ACT PROGRESS')}</Text><Text style={[styles.mini,{color:C.text}]}>{currentActProgress.completed}/{currentActProgress.total}</Text></View>
@@ -315,17 +315,17 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     {storyRows.length?storyRows.map(({def,quest,chapter})=><CompactQuestRow key={def.id} C={C} title={localizedQuestStoryText(language,def,'name')} subtitle={def.location} eyebrow={p('CHAPTER')+' '+chapter} status={claimingKey==='story:'+def.id?'processing':quest.status==='complete'?'ready':quest.status==='claimed'?'claimed':quest.status==='locked'?'locked':'active'} language={language} current={Math.min(def.required,quest.progress)} max={def.required} art={<StoryArt quest={def}/>} reward={def.rewardGold+' '+t('Gold')} readyLabel={p('Claim')} onPress={()=>quest.status==='complete'?submitClaimFor('story',def.id):open('story',def.id)}/>):<View style={styles.empty}><EmptyState title={p('No matching chapters')} message={p('Change the filter or search to see more chapters.')} icon="quests"/><GameButton compact tone="secondary" title={p('Show all chapters')} onPress={()=>{setFilter('all');setQuery('')}}/></View>}
    </>:null}
    {mode==='contracts'?<>
-    <View style={[styles.hero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}>
-     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('WEEKLY CONTRACT BOARD')}</Text><StatusPill label={p('WEEKLY')} tone="info"/></View>
+    <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text><StatusPill label={p('WEEKLY')} tone="info"/></View>
      <View style={styles.boardCount}><Text style={[styles.bigNumber,{color:C.text}]}>{boardCompleted}<Text style={[styles.counterTotal,{color:C.muted}]}>/{board.orders.length}</Text></Text><View style={styles.flex}><Text style={[styles.rowTitle,{color:C.text}]}>{p('Assignments complete')}</Text><Text style={[styles.subtitle,{color:C.muted}]}>{board.orders.length-boardCompleted} {p('still active')} · {p('Resets')} {new Date(board.endsAtMs).toISOString().slice(0,10)} UTC</Text></View></View>
      <ProgressLine current={boardCompleted} max={board.orders.length} C={C}/>
-    </View>
-    {focusedWeeklyOrderId&&!board.orders.some(q=>q.id===focusedWeeklyOrderId)?<ActionFeedback compact tone="info" message={p('Your focused weekly job expired. Showing the latest board.')} reduceMotion={state.settings.reduceMotion}/>:null}
-    {nextOrder?<Pressable accessibilityRole="button" onPress={()=>open('contract',nextOrder.id)} style={({pressed})=>[styles.featured,{backgroundColor:C.infoSurface,borderColor:C.info},pressed&&styles.pressed]}>
+    {nextOrder?<Pressable accessibilityRole="button" onPress={()=>open('contract',nextOrder.id)} style={({pressed})=>[styles.heroNext,{backgroundColor:C.panel,borderColor:C.line},pressed&&styles.pressed]}>
       <Text style={[styles.eyebrow,{color:C.info}]}>{p('RECOMMENDED NEXT')}</Text>
       <View style={styles.rowMeta}><Text style={[styles.featuredTitle,{color:C.text,flex:1}]}>{weeklyOrderTitle(language,nextOrder)}</Text><Text style={[styles.openHint,{color:C.info}]}>{p('View job')} ›</Text></View>
       <Text style={[styles.subtitle,{color:C.muted}]}>{nextOrder.progress}/{nextOrder.target} · {weeklyOrderDestinationLabel(language,nextOrder,'detail')}</Text>
      </Pressable>:null}
+    </View>
+    {focusedWeeklyOrderId&&!board.orders.some(q=>q.id===focusedWeeklyOrderId)?<ActionFeedback compact tone="info" message={p('Your focused weekly job expired. Showing the latest board.')} reduceMotion={state.settings.reduceMotion}/>:null}
     <View style={styles.sectionHead}><Text style={[styles.sectionTitle,{color:C.accent}]}>{p('WEEKLY ASSIGNMENTS')}</Text><Text style={[styles.mini,{color:C.muted}]}>{p('Automatic rewards')}</Text></View>
     {[...board.orders].sort((a,b)=>Number(b.id===focusedWeeklyOrderId)-Number(a.id===focusedWeeklyOrderId)||Number(a.progress>=a.target)-Number(b.progress>=b.target)||a.slot-b.slot).map(order=>{
      const locked=weeklyOrderLockReason(state,order),status:Status=locked?'locked':order.claimed?'claimed':order.progress>=order.target?'processing':'active';
@@ -344,12 +344,12 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    </>:null}
    {mode==='challenges'?<>
     <MonthlyQuestMilestonesPanel state={state} nowMs={nowMs} onClaim={onClaimMilestone} onClaimed={({characterName,skillId,xp})=>{setMoment(null);setMilestoneReceipt(p('Rewards secured')+' · +'+xp.toLocaleString(language)+' '+p('Skill XP')+' · '+characterName+' · '+skillId.slice(0,1).toUpperCase()+skillId.slice(1));}}/>
-    <View style={[styles.hero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}>
-     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('CLASS OBJECTIVES')}</Text><StatusPill label={p('CLASS')} tone="special"/></View>
+    <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{daily.length} {p('daily')} · {weekly.length} {p('weekly')} · {monthly.length} {p('monthly')}</Text><StatusPill label={p('CLASS')} tone="special"/></View>
      <View style={styles.statRow}>
       {[{label:p('READY'),value:challengeReady.length},{label:p('CLAIMED'),value:currentChallengeClaimedCount},{label:p('TOTAL'),value:allChallenges.length}].map(item=><View key={item.label} style={[styles.stat,{backgroundColor:C.panel2,borderColor:C.line}]}><Text style={[styles.statNumber,{color:item.label===p('READY')&&challengeReady.length?C.good:C.text}]}>{item.value}</Text><Text style={[styles.eyebrow,{color:C.muted}]}>{item.label}</Text></View>)}
      </View>
-     <ProgressLine current={completeChallengeCount} max={allChallenges.length} C={C}/>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{completeChallengeCount}/{allChallenges.length}</Text></View><ProgressLine current={completeChallengeCount} max={allChallenges.length} C={C}/>
     </View>
     {nextReward?<View style={[styles.featured,{backgroundColor:C.goodSurface,borderColor:C.good}]}>
      <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.good}]}>{p('REWARD READY')}</Text><StatusPill label={seasonalChallengeText(language,QUEST_RARITIES[nextReward.rarity].label).toLocaleUpperCase(language)} tone="special"/></View>
@@ -373,7 +373,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
     <>
       <View style={[styles.detailIdentity,{backgroundColor:C.panelRaised,borderColor:C.line}]}>
-      <View style={[styles.detailArt,{backgroundColor:C.panel2,borderColor:C.line}]}>{chosenStory?<StoryArt quest={chosenStory}/>:chosenOrder?<OrderArt order={chosenOrder}/>:chosenChallenge?<ChallengeArt quest={chosenChallenge}/>:null}</View>
+      <View style={[styles.detailArt,{width:detailArtSize,height:detailArtSize,backgroundColor:C.panel2,borderColor:C.line}]}>{chosenStory?<StoryArt quest={chosenStory} size={detailArtSize-8}/>:chosenOrder?<OrderArt order={chosenOrder} size={detailArtSize-8}/>:chosenChallenge?<ChallengeArt quest={chosenChallenge} size={detailArtSize-8}/>:null}</View>
       <View style={styles.flex}><Text style={[styles.rowSubtitle,{color:C.muted}]}>{chosenStory?p(chosenStory.location):chosenOrder?p(chosenOrder.source.label):chosenChallenge?p(chosenChallenge.period.toUpperCase()):''}</Text><StatusPill label={statusText(selectedStatus,language)} tone={statusTone(selectedStatus)}/></View>
      </View>
      <View style={[styles.detailBlock,{backgroundColor:C.panel,borderColor:C.line}]}>
@@ -434,9 +434,9 @@ const styles=StyleSheet.create({
  screen:{flex:1},root:{paddingHorizontal:spacing.md,paddingTop:spacing.sm,paddingBottom:spacing.xl,gap:spacing.sm},
  heading:{gap:3,paddingVertical:spacing.sm},headTitle:{fontSize:25,lineHeight:30,fontWeight:'900',letterSpacing:-.6},subtitle:{fontSize:12,lineHeight:18},
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.6},mini:{fontSize:11,lineHeight:16,fontWeight:'700'},
- hero:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},heroTitle:{fontSize:16,lineHeight:21,fontWeight:'900'},
+ hero:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},scenicHero:{position:'relative',overflow:'hidden',gap:6,padding:12},scenicShade:{...StyleSheet.absoluteFill},heroNext:{minHeight:44,padding:8,gap:4,borderWidth:1,borderRadius:8},heroTitle:{fontSize:16,lineHeight:21,fontWeight:'900'},
  featured:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
- rowMeta:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:spacing.sm},
+ rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:spacing.sm},
  sectionTitle:{fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:.7},progressTrack:{height:5,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
  rail:{flexDirection:'row',gap:6,paddingVertical:2,paddingRight:spacing.md},railChip:{minHeight:touchTargetMin,paddingHorizontal:14,justifyContent:'center',borderWidth:1,borderRadius:9},railText:{fontSize:12,lineHeight:16,fontWeight:'700'},
  questRow:{minHeight:76,paddingHorizontal:10,paddingVertical:10,gap:9,borderWidth:1,borderRadius:10,flexDirection:'row',alignItems:'center'},
@@ -446,12 +446,12 @@ const styles=StyleSheet.create({
  locked:{opacity:.72},pressed:{opacity:.8},flex:{flex:1,minWidth:0},orderZone:{width:40,height:40,overflow:'hidden',alignItems:'center',justifyContent:'center'},
  boardCount:{flexDirection:'row',gap:14,alignItems:'center'},bigNumber:{fontSize:32,lineHeight:38,fontWeight:'900',minWidth:62},counterTotal:{fontSize:16,fontWeight:'700'},
  openHint:{fontSize:11,lineHeight:16,fontWeight:'800'},footnote:{fontSize:11,lineHeight:17,fontWeight:'600'},
- statRow:{flexDirection:'row',gap:6},stat:{flex:1,minHeight:67,borderWidth:1,borderRadius:8,alignItems:'center',justifyContent:'center',gap:3},
+ statRow:{flexDirection:'row',gap:6},stat:{flex:1,minHeight:54,borderWidth:1,borderRadius:8,alignItems:'center',justifyContent:'center',gap:3},
  statNumber:{fontSize:22,lineHeight:27,fontWeight:'900'},challengeGroup:{gap:spacing.sm},
  empty:{gap:spacing.sm,paddingVertical:spacing.md},toastLayer:{position:'absolute',left:spacing.md,right:spacing.md,top:8,zIndex:10,elevation:5},
  sheetSurface:{paddingHorizontal:spacing.md},sheetScroll:{flexShrink:1,minHeight:0},sheetContent:{gap:spacing.md,paddingVertical:spacing.sm,paddingBottom:spacing.md},
  detailIdentity:{padding:spacing.sm,borderWidth:1,borderRadius:10,flexDirection:'row',gap:12,alignItems:'center'},
- detailArt:{width:54,height:54,borderWidth:1,borderRadius:9,justifyContent:'center',alignItems:'center'},
+ detailArt:{flexShrink:0,borderWidth:1,borderRadius:12,justifyContent:'center',alignItems:'center',overflow:'hidden'},
  detailBlock:{padding:spacing.md,borderWidth:1,borderRadius:10,gap:spacing.sm},
  detailText:{fontSize:13,lineHeight:19},storyDisclosure:{gap:8},disclosure:{minHeight:touchTargetMin,borderBottomWidth:1,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:spacing.sm},
  storyText:{padding:spacing.md,borderLeftWidth:3,borderRadius:8,gap:8},discoveryDetail:{gap:6,paddingTop:8,borderTopWidth:1,borderTopColor:'#46515b'},

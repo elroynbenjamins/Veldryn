@@ -56,6 +56,8 @@ export interface CombatV2RewardSqlStoreDeps {
  readonly canonicalEssenceReviewOnly?:true;
  /** Hidden ordinary material credit. Currently GEM_DUST only, active inventory only. */
  readonly canonicalMaterialReviewOnly?:true;
+ /** Explicit opt-in for curated materials, server-owned capacity and overflow. */
+ readonly canonicalMaterialRoutingReviewOnly?:true;
  /** Use existing already-claimed account history rather than a synthetic Inbox writer. */
  readonly canonicalClaimedHistoryReviewOnly?:true;
 }
@@ -301,6 +303,123 @@ async function creditCanonicalMaterialReview(
   fail('material_inventory_write_mismatch');
  return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
 }
+// Curated, source-verified ordinary materials (items.ts at this review head).
+// Not the entire catalogue; no gems, equipment, tools or retired resources.
+const ROUTED_MATERIALS:Readonly<Record<string,string>>=Object.freeze({
+ GEM_DUST:'Gem Dust',COPPER_ORE:'Copper Ore',GREENWOOD_LOG:'Greenwood Log',
+ MOSS_FIBER:'Moss Fiber',WOLF_PELT:'Wolf Pelt',IRONWOOD_LOG:'Ironwood Log',
+ DUNEWOOD:'Dunewood',SUNSTONE_INGOT:'Sunstone Ingot',
+});
+const routedMaterial=(id:string)=>Object.prototype.hasOwnProperty.call(ROUTED_MATERIALS,id);
+const ROUTING_READ=`select state->'inventory' as inventory,state->'bank' as bank,
+ state->'overflow' as overflow,floor(extract(epoch from clock_timestamp())*1000)::text as now_ms
+ from public.online_game_states where account_id=$1::uuid`;
+const ENTITLEMENTS_READ=`select vip,vip_plus from private.commerce_entitlements_v1($1::uuid)`;
+const ROUTING_WRITE=`update public.online_game_states set
+ state=jsonb_set(jsonb_set(jsonb_set(state,'{inventory,stacks}',$3::jsonb,false),
+ '{bank,stacks}',$4::jsonb,false),'{overflow}',$5::jsonb,false),
+ revision=revision+1,updated_at=now()
+ where account_id=$1::uuid and character_id=$2::uuid and revision=$6::bigint
+ and state#>>'{character,id}'=$2::text
+ and state#>'{inventory,stacks}'=$7::jsonb and state#>'{bank,stacks}'=$8::jsonb
+ and state->'overflow'=$9::jsonb
+ returning state#>'{inventory,stacks}' as inventory,state#>'{bank,stacks}' as bank,
+ state->'overflow' as overflow,revision::text as revision`;
+type MaterialStack=Record<string,unknown>&{itemId:string;quantity:number};
+function validatedMaterialStacks(value:unknown,id:string,bounded:boolean):MaterialStack[]{
+ if(!Array.isArray(value))throw Error('combat_v2_reward_sql_routing_stacks_unverified');
+ const result:MaterialStack[]=[];
+ const instances=new Set<string>();
+ for(const raw of value){
+  if(!record(raw)||typeof raw.itemId!=='string'||!raw.itemId||
+     typeof raw.quantity!=='number'||!Number.isSafeInteger(raw.quantity)||raw.quantity<1)
+   throw Error('combat_v2_reward_sql_routing_stack_unverified');
+  if(raw.instanceId!==undefined){
+   if(typeof raw.instanceId!=='string'||!raw.instanceId||raw.quantity!==1||instances.has(raw.instanceId))
+    throw Error('combat_v2_reward_sql_routing_unique_copy_unverified');
+   instances.add(raw.instanceId);
+  }
+  if(raw.itemId===id&&(raw.instanceId!==undefined||(bounded&&raw.quantity>DUST_CAP)))
+   fail('routing_target_stack_unverified');
+  result.push({...raw,itemId:raw.itemId,quantity:raw.quantity});
+ }
+ return result;
+}
+function boundedDestination(value:unknown,id:string,extra:number,amount:number){
+ if(!record(value)||typeof value.capacity!=='number'||!Number.isSafeInteger(value.capacity)||value.capacity<1)
+  throw Error('combat_v2_reward_sql_routing_capacity_unverified');
+ const cap=value.capacity+extra;
+ if(!Number.isSafeInteger(cap))fail('routing_capacity_overflow');
+ const stacks=validatedMaterialStacks(value.stacks,id,true);
+ // Preserve existing over-capacity holdings; do not make a new slot above capacity.
+ const first=stacks.find(s=>s.itemId===id);
+ let remaining=amount;
+ if(first&&remaining){
+  const n=Math.min(remaining,DUST_CAP-first.quantity);
+  first.quantity+=n;remaining-=n;
+ }
+ if(remaining&&stacks.length<cap){
+  stacks.push({itemId:id,quantity:remaining});remaining=0;
+ }
+ return {stacks,remaining};
+}
+async function creditCanonicalRoutedMaterialReview(
+ tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,
+):Promise<CombatV2RewardGrantWriteProof>{
+ if(grant.kind!=='material'||!routedMaterial(grant.resourceId)||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
+  fail('routing_material_not_approved');
+ if(grant.amount>DUST_CAP)fail('material_review_batch_limit');
+ const {row}=await lockedCurrencyState(tx,scope);
+ if(row.character_id!==scope.characterId)fail('material_review_active_character_required');
+ const owner=await tx.query<GoldRow>(GOLD_PROFILE,[scope.characterId,scope.accountId]);
+ if(owner.rows.length!==1)fail('material_review_ownership_unverified');
+ const revision=checkedGold(row.revision);
+ if(revision>=MAX_SAFE)fail('material_review_revision_overflow');
+ const e=await tx.query<{vip:boolean;vip_plus:boolean}>(ENTITLEMENTS_READ,[scope.accountId]);
+ const ent=e.rows[0];
+ if(e.rows.length!==1||!ent||typeof ent.vip!=='boolean'||typeof ent.vip_plus!=='boolean')
+  throw Error('combat_v2_reward_sql_routing_entitlements_unverified');
+ const r=await tx.query<{inventory:unknown;bank:unknown;overflow:unknown;now_ms:string}>(ROUTING_READ,[scope.accountId]);
+ const raw=r.rows[0];
+ if(r.rows.length!==1||!raw||!record(raw.inventory)||!record(raw.bank)||!record(raw.overflow))
+  throw Error('combat_v2_reward_sql_routing_state_unverified');
+ const id=grant.resourceId;
+ const inv=boundedDestination(raw.inventory,id,(ent.vip?10:0)+(ent.vip_plus?10:0),grant.amount);
+ const bank=boundedDestination(raw.bank,id,(ent.vip?20:0)+(ent.vip_plus?30:0),inv.remaining);
+ const overflowStacks=validatedMaterialStacks(raw.overflow.stacks,id,false);
+ let overflow:Record<string,unknown>={...raw.overflow};
+ if(bank.remaining){
+  const now=Number(checkedGold(raw.now_ms)),expires=raw.overflow.expiresAtMs;
+  // Do not extend or revive expired/unverified existing stock. Ordinary overflow
+  // follows existing 72h policy only when genuinely adding a new reward.
+  if(overflowStacks.length&&(typeof expires!=='number'||!Number.isSafeInteger(expires)||expires<=now))
+   fail('routing_expired_overflow_requires_cleanup');
+  if(expires!==null&&expires!==undefined&&(typeof expires!=='number'||!Number.isSafeInteger(expires)||expires<0))
+   fail('routing_overflow_expiry_unverified');
+  const matches=overflowStacks.filter(s=>s.itemId===id);
+  if(matches.length>1)fail('routing_duplicate_overflow_target');
+  const existing=matches[0];
+  if(existing){
+   const quantity=existing.quantity+bank.remaining;
+   if(!Number.isSafeInteger(quantity))fail('routing_overflow_quantity_unsafe');
+   existing.quantity=quantity;
+  }else overflowStacks.push({itemId:id,quantity:bank.remaining});
+  const expiry=Math.max(typeof expires==='number'?expires:0,now+72*60*60*1000);
+  if(!Number.isSafeInteger(expiry))fail('routing_overflow_expiry_unverified');
+  overflow={...overflow,stacks:overflowStacks,expiresAtMs:expiry};
+ }
+ const saved=await tx.query<{inventory:unknown;bank:unknown;overflow:unknown;revision:string}>(ROUTING_WRITE,[
+  scope.accountId,scope.characterId,JSON.stringify(inv.stacks),JSON.stringify(bank.stacks),JSON.stringify(overflow),
+  String(revision),JSON.stringify(raw.inventory.stacks),JSON.stringify(raw.bank.stacks),JSON.stringify(raw.overflow),
+ ]);
+ const v=saved.rows[0];
+ if(saved.rows.length!==1||!v||v.revision!==String(revision+1n)||
+    enemyV2SnapshotDigest(v.inventory)!==enemyV2SnapshotDigest(inv.stacks)||
+    enemyV2SnapshotDigest(v.bank)!==enemyV2SnapshotDigest(bank.stacks)||
+    enemyV2SnapshotDigest(v.overflow)!==enemyV2SnapshotDigest(overflow))
+  fail('routing_write_mismatch');
+ return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
+}
 // Existing Inbox schema accepts gift history. No claimable attachments; no second payout.
 // No ON CONFLICT ignore: an unexpected pre-existing notice must abort the new settlement.
 const INSERT_CLAIMED_HISTORY=`insert into private.reward_inbox_v1
@@ -312,7 +431,8 @@ async function appendCanonicalClaimedHistoryReview(
  tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,receipt:SoloRewardReceiptV2,
 ):Promise<CombatV2RewardInboxWriteProof>{
  const grant=receipt.grants[0];
- const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':'Gem Dust';
+ const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':ROUTED_MATERIALS[grant.resourceId];
+ if(!label)fail('canonical_history_resource_unverified');
  const body=grant.amount+' '+label+' has already been credited. No claim is needed. Receipt: '+receipt.receiptDigest+'.';
  const result=await tx.query<{account_id:string;source_key:string;source_kind:string;source_id:string;title:string;body:string;attachments:unknown;claimed:boolean}>(
   INSERT_CLAIMED_HISTORY,[scope.accountId,receipt.sourceKey,body]);
@@ -344,6 +464,8 @@ export function transactionalSoloRewardStoreV2(
  const canonicalGoldReviewOnly=deps.canonicalGoldReviewOnly===true;
  const canonicalEssenceReviewOnly=deps.canonicalEssenceReviewOnly===true;
  const canonicalMaterialReviewOnly=deps.canonicalMaterialReviewOnly===true;
+ const canonicalMaterialRoutingReviewOnly=deps.canonicalMaterialRoutingReviewOnly===true;
+ if(canonicalMaterialRoutingReviewOnly&&!canonicalMaterialReviewOnly)fail('routing_requires_material_review');
  const canonicalClaimedHistoryReviewOnly=deps.canonicalClaimedHistoryReviewOnly===true;
  const canonicalModes=Number(canonicalGoldReviewOnly)+Number(canonicalEssenceReviewOnly)+Number(canonicalMaterialReviewOnly);
  if(canonicalModes>1)fail('currency_review_modes_conflict');
@@ -414,13 +536,14 @@ export function transactionalSoloRewardStoreV2(
      fail('gold_review_requires_single_canonical_grant');
     if(canonicalEssenceReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='companion_essence'||receipt.grants[0].resourceId!=='essence'))
      fail('essence_review_requires_single_canonical_grant');
-    if(canonicalMaterialReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='material'||receipt.grants[0].resourceId!=='GEM_DUST'))
+    if(canonicalMaterialReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='material'||(canonicalMaterialRoutingReviewOnly?!routedMaterial(receipt.grants[0].resourceId):receipt.grants[0].resourceId!=='GEM_DUST')))
      fail('material_review_requires_single_dust_grant');
     // Every grant + Inbox call MUST use the same pinned transaction.
     for(const grant of receipt.grants){
      const proof=canonicalGoldReviewOnly
       ?await creditCanonicalGoldReview(grantTx,scope,grant)
       :canonicalEssenceReviewOnly?await creditCanonicalEssenceReview(grantTx,scope,grant)
+      :canonicalMaterialRoutingReviewOnly?await creditCanonicalRoutedMaterialReview(grantTx,scope,grant)
       :canonicalMaterialReviewOnly?await creditCanonicalMaterialReview(grantTx,scope,grant)
       :await applyGrant(grantTx,clone(scope),clone(grant));
      if(!proof||proof.grantSourceId!==grant.grantSourceId||

@@ -26,6 +26,10 @@ async function run(){
    create table private.combat_v2_solo_snapshots_v1(encounter_id text primary key,account_id uuid,character_id uuid,snapshot_digest text,payload jsonb);
    create table private.combat_v2_solo_reward_receipts_v1(encounter_id text primary key,account_id uuid,character_id uuid,source_key text unique,snapshot_digest text,outcome_digest text,grant_digest text,receipt_digest text,policy_id text,receipt jsonb);
    create table private.qa_gold_inbox(source_key text primary key);
+   create table private.qa_entitlements(account_id uuid primary key,vip boolean not null,vip_plus boolean not null);
+   create function private.commerce_entitlements_v1(p_account_id uuid) returns table(vip boolean,vip_plus boolean)
+   language sql stable as $ select e.vip,e.vip_plus from private.qa_entitlements e where e.account_id=p_account_id $;
+   insert into private.qa_entitlements values ('${accountId}',false,false);
    create table private.reward_inbox_v1(id uuid primary key default gen_random_uuid(),account_id uuid not null,source_key text not null,source_kind text not null check(source_kind in ('party','guild','dungeon','gift')),source_id uuid not null,title text not null,body text not null,attachments jsonb not null,claimed_at timestamptz,unique(account_id,source_key));
    insert into public.characters values ('${characterId}','${accountId}',100),('${otherId}','${accountId}',50);
    insert into public.character_wallets values ('${characterId}',100),('${otherId}',50);
@@ -134,12 +138,48 @@ async function run(){
   await assert.rejects(realHistoryGold.commitOnce(historyCollision,historyPlan),/duplicate key/i);
   assert.equal(await realHistoryGold.load(historyCollision),null);
   assert.deepEqual(await state(),dustCredit2);
+  // New routing review: bank, overflow, authoritative capacity, preservation and expiry.
+  await db.query("update public.online_game_states set state=state||$1::jsonb",[JSON.stringify({
+   bank:{capacity:1,stacks:[],gold:17},overflow:{stacks:[],expiresAtMs:null},
+  })]);
+  const routing=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalMaterialReviewOnly:true,canonicalMaterialRoutingReviewOnly:true,canonicalClaimedHistoryReviewOnly:true});
+  const locations=async()=>(await db.query("select state->'inventory' as inventory,state->'bank' as bank,state->'overflow' as overflow,revision::text as revision from public.online_game_states")).rows[0];
+  const routed1=scope('QA_ROUTED_BANK');await seed(routed1);
+  const rp1=receipt(routed1,9,'material','COPPER_ORE');
+  await routing.commitOnce(routed1,rp1);
+  const bankCredit=await locations();
+  assert.deepEqual(bankCredit.bank,{capacity:1,stacks:[{itemId:'COPPER_ORE',quantity:9}],gold:17});
+  assert.deepEqual(bankCredit.inventory,dustCredit2.inventory);
+  const routed2=scope('QA_ROUTED_OVERFLOW');await seed(routed2);
+  const rp2=receipt(routed2,11,'material','GREENWOOD_LOG');
+  await routing.commitOnce(routed2,rp2);
+  const overflowCredit=await locations();
+  assert.deepEqual(overflowCredit.overflow.stacks,[{itemId:'GREENWOOD_LOG',quantity:11}]);
+  assert.ok(overflowCredit.overflow.expiresAtMs>Date.now()+71*60*60*1000);
+  assert.deepEqual(await routing.commitOnce(routed2,rp2),rp2);
+  assert.deepEqual(await locations(),overflowCredit);
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{overflow,expiresAtMs}','1'::jsonb)");
+  const expired=await locations(),routed3=scope('QA_ROUTED_EXPIRED');await seed(routed3);
+  await assert.rejects(routing.commitOnce(routed3,receipt(routed3,1,'material','MOSS_FIBER')),/routing_expired_overflow_requires_cleanup/);
+  assert.deepEqual(await locations(),expired);
+  assert.equal(await routing.load(routed3),null);
+  // Real commerce projection, not untrusted saved entitlement flags.
+  await db.query("update private.qa_entitlements set vip=true,vip_plus=true");
+  const routed4=scope('QA_ROUTED_VIP');await seed(routed4);
+  await routing.commitOnce(routed4,receipt(routed4,7,'material','WOLF_PELT'));
+  const vipCredit=await locations();
+  assert.deepEqual(vipCredit.inventory.stacks,[...dustCredit2.inventory.stacks,{itemId:'WOLF_PELT',quantity:7}]);
+  assert.deepEqual(vipCredit.overflow,expired.overflow);
+  assert.deepEqual(vipCredit.bank,expired.bank);
+  const bad=scope('QA_ROUTED_UNKNOWN');await seed(bad);
+  await assert.rejects(routing.commitOnce(bad,receipt(bad,1,'material','UNKNOWN')),/material_review_requires_single_dust_grant/);
+  assert.deepEqual(await locations(),vipCredit);
   await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
   assert.equal((await state()).w,'99');
   assert.equal((await state()).g,'107');
   assert.equal(connections,0);
-  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback');
+  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback; curated material bank/overflow, expired stock rejection and server VIP capacity');
  }finally{await db.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

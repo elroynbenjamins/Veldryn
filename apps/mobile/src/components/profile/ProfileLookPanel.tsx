@@ -18,6 +18,7 @@ import {
 import {PROFILE_BACKGROUND_PREVIEWS,profileBackgroundPreviewById} from '../../theme/profile-background-assets';
 import {profileBorderSourceById} from '../../theme/profile-border-assets';
 import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
+import {profileAnimatedCosmeticsEnabled} from '../../core/profile-cosmetic-access';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
@@ -213,7 +214,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const category=categories.find(row=>row.kind===chip);
  const sections=wardrobeVisualSections(category?.rows??[]);
  const artwork=(row:WardrobeRow,size:number):ReactNode=>{
-  if(row.kind==='icon')return <ProfileIcon id={row.id} classId={character.classId} size={size}/>;
+  if(row.kind==='icon')return <ProfileIcon id={row.id} classId={character.classId} size={size} allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}/>;
   if(row.kind==='scene'){const special=row.unlocked?newLuxeBackground(row.id)?.variants.square:undefined;
    if(special)return <Image source={special} resizeMode="cover" style={s.fill}/>;
    const scene=profileBackgroundPreviewById.get(row.id),base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===row.id);
@@ -231,15 +232,15 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
 
  return <View style={s.root}>
   {chip==='badge'?<PlayerBadgeSettings/>:category?<>
-   {chip==='frame'&&quickSets.length>0?<View style={s.quickSets}>
+   {chip!=='title'&&quickSets.length>0?<View style={s.quickSets}>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:quickOpen}} onPress={()=>setQuickOpen(v=>!v)} style={s.quickHeader}>
      <Text style={s.label}>{profileT(language,"Quick set equip")} · {quickSets.length}</Text><Text style={s.useMark}>{quickOpen?'⌃':'⌄'}</Text>
     </Pressable>
     {quickOpen?<><Text style={s.rowMeta}>{fullSetPort?profileText(language,'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
-    {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
-     <Text style={s.rowName}>{set.name}</Text>
-     <View style={s.quickChoices}>
+    {quickSets.map(set=><View key={set.id} style={[s.quickRow,set.choices.length===1&&s.quickRowSingle,{borderColor:set.accent}]}>
+     <Text style={[s.rowName,set.choices.length===1&&s.flex]}>{set.name}</Text>
+     <View style={[s.quickChoices,set.choices.length===1&&s.quickChoicesSingle]}>
       {set.choices.map(choice=>{
        const equipped=fullSetPort&&choice.namePresetId?ultraLuxeFullSetEquipped(selection,choice.patch,set.id,fullSetPort.names,{accountId,characterId:character.id}):quickSetEquipped(selection,choice);
        return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={set.name+', '+choice.name+', '+profileT(language,equipped?"Equipped":"Equip set")}
@@ -337,7 +338,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  quickSets:{gap:7,padding:9,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  quickHeader:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  quickRow:{gap:6,padding:8,borderRadius:radii.sm,borderWidth:1,backgroundColor:C.panel},
+ quickRowSingle:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
  quickChoices:{flexDirection:'row',flexWrap:'wrap',gap:6},
+ quickChoicesSingle:{flexShrink:0,maxWidth:'46%'},
  quickChoice:{flexGrow:1,minWidth:100,minHeight:44,padding:7,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,justifyContent:'center',alignItems:'center',gap:3},
  quickChoiceName:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},
  root:{gap:10},flex:{flex:1,minWidth:0},pressed:{opacity:.74},

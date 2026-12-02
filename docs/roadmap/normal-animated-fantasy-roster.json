@@ -1,0 +1,236 @@
+{
+  "status": "design_only",
+  "checkoutEnabled": false,
+  "releaseEnabled": false,
+  "legacyPolicy": "preserve_owned_items_and_receipts",
+  "sceneStatModifiers": [],
+  "collections": [
+    {
+      "id": "frostbound",
+      "name": "Frostbound Chime",
+      "theme": "ice",
+      "action": "refine",
+      "priority": 1,
+      "tagline": "Rule the quiet of winter.",
+      "fantasy": "Frost queen / winter knight",
+      "palette": [
+        "#182E4D",
+        "#527EA6",
+        "#ACDCEF",
+        "#F0FBFF"
+      ],
+      "frame": "Frostbound Chime Frame",
+      "effect": "Winter Veil",
+      "scene": "Frostglass Hollow",
+      "portraits": [
+        "Frost Oracle",
+        "Winter Warden"
+      ],
+      "direction": "Silver-blue rails, faceted crystal corners; delicate crystalline snowfall, ice dust, moving specular glints; frozen ruined archways and moonlit peaks.",
+      "sceneId": "cosmetic:frostbound:scene",
+      "preserveExistingPieceIds": true
+    },
+    {
+      "id": "tideborne",
+      "name": "Tideborne Grace",
+      "theme": "water",
+      "action": "refine",
+      "priority": 2,
+      "tagline": "Carry the grace of the sea.",
+      "fantasy": "Sea empress / tide corsair",
+      "palette": [
+        "#103D50",
+        "#248E99",
+        "#8FE4DB",
+        "#F3F4DD"
+      ],
+      "frame": "Tideborne Pearlframe",
+      "effect": "Tidal Reverie",
+      "scene": "Pearlwater Grotto",
+      "portraits": [
+        "Pearl Siren",
+        "Tide Corsair"
+      ],
+      "direction": "Curved silver sea-glass and pearl corners; clear drifting bubbles, caustic glints and seafoam; luminous coastal grotto and calm water.",
+      "sceneId": "cosmetic:tideborne:scene",
+      "preserveExistingPieceIds": true
+    },
+    {
+      "id": "briarbound",
+      "name": "Briarbound",
+      "theme": "nature",
+      "action": "refine",
+      "priority": 2,
+      "tagline": "Wear the living forest.",
+      "fantasy": "Verdant ranger / grove warden",
+      "palette": [
+        "#173B2A",
+        "#488454",
+        "#9DD681",
+        "#EFE2A0"
+      ],
+      "frame": "Briarbound Verdant Frame",
+      "effect": "Verdant Whispers",
+      "scene": "Verdant Glade",
+      "portraits": [
+        "Verdant Ranger",
+        "Grove Warden"
+      ],
+      "direction": "Carved wood and slender vines, asymmetric leaves; fluttering foliage and fireflies; mossy woodland ruins, light filtering through trees.",
+      "sceneId": "cosmetic:briarbound:scene",
+      "preserveExistingPieceIds": true
+    },
+    {
+      "id": "amberglass",
+      "name": "Amberglass Loop",
+      "theme": "fire",
+      "action": "refine",
+      "priority": 2,
+      "tagline": "Rise from the embers.",
+      "fantasy": "Phoenix duelist / flame vanguard",
+      "palette": [
+        "#3E1B1A",
+        "#B84720",
+        "#FCA44B",
+        "#FFE3A0"
+      ],
+      "frame": "Amberglass Loop Frame",
+      "effect": "Ember Motes",
+      "scene": "Emberglass Forge",
+      "portraits": [
+        "Ember Duelist",
+        "Phoenix Vanguard"
+      ],
+      "direction": "Tempered dark metal and molten gold seams; rising embers, curling flame trails and rare sparks; ancient basalt forge.",
+      "sceneId": "cosmetic:amberglass:scene",
+      "preserveExistingPieceIds": true
+    },
+    {
+      "id": "crimson-oath",
+      "name": "Crimson Oath",
+      "theme": "crimson",
+      "action": "refine",
+      "priority": 1,
+      "tagline": "Beauty sworn in scarlet.",
+      "fantasy": "Scarlet noble / rose knight",
+      "palette": [
+        "#351528",
+        "#922D48",
+        "#DF7895",
+        "#E3D9D9"
+      ],
+      "frame": "Crimson Oathguard",
+      "effect": "Scarlet Reverence",
+      "scene": "Scarlet Court",
+      "portraits": [
+        "Rose Duelist",
+        "Oathguard"
+      ],
+      "direction": "Silver heraldic rails, sculpted rose and thorn details; deep red petals and ruby glints; regal gothic court and crimson banners.",
+      "sceneId": "cosmetic:crimson-oath:scene",
+      "preserveExistingPieceIds": true
+    },
+    {
+      "id": "nightreaver",
+      "name": "Nightreaver",
+      "theme": "shadow",
+      "action": "replace",
+      "legacy": "gloamward",
+      "priority": 1,
+      "tagline": "Become the shadow they fear.",
+      "fantasy": "Shadow assassin / eclipse reaper",
+      "palette": [
+        "#161725",
+        "#3E315C",
+        "#7861AB",
+        "#C9C4E4"
+      ],
+      "frame": "Eclipse Fang",
+      "effect": "Ravenfall",
+      "scene": "Eclipsed Keep",
+      "portraits": [
+        "Nightblade",
+        "Eclipse Reaper"
+      ],
+      "direction": "Obsidian steel, thin blade-like corners and raven-wing motifs; black-violet feather silhouettes, translucent smoke ribbons, silver eclipse glints; ruined keep under a dark moon.",
+      "sceneId": "cosmetic:nightreaver:scene",
+      "reservedIds": {
+        "border": "cosmetic:nightreaver:frame",
+        "effect": "effect_nightreaver_signature",
+        "portraits": [
+          "cosmetic:nightreaver:portrait-01",
+          "cosmetic:nightreaver:portrait-02"
+        ],
+        "sku": "profile_cosmetic_nightreaver_set_v1"
+      }
+    },
+    {
+      "id": "moonblossom",
+      "name": "Moonblossom Veil",
+      "theme": "sakura",
+      "action": "replace",
+      "legacy": "stormforged",
+      "priority": 1,
+      "tagline": "Bloom beneath the moon.",
+      "fantasy": "Blossom priestess / moon guardian",
+      "palette": [
+        "#352747",
+        "#C975A6",
+        "#F5B6CE",
+        "#F8E8CB"
+      ],
+      "frame": "Moonpetal Garland",
+      "effect": "Blossom Reverie",
+      "scene": "Moonpetal Shrine",
+      "portraits": [
+        "Blossom Priestess",
+        "Moonveil Guardian"
+      ],
+      "direction": "Slim pale-gold curved rails, five-petal flowers and crescent ornaments; layered pink sakura petals, curved drift and small moonlit sparkles; shrine courtyard with lanterns and blossom trees.",
+      "sceneId": "cosmetic:moonblossom:scene",
+      "reservedIds": {
+        "border": "cosmetic:moonblossom:frame",
+        "effect": "effect_moonblossom_signature",
+        "portraits": [
+          "cosmetic:moonblossom:portrait-01",
+          "cosmetic:moonblossom:portrait-02"
+        ],
+        "sku": "profile_cosmetic_moonblossom_set_v1"
+      }
+    },
+    {
+      "id": "sunforged",
+      "name": "Sunforged Crown",
+      "theme": "radiance",
+      "action": "replace",
+      "legacy": "clockwork",
+      "priority": 2,
+      "tagline": "Stand crowned in light.",
+      "fantasy": "Holy paladin / royal champion",
+      "palette": [
+        "#18314F",
+        "#A87932",
+        "#E7C36E",
+        "#FFF0C8"
+      ],
+      "frame": "Crownspire Aegis",
+      "effect": "Dawnward Radiance",
+      "scene": "Crownspire Hall",
+      "portraits": [
+        "Sun Knight",
+        "Crown Champion"
+      ],
+      "direction": "Polished gold and ivory heraldry, compact crown motifs and sapphire accents; restrained warm rays, dust and traveling metallic gleams; royal hall with stained-glass sunlight.",
+      "sceneId": "cosmetic:sunforged:scene",
+      "reservedIds": {
+        "border": "cosmetic:sunforged:frame",
+        "effect": "effect_sunforged_signature",
+        "portraits": [
+          "cosmetic:sunforged:portrait-01",
+          "cosmetic:sunforged:portrait-02"
+        ],
+        "sku": "profile_cosmetic_sunforged_set_v1"
+      }
+    }
+  ]
+}

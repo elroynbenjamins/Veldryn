@@ -27,8 +27,11 @@ for(const icon of dungeonIcons){
 check(profileIconCollection(state).filter(row=>row.unlocked).length===10,'current class emblem and nine starter portraits available');
 check(!profileIconCollection(state).some(row=>row.group==='Cosmetics'),'unreleased cosmetic-set portraits stay out of the normal collection');
 const cosmeticPortraitOwned={...state,account:{...state.account,unlockedProfileIconIds:['cosmetic:gloamward:portrait-seer']}};
-check(profileIconCollection(cosmeticPortraitOwned).some(row=>row.id==='cosmetic:gloamward:portrait-seer'),'owned unreleased portrait may be represented for migration/ops visibility');
-check(canUseProfileIcon(cosmeticPortraitOwned,'cosmetic:gloamward:portrait-seer'),'owned cosmetic-set portrait is selectable after approved atlas artwork is installed');
+check(!profileIconCollection(cosmeticPortraitOwned).some(row=>row.id==='cosmetic:gloamward:portrait-seer'),'ownership alone does not reveal a private preview portrait');
+check(!canUseProfileIcon(cosmeticPortraitOwned,'cosmetic:gloamward:portrait-seer'),'ordinary account cannot equip private preview');
+const cosmeticTester={...cosmeticPortraitOwned,account:{...cosmeticPortraitOwned.account,entitlements:{...cosmeticPortraitOwned.account.entitlements,profile_cosmetics_tester_v1:true}}};
+check(profileIconCollection(cosmeticTester).some(row=>row.id==='cosmetic:gloamward:portrait-seer'&&row.unlocked),'owned tester portrait is visible');
+check(canUseProfileIcon(cosmeticTester,'cosmetic:gloamward:portrait-seer'),'tester can equip exact owned preview portrait');
 check(canUseProfileIcon(state,'starter:hooded-ranger'),'starter portrait available');
 check(!canUseProfileIcon(state,'guild:stormwatch-crest'),'guild icon is locked until purchased');
 check(canUseProfileIcon({...state,account:{...state.account,unlockedProfileIconIds:['guild:stormwatch-crest']}},'guild:stormwatch-crest'),'purchased guild icon becomes usable');

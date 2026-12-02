@@ -26,7 +26,7 @@ export function quickCosmeticSets(state:GameState):QuickCosmeticSet[]{
  const a=state.account;
  for(const row of PROFILE_COSMETIC_WARDROBE_COLLECTIONS){
   const wave2=wave2SetFor('border',row.border.itemId);
-  if(wave2?!wave2Complete(a,wave2):!legacyEnabled)continue;
+  if(!legacyEnabled||(wave2&&!wave2Complete(a,wave2)))continue;
   if(!profileCosmeticCollectionOwnership(state,row).setOwned||!row.portraits.every(p=>p.artworkReady))continue;
   sets.push({id:row.id,name:row.name,accent:row.accent,choices:row.portraits.map(p=>({
    id:p.id,name:p.name,patch:{frame:row.border.itemId,effect:row.effect.itemId,icon:p.id},

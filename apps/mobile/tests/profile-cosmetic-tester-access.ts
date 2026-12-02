@@ -76,3 +76,42 @@ equal(partition.animated[0],locked,'animated row identity and locked state are p
 equal(partition.animated[0].unlocked,false,'partition does not unlock an item');
 equal(wardrobeDisplaySections([ordinary]).animated.length,0,'no animated items means no animated section');
 ok(lookPanel.includes('sections.animated.length>0?')&&lookPanel.includes('profileT(language,"Animated sets")'),'inline divider appears only for visible animated rows');
+
+// All eight normal runtime sets: preview entitlement AND exact owned pieces.
+import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS} from '../src/content/profile-cosmetic-store';
+import {quickCosmeticSets} from '../src/core/profile-quick-set-equip';
+import {normalAnimatedPublicVisible,normalAnimatedOwnedVisible,normalAnimatedSocialIcon,normalAnimatedCollectionVisible,profileAnimatedPieceEnabled} from '../src/core/profile-cosmetic-access';
+import {executeGameCommand} from '../src/core/game-commands';
+const normalSets=PROFILE_COSMETIC_WARDROBE_COLLECTIONS;
+equal(normalSets.length,8,'eight existing normal animated sets');
+const allNormalIds=new Set(normalSets.flatMap(s=>[s.border.itemId,s.effect.itemId,...s.portraits.map(p=>p.id)]));
+equal(allNormalIds.size,32,'32 unique existing normal pieces');
+const normalOwned={...state,account:{...state.account,unlockedProfileBorderIds:normalSets.map(s=>s.border.itemId),unlockedProfileEffectIds:normalSets.map(s=>s.effect.itemId),unlockedProfileIconIds:normalSets.flatMap(s=>s.portraits.map(p=>p.id))}};
+const ordinaryOwned={...normalOwned,account:{...normalOwned.account,entitlements:{}}};
+const normalAssets={scenes:[],frames:normalSets.map(s=>s.border.itemId),effects:PROFILE_ALL_EFFECTS};
+equal(profileWardrobe(ordinaryOwned,normalAssets,{includeUnreleasedEffects:true}).flatMap(c=>c.rows).filter(r=>allNormalIds.has(r.id)).length,0,'non-tester cannot browse even accidentally owned preview pieces');
+equal(quickCosmeticSets(ordinaryOwned).length,0,'non-tester cannot quick equip');
+equal(quickCosmeticSets(normalOwned).length,8,'tester can quick equip every owned normal collection');
+for(const set of normalSets){
+ for(const [kind,id] of [['border',set.border.itemId],['effect',set.effect.itemId],...set.portraits.map(p=>['icon',p.id] as const)] as const){
+  ok(!normalAnimatedPublicVisible(kind,id,false),'non-preview public profile cannot expose '+id);
+  ok(normalAnimatedPublicVisible(kind,id,true),'server-projected tester equipped appearance can render '+id);
+  ok(normalAnimatedOwnedVisible(normalOwned,kind,id),'owned tester visual '+id);
+  ok(!normalAnimatedOwnedVisible(state,kind,id),'tester entitlement alone cannot render unowned '+id);
+  ok(!normalAnimatedOwnedVisible(ordinaryOwned,kind,id),'ordinary owned visual remains private '+id);
+  ok(!normalAnimatedCollectionVisible({kind:kind==='icon'?'profile_icon':kind,id}),'featured collection hidden '+id);
+  if(kind==='icon'){ok(normalAnimatedSocialIcon(id)===undefined,'social fallback '+id);equal(normalAnimatedSocialIcon(id,true),id,'authorized showcase portrait');}
+  else{ok(profileAnimatedPieceEnabled(normalOwned,kind,id),'owned animation enabled '+id);ok(!profileAnimatedPieceEnabled(state,kind,id),'unowned animation rejected '+id);}
+ }
+ for(const portrait of set.portraits){
+  const args={profileBorderId:set.border.itemId,profileEffectId:set.effect.itemId,profileIconId:portrait.id};
+  let rejected=false;try{executeGameCommand(ordinaryOwned,{type:'profile',args},0)}catch{rejected=true}
+  ok(rejected,'ordinary owned preview command rejected');
+  const result=executeGameCommand(normalOwned,{type:'profile',args},0).state;
+  equal(result.character?.profileBorderId,set.border.itemId,'tester frame');
+  equal(result.character?.profileEffectId,set.effect.itemId,'tester effect');
+  equal(result.character?.profileIconId,portrait.id,'tester portrait');
+ }
+}
+ok(normalAnimatedPublicVisible('border','dungeon:asterfall:briarbound-frame',false),'unrelated earned border unaffected');
+console.log('PASS all eight normal preview collections, 32 pieces, both portraits, public read-only policy and ordinary-account denial');

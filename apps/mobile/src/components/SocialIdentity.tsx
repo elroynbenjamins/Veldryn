@@ -1,5 +1,6 @@
 import {useIdentityIcon} from '../online/PlayerBadgeProvider';
 import {ProfileIcon,profileIconSource} from './ProfileIcon';
+import {normalAnimatedSocialIcon} from '../core/profile-cosmetic-access';
 import {profileIconArtwork,profileCosmeticPortraitAtlasCell} from '../theme/profile-icon-assets';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
@@ -16,29 +17,17 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {GuildBannerId,GuildFrameId} from '../core/guild-customization';
 import {GuildBannerArtwork} from './GuildHeraldry';
 
-// These three starter portraits have approximately 20–23% transparent canvas
-// around their meaningful silhouette, unlike the tightly framed starter portraits.
-// Calibrate only the artwork viewport: do not enlarge the identity frame or crop
-// guild crests, generic fallback icons, explicit portraits, or atlas cells.
-const COMPACT_PORTRAIT_SCALE:Readonly<Record<string,number>>={
- 'starter:dune-warden':1.20,
- 'starter:gilded-duelist':1.24,
- 'starter:runic-scholar':1.24,
-};
-
 /** Use the selected public icon, then a class emblem or neutral account marker. */
 export function IdentityArtwork({name,accountId,profileIconId,className,portrait,size=44,guild=false}:{name:string;accountId?:string;profileIconId?:string|null;className?:string|null;portrait?:ImageSourcePropType;size?:number;guild?:boolean}){
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const identity=useIdentityIcon(guild||profileIconId!==undefined?undefined:accountId),classId=resolveIdentityClass(identity?.class_id??className);
- const iconId=(profileIconId!==undefined?profileIconId:identity?.profile_icon_id)??undefined;
+ const iconId=normalAnimatedSocialIcon(profileIconId!==undefined?profileIconId:identity?.profile_icon_id);
  const selectedIcon=profileIconArtwork(iconId);
  const atlas=!portrait&&!guild&&!!profileCosmeticPortraitAtlasCell(iconId);
  const source=portrait??(guild?uiIcons.guild:selectedIcon??(classId?profileIconSource(undefined,classId):uiIcons.account));
  const viewportSize=size-6;
- const artworkScale=!portrait&&!guild&&selectedIcon&&iconId?(COMPACT_PORTRAIT_SCALE[iconId]??1):1;
- const artworkSize=viewportSize*artworkScale;
- return <View accessibilityLabel={tr('{name} identity icon',{name})} style={[s.avatar,{width:size,height:size,borderRadius:Math.max(radii.sm,Math.round(size*.24))}]}>{atlas?<ProfileIcon id={iconId} classId={classId??'IRONWARDEN'} size={viewportSize}/>:artworkScale===1?<Image accessible={false} source={source} resizeMode="contain" style={{width:viewportSize,height:viewportSize}}/>:<View style={{width:viewportSize,height:viewportSize,overflow:'hidden'}}><Image accessible={false} source={source} resizeMode="contain" style={{position:'absolute',width:artworkSize,height:artworkSize,left:(viewportSize-artworkSize)/2,top:(viewportSize-artworkSize)/2}}/></View>}</View>;
+ return <View accessibilityLabel={tr('{name} identity icon',{name})} style={[s.avatar,{width:size,height:size,borderRadius:Math.max(radii.sm,Math.round(size*.24))}]}>{atlas?<ProfileIcon id={iconId} classId={classId??'IRONWARDEN'} size={viewportSize}/>:<Image accessible={false} source={source} resizeMode="contain" style={{width:viewportSize,height:viewportSize}}/>}</View>;
 }
 export function RoleBadge({role}:{role:PartyRole}){
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);

@@ -101,7 +101,8 @@ for(const theme of ['celestial','draconic']){
  assert(AWAKENING_PET_LIFT[theme]>0&&AWAKENING_PET_LIFT[theme]<=7);
 }
 assert.notDeepEqual(AWAKENING_CURVES.celestial.energy,AWAKENING_CURVES.draconic.energy);
-assert(AWAKENING_PET_LIFT.celestial>AWAKENING_PET_LIFT.draconic);
+assert.equal(AWAKENING_PET_LIFT.celestial,3,'Aetherion atlas includes its platform; keep the grounded lift');
+assert(AWAKENING_PET_LIFT.draconic>AWAKENING_PET_LIFT.celestial&&AWAKENING_PET_LIFT.draconic<=5,'dragon awakening is stronger without unbounded lift');
 assert(fx.includes('AWAKENING_CURVES[theme]')&&fx.includes('awakeningEnergy(clock,theme)'));
 for(const [name,theme] of [['CelestialSovereignPreview','celestial'],['DraconicDominionPreview','draconic']]){
  const s=read('components/profile/'+name+'.tsx');
@@ -218,7 +219,9 @@ for(const showcase of [false,true]){
     assert(t.opacity[i]>=0&&t.opacity[i]<=1);
    }
   }
-  assert(tracks.find(t=>t.key==='upper-rail').x[0]<tracks.find(t=>t.key==='upper-rail').x[Math.floor(bp.length/2)]);
+  const upper=tracks.find(t=>t.key==='upper-rail');
+  assert(upper.x[0]<upper.x[Math.floor(bp.length/4)]);
+  assert(Math.max(...upper.x.slice(0,4))-upper.x[0]>0,'rail starts moving immediately');
  }
 }
 const borderLayer=read('components/profile/CelestialBorderLight.tsx');
@@ -258,5 +261,32 @@ for(const showcase of [false,true]){
 const drLayer=read('components/profile/DraconicBorderLight.tsx');
 assert(!drLayer.includes('Animated.loop(')&&!drLayer.includes('setInterval('));
 assert(drLayer.includes('pointerEvents="none"')&&drLayer.includes('useMemo('));
-assert(dragonScene.includes('running?<DraconicBorderLight'));
+assert(dragonScene.includes('running?<UltraLuxeRail')&&fx.includes('return <DraconicBorderLight'),'dedicated showcase delegates to the shared Draconic rail');
+assert(AWAKENING_ENERGY.draconic[1]>=.8,'visible awakening by two seconds');
+assert(AWAKENING_PET_LIFT.draconic>=4&&AWAKENING_PET_LIFT.draconic<=5,'bounded dragon lift');
+assert(fx.includes('Animated.modulo(Animated.multiply(clock,celestial?2:3),1)'),'faster closed ambient passes reuse the scene clock');
+assert(AWAKENING_ENERGY.celestial[1]>=.6,'visible celestial awakening by two seconds');
+assert(draconicBorderTracks(340,205,true).find(t=>t.key==='left-ember').size>=13,'visible showcase ember size');
 console.log('Draconic parity: rising embers, staggered molten ornament pulses, safe perimeter and equal native node budget passed.');
+
+// Celestial composition: stars orbit within the open top band and the
+// platform glow stays independent of the moving combined pet sprite.
+const {CELESTIAL_ORBIT_PHASE,CELESTIAL_ORBITS}=mod.exports;
+assert.equal(CELESTIAL_ORBIT_PHASE.length,97);
+for(const track of CELESTIAL_ORBITS){
+ assert.equal(track.length,CELESTIAL_ORBIT_PHASE.length);
+ assert.deepEqual(track[0],track.at(-1));
+ for(const point of track){
+  assert(Math.abs(point.x)<=43&&Math.abs(point.y)<=13);
+  assert(170+point.x-3.5>=119&&170+point.x+3.5<=221);
+  assert(51+point.y-3.5>=30&&51+point.y+3.5<74);
+ }
+}
+for(let i=0;i<CELESTIAL_ORBIT_PHASE.length;i++){
+ assert(Math.abs(CELESTIAL_ORBITS[0][i].x+CELESTIAL_ORBITS[1][i].x)<1e-8);
+ assert(Math.abs(CELESTIAL_ORBITS[0][i].y+CELESTIAL_ORBITS[1][i].y)<1e-8);
+}
+assert.equal(AWAKENING_PET_LIFT.celestial,3);
+assert(celScene.indexOf('pos(246,164,66,14)')<celScene.indexOf('translateY:bodyLift'));
+assert(celScene.includes('translateX:orbit.x')&&celScene.includes('translateY:orbit.y'));
+assert(celScene.includes('{running?orbits.map'));

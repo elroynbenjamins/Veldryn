@@ -35,7 +35,7 @@ import {ProfileFrameOverlay} from './ProfileFrameOverlay';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileSceneEffect} from './ProfileCosmeticMotion';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect} from '../theme/profile-cosmetic-runtime-v1';
-import {profileAnimatedPieceEnabled,profileCosmeticsTester} from '../core/profile-cosmetic-access';
+import {profileAnimatedPieceEnabled,profileCosmeticsTester,normalAnimatedOwnedVisible} from '../core/profile-cosmetic-access';
 import {ProfileBorderBackdrop} from './ProfileBorderBackdrop';
 import {profileSceneContentAnchors} from '../core/profile-frame-layout';
 import {CardBackground} from './CardBackground';
@@ -59,7 +59,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  const allowed=owned.map(c=>c.id);
  const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed);
  const candidateTitle=owned.find(c=>c.titleName===character.profileTitle);
- const base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===safe.background);
+
  const badgeNow=useBadgeClock(badges.identity);
  const displayedBadges=[...playerBadgeIds(badges.identity,badgeNow),...profileBadgeIds(badges.identity,badgeNow)];
  const verifiedTitleId=candidateTitle?.titleId??ownedUltraLuxeTitles(state).find(t=>t.name===character.profileTitle)?.id;
@@ -69,11 +69,12 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
   border:tester&&(state.account.unlockedProfileBorderIds?.includes(character.profileBorderId??'')??false),
   pet:tester&&(state.account.unlockedCosmeticPetIds?.includes(character.selectedCosmeticPetId??'')??false),
  });
- const renderBackgroundId=visualSelection.background??safe.background??'asterfall-night';
- const renderBorderId=visualSelection.border??'';
+ const rawBackgroundId=visualSelection.background??safe.background??'asterfall-night',rawBorderId=visualSelection.border??'';
+ const renderBackgroundId=normalAnimatedOwnedVisible(state,'background',rawBackgroundId)?rawBackgroundId:'asterfall-night';
+ const renderBorderId=normalAnimatedOwnedVisible(state,'border',rawBorderId)?rawBorderId:'';
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
- const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId);
+ const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===renderBackgroundId);
  if(!background&&!base)return null;
  const className=CLASSES.find(item=>item.id===character.classId)?.name??character.classId;
  const rewards=LIVE_EVENT_CATALOG.flatMap(event=>[...event.milestones(character.classId).map(m=>m.reward),...event.shop.map(o=>o.reward)]);
@@ -101,7 +102,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
     <View style={s.identityFill}/>
     {compact?null:<PlayerBadgeShowcase identity={badges.identity} size={15}/>}
    </View>
-   <CharacterPortrait state={state} style={[s.character,compact&&s.compactCharacter]}/>
+   <CharacterPortrait state={state} allowNormalPreview style={[s.character,compact&&s.compactCharacter]}/>
    {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??petCollectible?.name??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}
   </View>
   </View>
@@ -113,7 +114,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  </View>;
  const candidate=candidateShowcase({...visualSelection,effect:character.profileEffectId},allowed);
  if(candidate)return <VerifiedCandidateShowcase collectionId={candidate.id} fullSet={candidate.fullSet} equippedPetId={visualSelection.pet} alternatePetSource={petSource} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
-  portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
+  portrait={<CharacterPortrait state={state} allowNormalPreview compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.draconicIdentity}>
    <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.draconicName}/><PlayerBadges identity={badges.identity} size={12}/></View>
    <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.draconicTitle}/>
@@ -122,7 +123,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  const celestial=ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:celestial-sovereign:celestial-alignment')&&visualSelection.background===CELESTIAL_IDS.background&&visualSelection.border===CELESTIAL_IDS.border?celestialAssets:undefined;
  if(draconic&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:draconic-dominion:awakening-of-the-dragon')&&visualSelection.background===DRACONIC_IDS.background&&visualSelection.border===DRACONIC_IDS.border){
  return <DraconicDominionPreview fullSet={ultraLuxeVisualTier({...DRACONIC_IDS,title:'ascendant-draconic-title'},visualSelection)==='ascendant'} assets={draconic.scene} equippedPetId={visualSelection.pet} alternatePetSource={petSource} petAccessibilityLabel={pet?.name??petCollectible?.name??profileT(language,'Pet preview')} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
-  portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
+  portrait={<CharacterPortrait state={state} allowNormalPreview compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.draconicIdentity}>
    <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.draconicName}/><PlayerBadges identity={badges.identity} size={12}/></View>
    <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!verifiedTitleId} color={ownedUltraLuxeTitleColor(state,character.profileTitle,true)??'#ffb76b'} style={s.draconicTitle}/>
@@ -131,7 +132,7 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
  }
  if(!celestial)return standard;
  return <CelestialSovereignPreview fullSet={ultraLuxeVisualTier({...CELESTIAL_IDS,title:'ascendant-celestial-title'},visualSelection)==='ascendant'} assets={celestial.scene} equippedPetId={visualSelection.pet} matchingPetId={CELESTIAL_IDS.pet} alternatePetSource={petSource} petAccessibilityLabel={pet?.name??petCollectible?.name??profileT(language,'Pet preview')} active={active} reduceMotion={state.settings.reduceMotion} fallback={standard}
-  portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
+  portrait={<CharacterPortrait state={state} allowNormalPreview compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.celestialIdentity}>
    <View style={s.nameRow}><PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.celestialName}/><PlayerBadges identity={badges.identity} size={12}/></View>
    <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!verifiedTitleId} color={ownedUltraLuxeTitleColor(state,character.profileTitle,true)??'#efd69b'} style={s.celestialTitle}/>

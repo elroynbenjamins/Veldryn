@@ -18,7 +18,7 @@ import {localProfileGear} from '../core/profile-equipped-gear';
 import {effectivePlayerNameStyle} from '../core/player-name-style';
 import {useSelfProfileGuild} from '../online/useSelfProfileGuild';
 import {usePlayerBadges} from '../online/PlayerBadgeProvider';
-import {profileAnimatedCosmeticsEnabled,profileCosmeticsTester} from '../core/profile-cosmetic-access';
+import {profileAnimatedCosmeticsEnabled,profileCosmeticsTester,normalAnimatedCollectionVisible,normalAnimatedOwnedVisible} from '../core/profile-cosmetic-access';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
@@ -61,12 +61,14 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   visibility,
   nameStyle:privateName??effectivePlayerNameStyle(state),
   playerBadges:badges.identity,
-  character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:character.profileIconId??''},
+  character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:normalAnimatedOwnedVisible(state,'icon',character.profileIconId??'')?character.profileIconId??'':''},
   title:character.profileTitle??'New Adventurer',
   ...luxe,
   ultraLuxeTitleId:luxe.ultraLuxeTitleId??ownedUltraLuxeTitles(state).find(row=>row.name===character.profileTitle)?.id,
   cosmeticsPreview:profileCosmeticsTester(state),
-  effectId:character.profileEffectId??null,
+  backgroundId:normalAnimatedOwnedVisible(state,'background',luxe.backgroundId??'')?luxe.backgroundId:'asterfall-night',
+  borderId:normalAnimatedOwnedVisible(state,'border',luxe.borderId??'')?luxe.borderId:null,
+  effectId:normalAnimatedOwnedVisible(state,'effect',character.profileEffectId??'')?character.profileEffectId??null:null,
   bio:identityDraft?.bio??'',
   favoriteSkillId:identityDraft?.favoriteSkillId??null,
   favoriteCompanionId:identityDraft?.favoriteCompanionId??null,
@@ -79,7 +81,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
  const companion=profile.favoriteCompanionId?COMBAT_COMPANIONS.find(row=>row.id===profile.favoriteCompanionId)?.name:undefined;
  const achievements=profile.achievementShowcaseIds.map(profileAchievementLabel);
  const records=profile.recordShowcaseIds.map(id=>profileText(language,profileRecordLabel(id)));
- const collections=profile.collectionShowcase.map(profileCollectionLabel);
+ const collections=profile.collectionShowcase.filter(normalAnimatedCollectionVisible).map(profileCollectionLabel);
  const masteries=profile.masteryShowcaseActionIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[row.name+' · '+profileText(language,skillIdentity(row.skillId).label)]:[]});
  const hiddenReason=visibility==='private'
   ?'Private profiles are visible only to you.'

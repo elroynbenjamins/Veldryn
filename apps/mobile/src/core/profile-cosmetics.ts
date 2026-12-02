@@ -1,5 +1,6 @@
 import type {GameState} from './types';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
+import {normalAnimatedCosmeticVisible} from './profile-cosmetic-access';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
 import {isUltraLuxeProfileCosmetic} from './ultra-luxe-cosmetics';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
@@ -13,6 +14,7 @@ export const BASE_PROFILE_BACKGROUNDS=[
 export const GUILD_TOKEN_PROFILE_BORDERS=new Set(['guild-border-silver','guild-border-emerald','guild-border-royal']);
 export function canUseProfileCosmetic(state:GameState,kind:'background'|'border'|'pet',id:string){
   if(!id)return kind!=='background';
+  if(kind!=='pet'&&!normalAnimatedCosmeticVisible(state,kind,id))return false;
   if(kind==='border'&&wave2SetFor('border',id))return wave2Owned(state.account,'border',id);
   if(kind==='background'&&BASE_PROFILE_BACKGROUNDS.some(item=>item.id===id))return true;
   const owned=kind==='background'?state.account.unlockedProfileBackgroundIds:kind==='border'?state.account.unlockedProfileBorderIds:state.account.unlockedCosmeticPetIds;
@@ -21,6 +23,7 @@ export function canUseProfileCosmetic(state:GameState,kind:'background'|'border'
 
 /** Future event assets must stay out of the profile gallery until their event releases. */
 export function profileCosmeticReleased(state:GameState,kind:'background'|'border',id:string,nowMs=Date.now()){
+  if(!normalAnimatedCosmeticVisible(state,kind,id))return false;
   if(kind==='background'&&BASE_PROFILE_BACKGROUNDS.some(item=>item.id===id))return true;
   if(kind==='border'&&GUILD_TOKEN_PROFILE_BORDERS.has(id))return true;
   if(kind==='border'&&wave2SetFor('border',id))return wave2Owned(state.account,'border',id);

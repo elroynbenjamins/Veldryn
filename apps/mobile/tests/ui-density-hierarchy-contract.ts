@@ -465,7 +465,6 @@ ok(coopPolish.includes("import {useGameTheme} from '../theme/ThemeContext';"),'C
 ok(coopPolish.includes('const C=useGameTheme();'),'Co-op shell must resolve semantic colors from the selected theme');
 ok(!coopPolish.includes("import {C} from '../theme/theme';"),'Co-op shell must not regress to the static VELDRYN palette');
 
-
 const polishInspector=read('src/components/ItemQuickInspect.tsx');
 const polishFood=read('src/components/QuickFoodSheet.tsx');
 const polishQuest=read('src/screens/QuestRefinedScreen.tsx');

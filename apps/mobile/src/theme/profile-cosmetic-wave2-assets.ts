@@ -87,12 +87,12 @@ export const WAVE2_ART:readonly Wave2CosmeticArt[]=[{
  ],
 }];
 export const WAVE2_PORTRAIT_ART:Readonly<Record<string,ImageSourcePropType>>={
- 'cosmetic:tideborne:portrait-siren':require('../../assets/profile-cosmetics-wave2/tideborne/siren.png'),
- 'cosmetic:tideborne:portrait-corsair':require('../../assets/profile-cosmetics-wave2/tideborne/corsair.png'),
- 'cosmetic:clockwork:portrait-artificer':require('../../assets/profile-cosmetics-wave2/clockwork/artificer.png'),
- 'cosmetic:clockwork:portrait-engineer':require('../../assets/profile-cosmetics-wave2/clockwork/engineer.png'),
- 'cosmetic:stormforged:portrait-tempest':require('../../assets/profile-cosmetics-wave2/stormforged/tempest.png'),
- 'cosmetic:stormforged:portrait-sentinel':require('../../assets/profile-cosmetics-wave2/stormforged/sentinel.png'),
- 'cosmetic:crimson-oath:portrait-justicar':require('../../assets/profile-cosmetics-wave2/crimson-oath/justicar.png'),
- 'cosmetic:crimson-oath:portrait-knight':require('../../assets/profile-cosmetics-wave2/crimson-oath/knight.png'),
+ 'cosmetic:tideborne:portrait-siren':require('../../assets/profile-icons-normalized-v1/cosmetic__tideborne__portrait-siren.webp'),
+ 'cosmetic:tideborne:portrait-corsair':require('../../assets/profile-icons-normalized-v1/cosmetic__tideborne__portrait-corsair.webp'),
+ 'cosmetic:clockwork:portrait-artificer':require('../../assets/profile-icons-normalized-v1/cosmetic__clockwork__portrait-artificer.webp'),
+ 'cosmetic:clockwork:portrait-engineer':require('../../assets/profile-icons-normalized-v1/cosmetic__clockwork__portrait-engineer.webp'),
+ 'cosmetic:stormforged:portrait-tempest':require('../../assets/profile-icons-normalized-v1/cosmetic__stormforged__portrait-tempest.webp'),
+ 'cosmetic:stormforged:portrait-sentinel':require('../../assets/profile-icons-normalized-v1/cosmetic__stormforged__portrait-sentinel.webp'),
+ 'cosmetic:crimson-oath:portrait-justicar':require('../../assets/profile-icons-normalized-v1/cosmetic__crimson-oath__portrait-justicar.webp'),
+ 'cosmetic:crimson-oath:portrait-knight':require('../../assets/profile-icons-normalized-v1/cosmetic__crimson-oath__portrait-knight.webp'),
 };

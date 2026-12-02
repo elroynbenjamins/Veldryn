@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - 'tools/review-profile-icon-catalogue.py'
+      - 'tools/verify-normalized-profile-icons.py'
+      - 'tools/review-profile-icon-master-recovery.py'
+      - 'apps/mobile/art-review/guild-token-shop-v1/guild-stormwatch-crest-source.png'
+      - 'docs/profile-icon-normalization-v1.json'
+      - 'apps/mobile/src/components/SocialIdentity.tsx'
+      - 'apps/mobile/assets/profile-icons-normalized-v1/**'
       - '.github/workflows/profile-icon-catalogue-review.yml'
       - 'apps/mobile/src/theme/profile-icon-assets.ts'
       - 'apps/mobile/src/theme/profile-cosmetic-wave2-assets.ts'
@@ -25,7 +31,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow==11.3.0
+      - run: python tools/verify-normalized-profile-icons.py
       - run: python tools/review-profile-icon-catalogue.py --out /tmp/veldryn-profile-icon-review
+      - run: python tools/review-profile-icon-master-recovery.py --out /tmp/veldryn-profile-icon-review/master-recovery
       - uses: actions/upload-artifact@v4
         with:
           name: profile-icon-catalogue-review

@@ -34,7 +34,7 @@ export function abyssalStageSupported(width:number,fontScale:number){
  * A soft early pulse, gathering tide, deep surge and decay. No rapid flashing. */
 export const ABYSSAL_CYCLE_MS=24000;
 export const ABYSSAL_PHASE=[0,2/24,5/24,8/24,11/24,14/24,16/24,19/24,22/24,1] as const;
-export const ABYSSAL_ENERGY=[0,.14,.35,.22,.48,.82,1,.56,.12,0] as const;
+export const ABYSSAL_ENERGY=[0,.60,.82,.36,.62,.87,1,.62,.22,0] as const;
 export function abyssalAwakeningCurve(){
  const phase:number[]=[0],energy:number[]=[0];
  for(let i=1;i<ABYSSAL_PHASE.length;i++){
@@ -47,11 +47,7 @@ export function abyssalAwakeningCurve(){
  return {phase,energy};
 }
 /** Absolute design-space mote centers, kept outside identity/guild slots. */
-export const ABYSSAL_MOTE_PATHS=[
- [[241,39],[267,28],[293,38],[311,65],[293,38],[267,28],[241,39]],
- [[235,164],[260,177],[285,169],[308,157],[285,169],[260,177],[235,164]],
- [[28,33],[61,27],[91,35],[122,27],[91,35],[61,27],[28,33]],
-] as const;
+export const ABYSSAL_MOTE_PATHS=[[[240,39],[253,25],[275,25],[304,40],[283,51],[257,48],[240,39]],[[236,167],[253,180],[277,181],[306,164],[284,156],[258,156],[236,167]],[[28,33],[51,21],[85,24],[119,41],[91,49],[55,47],[28,33]]] as const;
 export const ABYSSAL_BUDGET={maxAmbientMotes:3,maxRailMotes:2,maxPetMotes:3,petAtlasFps:12,maxPetFrames:48,moteRadius:4,maxPetLift:3} as const;
 
 /** Candidate idle atlas: one padded 672x768 texture, 36 poses at 12 fps.

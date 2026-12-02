@@ -8,7 +8,7 @@ import {attemptEquipmentUpgrade,replaceGem,socketGem,unsocketGem} from './equipm
 import {canUsePrivateTitleText} from './ultra-luxe-grants';
 import {selectProfileIcon,canUseProfileIcon,reconcileAccountProfileIcon} from './profile-icons';
 import {canUseProfileEffect} from './profile-effects';
-import {profileAnimatedPieceEnabled} from './profile-cosmetic-access';
+import {profileAnimatedPieceEnabled,normalAnimatedCosmeticVisible} from './profile-cosmetic-access';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {transitionActivity} from './playability';
 import {SUPPORTED_LANGUAGES} from '../i18n/languages';
@@ -619,6 +619,9 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
    for(const [key,input] of Object.entries(a)){if(input!==null&&(typeof input!=='string'||input.length>80))throw new Error('invalid_profile');patch[key]=input===null?undefined:input as string;}
    if(patch.profileTitle!==undefined&&patch.profileTitle.length>32)throw new Error('invalid_profile_title');
    if(!canUsePrivateTitleText(state,patch.profileTitle))throw new Error('cosmetic_not_owned');
+   for(const [kind,id] of [['icon',patch.profileIconId],['border',patch.profileBorderId],['effect',patch.profileEffectId],['background',patch.profileBackgroundId]] as const){
+    if(id&&!normalAnimatedCosmeticVisible(state,kind,id))throw new Error('feature_not_released');
+   }
    if(patch.profileIconId&&!canUseProfileIcon(state,patch.profileIconId))throw new Error('cosmetic_not_owned');
    if(patch.profileBackgroundId&&!['asterfall-night','ironwood-dawn','silverbrook-mist','oathglass-hall',...(state.account.unlockedProfileBackgroundIds??[])].includes(patch.profileBackgroundId))throw new Error('cosmetic_not_owned');
    if(patch.profileBorderId&&(wave2SetFor('border',patch.profileBorderId)?!wave2Owned(state.account,'border',patch.profileBorderId):!state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId)))throw new Error('cosmetic_not_owned');

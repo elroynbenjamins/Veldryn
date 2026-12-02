@@ -5,7 +5,7 @@ import {DUNGEON_SHOP_PROFILE_ICONS_V1} from '../content/dungeon-shop-collectible
 import {DUNGEON_MARKS_SHOP_RELEASED,PROFILE_COSMETICS_STORE_RELEASED} from './release-flags';
 import {PROFILE_COSMETIC_PORTRAITS} from './profile-cosmetic-icons';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
-import {profileCosmeticsTester} from './profile-cosmetic-access';
+import {profileCosmeticsTester,normalAnimatedCosmeticVisible} from './profile-cosmetic-access';
 import type {GameState} from './types';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 
@@ -64,7 +64,7 @@ export function profileIconCollection(state:GameState,nowMs=Date.now()):ProfileI
  const owned=new Set(state.account.unlockedProfileIconIds??[]);
  const characters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)];
  const tester=profileCosmeticsTester(state);
- const portraits=PROFILE_ICON_CATALOG.filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
+ const portraits=PROFILE_ICON_CATALOG.filter(row=>normalAnimatedCosmeticVisible(state,'icon',row.id)).filter(row=>!wave2SetFor('icon',row.id)||wave2Owned(state.account,'icon',row.id)).filter(row=>(row.group!=='Dungeon'||DUNGEON_MARKS_SHOP_RELEASED||owned.has(row.id))&&(row.group!=='Cosmetics'||PROFILE_COSMETICS_STORE_RELEASED||tester||owned.has(row.id))).map(row=>{const artworkReady=row.group==='Cosmetics'&&tester&&!wave2SetFor('icon',row.id)?true:row.artworkReady??true;return {...row,artworkReady,selected:selected===row.id,unlocked:
   row.group==='Starter'||(artworkReady&&owned.has(row.id))
   ||(row.monsterId!==undefined&&characters.some(c=>(c?.monsterMasteryPoints?.[row.monsterId!]??0)>=10))
   ||(row.bossId!==undefined&&state.defeatedBossIds.includes(row.bossId))}});

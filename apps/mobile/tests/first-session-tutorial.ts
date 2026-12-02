@@ -1,5 +1,5 @@
 import {assert} from './test-assert';
-import {firstSessionTutorialStep as step,firstSessionTutorialSteps,normalizeFirstSessionTutorialCompleted as normalize,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
+import {firstSessionTutorialStep as step,firstSessionTutorialSteps,tutorialPreparationProgress,normalizeFirstSessionTutorialCompleted as normalize,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 const questIds=['QST_001','QST_002','QST_003','QST_004','QST_005'];
 function at(index:number,level=1):FirstSessionTutorialHost{return {character:{level},activity:null,currentRegionId:'GREENFIELDS',quests:questIds.map((questId,i)=>({questId,status:i<index?'claimed':i===index?'active':'locked',progress:0}))};}
 let checks=0;
@@ -17,6 +17,22 @@ check('gathering follows first quest claim',()=>assert.equal(step(at(1))?.id,'fi
 check('running guided gathering explains skill XP collection',()=>{const s=at(1);s.activity={kind:'fishing',targetId:'MEADOW_PERCH_POOL'};assert.equal(step(s)?.id,'first_skill_collect')});
 check('processing is not a gathering tutorial objective',()=>{const s=at(1);s.activity={kind:'processing',targetId:'SMELT_COPPER_INGOT'};assert.equal(step(s)?.id,'first_skill')});
 check('level 6 teaches wood, fish and cooking preparation before the trail unlocks',()=>{assert.equal(step(at(2,6))?.id,'ironwood_prepare');assert.equal(step(at(2,6))?.destination,'Skills');assert.ok(step(at(2,6))?.hint.includes('Combat rewards'))});
+check('preparation rows use skill practice, not inventory or navigation',()=>{
+ const s=at(2,4);s.inventory={stacks:[{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};
+ s.skills=[{skillId:'woodcutting',level:1,xp:5},{skillId:'fishing',level:2,xp:0},{skillId:'cooking',level:1,xp:0}];
+ const before=JSON.stringify(s);
+ assert.deepEqual(tutorialPreparationProgress(s),[{skillId:'woodcutting',practiced:true},{skillId:'fishing',practiced:true},{skillId:'cooking',practiced:false}]);
+ assert.equal(JSON.stringify(s),before);
+ assert.equal(step(s)?.id,'ironwood_prepare');
+});
+check('missing skills do not imply completed preparation',()=>assert.deepEqual(tutorialPreparationProgress({}).map(row=>row.practiced),[false,false,false]));
+check('reopening current tutorial does not skip gameplay or restore completed food setup',()=>{
+ const s=at(0);s.character!.starterFoodTutorial=true;s.inventory={stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};
+ const acknowledged=['food_setup','food_primary','first_hunt'];
+ assert.equal(step(s,acknowledged),undefined);
+ assert.equal(step(s,acknowledged.filter(id=>id==='food_setup'||id==='food_primary'))?.id,'first_hunt');
+ assert.equal(step(at(5,10),[]),undefined);
+});
 check('level 7 first teaches travel to Ironwood before scouting',()=>{assert.equal(step(at(2,7))?.id,'ironwood_travel');assert.equal(step(at(2,7))?.destination,'World');assert.ok(step(at(2,7))?.hint.includes('Ironwood Forest'))});
 check('arriving in Ironwood directs the player to scout before hunting',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';assert.equal(step(s)?.id,'ironwood_scout');assert.equal(step(s)?.destination,'Skills');assert.ok(step(s)?.hint.includes('Trace Ironwood paths'))});
 check('running Ironwood scouting explains route collection',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';s.activity={kind:'exploration',targetId:'SCOUT_IRONWOOD'};assert.equal(step(s)?.id,'ironwood_scout_collect');assert.equal(step(s)?.destination,'Home')});

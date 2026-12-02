@@ -14,7 +14,7 @@ create table if not exists private.online_account_deletion_requests_v1 (
 );
 
 alter table private.online_account_deletion_requests_v1 enable row level security;
-revoke all on table private.online_account_deletion_requests_v1 from public, anon, authenticated;
+revoke all on table private.online_account_deletion_requests_v1 from public, anon, authenticated, service_role;
 -- Service access is read-only for support reconciliation. The three narrowly scoped
 -- SECURITY DEFINER RPCs below are the only request write surface for players.
 grant select on table private.online_account_deletion_requests_v1 to service_role;
@@ -23,7 +23,7 @@ grant select on table private.online_account_deletion_requests_v1 to service_rol
 -- Trust only auth.uid() and the active Auth session; never accept a session age from the client.
 -- Validate both the signed JWT subject and the still-active Auth session row;
 -- a stale JWT from a revoked session cannot submit or withdraw a request.
-create or replace function public.online_account_deletion_request_guard_v1()
+create or replace function private.online_account_deletion_request_guard_v1()
 returns uuid language plpgsql security definer set search_path=''
 as $function$
 declare
@@ -35,15 +35,16 @@ begin
     v_session_text !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
  then raise exception 'ACTIVE_SESSION_REQUIRED';end if;
  if not exists(select 1 from auth.sessions s
-  where s.id=v_session_text::uuid and s.user_id=v_actor)
+  where s.id=v_session_text::uuid and s.user_id=v_actor
+  and (s.not_after is null or s.not_after>pg_catalog.transaction_timestamp()))
  then raise exception 'ACTIVE_SESSION_REQUIRED';end if;
  if not exists(select 1 from auth.users u where u.id=v_actor)
  then raise exception 'ACCOUNT_REQUIRED';end if;
  return v_actor;
 end;
 $function$;
-revoke all on function public.online_account_deletion_request_guard_v1()
- from public,anon,authenticated;
+revoke all on function private.online_account_deletion_request_guard_v1()
+ from public,anon,authenticated,service_role;
 -- A helper reached exclusively through the wrappers below, not callable by a mobile token.
 
 create or replace function public.submit_online_account_deletion_request_v1(
@@ -52,7 +53,7 @@ create or replace function public.submit_online_account_deletion_request_v1(
 as $function$
 declare v_actor uuid;v_row private.online_account_deletion_requests_v1;
 begin
- v_actor:=public.online_account_deletion_request_guard_v1();
+ v_actor:=private.online_account_deletion_request_guard_v1();
  if p_expected_account_id is distinct from v_actor then raise exception 'ACCOUNT_CHANGED';end if;
  if p_confirmation is distinct from 'DELETE ACCOUNT' or p_request_id is null
  then raise exception 'INVALID_DELETION_CONFIRMATION';end if;
@@ -80,7 +81,7 @@ begin
 end;
 $function$;
 revoke all on function public.submit_online_account_deletion_request_v1(uuid,text,uuid)
- from public,anon,authenticated;
+ from public,anon,authenticated,service_role;
 grant execute on function public.submit_online_account_deletion_request_v1(uuid,text,uuid) to authenticated;
 
 create or replace function public.online_account_deletion_request_status_v1(p_expected_account_id uuid)
@@ -88,7 +89,7 @@ returns jsonb language plpgsql stable security definer set search_path=''
 as $function$
 declare v_actor uuid;v_row private.online_account_deletion_requests_v1;
 begin
- v_actor:=public.online_account_deletion_request_guard_v1();
+ v_actor:=private.online_account_deletion_request_guard_v1();
  if p_expected_account_id is distinct from v_actor then raise exception 'ACCOUNT_CHANGED';end if;
  select * into v_row from private.online_account_deletion_requests_v1
  where account_id=v_actor;
@@ -100,7 +101,7 @@ begin
 end;
 $function$;
 revoke all on function public.online_account_deletion_request_status_v1(uuid)
- from public,anon,authenticated;
+ from public,anon,authenticated,service_role;
 grant execute on function public.online_account_deletion_request_status_v1(uuid) to authenticated;
 
 create or replace function public.cancel_online_account_deletion_request_v1(
@@ -109,7 +110,7 @@ create or replace function public.cancel_online_account_deletion_request_v1(
 as $function$
 declare v_actor uuid;v_row private.online_account_deletion_requests_v1;
 begin
- v_actor:=public.online_account_deletion_request_guard_v1();
+ v_actor:=private.online_account_deletion_request_guard_v1();
  if p_expected_account_id is distinct from v_actor then raise exception 'ACCOUNT_CHANGED';end if;
  if p_confirmation is distinct from 'KEEP ACCOUNT' then
   raise exception 'INVALID_CANCELLATION_CONFIRMATION';end if;
@@ -132,6 +133,6 @@ begin
 end;
 $function$;
 revoke all on function public.cancel_online_account_deletion_request_v1(uuid,text)
- from public,anon,authenticated;
+ from public,anon,authenticated,service_role;
 grant execute on function public.cancel_online_account_deletion_request_v1(uuid,text) to authenticated;
 commit;

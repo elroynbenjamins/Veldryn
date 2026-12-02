@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import {compileElementalGearV2,ELEMENTAL_EQUIPMENT_VERSION,type StoredElementalRollV2} from '../choice-elemental-equipment';
-import {CombatRng} from '../../deterministic-rng';
+import {CombatRng} from '../../deterministic-rng-v2-review';
 import {hitChance} from '../../calculations';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatantDefinition,CombatInput,DamageType} from '../../types';

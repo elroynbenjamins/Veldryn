@@ -40,7 +40,8 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<360||fontScale>1.25;
- const classWidth=Math.floor((Math.min(width-32,488)-16)/3);
+ const classColumns=width<320||fontScale>1.3?2:3;
+ const classWidth=Math.floor((Math.min(width-32,488)-(classColumns-1)*8)/classColumns);
  const scroll=useRef<ScrollViewInstance>(null),submitting=useRef(false);
  const [step,setStep]=useState<Step>(onCancel?'class':'welcome');
  const [index,setIndex]=useState(()=>Math.max(0,CLASSES.findIndex(item=>!lockedRoles.includes(item.role))));
@@ -102,7 +103,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
     {!!onLanguage&&<CreationLanguagePicker language={language} onChange={onLanguage} disabled={saving}/>}
    </View>
    {step!=='welcome'&&<View accessible accessibilityRole="progressbar" accessibilityLabel={ct(language,'Character creation')} accessibilityValue={{min:1,max:3,now:stepIndex+1,text:stepName}} style={s.progress}>
-    <View style={s.progressSegments}>{CREATION_STEPS.map((item,i)=><View key={item} style={[s.progressSegment,i<=stepIndex&&s.progressSegmentActive]}/>)}</View>
+    <View style={s.progressSegments}>{CREATION_STEPS.map((item,i)=><View key={item} style={[s.progressSegment,i<stepIndex&&s.progressSegmentDone,i===stepIndex&&s.progressSegmentActive]}/>)}</View>
     <View style={s.progressCaption}><Text style={s.progressText}>{stepName}</Text><Text style={s.progressText}>{stepIndex+1} / 3</Text></View>
    </View>}
   </View>
@@ -113,8 +114,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <Text accessibilityRole="header" style={s.heading}>{ct(language,'Your adventure begins here.')}</Text>
      <Text style={s.description}>{ct(language,'Choose your class, name your character, and begin your journey through Asterfall.')}</Text>
      <View style={s.welcomeStage}>
-      <View pointerEvents="none" style={s.haloLarge}/>
-      <View pointerEvents="none" style={s.haloSmall}/>
+      <View pointerEvents="none" style={s.stageRule}/>
       <View style={s.welcomeEmblems}>
        <Image accessible={false} source={classEmblemArtwork.DAWNKEEPER} resizeMode="contain" style={[s.welcomeSideArt,compact&&s.welcomeSideCompact]}/>
        <Image accessible={false} source={classEmblemArtwork.IRONWARDEN} resizeMode="contain" style={s.welcomeCenterArt}/>
@@ -135,13 +135,13 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      </Pressable>}
     </>}
     {step==='class'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')} · 1 / 3</Text>
+     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
      <Text accessibilityRole="header" style={s.heading}>{t(language,'onboarding.chooseCalling')}</Text>
      <Text style={s.description}>{ct(language,'Select one of nine classes to see its strengths.')}</Text>
      {!!lockedRoles.length&&<Text style={s.description}>{ct(language,'One Tank, one Damage, one Support. Pick any order.')}</Text>}
      <View style={s.hero}>
-      <View style={s.heroRow}>
-       <View style={s.heroArtFrame}><Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={s.heroArt}/></View>
+      <View style={[s.heroRow,fontScale>1.3&&s.heroRowStacked]}>
+       <Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={[s.heroArt,compact&&s.heroArtCompact]}/>
        <View style={s.flex}>
         <Text style={[s.roleTag,{color:roleColor}]}>{ct(language,selected.role).toUpperCase()}</Text>
         <Text style={s.heroTitle} numberOfLines={2}>{selected.name}</Text>
@@ -152,7 +152,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
        const rating=selected.roleRatings[role.toLowerCase() as 'tank'|'damage'|'support'];
        return <View key={role} style={s.ratingItem}>
         <Text style={s.ratingLabel}>{ct(language,role)}</Text>
-        <View accessibilityLabel={ct(language,'{role} {value} out of 5',{role:ct(language,role),value:rating})} style={s.ratingBars}>{[1,2,3,4,5].map(n=><View key={n} style={[s.ratingBar,n<=rating&&s.ratingBarFilled]}/>)}</View>
+        <View accessibilityLabel={ct(language,'{role} {value} out of 5',{role:ct(language,role),value:rating})} style={s.ratingBars}>{[1,2,3,4,5].map(n=><View key={n} style={[s.ratingBar,n<=rating&&{backgroundColor:roleColors[role]}]}/>)}</View>
        </View>;
       })}</View>
      </View>
@@ -163,7 +163,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
        {!locked&&item.id===selected.id&&<Text style={s.classSelectedMark}>✓</Text>}
        <Image accessible={false} source={classEmblemIconArtwork[item.id]} style={[s.classIcon,locked&&s.classIconLocked]} resizeMode="contain"/>
        <Text style={[s.className,locked&&s.classTextLocked]} adjustsFontSizeToFit minimumFontScale={0.8} numberOfLines={2}>{item.name}</Text>
-       <Text style={[s.classRole,locked&&s.classTextLocked]}>{ct(language,item.role)}</Text>
+       <Text style={[s.classRole,{color:roleColors[item.role]},locked&&s.classTextLocked]}>{ct(language,item.role)}</Text>
        {locked&&<Text style={s.classLockLabel}>{ct(language,'Role already filled')}</Text>}
       </Pressable>;
      })}</View>
@@ -186,14 +186,15 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <Text style={s.note}>{ct(language,'Your class cannot be changed after creating this character.')}</Text>
     </>}
     {step==='identity'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')} · 2 / 3</Text>
+     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
      <Text accessibilityRole="header" style={s.heading}>{ct(language,'Name your adventurer')}</Text>
      <Text style={s.description}>{onTheme?ct(language,'Choose your character name and interface theme.'):ct(language,'Choose your character name.')}</Text>
      <View style={s.identityStage}>
-      <View style={s.identityHalo}/>
       <Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={s.identityArt}/>
-      <Text style={s.identityClass}>{selected.name}</Text>
-      <Text style={[s.identityRole,{color:roleColor}]}>{ct(language,selected.role)}</Text>
+      <View style={s.flex}>
+       <Text style={s.identityClass}>{selected.name}</Text>
+       <Text style={[s.identityRole,{color:roleColor}]}>{ct(language,selected.role)}</Text>
+      </View>
      </View>
      <View style={s.nameBlock}>
       <Text style={s.label}>{t(language,'onboarding.characterName')}</Text>
@@ -218,21 +219,21 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      </View>}
     </>}
     {step==='review'&&<>
-     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')} · 3 / 3</Text>
+     <Text style={s.eyebrow}>{ct(language,'CREATE A CHARACTER')}</Text>
      <Text accessibilityRole="header" style={s.heading}>{t(language,'onboarding.ready')}</Text>
      <Text style={s.description}>{ct(language,'Review your choices before entering Asterfall.')}</Text>
      <View style={s.reviewHero}>
-      <View style={s.reviewHalo}/>
+      <View pointerEvents="none" style={s.stageRule}/>
       <Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={s.reviewArt}/>
       <Text style={s.reviewName}>{safeName}</Text>
-      <Text style={s.reviewClass}>{selected.name} · {ct(language,selected.role)}</Text>
+      <Text style={s.reviewClass}>{selected.name} · <Text style={{color:roleColor}}>{ct(language,selected.role)}</Text></Text>
       <Text style={s.reviewLevel}>{ct(language,'Lv. {level}',{level:1})}</Text>
      </View>
      <View style={s.summary}>
       <View style={s.summaryRow}><Text style={s.summaryLabel}>{t(language,'onboarding.characterName')}</Text><Text style={s.summaryValue}>{safeName}</Text></View>
       <View style={s.summaryRow}><Text style={s.summaryLabel}>{t(language,'onboarding.stepClass')}</Text><Text style={s.summaryValue}>{selected.name}</Text></View>
-      <View style={s.summaryRow}><Text style={s.summaryLabel}>{ct(language,'ROLE')}</Text><Text style={[s.summaryValue,{color:roleColor}]}>{ct(language,selected.role)}</Text></View>
-      {!!onTheme&&<View style={s.summaryRow}><Text style={s.summaryLabel}>{ct(language,'INTERFACE THEME')}</Text><Text style={s.summaryValue}>{activeTheme.name}</Text></View>}
+      <View style={[s.summaryRow,!onTheme&&s.summaryLast]}><Text style={s.summaryLabel}>{ct(language,'ROLE')}</Text><Text style={[s.summaryValue,{color:roleColor}]}>{ct(language,selected.role)}</Text></View>
+      {!!onTheme&&<View style={[s.summaryRow,s.summaryLast]}><Text style={s.summaryLabel}>{ct(language,'INTERFACE THEME')}</Text><Text style={s.summaryValue}>{activeTheme.name}</Text></View>}
      </View>
      <View style={s.reviewNote}><Text style={s.reviewNoteText}>{ct(language,'Your class cannot be changed after creating this character.')}</Text></View>
      <View style={s.firstStep}><Text style={s.firstStepTitle}>{ct(language,'WHAT HAPPENS NEXT')}</Text><Text style={s.firstStepDescription}>{ct(language,'A small first hunt. We will explain each new screen when you need it.')}</Text></View>
@@ -259,38 +260,39 @@ function makeStyles(C:ThemeColors){
  screen:{flex:1,backgroundColor:C.bg},
  header:{backgroundColor:C.panel,borderBottomWidth:1,borderBottomColor:C.line,paddingHorizontal:16,paddingTop:4,paddingBottom:10},
  brandRow:{width:'100%',maxWidth:488,alignSelf:'center',flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
- wordmark:{width:152,height:54,flexShrink:1},
- progress:{width:'100%',maxWidth:488,alignSelf:'center',gap:7},
+ wordmark:{width:146,height:48,flexShrink:1},
+ progress:{width:'100%',maxWidth:488,alignSelf:'center',gap:5},
  progressSegments:{flexDirection:'row',gap:5},
  progressSegment:{flex:1,height:3,borderRadius:2,backgroundColor:C.lineStrong},
+ progressSegmentDone:{backgroundColor:C.accent,opacity:0.65},
  progressSegmentActive:{backgroundColor:C.selectionLine},
  progressCaption:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
  progressText:{fontSize:10,lineHeight:15,letterSpacing:1,color:C.muted,fontWeight:'800',textTransform:'uppercase'},
  scroll:{flex:1},root:{width:'100%',maxWidth:520,alignSelf:'center',paddingHorizontal:16,paddingTop:16,paddingBottom:24},
- section:{gap:11},
+ section:{gap:10},
  eyebrow:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:1.2,color:C.accent,textTransform:'uppercase'},
  heading:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:27,lineHeight:34,color:C.accentSoft,fontWeight:'600'},
- description:{fontSize:13,lineHeight:19,color:C.muted,marginBottom:3},
+ description:{fontSize:13,lineHeight:19,color:C.muted,marginBottom:2},
  flex:{flex:1,minWidth:0},
- welcomeStage:{backgroundColor:C.stage,borderWidth:1,borderColor:C.lineStrong,borderRadius:14,minHeight:208,alignItems:'center',justifyContent:'center',overflow:'hidden',padding:10,gap:7},
- haloLarge:{position:'absolute',width:190,height:190,borderRadius:95,borderWidth:1,borderColor:C.lineStrong,opacity:0.55,top:-17},
- haloSmall:{position:'absolute',width:145,height:145,borderRadius:73,borderWidth:1,borderColor:C.selectionLine,opacity:0.4,top:5},
+ welcomeStage:{backgroundColor:C.stage,borderWidth:1,borderColor:C.lineStrong,borderRadius:12,minHeight:188,alignItems:'center',justifyContent:'center',overflow:'hidden',padding:10,gap:6},
+ stageRule:{position:'absolute',top:0,width:72,height:2,backgroundColor:C.accent,opacity:0.75},
  welcomeEmblems:{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:0,minHeight:129},
  welcomeSideArt:{width:76,height:91,opacity:0.85,marginHorizontal:-4},
  welcomeSideCompact:{width:58,marginHorizontal:-2},
  welcomeCenterArt:{width:130,height:130,zIndex:1},
  stageTitle:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:21,color:C.accentSoft,fontWeight:'700'},
- welcomeCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:12,minHeight:67},
- welcomeSymbol:{width:38,height:38,borderRadius:8,backgroundColor:C.panelRaised,alignItems:'center',justifyContent:'center'},
+ welcomeCard:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:10,padding:10,minHeight:60},
+ welcomeSymbol:{width:34,height:34,borderRadius:6,backgroundColor:C.panelRaised,alignItems:'center',justifyContent:'center'},
  welcomeSymbolText:{fontSize:24,color:C.accentSoft},
  welcomeCardTitle:{fontSize:14,lineHeight:19,color:C.text,fontWeight:'800'},
  welcomeCardCopy:{fontSize:12,lineHeight:18,color:C.muted},
  signIn:{minHeight:44,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel2,paddingHorizontal:12,paddingVertical:11,alignItems:'center',justifyContent:'center',marginTop:6},
  signInText:{fontSize:12,lineHeight:18,fontWeight:'700',color:C.accentSoft,textAlign:'center'},
- hero:{backgroundColor:C.panel,borderColor:C.lineStrong,borderWidth:1,borderRadius:13,padding:13,gap:12},
- heroRow:{flexDirection:'row',alignItems:'center',gap:12},
- heroArtFrame:{width:100,height:107,backgroundColor:C.stage,borderColor:C.line,borderWidth:1,borderRadius:11,alignItems:'center',justifyContent:'center'},
- heroArt:{width:94,height:99},
+ hero:{backgroundColor:C.panel,borderColor:C.lineStrong,borderWidth:1,borderRadius:12,padding:12,gap:10},
+ heroRow:{flexDirection:'row',alignItems:'center',gap:10},
+ heroRowStacked:{flexDirection:'column',alignItems:'stretch'},
+ heroArt:{width:104,height:104,alignSelf:'center',flexShrink:0},
+ heroArtCompact:{width:88,height:88},
  roleTag:{fontSize:11,lineHeight:16,fontWeight:'900',letterSpacing:1},
  heroTitle:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:22,lineHeight:27,color:C.accentSoft,fontWeight:'600',marginTop:3,marginBottom:3},
  heroDescription:{fontSize:12,lineHeight:17,color:C.text},
@@ -299,19 +301,18 @@ function makeStyles(C:ThemeColors){
  ratingLabel:{fontSize:10,lineHeight:15,color:C.muted,fontWeight:'800'},
  ratingBars:{flexDirection:'row',gap:3},
  ratingBar:{height:5,flex:1,borderRadius:3,backgroundColor:C.lineStrong},
- ratingBarFilled:{backgroundColor:C.selectionLine},
  label:{fontSize:10,lineHeight:16,color:C.muted,fontWeight:'900',letterSpacing:1},
  classGrid:{flexDirection:'row',flexWrap:'wrap',gap:8,justifyContent:'flex-start'},
- classCard:{minHeight:92,borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,alignItems:'center',justifyContent:'center',paddingHorizontal:4,paddingVertical:7,gap:3,position:'relative'},
- classCardSelected:{borderColor:C.selectionLine,backgroundColor:C.selection,borderWidth:2},
- classCardLocked:{backgroundColor:C.panel2,opacity:0.48,borderColor:C.line},
- classIconLocked:{opacity:0.38},
+ classCard:{minHeight:92,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,alignItems:'center',justifyContent:'center',paddingHorizontal:5,paddingVertical:7,gap:2,position:'relative'},
+ classCardSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
+ classCardLocked:{backgroundColor:C.panel2,borderColor:C.line},
+ classIconLocked:{opacity:0.35},
  classTextLocked:{color:C.muted},
  classLockLabel:{fontSize:9,lineHeight:12,fontWeight:'800',textAlign:'center',color:C.muted},
  classSelectedMark:{position:'absolute',right:6,top:3,fontSize:11,fontWeight:'900',color:C.accentSoft},
- classIcon:{width:44,height:44},
+ classIcon:{width:48,height:48},
  className:{fontSize:11,lineHeight:14,fontWeight:'800',color:C.text,textAlign:'center'},
- classRole:{fontSize:10,lineHeight:13,color:C.muted,textAlign:'center'},
+ classRole:{fontSize:10,lineHeight:14,fontWeight:'700',color:C.muted,textAlign:'center'},
  disclosure:{backgroundColor:C.panel,borderColor:C.lineStrong,borderWidth:1,borderRadius:10,minHeight:46,paddingHorizontal:13,paddingVertical:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,marginTop:3},
  disclosureTitle:{flex:1,fontSize:12,lineHeight:18,color:C.text,fontWeight:'800'},
  disclosureChevron:{fontSize:21,lineHeight:22,color:C.accent,fontWeight:'800'},
@@ -324,9 +325,8 @@ function makeStyles(C:ThemeColors){
  idlePanel:{borderTopWidth:1,borderTopColor:C.line,paddingTop:10,gap:5},
  detailHint:{fontSize:11,lineHeight:16,color:C.muted,fontStyle:'italic'},
  note:{fontSize:11,lineHeight:17,color:C.muted,textAlign:'center'},
- identityStage:{minHeight:162,alignItems:'center',justifyContent:'center',padding:10,backgroundColor:C.stage,borderWidth:1,borderColor:C.lineStrong,borderRadius:13,overflow:'hidden'},
- identityHalo:{position:'absolute',top:12,width:116,height:116,borderRadius:58,borderWidth:1,borderColor:C.lineStrong},
- identityArt:{width:104,height:104},
+ identityStage:{minHeight:106,flexDirection:'row',alignItems:'center',gap:12,padding:10,backgroundColor:C.stage,borderWidth:1,borderColor:C.lineStrong,borderRadius:12},
+ identityArt:{width:82,height:82,flexShrink:0},
  identityClass:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:20,lineHeight:25,color:C.accentSoft,fontWeight:'700'},
  identityRole:{fontSize:12,lineHeight:18,fontWeight:'800'},
  nameBlock:{gap:6,marginTop:5},
@@ -341,19 +341,19 @@ function makeStyles(C:ThemeColors){
  themeBlock:{gap:9,marginTop:9},
  themeGrid:{flexDirection:'row',gap:8},
  themeCard:{flex:1,minWidth:0,padding:7,gap:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- themeSelected:{borderColor:C.selectionLine,borderWidth:2,backgroundColor:C.selection},
+ themeSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
  themePreview:{height:37,borderRadius:5,borderWidth:1,padding:6,justifyContent:'flex-end',flexDirection:'row',alignItems:'flex-end',gap:4},
  themePreviewPanel:{height:12,flex:1,borderRadius:2},
  themePreviewAccent:{height:6,flex:1,borderRadius:2},
  themeName:{fontSize:11,lineHeight:16,color:C.text,fontWeight:'800'},
- reviewHero:{backgroundColor:C.stage,borderWidth:1,borderColor:C.lineStrong,borderRadius:13,minHeight:216,padding:14,alignItems:'center',justifyContent:'center',overflow:'hidden',gap:4},
- reviewHalo:{position:'absolute',top:7,width:149,height:149,borderRadius:75,borderColor:C.lineStrong,borderWidth:1},
- reviewArt:{width:121,height:121},
+ reviewHero:{backgroundColor:C.stage,borderWidth:1,borderColor:C.lineStrong,borderRadius:12,minHeight:194,padding:12,alignItems:'center',justifyContent:'center',overflow:'hidden',gap:4},
+ reviewArt:{width:112,height:112},
  reviewName:{fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:25,lineHeight:31,color:C.accentSoft,fontWeight:'700',textAlign:'center'},
  reviewClass:{fontSize:13,lineHeight:19,color:C.text,textAlign:'center'},
  reviewLevel:{fontSize:10,lineHeight:15,color:C.accent,fontWeight:'900',letterSpacing:1},
  summary:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:11,paddingHorizontal:12},
- summaryRow:{flexDirection:'row',gap:10,alignItems:'center',justifyContent:'space-between',paddingVertical:11,borderBottomWidth:1,borderBottomColor:C.line},
+ summaryRow:{flexDirection:'row',gap:10,alignItems:'center',justifyContent:'space-between',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},
+ summaryLast:{borderBottomWidth:0},
  summaryLabel:{fontSize:12,lineHeight:18,color:C.muted,flexShrink:1},
  summaryValue:{fontSize:12,lineHeight:18,color:C.text,fontWeight:'800',textAlign:'right',flexShrink:1},
  reviewNote:{borderWidth:1,borderColor:C.warning,borderRadius:10,backgroundColor:C.warningSurface,padding:11},

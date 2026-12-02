@@ -37,7 +37,7 @@ type Props={
   reward?:RewardBundle;
   labelForDestination:(destination:QuickNavDestination)=>string;
   onNavigate:(destination:QuickNavDestination)=>void;
-  onChangeDestinations:(destinations:QuickNavDestination[])=>void|Promise<void>;
+  onChangeDestinations:(destinations:QuickNavDestination[])=>Promise<boolean>;
   onOpenActivity:()=>void;
   onRecoverCombat?:()=>void;
   onFoodCommand?:(command:GameCommand)=>Promise<void>;
@@ -66,6 +66,7 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
   const [environmentOpen,setEnvironmentOpen]=useState(false);
   const [customizing,setCustomizing]=useState(false);
   const [saving,setSaving]=useState(false);
+  const [saveFailed,setSaveFailed]=useState(false);
   const [draft,setDraft]=useState<QuickNavDestination[]>(active);
   useEffect(()=>{if(!open)setDraft(active)},[open,active]);
   const maxHp=useMemo(()=>Math.max(1,effectiveStats(state).hp),[state]);
@@ -80,11 +81,12 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
   const activeAttention=active.reduce((sum,destination)=>sum+(attention[destination]?.count??(attention[destination]?.dot?1:0)),0);
   const otherAttention=attentionDestinations.reduce((sum,destination)=>sum+(attention[destination]?.count??1),0);
   const attentionTotal=activeAttention+otherAttention;
-  function close(){setOpen(false);setCustomizing(false)}
+  function close(){if(saving)return;setOpen(false);setCustomizing(false);setSaveFailed(false)}
   function toggle(destination:QuickNavDestination){
+    if(saving)return;setSaveFailed(false);
     setDraft(current=>current.includes(destination)?current.filter(item=>item!==destination):current.length<5?[...current,destination]:current);
   }
-  async function save(){if(!canSave)return;setSaving(true);try{await onChangeDestinations(draft);setCustomizing(false)}finally{setSaving(false)}}
+  async function save(){if(!canSave)return;setSaving(true);setSaveFailed(false);try{if(await onChangeDestinations([...draft]))setCustomizing(false);else setSaveFailed(true)}catch{setSaveFailed(true)}finally{setSaving(false)}}
   return <>
     <View style={styles.shell}>
       <Pressable disabled={!!foodTutorial} accessibilityRole="button" accessibilityState={{expanded:environmentOpen}} accessibilityLabel={`${progressionEnvironmentText(state.settings.language,environment.seasonName)}, ${progressionEnvironmentText(state.settings.language,environment.weatherName)}`} accessibilityHint={tr("Shows season, weather, and activity effects")} onPress={()=>setEnvironmentOpen(true)} hitSlop={{top:2,bottom:2}} style={({pressed})=>[styles.environmentButton,{borderColor:environment.weatherColor},pressed&&styles.pressed]}>
@@ -108,15 +110,16 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
           {customizing?<>
             <Text style={styles.helper}>{tr('{count}/5 selected',{count:draft.length})}</Text>
             <ScrollView style={styles.choiceScroll} contentContainerStyle={styles.choiceList} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-              {orderedChoices.map(destination=>{const isSelected=selected.has(destination),blocked=!isSelected&&draft.length>=5;return <Pressable key={destination} accessibilityRole="checkbox" accessibilityState={{checked:isSelected,disabled:blocked}} onPress={()=>toggle(destination)} disabled={blocked} style={({pressed})=>[styles.choice,isSelected&&styles.choiceSelected,blocked&&styles.choiceBlocked,pressed&&styles.pressed]}>
+              {orderedChoices.map(destination=>{const isSelected=selected.has(destination),blocked=saving||(!isSelected&&draft.length>=5);return <Pressable key={destination} accessibilityRole="checkbox" accessibilityState={{checked:isSelected,disabled:blocked}} onPress={()=>toggle(destination)} disabled={blocked} style={({pressed})=>[styles.choice,isSelected&&styles.choiceSelected,blocked&&styles.choiceBlocked,pressed&&styles.pressed]}>
                 <ThemedNavigationIcon destination={destination} size={25} muted={!isSelected}/><Text style={styles.choiceText}>{labelForDestination(destination)}</Text><View style={[styles.check,isSelected&&styles.checkSelected]}><Text style={styles.checkText}>{isSelected?'✓':''}</Text></View>
               </Pressable>})}
             </ScrollView>
-            <View style={styles.actions}><View style={styles.action}><GameButton title={tr("Cancel")} tone="secondary" disabled={saving} onPress={()=>{setDraft(active);setCustomizing(false)}}/></View><View style={styles.action}><GameButton title={tr("Save five")} loading={saving} disabled={draft.length!==5} onPress={()=>save()}/></View></View>
+            {saveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:C.bad,fontSize:12,marginTop:6}}>{tr('Shortcuts could not be saved. Please try again.')}</Text>:null}
+            <View style={styles.actions}><View style={styles.action}><GameButton title={tr("Cancel")} tone="secondary" disabled={saving} onPress={()=>{setDraft(active);setSaveFailed(false);setCustomizing(false)}}/></View><View style={styles.action}><GameButton title={tr("Save five")} loading={saving} disabled={!canSave} onPress={()=>save()}/></View></View>
           </>:<>
             <View style={styles.shortcutList}>{active.map((destination,index)=>{const badge=attention[destination];return <Pressable key={destination} accessibilityRole="button" accessibilityLabel={badge?.dot?tr('{name}, needs attention',{name:labelForDestination(destination)}):labelForDestination(destination)} onPress={()=>{close();onNavigate(destination)}} style={({pressed})=>[styles.shortcut,pressed&&styles.pressed]}><View style={styles.shortcutNumber}><Text style={styles.shortcutNumberText}>{index+1}</Text></View><ThemedNavigationIcon destination={destination} size={28}/><Text style={styles.shortcutText}>{labelForDestination(destination)}</Text>{badge?.dot?<View style={styles.shortcutBadge}><Text style={styles.shortcutBadgeText}>{badge.display??'•'}</Text></View>:null}<Text style={styles.chevron}>›</Text></Pressable>})}</View>
             {attentionRows.length?<View style={styles.attentionSection}><Text style={styles.attentionLabel}>{tr("NEEDS ATTENTION")}</Text>{attentionRows.map(destination=>{const badge=attention[destination]!;return <Pressable key={'attention:'+destination} accessibilityRole="button" accessibilityLabel={tr('{name}, needs attention',{name:labelForDestination(destination)})} onPress={()=>{close();onNavigate(destination)}} style={({pressed})=>[styles.attentionRow,pressed&&styles.pressed]}><ThemedNavigationIcon destination={destination} size={24} muted/><Text style={styles.attentionText}>{labelForDestination(destination)}</Text><View style={styles.shortcutBadge}><Text style={styles.shortcutBadgeText}>{badge.display??'•'}</Text></View><Text style={styles.chevron}>›</Text></Pressable>})}{hiddenAttentionCount?<Text style={styles.attentionMore}>{tr('More destinations needing attention: {count}',{count:hiddenAttentionCount})}</Text>:null}</View>:null}
-            <View style={styles.customizeButton}><GameButton title={tr('Customize shortcuts')} tone="secondary" onPress={()=>{setDraft(active);setCustomizing(true)}}/></View>
+            <View style={styles.customizeButton}><GameButton title={tr('Customize shortcuts')} tone="secondary" onPress={()=>{setDraft(active);setSaveFailed(false);setCustomizing(true)}}/></View>
           </>}
     </GameModalSurface>
   </>;

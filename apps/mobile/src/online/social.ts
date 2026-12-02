@@ -208,7 +208,31 @@ export async function guildRoster(guildId:string){
 }
 export async function guildApplications(guildId:string){const client=requireClient();const {data,error}=await client.from('guild_applications').select('id,account_id,created_at,status').eq('guild_id',guildId).eq('status','pending').order('created_at');if(error)throw error;return (data??[]) as GuildApplication[];}
 export async function reviewGuildApplication(applicationId:string,accept:boolean){const client=requireClient();const {data,error}=await client.rpc('review_guild_application',{p_application_id:applicationId,p_accept:accept});if(error)throw error;return data as 'accepted'|'declined';}
-export async function myGuild(){const client=requireClient();const {data:{session},error:userError}=await client.auth.getSession();if(userError)throw userError;const user=session?.user;if(!user)throw new Error('Sign in before viewing a guild.');const {data,error}=await client.from('guild_members').select('guild_id,role').eq('account_id',user.id).maybeSingle();if(error)throw error;return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;}
+type OwnGuildMembership={guild_id:string;role:'leader'|'officer'|'member';account_id:string};
+let guildMembershipPending:{accountId:string;token:string;promise:Promise<OwnGuildMembership|null>}|undefined;
+/** Only passive, overlapping reads share work. No completed membership/role cache.
+ * Explicit refreshes and permission-sensitive callers keep the fresh-read default. */
+export async function myGuild(sharePending=false):Promise<OwnGuildMembership|null>{
+ const client=requireClient();
+ const {data:{session},error:userError}=await client.auth.getSession();
+ if(userError)throw userError;
+ const user=session?.user;
+ if(!user){guildMembershipPending=undefined;throw new Error('Sign in before viewing a guild.');}
+ const token=session?.access_token;
+ const read=async()=>{
+  const query=client.from('guild_members').select('guild_id,role').eq('account_id',user.id);
+  // Pin the request to the session that supplied the account identity.
+  if(token)query.setHeader('Authorization','Bearer '+token);
+  const {data,error}=await query.maybeSingle();
+  if(error)throw error;
+  return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;
+ };
+ if(!sharePending||!token){guildMembershipPending=undefined;return read();}
+ if(guildMembershipPending?.accountId===user.id&&guildMembershipPending.token===token)return guildMembershipPending.promise;
+ const promise=read().finally(()=>{if(guildMembershipPending?.promise===promise)guildMembershipPending=undefined;});
+ guildMembershipPending={accountId:user.id,token,promise};
+ return promise;
+}
 export async function guildDetails(guildId:string):Promise<OnlineGuild>{
  const client=requireClient();
  const {data,error}=await client.rpc('guild_details_v2',{p_guild_id:guildId});

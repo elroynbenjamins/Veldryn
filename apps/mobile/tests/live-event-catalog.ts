@@ -105,7 +105,9 @@ equal(bellframe!.limit,1,'One permanent frame per account');
 ok(frost!.milestones('IRONWARDEN').some(row=>row.points===6000&&row.reward.id==='EVT_UNIT_012'),'Frostfall awards Rimeshard Wolverine at 6000');
 ok(frost!.milestones('IRONWARDEN').some(row=>row.points===8500&&row.reward.id==='EVT_UNIT_013'),'Frostfall awards Hearthguard Ram at 8500');
 
-const seasonalSeries=['EVT_ANNUAL_001_2027','EVT_ANNUAL_002_2027','EVT_ANNUAL_003_2027','EVT_ANNUAL_006_2027','EVT_ANNUAL_008_2027','EVT_ANNUAL_010_2027','EVT_ANNUAL_011_2027','EVT_ANNUAL_012_2027'];
+equal(seasonalEventExpeditionInfo('EVT_ANNUAL_001_2026'),undefined,'Retired Turning expedition is not live content');
+equal(seasonalEventExpeditionInfo('EVT_ANNUAL_001_2027'),undefined,'Future Remembrance has no expedition');
+const seasonalSeries=['EVT_ANNUAL_002_2027','EVT_ANNUAL_003_2027','EVT_ANNUAL_006_2027','EVT_ANNUAL_008_2027','EVT_ANNUAL_010_2027','EVT_ANNUAL_011_2027','EVT_ANNUAL_012_2027'];
 for(const eventId of seasonalSeries){
   const expedition=seasonalEventExpeditionInfo(eventId);
   ok(expedition,`${eventId} should expose a seasonal expedition`);

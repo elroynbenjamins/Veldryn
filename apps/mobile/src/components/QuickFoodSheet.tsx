@@ -44,7 +44,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
  const queuedFoodTotal=(equippedFoodId?[equippedFoodId,...queuedFoodIds]:[]).reduce((sum,id)=>sum+(state.inventory.stacks.find(stack=>stack.itemId===id)?.quantity??0),0);
  const s=useMemo(()=>makeStyles(C),[C]);
  async function run(command:GameCommand,close=false){if(inFlight.current)return false;inFlight.current=true;setBusy(true);setError('');try{await onCommand(command);if(close)onClose();return true;}catch(e){setError(e instanceof Error?e.message:gt('Action failed. Please try again.'));return false;}finally{inFlight.current=false;setBusy(false);}}
- const updateSettings=(patch:Partial<GameState["settings"]>)=>void run({type:'settings',args:{settings:{...state.settings,...patch}}});
+ const updateSettings=(patch:Partial<GameState["settings"]>)=>void run({type:'settings_patch',args:{patch}});
  const updateQueue=(ids:string[])=>void run({type:'food_queue',args:{ids}});
  function chooseTonic(id:string|null){
   if(!tonicLoaded||busy||!state.character?.id||(id&&tonicCount(id)<1))return;

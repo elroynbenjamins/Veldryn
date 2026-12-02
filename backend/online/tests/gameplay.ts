@@ -482,6 +482,23 @@ async function main(){
  }
  assert.equal((await request({type:'chat_dock_lines',args:{lines:1,gold:100}},'chat-injection-1',version)).status,400);
  assert.equal(commits,beforeChat+3,'Invalid chat preference requests cannot commit');
+ // Shortcut changes must be accepted independently, including older valid orders.
+ const shortcutFixture=createCharacter(newGame(clock),'IRONWARDEN','Shortcut Fixture');
+ state={...shortcutFixture,settings:{...shortcutFixture.settings,defaultWorldChat:99 as unknown as 1}};
+ const beforeShortcuts=commits;
+ const shortcutChoices=[['Forge','Pets','Collections','Events','ResourceCodex'],['Quests','Dungeon','Companions','Guild','Settings'],['Guild','Quests','ResourceCodex','Party','Activity']];
+ for(const [index,destinations] of shortcutChoices.entries()){
+  const response=await request({type:'quick_nav_destinations',args:{destinations}},'quick-nav-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings.quickNavDestinations,destinations);
+  assert.equal(payload.state.settings.defaultWorldChat,99);
+  assert.equal(payload.state.character.gold,shortcutFixture.character!.gold);
+ }
+ for(const [index,args] of [{},{destinations:[]},{destinations:['Guild','Guild','Party','Forge','Events']},{destinations:['Guild','Party','Forge','Events','Unknown']},{destinations:['Guild','Party','Forge','Events','Empty']},{destinations:shortcutChoices[0],gold:999}].entries()){
+  assert.equal((await request({type:'quick_nav_destinations',args},'quick-nav-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforeShortcuts+3,'Only valid shortcut selections commit');
  // Gameplay settings must also be isolated from unrelated legacy preferences.
  const gameplayFixture=createCharacter(newGame(clock),'IRONWARDEN','Preference Fixture');
  state={...gameplayFixture,settings:{...gameplayFixture.settings,defaultWorldChat:99 as unknown as 1,autoTravelQueuedActivities:false}};
@@ -510,6 +527,24 @@ async function main(){
  const resetSettings=(await reset.json()).state.settings;
  assert.equal(resetSettings.autoEatThresholdPct,40);assert.equal(resetSettings.stopCombatWhenOutOfFood,true);assert.equal(resetSettings.autoTravelQueuedActivities,false);
  assert.equal(commits,beforePreferences+7);
+ // All synced settings use one narrow authenticated patch command; legacy malformed
+ // inventory/chat values cannot block unrelated settings or be silently replaced.
+ const patchFixture=createCharacter(newGame(clock),'IRONWARDEN','Settings Fixture');
+ state={...patchFixture,settings:{...patchFixture.settings,defaultWorldChat:99 as unknown as 1}};
+ const beforePatches=commits;
+ const patches=[{language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},{autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},{defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},{quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}];
+ for(const [index,patch] of patches.entries()){
+  const before:GameState['settings']=structuredClone(state.settings);
+  const response=await request({type:'settings_patch',args:{patch}},'settings-patch-'+index,version);
+  const payload=await response.json();
+  assert.equal(response.status,200,JSON.stringify(payload).slice(0,200));
+  assert.deepEqual(payload.state.settings,{...before,...patch});
+  assert.equal(payload.state.character.gold,patchFixture.character!.gold);
+ }
+ for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{chatEmoteTrayIds:Array(5).fill('male_01')},{chatEmoteTrayIds:null},{lockedItemIds:[]},{defaultWorldChat:99},{textScale:1.2},{quickNavDestinations:['Guild']}].entries()){
+  assert.equal((await request({type:'settings_patch',args:{patch}},'settings-patch-invalid-'+index,version)).status,400);
+ }
+ assert.equal(commits,beforePatches+patches.length,'Invalid/unauthorized preferences cannot commit');
  console.log('PASS authenticated gameplay HTTP, input authority, Admin QA authorization, canonical replay, stale version, lost-response recovery and aggregate command telemetry');
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

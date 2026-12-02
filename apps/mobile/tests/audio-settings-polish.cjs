@@ -60,7 +60,9 @@ test('stored mute memory is race-safe, while context volume edits are serialized
  const storage=read('src/storage/audio.ts');
  assert.match(storage,/veldryn\.device\.audio\.last-audible\.v1/);
  assert.match(storage,/AsyncStorage\.multiSet\(/);
- assert.match(storage,/saveQueue=saveQueue\.catch/);
+ assert.match(storage,/const write=saveQueue\.catch/);
+ assert.match(storage,/saveQueue=write/);
+ assert.match(storage,/if\(revision===saveRevision\)gameAlert\.alert/);
  assert.match(storage,/if\(!loaded\)/);
  assert.match(storage,/resolveTrack\(\)/);
  assert.match(storage,/export function toggleAudioMute\(/);
@@ -68,11 +70,12 @@ test('stored mute memory is race-safe, while context volume edits are serialized
 
 test('native audio resource lifecycle: shared startup read, saved remap, idle trim, mute and background cleanup',async()=>{
  const vm=require('node:vm'),preferences=pureAudio(),players=[],listeners=new Set(),reads=[],timers=new Map();
- let clock=10000,sequence=0,failSource;
+ let clock=10000,sequence=0,failSource,failSave=false;
+ const alerts=[],writes=[];
  const effectIds=Array.from({length:15},(_,i)=>'effect_'+i);
  const appState={currentState:'active',addEventListener:(_event,fn)=>{listeners.add(fn);return {remove:()=>listeners.delete(fn)};}};
  function changeApp(state){appState.currentState=state;for(const fn of [...listeners])fn(state);}
- const storage={getItem:key=>new Promise(resolve=>reads.push({key,resolve})),multiSet:async()=>{}};
+ const storage={getItem:key=>new Promise(resolve=>reads.push({key,resolve})),multiSet:async rows=>{if(failSave)throw Error('storage unavailable');writes.push(rows);}};
  const native={setAudioModeAsync:async()=>{},createAudioPlayer:source=>{
   const player={source,playing:false,removed:0,volume:0,loop:false,play(){if(source===failSource)throw Error('native play failed');this.playing=true;},pause(){this.playing=false;},remove(){this.removed++;},seekTo:async()=>{}};
   players.push(player);return player;
@@ -81,7 +84,7 @@ test('native audio resource lifecycle: shared startup read, saved remap, idle tr
   SOUND_EFFECT_ASSETS:Object.fromEntries(effectIds.map(id=>[id,{source:id,volume:1}])),
   MUSIC_TRACK_ASSETS:Object.fromEntries(preferences.MUSIC_TRACKS.map(id=>[id,{source:id}])),
  };
- const deps={'@react-native-async-storage/async-storage':storage,'react-native':{AppState:appState},'react':{},'expo-audio':native,'../theme/audio-assets':assets,'../core/audio-preferences':preferences,'../core/rarity-reveal-sound':{}};
+ const deps={'@react-native-async-storage/async-storage':storage,'react-native':{AppState:appState},'react':{},'expo-audio':native,'../theme/audio-assets':assets,'../core/audio-preferences':preferences,'../core/rarity-reveal-sound':{},'../core/game-alerts':{gameAlert:{alert:(...args)=>alerts.push(args)}}};
  const sandbox={exports:{},require:name=>deps[name]??{},Date:{now:()=>clock},Promise,console,
   setInterval:fn=>{const id=++sequence;timers.set(id,fn);return id;},clearInterval:id=>timers.delete(id),
   setTimeout:fn=>{const id=++sequence;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)};
@@ -109,6 +112,9 @@ test('native audio resource lifecycle: shared startup read, saved remap, idle tr
  assert.ok(original.volume<fadingVolume,'An unrelated settings change must not restart or amplify a muted context fade');
  await audio.setAudioPreferences(saved);
  assert.equal(original.removed,0,'Re-enabling the same context cancels the pending fade-out');
+ failSave=true;await audio.setAudioPreferences({...saved,effects:1});
+ assert.equal(alerts.length,1,'Local persistence failure is reported');assert.equal(audio.audioPreferences().effects,1,'Session choice stays active and is disclosed');
+ failSave=false;await audio.setAudioPreferences(saved);assert.equal(JSON.parse(writes.at(-1)[0][1]).effects,2,'A later write succeeds after the failed storage write');
  assert.ok(Math.abs(original.volume-.65*.55)<1e-8,'Restored context uses current master volume');
  failSource='sunscar';audio.setBaseMusic('sunscar');
  const failed=players.at(-1);assert.equal(failed.source,'sunscar');assert.equal(failed.removed,1);assert.equal(original.removed,0,'A failed replacement retains the existing track');

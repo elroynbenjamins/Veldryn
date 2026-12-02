@@ -24,7 +24,7 @@ export function useCoopRunSync({runId,mode,urgency,enabled,refresh,setError}:{
   let stopped=false,inFlight=false,queued=false,realtimeConnected=false,coalescing=false,failures=0;
   const CHANGE_COALESCE_MS=350;
   const interval=()=>coopSyncIntervalMs(policy.current.mode,policy.current.urgency,realtimeConnected);
-  const retryDelay=()=>{const base=interval();const cap=policy.current.urgency==='decision'?4000:Math.max(base,15000);return Math.min(cap,base*2**Math.min(failures,4));};
+  const retryDelay=()=>{const base=interval();const cap=policy.current.urgency==='decision'&&policy.current.mode!=='qmode'?4000:Math.max(base,15000);return Math.min(cap,base*2**Math.min(failures,4));};
   let timer:ReturnType<typeof setTimeout>|undefined;
   const clearTimer=()=>{if(timer!==undefined){clearTimeout(timer);timer=undefined;}};
   let dueAt=0;

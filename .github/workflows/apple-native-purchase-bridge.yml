@@ -1,0 +1,19 @@
+name: Apple native purchase bridge validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/online/apple-*-purchase*.ts'
+      - 'apps/mobile/tests/apple-purchase-bridge.test.mjs'
+      - '.github/workflows/apple-native-purchase-bridge.yml'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --test apps/mobile/tests/apple-purchase-bridge.test.mjs

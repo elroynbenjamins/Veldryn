@@ -8,6 +8,8 @@ import {affordableFaithPracticeCount,blessingRows,faithLevel,faithPracticeAvaila
 import {progressWithinLevel} from '../core/progression';
 import {formatGameNumber} from '../core/number-format';
 import {progressAnticipation} from '../core/progress-anticipation';
+import {SectionGuide} from './SectionGuide';
+import {upgradeGuideText} from '../i18n/upgrade-guide';
 import {ActivityArtwork} from './ActivityArtwork';
 import {Panel} from './Panel';
 import {GameButton} from './GameButton';
@@ -31,11 +33,13 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
  const switchWater=water+(reservation?faithPracticeRefund(reservation):0);
  const activeTier=FAITH_TIERS.find(row=>row.id===activeTierId),active=!!activeTier&&activeRemaining>0;
  const selectedCount=Object.keys(faith.selectedBlessingIds).length;
+ const guideContext=upgradeGuideText(language,'Faith Lv. {level} · {water} Holy Water · {selected}/{total} blessings equipped',{level,water,selected:selectedCount,total:FAITH_BLESSING_GROUPS.length})+(active?'\n'+upgradeGuideText(language,'Practice is already active. Review its remaining rounds before switching.'):water===0&&level<100?'\n'+upgradeGuideText(language,'No Holy Water available. Collect more before starting a practice.'):'');
+ const faithGuide=<SectionGuide scope={c.id} area="faith" section={blessingsOnly?'blessings':'practice'} placement="header" guide={{title:'Faith & Blessings',body:'Recover Holy Water, train Faith and choose one active blessing per category.',detail:'Holy Water is reserved when a practice starts. Unused Water is refunded when you stop or mastery ends the session.',topics:[{id:'blessings',title:'ACTIVE BLESSINGS',body:"Train Faith, then select one unlocked blessing per category. Changing a blessing replaces only that category's choice."}]}} context={guideContext} translate={value=>{const translated=upgradeGuideText(language,value);return translated===value?gt(value):translated;}}/>;
  const visibleBlessings=blessingRows(state),stackActions=width<(blessingsOnly?390:370)||Math.max(fontScale,state.settings.textScale)>=1.2;
  const run=async(command:GameCommand)=>{if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await onCommand(command);}catch(e){setError(e instanceof Error?e.message:gt("Action failed."));}finally{pending.current=false;setBusy(false);}};
  return <>
   {!blessingsOnly?<><Panel accentColor={C.special}>
-   <View style={[s.heroRow,stackActions&&s.sectionHeadingStack]}><ActivityArtwork id="faith" size={40}/><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{gt("Faith")} · {gt("Devotion")}</Text><Text style={s.progressText}>{fmt(totalXp)} XP</Text></View><View style={s.waterBadge}><Text style={s.waterValue}>{water.toLocaleString()}</Text><Text style={s.waterLabel}>{gt("HOLY WATER")}</Text></View></View><Text style={s.practiceNote}>{gt("Holy Water is reserved when a practice starts. Unused Water is refunded when you stop or mastery ends the session.")}</Text>
+   <View style={[s.heroRow,stackActions&&s.sectionHeadingStack]}><ActivityArtwork id="faith" size={40}/><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{gt("Faith")} · {gt("Devotion")}</Text><Text style={s.progressText}>{fmt(totalXp)} XP</Text></View><View style={s.waterBadge}><Text style={s.waterValue}>{water.toLocaleString()}</Text><Text style={s.waterLabel}>{gt("HOLY WATER")}</Text></View>{faithGuide}</View><Text style={s.practiceNote}>{gt("Holy Water is reserved when a practice starts. Unused Water is refunded when you stop or mastery ends the session.")}</Text>
    <View style={s.progressMeta}><Text style={s.progressText}>{level>=100?gt("Faith mastered"):`${fmt(progress.current)} / ${fmt(progress.need)} XP · ${Math.min(99,Math.floor(progressRatio*100))}%`}</Text><Text style={s.level}>Lv {level}</Text></View>
    <View style={s.track}><View style={[s.fill,{width:`${Math.max(level>=100?100:3,progressRatio*100)}%`}]}/></View>
    {anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={s.progressText}>{gt('{xp} XP to Level {level}',{xp:fmt(Math.ceil(anticipation.remaining)),level:level+1})}</Text>:null}
@@ -50,7 +54,7 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
   <Panel>
    {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.error}>{error}</Text>:null}
    {busy?<ActivityIndicator accessibilityLabel={gt("Saving...")} color={C.accent} size="small"/>:null}
-   <View style={[s.sectionHeading,stackActions&&s.sectionHeadingStack]}><View style={s.flex}>{!blessingsOnly?<Text style={s.title}>{gt("ACTIVE BLESSINGS")}</Text>:null}<Text style={s.selectedBlessing}>{`${selectedCount}/${FAITH_BLESSING_GROUPS.length}`}</Text></View><View style={s.hideButton}><GameButton compact title={faith.hideWeakerBlessings?gt("Show all"):gt("Hide weaker")} tone="secondary" disabled={busy} onPress={()=>{if(faith.hideWeakerBlessings)setExpandedGroups(Object.fromEntries(FAITH_BLESSING_GROUPS.map(group=>[group.id,true])));else setExpandedGroups({});void run({type:'faith_hide',args:{enabled:!faith.hideWeakerBlessings}});}}/></View></View>
+   <View style={[s.sectionHeading,stackActions&&s.sectionHeadingStack]}><View style={s.flex}>{!blessingsOnly?<Text style={s.title}>{gt("ACTIVE BLESSINGS")}</Text>:null}<Text style={s.selectedBlessing}>{`${selectedCount}/${FAITH_BLESSING_GROUPS.length}`}</Text></View>{blessingsOnly?faithGuide:null}<View style={s.hideButton}><GameButton compact title={faith.hideWeakerBlessings?gt("Show all"):gt("Hide weaker")} tone="secondary" disabled={busy} onPress={()=>{if(faith.hideWeakerBlessings)setExpandedGroups(Object.fromEntries(FAITH_BLESSING_GROUPS.map(group=>[group.id,true])));else setExpandedGroups({});void run({type:'faith_hide',args:{enabled:!faith.hideWeakerBlessings}});}}/></View></View>
    <Text style={s.practiceNote}>{gt("Equip one blessing per category. Star useful alternatives to keep them visible.")}</Text>
    {FAITH_BLESSING_GROUPS.map(group=>{
     // Keep the equipped choice at the top, followed by available alternatives and locked goals.

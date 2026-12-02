@@ -7,7 +7,7 @@ import {strict as assert} from 'node:assert';
 import type {CombatantDefinition,CombatEvent,CombatInput,CombatResult} from '../../types';
 import {simulateCombat} from '../../engine';
 import {prepareSoloEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
-import {issueEnemyV2EngineAuthority,enemyV2SnapshotDigest} from '../enemy-engine-authority';
+import {issueEnemyV2EngineAuthority,authorizeEnemyV2EngineExecution,enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {projectPersistedBossCounterplayV2} from '../boss-counterplay-contract';
 
 const bosses=[
@@ -26,7 +26,6 @@ const player:CombatantDefinition={
  id:'QA_TRAIT_HERO',name:'QA Trait Hero',team:'players',role:'damage',level:55,
  stats:{...stats,maxHp:50000,attackPower:850,defense:300},
  basicAttackMs:2400,basicAttackCoeff:.85,abilities:[],
- combatV2:{version:2,resource:'focus',specializationId:'QA_TRAIT_HERO_SPEC'},
 };
 type Outcome={bossId:string;trait:string;events:number;casts:number;
  observed:string[];phase70:boolean;phase35:boolean;reflectDamage:number;};
@@ -61,8 +60,9 @@ for(const config of bosses){
   playerIds:[player.id],enemyIds:[base.id],bossIds:[base.id],
  };
  const authority=issueEnemyV2EngineAuthority(scope,input,(_snapshot,value)=>value===digest);
- const result:CombatResult=simulateCombat(input,authority);
- assert.deepEqual(simulateCombat(input,authority),result,
+ assert.equal(authorizeEnemyV2EngineExecution(input,authority),true,'Enemy V2 authority must validate before simulation');
+ const result:CombatResult=simulateCombat(input);
+ assert.deepEqual(simulateCombat(input),result,
   'Six authored trait runs must remain deterministic and snapshot bound');
  assert.ok(result.events.length<10000,'Bounded boss proc and periodic event count');
  const applied=(tag:string,kind:'buff'|'debuff'|'dot')=>

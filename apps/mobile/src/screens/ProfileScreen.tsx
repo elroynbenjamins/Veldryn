@@ -91,8 +91,8 @@ export function ProfileScreen({state,onNavigate}:{state:GameState;onNavigate?:(d
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.profilePresentation}>
    <View style={s.presentationHeader}>
-    <View style={s.headingRow}><View style={s.flex}><Text accessibilityRole="header" style={s.presentationTitle}>{profileT(language,"Profile")}</Text>{publicSelf?<Text style={s.socialLabel}>{socialIdentityT(language,'Social name')} · {publicSelf.displayName}</Text>:null}</View><GameButton compact title={profileT(language,"Customize")} onPress={()=>onNavigate?.('Customize')}/></View>
-    <View style={s.visibilityRow}>{loadingPublic?<ActivityIndicator color={C.accent}/>:<Text style={[s.onlineBadge,publicError?s.syncIssue:online?s.online:s.local]}>{profileStateLabel}</Text>}</View>
+    <View style={s.headingRow}><View style={s.flex}><Text accessibilityRole="header" style={s.presentationTitle}>{profileT(language,"Profile")}</Text><View style={s.visibilityRow}>{loadingPublic?<ActivityIndicator color={C.accent}/>:<Text style={[s.onlineBadge,publicError?s.syncIssue:online?s.online:s.local]}>{profileStateLabel}</Text>}</View></View><GameButton compact tone="secondary" title={profileT(language,"Customize")} onPress={()=>onNavigate?.('Customize')}/></View>
+    {publicSelf?<Text style={s.socialLabel}>{socialIdentityT(language,'Social name')} · {publicSelf.displayName}</Text>:null}
    </View>
    {publicSelf?<PublicProfileScene profile={publicSelf} showGuild={false} active/>:<ProfileScenePreview state={state} backgroundId={background} active/>}
   </View>

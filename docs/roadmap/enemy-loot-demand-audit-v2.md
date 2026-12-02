@@ -121,3 +121,52 @@ Unique/rare sets: initial **review** budget 1.25–1.5× comparable ordinary acq
 Example T4 plate chest design (unregistered proposal): alloy bars (ore + Amberglass + Dust), reinforced leather (hide + wood + botanical Sunscale), rivets (ingots + plate), binder (existing verified Alchemy formula), one rare construct trophy. Validate identities, bill quantities, existing component recipes, and source unlocks before authoring; don't silently replace canonical binder or processing definitions. Avoid creating separate variants of equivalent resources.
 
 Next review: recursively expand source-pinned #1598 ordinary recipes and compare role-specific bills. Flag hidden raw-material concentration, single-source mandatory trophies, unknown inputs, repeated processing dependencies, and route inequity. Use true server reward/throughput evidence before evaluating enemy effort; unknown source or rates remain unresolved, not zero. Reconcile T5 #2180 and rare/unique source classification. Then author revised candidate bills and compare complete set acquisition across nine classes before updating canonical client/server recipes. Keep all reward and mint gates closed.
+
+
+## Owner-approved diversified recipe rule — supersedes uniform material inflation
+
+Equipment progression should be harder through diverse materials, reusable processed components and a small number of distinctive rare drops, rather than prolonged farming of one enemy. Keep slower overall acquisition, but use the earlier tier multipliers only as a comparison budget, not an instruction to multiply every final recipe. A 25–30% modeled share for a single enemy family is the ordinary-equipment target. Independently screen individual raw materials and broad gathering professions; 30% is a review flag, not a blanket cap on an entire profession. Track overlapping drops and alternate viable sources before accepting actual elapsed-time shares. Unique/rare sets may target +25–50% total effort over comparable ordinary same-tier gear and allow a deliberate specialist focus (provisional 40% upper review threshold, not an automatic permission); rare requirements must remain individually authored in small quantities, with no automatic rarity multiplier or invented set classification. Owner approved the direction, numeric unique premium is a proposed calibration band.
+
+| Tier | Underlying resource types | Reusable crafted components | Rare drop types | Enemy families |
+| --- | --- | --- | --- | --- |
+| T1 | 3–4 | 1–2 | 0 | 1 |
+| T2 | 4–6 | 2–3 | 0–1 | 1–2 |
+| T3 | 5–8 | 3–4 | 1 | 2–3 |
+| T4 | 7–10 | 4–5 | 1–2 | 2–4 |
+| T5 | 8–12 | 4–6 | 2–3 | 3–4 |
+
+Flexible guidelines, not arbitrary minimum gates. Count underlying resources recursively including binder ingredients. Protect first-session equipment, reuse existing component identities where valid, avoid unnecessary new currency or components, and preserve alternate source paths. T1 unchanged in this pass; all 176 T1 routes exceed the simple raw-resource guideline once the existing binder is expanded, so tutorial simplification deserves its own pass rather than a blanket expansion.
+
+### Concrete component candidates (all disabled)
+
+The review tool `tools/review-eq2-diversified-recipes.mjs` projects eight changes to the pinned V3 **unregistered** processing outputs; canonical Sunstone Ingot and existing binder recipes are reference-only. These are proposed input quantities per output, not live changes.
+
+| Component | Proposed ingredients |
+| --- | --- |
+| Wolf Leather | 2 Wolf Pelt, 1 Thorn Sap |
+| Treated Dunewood | 3 Dunewood, 1 Sunscale Bloom |
+| Sunscar Leather | 2 Sunscar Hide, 1 Sunscale Bloom |
+| Dune Cloth | 3 Dune Fibre, 1 Sunscale Bloom |
+| Glassbound Alloy Bar | 1 Sunstone Ingot, 1 Amberglass, 1 Glassbound Dust, 1 Sunscale Bloom (flux candidate) |
+| Reinforced Dunewood | 3 Dunewood, 1 Sunscale Bloom, 1 Glassbound Dust |
+| Hardened Sunscar Leather | 2 Sunscar Hide, 1 Sunscale Bloom, 1 Glassbound Dust, 1 Soul Fibre |
+| Soulweave Cloth | 3 Soul Fibre, 1 Sunscale Bloom, 1 Dunewood |
+
+A recipe-by-recipe review must follow, including material thematic fit, independently reachable gathering source for Sunscale/fibres and effective Amberglass yield. Reusing the same botanical reagent in several components can create a new bottleneck; it is not final. All processing identities remain unregistered and grants/mint disabled. No existing item or live Alchemy/Smithing recipe changed.
+
+### Source-pinned projection
+
+Executed the audit logic in JS against all 746 routes at the pinned V3 blob. Baseline for concentration comparisons is earlier slower-cost projection, with the same four canonical single-output binder input references (inspected in mobile Alchemy). Calculated relative marginal effort using hypothetical units/hour per raw material and source family; not actual elapsed time or measured player acquisition.
+
+| Tier | Routes with >30% from one enemy family before → after | Routes with >30% from one raw material before → after | Proxy sourcing effort vs original unscaled recipe |
+| --- | --- | --- | --- |
+| T1 | 60 → 60 | 164 → 164 | unchanged |
+| T2 | 70 → 50 | 154 → 125 | +15.03% |
+| T3 | 58 → 0 | 152 → 94 | +19.89% |
+| T4 | 26 → 0 | 121 → 34 | +17.43% |
+
+Maximum T3/T4 hide per piece declines 183 → 122 and 344 → 172; maximum T4 Dust declines 146 → 129. T4 proxy effort is 4.68% lower than the earlier blanket-scaled candidate but 17.43% above original unscaled draft. This is a more distributed slowdown, not a uniform cost increase.
+
+Example pinned Glassbound Bulwark Chest foundation: prior scaled raw Sunstone Ore 244 → 124, Dunewood 250 → 134, Hide 60 → 30; new Amberglass 60, Sunscale Bloom 93 and Soul Fibre 15. Dust remains 93, Plate 19, Glassheart Fragment 2, Astral Script 1 and Glassbound Core 1. Largest individual material share 34.46% → 19.30%; mining as a broad profession remains 48.53%, so the recipe remains flagged for further diversification across nodes and activities. In T4 190/194 routes still have a broad source group above 30%, and 138/194 exceed the flexible raw-type guideline. These are useful remaining review flags, not release passes. No unknown material within the hypothetical rate map does not prove a material is obtainable.
+
+Next acceptance pass: resolve remaining T1/T2 same-family and T3/T4 single-material flags with authored role/slot-specific recipe decisions, investigate gathering and botanical reagent concentration, reconcile final set/source classification with #2185 and #2180, and measure full acquisition/processing time across classes before applying unique premiums to any specific set. Rare blueprint and dungeon-only gear must retain distinct acquisition contracts; do not make dungeon-only gear craftable. No Market prerequisite at 2.0. Preserve craft/wear separation, legacy stocks, fixed XP/Gold and receipt security. Native Node/CI and actual source registration remain outstanding.

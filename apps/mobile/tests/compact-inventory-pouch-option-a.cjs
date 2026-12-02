@@ -48,8 +48,8 @@ test('approved comparison exposes transfers and disposal at all sizes',()=>{
 });
 
 test('compact Inventory controls remain reachable without changing full-size sizing',()=>{
- assert.ok(inventory.includes('compactInspector=width<380||fontScale>=1.25'));
- assert.ok(inventory.includes('stackInspectorActions=width<345||fontScale>=1.25'));
+ assert.ok(inventory.includes('compactInspector=width<380||effectiveTextScale>=1.25'));
+ assert.ok(inventory.includes('stackInspectorActions=width<345||effectiveTextScale>=1.25'));
  assert.ok(inventory.includes('inspectStepCompact:{minWidth:44,minHeight:44}'),'narrow +/-/All controls are at least 44dp');
  assert.ok(inventory.includes('compactInspector&&s.inspectStepCompact'));
  assert.ok(inventory.includes('stackInspectorActions&&s.inspectQuickButtonsStacked'));

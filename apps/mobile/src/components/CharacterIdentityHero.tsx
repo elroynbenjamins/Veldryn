@@ -20,9 +20,9 @@ export function CharacterIdentityHero({state,onProfile,compact=false,combatPower
  if(!state.character)return null;
  const c=state.character,className=CLASSES.find(row=>row.id===c.classId)?.name??c.classId;
  return <View style={s.hero}><ZoneSceneArtwork regionId={state.currentRegionId??'GREENFIELDS'}/><View pointerEvents="none" style={s.shade}/><View style={[s.body,compact&&s.compactBody]}><View style={[s.copy,compact&&s.compactCopy]}>
-  <View style={s.headingRow}><Text accessibilityRole="header" numberOfLines={1} style={[s.title,compact&&s.compactTitle]}>{profileText(language,'Character')}</Text>
+  <View style={s.headingRow}><Text accessibilityRole="header" style={[s.title,compact&&s.compactTitle]}>{profileText(language,'Character')}</Text>
    {compact&&onProfile?<Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Edit profile')} onPress={onProfile} style={s.compactEdit}><Text style={s.compactEditText}>{profileText(language,'Edit profile')}</Text></Pressable>:null}
-  </View><View style={[s.identityRow,!!combatPower&&(width<380||Math.max(fontScale,state.settings.textScale??1)>=1.2)&&s.identityStack]}><View style={s.identityText}><Text numberOfLines={combatPower?undefined:1} style={[s.name,compact&&s.compactName]}>{c.name}</Text><Text style={s.meta}>{className} · {profileT(language,'Level {level}',{level:c.level})}</Text></View>{combatPower}</View>
+  </View><View style={[s.identityRow,!!combatPower&&(width<380||Math.max(fontScale,state.settings.textScale??1)>=1.2)&&s.identityStack]}><View style={s.identityText}><Text numberOfLines={combatPower||Math.max(fontScale,state.settings.textScale??1)>=1.2?undefined:1} style={[s.name,compact&&s.compactName]}>{c.name}</Text><Text style={s.meta}>{className} · {profileT(language,'Level {level}',{level:c.level})}</Text></View>{combatPower}</View>
   {!compact&&onProfile?<Pressable accessibilityRole="button" onPress={onProfile} style={s.edit}><Text style={s.editText}>{profileText(language,'Edit profile')}</Text></Pressable>:null}
- </View><CharacterPortrait state={state} style={compact?s.toolkitPortrait:width<360||fontScale>=1.3?s.compactPortrait:s.portrait}/></View></View>;
+ </View><CharacterPortrait state={state} style={compact?s.toolkitPortrait:width<360||Math.max(fontScale,state.settings.textScale??1)>=1.3?s.compactPortrait:s.portrait}/></View></View>;
 }

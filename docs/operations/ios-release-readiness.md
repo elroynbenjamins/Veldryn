@@ -49,6 +49,14 @@ The dedicated `ios-testflight` EAS profile inherits staging, uses store distribu
 
 Owner prerequisites: active Apple Developer membership, App Store Connect app record for `com.elroybenjamins.veldryn`, access to the existing Expo project, and the proper Apple team/signing and submission permissions. Review the Expo preview environment for conflicting variables; do not put Apple credentials in Git or chat.
 
+Before starting a cloud build, record the candidate commit and freshly verify the **staging** minimum version returned by the exact policy lane the intended iOS client uses. If the independent staging iOS lane is off, verify the `other` fallback; do not substitute the Android floor or assume staging matches production. Stop if the policy or its lane cannot be verified. From `apps/mobile`, run:
+
+```sh
+node scripts/ios-testflight-preflight.cjs <verified-staging-ios-minimum>
+```
+
+Replace the placeholder with the verified three-part numeric version. The command checks Expo/package version agreement, the supplied floor, App Store bundle identity, signed staging profile and local environment fence. It is read-only and makes no service calls. A pass does not prove that the supplied floor is current, that signing or App Store processing works, or that the exact binary passes iPhone QA. Do not start a build on failure or bypass the version policy.
+
 From a clean checkout of the reviewed main commit, run in `apps/mobile`:
 
 ```sh

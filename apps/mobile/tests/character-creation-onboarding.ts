@@ -75,3 +75,12 @@ assert.ok(foodSheet.includes('accessibilityValue={{min:1,max:4,now:phaseNumber}}
 assert.ok(!beacon.includes('transform:[{scale}]')&&beacon.includes('borderWidth:2'),'guide focus ring does not grow over nearby controls');
 assert.ok(unlock.includes('unlockIcons[moment.destination]')&&unlock.includes('[momentId]'),'feature unlocks use destination art and stable sound identity');
 console.log('PASS three-pass tutorial refinement contracts');
+
+const guideModal=readFileSync('src/components/GuideTopicModal.tsx','utf8');
+const companions=readFileSync('src/components/CombatCompanionPanel.tsx','utf8');
+assert.ok(guideModal.includes('gameGuideStepAction(definition.id,index,canNavigate)')&&guideModal.includes('onOpen(action.destination,action)'),'guide navigation respects preview locks and dispatches exact targets');
+assert.ok(guideModal.includes('!hasStepActions'),'avoid redundant footer action for contextual guides');
+assert.ok(app.includes('companionNavigationMemory.current={characterId:state.character.id,context:{section:action.companionSection'),'guide routes retain character scope');
+assert.ok(companions.includes("initialNavigation?.section??'Collection'")&&companions.includes('navigationCallback.current?.({section,selection})'),'companion guide opens and remembers actual subsections');
+assert.ok(companions.includes('companionTutorialContext(state,section)')&&companions.includes('context={companionTutorialText'),'live companion guide displays character-specific context');
+console.log('PASS actionable guide and companion context UI contracts');

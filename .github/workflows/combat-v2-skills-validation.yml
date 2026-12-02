@@ -124,6 +124,8 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-settlement.js
       - name: Validate pinned SQL reward transaction, rollback and 16 retries
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-transactional-store.js
+      - name: Validate canonical Gold review and exact asset conservation
+        run: node backend/dist/server/combat/v2/__tests__/solo-reward-canonical-gold-review.js
       - name: Validate QA reward grant writers and source uniqueness
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-disposable-qa-writers.js
       - name: Validate full class, approved gear base, set and affix pipeline

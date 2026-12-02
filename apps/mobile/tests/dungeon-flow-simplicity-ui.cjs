@@ -90,3 +90,8 @@ assert(run.includes("gt('DUNGEON HEALING')} · ${gt('DUNGEON TONIC')}"),'Supplie
 assert(routeStrip.includes('accessibilityRole="progressbar"')&&routeStrip.includes('accessibilityValue={{min:0,max:path.totalDepth'),'Screen reader announces authoritative dungeon route progress');
 assert(run.includes('rewards.map(reward=>')&&run.includes('onClaim?.(reward.id)'),'The polished reward recap cannot skip authoritative per-receipt claims');
 console.log('PASS dungeon flows: navigation, Live voting, NPC clarity, cinematic combat and advanced disclosures');
+
+assert(browser.includes('facts={<View style={s.quickFacts}>')&&preparation.includes('facts?:ReactNode')&&preparation.includes('height:compact?142:title?190:146'),'Entry facts share the scenic panel without shrinking the hero artwork');
+assert(loadout.includes('style={s.selectedLoadout}')&&loadout.indexOf('{views.length>1&&views.map')<loadout.indexOf('<CoopCombatSetupPanel'),'Verified loadout selection appears before companion and consumable setup');
+assert(loadout.includes('companionMatchup={onEquipCompanion?')&&setup.includes('{companionMatchup}'),'Optional matchup guidance shares the combat setup panel');
+assert(run.includes('runCaption?:string')&&run.includes('runCaption?<Text style={s.rewardRunCaption}>')&&run.includes('runCaption={`${run.region?')&&!run.includes('<Text style={s.rewardRunCaption}>{run.region?'),'Run identity appears inside the victory presentation');

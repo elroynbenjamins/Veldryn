@@ -44,7 +44,7 @@ export function projectCanonicalSoloResourceReviewV2(input:{
   const limit=count(input.policy.materials[g.resourceId]?.maxStack);
   if(limit===0||g.amount>limit)fail('stack_limit');
   const inv=object(next.inventory),cap=count(inv.capacity);
-  if(!Array.isArray(inv.stacks)||!Array.isArray(inv.gear)||cap===0||inv.stacks.length+inv.gear.length>cap)fail('inventory_shape');
+  if(!Array.isArray(inv.stacks)||!Array.isArray(inv.gear)||cap===0||inv.stacks.length+inv.gear.length>cap)return fail('inventory_shape');
   const stacks=inv.stacks.map(object);
   let before=0;
   for(const s of stacks){

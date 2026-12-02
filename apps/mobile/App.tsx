@@ -173,7 +173,7 @@ import {EVENTS_RELEASED,RANKINGS_RELEASED} from './src/core/release-flags';
 import {onlineConfigured} from './src/online/supabase';
 import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
 import {clearProfileAttentionKeys,loadProfileAttentionKeys} from './src/storage/profile-attention';
-import {firstSessionTutorialStep,type FirstSessionTutorialId} from './src/core/first-session-tutorial';
+import {firstSessionTutorialStep,replayFirstSessionTutorialStep,type FirstSessionTutorialId} from './src/core/first-session-tutorial';
 import {MAIN_SCREEN_TOUR,mainScreenTourStep} from './src/core/main-screen-tour';
 import {TutorialHighlightProvider} from './src/components/TutorialBeacon';
 import {completeFirstSessionTutorialStep,loadFirstSessionTutorialCompleted} from './src/storage/first-session-tutorial';
@@ -552,8 +552,9 @@ function VeldrynApp(){
   useEffect(()=>{stateRef.current=state},[state]);
   useEffect(()=>{const characterId=state?.character?.id;setTutorialCompleted([]);setTutorialDismissedId(undefined);setTutorialReplay(false);setTutorialLoadedCharacterId(undefined);if(!characterId)return;let active=true;void loadFirstSessionTutorialCompleted(characterId).then(ids=>{if(active){setTutorialCompleted(current=>[...new Set([...current,...ids])]);setTutorialLoadedCharacterId(characterId);}});return()=>{active=false};},[state?.character?.id]);
   const tutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
-  const replayTutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?firstSessionTutorialStep(state,tutorialCompleted.filter(id=>id==='food_setup'||id==='food_primary')):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
+  const replayTutorialStep=useMemo(()=>state?.character&&tutorialLoadedCharacterId===state.character.id?replayFirstSessionTutorialStep(state,tutorialCompleted):undefined,[state,tutorialCompleted,tutorialLoadedCharacterId]);
   const visibleTutorialStep=tutorialReplay?replayTutorialStep:tutorialStep?.id===tutorialDismissedId?undefined:tutorialStep;
+  useEffect(()=>{if(tutorialReplay&&!replayTutorialStep)setTutorialReplay(false);},[tutorialReplay,replayTutorialStep]);
   const foodGuideActive=tutorialStep?.id==='food_setup'&&tutorialDismissedId==='food_setup';
   const mainScreenTour=mainScreenTourIndex===undefined?undefined:mainScreenTourStep(mainScreenTourIndex);
   useEffect(()=>{if(!state)return;let active=true;setUnlockInboxLoaded(false);setUnlockInbox([]);
@@ -1227,14 +1228,15 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     if(step.id==='food_setup'){setGoalMonsterId('MOSS_RAT');setTab('Combat');return;}
     if(step.id==='first_hunt')setGoalMonsterId('MOSS_RAT');
     void completeFirstSessionTutorialStep(characterId,step.id).then(ids=>{if(stateRef.current?.character?.id===characterId)setTutorialCompleted(current=>[...new Set([...current,...ids])]);});
-    if(step.id==='ironwood_prepare'&&!skill){setTab('Combat');return;}
+    if(step.id==='ironwood_prepare'&&!skill){setGoalMonsterId(undefined);setTab('Combat');return;}
+    if(step.id==='ironwood_travel'){setGoalRegionId('IRONWOOD');setTab('World');return;}
     if(skill||step.id==='ironwood_scout'){
       const skillId=skill??'exploration';
-      toolRecipeReturnRef.current=null;setGoalActionId(undefined);setGoalRecipeId(undefined);
+      toolRecipeReturnRef.current=null;setGoalActionId(step.id==='ironwood_scout'?'SCOUT_IRONWOOD':undefined);setGoalRecipeId(undefined);
       if(tab!=='Skills')setTab('Skills');
       setSkillsOpenedAsLink(true);setSkillsMode(skillId==='cooking'?'crafting':'gathering');setSelectedSkill(skillId);return;
     }
-    if(step.destination==='Skills'){setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined);}
+    if(step.destination==='Skills'){toolRecipeReturnRef.current=null;setSkillsOpenedAsLink(false);setSkillsMode('gathering');setSelectedSkill(undefined);setGoalActionId(undefined);setGoalRecipeId(undefined);}
     if(step.destination==='Quests'){openQuestMode('story');return;}
     setTab(step.destination);
   }}/>

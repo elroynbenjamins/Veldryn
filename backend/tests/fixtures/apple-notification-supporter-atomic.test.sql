@@ -9,6 +9,7 @@ create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
 create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 create table private.account_commerce_entitlements_v1(
  account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
  supporter_active boolean default false,supporter_expires_at timestamptz
@@ -45,6 +46,8 @@ insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
 insert into private.account_erasure_write_fence_candidate values
  ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('00000000-0000-4000-8000-000000000001');
 insert into private.apple_account_bindings_candidate values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 insert into private.account_commerce_entitlements_v1(
@@ -228,6 +231,7 @@ begin
   fenced_id,repeat('e',64),now_ms-1000,'DID_RENEW',
   'reconcile_subscription',a,'8001','8002');
  claim:=private.apple_notification_claim_kind_candidate('reconcile_subscription');
+ perform private.account_erasure_serial_gate_begin_candidate(a);
  update private.account_erasure_write_fence_candidate
  set fenced=true where account_id=a;
  denied:=false;

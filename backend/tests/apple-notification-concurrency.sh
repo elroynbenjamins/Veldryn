@@ -80,6 +80,15 @@ if [[ "$(sql "select count(*) from private.apple_notification_tasks_candidate wh
  echo "Claim counts/revisions changed under concurrent workers" >&2
  exit 1
 fi
+if [[ "$(sql "select count(*) from private.apple_notification_tasks_candidate where notification_id='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' and state='ready' and attempts=0")" != "1" ]]; then
+ echo "Permanent-only workers stole a Supporter subscription task" >&2
+ exit 1
+fi
+supporter="$(sql "select private.apple_notification_claim_kind_candidate('reconcile_subscription')->>'notificationId'")"
+if [[ "$supporter" != "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" ]]; then
+ echo "Supporter-only worker did not claim its separate queue: $supporter" >&2
+ exit 1
+fi
 if [[ "$(sql "select count(*) from private.apple_notification_receipts_candidate")" != "2" ]]; then
  echo "Claiming unexpectedly manufactured receipt evidence" >&2
  exit 1

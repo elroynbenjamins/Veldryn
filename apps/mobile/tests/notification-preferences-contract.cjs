@@ -37,8 +37,13 @@ assert(panel.includes('await registerDungeonReminderTimeZone().catch(()=>{})'),'
  await api.saveNotificationPreferences(good);
  const write=calls.at(-1);
  assert.equal(write.name,'notification_preferences_set_v1');
- assert.equal(write.args.p_notifications_enabled,false);
- assert.equal(write.args.p_dungeon_minute,45);
- assert.equal(Object.keys(write.args).length,8);
+ const expected={p_dungeon_enabled:false,p_weekday:7,p_hour:23,p_minute:45,p_afk_enabled:false,p_afk_lead_minutes:60,p_notifications_enabled:false,p_quiet_enabled:false};
+ assert.deepEqual({...write.args},expected);
+ // Check the actual migration declaration too, so a client/test-only rename cannot hide RPC incompatibility.
+ const sql=fs.readFileSync(path.join(__dirname,'../../../backend/supabase/migrations/20261122235500_custom_dungeon_afk_reminders_v1.sql'),'utf8');
+ const declaration=sql.match(/create or replace function public\.notification_preferences_set_v1\s*\(([\s\S]*?)\)/i);
+ assert.ok(declaration,'SQL setter exists');
+ const parameterNames=declaration[1].split(',').map(p=>p.trim().split(/\s+/)[0]);
+ assert.deepEqual(parameterNames,Object.keys(expected));
  console.log('PASS strict preference parsing, all eight field confirmations, RPC transport and account generation guards');
 })().catch(err=>{console.error(err);process.exitCode=1;});

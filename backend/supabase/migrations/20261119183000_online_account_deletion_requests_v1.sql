@@ -32,7 +32,7 @@ declare
 begin
  if v_actor is null then raise exception 'AUTH_REQUIRED';end if;
  if v_session_text is null or
-    v_session_text !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+    v_session_text !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
  then raise exception 'ACTIVE_SESSION_REQUIRED';end if;
  if not exists(select 1 from auth.sessions s
   where s.id=v_session_text::uuid and s.user_id=v_actor

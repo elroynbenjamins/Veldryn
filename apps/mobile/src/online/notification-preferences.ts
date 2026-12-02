@@ -21,24 +21,26 @@ export type PendingAfkReminder={
 };
 const asRecord=(v:unknown):Record<string,unknown>|null=>
  typeof v==='object'&&v!==null&&!Array.isArray(v)?v as Record<string,unknown>:null;
-const bool=(v:unknown,fallback:boolean)=>typeof v==='boolean'?v:fallback;
-const int=(v:unknown,fallback:number,min:number,max:number)=>
- typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max?v:fallback;
+const validInt=(v:unknown,min:number,max:number):v is number=>
+ typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;
 export function parseNotificationPreferences(v:unknown):NotificationPreferences {
- const o=asRecord(v);const d=DEFAULT_NOTIFICATION_PREFERENCES;
- return {
-  dungeonEnabled:bool(o?.dungeonEnabled,d.dungeonEnabled),
-  dungeonWeekday:int(o?.dungeonWeekday,d.dungeonWeekday,1,7),
-  dungeonHour:int(o?.dungeonHour,d.dungeonHour,0,23),
-  dungeonMinute:[0,15,30,45].includes(Number(o?.dungeonMinute))?
-   Number(o?.dungeonMinute):d.dungeonMinute,
-  afkEnabled:bool(o?.afkEnabled,d.afkEnabled),
-  afkLeadMinutes:([0,30,60].includes(Number(o?.afkLeadMinutes))?
-   Number(o?.afkLeadMinutes):0) as 0|30|60,
-  notificationsEnabled:bool(o?.notificationsEnabled,d.notificationsEnabled),
-  quietEnabled:bool(o?.quietEnabled,d.quietEnabled),
-  timeZone:typeof o?.timeZone==='string'?o.timeZone:d.timeZone,
- };
+ const o=asRecord(v);
+ if(!o)throw new Error('Invalid notification preferences response.');
+ const {dungeonEnabled,dungeonWeekday,dungeonHour,dungeonMinute,afkEnabled,afkLeadMinutes,notificationsEnabled,quietEnabled,timeZone}=o;
+ if(typeof dungeonEnabled!=='boolean'||!validInt(dungeonWeekday,1,7)||!validInt(dungeonHour,0,23)||
+  (dungeonMinute!==0&&dungeonMinute!==15&&dungeonMinute!==30&&dungeonMinute!==45)||
+  typeof afkEnabled!=='boolean'||(afkLeadMinutes!==0&&afkLeadMinutes!==30&&afkLeadMinutes!==60)||
+  typeof notificationsEnabled!=='boolean'||typeof quietEnabled!=='boolean'||
+  typeof timeZone!=='string'||timeZone.trim().length===0)
+  throw new Error('Invalid notification preferences response.');
+ return {dungeonEnabled,dungeonWeekday,dungeonHour,dungeonMinute,afkEnabled,afkLeadMinutes,notificationsEnabled,quietEnabled,timeZone};
+}
+/** Time zone is registered independently; compare every field this write owns. */
+export function notificationPreferencesMatch(expected:NotificationPreferences,actual:NotificationPreferences):boolean {
+ return expected.dungeonEnabled===actual.dungeonEnabled&&expected.dungeonWeekday===actual.dungeonWeekday&&
+  expected.dungeonHour===actual.dungeonHour&&expected.dungeonMinute===actual.dungeonMinute&&
+  expected.afkEnabled===actual.afkEnabled&&expected.afkLeadMinutes===actual.afkLeadMinutes&&
+  expected.notificationsEnabled===actual.notificationsEnabled&&expected.quietEnabled===actual.quietEnabled;
 }
 export async function loadNotificationPreferences():Promise<NotificationPreferences>{
  if(!supabase)throw new Error('Online account required.');

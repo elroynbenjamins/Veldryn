@@ -397,7 +397,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      {selectedStatus==='claimed'?<Text style={[styles.footnote,{color:C.good}]}>{p('✓ Reward already collected')}</Text>:null}
      {selectedStatus==='processing'?<Text style={[styles.footnote,{color:C.good}]}>{p('✓ Objective complete · reward processing automatically')}</Text>:null}
      {chosenOrder&&selectedStatus==='active'?<Text style={[styles.footnote,{color:C.info}]}>{weeklyOrderDestinationLabel(language,chosenOrder,'detail')}</Text>:null}
-    </>}
+    </>
    </ScrollView>
    <View style={[styles.sheetFooter,{borderColor:C.line}]}>
     {hasClaim?<GameButton title={p('Claim rewards')} disabled={claimingKey!==null} onPress={submitClaim}/>:chosenStory&&selectedStatus==='active'?<GameButton title={localizedQuestDestinationText(language,chosenStory,'label')} onPress={()=>{const target=questDestination(chosenStory);closeSheet();onNavigate(target)}}/>:chosenChallenge&&selectedStatus==='active'&&challengeDestination?<GameButton title={p(challengeDestination.label)} onPress={()=>{closeSheet();onNavigate(challengeDestination)}}/>:chosenOrder&&selectedStatus==='active'?<>

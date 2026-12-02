@@ -37,3 +37,12 @@ assert.match(sectionHelp,/style={styles.dialogScroll}/,'Section help retains res
 assert.match(library,/style={s.topicScroll}/,'Guide Library topic details scroll within small screen modal');
 assert.match(overlay,/channel==='guild'&&guildHelpOpen/,'Guild Chat help is only shown in Guild Chat');
 console.log('PASS Guild Guide library navigation, role gating and Chat guidance UI contracts');
+
+assert.match(library,/canOpenSection=!!section&&GROUPS.some/,'Section action uses the same role-gated groups');
+assert.match(library,/onClose\(\);onOpenSection\(section\)/,'Open section closes the help modal before navigating');
+assert.match(screen,/onOpenSection={openGuildGuideSection}/,'Guide library routes into the real Guild screens');
+assert.match(screen,/if\(guildMembership!=='member'\)return;/,'Guild navigation does not bypass membership');
+assert.match(screen,/case 'Progress\/Projects':setProgressTab\('Projects'\);setOnlineSection\('Progress'\)/,'Projects open the current Progress tab');
+assert.match(screen,/case 'Hall\/Bank':setHallSection\('Bank'\);setOnlineSection\('Hall'\)/,'Bank opens the correct Hall subsection');
+assert.match(screen,/case 'Manage':case 'Appearance':if\(canCustomize\)setOnlineSection\(destination\)/,'Officer-only links still require authorization');
+console.log('PASS direct Guild Guide navigation and membership gates');

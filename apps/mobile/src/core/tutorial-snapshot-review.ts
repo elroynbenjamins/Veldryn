@@ -5,6 +5,7 @@
 import {firstSessionObjectiveReview} from './first-session-objective-review';
 import type {FirstSessionTutorialHost} from './first-session-tutorial';
 import {starterCombatGuideReview,starterUpgradeGuideReview} from './starter-learning-review';
+import {starterUpgradePathReview} from './starter-upgrade-path-review';
 import {progressionLearningReview,travelLearningReview,featureLearningReview} from './progression-travel-learning-review';
 import {returningTourReview,type ReturningTourEvidence,type ReturningTourScope} from './returning-tour-review';
 import {selectGlobalPopup,type GlobalPopupCandidates} from './global-popup-priority';
@@ -20,6 +21,7 @@ export type TutorialReviewSnapshot=Scope&{
  objective?:Bound<QuestEvidence>;
  combat?:Bound<ValueOf<typeof starterCombatGuideReview>>;
  upgrade?:Bound<ValueOf<typeof starterUpgradeGuideReview>>;
+ upgradePath?:Bound<ValueOf<typeof starterUpgradePathReview>>;
  progression?:Bound<ValueOf<typeof progressionLearningReview>>;
  travel?:Bound<ValueOf<typeof travelLearningReview>>;
  features?:Bound<ValueOf<typeof featureLearningReview>>;
@@ -44,6 +46,7 @@ export function composeTutorialReview(scope:Scope,snapshot:TutorialReviewSnapsho
  // Never fall back to the legacy quest selector: its copy contains legacy gates.
  const combat=starterCombatGuideReview(scope,bound(scope,snapshot.combat));
  const upgrade=starterUpgradeGuideReview(scope,bound(scope,snapshot.upgrade));
+ const upgradePath=starterUpgradePathReview(scope,bound(scope,snapshot.upgradePath));
  const progression=progressionLearningReview(scope,bound(scope,snapshot.progression));
  const travelEvidence=bound(scope,snapshot.travel);
  const travel=travelLearningReview(scope,objective&&travelEvidence?.value.questId===objective.questId&&travelEvidence.value.questStatus===objective.status?travelEvidence:undefined);
@@ -51,5 +54,5 @@ export function composeTutorialReview(scope:Scope,snapshot:TutorialReviewSnapsho
  const returning=returningTourReview(scope,snapshot.returning,preferences.returning);
  // A V2 guidance consumer must explicitly opt in; no synthetic automatic modal
  // or arbitrary route choice is introduced by this composition seam.
- return {mode:'v2' as const,objective,combat,upgrade,progression,travel,features,returning,automaticPopup:selectGlobalPopup({...popup,firstSession:false}),...flags};
+ return {mode:'v2' as const,objective,combat,upgrade,upgradePath,progression,travel,features,returning,automaticPopup:selectGlobalPopup({...popup,firstSession:false}),...flags};
 }

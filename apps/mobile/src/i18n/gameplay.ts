@@ -675,6 +675,8 @@ const common={
 
   "Rarity chances and quality effects":["Rarity chances and quality effects","Seltenheitschancen und Qualitätseffekte","Probabilidades de rareza y efectos de calidad","Zeldzaamheidskansen en kwaliteitseffecten","Probabilità di rarità ed effetti della qualità","Chances de rareté et effets de qualité"],
   "Rarity & quality":["Rarity & quality","Seltenheit & Qualität","Rareza y calidad","Zeldzaamheid & kwaliteit","Rarità e qualità","Rareté et qualité"],
+  "Bonus rolls":["Bonus rolls","Bonuswürfe","Tiradas de bonificación","Bonusrollen","Tiri bonus","Jets de bonus"],
+  "Recipe Mastery":["Recipe Mastery","Rezeptmeisterschaft","Maestría de receta","Receptmeesterschap","Maestria ricetta","Maîtrise de recette"],
   "Crafting chances and stat effects":["Crafting chances and stat effects","Herstellungschancen und Werteboni","Probabilidades de fabricación y efectos sobre las estadísticas","Maak-kansen en statbonussen","Probabilità di creazione e bonus","Chances de fabrication et bonus"],
   "Rarity":["Rarity","Seltenheit","Rareza","Zeldzaamheid","Rarità","Rareté"],
   "Result":["Result","Ergebnis","Resultado","Resultaat","Risultato","Résultat"],

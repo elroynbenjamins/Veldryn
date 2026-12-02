@@ -31,6 +31,19 @@ async function main(){
   '../app-build':{APP_BUILD_INFO:{version:'0.9.5',releaseChannel:'production'}},
   '../core/app-release-policy':core,
  };
+ // Native store routing uses the owner-confirmed App Store Connect ID.
+ async function storeLinks(os,failCount=0){
+  const urls=[];
+  const gate=load('src/online/app-version-gate.ts',{...mocks,'react-native':{Platform:{OS:os},Linking:{openURL:async url=>{urls.push(url);if(urls.length<=failCount)throw Error('unavailable');}}}});
+  await gate.openStoreListing();
+  return urls;
+ }
+ assert.deepEqual(await storeLinks('ios'),['itms-apps://apps.apple.com/app/id6841435363']);
+ assert.deepEqual(await storeLinks('ios',1),['itms-apps://apps.apple.com/app/id6841435363','https://apps.apple.com/app/id6841435363']);
+ assert.deepEqual(await storeLinks('ios',2),['itms-apps://apps.apple.com/app/id6841435363','https://apps.apple.com/app/id6841435363']);
+ assert.deepEqual(await storeLinks('android'),['market://details?id=com.elroybenjamins.veldryn']);
+ assert.deepEqual(await storeLinks('android',1),['market://details?id=com.elroybenjamins.veldryn','https://play.google.com/store/apps/details?id=com.elroybenjamins.veldryn']);
+ assert.deepEqual(await storeLinks('web'),[]);
  let gate=load('src/online/app-version-gate.ts',mocks);
  assert.equal((await gate.fetchAppVersionGate()).updateRequired,true);
  assert.equal(store.size,1);

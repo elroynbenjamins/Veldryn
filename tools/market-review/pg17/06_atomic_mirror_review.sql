@@ -48,6 +48,17 @@ CREATE FUNCTION market_review.mirror_receipt_status(p_actor text,p_request text)
     AND r.args->>0 IN ('list','buy','cancel','claim')),
   jsonb_build_object('status','unknown','requestKey',p_request))
 $$;
+-- Internal adapter shape: independently selected actor is part of the row.
+-- SQL NULL maps to the TypeScript port's unknown status; never fabricate the
+-- actor from an unscoped result or expose the internal row directly.
+CREATE FUNCTION market_review.mirror_committed_receipt_row(p_actor text,p_request text)
+ RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $
+ SELECT jsonb_build_object('actorAccountId',r.actor,'status','committed','requestKey',r.request_id,
+  'operation',CASE r.args->>0 WHEN 'list' THEN 'publish' ELSE r.args->>0 END,
+  'revision',r.actor_revision,'receiptId',r.receipt_id)
+ FROM market_review.mirror_receipt r WHERE r.actor=p_actor AND r.request_id=p_request
+ AND r.args->>0 IN ('list','buy','cancel','claim')
+$;
 CREATE FUNCTION market_review.mirror_act(
  p_op text,p_actor text,p_request text,p_instance text,p_copy_revision bigint,
  p_actor_revision bigint,p_owner_revision bigint,p_offer text DEFAULT NULL,
@@ -117,6 +128,7 @@ DO $$ BEGIN
  OR (SELECT gold FROM market_review.mirror_character_wallet WHERE character_id='b1')<>1000
  OR (SELECT gold FROM market_review.mirror_character_wallet WHERE character_id='a1')<>1000
  OR market_review.mirror_receipt_status('b','mirror-buy') IS DISTINCT FROM '{"status":"unknown","requestKey":"mirror-buy"}'::jsonb
+ OR market_review.mirror_committed_receipt_row('b','mirror-buy') IS NOT NULL
  OR EXISTS(SELECT 1 FROM market_review.mirror_receipt WHERE request_id='mirror-buy')
  THEN RAISE EXCEPTION 'fault_rollback_failed'; END IF;
 END $$;
@@ -128,6 +140,9 @@ DO $$ DECLARE s jsonb; BEGIN
  IF s IS DISTINCT FROM jsonb_build_object('status','committed','requestKey','mirror-buy','operation','buy','revision',1,
    'receiptId',(SELECT receipt_id FROM market_review.mirror_receipt WHERE actor='b' AND request_id='mirror-buy'))
  OR s->>'receiptId' IS NULL
+ OR market_review.mirror_committed_receipt_row('b','mirror-buy') IS DISTINCT FROM (s || jsonb_build_object('actorAccountId','b'))
+ OR market_review.mirror_committed_receipt_row('a','mirror-buy') IS NOT NULL
+ OR market_review.mirror_committed_receipt_row('c','mirror-buy') IS NOT NULL
  OR market_review.mirror_receipt_status('a','mirror-buy')->>'status' IS DISTINCT FROM 'unknown'
  OR market_review.mirror_receipt_status('c','mirror-buy')->>'status' IS DISTINCT FROM 'unknown'
  THEN RAISE EXCEPTION 'receipt_projection_failed'; END IF;
@@ -160,6 +175,8 @@ DO $$ BEGIN
  OR market_review.mirror_receipt_status('b','mirror-claim')->>'revision' IS DISTINCT FROM '2'
  OR market_review.mirror_receipt_status('a','mirror-list')->>'operation' IS DISTINCT FROM 'publish'
  OR market_review.mirror_receipt_status('b','mirror-deposit')->>'status' IS DISTINCT FROM 'unknown'
+ OR market_review.mirror_committed_receipt_row('b','mirror-deposit') IS NOT NULL
+ OR market_review.mirror_committed_receipt_row('b','mirror-buy') IS DISTINCT FROM ((SELECT status FROM pg_temp.saved_buy_status) || jsonb_build_object('actorAccountId','b'))
  THEN RAISE EXCEPTION 'mirror_settlement_failed'; END IF;
 END $$;
 

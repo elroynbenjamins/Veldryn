@@ -72,7 +72,33 @@ const ui:Record<string,readonly string[]>={
  'Guide complete. Your Companion Sanctuary is ready.':['Guide abgeschlossen. Deine Begleiterzuflucht ist bereit.','Guía completada. Tu santuario está listo.','Gids voltooid. Je metgezellenheiligdom is klaar.','Guida completata. Il santuario è pronto.','Guide terminé. Votre sanctuaire est prêt.'],
  'Enter Companion Sanctuary':['Begleiterzuflucht betreten','Entrar al santuario','Metgezellenheiligdom betreden','Entra nel santuario','Entrer dans le sanctuaire'],
 };
+// Explicit RU/TR text for the live context card and navigation actions.
+const liveGuideLocales:Record<string,readonly [string,string]>={
+ "Open Roster":["Открыть список спутников","Kadroyu aç"],
+ "Open Training":["Открыть тренировку","Eğitimi aç"],
+ "Open Sanctuary":["Открыть святилище","Barınağı aç"],
+ "Open Trials":["Открыть испытания","Denemeleri aç"],
+ "Open Expeditions":["Открыть экспедиции","Seferleri aç"],
+ "Open Codex":["Открыть справочник","Rehberi aç"],
+ "{name} is already equipped and helps in combat.":["{name} уже выбран и помогает в бою.","{name} zaten kuşanıldı ve savaşta yardımcı oluyor."],
+ "{name} has joined you. After this guide, open its portrait and choose Equip companion.":["{name} присоединился к вам. После подсказки откройте его портрет и выберите экипировку спутника.","{name} sana katıldı. Bu rehberden sonra portresini aç ve yoldaşı kuşan seçeneğini seç."],
+ "Your companion shares your character’s role. Recruit a different role to equip a helper.":["У вашего спутника та же роль, что и у персонажа. Наймите помощника другой роли.","Yoldaşın karakterinle aynı role sahip. Farklı rolde bir yardımcı edin."],
+ "Companions join automatically when you meet their requirements. Check the Codex for your next recruit.":["Спутники присоединяются при выполнении условий. Следующего спутника ищите в справочнике.","Gereksinimlerini karşıladığında yoldaşlar katılır. Sonraki yoldaş için rehbere bak."],
+ "No Essence yet? Leave training for later. You do not need to spend anything during this guide.":["Пока нет эссенции? Отложите тренировку. Для этой подсказки ничего тратить не нужно.","Henüz özün yok mu? Eğitimi sonraya bırak. Bu rehberde hiçbir şey harcamana gerek yok."],
+ "Check the Gold and Essence costs before training. Upgrades are optional during this guide.":["Перед тренировкой проверьте стоимость в золоте и эссенции. Улучшения в этой подсказке необязательны.","Eğitimden önce altın ve öz maliyetlerini kontrol et. Bu rehberde geliştirmeler isteğe bağlıdır."],
+ "Your reward facilities are not built yet. Build them before expecting daily XP or weekly Essence.":["Здания для наград ещё не построены. Постройте их для ежедневного опыта и еженедельной эссенции.","Ödül tesislerin henüz inşa edilmedi. Günlük XP veya haftalık öz için önce bunları inşa et."],
+ "Only built facilities generate rewards. Wait for their timers, then claim here.":["Награды дают только построенные здания. Дождитесь окончания таймеров и заберите награды здесь.","Yalnızca inşa edilmiş tesisler ödül üretir. Süreleri dolunca ödülleri burada al."],
+ "You do not own all three roles yet. Keep recruiting; Trials can wait.":["У вас пока нет спутников всех трёх ролей. Продолжайте набор; испытания подождут.","Henüz üç rolün tamamına sahip değilsin. Yoldaş toplamaya devam et; denemeler bekleyebilir."],
+ "You own all three roles. Check companion availability and recommended power before starting.":["У вас есть спутники всех трёх ролей. Перед началом проверьте их доступность и рекомендуемую мощь.","Üç rolün tamamına sahipsin. Başlamadan önce yoldaşların uygunluğunu ve önerilen gücü kontrol et."],
+ "Build Expedition Pens first, then prepare spare companions and food.":["Сначала постройте загоны для экспедиций, затем подготовьте свободных спутников и еду.","Önce sefer ağıllarını inşa et, ardından boşta olan yoldaşları ve yiyeceği hazırla."],
+ "Your combat helper cannot go on an Expedition while equipped. Choose a spare companion or unequip it first.":["Выбранный боевой спутник не может отправиться в экспедицию. Выберите свободного спутника или сначала снимите его с экипировки.","Kuşanılmış savaş yoldaşı sefere çıkamaz. Boşta olan bir yoldaş seç veya önce mevcut yoldaşı çıkar."],
+ "Start small: equip a compatible helper, then use recruitment requirements to plan your next companion.":["Начните с малого: выберите помощника и изучите условия найма следующего спутника.","Küçük başla: bir yardımcı kuşan, sonra yeni yoldaşın gereksinimlerine bak."],
+};
 export function companionTutorialText(language:Language,source:string){
+ if(language==='ru'||language==='tr'){
+  const translated=liveGuideLocales[source];
+  if(translated)return translated[language==='ru'?0:1];
+ }
  const languageIndex=['de','es','nl','it','fr'].indexOf(language);
  if(languageIndex<0)return source;
  if(ui[source])return ui[source][languageIndex];

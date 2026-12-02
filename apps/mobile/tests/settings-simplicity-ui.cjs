@@ -12,6 +12,7 @@ const chat=segment("{section==='chat'&&","{section==='display'&&<>");
 const display=segment("{section==='display'&&<>","{section==='data'&&");
 const data=segment("{section==='data'&&","{section==='developer'&&");
 assert(src.includes("['account','gameplay','chat','display','sound','data']"),'Six settings categories are visible with Account first');
+assert(src.includes('style={navigationStyles.settingsHeader}')&&src.includes('style={navigationStyles.settingsHeadingRow}')&&src.includes("onPress={()=>setSection('guide')}")&&src.includes('style={navigationStyles.categoryGrid}'),'Settings title, help and six categories share a responsive header');
 assert(src.includes("value??'account'"),'Settings opens on Account by default');
 assert(!src.includes('<UiIcon '),'Settings navigation and disclosures remain text-only');
 assert(src.includes("value==='appearance'||value==='accessibility'?'display'"),'Legacy deep links open Display');

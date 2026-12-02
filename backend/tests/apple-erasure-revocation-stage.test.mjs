@@ -18,7 +18,7 @@ async function fixture(){
  const secretKey=await key();
  const envelope=await sealAppleErasureGrant({accountId,requestId,subject},{subject,token:secret,tokenType:'refresh_token'},'test-key',secretKey);
  const state={
-  job:{accountId,requestId,leaseToken,revision:7,step:'revoke_provider',state:'leased',leaseUntil:new Date(now+60000).toISOString(),writeFenced:true,sessionsAbsent:true,staleJwtWritesDenied:true},
+  job:{accountId,requestId,leaseToken,revision:7,step:'revoke_provider',state:'leased',leaseUntil:new Date(now+60000).toISOString(),writeFenced:true,sessionsAbsent:true,staleJwtWritesDenied:true,identityInventoryVerified:true,appleSubject:subject},
   row:{subject,envelope},ack:null,reserved:false,
  };
  const calls=[];
@@ -63,7 +63,7 @@ test('stale lease, wrong stage or absent write/session fence blocks without disp
  ])assert.equal((await f.stage.execute(wrong)).status,'blocked');
  const good={...f.state.job};
  for(const patch of [{state:'blocked'},{step:'delete_auth'},{leaseUntil:new Date(now-1).toISOString()},
-  {writeFenced:false},{sessionsAbsent:false},{staleJwtWritesDenied:false},{revision:8}]){
+  {writeFenced:false},{sessionsAbsent:false},{staleJwtWritesDenied:false},{identityInventoryVerified:false},{appleSubject:'wrong-apple-subject'},{revision:8}]){
   f.state.job={...good,...patch};
   assert.equal((await f.stage.execute(lease)).status,'blocked');
  }

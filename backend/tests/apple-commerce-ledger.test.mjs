@@ -36,7 +36,7 @@ test('same membership across stores grants only one benefit; independent refund 
  assert.deepEqual(effectiveMemberships([google,apple,promo],now),{vip:true,vipPlus:true,supporter:false,supporterExpiresAt:null});
  assert.deepEqual(effectiveMemberships([google,source(),promo],now),{vip:true,vipPlus:true,supporter:false,supporterExpiresAt:null});
  assert.deepEqual(effectiveMemberships([source(),apple],now),{vip:true,vipPlus:false,supporter:false,supporterExpiresAt:null});
- assert.deepEqual(effectiveMemberships([promo],now),{vip:false,vipPlus:true,supporter:false,supporterExpiresAt:null});
+ assert.deepEqual(effectiveMemberships([promo],now),{vip:true,vipPlus:true,supporter:false,supporterExpiresAt:null});
 });
 test('Supporter max active expiry, never sums overlapping periods; lifetime grants survive refunds',()=>{
  const google=source({supporter:true,supporterExpiresAt:now+1000}),apple=source({supporter:true,supporterExpiresAt:now+2000}),lifetime=source({supporter:true});
@@ -45,4 +45,10 @@ test('Supporter max active expiry, never sums overlapping periods; lifetime gran
  assert.equal(effectiveMemberships([google,apple],now+2000).supporter,false);
  assert.deepEqual(effectiveMemberships([source(),lifetime],now),{vip:false,vipPlus:false,supporter:true,supporterExpiresAt:null});
  assert.equal(effectiveMemberships([source({supporter:false,supporterExpiresAt:now+5000})],now).supporter,false);
+});
+
+test('Apple VIP+ includes effective VIP without inventing a separate VIP receipt',()=>{
+ const raw=applePermanentBenefits(add(createAppleLedger(),fact({productId:'vipplus',canonicalId:'vip_plus'})).ledger,a,now);
+ assert.deepEqual(raw,{vip:false,vipPlus:true});
+ assert.deepEqual(effectiveMemberships([source(raw)],now),{vip:true,vipPlus:true,supporter:false,supporterExpiresAt:null});
 });

@@ -40,7 +40,7 @@ export function applePermanentBenefits(ledger,accountId,now){
 }
 /** Each input is an independently verified, current, account-owned projection.
  * A lifetime grant wins; otherwise the maximum active expiry wins, not sum.
- * No inferred VIP from VIP+, no negative flags overriding another source. */
+ * Existing runtime semantics: VIP+ includes effective VIP; raw purchase facts remain independent. No negative flags overriding another source. */
 export function effectiveMemberships(sources,now){
  if(!ms(now)||!Array.isArray(sources))fail('invalid_context');
  let vip=false,vipPlus=false,lifetime=false,expiry=null;
@@ -49,5 +49,5 @@ export function effectiveMemberships(sources,now){
   vip ||= s.vip;vipPlus ||= s.vipPlus;
   if(s.supporter){if(s.supporterExpiresAt===null)lifetime=true;else if(s.supporterExpiresAt>now)expiry=Math.max(expiry??0,s.supporterExpiresAt);}
  }
- return {vip,vipPlus,supporter:lifetime||expiry!==null,supporterExpiresAt:lifetime?null:expiry};
+ return {vip:vip||vipPlus,vipPlus,supporter:lifetime||expiry!==null,supporterExpiresAt:lifetime?null:expiry};
 }

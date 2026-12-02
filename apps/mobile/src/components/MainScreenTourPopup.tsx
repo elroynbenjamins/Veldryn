@@ -12,7 +12,7 @@ export function MainScreenTourPopup({step,index,total,onBack,onNext,onSkip}:{ste
  const language=useGameLanguage(),C=useGameTheme();
  if(!step)return null;
  const last=index>=total-1;
- return <OnboardingModalShell onClose={onSkip} footer={<View style={s.actions}>
+ return <OnboardingModalShell contentKey={step.id} onClose={onSkip} footer={<View style={s.actions}>
   <Pressable accessibilityRole="button" onPress={onSkip} style={({pressed})=>[s.secondary,{borderColor:C.line},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.muted}]}>{creationText(language,'Skip tour')}</Text></Pressable>
   {index>0?<Pressable accessibilityRole="button" onPress={onBack} style={({pressed})=>[s.secondary,{borderColor:C.line},pressed&&s.pressed]}><Text style={[s.secondaryText,{color:C.text}]}>{creationText(language,'Back')}</Text></Pressable>:null}
   <Pressable accessibilityRole="button" onPress={onNext} style={({pressed})=>[s.primary,{backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[s.primaryText,{color:C.primaryButtonText}]}>{creationText(language,last?'Finish tour':'Next screen')}</Text></Pressable>
@@ -21,7 +21,7 @@ export function MainScreenTourPopup({step,index,total,onBack,onNext,onSkip}:{ste
    <Text style={[s.eyebrow,{color:C.accent}]}>{creationText(language,'MAIN SCREEN TOUR')} · {index+1}/{total}</Text>
    <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{creationText(language,step.title)}</Text>
   </View></View>
-  <View accessibilityRole="progressbar" accessibilityValue={{min:1,max:total,now:index+1}} style={s.segments}>{Array.from({length:total},(_,i)=><View key={i} style={[s.segment,{backgroundColor:i<=index?C.accent:C.panel2}]}/>)}</View>
+  <View accessibilityRole="progressbar" accessibilityValue={{min:1,max:total,now:index+1}} style={s.segments}>{Array.from({length:total},(_,i)=><View key={i} style={[s.segment,{backgroundColor:i<index?C.good:i===index?C.accent:C.panel2}]}/>)}</View>
   <Text style={[s.body,{color:C.text}]}>{creationText(language,step.body)}</Text>
   <View style={s.points}>{step.points.map((point,pointIndex)=><View key={point} style={[s.point,{backgroundColor:C.selection,borderColor:C.line}]}><Text style={[s.number,{color:C.accent}]}>{pointIndex+1}</Text><Text style={[s.pointText,{color:C.muted}]}>{creationText(language,point)}</Text></View>)}</View>
  </OnboardingModalShell>;

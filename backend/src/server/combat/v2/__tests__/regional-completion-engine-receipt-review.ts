@@ -3,7 +3,7 @@
  * Reservation/ownership are disposable fixtures; production issuer not proven.
  */
 import type {CombatInput,CombatResult} from '../../types';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {issueEnemyV2EngineAuthority,enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
 import {COMPLETION_BOSSES_REVIEW_V2,type CompletionBossIdV2} from './regional-completion-boss-review';

@@ -131,7 +131,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
   void submit(recipe.id,chosen(recipe));
  };
  const regionVariant=(recipe:Recipe)=>recipe.id.endsWith('_SUNSCAR')?'Sunscar':recipe.id.endsWith('_FROSTMARCH')?'Frostmarch':recipe.id.endsWith('_ASHLANDS')?'Ashlands':undefined;
- const mobile=width<(skillId==='cooking'?420:360)||fontScale>=1.3;
+ const effectiveScale=Math.max(fontScale,state.settings.textScale??1),mobile=width<(skillId==='cooking'?420:360)||effectiveScale>=1.3,stackPotion=width<340||effectiveScale>=1.3;
  /** Potion tiers are visual section breaks inside the existing Alchemy categories, not tabs. */
  const potionList=skillId==='alchemy'&&category==='Potions';
  const renderInlineDetails=(recipe:Recipe)=>(
@@ -162,14 +162,14 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
  const renderPotionRow=(recipe:Recipe)=>{
   const available=count(recipe),isActive=activeId===recipe.id,locked=recipe.level>skillLevel,isExpanded=detailId===detailKey(recipe),reason=missingReason(recipe);
   return <View key={recipe.output.itemId} style={[s.potionRow,{borderColor:isActive?C.good:C.line,backgroundColor:C.panel}]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+'. '+(isActive?gt('Active'):available>0?gt('Choose quantity'):reason)} accessibilityHint={gt('Show recipe details')} accessibilityState={{expanded:isExpanded}} onPress={()=>setDetailId(current=>current===detailKey(recipe)?null:detailKey(recipe))} style={({pressed})=>[s.potionRowMain,pressed&&{opacity:.72}]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+'. '+(isActive?gt('Active'):available>0?gt('Choose quantity'):reason)} accessibilityHint={gt('Show recipe details')} accessibilityState={{expanded:isExpanded}} onPress={()=>setDetailId(current=>current===detailKey(recipe)?null:detailKey(recipe))} style={({pressed})=>[s.potionRowMain,stackPotion&&s.potionRowWrap,pressed&&{opacity:.72}]}>
       <ItemArtwork itemId={recipe.output.itemId} size={44}/>
       <View style={s.potionRowCopy}>
         <Text style={[s.name,{color:C.text}]} numberOfLines={1}>{itemName(recipe.output.itemId)}{regionVariant(recipe)?' · '+regionVariant(recipe):''}</Text>
         <Text style={[s.caption,{color:C.muted}]} numberOfLines={2}>{benefit(recipe)}</Text>
         <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?available+' '+gt('batches'):reason}</Text>
       </View>
-      <View style={s.potionRowSide}>
+      <View style={[s.potionRowSide,stackPotion&&s.potionRowSideWrap]}>
         <Text style={[s.tier,{color:locked?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text>
         <Text style={[s.caption,{color:C.muted}]}>{recipe.gold} {gt('Gold')}</Text>
         {available>0&&!isActive?<Text style={[s.caption,{color:C.good}]}>{gt('Choose quantity')}</Text>:null}<DisclosureMark expanded={isExpanded}/>
@@ -241,10 +241,10 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
 }
 const s=StyleSheet.create({
  root:{gap:8},recipeHeader:{gap:5,padding:8,borderWidth:1,borderRadius:10},line:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},title:{fontSize:17,fontWeight:'800',lineHeight:22},name:{fontSize:13,fontWeight:'800',lineHeight:18},bold:{fontSize:12,fontWeight:'800'},caption:{fontSize:11,lineHeight:16},xp:{fontSize:12,lineHeight:18,fontWeight:'900'},tier:{fontSize:11,fontWeight:'800'},ready:{fontSize:11,fontWeight:'800',marginTop:4},buff:{fontSize:11,fontWeight:'800',lineHeight:16},toggle:{borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
- categories:{flexDirection:'row',gap:6},category:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:4},categoryText:{fontSize:11,fontWeight:'800'},
+ categories:{flexDirection:'row',flexWrap:'wrap',gap:6},category:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:4},categoryText:{fontSize:11,fontWeight:'800'},
  sourceSelector:{gap:5},sourceChoices:{flexDirection:'row',flexWrap:'wrap',gap:5},sourceChip:{borderRadius:7,borderWidth:1,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
  potionList:{gap:14},potionTierGroup:{gap:7},potionTierHeading:{minHeight:28,flexDirection:'row',alignItems:'center',gap:8},potionTierTitle:{fontSize:12,fontWeight:'900',letterSpacing:.6},potionTierDivider:{height:1,flex:1},
- potionRow:{borderWidth:1,borderRadius:11,overflow:'hidden'},potionRowMain:{minHeight:72,flexDirection:'row',alignItems:'center',gap:10,padding:10},potionRowCopy:{flex:1,minWidth:0,gap:3},potionRowSide:{minWidth:54,alignItems:'flex-end',alignSelf:'stretch',justifyContent:'space-between'},inlineDetails:{gap:9,padding:11,borderTopWidth:1},
+ potionRow:{borderWidth:1,borderRadius:11,overflow:'hidden'},potionRowMain:{minHeight:72,flexDirection:'row',alignItems:'center',gap:10,padding:10},potionRowWrap:{flexWrap:'wrap'},potionRowCopy:{flex:1,minWidth:0,gap:3},potionRowSide:{minWidth:54,maxWidth:112,alignItems:'flex-end',alignSelf:'stretch',justifyContent:'space-between'},potionRowSideWrap:{flexBasis:'100%',maxWidth:'100%',flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:5},inlineDetails:{gap:9,padding:11,borderTopWidth:1},
  grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},tile:{borderWidth:1,borderRadius:11,overflow:'hidden'},tileTap:{minHeight:88,padding:10,gap:8,flexDirection:'row',alignItems:'center'},alchemyTileTap:{minHeight:80},detail:{borderWidth:1,borderRadius:11,padding:12,gap:10},detailModal:{maxHeight:'86%'},detailScroll:{flexGrow:0,flexShrink:1},detailContent:{gap:10,paddingBottom:8},primary:{minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:8},
  secondary:{minHeight:44,flex:1,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:8},active:{borderWidth:1,borderRadius:11,padding:12,gap:5}
 });

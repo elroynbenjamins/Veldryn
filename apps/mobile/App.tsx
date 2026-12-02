@@ -404,7 +404,7 @@ function VeldrynApp(){
   const socialPollingReady=loadOptionalContent&&ready&&!auth.recovering&&!!state?.character&&(!serverGameplayEnabled||online.snapshot?.accountId===auth.session?.user.id);
   const {counts:notificationCounts,refresh:refreshSocialNotifications}=useSocialNotificationCounts(socialPollingReady);
   // Optional reminder registration must not compete with startup gameplay/auth reads.
-  useDungeonWeeklyReminder(loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,()=>setCurrentTab('Coop'));
+  useDungeonWeeklyReminder(loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,()=>setCurrentTab('Coop'),CUSTOM_REMINDERS_RELEASED);
   useAfkReminder(CUSTOM_REMINDERS_RELEASED&&loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,state,()=>setCurrentTab('Character'));
   useEffect(()=>{
     if(!loadOptionalContent&&!showWhatsNew)return;

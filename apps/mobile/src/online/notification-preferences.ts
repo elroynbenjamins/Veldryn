@@ -103,3 +103,19 @@ export async function claimAfkReminder(expectedAccountId:string,reminder:Pending
  if(typeof data!=='boolean')throw new Error('Invalid AFK claim receipt.');
  return data;
 }
+
+export type ClaimedDungeonReminder={weekKey:string;charges:number;weeklyRemaining:number};
+/** A valid authoritative payload is the sole permission to present the custom reminder. */
+export function parseClaimedDungeonReminder(v:unknown):ClaimedDungeonReminder|null{
+ const o=asRecord(v);if(!o||typeof o.weekKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(o.weekKey)||
+  !validInt(o.charges,1,3)||!validInt(o.weeklyRemaining,1,12))return null;
+ const week=new Date(o.weekKey+'T00:00:00Z');
+ if(!Number.isFinite(week.getTime())||week.toISOString().slice(0,10)!==o.weekKey||week.getUTCDay()!==1)return null;
+ return {weekKey:o.weekKey,charges:o.charges,weeklyRemaining:o.weeklyRemaining};
+}
+export async function claimDungeonReminder(expectedAccountId:string):Promise<ClaimedDungeonReminder|null>{
+ if(!supabase||!expectedAccountId)return null;
+ const {data,error}=await supabase.rpc('dungeon_reminder_claim_v2',{p_expected_account_id:expectedAccountId});
+ if(error)throw error;
+ return parseClaimedDungeonReminder(data);
+}

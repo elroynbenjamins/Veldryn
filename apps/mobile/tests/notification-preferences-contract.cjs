@@ -9,6 +9,8 @@ const panel=read('../src/components/NotificationSettingsPanel.tsx');
 const consumer=read('../src/online/useAfkReminder.ts');
 const v2=read('../../../backend/supabase/review/notification-account-fence-v2-review.sql');
 const v3=read('../../../backend/supabase/review/afk-reminder-atomic-claim-v3-review.sql');
+const dungeonSql=read('../../../backend/supabase/review/dungeon-reminder-atomic-claim-v2-review.sql');
+const dungeonHook=read('../src/online/dungeon-weekly-reminder.ts');
 const moduleRef={exports:{}},calls=[];
 let rpcResult={data:null,error:null};
 vm.runInNewContext(ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
@@ -69,7 +71,22 @@ const rpc=(name,args,sql)=>{
   rpcResult={data:value,error:null};
   await assert.rejects(api.claimAfkReminder(account,pending),/Invalid AFK claim receipt/);
  }
+ const dungeon={weekKey:'2026-11-30',charges:2,weeklyRemaining:8};
+ assert.deepEqual(plain(api.parseClaimedDungeonReminder(dungeon)),dungeon);
+ for(const bad of [null,{},[],{...dungeon,weekKey:'2026-12-01'},{...dungeon,weekKey:'2026-02-30'},{...dungeon,weekKey:'2026-11-30T00:00:00Z'},{...dungeon,charges:'2'},{...dungeon,charges:0},{...dungeon,charges:4},{...dungeon,weeklyRemaining:0},{...dungeon,weeklyRemaining:13}])assert.equal(api.parseClaimedDungeonReminder(bad),null);
+ rpcResult={data:dungeon,error:null};
+ assert.deepEqual(plain(await api.claimDungeonReminder(account)),dungeon);
+ rpc('dungeon_reminder_claim_v2',{p_expected_account_id:account},dungeonSql);
+ rpcResult={data:null,error:null};
+ assert.equal(await api.claimDungeonReminder(account),null);
+ rpcResult={data:{...dungeon,charges:'2'},error:null};
+ assert.equal(await api.claimDungeonReminder(account),null);
+ assert(dungeonHook.includes('customEnabled?await claimDungeonReminder(accountId):await pendingDungeonReminder()'),'Custom claims never use legacy pending RPC');
+ assert(dungeonHook.includes('if(!customEnabled)void acknowledgeDungeonReminder'),'No legacy ack after custom claim');
+ assert(dungeonHook.includes('scopeRef.current===scope')&&dungeonHook.includes('if(current())openRef.current();'),'Retired account scopes cannot navigate');
+ assert(dungeonHook.includes("if(!current()||AppState.currentState!=='active'||!reminder"),'No stale or background display');
  const err=new Error('network failure');rpcResult={data:true,error:err};
+ await assert.rejects(api.claimDungeonReminder(account),/network failure/);
  await assert.rejects(api.claimAfkReminder(account,pending),/network failure/);
  await assert.rejects(api.saveNotificationPreferences(account,good),/network failure/);
  console.log('PASS notification preference decoding, expected-account RPC parity, all eight readback fields and fail-closed AFK claims');

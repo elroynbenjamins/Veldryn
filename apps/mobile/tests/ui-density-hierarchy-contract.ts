@@ -113,7 +113,8 @@ ok(recipeCard.includes('recipeProgressionSources')&&recipeCard.includes('MISSING
 ok(recipeCard.includes('Other sources ·')&&recipeCard.includes('sourceTypeLabel')&&recipeCard.includes('accessibilityState={{expanded:!!openSources[row.key]}}'),'Recipe material sources must keep one primary route compact and disclose typed alternatives on demand');
 ok(recipeCard.includes('initialExpanded=false')&&recipeCard.includes('useState(initialExpanded)'),'Recipe cards must support exact-target auto-expansion from progression navigation');
 ok(recipeCard.includes('recipeSkillTrainingAction')&&recipeCard.includes('recipeCharacterTrainingAction'),'Recipe level blockers must expose skill and character training actions');
-ok(recipeCard.includes('RECIPE MASTERY')&&recipeCard.includes('professionMasteryMultipliers'),'Recipe cards must show live per-recipe mastery and effective values');
+ok(recipeCard.includes("gt('Recipe Mastery')")&&recipeCard.includes('professionMasteryMultipliers(recipe.id,state.account.professionMasteryByAction?.[recipe.id])')&&recipeCard.includes('professionMasteryRankProgress(recipe.id,state.account.professionMasteryByAction?.[recipe.id])')&&recipeCard.includes('professionMasteryActiveBonusText(state,recipe.id')&&recipeCard.includes('professionActionPace(state,recipe,')&&recipeCard.includes('craftText(masteryBonus)')&&recipeCard.includes('masteryRank.pointsIntoRank'),'Recipe cards must show live per-recipe mastery and effective values');
+ok(recipeCard.includes("output.type==='gear'&&detailTab==='materials'&&gearProgressOpen")&&recipeCard.includes('accessibilityState={{expanded:gearProgressOpen}}')&&recipeCard.includes("output.type!=='gear'&&detailTab==='progress'"),'Gear mastery stays behind an accessible optional disclosure; other recipe types retain their Progress tab');
 ok(recipeCard.includes('TIMED PACE')&&recipeCard.includes('actions/hr')&&recipeCard.includes('outputPerHour')&&recipeCard.includes('XP/hr'),'Timed crafting must expose action rate, output/hour, XP/hour and level ETA');
 
 if(fs.existsSync('src/screens/ProgressionPlannerScreen.tsx')){
@@ -431,6 +432,13 @@ const compactSkillDetails=read('src/screens/SkillsScreen.tsx');
 ok(compactSkillDetails.includes("region={mode==='gathering'?region:undefined}")&&compactSkillDetails.includes('style={s.skillRegionShade}')&&compactSkillDetails.includes('region&&s.skillHeroScenic'),'Individual gathering pages integrate the regional panorama into the XP hero');
 const compactCharacterHero=read('src/components/CharacterIdentityHero.tsx');
 ok(characterPolish.includes('compact combatPower={<Pressable')&&characterPolish.includes('accessibilityState={{expanded:showPower}}')&&compactCharacterHero.includes('&&s.identityStack'),'Combat Power remains an accessible disclosure with narrow-header reflow');
+const compactHeaderBlock=compactCharacterHero.slice(compactCharacterHero.indexOf('if(compact)return'),compactCharacterHero.indexOf('return <View style={s.hero}><ZoneSceneArtwork'));
+ok(compactHeaderBlock.includes('s.portraitFrame')&&compactHeaderBlock.includes('s.compactName')&&compactHeaderBlock.includes('s.compactEdit')&&!compactHeaderBlock.includes('ZoneSceneArtwork'),'Compact character identity uses actual profile artwork on a flat unified surface');
+ok(compactHeaderBlock.includes('{summary?<View style={s.summary}>{summary}</View>:null}')&&characterPolish.includes('summary={<View style={[s.summaryStrip,stackSummary&&s.summaryStripStack]}')&&characterPolish.indexOf('summary={<View')<characterPolish.indexOf('{showPower&&<Panel'),'Primary stats live within the character hero before expanded details');
+ok(characterPolish.includes('stackSummary=width<360||effectiveTextScale>=1.2')&&compactCharacterHero.includes('stackIdentity=width<360||effectiveTextScale>=1.2')&&characterPolish.includes('summaryCellBasis=Math.ceil(62*Math.max(1,effectiveTextScale))'),'Compact header reflows for narrow screens and enlarged text');
+ok(characterPolish.includes('accessibilityState={{expanded:showStats}}')&&characterPolish.includes('showPower&&s.headerActionOpen')&&characterPolish.includes('showStats&&s.headerActionOpen')&&compactHeaderBlock.includes("accessibilityLabel={profileText(language,'Edit profile')}"),'Header actions preserve accessible labels, expanded states and visible feedback');
+ok(characterPolish.includes('value.toLocaleString(language)')&&characterPolish.includes('powerRating.total.toLocaleString(language)')&&characterPolish.includes('displayStat(model.stats.maxHp)'),'Header preserves live display-stat scaling and localized values');
+
 const compactInventory=read('src/screens/InventoryScreen.tsx');
 ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}')&&compactInventory.includes('wrap={storageTabsWrap}'),'All storage views integrate title, scope and capacity tabs in a compact header');
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
@@ -456,5 +464,24 @@ const coopPolish=read('src/screens/CoopExpeditionScreen.tsx');
 ok(coopPolish.includes("import {useGameTheme} from '../theme/ThemeContext';"),'Co-op shell must use the active theme');
 ok(coopPolish.includes('const C=useGameTheme();'),'Co-op shell must resolve semantic colors from the selected theme');
 ok(!coopPolish.includes("import {C} from '../theme/theme';"),'Co-op shell must not regress to the static VELDRYN palette');
+
+
+const polishInspector=read('src/components/ItemQuickInspect.tsx');
+const polishFood=read('src/components/QuickFoodSheet.tsx');
+const polishQuest=read('src/screens/QuestRefinedScreen.tsx');
+const polishRecipe=read('src/components/RecipeCard.tsx');
+const polishFaith=read('src/components/FaithPanel.tsx');
+const polishDungeonHero=read('src/components/coop/DungeonPreparation.tsx');
+ok(runningActivityBar.includes('compactRoot:{minHeight:30,maxHeight:34')&&runningActivityBar.includes('compactAccessible:{minHeight:44,maxHeight:undefined')&&runningActivityBar.includes('largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25'),'Normal activity rail stays compact while enlarged text has room to expand');
+ok(runningActivityBar.includes('recoverButton:{minHeight:44')&&runningActivityBar.includes('numberOfLines={largeText?undefined:1}'),'Recovery control and enlarged activity labels remain readable');
+ok(characterPolish.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&characterPolish.includes('stackItem=width<360||effectiveTextScale>=1.3'),'Character grid and action layout honor both text-scale settings');
+ok(compactInventory.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&compactInventory.includes('stackStorageActions=width<380||effectiveTextScale>=1.25')&&compactInventory.includes('stackInspectorActions=width<345||effectiveTextScale>=1.25'),'Storage actions adapt to both text-scale settings');
+ok(polishInspector.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&polishInspector.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25'),'Equipment inspection scrolls all controls on short, narrow or enlarged displays');
+ok(worldPolish.includes('stackZone=width<350||Math.max(fontScale,state.settings.textScale??1)>=1.25')&&worldPolish.includes('stackZone&&s.zoneHereActionsStack')&&worldPolish.includes("zoneActionsStack:{flexBasis:'100%'"),'World travel controls reflow without replacing the existing artwork');
+ok(polishQuest.includes('style={[styles.rowSubtitle,{color:C.muted}]}')&&!polishQuest.includes('numberOfLines={1} style={[styles.rewardHint'),'Quest requirements and rewards can wrap');
+ok(polishFood.includes('foodHead:{minHeight:44')&&polishFood.includes('safetyRow:{minHeight:44'),'Food selection and automatic-healing controls retain 44dp touch targets');
+ok(polishFaith.includes('waterLabel:{fontSize:11,lineHeight:16')&&polishFaith.includes('Holy Water is reserved when a practice starts.'),'Compact Faith balance remains readable without losing reservation guidance');
+ok(polishDungeonHero.includes('minHeight:compact?142:title?190:146')&&polishDungeonHero.includes('paddingTop:onBack?58:0')&&polishDungeonHero.includes('width:44,height:44'),'Dungeon scenic art retains baseline height while titles and Back controls can coexist');
+ok(polishRecipe.includes("output.type==='gear'?(['materials','rarity','rolls'] as const):(['materials','stats','progress'] as const)")&&polishRecipe.includes('masteryDetailsToggle:{minHeight:44')&&polishRecipe.includes('masteryLabel:{fontSize:11,lineHeight:16'),'Keep the new equipment tabs and accessible optional recipe mastery');
 
 console.log('PASS: UI hierarchy stays compact, theme-aware, safe-area aware, and free of redundant Home navigation');

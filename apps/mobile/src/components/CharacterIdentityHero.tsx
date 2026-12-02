@@ -8,21 +8,54 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {CharacterPortrait} from './CharacterVisual';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 
-export function CharacterIdentityHero({state,onProfile,compact=false,combatPower}:{state:GameState;onProfile?:()=>void;compact?:boolean;combatPower?:ReactNode}){
+export function CharacterIdentityHero({state,onProfile,compact=false,combatPower,summary}:{state:GameState;onProfile?:()=>void;compact?:boolean;combatPower?:ReactNode;summary?:ReactNode}){
  const C=useGameTheme(),language=useGameLanguage(),{width,fontScale}=useWindowDimensions(),s=useMemo(()=>StyleSheet.create({
   hero:{borderWidth:1,borderColor:C.line,borderRadius:14,overflow:'hidden',backgroundColor:C.panel},
   shade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.55)':'rgba(255,255,255,.86)'},
-  body:{padding:16,flexDirection:'row',alignItems:'center',gap:12},compactBody:{padding:10,gap:8},copy:{flex:1,minWidth:0,gap:7},compactCopy:{gap:2},identityRow:{flexDirection:'row',alignItems:'center',gap:6},identityStack:{flexDirection:'column',alignItems:'stretch'},identityText:{flex:1,minWidth:0},headingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:4},
-  title:{fontSize:27,lineHeight:34,fontWeight:'800',color:C.text},compactTitle:{fontSize:20,lineHeight:25,flexShrink:1},name:{fontSize:19,lineHeight:25,fontWeight:'700',color:C.text},compactName:{fontSize:15,lineHeight:20},
-  meta:{fontSize:12,lineHeight:18,color:C.muted},edit:{minHeight:44,alignSelf:'flex-start',justifyContent:'center',paddingHorizontal:12,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel},editText:{fontSize:13,fontWeight:'600',color:C.text},compactEdit:{minHeight:44,maxWidth:132,paddingHorizontal:8,justifyContent:'center',borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel},compactEditText:{fontSize:11,fontWeight:'700',color:C.text,flexShrink:1},
-  portrait:{width:112,height:112},compactPortrait:{width:76,height:76},toolkitPortrait:{width:60,height:60},
+  body:{padding:16,flexDirection:'row',alignItems:'center',gap:12},
+  copy:{flex:1,minWidth:0,gap:7},identityRow:{flexDirection:'row',alignItems:'center',gap:6},
+  identityStack:{flexDirection:'column',alignItems:'stretch'},identityText:{flex:1,minWidth:0},
+  headingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:4},
+  title:{fontSize:27,lineHeight:34,fontWeight:'800',color:C.text},name:{fontSize:19,lineHeight:25,fontWeight:'700',color:C.text},
+  meta:{fontSize:12,lineHeight:18,color:C.muted},edit:{minHeight:44,alignSelf:'flex-start',justifyContent:'center',paddingHorizontal:12,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel},editText:{fontSize:13,fontWeight:'600',color:C.text},
+  portrait:{width:112,height:112},compactPortrait:{width:76,height:76},
+  // The compact toolkit is deliberately flat: one surface, one divider, no scenic backdrop.
+  compactBody:{paddingHorizontal:12,paddingTop:0,paddingBottom:10,gap:0},
+  compactTitle:{fontSize:11,lineHeight:16,fontWeight:'800',letterSpacing:.8,color:C.muted,flexShrink:1},
+  compactHeading:{flex:1,minWidth:0},compactEdit:{minHeight:44,minWidth:44,flexShrink:1,flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:5},
+  compactEditMark:{fontSize:17,color:C.muted},compactEditText:{fontSize:12,lineHeight:17,fontWeight:'600',color:C.text,flexShrink:1},
+  pressed:{opacity:.68},
+  compactIdentity:{flexDirection:'row',alignItems:'center',gap:10},
+  compactName:{fontSize:19,lineHeight:25,fontWeight:'800',color:C.text},
+  compactMeta:{fontSize:12,lineHeight:18,color:C.muted,flexShrink:1},
+  portraitFrame:{width:60,height:60,borderRadius:12,backgroundColor:C.infoSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,alignItems:'center',justifyContent:'center',flexShrink:0},
+  toolkitPortrait:{width:54,height:54},
+  compactPower:{maxWidth:'42%',flexShrink:1},stackedPower:{maxWidth:'100%',alignSelf:'stretch',marginTop:4},
+  summary:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,marginHorizontal:12,paddingVertical:4},
  }),[C]);
  if(!state.character)return null;
  const c=state.character,className=CLASSES.find(row=>row.id===c.classId)?.name??c.classId;
- return <View style={s.hero}><ZoneSceneArtwork regionId={state.currentRegionId??'GREENFIELDS'}/><View pointerEvents="none" style={s.shade}/><View style={[s.body,compact&&s.compactBody]}><View style={[s.copy,compact&&s.compactCopy]}>
-  <View style={s.headingRow}><Text accessibilityRole="header" numberOfLines={1} style={[s.title,compact&&s.compactTitle]}>{profileText(language,'Character')}</Text>
-   {compact&&onProfile?<Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Edit profile')} onPress={onProfile} style={s.compactEdit}><Text style={s.compactEditText}>{profileText(language,'Edit profile')}</Text></Pressable>:null}
-  </View><View style={[s.identityRow,!!combatPower&&(width<380||Math.max(fontScale,state.settings.textScale??1)>=1.2)&&s.identityStack]}><View style={s.identityText}><Text numberOfLines={combatPower?undefined:1} style={[s.name,compact&&s.compactName]}>{c.name}</Text><Text style={s.meta}>{className} · {profileT(language,'Level {level}',{level:c.level})}</Text></View>{combatPower}</View>
-  {!compact&&onProfile?<Pressable accessibilityRole="button" onPress={onProfile} style={s.edit}><Text style={s.editText}>{profileText(language,'Edit profile')}</Text></Pressable>:null}
- </View><CharacterPortrait state={state} style={compact?s.toolkitPortrait:width<360||fontScale>=1.3?s.compactPortrait:s.portrait}/></View></View>;
+ const effectiveTextScale=Math.max(fontScale,state.settings.textScale??1);
+ const stackIdentity=width<360||effectiveTextScale>=1.2;
+ if(compact)return <View style={s.hero}>
+  <View style={s.compactBody}>
+   <View style={s.headingRow}>
+    <View style={s.compactHeading}><Text accessibilityRole="header" style={s.compactTitle}>{profileText(language,'CHARACTER')}</Text></View>
+    {onProfile?<Pressable accessibilityRole="button" accessibilityLabel={profileText(language,'Edit profile')} onPress={onProfile} style={({pressed})=>[s.compactEdit,pressed&&s.pressed]}><Text accessible={false} style={s.compactEditMark}>✎</Text><Text style={s.compactEditText}>{profileText(language,'Edit profile')}</Text></Pressable>:null}
+   </View>
+   <View style={[s.identityRow,stackIdentity&&s.identityStack]}>
+    <View style={[s.compactIdentity,s.identityText,stackIdentity&&{flex:0}]}>
+     <View style={s.portraitFrame}><CharacterPortrait state={state} compact style={s.toolkitPortrait}/></View>
+     <View style={s.identityText}><Text style={s.compactName}>{c.name}</Text><Text style={s.compactMeta}>{className} · {profileT(language,'Level {level}',{level:c.level})}</Text></View>
+    </View>
+    {combatPower?<View style={[s.compactPower,stackIdentity&&s.stackedPower]}>{combatPower}</View>:null}
+   </View>
+  </View>
+  {summary?<View style={s.summary}>{summary}</View>:null}
+ </View>;
+ return <View style={s.hero}><ZoneSceneArtwork regionId={state.currentRegionId??'GREENFIELDS'}/><View pointerEvents="none" style={s.shade}/><View style={s.body}><View style={s.copy}>
+  <View style={s.headingRow}><Text accessibilityRole="header" style={s.title}>{profileText(language,'Character')}</Text></View>
+  <View style={[s.identityRow,!!combatPower&&(width<380||effectiveTextScale>=1.2)&&s.identityStack]}><View style={s.identityText}><Text numberOfLines={combatPower||effectiveTextScale>=1.2?undefined:1} style={s.name}>{c.name}</Text><Text style={s.meta}>{className} · {profileT(language,'Level {level}',{level:c.level})}</Text></View>{combatPower}</View>
+  {onProfile?<Pressable accessibilityRole="button" onPress={onProfile} style={s.edit}><Text style={s.editText}>{profileText(language,'Edit profile')}</Text></Pressable>:null}
+ </View><CharacterPortrait state={state} style={width<360||effectiveTextScale>=1.3?s.compactPortrait:s.portrait}/></View></View>;
 }

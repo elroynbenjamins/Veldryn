@@ -235,3 +235,22 @@ T1: confirmed existing legacy Moss Fibre drop from level-one Moss Rat; professio
 Updated combined data pilot: 49 raw material rows, 43 component definitions, 17 example bills. Both regional graph validators re-executed in JS and passed. Added dedicated read-only GitHub Actions workflow `eq2-material-economy-review.yml` to run native Node graph validation, pacing/acquisition checks and source-pinned catalogue reconciliation; the workflow fetches exact historical commits and checks blob hashes, and must fail if pins or assumptions change. Native CI execution is not yet verified.
 
 Next: author per-slot and per-archetype **actual** candidate bills from these pools, including explicit rare-set signatures, source and profession access, component batch arithmetic and comparable acquisition-time budgets. Reconcile T1–T4 source identity conflicts and T5 scope with the hidden Equipment foundation. Don't simply assign the same five inputs to every slot. Then extend enemy loot specialization and verified source registration to support those bills, run all nine classes, and update the client/server authorities in lockstep. No live changes, no activation.
+
+
+## Individual equipment ingredient quantities — first authored review pass
+
+Added `tools/review-eq2-individual-recipes.mjs`: 842 non-authorizing recipe proposals over 469 craft-design identities, retaining 746 existing T1–T4 route IDs and adding 96 T5 review-only bills. Each archetype has its own tier base quantities and each slot has an explicit weight. Alternative recipes redistribute ordinary components without changing rare signatures or existing Gold/XP/time. Recursive expansion aggregates shared intermediate demand before discrete batch rounding and records surplus. T5 inherits candidate profession/wear/craft level metadata but Gold, XP and assembly duration remain unset. T1–T4 preserve prior Gold/XP/time; these values and new costs are not a calibrated total effort budget.
+
+| Tier | Routes | Mean raw types | Range | Routes with rare inputs | Identical alternative pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| T1 | 176 | 3.00 | 3–3 | 0 | 16 |
+| T2 | 188 | 4.16 | 3–5 | 0 | 18 |
+| T3 | 188 | 4.21 | 3–5 | 0 | 0 |
+| T4 | 194 | 7.85 | 6–9 | 50 | 0 |
+| T5 | 96 | 7.53 | 6–9 | 20 | 0 |
+
+JS execution against exact source-pinned data verified counts, positive integer costs, no known source-floor violations under candidate assumptions, one rare signature per blueprint piece, no boss-exclusive inputs, rare parity across alternatives and 29 preserved dungeon-drop identities. The graph validators also passed for Asterfall/Frostmarch after new candidates. Identical alternate pairs are explicitly flagged for consolidation/redesign rather than pretending that two identical recipes are a choice. T2/T3 breadth, T5 mean versus T4, total resource concentration and real effort require further calibration; these are entry-compatible bills, not finished economy approval. New routes are not registered or mintable. Do not silently classify any earlier sets as rare without source reconciliation.
+
+Frostmarch refinement adds early Frostflax (fibre) and Frostsalt (curing/tempering mineral) gathering candidates and functional weave, tempered plate and cured leather. Four T5 rare-blueprint sets retain their blueprint gate and receive distinct signature inputs: Shardrunner — Rime Fang from Rime Wolf; Dawnspire — Rimecap Heart from Rimecap Spirit; Citadel — Frostbound Insignia from Frostbound Raider; Bloodsteel — Snowhorn Horn from Snowhorn Hare. Each piece uses one signature material through its matching functional component. The fang uses an existing draft hook; the other three require new hooks and identity/anatomy verification. None is a verified grant. Distinct enemies prevent a single rare trophy from dominating every rare set. These are authoring proposals, not approved rates. Combined data pilot: 55 raw identity rows, 51 component definitions, 20 example bills. The individual recipe generator now runs in the dedicated native workflow; latest exact-head CI remains pending.
+
+Next: calibrate quantity and resource concentration by actual acquisition effort, resolve 34 redundant alternative pairs and improve T2/T3 and T5 material breadth where it adds meaningful variety. Define ordinary and rare set acquisition budgets including blueprint RNG and processing, compare against older recipe drafts, reconcile authoritative source registration and profession access before canonical recipe promotion. No live recipes, rewards or inventories modified.

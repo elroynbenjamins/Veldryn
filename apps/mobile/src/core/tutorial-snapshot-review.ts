@@ -11,7 +11,7 @@ import {selectGlobalPopup,type GlobalPopupCandidates} from './global-popup-prior
 
 type Scope=ReturningTourScope;
 type Bound<T>=Scope&{value:T};
-type ValueOf<F extends (...args:any[])=>any>=NonNullable<Parameters<F>[1]>['value'];
+type ValueOf<F extends (...args:any[])=>any>=NonNullable<Parameters<F>[1]> extends {value:infer T}?T:never;
 type QuestEvidence={questId:string;status:'active'|'complete';progress:number;required:number};
 export type TutorialReviewSnapshot=Scope&{
  mode:'legacy'|'v2';

@@ -4,9 +4,9 @@ import {GameButton} from './GameButton';
 import {Panel} from './Panel';
 import {SettingToggle} from './SettingToggle';
 import {useAuthSession} from '../online/AuthSessionProvider';
-import {registerDungeonReminderTimeZone} from '../online/dungeon-weekly-reminder';
+import {deviceTimeZone} from '../online/dungeon-weekly-reminder';
 import {
- loadNotificationPreferences,saveNotificationPreferences,notificationPreferencesMatch,type NotificationPreferences,
+ loadNotificationPreferences,saveNotificationPreferences,notificationPreferencesMatch,registerNotificationTimeZone,type NotificationPreferences,
 } from '../online/notification-preferences';
 import {useGameTheme} from '../theme/ThemeContext';
 import {typography,type ThemeColors} from '../theme/theme';
@@ -52,9 +52,9 @@ function ScopedNotificationSettings({online,accountId,language}:{online:boolean;
   setLoaded(null);setError('');setLoading(true);setSuccess(false);
   void (async()=>{
    try{
-    await registerDungeonReminderTimeZone();
+    await registerNotificationTimeZone(accountId,deviceTimeZone());
     if(!alive())return;
-    const value=await loadNotificationPreferences();
+    const value=await loadNotificationPreferences(accountId);
     if(alive())setLoaded({accountId,current:value,original:value});
    }catch{
     if(alive())setError('Notification settings are unavailable. Try again after updating the app.');
@@ -69,9 +69,9 @@ function ScopedNotificationSettings({online,accountId,language}:{online:boolean;
   saving.current=true;
   setBusy(true);setError('');setSuccess(false);
   try{
-   await saveNotificationPreferences(draft);
+   await saveNotificationPreferences(accountId,draft);
    if(!alive())return;
-   const latest=await loadNotificationPreferences();
+   const latest=await loadNotificationPreferences(accountId);
    if(!alive())return;
    if(!notificationPreferencesMatch(draft,latest))throw new Error('Notification preference readback mismatch');
    setLoaded(prev=>prev?.accountId===accountId?{accountId,current:latest,original:latest}:prev);

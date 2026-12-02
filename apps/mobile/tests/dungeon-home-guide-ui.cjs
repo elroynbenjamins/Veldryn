@@ -81,7 +81,7 @@ test('Handbook contextual actions remain navigation-only and preserve the seven 
  assert.ok(browser.includes('coopDungeonGuideTarget(dungeons,currentLevel,currentPower,mode,liveAvailable,expandedId)'));
  assert.ok(browser.includes('!loading&&!error&&!activeRun?coopDungeonGuideTarget'));
  assert.ok(browser.includes('topicContext={readinessContext} topicAction={handbookAction}'));
- assert.ok(browser.includes('setExpandedId(guideTarget.dungeon.id);setQuickTier(guideTarget.tier)'));
+ assert.ok(browser.includes('onSelect(guideTarget.dungeon,guideTarget.tier)'));
  assert.ok(browser.includes("if(topic==='rewards')return {label:st('Open Expedition shop'),onPress:onShop}"));
  assert.ok(section.includes('close();activeTopicAction.onPress();'));
  assert.ok(section.includes('useSafeAreaInsets()'));

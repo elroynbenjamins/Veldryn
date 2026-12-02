@@ -242,6 +242,17 @@ function compileEquippedActor(
 }
 /** One assembly path for fresh and persisted encounters. Array order of
  * independent server snapshots is never an identity or custody proof. */
+/** Isolated Party Event QA adapter. The ordinary actor compiler stays private.
+ * This only compiles stats, not execution/reward authority or DB ownership. */
+export function preparePartyEventEquipmentActorReviewV2(
+ actor:CombatantDefinition,build:VerifiedSkillBuildV2,runtime:TrustedEquipmentRuntimeV2,
+ qaEnabled=false,
+):{actor:CombatantDefinition;evidence:EquipmentEncounterEvidenceV2}{
+ if(qaEnabled!==true||process.env.NODE_ENV==='production')
+  throw Error('combat_v2_party_event_equipment_review_disabled');
+ return compileEquippedActor(actor,build,runtime);
+}
+
 function compileEquippedEncounterActors(
  input:CombatInput,builds:readonly VerifiedSkillBuildV2[],
  runtime:readonly TrustedEquipmentRuntimeV2[],

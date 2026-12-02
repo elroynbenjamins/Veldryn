@@ -1,0 +1,5 @@
+# Party Event V133 dependency integration — 2026-12-02
+
+Imported the missing nonpaying V90/V92/V95/V96/V97 review dependency slice and seven social QA support modules required by the original regression file from #2043 exact source a2f4f8c3264a051e0c710f42f498b75924498808. Twelve source/test blobs are byte-identical; V92 is adapted to the current private compiler via an explicitly QA-only wrapper. No existing Party runtime file replaced. New test uses real current ten-slot fixture; CI required.
+
+Current core remains hidden (#2012); #1917 is divergent (74 ahead/19 behind at inspection), so do not claim these changes have been integrated into that child. Keep #2043 open until remaining scope and CI are reconciled. This is not a V87 certificate, durable database adapter, authenticated real receipt, or settlement; no payouts, routes or migrations. Social helpers are only dependencies of the existing regression suite, not a feature launch. Party Events remains scheduled independently from core 2.0. Legacy RNG gates remain required.

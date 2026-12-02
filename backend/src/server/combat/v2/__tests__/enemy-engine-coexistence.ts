@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert';
 import type {AbilityDefinition,CombatInput,CombatantDefinition} from '../../types';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {
   issueEnemyV2EngineAuthority,authorizeEnemyV2EngineExecution,
   type ServerEnemyV2Snapshot,type EnemyV2EngineAuthority,

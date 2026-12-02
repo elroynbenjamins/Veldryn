@@ -130,8 +130,8 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
        <View style={s.identityRow}>
         <View style={s.smallPortrait}><ProfileIcon id={character.profileIconId} classId={character.classId} size={40}/></View>
         <View style={s.flex}>
-         <Text numberOfLines={1} style={s.name}>{character.name}</Text>
-         <Text numberOfLines={1} style={s.meta}>{a('{className} · Level {level}',{className:classDef?.name??character.classId,level:character.level})}{classDef?' · '+r(classDef.role):''}</Text>
+         <Text numberOfLines={stackRows?undefined:1} style={s.name}>{character.name}</Text>
+         <Text numberOfLines={stackRows?undefined:1} style={s.meta}>{a('{className} · Level {level}',{className:classDef?.name??character.classId,level:character.level})}{classDef?' · '+r(classDef.role):''}</Text>
         </View>
        </View>
        <View style={[s.actions,stackRows&&s.actionsStack]}>
@@ -196,7 +196,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  skillTotal:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'800'},
  slotHint:{...typography.caption,color:C.muted,flex:1},
  slotProgress:{gap:4},
- slotProgressHead:{flexDirection:'row',alignItems:'center',gap:6},
+ slotProgressHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
  slotCount:{fontSize:11,fontWeight:'900',color:C.info},
  track:{height:5,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},
  trackFill:{height:'100%',backgroundColor:C.info},

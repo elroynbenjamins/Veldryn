@@ -113,7 +113,7 @@ ok(recipeCard.includes('recipeProgressionSources')&&recipeCard.includes('MISSING
 ok(recipeCard.includes('Other sources ·')&&recipeCard.includes('sourceTypeLabel')&&recipeCard.includes('accessibilityState={{expanded:!!openSources[row.key]}}'),'Recipe material sources must keep one primary route compact and disclose typed alternatives on demand');
 ok(recipeCard.includes('initialExpanded=false')&&recipeCard.includes('useState(initialExpanded)'),'Recipe cards must support exact-target auto-expansion from progression navigation');
 ok(recipeCard.includes('recipeSkillTrainingAction')&&recipeCard.includes('recipeCharacterTrainingAction'),'Recipe level blockers must expose skill and character training actions');
-ok(recipeCard.includes('RECIPE MASTERY')&&recipeCard.includes('professionMasteryMultipliers'),'Recipe cards must show live per-recipe mastery and effective values');
+ok(recipeCard.includes("gt('Recipe Mastery')")&&recipeCard.includes('professionMasteryMultipliers')&&recipeCard.includes('masteryRank.pointsIntoRank')&&recipeCard.includes('craftText(masteryBonus)'),'Recipe cards must show live per-recipe mastery and effective values');
 ok(recipeCard.includes('TIMED PACE')&&recipeCard.includes('actions/hr')&&recipeCard.includes('outputPerHour')&&recipeCard.includes('XP/hr'),'Timed crafting must expose action rate, output/hour, XP/hour and level ETA');
 
 if(fs.existsSync('src/screens/ProgressionPlannerScreen.tsx')){

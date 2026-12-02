@@ -71,7 +71,7 @@ grant execute on function private.apple_settlement_account_guard_candidate(uuid)
 -- No grant to the restricted Apple settlement worker or mobile/service roles.
 create function private.account_erasure_serial_gate_begin_candidate(p_account uuid)
 returns void language plpgsql volatile security invoker
-set search_path='' as $
+set search_path='' as $$
 declare v_slot smallint;
 begin
  if p_account is null or not exists(select 1 from auth.users where id=p_account)
@@ -83,7 +83,7 @@ begin
  where account_id=p_account for update;
  if not found or v_slot is distinct from 0
  then raise exception 'ERASURE_SERIAL_LOCK_UNAVAILABLE';end if;
-end $;
+end $$;
 revoke all on function private.account_erasure_serial_gate_begin_candidate(uuid)
  from public,anon,authenticated,service_role,
  veldryn_apple_settlement_lock_candidate;

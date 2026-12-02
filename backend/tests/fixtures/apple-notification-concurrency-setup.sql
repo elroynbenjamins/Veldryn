@@ -19,12 +19,15 @@ create table private.apple_subscription_requests_candidate(
  notification_id uuid unique,account_id uuid not null,
  app_account_token uuid not null,original_transaction_id text not null,
  session_id uuid);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 \i docs/operations/apple-notification-inbox-candidate.sql
 \i docs/operations/apple-notification-worker-candidate.sql
 \i docs/operations/apple-notification-receipt-recovery-candidate.sql
 insert into auth.users values ('22222222-2222-4222-8222-222222222222',false);
 insert into private.account_erasure_write_fence_candidate values
  ('22222222-2222-4222-8222-222222222222',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('22222222-2222-4222-8222-222222222222');
 insert into private.apple_account_bindings_candidate values
  ('22222222-2222-4222-8222-222222222222',
   '33333333-3333-4333-8333-333333333333');

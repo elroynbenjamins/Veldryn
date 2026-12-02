@@ -18,8 +18,8 @@ const tx={store:'apple',environment:'Sandbox',productId:'vip',canonicalId:'vip',
 function fixture(){
  const calls=[];
  const state={task:{...task},ownerKnown:true,ownerFenced:false,
-  signedTx:{...tx},settlementCommit:'COMMIT',providerFailure:false};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,
+  signedTx:{...tx},settlementCommit:'COMMIT',providerFailure:false,preflightFailure:false};
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,
   permanentSettlementVerified:true,providerVerified:true,verifierReady:true};
  const db={query:async(sql,args)=>{
   calls.push(['ownerRead',args]);
@@ -46,6 +46,21 @@ function fixture(){
   },
   release:discard=>calls.push(['release',discard])
  }}};
+ const preflightPool={connect:async()=>({
+  async query(sql,args){
+   if(sql.includes('current_user::text'))return {rows:[{
+    role_name:'veldryn_apple_notification_preflight_candidate',
+    login_name:'veldryn_apple_notification_preflight_login'
+   }]};
+   if(sql.includes('apple_notification_executor_preflight_candidate')){
+    calls.push(['preflight',args]);
+    if(state.preflightFailure)throw Error('SECRET_PREFLIGHT_GUARD');
+    return {rows:[{preflight:{accountId,notificationId,revision:1,action:state.task.action}}]};
+   }
+   if(sql==='COMMIT'){calls.push(['commit','preflight']);return {command:'COMMIT'}}
+   return {command:sql};
+  },release:discard=>calls.push(['releasePreflight',discard])
+ })};
  const provider={
   getTransactionInfo:async()=>{calls.push(['providerTx']);if(state.providerFailure)throw Error('SECRET');return 'signed.event.transaction'},
   getAllSubscriptionStatuses:async()=>{throw Error('SUBSCRIPTION_MUST_NOT_BE_LEASED')}
@@ -55,20 +70,21 @@ function fixture(){
   renewal:async()=>{throw Error('NO_RENEWAL_FOR_PERMANENT')}
  };
  const create=()=>createAppleSandboxPermanentNotificationWorker({
-  config,db,pool,provider,verifier,now:()=>now});
- return {calls,state,config,db,pool,provider,verifier,create};
+  config,db,pool,preflightPool,provider,verifier,now:()=>now});
+ return {calls,state,config,db,pool,preflightPool,provider,verifier,create};
 }
 test('real composed permanent worker claims only transaction tasks and commits ledger before finish',async()=>{
  const x=fixture();assert.deepEqual(await x.create().runOnce(),{status:'done'});
  const kinds=x.calls.map(c=>c[0]);
- assert.ok(kinds.indexOf('claim')<kinds.indexOf('ownerRead'));
+ assert.ok(kinds.indexOf('claim')<kinds.indexOf('preflight'));
+ assert.ok(kinds.indexOf('preflight')<kinds.indexOf('ownerRead'));
  assert.ok(kinds.indexOf('ownerRead')<kinds.indexOf('providerTx'));
  assert.ok(kinds.indexOf('verifyJWS')<kinds.indexOf('settlement'));
  assert.ok(kinds.indexOf('settlement')<kinds.indexOf('finish'));
  assert.deepEqual(x.calls.find(c=>c[0]==='claim')[1],['reconcile_transaction']);
  assert.deepEqual(x.calls.find(c=>c[0]==='finish')[1].slice(0,5),
   [notificationId,1,leaseToken,'done',receiptId]);
- assert.ok(x.calls.filter(c=>c[0]==='commit').length===3);
+ assert.ok(x.calls.filter(c=>c[0]==='commit').length===4);
 });
 test('unlinked or erasure-fenced account receives review without contacting Apple',async()=>{
  for(const patch of [{ownerKnown:false},{ownerFenced:true}]){
@@ -100,13 +116,33 @@ test('even a forged Supporter task cannot be leased through permanent-only worke
  assert.equal(x.calls.filter(c=>c[0]==='ownerRead').length,0);
  assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,0);
 });
+test('failed restricted preflight cannot contact Apple or settle any ledger receipt',async()=>{
+ const x=fixture();x.state.preflightFailure=true;
+ await assert.rejects(x.create().runOnce(),/APPLE_NOTIFICATION_PREFLIGHT_UNAVAILABLE/);
+ assert.equal(x.calls.filter(c=>c[0]==='preflight').length,1);
+ assert.equal(x.calls.filter(c=>c[0]==='ownerRead').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='finish').length,0);
+});
+test('same read/write pool or missing preflight grants cannot construct worker',()=>{
+ const x=fixture();
+ assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
+  config:x.config,db:x.db,pool:x.pool,preflightPool:x.pool,
+  provider:x.provider,verifier:x.verifier,now:()=>now
+ }),/DISABLED/);
+ assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
+  config:x.config,db:x.db,pool:x.pool,
+  provider:x.provider,verifier:x.verifier,now:()=>now
+ }),/DISABLED/);
+});
 test('incomplete staging attestation disables composed worker before any network call',()=>{
  const x=fixture();
  for(const patch of [{workerReleased:false},{providerVerified:false},
-  {permanentSettlementVerified:false},{verifierReady:false},
+  {permanentSettlementVerified:false},{preflightVerified:false},{verifierReady:false},
   {supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
-   config:{...x.config,...patch},db:x.db,pool:x.pool,provider:x.provider,
+   config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,provider:x.provider,
    verifier:x.verifier,now:()=>now}),/DISABLED/);
  }
  assert.equal(x.calls.length,0);

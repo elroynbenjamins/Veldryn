@@ -25,8 +25,8 @@ function fixture(){
  const calls=[];
  const state={task:{...task},ownerKnown:true,ownerFenced:false,
   current:{...tx},event:{...event},renewal:{...renewal},
-  providerFailure:false,commit:'COMMIT'};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,
+  providerFailure:false,commit:'COMMIT',preflightFailure:false};
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,
   providerVerified:true,verifierReady:true,supporterConfirmed:true,
   subscriptionSettlementVerified:true};
  const db={query:async(sql,args)=>{calls.push(['ownerRead',args]);
@@ -52,6 +52,21 @@ function fixture(){
    return {command:sql};
   },release:discard=>calls.push(['release',discard])
  }}};
+ const preflightPool={connect:async()=>({
+  async query(sql,args){
+   if(sql.includes('current_user::text'))return {rows:[{
+    role_name:'veldryn_apple_notification_preflight_candidate',
+    login_name:'veldryn_apple_notification_preflight_login'
+   }]};
+   if(sql.includes('apple_notification_executor_preflight_candidate')){
+    calls.push(['preflight',args]);
+    if(state.preflightFailure)throw Error('SECRET_PREFLIGHT_GUARD');
+    return {rows:[{preflight:{accountId,notificationId,revision:1,action:state.task.action}}]};
+   }
+   if(sql==='COMMIT'){calls.push(['commit','preflight']);return {command:'COMMIT'}}
+   return {command:sql};
+  },release:discard=>calls.push(['releasePreflight',discard])
+ })};
  const provider={
   getTransactionInfo:async()=>{calls.push(['providerTx']);
    if(state.providerFailure)throw Error('SECRET_APPLE');return 'signed.event.transaction'},
@@ -68,13 +83,14 @@ function fixture(){
   renewal:async()=>{calls.push(['verifyRenewal']);return state.renewal}
  };
  const create=()=>createAppleSandboxSupporterNotificationWorker({
-  config,db,pool,provider,verifier,now:()=>now});
- return {calls,state,config,db,pool,provider,verifier,create};
+  config,db,pool,preflightPool,provider,verifier,now:()=>now});
+ return {calls,state,config,db,pool,preflightPool,provider,verifier,create};
 }
 test('sessionless Supporter worker verifies history and fresh renewal then commits badge/ledger receipt',async()=>{
  const x=fixture();assert.deepEqual(await x.create().runOnce(),{status:'done'});
  const kinds=x.calls.map(c=>c[0]);
- assert.ok(kinds.indexOf('claim')<kinds.indexOf('ownerRead'));
+ assert.ok(kinds.indexOf('claim')<kinds.indexOf('preflight'));
+ assert.ok(kinds.indexOf('preflight')<kinds.indexOf('ownerRead'));
  assert.ok(kinds.indexOf('ownerRead')<kinds.indexOf('providerTx'));
  assert.ok(kinds.indexOf('providerStatus')<kinds.indexOf('verifyRenewal'));
  assert.ok(kinds.indexOf('verifyRenewal')<kinds.indexOf('settlement'));
@@ -82,7 +98,7 @@ test('sessionless Supporter worker verifies history and fresh renewal then commi
  assert.deepEqual(x.calls.find(c=>c[0]==='claim')[1],['reconcile_subscription']);
  assert.deepEqual(x.calls.find(c=>c[0]==='finish')[1].slice(0,5),
   [notificationId,1,leaseToken,'done',receiptId]);
- assert.ok(x.calls.filter(c=>c[0]==='commit').length===3);
+ assert.ok(x.calls.filter(c=>c[0]==='commit').length===4);
 });
 test('unknown or erasure-fenced account is quarantined without contacting Apple',async()=>{
  for(const patch of [{ownerKnown:false},{ownerFenced:true}]){
@@ -114,13 +130,33 @@ test('Supporter worker refuses a permanent transaction task even if queue misrou
  assert.equal(x.calls.filter(c=>c[0]==='ownerRead').length,0);
  assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,0);
 });
+test('failed restricted preflight cannot contact Apple or settle any ledger receipt',async()=>{
+ const x=fixture();x.state.preflightFailure=true;
+ await assert.rejects(x.create().runOnce(),/APPLE_NOTIFICATION_PREFLIGHT_UNAVAILABLE/);
+ assert.equal(x.calls.filter(c=>c[0]==='preflight').length,1);
+ assert.equal(x.calls.filter(c=>c[0]==='ownerRead').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='providerTx').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
+ assert.equal(x.calls.filter(c=>c[0]==='finish').length,0);
+});
+test('same read/write pool or missing preflight grants cannot construct worker',()=>{
+ const x=fixture();
+ assert.throws(()=>createAppleSandboxSupporterNotificationWorker({
+  config:x.config,db:x.db,pool:x.pool,preflightPool:x.pool,
+  provider:x.provider,verifier:x.verifier,now:()=>now
+ }),/DISABLED/);
+ assert.throws(()=>createAppleSandboxSupporterNotificationWorker({
+  config:x.config,db:x.db,pool:x.pool,
+  provider:x.provider,verifier:x.verifier,now:()=>now
+ }),/DISABLED/);
+});
 test('missing source, verifier or Supporter release attestation disables composed worker',()=>{
  const x=fixture();
  for(const patch of [{workerReleased:false},{providerVerified:false},
   {verifierReady:false},{supporterConfirmed:false},
-  {subscriptionSettlementVerified:false},{supabaseUrl:'https://example.invalid'}]){
+  {subscriptionSettlementVerified:false},{preflightVerified:false},{supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleSandboxSupporterNotificationWorker({
-   config:{...x.config,...patch},db:x.db,pool:x.pool,provider:x.provider,
+   config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,provider:x.provider,
    verifier:x.verifier,now:()=>now}),/DISABLED/);
  }
  assert.equal(x.calls.length,0);

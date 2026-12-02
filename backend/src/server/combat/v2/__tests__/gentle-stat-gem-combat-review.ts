@@ -3,7 +3,7 @@
  * Potent authored-output sensitivity is explicit opt-in; no effect-gem execution. */
 import {strict as assert} from 'node:assert';
 import type {CombatantDefinition,CombatInput,CombatResult} from '../../types';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
 import {prepareSoloEnemyKitsV2,verifyPersistedEnemyKitsV2} from '../enemy-kit-composer';
 import {issueEnemyV2EngineAuthority} from '../enemy-engine-authority';

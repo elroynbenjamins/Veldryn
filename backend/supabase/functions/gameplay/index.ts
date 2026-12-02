@@ -61720,7 +61720,7 @@ function redeemRemembranceReward(previous, rewardId, context) {
 }
 
 // online/remembrance-chronicle.ts
-var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated"]);
+var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "charactersCreated"]);
 function validTime(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }

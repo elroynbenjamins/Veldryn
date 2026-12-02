@@ -4,7 +4,7 @@
  */
 import {CLASSES} from '../content/classes';
 
-type Scope={characterId:string;revision:number};
+type Scope={accountId:string;characterId:string;revision:number};
 type Evidence<T>=Scope&{value:T};
 type ActionState='idle'|'running'|'claimable'|'pending'|'failed';
 type CombatEvidence={
@@ -25,8 +25,9 @@ type UpgradeEvidence={
  reachableMaterialSource:boolean;
  craftState:ActionState;
 };
-const validScope=(s:Scope)=>!!s&&typeof s.characterId==='string'&&s.characterId.trim().length>0&&Number.isSafeInteger(s.revision)&&s.revision>=0;
-const matches=<T>(scope:Scope,e:Evidence<T>|undefined):e is Evidence<T>=>validScope(scope)&&!!e&&e.characterId===scope.characterId&&e.revision===scope.revision&&!!e.value;
+const token=(v:unknown)=>typeof v==='string'&&v.trim().length>0&&v.length<=160;
+const validScope=(s:Scope)=>!!s&&token(s.accountId)&&token(s.characterId)&&Number.isSafeInteger(s.revision)&&s.revision>=0;
+const matches=<T>(scope:Scope,e:Evidence<T>|undefined):e is Evidence<T>=>validScope(scope)&&!!e&&e.accountId===scope.accountId&&e.characterId===scope.characterId&&e.revision===scope.revision&&!!e.value;
 const count=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 const bools=(...values:unknown[])=>values.every(v=>typeof v==='boolean');
 const action=(s:unknown):s is ActionState=>['idle','running','claimable','pending','failed'].includes(s as ActionState);

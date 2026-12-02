@@ -204,7 +204,10 @@ for(const path of [
 }
 
 const activeActivityBar=read('src/components/ActiveActivityBar.tsx');
-ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','').toLocaleUpperCase(language)")&&activeActivityBar.includes('cycleRemaining'),"Collapsed timed-activity strip must show the real cycle phase and next-action countdown");
+ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','')")&&!activeActivityBar.includes('.toLocaleUpperCase(language)')&&activeActivityBar.includes('cycleRemaining'),"Timed-activity strip must show the localized sentence-case cycle phase and next-action countdown");
+ok(!activeActivityBar.includes('{gl(labels[activity.kind])}')&&!activeActivityBar.includes('{gl(labels[activity.kind])} ·'),'Activity strip must not repeat skill categories visually');
+const friendlyActivityFocus=read('src/components/HomeActivityFocus.tsx');
+ok(friendlyActivityFocus.includes("{gl('Rewards since last collection')}")&&!friendlyActivityFocus.includes('kindNames[kind]'),'Home activity card must not repeat the activity category beside its target');
 ok(activeActivityBar.includes("activity?.kind==='exploration'?explorationRoute(activity.targetId)")&&activeActivityBar.includes('route?.seconds??faithTier?.seconds')&&activityTargetNames.includes('EXPLORATION_ROUTES.find'),'Active Exploration must render its authored route name and cycle duration instead of a frozen one-second fallback');
 
 const encounterLockCards=read('src/components/RegionEncounterList.tsx');

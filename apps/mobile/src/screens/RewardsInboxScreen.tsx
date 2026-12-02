@@ -41,7 +41,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
  }catch(e){const message=e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.');await load();setError(message);}finally{running.current=false;setBusy(false);}};
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <View style={[s.header,stackHeader&&s.headerStack]}>
+  <View style={s.inboxHeader}><View style={[s.header,stackHeader&&s.headerStack]}>
     <View style={s.headCopy}>
       <View style={s.headTitle}><UiIcon name="rewards" size={26}/><Text accessibilityRole="header" style={s.heading}>{a('Rewards Inbox')}</Text></View>
       <Text style={s.sub}>{!history&&!marketTab&&pending>0?a('{count} rewards waiting',{count:pending}):a('Earned rewards and gifts stay safe here until claimed.')}</Text>
@@ -59,6 +59,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
       style={[s.tab,marketTab&&s.tabActive]}>
       <Text style={[s.tabText,marketTab&&s.tabTextActive]}>{a('Market')}</Text>
     </Pressable>:null}
+  </View>
   </View>
   {marketTab?<MarketInboxPanel state={state} online={online} onRefresh={onRefresh}/>:<>
   {!!error?<View accessibilityRole="alert" style={s.feedback}><Text style={s.warning}>{error}</Text><SocialActionButton label={a('Retry')} disabled={busy} onPress={()=>load()}/></View>:null}
@@ -110,15 +111,15 @@ function InboxArtwork({attachment:a,size=36}:{attachment:InboxAttachment;size?:n
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,gap:10,maxWidth:640,width:'100%',alignSelf:'center',paddingBottom:110},
- header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
+ inboxHeader:{gap:6,padding:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
  headerStack:{alignItems:'stretch',flexDirection:'column'},
- headCopy:{flex:1,minWidth:0,gap:4},
- headTitle:{flexDirection:'row',alignItems:'center',gap:9},
+ headCopy:{flex:1,minWidth:0,gap:2},
+ headTitle:{flexDirection:'row',alignItems:'center',gap:6},
  heading:{...typography.hero,color:C.text,flexShrink:1},
  sub:{...typography.caption,color:C.muted,lineHeight:18},
  headerAction:{flexShrink:0},
  headerActionStack:{alignSelf:'flex-end'},
- tabs:{flexDirection:'row',gap:7},
+ tabs:{flexDirection:'row',flexWrap:'wrap',gap:5},
  tab:{flex:1,minWidth:0,minHeight:44,alignItems:'center',justifyContent:'center',borderRadius:10,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,paddingHorizontal:6},
  tabActive:{borderColor:C.accent,backgroundColor:C.accentSurface},
  tabText:{...typography.bodyStrong,color:C.muted,textAlign:'center'},

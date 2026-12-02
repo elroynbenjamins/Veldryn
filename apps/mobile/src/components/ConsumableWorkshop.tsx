@@ -131,7 +131,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
   void submit(recipe.id,chosen(recipe));
  };
  const regionVariant=(recipe:Recipe)=>recipe.id.endsWith('_SUNSCAR')?'Sunscar':recipe.id.endsWith('_FROSTMARCH')?'Frostmarch':recipe.id.endsWith('_ASHLANDS')?'Ashlands':undefined;
- const mobile=width<(skillId==='cooking'?420:360)||fontScale>=1.3;
+ const effectiveScale=Math.max(fontScale,state.settings.textScale??1),mobile=width<(skillId==='cooking'?420:360)||effectiveScale>=1.3,stackPotion=width<340||effectiveScale>=1.3;
  /** Potion tiers are visual section breaks inside the existing Alchemy categories, not tabs. */
  const potionList=skillId==='alchemy'&&category==='Potions';
  const renderInlineDetails=(recipe:Recipe)=>(
@@ -162,34 +162,31 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
  const renderPotionRow=(recipe:Recipe)=>{
   const available=count(recipe),isActive=activeId===recipe.id,locked=recipe.level>skillLevel,isExpanded=detailId===detailKey(recipe),reason=missingReason(recipe);
   return <View key={recipe.output.itemId} style={[s.potionRow,{borderColor:isActive?C.good:C.line,backgroundColor:C.panel}]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+'. '+(isActive?gt('Active'):available>0?gt('Choose quantity'):reason)} accessibilityState={{disabled:busy||isActive}} disabled={busy||isActive} onPress={()=>setDetailId(current=>current===detailKey(recipe)?null:detailKey(recipe))} style={({pressed})=>[s.potionRowMain,pressed&&{opacity:.72}]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+'. '+(isActive?gt('Active'):available>0?gt('Choose quantity'):reason)} accessibilityHint={gt('Show recipe details')} accessibilityState={{expanded:isExpanded}} onPress={()=>setDetailId(current=>current===detailKey(recipe)?null:detailKey(recipe))} style={({pressed})=>[s.potionRowMain,stackPotion&&s.potionRowWrap,pressed&&{opacity:.72}]}>
       <ItemArtwork itemId={recipe.output.itemId} size={44}/>
       <View style={s.potionRowCopy}>
-        <Text style={[s.name,{color:C.text}]} numberOfLines={1}>{itemName(recipe.output.itemId)}{regionVariant(recipe)?' · '+regionVariant(recipe):''}</Text>
-        <Text style={[s.caption,{color:C.muted}]} numberOfLines={2}>{benefit(recipe)}</Text>
+        <Text style={[s.name,{color:C.text}]} numberOfLines={stackPotion?undefined:2}>{itemName(recipe.output.itemId)}{regionVariant(recipe)?' · '+regionVariant(recipe):''}</Text>
+        <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
         <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?available+' '+gt('batches'):reason}</Text>
       </View>
-      <View style={s.potionRowSide}>
+      <View style={[s.potionRowSide,stackPotion&&s.potionRowSideWrap]}>
         <Text style={[s.tier,{color:locked?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text>
         <Text style={[s.caption,{color:C.muted}]}>{recipe.gold} {gt('Gold')}</Text>
-        <Text style={[s.caption,{color:available>0&&!isActive?C.good:C.muted}]}>{available>0&&!isActive?'› '+gt('Choose quantity'):''}</Text>
+        {available>0&&!isActive?<Text style={[s.caption,{color:C.good}]}>{gt('Choose quantity')}</Text>:null}<DisclosureMark expanded={isExpanded}/>
       </View>
-    </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+' · '+gt('Show recipe details')} accessibilityState={{expanded:isExpanded}} onPress={()=>setDetailId(current=>current===detailKey(recipe)?null:detailKey(recipe))} style={[s.potionRowInfo,{borderTopColor:C.line,backgroundColor:isExpanded?C.selection:C.panel2}]}>
-      <Text style={[s.caption,{color:C.info,fontWeight:'800'}]}>{gt('Details')}</Text><DisclosureMark expanded={isExpanded}/>
     </Pressable>
     {isExpanded?renderInlineDetails(recipe):null}
   </View>;
  };
  return <View style={s.root}>
   {activeId?<View style={[s.active,{backgroundColor:C.goodSurface,borderColor:C.good}]}>
-    <View style={s.line}><Text style={[s.bold,{color:C.good}]}>{gt('Crafting')} · {gt('Active')}</Text></View>
-    <Text style={[s.name,{color:C.text}]}>{all.find(r=>r.id===activeId)?itemName(all.find(r=>r.id===activeId)!.output.itemId):activeId}</Text>
+    <View style={s.line}><Text style={[s.bold,{color:C.good}]}>{gt('Crafting')} · {gt('Active')}</Text><Text style={[s.name,{color:C.text}]}>{all.find(r=>r.id===activeId)?itemName(all.find(r=>r.id===activeId)!.output.itemId):activeId}</Text></View>
     <Text style={[s.caption,{color:C.muted}]}>{(activity?.kind==='alchemy'?activity?.brew?.remainingBatches:activity?.processing?.remainingBatches)??0} {gt('batches')} {gt('reserved')} · {gt('Production stops after your selected batches are completed.')}</Text>
     <Text style={[s.caption,{color:C.muted}]}>{gt('Use the main Activity bar to stop or claim production.')}</Text>
   </View>:null}
-  <View style={s.line}><Text style={[s.title,{color:C.text}]}>{gt('Recipes')}</Text><Pressable accessibilityRole="checkbox" accessibilityState={{checked:readyOnly}} onPress={()=>setReadyOnly(x=>!x)} style={[s.toggle,{borderColor:C.line,backgroundColor:readyOnly?C.selection:C.panel2}]}><Text style={[s.caption,{color:C.text}]}>{readyOnly?'✓ ':''}{gt('Craftable only')}</Text></Pressable></View>
-  <View style={s.categories}>{groups.map(g=><Pressable key={g} accessibilityRole="tab" accessibilityState={{selected:category===g}} onPress={()=>{setCategory(g);setDetailId(null)}} style={[s.category,{borderColor:category===g?C.selectionLine:C.line,backgroundColor:category===g?C.selection:C.panel2}]}><Text style={[s.categoryText,{color:category===g?C.text:C.muted}]}>{gt(g as 'Fish'|'Meals'|'Potions'|'Infusions')}</Text></Pressable>)}</View>
+  <View style={[s.recipeHeader,{borderColor:C.line,backgroundColor:C.panel}]}><View style={s.line}><Text style={[s.title,{color:C.text}]}>{gt('Recipes')}</Text><Pressable accessibilityRole="checkbox" accessibilityState={{checked:readyOnly}} onPress={()=>setReadyOnly(x=>!x)} style={[s.toggle,{borderColor:C.line,backgroundColor:readyOnly?C.selection:C.panel2}]}><Text style={[s.caption,{color:C.text}]}>{readyOnly?'✓ ':''}{gt('Craftable only')}</Text></Pressable></View>
+  <View accessibilityRole="tablist" style={s.categories}>{groups.map(g=><Pressable key={g} accessibilityRole="tab" accessibilityState={{selected:category===g}} onPress={()=>{setCategory(g);setDetailId(null)}} style={[s.category,{borderColor:category===g?C.selectionLine:C.line,backgroundColor:category===g?C.selection:C.panel2}]}><Text style={[s.categoryText,{color:category===g?C.text:C.muted}]}>{gt(g as 'Fish'|'Meals'|'Potions'|'Infusions')}</Text></Pressable>)}</View>
+  </View>
   {busy?<Text accessibilityLiveRegion="polite" style={[s.caption,{color:C.info}]}>{gt('Starting…')}</Text>:null}
   {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.caption,{color:C.bad}]}>{error}</Text>:null}
   {potionList?<View style={s.potionList}>
@@ -208,15 +205,14 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
   </View>:  <View style={s.grid}>{recipes.map(recipe=>{
     const available=count(recipe),isActive=activeId===recipe.id,meal=mealBonusDef(recipe.output.itemId);
     return <View key={recipe.id} style={[s.tile,{width:skillId==='alchemy'?'100%':mobile?'100%':'48.7%',borderColor:isActive?C.good:C.line,backgroundColor:C.panel}]}>
-     <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+(skillId==='cooking'?'. '+cookingXpLabel(recipe):'')+(meal?'. '+cookingMealEffectText(language,meal):'')+'. '+(isActive?gt('Active'):available?gt('Choose quantity'):skillId==='alchemy'?missingReason(recipe):gt('Requirements missing'))} accessibilityState={{disabled:busy||isActive||(skillId==='alchemy'&&available<1&&!activity)}} disabled={busy||isActive||(skillId==='alchemy'&&available<1&&!activity)} onPress={()=>setDetailId(current=>current===recipe.id?null:recipe.id)} style={({pressed})=>[s.tileTap,skillId==='alchemy'&&s.alchemyTileTap,pressed&&{opacity:.7}]}>
-      <View style={s.line}><ItemArtwork itemId={recipe.output.itemId} size={48}/><Text style={[s.tier,{color:recipe.level>skillLevel?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text></View>
-      <Text style={[s.name,{color:C.text}]} numberOfLines={2}>{itemName(recipe.output.itemId)}</Text>
-      <Text style={[s.caption,{color:C.muted}]} numberOfLines={2}>{benefit(recipe)}</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+(skillId==='cooking'?'. '+cookingXpLabel(recipe):'')+(meal?'. '+cookingMealEffectText(language,meal):'')+'. '+(isActive?gt('Active'):available?gt('Choose quantity'):skillId==='alchemy'?missingReason(recipe):gt('Requirements missing'))} accessibilityHint={gt('Show recipe details')} accessibilityState={skillId==='alchemy'?{expanded:detailId===recipe.id}:undefined} onPress={()=>setDetailId(current=>current===recipe.id?null:recipe.id)} style={({pressed})=>[s.tileTap,skillId==='alchemy'&&s.alchemyTileTap,pressed&&{opacity:.7}]}>
+      <ItemArtwork itemId={recipe.output.itemId} size={48}/><View style={s.potionRowCopy}><View style={s.line}><Text style={[s.tier,{color:recipe.level>skillLevel?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text><DisclosureMark expanded={detailId===recipe.id}/></View>
+      <Text style={[s.name,{color:C.text}]} numberOfLines={mobile?undefined:2}>{itemName(recipe.output.itemId)}</Text>
+      <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
       {skillId==='cooking'?<Text style={[s.xp,{color:C.good}]}>{cookingXpLabel(recipe)}</Text>:null}
-      {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={2}>{cookingMealEffectText(language,meal)} · {meal.durationHours}h</Text>:null}
-      <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?'▶ '+available+' '+gt('batches'):skillId==='alchemy'?missingReason(recipe):recipe.level>skillLevel?gt('Locked'):gt('Needs materials')}</Text>
+      {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={mobile?undefined:2}>{cookingMealEffectText(language,meal)} · {meal.durationHours}h</Text>:null}
+      <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?'▶ '+available+' '+gt('batches'):skillId==='alchemy'?missingReason(recipe):recipe.level>skillLevel?gt('Locked'):gt('Needs materials')}</Text></View>
      </Pressable>
-     <Pressable accessibilityRole="button" accessibilityLabel={gt('Show recipe details')} accessibilityState={skillId==='alchemy'?{expanded:detailId===recipe.id}:undefined} onPress={()=>setDetailId(x=>x===recipe.id?null:recipe.id)} style={[s.info,{borderTopColor:C.line}]}><Text style={[s.caption,{color:C.muted,fontWeight:'800'}]}>{gt('Details')}</Text><DisclosureMark expanded={detailId===recipe.id}/></Pressable>
      {skillId==='alchemy'&&detailId===recipe.id?renderInlineDetails(recipe):null}
     </View>;
    })}
@@ -244,11 +240,11 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
  </View>;
 }
 const s=StyleSheet.create({
- root:{gap:12},line:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},title:{fontSize:17,fontWeight:'800',lineHeight:22},name:{fontSize:13,fontWeight:'800',lineHeight:18},bold:{fontSize:12,fontWeight:'800'},caption:{fontSize:11,lineHeight:16},xp:{fontSize:12,lineHeight:18,fontWeight:'900'},tier:{fontSize:11,fontWeight:'800'},ready:{fontSize:11,fontWeight:'800',marginTop:4},buff:{fontSize:11,fontWeight:'800',lineHeight:16},toggle:{borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:38,justifyContent:'center'},
- categories:{flexDirection:'row',gap:6},category:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:4},categoryText:{fontSize:11,fontWeight:'800'},
+ root:{gap:8},recipeHeader:{gap:5,padding:8,borderWidth:1,borderRadius:10},line:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},title:{fontSize:17,fontWeight:'800',lineHeight:22},name:{fontSize:13,fontWeight:'800',lineHeight:18},bold:{fontSize:12,fontWeight:'800'},caption:{fontSize:12,lineHeight:17},xp:{fontSize:12,lineHeight:18,fontWeight:'900'},tier:{fontSize:11,fontWeight:'800'},ready:{fontSize:12,lineHeight:17,fontWeight:'700',marginTop:2},buff:{fontSize:11,fontWeight:'800',lineHeight:16},toggle:{borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
+ categories:{flexDirection:'row',flexWrap:'wrap',gap:6},category:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:4},categoryText:{fontSize:11,fontWeight:'800'},
  sourceSelector:{gap:5},sourceChoices:{flexDirection:'row',flexWrap:'wrap',gap:5},sourceChip:{borderRadius:7,borderWidth:1,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
  potionList:{gap:14},potionTierGroup:{gap:7},potionTierHeading:{minHeight:28,flexDirection:'row',alignItems:'center',gap:8},potionTierTitle:{fontSize:12,fontWeight:'900',letterSpacing:.6},potionTierDivider:{height:1,flex:1},
- potionRow:{borderWidth:1,borderRadius:11,overflow:'hidden'},potionRowMain:{minHeight:72,flexDirection:'row',alignItems:'center',gap:10,padding:10},potionRowCopy:{flex:1,minWidth:0,gap:3},potionRowSide:{minWidth:54,alignItems:'flex-end',alignSelf:'stretch',justifyContent:'space-between'},potionRowInfo:{minHeight:44,borderTopWidth:1,flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center'}, inlineDetails:{gap:9,padding:11,borderTopWidth:1},
- grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},tile:{borderWidth:1,borderRadius:11,overflow:'hidden'},tileTap:{minHeight:160,padding:11,gap:5},alchemyTileTap:{minHeight:108},info:{minHeight:44,borderTopWidth:1,flexDirection:'row',gap:8,justifyContent:'center',alignItems:'center'},detail:{borderWidth:1,borderRadius:11,padding:12,gap:10},detailModal:{maxHeight:'86%'},detailScroll:{flexGrow:0,flexShrink:1},detailContent:{gap:10,paddingBottom:8},primary:{minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:8},
+ potionRow:{borderWidth:1,borderRadius:11,overflow:'hidden'},potionRowMain:{minHeight:72,flexDirection:'row',alignItems:'center',gap:10,padding:10},potionRowWrap:{flexWrap:'wrap'},potionRowCopy:{flex:1,minWidth:0,gap:3},potionRowSide:{minWidth:54,maxWidth:112,alignItems:'flex-end',alignSelf:'stretch',justifyContent:'space-between'},potionRowSideWrap:{flexBasis:'100%',maxWidth:'100%',flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:5},inlineDetails:{gap:9,padding:11,borderTopWidth:1},
+ grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:8},tile:{borderWidth:1,borderRadius:11,overflow:'hidden'},tileTap:{minHeight:88,padding:10,gap:8,flexDirection:'row',alignItems:'center'},alchemyTileTap:{minHeight:80},detail:{borderWidth:1,borderRadius:11,padding:12,gap:10},detailModal:{maxHeight:'86%'},detailScroll:{flexGrow:0,flexShrink:1},detailContent:{gap:10,paddingBottom:8},primary:{minHeight:48,alignItems:'center',justifyContent:'center',borderRadius:8},
  secondary:{minHeight:44,flex:1,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:8},active:{borderWidth:1,borderRadius:11,padding:12,gap:5}
 });

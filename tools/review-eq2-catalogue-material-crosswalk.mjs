@@ -110,7 +110,14 @@ function archetype(piece){
  assert(['steel','mail','leather','cloth','jewelry'].includes(material),'Unknown armor material '+piece.id);
  return material==='steel'||material==='mail'?'plate':material;
 }
-export function crosswalk(inputs,sun,other){
+export function crosswalk(inputs,sun,other,legacyEvidence){
+ assert(legacyEvidence?.skills&&legacyEvidence?.herbalism,'Missing legacy entry-node evidence');
+ const ore=sun.sources.find(s=>s.id==='SUNSTONE_ORE');
+ const bloom=sun.sources.find(s=>s.id==='SUNSCALE');
+ const oreNode=legacyEvidence.skills.split('\n').find(l=>l.includes("id:'"+ore.source.entryCandidate.legacyNode+"'"));
+ assert(oreNode?.includes("itemId:'SUNSTONE_ORE'")&&oreNode.includes('unlockLevel:'+ore.source.entryCandidate.level),'Legacy Sunstone entry node changed');
+ const bloomNode=legacyEvidence.herbalism.split('\n').find(l=>l.includes("id:'"+bloom.source.legacyNode+"'"));
+ assert(bloomNode?.includes("itemId:'SUNSCALE'")&&bloomNode.includes('unlockLevel:'+bloom.source.level),'Legacy Sunscale entry node changed');
  const baseline=JSON.parse(inputs.recipes);
  assert.equal(baseline.schema,'eq2-t1-t4-48-set-unified-recipe-review-v3');
  const manifest=[...extract(inputs.core,'V2_SERVER_CORE_PIECES'),...extract(inputs.expansion,'V2_SERVER_EXPANSION_PIECES'),...extract(inputs.arms,'V2_SERVER_ARMAMENT_PIECES')];
@@ -146,7 +153,7 @@ export function crosswalk(inputs,sun,other){
   const entryIngredients=new Set();for(const id of entryPool)expand(id,entryIngredients,new Set());
   const entryLate=[...entryIngredients].filter(id=>entryFloor(raw.get(id))!==null&&entryFloor(raw.get(id))>wear);
   const entryUnknown=[...entryIngredients].filter(id=>entryFloor(raw.get(id))===null);
-  const entrySourceOverrides=[...entryIngredients].filter(id=>raw.get(id).source.entryCandidate);
+  const entrySourceOverrides=[...entryIngredients].filter(id=>raw.get(id).source.entryCandidate&&sourceFloor(raw.get(id))>wear);
   const flags=['COMPONENT_POOL_ONLY_NO_QUANTITIES','SOURCE_AND_PROFESSION_AUTHORITY_UNVERIFIED'];
   if(materialProvisional)flags.push('T5_MATERIAL_ARCHETYPE_REVIEW');
   if(late.length)flags.push('LATE_SOURCE_IN_POOL_NEEDS_ENTRY_ALTERNATIVE');
@@ -182,6 +189,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=process.argv.slice(2);assert.equal(files.length,PINS.length,'Pass five pinned files in PINS order');
  const inputs={};
  for(let i=0;i<files.length;i++){const bytes=readFileSync(files[i]);const [key,,,blob]=PINS[i];assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),blob,'Source changed '+key);inputs[key]=bytes.toString('utf8');}
- const read=p=>JSON.parse(readFileSync(path.join(root,p),'utf8'));
- console.log(JSON.stringify(crosswalk(inputs,read('docs/2-0/sunscar-material-family-review-v1.json'),read('docs/2-0/asterfall-frostmarch-material-family-review-v1.json')),null,2));
+ const text=p=>readFileSync(path.join(root,p),'utf8');
+ const read=p=>JSON.parse(text(p));
+ console.log(JSON.stringify(crosswalk(inputs,read('docs/2-0/sunscar-material-family-review-v1.json'),read('docs/2-0/asterfall-frostmarch-material-family-review-v1.json'),{skills:text('apps/mobile/src/content/skills.ts'),herbalism:text('apps/mobile/src/content/herbalism.ts')}),null,2));
 }

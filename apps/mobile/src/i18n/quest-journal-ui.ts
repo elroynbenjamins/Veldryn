@@ -8,6 +8,9 @@ import {progressionText} from './progression';
  * Columns: de, es, nl, it, fr, ru, tr. */
 type SevenLocales=readonly [string,string,string,string,string,string,string];
 export const questJournalUiRows={
+  "Skill XP": ["Fertigkeits-EP","EXP de habilidad","Vaardigheids-XP","PE abilità","XP de compétence","Опыт навыка","Beceri XP"],
+  "Choose reward": ["Belohnung wählen","Elegir recompensa","Beloning kiezen","Scegli ricompensa","Choisir une récompense","Выбрать награду","Ödül seç"],
+  "Choose": ["Wählen","Elegir","Kiezen","Scegli","Choisir","Выбрать","Seç"],
   "Go to Faith": ["Zum Glauben","Ir a Fe","Naar Geloof","Vai a Fede","Aller à Foi","К Вере","İnanç'a git"],
   "Go to Exploration": ["Zur Erkundung","Ir a Exploración","Naar Verkenning","Vai a Esplorazione","Aller à Exploration","К Исследованию","Keşif'e git"],
   "Go to Gathering": ["Zum Sammeln","Ir a Recolección","Naar Verzamelen","Vai a Raccolta","Aller à Récolte","К Сбору ресурсов","Toplamaya git"],

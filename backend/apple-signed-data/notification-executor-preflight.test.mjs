@@ -12,10 +12,12 @@ function fixture(){
  const state={response:{accountId:task.accountId,notificationId:task.notificationId,
    revision:task.revision,action:task.action},
   unknownCommit:false,wrongCommand:false,sqlFailure:false,failConnect:false,
-  rows:undefined};
+  rows:undefined,roleName:'veldryn_apple_notification_preflight_candidate',
+  loginName:'veldryn_apple_notification_preflight_login'};
  const client={
   async query(sql,args){
    calls.push([sql,args]);
+   if(sql.includes('current_user::text'))return {rows:[{role_name:state.roleName,login_name:state.loginName}]};
    if(sql==='COMMIT'){
     if(state.unknownCommit)throw Error('SECRET_POSTGRES_COMMIT');
     return {command:state.wrongCommand?'ROLLBACK':'COMMIT'};
@@ -53,6 +55,20 @@ test('preflight cannot accept unexpected account, notification, revision or kind
   assert.ok(x.calls.some(c=>c[0]==='ROLLBACK'));
   assert.ok(!x.calls.some(c=>c[0]==='COMMIT'));
   assert.deepEqual(x.calls.at(-1),['release',true]);
+ }
+});
+test('wrong database principal or privileged fallback pool cannot approve a lease',async()=>{
+ for(const patch of [
+  {roleName:'postgres'},
+  {roleName:'service_role'},
+  {loginName:'postgres'},
+  {loginName:'veldryn_apple_notification_owner'}
+ ]){
+  const x=fixture();Object.assign(x.state,patch);
+  await assert.rejects(x.create()(task),/APPLE_NOTIFICATION_PREFLIGHT_UNAVAILABLE/);
+  assert.ok(!x.calls.some(c=>String(c[0]).includes('apple_notification_executor_preflight_candidate')));
+  assert.ok(!x.calls.some(c=>c[0]==='COMMIT'));
+  assert.ok(x.calls.some(c=>c[0]==='ROLLBACK'));
  }
 });
 test('invalid lease, UUID, revision and unsupported product action never reach DB',async()=>{

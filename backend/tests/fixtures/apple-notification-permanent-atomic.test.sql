@@ -55,6 +55,14 @@ declare
  refund_signed bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-10000;
  refund_time bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-20000;
 begin
+ if has_function_privilege('veldryn_apple_settlement_lock_candidate',
+  'private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)',
+  'EXECUTE') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_transactions_candidate','INSERT') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_notification_receipts_candidate','INSERT')
+ then raise exception 'LOCK_ROLE_IS_A_SETTLEMENT_WRITER';end if;
  if has_function_privilege('authenticated','private.apple_notification_claim_kind_candidate(text)','EXECUTE') or
    has_function_privilege('authenticated',
    'private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)',

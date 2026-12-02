@@ -1,10 +1,20 @@
 /** Minimal read-only projection: navigation guidance never grants progress or completes quests. */
 export interface FirstSessionTutorialHost{
  character:{level:number;starterFoodTutorial?:boolean;equippedFoodId?:string;foodQueueIds?:readonly string[]}|null;
+ skills?:readonly {skillId:string;level:number;xp:number}[];
  inventory?:{stacks:readonly {itemId:string;quantity:number}[]};
  quests:readonly {questId:string;status:'locked'|'active'|'complete'|'claimed';progress:number}[];
  activity?:{kind:string;targetId:string}|null;
  currentRegionId?:string;
+}
+export const TUTORIAL_PREPARATION_SKILLS=['woodcutting','fishing','cooking'] as const;
+export type TutorialPreparationSkill=typeof TUTORIAL_PREPARATION_SKILLS[number];
+/** XP earned in the skill is evidence of practice, not inventory ownership or quest completion. */
+export function tutorialPreparationProgress(state:Pick<FirstSessionTutorialHost,'skills'>){
+ return TUTORIAL_PREPARATION_SKILLS.map(skillId=>{
+  const skill=state.skills?.find(row=>row.skillId===skillId);
+  return {skillId,practiced:!!skill&&(skill.level>1||skill.xp>0)};
+ });
 }
 export type FirstSessionTutorialId='food_setup'|'food_primary'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
 export type FirstSessionTutorialDestination='World'|'Combat'|'Skills'|'Inventory'|'More'|'Home'|'Quests';
@@ -22,7 +32,7 @@ const STEPS:readonly FirstSessionTutorialStep[]=[
  {id:'first_hunt_collect',questId:'QST_001',eyebrow:'YOUR HUNT IS RUNNING',title:'Collect your progress',body:'Hunt rewards update your XP, items and quest progress when collected.',hint:'Use Collect on the activity screen when rewards are available. Keep hunting until all 5 rats are counted.',actionLabel:'Show activity',destination:'Home'},
  {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Reach level 2 in an available guided gathering skill.',hint:'Open Skills, choose an available gathering activity and start it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
  {id:'first_skill_collect',questId:'QST_002',eyebrow:'GATHERING IS RUNNING',title:'Turn rewards into skill XP',body:'The activity can continue while you explore other screens.',hint:'Collect gathering rewards on the activity screen to update your skill level.',actionLabel:'Show activity',destination:'Home'},
- {id:'ironwood_prepare',questId:'QST_003',eyebrow:'PREPARE FOR THE TRAIL',title:'Make food for the road',body:'Ironwood opens at character level 7. Before then, gather wood for fuel, catch fish, and cook it into food for longer combat hunts.',hint:'Open Skills to gather logs and fish, then use Cooking. Combat rewards raise your character level for the Ironwood trail.',actionLabel:'Open Skills',destination:'Skills',highlightPrimary:'Skills'},
+ {id:'ironwood_prepare',questId:'QST_003',eyebrow:'PREPARE FOR THE TRAIL',title:'Prepare for Ironwood',body:'Prepare food for longer hunts. Combat rewards raise your character level.',hint:'Open Skills to gather logs and fish, then use Cooking. Combat rewards raise your character level for the Ironwood trail.',actionLabel:'Open Skills',destination:'Skills',highlightPrimary:'Skills'},
  {id:'ironwood_travel',questId:'QST_003',eyebrow:'FIND THE TRAIL',title:'Travel to Ironwood Forest',body:'The wolf trail begins beyond Greenfields. Travel to Ironwood Forest before you can scout the route that reveals the pack.',hint:'Open World, choose Ironwood Forest, and travel there. The route opens at character level 7.',actionLabel:'Open World',destination:'World',highlightPrimary:'World',highlightBeacon:'world-travel'},
  {id:'ironwood_scout',questId:'QST_003',eyebrow:'FIND THE TRAIL',title:'Scout before you hunt',body:'You have reached Ironwood Forest, but the Ironwood Wolf encounter has not been discovered yet. Trace the forest paths to reveal it.',hint:'Open Skills → Exploration, then start Trace Ironwood paths.',actionLabel:'Show Exploration',destination:'Skills',highlightPrimary:'Skills'},
  {id:'ironwood_scout_collect',questId:'QST_003',eyebrow:'TRAIL IN PROGRESS',title:'Finish the scouting route',body:'Trace Ironwood paths is revealing the encounter. Exploration progress is awarded when you collect the completed route.',hint:'Let the 96-second route finish, then collect it to discover Ironwood Wolves and complete this objective.',actionLabel:'Show activity',destination:'Home'},

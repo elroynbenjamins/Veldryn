@@ -1,0 +1,81 @@
+// Synthetic disposable PGlite PostgreSQL engine; no external DB connection.
+const assert=require('node:assert/strict');
+const {PGlite}=require('@electric-sql/pglite');
+const {transactionalSoloRewardStoreV2}=require('../dist/server/combat/v2/solo-reward-transactional-store.js');
+const {enemyV2SnapshotDigest}=require('../dist/server/combat/v2/enemy-engine-authority.js');
+const accountId='00000000-0000-4000-a000-000000000011';
+const characterId='00000000-0000-4000-a000-000000000022';
+const otherId='00000000-0000-4000-a000-000000000033';
+const snapshotDigest='a'.repeat(64),outcomeDigest='b'.repeat(64);
+const policyId='fixture-gold-review';
+const scope=(encounterId)=>({encounterId,accountId,characterId});
+function receipt(s,amount=7,kind='gold',resourceId='gold'){
+ const sourceKey='combat-v2:solo:'+s.encounterId;
+ const grants=[{kind,resourceId,amount,grantSourceId:sourceKey+':0'}];
+ const body={schemaVersion:1,...s,sourceKey,snapshotDigest,outcomeDigest,policyId,grants,grantDigest:enemyV2SnapshotDigest(grants)};
+ return {...body,receiptDigest:enemyV2SnapshotDigest(body)};
+}
+async function run(){
+ const db=new PGlite();
+ try{
+  await db.exec(`
+   create schema private;
+   create table public.characters(id uuid primary key,account_id uuid not null,gold bigint not null,updated_at timestamptz);
+   create table public.character_wallets(character_id uuid primary key,gold bigint not null,updated_at timestamptz);
+   create table public.online_game_states(account_id uuid primary key,character_id uuid not null,state jsonb not null,revision bigint not null,updated_at timestamptz);
+   create table private.combat_v2_solo_snapshots_v1(encounter_id text primary key,account_id uuid,character_id uuid,snapshot_digest text,payload jsonb);
+   create table private.combat_v2_solo_reward_receipts_v1(encounter_id text primary key,account_id uuid,character_id uuid,source_key text unique,snapshot_digest text,outcome_digest text,grant_digest text,receipt_digest text,policy_id text,receipt jsonb);
+   create table private.qa_gold_inbox(source_key text primary key);
+   insert into public.characters values ('${characterId}','${accountId}',100),('${otherId}','${accountId}',50);
+   insert into public.character_wallets values ('${characterId}',100),('${otherId}',50);
+   insert into public.online_game_states values ('${accountId}','${characterId}','{"character":{"id":"${characterId}","gold":100},"inventory":{"stacks":[]},"otherCharacters":[{"character":{"id":"${otherId}","gold":50}}]}',12);
+  `);
+  async function seed(s){
+   await db.query('insert into private.combat_v2_solo_snapshots_v1 values ($1,$2::uuid,$3::uuid,$4,$5::jsonb)',[s.encounterId,s.accountId,s.characterId,snapshotDigest,JSON.stringify({snapshotDigest})]);
+  }
+  async function state(){
+   const {rows}=await db.query(`select c.gold::text as c,w.gold::text as w,s.state#>>'{character,gold}' as g,s.revision::text as rev,s.state->'otherCharacters' as parked,s.state->'inventory' as inventory
+    from public.characters c join public.character_wallets w on w.character_id=c.id join public.online_game_states s on s.character_id=c.id`);
+   return rows[0];
+  }
+  let failInbox=false,connections=0;
+  const pool={async connect(){connections++;return {query:(q,p)=>db.query(q,p?[...p]:[]),release(){connections--;}}}};
+  const writers={async applyGrant(){throw Error('generic writer must not run');},
+   async appendInbox(tx,s,r){
+    await tx.query('insert into private.qa_gold_inbox values ($1)',[r.sourceKey]);
+    if(failInbox)throw Error('synthetic_inbox_failure');
+    return {sourceKey:r.sourceKey,accountId:s.accountId,characterId:s.characterId};
+   }};
+  const store=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalGoldReviewOnly:true});
+  const first=scope('QA_GOLD_FIRST');await seed(first);
+  const before=await state();
+  const plan=receipt(first);
+  assert.deepEqual(await store.commitOnce(first,plan),plan);
+  const credited=await state();
+  assert.deepEqual(credited,{...before,c:'107',w:'107',g:'107',rev:'13'});
+  for(let i=0;i<16;i++)assert.deepEqual(await store.commitOnce(first,plan),plan);
+  assert.deepEqual(await state(),credited);
+  const rollback=scope('QA_GOLD_ROLLBACK');await seed(rollback);
+  failInbox=true;
+  await assert.rejects(store.commitOnce(rollback,receipt(rollback)),/synthetic_inbox_failure/);
+  failInbox=false;
+  assert.deepEqual(await state(),credited);
+  assert.equal(await store.load(rollback),null);
+  const {rows:inbox}=await db.query('select count(*)::text as n from private.qa_gold_inbox');
+  assert.equal(inbox[0].n,'1');
+  const parked={...scope('QA_GOLD_PARKED'),characterId:otherId};await seed(parked);
+  await assert.rejects(store.commitOnce(parked,receipt(parked)),/gold_active_identity_unverified/);
+  assert.deepEqual(await state(),credited);
+  const mixed=scope('QA_GOLD_OTHER_RESOURCE');await seed(mixed);
+  await assert.rejects(store.commitOnce(mixed,receipt(mixed,7,'material','ore')),/gold_review_requires_single_canonical_grant/);
+  await assert.rejects(store.commitOnce(mixed,receipt(mixed,Number.MAX_SAFE_INTEGER)),/gold_overflow/);
+  assert.deepEqual(await state(),credited);
+  await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
+  await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
+  assert.equal((await state()).w,'99');
+  assert.equal((await state()).g,'107');
+  assert.equal(connections,0);
+  console.log('PASS: actual SQL on disposable PGlite, three Gold projections, revision, 16 retries, Inbox rollback, parked/non-Gold/overflow/drift rejection');
+ }finally{await db.close();}
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

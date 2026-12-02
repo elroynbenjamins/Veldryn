@@ -61,6 +61,9 @@ jobs:
       - name: Run unified Inbox, listing lifecycle and browsing regressions
         if: matrix.suite == 'settlement'
         run: psql -X -v ON_ERROR_STOP=1 -f tools/market-review/pg17/16_market_read_lifecycle_regressions.sql
+      - name: Rehearse original reward decisions and exact-copy claims
+        if: matrix.suite == 'settlement'
+        run: psql -X -v ON_ERROR_STOP=1 -f tools/market-review/pg17/17_reward_original_custody_review.sql
       - name: Run concurrent purchase and cancellation tests
         if: matrix.suite == 'settlement'
         run: bash tools/market-review/pg17/02_concurrency.sh

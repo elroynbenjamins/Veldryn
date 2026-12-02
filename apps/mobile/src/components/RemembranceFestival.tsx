@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
 import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
@@ -94,7 +94,7 @@ export interface RemembranceFestivalProps{
 export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRefresh}:RemembranceFestivalProps){
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key),gl=(value:string)=>localizeGameplay(language,value);
  const [tab,setTab]=useState<Tab>('year'),[kind,setKind]=useState<RemembranceKind>('pet'),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false);
- const lock=useRef(false),mounted=useRef(true),scrollRef=useRef<ScrollView>(null);
+ const lock=useRef(false),mounted=useRef(true),scrollRef=useRef<ScrollViewInstance>(null);
  const [opened,setOpened]=useState(false),[seenLoaded,setSeenLoaded]=useState(false),[celebrate,setCelebrate]=useState(false),[systemReduceMotion,setSystemReduceMotion]=useState(true);
  const revealKey='veldryn:remembrance:opened:'+view.accountId+':'+view.year;
  const [foreground,setForeground]=useState(AppState.currentState==='active');

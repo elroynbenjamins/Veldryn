@@ -23,8 +23,8 @@ assert(!browser.includes('echoTools')&&!screen.includes('showEchoSharing'),'Manu
 assert(browser.includes('NPC or Echo allies fill the missing roles'),'Solo ally description must account for NPC fallback');
 const topBar=read('components/GameTopBar.tsx'),activityBar=read('components/ActiveActivityBar.tsx');
 const app=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
-assert(app.includes("showActivityBar={tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&!(tab==='Guild'&&(guildEventPageOpen||guildInitialPve||guildRaidScope===((auth.session?.user.id??state.character.id)+':'+guildMembershipRevision)))&&!featureHubShell.hideActivityBar}")&&app.includes('!immersiveDungeonFlow&&<GameTopBar')&&topBar.includes('compact={compactActivityBar}')&&activityBar.includes('if(compact)return <Pressable'),'Dungeon and seasonal event screens hide the activity bar; immersive dungeon runs hide the whole top bar');
-assert(app.includes("hideDock={tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock||foodGuideActive}")&&app.includes('onOpenChat={()=>{setChatInitialChannel')&&browser.includes('accessibilityLabel={st("World Chat")}'),'Dungeon chat dock becomes a header shortcut without losing chat access');
+assert(app.includes("showActivityBar={tab!=='PatchNotes'&&tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&!(tab==='Guild'&&(guildEventPageOpen||guildInitialPve||guildRaidScope===((auth.session?.user.id??state.character.id)+':'+guildMembershipRevision)))&&!featureHubShell.hideActivityBar}")&&app.includes('!immersiveDungeonFlow&&<GameTopBar')&&topBar.includes('compact={compactActivityBar}')&&activityBar.includes('if(compact)return <Pressable'),'Dungeon and seasonal event screens hide the activity bar; immersive dungeon runs hide the whole top bar');
+assert(app.includes("hideDock={tab==='PatchNotes'||tab==='ProfileCustomize'||tab==='Coop'||featureHubShell.hideGlobalChatDock||foodGuideActive}")&&app.includes('onOpenChat={()=>{setChatInitialChannel')&&browser.includes('accessibilityLabel={st("World Chat")}'),'Dungeon chat dock becomes a header shortcut without losing chat access');
 assert(screen.includes('onShop={()=>setShowShop(true)}')&&browser.includes('s.shopShortcut'),'Shop shortcut uses the existing live Expedition Shop handler');
 
 assert(board.includes('showQuickMatch?<FantasyPanel'),'Optional group finder must avoid duplicate primary quick match action');
@@ -80,7 +80,7 @@ const setup=read('components/coop/CoopCombatSetupPanel.tsx');
 const routeStrip=read('components/coop/RoutePathStrip.tsx');
 const preparation=read('components/coop/DungeonPreparation.tsx');
 assert(browser.indexOf('sortedEvents.map(event=>')<browser.indexOf('available.map(dungeon=>')&&browser.includes('s.eventCard,{borderColor:accent')&&!browser.includes('groupCoopDungeonsByRegion('),'Seasonal event cards come first, match their event color, and all available dungeons render without region filters');
-assert(browser.includes('<DungeonHero compact title={dungeon.name}')&&preparation.includes('height:compact?142:title?190:146'),'Normal dungeon preview saves vertical space while event art remains full height');
+assert(browser.includes('<DungeonHero compact title={dungeon.name}')&&preparation.includes('minHeight:compact?142:title?190:146'),'Normal dungeon preview saves vertical space while event art remains full height');
 assert(loadout.includes('compact onChooseCompanion=')&&setup.includes('compact&&s.compactTile'),'Preparation uses compact but touch-friendly companion and potion cards');
 assert(loadout.includes('partyRoleStrip')&&loadout.includes('selected?.selectable?<StateChip'),'Preflight shows authentic party role requirements and server-verified readiness');
 assert(loadout.includes('accessibilityState={{expanded:showMatchup}}'),'Optional companion strategy is keyboard/screen-reader expandable');
@@ -91,7 +91,7 @@ assert(routeStrip.includes('accessibilityRole="progressbar"')&&routeStrip.includ
 assert(run.includes('rewards.map(reward=>')&&run.includes('onClaim?.(reward.id)'),'The polished reward recap cannot skip authoritative per-receipt claims');
 console.log('PASS dungeon flows: navigation, Live voting, NPC clarity, cinematic combat and advanced disclosures');
 
-assert(browser.includes('facts={<View style={s.quickFacts}>')&&preparation.includes('facts?:ReactNode')&&preparation.includes('height:compact?142:title?190:146'),'Entry facts share the scenic panel without shrinking the hero artwork');
+assert(browser.includes('facts={<View style={s.quickFacts}>')&&preparation.includes('facts?:ReactNode')&&preparation.includes('minHeight:compact?142:title?190:146'),'Entry facts share the scenic panel without shrinking the hero artwork');
 assert(loadout.includes('style={s.selectedLoadout}')&&loadout.indexOf('{views.length>1&&views.map')<loadout.indexOf('<CoopCombatSetupPanel'),'Verified loadout selection appears before companion and consumable setup');
 assert(loadout.includes('companionMatchup={onEquipCompanion?')&&setup.includes('{companionMatchup}'),'Optional matchup guidance shares the combat setup panel');
 assert(run.includes('runCaption?:string')&&run.includes('runCaption?<Text style={s.rewardRunCaption}>')&&run.includes('runCaption={`${run.region?')&&!run.includes('<Text style={s.rewardRunCaption}>{run.region?'),'Run identity appears inside the victory presentation');

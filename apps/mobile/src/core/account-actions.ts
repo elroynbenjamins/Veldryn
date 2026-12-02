@@ -1,6 +1,6 @@
 import type {GameState,ClassId,BodyPresentation,ItemStack,OverflowState,GearSlot} from './types';
 import {itemDef} from '../content/items';
-import {newGame,createCharacter} from './game';
+import {newGame,createCharacter,settleOutOfCombatRecovery} from './game';
 import {accountCharacters,unlockedCharacterSlots,occupiedCharacterRoles,MAX_NEW_ACCOUNT_CHARACTERS,recordAccountProgress} from './account-roster';
 import {CLASSES} from '../content/classes';
 import {equipmentCraftingQueue} from './equipment-crafting-queue';
@@ -33,8 +33,9 @@ export function setAccountFaithBlessing(state:GameState,id:string,now:number){co
 export function switchAccountCharacter(state:GameState,id:string,now:number){
  state=normalizeProfileIcon(ensurePersonalSeasonalState(reconcileAccountCollections(state)));
  if(!state.character)return state;if(state.character.id===id)return state;const target=state.otherCharacters?.find(x=>x.character.id===id);if(!target)throw new Error('Character is not owned.');
+ state=settleOutOfCombatRecovery(state,now);
  const remaining=(state.otherCharacters??[]).filter(x=>x.character.id!==id);const active=snapshot(state);
- return {...state,...restoreCharacterWorldProgress(target),character:target.character,inventory:target.inventory,overflow:target.overflow,activity:target.activity,skills:target.skills,quests:target.quests,currentRegionId:target.currentRegionId,otherCharacters:[...remaining,active],account:personalSeasonalAccountView(state.account,target.character)};
+ return settleOutOfCombatRecovery({...state,...restoreCharacterWorldProgress(target),character:target.character,inventory:target.inventory,overflow:target.overflow,activity:target.activity,skills:target.skills,quests:target.quests,currentRegionId:target.currentRegionId,otherCharacters:[...remaining,active],account:personalSeasonalAccountView(state.account,target.character)},now);
 }
 
 type CharacterSnapshot=NonNullable<GameState['otherCharacters']>[number];

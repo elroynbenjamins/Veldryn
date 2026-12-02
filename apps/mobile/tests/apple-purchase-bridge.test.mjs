@@ -63,3 +63,16 @@ test('owned tier blocks checkout and finish errors remain recoverable',async()=>
  const b=createApplePurchaseBridge(d);await assert.rejects(b.buy('vip'),/ALREADY_OWNED/);
  d.finish=async()=>{throw Error('native_failure')};assert.equal(await b.onPurchase(purchase),'unresolved');assert.ok(!calls.some(c=>c[0]==='request'));
 });
+
+test('Supporter uses same durable finish path after explicit server confirmation',async()=>{
+ const {d,calls}=setup();const prepare=d.prepare;
+ d.prepare=async()=>({...await prepare(),supporterAvailable:true,supporter:false});
+ const b=createApplePurchaseBridge(d);
+ await b.buy('supporter');assert.deepEqual(calls,[['request','supporter',appAccountToken]]);
+ d.settle=async()=>({accountId,transactionId:'123',productId:'supporter',durablyCommitted:true,disposition:'delivered',mayFinish:true});
+ assert.equal(await b.onPurchase({...purchase,productId:'supporter'}),'delivered');
+ d.prepare=async()=>({...await prepare(),supporterAvailable:true,supporter:true});
+ await assert.rejects(b.buy('supporter'),/ALREADY_OWNED/);
+ d.prepare=async()=>({...await prepare(),supporterAvailable:false,supporter:true});
+ assert.equal(await b.onPurchase({...purchase,productId:'supporter'}),'unresolved');
+});

@@ -62,7 +62,7 @@ export async function settleApplePurchase(signedTransaction,sessionCredential,de
  if(!sameOwner(owner,finalOwner))reject('account_changed');
  // A refunded or expired transaction must not present a successful restore.
  const delivered=current.revocationDate===null&&['delivered','already_delivered'].includes(receipt.disposition);
- return {transactionId:current.transactionId,productId:current.productId,
+ return {accountId:lower(owner.accountId),sessionId:lower(owner.sessionId),durablyCommitted:true,transactionId:current.transactionId,productId:current.productId,
   disposition:delivered?receipt.disposition:receipt.disposition==='review'?'review':'not_entitled',
   mayFinish:delivered};
 }

@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'apps/mobile/src/online/apple-*-purchase*.ts'
+      - 'apps/mobile/src/online/apple-billing-transport.ts'
+      - 'backend/apple-signed-data/billing-handler*.mjs'
+      - 'backend/apple-signed-data/purchase-settlement*.mjs'
       - 'apps/mobile/tests/apple-purchase-bridge.test.mjs'
       - '.github/workflows/apple-native-purchase-bridge.yml'
 permissions:
@@ -17,3 +20,5 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-strip-types --test apps/mobile/tests/apple-purchase-bridge.test.mjs
+
+      - run: node --test backend/apple-signed-data/billing-handler.test.mjs backend/apple-signed-data/purchase-settlement.test.mjs

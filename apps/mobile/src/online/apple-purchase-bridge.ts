@@ -1,22 +1,23 @@
 // iOS staging bridge policy. Native and authenticated server adapters are injected.
 // No client receipt proves ownership; no local grant or automatic finishing.
 export type ApplePermanentSku='vip'|'vipplus';
+export type AppleSku=ApplePermanentSku|'supporter';
 export type AppleOwner={accountId:string;sessionId:string};
-export type AppleContext=AppleOwner & {appAccountToken:string;checkoutAvailable:boolean;restoreAvailable:boolean;vip:boolean;vipPlus:boolean};
+export type AppleContext=AppleOwner & {appAccountToken:string;checkoutAvailable:boolean;restoreAvailable:boolean;vip:boolean;vipPlus:boolean;supporter?:boolean;supporterAvailable?:boolean};
 export type NativeApplePurchase={store?:string;platform?:string;id?:string;transactionId?:string;productId?:string;purchaseState?:string;purchaseToken?:string|null;appAccountToken?:string|null};
 export type AppleReceipt={accountId:string;transactionId:string;productId:string;durablyCommitted:boolean;disposition:string;mayFinish:boolean};
 export type AppleBridgeResult='delivered'|'pending'|'ignored'|'unresolved'|'account_changed'|'not_entitled';
 export type AppleBridgeDeps<P extends NativeApplePurchase>={
  enabled:()=>boolean;owner:()=>Promise<AppleOwner|null>;
- prepare:(owner:AppleOwner,sku?:ApplePermanentSku)=>Promise<AppleContext>;
+ prepare:(owner:AppleOwner,sku?:AppleSku)=>Promise<AppleContext>;
  settle:(owner:AppleOwner,jws:string)=>Promise<AppleReceipt>;
- request:(sku:ApplePermanentSku,appAccountToken:string)=>Promise<unknown>;
+ request:(sku:AppleSku,appAccountToken:string)=>Promise<unknown>;
  available:()=>Promise<P[]>;finish:(p:P)=>Promise<unknown>;
 };
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tid=/^[0-9]{1,32}$/;
 const jws=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-const sku=(p:unknown):p is ApplePermanentSku=>p==='vip'||p==='vipplus';
+const sku=(p:unknown):p is AppleSku=>p==='vip'||p==='vipplus'||p==='supporter';
 const same=(a:AppleOwner,b:AppleOwner|null)=>!!b&&a.accountId===b.accountId&&a.sessionId===b.sessionId;
 const fail=(code:string):never=>{throw new Error(code)};
 export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:AppleBridgeDeps<P>){
@@ -25,7 +26,7 @@ export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:Apple
  const active=()=>{if(!d.enabled())fail('APPLE_BILLING_DISABLED')};
  const owner=async()=>{active();const o=await d.owner();if(!o||!uuid.test(o.accountId)||!uuid.test(o.sessionId))return fail('APPLE_SESSION_REQUIRED');return o};
  const current=async(o:AppleOwner,g:number)=>{active();if(g!==generation||!same(o,await d.owner())||g!==generation)fail('ACCOUNT_CHANGED')};
- const context=async(o:AppleOwner,g:number,p?:ApplePermanentSku)=>{
+ const context=async(o:AppleOwner,g:number,p?:AppleSku)=>{
   const c=await d.prepare(o,p);await current(o,g);
   if(!same(o,c)||!uuid.test(c.appAccountToken)||typeof c.checkoutAvailable!=='boolean'||typeof c.restoreAvailable!=='boolean'||typeof c.vip!=='boolean'||typeof c.vipPlus!=='boolean')return fail('APPLE_CONTEXT_INVALID');
   return c;
@@ -41,7 +42,7 @@ export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:Apple
   try{
    await current(o,g);
    const c=await context(o,g);
-   if(!c.restoreAvailable)return 'unresolved';
+   if(!c.restoreAvailable||(p.productId==='supporter'&&c.supporterAvailable!==true))return 'unresolved';
    // Require the native token to match the server binding as a local preflight.
    // The server must independently verify the signed token and transaction.
    if(typeof p.appAccountToken!=='string'||p.appAccountToken.toLowerCase()!==c.appAccountToken.toLowerCase())return 'unresolved';
@@ -61,13 +62,14 @@ export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:Apple
   // Call on account/session change or disposal. No async result from the old
   // generation may start a new settlement or finish.
   invalidate(){generation++;},
-  async buy(p:ApplePermanentSku){
+  async buy(p:AppleSku){
    active();if(!sku(p))return fail('APPLE_PRODUCT_UNAVAILABLE');
    if(checkoutInFlight||restoring)return fail('APPLE_BILLING_BUSY');
    checkoutInFlight=true;const g=generation;
    try{const o=await owner();await current(o,g);const c=await context(o,g,p);
     if(!c.checkoutAvailable||!c.restoreAvailable)return fail('APPLE_BILLING_DISABLED');
-    if(p==='vip'&&(c.vip||c.vipPlus)||p==='vipplus'&&c.vipPlus)return fail('APPLE_ALREADY_OWNED');
+    if(p==='supporter'&&(c.supporterAvailable!==true||typeof c.supporter!=='boolean'))return fail('APPLE_PRODUCT_UNAVAILABLE');
+    if(p==='vip'&&(c.vip||c.vipPlus)||p==='vipplus'&&c.vipPlus||p==='supporter'&&c.supporter)return fail('APPLE_ALREADY_OWNED');
     await current(o,g);
     await d.request(p,c.appAccountToken); // dispatch acknowledgment is not delivery
    }finally{checkoutInFlight=false}

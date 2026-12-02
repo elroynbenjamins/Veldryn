@@ -17,7 +17,7 @@ function setup(){
 }
 test('verify submitted and provider evidence before durable delivery',async()=>{
  const {d,calls}=setup();
- assert.deepEqual(await settleApplePurchase(jws,'credential',d),{transactionId:'1234',productId:'vip',disposition:'delivered',mayFinish:true});
+ assert.deepEqual(await settleApplePurchase(jws,'credential',d),{accountId:a,sessionId:s,durablyCommitted:true,transactionId:'1234',productId:'vip',disposition:'delivered',mayFinish:true});
  assert.deepEqual(calls,[jws,fresh,'commit']);
 });
 test('disabled, fenced or invalid input cannot settle',async()=>{

@@ -1,0 +1,19 @@
+name: Apple erasure grant recovery validation
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/functions/_shared/apple-erasure-grant-envelope.mjs'
+      - 'backend/tests/apple-erasure-grant-envelope.test.mjs'
+      - '.github/workflows/apple-erasure-grant-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test backend/tests/apple-erasure-grant-envelope.test.mjs backend/tests/apple-deletion-grant.test.mjs

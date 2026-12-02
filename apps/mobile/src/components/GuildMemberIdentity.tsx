@@ -47,14 +47,14 @@ export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,ev
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions(),stackActions=width<380||fontScale>=1.25;
  const backdrop=guildBackgroundSources.get(guild.background_id??'')??guildBackgroundSources.get('guild_plaza')!;
- const actions=<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
+ const actions=onRoster||onManage&&(role==='leader'||role==='officer')||eventAction?<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
    {onRoster?<Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Members')} ›</Text></Pressable>:null}
    {onManage&&(role==='leader'||role==='officer')?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage Guild')} onPress={onManage} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Manage Guild')} ›</Text></Pressable>:null}
    {eventAction}
- </View>;
+ </View>:null;
  return <View style={s.banner}>
   <CardBackground sources={backdrop} shade={.7}/>
-  <View style={s.identity}><GuildCrest size={52} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/><View style={s.flex}><GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={2} style={s.bannerName}/><Text style={s.bannerMeta}>{st('Guild Level {level}',{level:guild.level})} · {members===null?'—':members+'/'+guild.member_cap}</Text>{guild.motto?<Text numberOfLines={1} style={s.bannerMeta}>{guild.motto}</Text>:null}</View>{!stackActions?actions:null}</View>
+  <View style={s.identity}><GuildCrest size={52} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/><View style={s.flex}><GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={stackActions?undefined:2} style={s.bannerName}/><Text style={s.bannerMeta}>{st('Guild Level {level}',{level:guild.level})} · {members===null?'—':members+'/'+guild.member_cap}</Text>{guild.motto?<Text numberOfLines={1} style={s.bannerMeta}>{guild.motto}</Text>:null}</View>{!stackActions?actions:null}</View>
   {stackActions?actions:null}
  </View>;
 

@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert';
 import {launchPlayer} from '../../content/launch-combat';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import type {CombatantDefinition,CombatV2EquipmentEffects,AbilityDefinition} from '../../types';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
 

@@ -13,3 +13,12 @@ This PR prepares the iOS store destination and the server-side policy selection 
 6. Review production schema/transport parity and deploy in the same order with owner approval. Do not use version headers as proof of platform identity or as a security boundary. Keep a documented rollback for each stage.
 
 The first public release still requires actual in-app account deletion, commerce compliance and review metadata. StoreKit PR #2072, notification inbox #2076, deletion intake #1452 and Apple revocation foundation #2071 are separate release dependencies. The existing ios-testflight profile remains staging-only. No migration, deployment, account deletion, live purchase, App Store submission or production feature activation in this PR.
+
+
+## 2 December schema and selection follow-up (review only)
+
+Read-only inventory: staging is channel-keyed (15 columns, no platform CHECK), with staging/android and preview/other + production/other rows. Production is platform-keyed (9 columns, CHECK android/other). Neither has an ios row. Staging and production migrations must therefore be independently reviewed; do not copy DDL between environments.
+
+The client disambiguates a platform query returning PGRST116 by requiring the same platform AND configured release channel. A missing matching row or persistent ambiguity fails closed; service errors never trigger alternate policy reads. Existing missing-column fallback (42703) remains for legacy channel-only schemas. This does not resolve a genuinely absent staging/other policy or align the server's existing all-matching-row enforcement; those are rollout prerequisites, not reasons to silently choose another channel.
+
+Before explicit iOS activation: establish one authoritative row per platform within each environment (or a reviewed channel/platform contract consistently enforced by all transports), preserve Android and other behavior, then add a separate iOS policy at the approved minimum. Use an opt-in client platform selection shared by startup, cache and Edge headers. Verify missing rows, rejected requests and physical devices. No feature flag or database change in this follow-up.

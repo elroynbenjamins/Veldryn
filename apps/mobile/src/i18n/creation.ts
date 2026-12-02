@@ -4,6 +4,18 @@ import {createTranslator,interpolateTranslation,type TranslationParams} from './
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
 export const creationTranslationRows = {
+  "Prepare for Ironwood": ["Bereite dich auf Ironwood vor","Prepárate para Ironwood","Bereid je voor op Ironwood","Preparati per Ironwood","Préparez-vous pour Ironwood"],
+  "Prepare food for longer hunts. Combat rewards raise your character level.": ["Bereite Nahrung für längere Jagden zu. Kampfbelohnungen erhöhen deine Charakterstufe.","Prepara comida para cacerías más largas. Las recompensas de combate suben el nivel de personaje.","Bereid eten voor langere jachten. Gevechtsbeloningen verhogen je personageniveau.","Prepara cibo per cacce più lunghe. Le ricompense di combattimento aumentano il livello del personaggio.","Préparez de la nourriture pour les longues chasses. Les récompenses de combat augmentent votre niveau de personnage."],
+  "Gather wood": ["Sammle Holz","Recoge madera","Verzamel hout","Raccogli legna","Ramassez du bois"],
+  "Catch fish": ["Fange Fische","Pesca","Vang vis","Pesca","Pêchez"],
+  "Prepare food": ["Bereite Nahrung zu","Prepara comida","Bereid eten","Prepara cibo","Préparez de la nourriture"],
+  "Ironwood access": ["Zugang zu Ironwood","Acceso a Ironwood","Toegang tot Ironwood","Accesso a Ironwood","Accès à Ironwood"],
+  "Character level": ["Charakterstufe","Nivel de personaje","Personageniveau","Livello del personaggio","Niveau de personnage"],
+  "Continue tutorial": ["Tutorial fortsetzen","Continuar tutorial","Tutorial voortzetten","Continua tutorial","Continuer le tutoriel"],
+  "Close tutorial": ["Tutorial schließen","Cerrar tutorial","Tutorial sluiten","Chiudi tutorial","Fermer le tutoriel"],
+  "Woodcutting": ["Holzfällen","Tala","Houthakken","Taglio della legna","Bûcheronnage"],
+  "Fishing": ["Angeln","Pesca","Vissen","Pesca","Pêche"],
+  "Cooking": ["Kochen","Cocina","Koken","Cucina","Cuisine"],
   "PREPARE FOR COMBAT": ["KAMPFVORBEREITUNG","PREPÁRATE PARA COMBATIR","BEREID JE VOOR OP GEVECHT","PREPARATI AL COMBATTIMENTO","PRÉPAREZ LE COMBAT"],
   "Set up automatic healing": ["Automatische Heilung einrichten","Configura la curación automática","Stel automatische genezing in","Configura la guarigione automatica","Configurez les soins automatiques"],
   "You have received 10 Travel Rations and 10 Cooked Meadow Perch. Food restores health automatically during ordinary hunts.": ["Du hast 10 Reiserationen und 10 gekochte Wiesenbarsche erhalten. Nahrung heilt dich bei normalen Jagden automatisch.","Has recibido 10 raciones de viaje y 10 percas de pradera cocinadas. La comida restaura salud automáticamente durante las cacerías normales.","Je hebt 10 reisrantsoenen en 10 gekookte weidebaarzen ontvangen. Eten herstelt automatisch je gezondheid tijdens gewone jachten.","Hai ricevuto 10 razioni da viaggio e 10 persici di prato cotti. Il cibo ripristina automaticamente la salute durante le cacce normali.","Vous avez reçu 10 rations de voyage et 10 perches des prés cuites. La nourriture restaure automatiquement la santé pendant les chasses ordinaires."],

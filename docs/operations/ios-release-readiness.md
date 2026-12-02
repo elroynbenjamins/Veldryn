@@ -32,6 +32,17 @@ Cleanup is covered by offline regression tests using a mocked management API, in
 ## Reward settlement extension
 The staged gameplay scenario additionally waits for a ready collection action, checks the actual settled reward modal, verifies a positive Copper Ore loot entry, and checks that the active mining target is restored after app restart. Test IDs are stable across languages and do not change game mechanics. This extension does not prove account linking or multiplayer, and is only verified end to end by an explicit staging gameplay dispatch with cleanup enabled.
 
+## EAS archive preflight and size audit
+
+This monorepo has a Git-root `.easignore` as well as an app-local ignore file. Expo uses the Git-root archive exclusions; do not assume the app-local list alone reduces upload size. The Git-root file now excludes server-only `backend/*` while explicitly preserving `backend/src/**` and package metadata that the mobile bundler may need. Preserve `packages/guild-shop/src` and all mobile runtime assets.
+
+Inspect the exact iOS TestFlight archive **without starting a cloud build**, from `apps/mobile`, before relying on any size improvement:
+
+- **Windows PowerShell:** `npx eas-cli@latest build:inspect --platform ios --profile ios-testflight --stage archive --output "$env:TEMP\\veldryn-eas-ios-archive" --force`
+- **Linux/macOS:** `npx eas-cli@latest build:inspect --platform ios --profile ios-testflight --stage archive --output /tmp/veldryn-eas-ios-archive --force`
+
+Check that the inspected archive includes `backend/src`, `packages/guild-shop/src`, `apps/mobile/assets`, `apps/mobile/app.json`, and the committed dependency lock. Measure its total size and biggest directories locally, then perform a signed cloud build and inspect the resulting app behavior. No archive-size reduction, native build success or TestFlight acceptance is claimed until these checks actually run. Never exclude runtime assets or shared source solely to suppress the archive warning.
+
 ## Internal TestFlight (signed staging build; not public release)
 
 The dedicated `ios-testflight` EAS profile inherits staging, uses store distribution, the preview EAS environment, a physical-device archive and remote automatic build-number increments. Its post-install guard checks the actual EAS environment against staging and refuses production endpoints, Android builds or automated guest markers. New checkout remains unavailable in the existing iOS commerce panel. This profile does not implement StoreKit or authorize public release.

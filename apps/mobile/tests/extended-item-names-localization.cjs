@@ -6,7 +6,7 @@ require.extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(
  fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}
 ).outputText,file);
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
-const {itemDef,ITEMS}=require('../src/content/items.ts');
+const {itemDef,ITEMS,RETIRED_PASSIVE_RECOVERY_GEM_ID}=require('../src/content/items.ts');
 const {WINTER_HEARTH_GUILD_RELEASED}=require('../src/core/release-flags.ts');
 const {NOVICE_ITEMS}=require('../src/content/novice-sets.ts');
 const {starterItemNames,allItemNames,localizedItemName,seasonalItemNames}=require('../src/i18n/starter-item-names.ts');
@@ -26,7 +26,14 @@ const content=fs.readFileSync(path.join(__dirname,'../src/content/items.ts'),'ut
 const base=[...content.matchAll(/\{id:'([^']+)',name:'([^']+)',type:'([^']+)'/g)];
 const names=new Map(base.map(x=>[x[1],x[2]]));
 const seasonalId='FROSTFALL_CHRISTMAS_LIGHTS_2026';
-assert.equal(names.size,112,'base and authored seasonal catalog layout changed: update localization coverage');
+assert.equal(names.size,111,'active base and authored seasonal catalog layout changed: update localization coverage');
+assert.equal(RETIRED_PASSIVE_RECOVERY_GEM_ID,'RENEWAL_SIGIL');
+assert.ok(!names.has(RETIRED_PASSIVE_RECOVERY_GEM_ID),'retired sigil is not authored in the active base catalog');
+assert.ok(!ITEMS.some(item=>item.id===RETIRED_PASSIVE_RECOVERY_GEM_ID),'retired sigil is not available in the active runtime catalog');
+const retired=itemDef(RETIRED_PASSIVE_RECOVERY_GEM_ID);
+assert.equal(retired.gemEffect,undefined,'legacy item has no recovery effect');
+assert.equal(retired.value,560,'legacy item retains sale value');
+names.set(retired.id,retired.name); // Preserve historical item-name coverage for existing owners.
 assert.deepEqual(Object.keys(seasonalItemNames),[seasonalId]);
 assert.equal(seasonalItemNames[seasonalId].en,names.get(seasonalId),'Seasonal English name matches the authored source');
 assert.deepEqual(Object.keys(seasonalItemNames[seasonalId]).sort(),langs.slice().sort());
@@ -56,4 +63,4 @@ for(const relative of ['components/ItemQuickInspect.tsx','screens/InventoryScree
  const ast=ts.createSourceFile(relative,screen,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(ast.parseDiagnostics.length,0,relative+' valid JSX');
 }
-console.log('PASS: all 111 base items and the gated seasonal item have exact source-guarded names in all eight languages; non-cataloged unique equipment falls back');
+console.log('PASS: all 110 active base items, the retired sell-only sigil and the gated seasonal item have exact source-guarded names in all eight languages; non-cataloged unique equipment falls back');

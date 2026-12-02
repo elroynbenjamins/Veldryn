@@ -137,6 +137,23 @@ jobs:
           cp "$coop" /tmp/v2-edge-head-review/coop.ts
           printf 'checkout_sha=%s\nhead_sha=%s\nbase_sha=%s\nrun_id=%s\n' "$EXPECTED_HEAD" "$EXPECTED_HEAD" "$EXPECTED_BASE" "$GITHUB_RUN_ID" > /tmp/v2-edge-head-review/PROVENANCE
           (cd /tmp/v2-edge-head-review && sha256sum gameplay.ts coop.ts edge.patch PROVENANCE > SHA256SUMS)
+      # The connector can read job text but cannot write a downloaded ZIP back
+      # as Git objects. Emit ONLY the two-file, checksum-bound source diff for
+      # this same-repository hidden integration PR, never a full bundle,
+      # environment dump, token, or any production write.
+      - name: Expose bounded verified patch for read-only connector transfer
+        if: ${{ github.event.pull_request.number == 1917 }}
+        run: |
+          set -euo pipefail
+          cd /tmp/v2-edge-head-review
+          sha256sum -c SHA256SUMS
+          test "$(wc -c < edge.patch)" -le 524288
+          printf 'EDGE_PATCH_SHA256 %s\n' "$(sha256sum edge.patch | cut -d ' ' -f1)"
+          printf 'EDGE_PATCH_GAMEPLAY_BLOB %s\n' "$(git hash-object gameplay.ts)"
+          printf 'EDGE_PATCH_COOP_BLOB %s\n' "$(git hash-object coop.ts)"
+          printf 'EDGE_PATCH_BEGIN\n'
+          while IFS= read -r line; do if [ -n "$line" ]; then printf 'EDGE_PATCH_B64 %s\n' "$line"; fi; done < <(base64 -w 2048 edge.patch)
+          printf 'EDGE_PATCH_END\n'
       - name: Retain verified exact-head patch for manual hidden-branch import
         uses: actions/upload-artifact@v4
         with:

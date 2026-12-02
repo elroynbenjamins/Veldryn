@@ -110,12 +110,14 @@ for(let i=0;i<100&&!plain;i++){
  if(attempt.preview[0].traitIds.length===0)plain=attempt;
 }
 assert.ok(plain,'Asterfall normal should offer some zero-trait rolls');
+if(!plain)throw Error('missing_zero_trait_candidate');
+const plainCandidate=plain;
 const plainBase=[base('UNROLLED','guardian')];
-const plainReceipt:PersistedEnemyKitV2={...plain,
+const plainReceipt:PersistedEnemyKitV2={...plainCandidate,
  source:'server-persisted-v2',revision:1};
 assert.deepEqual(verifyPersistedEnemyKitsV2(plainBase,plainReceipt).enemies,
- plain.preparedEnemies);
-const forgedPlain=plain.preparedEnemies.map(e=>({
+ plainCandidate.preparedEnemies);
+const forgedPlain=plainCandidate.preparedEnemies.map(e=>({
  ...e,stats:{...e.stats,maxHp:e.stats.maxHp*2},
 }));
 rejects(()=>verifyPersistedEnemyKitsV2(plainBase,{

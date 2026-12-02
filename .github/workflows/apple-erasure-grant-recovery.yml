@@ -10,6 +10,8 @@ on:
       - 'backend/tests/apple-erasure-postgres-store.test.mjs'
       - 'docs/operations/account-erasure-apple-grant-vault-candidate.sql'
       - 'backend/tests/fixtures/account-erasure-apple-grant-vault.test.sql'
+      - 'docs/operations/account-erasure-apple-proof-candidate.sql'
+      - 'backend/tests/fixtures/account-erasure-apple-proof.test.sql'
       - '.github/workflows/apple-erasure-grant-recovery.yml'
 permissions:
   contents: read
@@ -49,3 +51,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-grant-vault.test.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-proof.test.sql

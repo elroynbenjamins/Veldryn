@@ -297,7 +297,9 @@ function regionalEquippedTierGap(state:GameState,expectedTier:number){
   return (gap+Math.max(0,10-items.length)*expectedTier)/10;
 }
 
-function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true):GameState{
+/** Nonpersisted internal review hook. Existing runtime callers omit it. */
+export type QueueBoundaryReview=(settled:GameState,entry:import('./types').QueuedActivity,nowMs:number,previousKind?:ActiveActivity['kind'])=>GameState;
+function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=false,index=0,allowAutoTravel=true,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind']):GameState{
  state=recoverOrphanedFaithPractice(state,nowMs);
  if(!state.character)throw new Error('Create a character first.');
  if(state.activity)throw new Error('Stop the current activity before starting the queue.');
@@ -305,14 +307,16 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state)),next=queue[index];
  if(!next)throw new Error('Action queue is empty.');
  try{
-  const readiness=queuedActivityReadiness(state,next,allowAutoTravel);
+  const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
+  if(boundaryReview&&(prepared.activity||prepared.character?.id!==state.character.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
+  const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
   // The previous activity has already been settled before this call. Travel
   // changes location only at the actual handoff boundary, never earns extra
   // offline time, and never bypasses travel, content or entitlement gates.
-  const launch=allowAutoTravel&&destination&&destination.id!==state.currentRegionId
-   ?{...state,currentRegionId:destination.id}:state;
+  const launch=allowAutoTravel&&destination&&destination.id!==prepared.currentRegionId
+   ?{...prepared,currentRegionId:destination.id}:prepared;
   const started=next.kind==='combat'
    ?startCombat(launch,next.targetId,nowMs,next.combatTacticId??'balanced',next.huntGoalId??'open')
    :next.kind==='faith'
@@ -335,41 +339,45 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
   return {...state,character:{...state.character!,activityQueue:queue,activityQueuePausedReason:reason}};
  }
 }
-export function startNextQueuedActivity(state:GameState,nowMs:number){
+export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview){
+ const previousKind=state.activity?.kind;
  if(state.activity?.queueGoalCompletedAtMs!==undefined&&state.activity.kind!=='combat'&&state.character?.activityQueueCombatRecovery){
-  state=claimActivity(state,nowMs).state;
+  const before=state.activity;
+  state=claimActivity(state,nowMs,boundaryReview).state;
+  // If the claim already started the next task, never clear it or start twice.
+  if(boundaryReview&&state.activity&&(state.activity.kind!==before.kind||state.activity.targetId!==before.targetId||state.activity.startedAtMs!==before.startedAtMs))return state;
   state={...state,activity:null};
  }
- return tryStartNextQueuedActivity(state,nowMs,true);
+ return tryStartNextQueuedActivity(state,nowMs,true,0,true,boundaryReview,previousKind);
 }
 function continueCompletedQueueActivity(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle){
  return {...state,activity:{...source,lastClaimAtMs:nowMs,queueGoalCompletedAtMs:source.queueGoalCompletedAtMs??nowMs,progressFraction:reward.nextProgressFraction,sessionKills:(source.sessionKills??0)+(source.kind==='combat'?reward.kills:0),sessionChampions:(source.sessionChampions??0)+(reward.championEncounters?.count??0)}};
 }
-function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle){
+function autoAdvanceActivityQueue(state:GameState,nowMs:number,source:ActiveActivity,reward:RewardBundle,boundaryReview?:QueueBoundaryReview){
  if(!state.character)return state;
  if(!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length){
   if(!source.queueManaged)return state;
   return continueCompletedQueueActivity(state,nowMs,source,reward);
  }
- const next=tryStartNextQueuedActivity(state,nowMs,false);
+ const next=tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,source.kind);
  if(next.activity||!state.character.activityQueueCombatRecovery)return next;
  const safeIndex=state.character.activityQueue?.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready)??-1;
- if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false);
+ if(safeIndex>=0)return tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,source.kind);
  return source.kind!=='combat'?continueCompletedQueueActivity(next,nowMs,source,reward):next;
 }
 /** Timed, finite queue entries end cleanly when their work is spent. */
-function startFinishedQueuedActivity(state:GameState,nowMs:number){
+function startFinishedQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview,previousKind?:ActiveActivity['kind']){
  if(!state.character?.activityQueue?.length)return state;
- return tryStartNextQueuedActivity(state,nowMs,false);
+ return tryStartNextQueuedActivity(state,nowMs,false,0,true,boundaryReview,previousKind);
 }
-function recoverCombatQueue(state:GameState,nowMs:number,reason:string){
+function recoverCombatQueue(state:GameState,nowMs:number,reason:string,boundaryReview?:QueueBoundaryReview){
  if(!state.character)return state;
  const rule=activeIdleRuleForState(state);
  const minimumFood=Math.max(state.settings.stopCombatWhenOutOfFood||rule?.stopIfOutOfFood?1:0,...(rule?.conditions.filter(row=>row.enabled&&row.kind==='food_below').map(row=>row.value+1)??[]));
  state={...state,character:{...state.character,activityQueueCombatRecovery:{needsHealing:reason.toLowerCase().includes('injured'),minimumFood}}};
  const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state));
  const safeIndex=queue.findIndex(entry=>entry.kind!=='combat'&&queuedActivityReadiness(state,entry,false).ready);
- return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false):pauseActivityQueue(state,reason);
+ return safeIndex>=0?tryStartNextQueuedActivity(state,nowMs,false,safeIndex,false,boundaryReview,'combat'):pauseActivityQueue(state,reason);
 }
 function pauseActivityQueue(state:GameState,reason:string){
  if(!state.character||!normalizeActivityQueue(state.character.activityQueue,activityQueueCapacity(state)).length)return state;

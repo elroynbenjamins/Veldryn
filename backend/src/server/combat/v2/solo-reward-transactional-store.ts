@@ -9,6 +9,7 @@
  * adapter fails closed on missing tables/writers and cannot mint live rewards.
  */
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {projectCombinedClassXpReviewV2,projectMigratedProfessionXpReviewV2,validateCombinedClassSkillReviewV2} from './solo-reward-xp-projection-review';
 import type {TrustedSoloIdentityV2} from './solo-encounter-persistence';
 import type {
  SoloRewardReceiptV2,SoloRewardGrantV2,SoloRewardSettlementStoreV2,
@@ -60,6 +61,10 @@ export interface CombatV2RewardSqlStoreDeps {
  readonly canonicalMaterialRoutingReviewOnly?:true;
  /** Hidden mixed Gold, Essence and curated materials only; requires canonical claimed history. */
  readonly canonicalMixedReviewOnly?:true;
+ /** Optional review of already migrated banks. No runtime policy or route. */
+ readonly canonicalXpBanksReviewOnly?:true;
+ /** Explicit policy-authorized profession targets; never inferred from player selection. */
+ readonly reviewProfessionTargets?:readonly string[];
  /** Use existing already-claimed account history rather than a synthetic Inbox writer. */
  readonly canonicalClaimedHistoryReviewOnly?:true;
 }
@@ -431,6 +436,55 @@ async function creditCanonicalRoutedMaterialReview(
   fail('routing_write_mismatch');
  return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
 }
+// New private per-character bank, review DDL only. Never write legacy
+// disciplines, character.xp, character_skills or overall XP for these grants.
+const XP_READ=`select b.mastery,b.profession_xp,b.bank_revision::text as bank_revision,
+ (s.prepared_at>b.activated_at and b.activated_at<=now() and b.migration_game_revision<=g.revision) as after_cutover
+ from private.character_skill_banks_v2 b
+ join private.combat_v2_solo_snapshots_v1 s on s.character_id=b.character_id
+ join public.online_game_states g on g.account_id=s.account_id
+ where b.character_id=$1::uuid and s.account_id=$2::uuid and s.encounter_id=$3 for update of b`;
+const XP_CHARACTER=`select state#>$2::text[] as character from public.online_game_states where account_id=$1::uuid`;
+const XP_WRITE=`update private.character_skill_banks_v2 set mastery=$2::jsonb,profession_xp=$3::jsonb,
+ bank_revision=bank_revision+1,updated_at=now()
+ where character_id=$1::uuid and bank_revision=$4::bigint
+ and mastery=$5::jsonb and profession_xp=$6::jsonb
+ returning mastery,profession_xp,bank_revision::text as bank_revision`;
+const PROFESSION_IDS_REVIEW=new Set(['mining','woodcutting','fishing','herbalism','smithing','cooking','alchemy','tailoring','enchanting']);
+const xpResourceAllowed=(id:string,targets:ReadonlySet<string>)=>id==='class_combat'||(id.startsWith('profession:')&&targets.has(id.slice(11)));
+async function creditCanonicalXpReview(
+ tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,targets:ReadonlySet<string>,
+):Promise<CombatV2RewardGrantWriteProof>{
+ if(grant.kind!=='skill_xp'||!xpResourceAllowed(grant.resourceId,targets))fail('xp_review_target_not_approved');
+ const {targetPath}=await lockedCurrencyState(tx,scope);
+ const owner=await tx.query<GoldRow>(GOLD_PROFILE,[scope.characterId,scope.accountId]);
+ if(owner.rows.length!==1)fail('xp_review_ownership_unverified');
+ const identity=await tx.query<{character:unknown}>(XP_CHARACTER,[scope.accountId,targetPath.slice(0,-1)]);
+ const ch=identity.rows[0]?.character;
+ if(identity.rows.length!==1||!record(ch)||ch.id!==scope.characterId||typeof ch.classId!=='string')
+  throw Error('combat_v2_reward_sql_xp_review_character_unverified');
+ const r=await tx.query<{mastery:unknown;profession_xp:unknown;bank_revision:string;after_cutover:boolean}>(XP_READ,[scope.characterId,scope.accountId,scope.encounterId]);
+ const b=r.rows[0];
+ if(r.rows.length!==1||!b||b.after_cutover!==true||!record(b.profession_xp))
+  throw Error('combat_v2_reward_sql_xp_review_bank_not_activated');
+ const before=validateCombinedClassSkillReviewV2(b.mastery);
+ if(before.classId!==ch.classId)fail('xp_review_class_mismatch');
+ const rev=checkedGold(b.bank_revision);
+ if(rev>=MAX_SAFE)fail('xp_review_revision_overflow');
+ const mastery=grant.resourceId==='class_combat'?projectCombinedClassXpReviewV2(before,grant.amount):before;
+ const professions=grant.resourceId==='class_combat'?b.profession_xp:
+  projectMigratedProfessionXpReviewV2(b.profession_xp,grant.resourceId.slice(11),grant.amount).professionXp;
+ const saved=await tx.query<{mastery:unknown;profession_xp:unknown;bank_revision:string}>(XP_WRITE,[
+  scope.characterId,JSON.stringify(mastery),JSON.stringify(professions),String(rev),
+  JSON.stringify(b.mastery),JSON.stringify(b.profession_xp),
+ ]);
+ const v=saved.rows[0];
+ if(saved.rows.length!==1||!v||v.bank_revision!==String(rev+1n)||
+    enemyV2SnapshotDigest(v.mastery)!==enemyV2SnapshotDigest(mastery)||
+    enemyV2SnapshotDigest(v.profession_xp)!==enemyV2SnapshotDigest(professions))
+  fail('xp_review_write_mismatch');
+ return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
+}
 // Existing Inbox schema accepts gift history. No claimable attachments; no second payout.
 // No ON CONFLICT ignore: an unexpected pre-existing notice must abort the new settlement.
 const INSERT_CLAIMED_HISTORY=`insert into private.reward_inbox_v1
@@ -442,7 +496,7 @@ async function appendCanonicalClaimedHistoryReview(
  tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,receipt:SoloRewardReceiptV2,
 ):Promise<CombatV2RewardInboxWriteProof>{
  const labels=receipt.grants.map(grant=>{
-  const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':ROUTED_MATERIALS[grant.resourceId];
+  const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':grant.kind==='skill_xp'?(grant.resourceId==='class_combat'?'Class Mastery XP':grant.resourceId.slice(11)+' XP'):ROUTED_MATERIALS[grant.resourceId];
   if(!label)fail('canonical_history_resource_unverified');
   return grant.amount+' '+label;
  });
@@ -481,6 +535,11 @@ export function transactionalSoloRewardStoreV2(
  if(canonicalMaterialRoutingReviewOnly&&!canonicalMaterialReviewOnly)fail('routing_requires_material_review');
  const canonicalClaimedHistoryReviewOnly=deps.canonicalClaimedHistoryReviewOnly===true;
  const canonicalMixedReviewOnly=deps.canonicalMixedReviewOnly===true;
+ const canonicalXpBanksReviewOnly=deps.canonicalXpBanksReviewOnly===true;
+ if(canonicalXpBanksReviewOnly&&!canonicalMixedReviewOnly)fail('xp_review_requires_mixed_mode');
+ const targets=deps.reviewProfessionTargets??[];
+ if(!Array.isArray(targets)||targets.some(t=>!PROFESSION_IDS_REVIEW.has(t))||(!canonicalXpBanksReviewOnly&&targets.length))fail('xp_review_invalid_profession_targets');
+ const professionTargets=new Set(targets);
  const canonicalModes=Number(canonicalGoldReviewOnly)+Number(canonicalEssenceReviewOnly)+Number(canonicalMaterialReviewOnly)+Number(canonicalMixedReviewOnly);
  if(canonicalModes>1)fail('currency_review_modes_conflict');
  if(canonicalClaimedHistoryReviewOnly&&canonicalModes!==1)fail('history_requires_canonical_review_mode');
@@ -558,7 +617,8 @@ export function transactionalSoloRewardStoreV2(
     if(canonicalMixedReviewOnly&&receipt.grants.some(g=>!(
      (g.kind==='gold'&&g.resourceId==='gold')||
      (g.kind==='companion_essence'&&g.resourceId==='essence')||
-     (g.kind==='material'&&routedMaterial(g.resourceId)&&g.amount<=DUST_CAP)
+     (g.kind==='material'&&routedMaterial(g.resourceId)&&g.amount<=DUST_CAP)||
+     (canonicalXpBanksReviewOnly&&g.kind==='skill_xp'&&xpResourceAllowed(g.resourceId,professionTargets))
     )))fail('mixed_review_unsupported_grant');
     // validateReceipt already pins every source to its exact receipt index.
     // Each writer reads the new locked revision, so all grants remain atomic,
@@ -567,6 +627,7 @@ export function transactionalSoloRewardStoreV2(
      const proof=canonicalGoldReviewOnly||(canonicalMixedReviewOnly&&grant.kind==='gold')
       ?await creditCanonicalGoldReview(grantTx,scope,grant)
       :canonicalEssenceReviewOnly||(canonicalMixedReviewOnly&&grant.kind==='companion_essence')?await creditCanonicalEssenceReview(grantTx,scope,grant)
+      :canonicalXpBanksReviewOnly&&grant.kind==='skill_xp'?await creditCanonicalXpReview(grantTx,scope,grant,professionTargets)
       :canonicalMaterialRoutingReviewOnly||canonicalMixedReviewOnly?await creditCanonicalRoutedMaterialReview(grantTx,scope,grant)
       :canonicalMaterialReviewOnly?await creditCanonicalMaterialReview(grantTx,scope,grant)
       :await applyGrant(grantTx,clone(scope),clone(grant));

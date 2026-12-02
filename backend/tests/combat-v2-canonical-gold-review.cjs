@@ -1,5 +1,7 @@
 // Synthetic disposable PGlite PostgreSQL engine; no external DB connection.
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const {transactionalSoloRewardStoreV2}=require('../dist/server/combat/v2/solo-reward-transactional-store.js');
 const {enemyV2SnapshotDigest}=require('../dist/server/combat/v2/enemy-engine-authority.js');
@@ -23,7 +25,7 @@ async function run(){
    create table public.characters(id uuid primary key,account_id uuid not null,gold bigint not null,updated_at timestamptz);
    create table public.character_wallets(character_id uuid primary key,gold bigint not null,updated_at timestamptz);
    create table public.online_game_states(account_id uuid primary key,character_id uuid not null,state jsonb not null,revision bigint not null,updated_at timestamptz);
-   create table private.combat_v2_solo_snapshots_v1(encounter_id text primary key,account_id uuid,character_id uuid,snapshot_digest text,payload jsonb);
+   create table private.combat_v2_solo_snapshots_v1(encounter_id text primary key,account_id uuid,character_id uuid,snapshot_digest text,payload jsonb,prepared_at timestamptz not null default clock_timestamp());
    create table private.combat_v2_solo_reward_receipts_v1(encounter_id text primary key,account_id uuid,character_id uuid,source_key text unique,snapshot_digest text,outcome_digest text,grant_digest text,receipt_digest text,policy_id text,receipt jsonb);
    create table private.qa_gold_inbox(source_key text primary key);
    create table private.qa_entitlements(account_id uuid primary key,vip boolean not null,vip_plus boolean not null);
@@ -36,7 +38,7 @@ async function run(){
    insert into public.online_game_states values ('${accountId}','${characterId}','{"character":{"id":"${characterId}","gold":100},"inventory":{"capacity":2,"stacks":[]},"account":{"bondstones":12},"otherCharacters":[{"character":{"id":"${otherId}","gold":50}}]}',12);
   `);
   async function seed(s){
-   await db.query('insert into private.combat_v2_solo_snapshots_v1 values ($1,$2::uuid,$3::uuid,$4,$5::jsonb)',[s.encounterId,s.accountId,s.characterId,snapshotDigest,JSON.stringify({snapshotDigest})]);
+   await db.query('insert into private.combat_v2_solo_snapshots_v1(encounter_id,account_id,character_id,snapshot_digest,payload) values ($1,$2::uuid,$3::uuid,$4,$5::jsonb)',[s.encounterId,s.accountId,s.characterId,snapshotDigest,JSON.stringify({snapshotDigest})]);
   }
   async function state(){
    const {rows}=await db.query(`select c.gold::text as c,w.gold::text as w,s.state#>>'{character,gold}' as g,s.revision::text as rev,s.state->'otherCharacters' as parked,s.state->'inventory' as inventory,s.state->'account' as account
@@ -221,12 +223,52 @@ async function run(){
   await assert.rejects(multi.commitOnce(mc,mcp),/duplicate key/i);
   assert.equal(await multi.load(mc),null);
   assert.deepEqual(await state(),afterMulti);
+  // Execute actual review DDL, not a second hand-authored table fixture.
+  await db.exec('create role anon; create role authenticated;');
+  await db.exec(fs.readFileSync(path.resolve(__dirname,'../../docs/operations/sql-drafts/20261202_combined_class_skill_banks_REVIEW_ONLY.sql'),'utf8'));
+  const {previewCombinedClassSkillMigrationV2}=require('../dist/server/combat/v2/solo-reward-xp-projection-review.js');
+  const mk=(classId,ids)=>previewCombinedClassSkillMigrationV2({classId,classSkills:ids.map(skillId=>({skillId,xp:0,level:1}))}).combined;
+  const ma=mk('BASTION',['guardcraft','warding']),mb=mk('WAYFINDER',['marksmanship','tracking']);
+  await db.query("update public.online_game_states set state=jsonb_set(jsonb_set(state,'{character,classId}','\"BASTION\"'::jsonb,true),'{otherCharacters,0,character,classId}','\"WAYFINDER\"'::jsonb,true)");
+  await db.query("insert into private.character_skill_banks_v2(character_id,mastery,profession_xp,activated_at,migration_game_revision) values ($1::uuid,$2::jsonb,'{\"mining\":0}'::jsonb,now()-interval '1 minute',12)",[characterId,JSON.stringify(ma)]);
+  await db.query("insert into private.character_skill_banks_v2(character_id,mastery,profession_xp,activated_at,migration_game_revision) values ($1::uuid,$2::jsonb,'{\"mining\":0}'::jsonb,now()-interval '1 minute',12)",[otherId,JSON.stringify(mb)]);
+  const xpStore=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalMixedReviewOnly:true,canonicalClaimedHistoryReviewOnly:true,canonicalXpBanksReviewOnly:true,reviewProfessionTargets:['mining']});
+  const banks=async()=>(await db.query('select character_id::text,mastery,profession_xp,bank_revision::text from private.character_skill_banks_v2 order by character_id')).rows;
+  const initialBanks=await banks(),legacyBefore=await state();
+  const xpScope=scope('QA_XP_MIXED');await seed(xpScope);
+  const xpPlan=bundle(xpScope,[['gold','gold',5],['skill_xp','class_combat',400],['skill_xp','profession:mining',210]]);
+  assert.deepEqual(await xpStore.commitOnce(xpScope,xpPlan),xpPlan);
+  const xpAfter=await banks();
+  assert.equal(xpAfter[0].mastery.xp,400);assert.equal(xpAfter[0].mastery.level,2);
+  assert.equal(xpAfter[0].profession_xp.mining,210);assert.equal(xpAfter[0].bank_revision,'2');
+  assert.deepEqual(xpAfter[1],initialBanks[1]);
+  const goldAfter=await state();assert.equal(goldAfter.g,'125');assert.equal(goldAfter.rev,String(Number(legacyBefore.rev)+1));
+  assert.deepEqual(goldAfter.parked,legacyBefore.parked);
+  for(let i=0;i<16;i++)assert.deepEqual(await xpStore.commitOnce(xpScope,xpPlan),xpPlan);
+  assert.deepEqual(await banks(),xpAfter);assert.deepEqual(await state(),goldAfter);
+  const xpParked={...scope('QA_XP_PARKED'),characterId:otherId};await seed(xpParked);
+  await xpStore.commitOnce(xpParked,receipt(xpParked,7,'skill_xp','class_combat'));
+  const parkedXp=await banks();assert.equal(parkedXp[1].mastery.xp,7);assert.deepEqual(parkedXp[0],xpAfter[0]);
+  assert.deepEqual(await state(),goldAfter);
+  const pre=scope('QA_XP_PRE_CUTOVER');await seed(pre);
+  await db.query("update private.combat_v2_solo_snapshots_v1 set prepared_at=now()-interval '1 day' where encounter_id=$1",[pre.encounterId]);
+  await assert.rejects(xpStore.commitOnce(pre,receipt(pre,1,'skill_xp','class_combat')),/xp_review_bank_not_activated/);
+  const wrong=scope('QA_XP_WRONG_TARGET');await seed(wrong);
+  await assert.rejects(xpStore.commitOnce(wrong,receipt(wrong,1,'skill_xp','profession:fishing')),/mixed_review_unsupported_grant/);
+  const xpLate=scope('QA_XP_LATE');await seed(xpLate);
+  await assert.rejects(xpStore.commitOnce(xpLate,bundle(xpLate,[['gold','gold',5],['skill_xp','class_combat',1],['skill_xp','profession:mining',Number.MAX_SAFE_INTEGER]])),/profession_cap_exceeded/);
+  assert.equal(await xpStore.load(xpLate),null);assert.deepEqual(await banks(),parkedXp);assert.deepEqual(await state(),goldAfter);
+  const xpCollision=scope('QA_XP_HISTORY_COLLISION');await seed(xpCollision);
+  const xcp=bundle(xpCollision,[['gold','gold',5],['skill_xp','class_combat',1]]);
+  await db.query("insert into private.reward_inbox_v1(account_id,source_key,source_kind,source_id,title,body,attachments) values ($1::uuid,$2,'gift',gen_random_uuid(),'existing','existing','[]'::jsonb)",[accountId,xcp.sourceKey]);
+  await assert.rejects(xpStore.commitOnce(xpCollision,xcp),/duplicate key/i);
+  assert.deepEqual(await banks(),parkedXp);assert.deepEqual(await state(),goldAfter);
   await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
   assert.equal((await state()).w,'99');
-  assert.equal((await state()).g,'120');
+  assert.equal((await state()).g,'125');
   assert.equal(connections,0);
-  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback; curated material bank/overflow, expired stock rejection and server VIP capacity; parked routing and mixed reward rollback/retry');
+  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback; curated material bank/overflow, expired stock rejection and server VIP capacity; parked routing and mixed reward rollback/retry; private XP bank cutover, scoped target and atomic rollback');
  }finally{await db.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

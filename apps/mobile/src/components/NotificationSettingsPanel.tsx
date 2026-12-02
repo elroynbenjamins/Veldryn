@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {Panel} from './Panel';
@@ -28,8 +28,13 @@ function Choice({title,selected,disabled,onPress}:{title:string;selected:boolean
 
 /** Existing Settings styling; no new theme/palette or redesigned navigation. */
 export function NotificationSettingsPanel({online,language}:{online:boolean;language:GameState['settings']['language']}){
- const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {session}=useAuthSession(),accountId=session?.user.id;
+ // A new account or online scope gets a fresh component and never inherits pending feedback.
+ return <ScopedNotificationSettings key={JSON.stringify([accountId,online])} online={online} accountId={accountId} language={language}/>;
+}
+function ScopedNotificationSettings({online,accountId,language}:{online:boolean;accountId:string|undefined;language:GameState['settings']['language']}){
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const lifetime=useRef(0),saving=useRef(false);
  const a=(v:string)=>recentScreenText(language,v);
  const [loaded,setLoaded]=useState<{accountId:string;current:NotificationPreferences;original:NotificationPreferences}|null>(null);
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
@@ -41,32 +46,39 @@ export function NotificationSettingsPanel({online,language}:{online:boolean;lang
   setSuccess(false);
  };
  useEffect(()=>{
-  if(!online||!accountId){setLoaded(null);return;}
-  let alive=true;
+  const generation=++lifetime.current;
+  const alive=()=>lifetime.current===generation;
+  if(!online||!accountId){setLoaded(null);setLoading(false);return()=>{lifetime.current++;};}
   setLoaded(null);setError('');setLoading(true);setSuccess(false);
   void (async()=>{
    try{
     await registerDungeonReminderTimeZone();
+    if(!alive())return;
     const value=await loadNotificationPreferences();
-    if(alive)setLoaded({accountId,current:value,original:value});
+    if(alive())setLoaded({accountId,current:value,original:value});
    }catch{
-    if(alive)setError('Notification settings are unavailable. Try again after updating the app.');
-   }finally{if(alive)setLoading(false);}
+    if(alive())setError('Notification settings are unavailable. Try again after updating the app.');
+   }finally{if(alive())setLoading(false);}
   })();
-  return()=>{alive=false;};
+  return()=>{lifetime.current++;};
  },[accountId,online]);
  const save=async()=>{
-  if(disabled||!draft||!accountId)return;
+  if(disabled||!draft||!accountId||saving.current)return;
+  const generation=lifetime.current;
+  const alive=()=>lifetime.current===generation;
+  saving.current=true;
   setBusy(true);setError('');setSuccess(false);
   try{
    await saveNotificationPreferences(draft);
+   if(!alive())return;
    const latest=await loadNotificationPreferences();
+   if(!alive())return;
    if(!notificationPreferencesMatch(draft,latest))throw new Error('Notification preference readback mismatch');
    setLoaded(prev=>prev?.accountId===accountId?{accountId,current:latest,original:latest}:prev);
    setSuccess(true);
   }catch{
-   setError('Unable to save notification settings. Please try again.');
-  }finally{setBusy(false);}
+   if(alive())setError('Unable to save notification settings. Please try again.');
+  }finally{saving.current=false;if(alive())setBusy(false);}
  };
  const changed=Boolean(data&&JSON.stringify(data.current)!==JSON.stringify(data.original));
  return <Panel>

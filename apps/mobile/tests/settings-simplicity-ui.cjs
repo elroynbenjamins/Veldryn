@@ -60,3 +60,9 @@ assert(!soundPanel.includes('<ScrollView')&&!soundPanel.includes('setTab('),'Sou
 assert(soundPanel.includes("musicContexts:{}}"),'Area reset preserves the independent master volume levels');
 assert(soundPanel.includes("playMusicPreview(track??id)")&&soundPanel.includes("stopMusicPreview()"),'Inline track preview plays the selected theme and restores the scene');
 console.log('PASS six Settings categories, scrollable audio customization, Account Store route, Display and safe flows');
+
+const notificationsPanel=fs.readFileSync(path.join(root,'src/components/NotificationSettingsPanel.tsx'),'utf8');
+assert(notificationsPanel.includes('key={JSON.stringify([accountId,online])}'),'Account/online scope remounts notification settings');
+assert(notificationsPanel.includes('||saving.current)return;'),'Duplicate saves are serialized synchronously');
+assert(notificationsPanel.includes('await saveNotificationPreferences(draft);\n   if(!alive())return;\n   const latest=await loadNotificationPreferences();\n   if(!alive())return;'),'Retired saves cannot start readback or update the UI after readback');
+assert(notificationsPanel.includes('return()=>{lifetime.current++;};'),'Unmount retires pending work');

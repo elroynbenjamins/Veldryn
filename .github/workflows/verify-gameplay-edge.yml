@@ -85,12 +85,12 @@ jobs:
 
   # Exact branch-head patch is separate from the ordinary PR merge-checkout
   # parity gate. Never use a merge artifact to overwrite a different tree.
-  # Restricted to the existing hidden consolidated 2.0 draft; no writes to
+  # Restricted to three explicitly named hidden 2.0 drafts; no writes to
   # Git refs, no deployment credentials and no relaxed required checks.
   exact_head_review:
     name: Hidden 2.0 exact-head Edge regeneration patch
     needs: verify
-    if: ${{ always() && needs.verify.result == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.number == 2008 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'review/v2-set-milestone-budget-20261129' && github.event.pull_request.base.ref == 'review/v2-equipment-specialization-synergy-20261129' }}
+    if: ${{ always() && needs.verify.result == 'failure' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && ((github.event.pull_request.number == 2008 && github.event.pull_request.head.ref == 'review/v2-set-milestone-budget-20261129' && github.event.pull_request.base.ref == 'review/v2-equipment-specialization-synergy-20261129') || (github.event.pull_request.number == 2012 && github.event.pull_request.head.ref == 'feature/gathering-v2-resource-families-20261129' && github.event.pull_request.base.ref == 'review/v2-set-milestone-budget-20261129') || (github.event.pull_request.number == 1917 && github.event.pull_request.head.ref == 'review/world-boss-v91-shared-engine-preview-20261126' && github.event.pull_request.base.ref == 'feature/gathering-v2-resource-families-20261129')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -117,6 +117,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           test -z "$(git status --porcelain)"
+          node tools/tests/combat-v2-edge-isolation.test.mjs
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
           gameplay=backend/supabase/functions/gameplay/index.ts

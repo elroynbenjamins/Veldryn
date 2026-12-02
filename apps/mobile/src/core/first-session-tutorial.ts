@@ -60,4 +60,16 @@ export function firstSessionTutorialStep(state:FirstSessionTutorialHost,complete
  else id=questId==='QST_004'?'gear_check':'level_ten';
  return completed.includes(id)?undefined:STEPS.find(row=>row.id===id);
 }
+/** Display only collected quest progress. Never infer completion from an activity preview. */
+export function tutorialObjectiveProgress(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep,required:number){
+ if(!Number.isFinite(required)||required<=0)return undefined;
+ const quest=state.quests.find(row=>row.questId===step.questId);
+ if(!quest||quest.status==='locked')return undefined;
+ const raw=quest.status==='complete'||quest.status==='claimed'?required:quest.progress;
+ const current=Math.max(0,Math.min(required,Number.isFinite(raw)?raw:0));
+ return {current,target:required};
+}
+export function replayFirstSessionTutorialStep(state:FirstSessionTutorialHost,completed:readonly string[]){
+ return firstSessionTutorialStep(state,completed.filter(id=>id==='food_setup'||id==='food_primary'));
+}
 export function firstSessionTutorialSteps(){return STEPS;}

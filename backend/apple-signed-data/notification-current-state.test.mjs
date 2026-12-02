@@ -110,7 +110,7 @@ test('provider errors and ambiguous subscription state never imply verified no-e
  await assert.rejects(x.create().inspect(task,owner),{message:'APPLE_CURRENT_STATE_UNAVAILABLE'});
  const y=fixture();y.state.item={...item,status:99};
  await assert.rejects(y.create().inspect(task,owner),/APPLE_CURRENT_STATE_UNAVAILABLE/);
- const z=fixture();z.state.clock=now+180000;
+ const z=fixture();
  // A snapshot that spans a stale request must never be treated as current.
  z.provider.getAllSubscriptionStatuses=async()=>{z.state.clock=now+180000;return {environment:'Sandbox',bundleId:APPLE_BUNDLE_ID,data:[{lastTransactions:[item]}]}};
  await assert.rejects(z.create().inspect(task,owner),/APPLE_CURRENT_STATE_UNAVAILABLE/);

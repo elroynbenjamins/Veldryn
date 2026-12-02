@@ -1,8 +1,8 @@
 import type {GameState} from './types';
 import {PROFILE_ANIMATED_COSMETICS_RELEASED} from './release-flags';
+import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 
 export const PROFILE_COSMETICS_TESTER_ENTITLEMENT='profile_cosmetics_tester_v1';
-
 export function profileCosmeticsTester(state:GameState){
  return state.account.entitlements?.[PROFILE_COSMETICS_TESTER_ENTITLEMENT]===true;
 }
@@ -10,11 +10,25 @@ export function profileAnimatedCosmeticsEnabled(state:GameState){
  return PROFILE_ANIMATED_COSMETICS_RELEASED||profileCosmeticsTester(state);
 }
 
-import {wave2SetFor,wave2Owned,wave2HasEffect} from './profile-cosmetic-wave2';
-/** New standard items follow actual ownership and certification, never tester status. */
+/** Runtime readiness and account ownership are independent of release visibility.
+ * Reserve future redesign namespaces too, without registering or granting any new ID. */
+export function normalAnimatedCosmeticId(kind:'border'|'effect'|'icon'|'background',id:string):boolean{
+ if(kind!=='background'&&wave2SetFor(kind,id))return true;
+ if(kind==='effect')return /^(?:effect_gloamward_wisps|effect_frostbound_winter_veil|effect_amberglass_ember_motes|effect_briarbound_verdant_whispers|effect_nightreaver_signature|effect_moonblossom_signature|effect_sunforged_signature)$/.test(id);
+ return /^cosmetic:(?:gloamward|frostbound|amberglass|briarbound|tideborne|clockwork|stormforged|crimson-oath|nightreaver|moonblossom|sunforged):/.test(id);
+}
+export function normalAnimatedCosmeticVisible(state:GameState,kind:'border'|'effect'|'icon'|'background',id:string){
+ return !normalAnimatedCosmeticId(kind,id)||profileAnimatedCosmeticsEnabled(state);
+}
+/** Public spectators do not inherit wardrobe access. Only the server-projected
+ * equipped appearance of an authorized preview owner is renderable before release. */
+export function normalAnimatedPublicVisible(kind:'border'|'effect'|'icon'|'background',id:string,testerPreview:boolean){
+ return !normalAnimatedCosmeticId(kind,id)||PROFILE_ANIMATED_COSMETICS_RELEASED||testerPreview===true;
+}
 export function profileAnimatedEffectCategoryEnabled(state:GameState){
- return profileAnimatedCosmeticsEnabled(state)||wave2HasEffect(state.account);
+ return profileAnimatedCosmeticsEnabled(state);
 }
 export function profileAnimatedPieceEnabled(state:GameState,kind:'border'|'effect',id:string){
- return wave2SetFor(kind,id)?wave2Owned(state.account,kind,id):profileAnimatedCosmeticsEnabled(state);
+ if(!profileAnimatedCosmeticsEnabled(state))return false;
+ return wave2SetFor(kind,id)?wave2Owned(state.account,kind,id):true;
 }

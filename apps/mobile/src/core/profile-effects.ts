@@ -1,6 +1,7 @@
 import type {GameState} from './types';
 import {WAVE2_SETS,WAVE2_READY_SET_IDS,wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
+import {normalAnimatedCosmeticVisible} from './profile-cosmetic-access';
 
 export const PROFILE_EFFECTS=[
  {id:'effect_gloamward_wisps',name:'Arcane Wisps',collection:'Gloamward',borderId:'cosmetic:gloamward:arcane-frame',borderName:'Gloamward Arcane Frame',fallbackBorderId:'frame_gloamward'},
@@ -16,6 +17,7 @@ export function profileAnimatedBorderDefinition(id:string){return PROFILE_ALL_EF
 /** Ownership is account-wide; the equipped choice remains character-scoped. */
 export function canUseProfileEffect(state:GameState,id:string){
  if(!id)return true;
+ if(!normalAnimatedCosmeticVisible(state,'effect',id))return false;
  if(wave2SetFor('effect',id))return wave2Owned(state.account,'effect',id);
  return state.account.unlockedProfileEffectIds?.includes(id)??false;
 }

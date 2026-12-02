@@ -33,7 +33,7 @@ import {ProfileFrameOverlay} from '../ProfileFrameOverlay';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileSceneEffect} from '../ProfileCosmeticMotion';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect} from '../../theme/profile-cosmetic-runtime-v1';
-import {profileAnimatedPieceEnabled} from '../../core/profile-cosmetic-access';
+import {profileAnimatedPieceEnabled,normalAnimatedCosmeticVisible} from '../../core/profile-cosmetic-access';
 import {ProfileBorderBackdrop} from '../ProfileBorderBackdrop';
 import {profileSceneContentAnchors} from '../../core/profile-frame-layout';
 import {ProfileIcon} from '../ProfileIcon';
@@ -61,12 +61,12 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const tester=profileCosmeticsTester(state);
  const visual=resolveTesterUltraLuxeVisuals({background:backgroundId,border:character.profileBorderId,displayedBadges:[]},{background:tester&&ownsBackground,border:tester&&ownsBorder,pet:false});
  const dedicated=ownsBackground&&ownsBorder&&((visual.background===CELESTIAL_IDS.background&&visual.border===CELESTIAL_IDS.border&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:celestial-sovereign:celestial-alignment'))||(visual.background===DRACONIC_IDS.background&&visual.border===DRACONIC_IDS.border&&ultraLuxeSceneEffectCompatible(character.profileEffectId,'premium:draconic-dominion:awakening-of-the-dragon')));
- const safeBackground=safe.background??'asterfall-night',newBackground=newLuxeBackground(safeBackground);
+ const safeBackground=normalAnimatedCosmeticVisible(state,'background',safe.background??'')?safe.background??'asterfall-night':'asterfall-night',newBackground=newLuxeBackground(safeBackground);
  const scene=newBackground??profileBackgroundPreviewById.get(safeBackground),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===safeBackground);
  const borderAnimated=profileAnimatedPieceEnabled(state,'border',character.profileBorderId??''),effectAnimated=profileAnimatedPieceEnabled(state,'effect',character.profileEffectId??'');
  const borderArt=borderAnimated?cosmeticArtByBorder.get(character.profileBorderId??''):undefined,effectArt=effectAnimated?cosmeticArtByEffect.get(character.profileEffectId??''):undefined;
  const borderRuntime=borderAnimated?profileCosmeticRuntimeByBorder.get(character.profileBorderId??''):undefined,effectRuntime=effectAnimated?profileCosmeticRuntimeByEffect.get(character.profileEffectId??''):undefined;
- const directFrame=newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border??'');
+ const directFrame=normalAnimatedCosmeticVisible(state,'border',safe.border??'')?(newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border??'')):undefined;
  const frame=borderArt?.border??directFrame??(borderRuntime?profileBorderSourceById.get(borderRuntime.fallbackBorderId):undefined),pet=newLuxePet(safe.pet)??petArtSource(safe.pet??'');
  const anchors=profileSceneContentAnchors(frame?8:1,true);
  const className=CLASSES.find(row=>row.id===character.classId)?.name??character.classId;
@@ -75,7 +75,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
 
  if(collapsed)return <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Expand the profile stage")} onPress={onToggle} style={({pressed})=>[s.strip,pressed&&s.pressed]}>
   <View style={[s.stripArt,!!frame&&s.stripArtFramed]}><ProfileBorderBackdrop borderId={borderArt||directFrame?character.profileBorderId:(borderRuntime?.fallbackBorderId??character.profileBorderId)} source={frame} existingInset={5}>{art}<View style={s.stripScrim}/>{effectArt?<ProfileSceneEffect art={effectArt} active={false} reduceMotion/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={false} reduceMotion/>:null}</ProfileBorderBackdrop></View>
-  <ProfileIcon id={character.profileIconId} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
+  <ProfileIcon id={normalAnimatedCosmeticVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
   <View style={s.stripCopy}>
    <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion numberOfLines={1} style={s.stripName}/>
    <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
@@ -100,7 +100,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
    </ProfileBorderBackdrop>
    {pet?<Image accessibilityLabel={profileT(language,"Pet preview")} source={pet} resizeMode="contain" style={[s.pet,{right:anchors.side,bottom:anchors.bottom}]}/>:null}
    <View style={[s.identity,!!frame&&s.identityFramed,!!pet&&{right:anchors.guildRightWithPet}]}>
-    <ProfileIcon id={character.profileIconId} classId={character.classId} size={62} style={s.avatar}/>
+    <ProfileIcon id={normalAnimatedCosmeticVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} classId={character.classId} size={62} style={s.avatar}/>
     <View style={s.copy}>
      <View style={s.nameRow}>
       <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.name}/>

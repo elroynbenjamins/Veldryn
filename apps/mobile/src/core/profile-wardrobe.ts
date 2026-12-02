@@ -12,7 +12,7 @@ import {collectibleJournal} from './collectibles';
 import {LIVE_EVENT_CATALOG} from '../content/live-events';
 import {frostfallRewardsDiscoverable,FROSTFALL_2026_EVENT_ID} from './frostfall-reward-visibility';
 import {canUseProfileEffect,profileAnimatedBorderDefinition,profileEffectDefinition} from './profile-effects';
-import {profileAnimatedCosmeticsEnabled,profileAnimatedEffectCategoryEnabled} from './profile-cosmetic-access';
+import {profileAnimatedCosmeticsEnabled,profileAnimatedEffectCategoryEnabled,normalAnimatedCosmeticVisible} from './profile-cosmetic-access';
 import {wave2SetFor,wave2Owned} from './profile-cosmetic-wave2';
 import {PREMIUM_PROFILE_COSMETICS} from './profile-premium-cosmetics';
 
@@ -86,7 +86,7 @@ function frameRows(state:GameState,assets:WardrobeAssets,nowMs:number):WardrobeR
 function effectRows(state:GameState,assets:WardrobeAssets,includeUnreleased=false):WardrobeRow[]{
  const equipped=state.character?.profileEffectId??'';
  return [{kind:'effect' as const,id:'',name:'No effect',group:'Starter',unlocked:true,equipped:!equipped,clear:true},
-  ...(assets.effects??[]).filter(item=>wave2SetFor('effect',item.id)?wave2Owned(state.account,'effect',item.id):profileAnimatedCosmeticsEnabled(state)||includeUnreleased).map(item=>{const unlocked=canUseProfileEffect(state,item.id);return {kind:'effect' as const,id:item.id,name:item.name,group:'Cosmetics',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'effect',item.id))};})];
+  ...(assets.effects??[]).filter(item=>normalAnimatedCosmeticVisible(state,'effect',item.id)&&(wave2SetFor('effect',item.id)?wave2Owned(state.account,'effect',item.id):profileAnimatedCosmeticsEnabled(state)||includeUnreleased)).map(item=>{const unlocked=canUseProfileEffect(state,item.id);return {kind:'effect' as const,id:item.id,name:item.name,group:'Cosmetics',unlocked,equipped:equipped===item.id,...(unlocked?{}:lockFields(state,'effect',item.id))};})];
 }
 
 function petRows(state:GameState,assets:WardrobeAssets):WardrobeRow[]{

@@ -77,7 +77,7 @@ console.log('PASS '+reviewCases.length+' objective review scenarios');
 
 import {CLASSES} from '../src/content/classes';
 import {starterCombatGuideReview as combatGuide,starterUpgradeGuideReview as upgradeGuide} from '../src/core/starter-learning-review';
-const scope={characterId:'review-hero',revision:4};
+const scope={accountId:'review-account',characterId:'review-hero',revision:4};
 const combatBase={classId:'IRONWARDEN',actionState:'idle' as const,targetAvailable:true,foodConfigured:true,carriedHealingFood:10,queuedHealingFood:10,recoveryAvailable:true};
 const upgradeBase={equippedUpgrade:false,ownedEquippableUpgrade:false,recipeAvailable:true,recipeAffordable:true,missingMaterials:false,reachableMaterialSource:false,craftState:'idle' as const};
 const starterChecks:[string,()=>void][]=[
@@ -91,7 +91,7 @@ const starterChecks:[string,()=>void][]=[
  ['failed hunt exposes recovery',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,actionState:'failed'}}).id,'recover_hunt')],
  ['unavailable hunt target',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,targetAvailable:false}}).id,'choose_available_hunt')],
  ['reject contradictory food evidence',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,queuedHealingFood:11}}).id,'review_pending')],
- ['reject stale or cross-character evidence',()=>{assert.equal(combatGuide(scope,{...scope,revision:3,value:combatBase}).id,'review_pending');assert.equal(upgradeGuide(scope,{...scope,characterId:'other',value:upgradeBase}).id,'review_pending')}],
+ ['reject stale, cross-account or cross-character evidence',()=>{assert.equal(combatGuide(scope,{...scope,revision:3,value:combatBase}).id,'review_pending');assert.equal(combatGuide(scope,{...scope,accountId:'other',value:combatBase}).id,'review_pending');assert.equal(upgradeGuide(scope,{...scope,characterId:'other',value:upgradeBase}).id,'review_pending')}],
  ['missing evidence is quiet',()=>{assert.equal(combatGuide(scope).id,'review_pending');assert.equal(upgradeGuide(scope).id,'review_pending')}],
  ['already equipped upgrade needs no new craft',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,equippedUpgrade:true}}).id,'upgrade_equipped')],
  ['owned usable gear prioritized over recipe',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,ownedEquippableUpgrade:true}}).id,'equip_owned_upgrade')],

@@ -70,7 +70,7 @@ export function CoopDungeonList({language,guideScope,currentLevel,currentPower,d
   if(activeRun)return undefined;
   if(mode==='live'&&!liveAvailable)return {label:guideText('Choose Solo'),onPress:()=>onMode('qmode')};
   if(!guideTarget)return undefined;
-  return {label:guideText('Review suggested difficulty'),onPress:()=>{setExpandedId(guideTarget.dungeon.id);setQuickTier(guideTarget.tier);}};
+  return {label:guideText('Review suggested difficulty'),onPress:()=>{onSelect(guideTarget.dungeon,guideTarget.tier);}};
  };
  return <ExpeditionScreenShell compactHeader hideHeader eyebrow="" title={st("Dungeons")} banner={<View style={s.browseToolbar}><Pressable accessibilityRole="button" accessibilityLabel={a("Back")} onPress={onBack} style={({pressed})=>[s.toolbarBack,pressed&&s.pressed]}><Text style={s.toolbarBackText}>‹</Text></Pressable><Text numberOfLines={1} style={[s.toolbarTitle,s.flex]}>{st("Dungeons")}</Text><SectionGuide scope={guideScope} area="dungeon" section="home" placement="header" guide={DUNGEON_HOME_GUIDE} translate={value=>dungeonGuideText(language,value)} topicContext={readinessContext} topicAction={handbookAction} stepThrough/><Pressable accessibilityRole="button" accessibilityLabel={st("Open Expedition shop")} onPress={onShop} style={({pressed})=>[s.shopShortcut,pressed&&s.pressed]}><ExpeditionMarkIcon size={18}/><Text style={s.shopShortcutText}>{st("Shop")}</Text></Pressable>{onOpenChat?<Pressable accessibilityRole="button" accessibilityLabel={st("World Chat")} onPress={onOpenChat} style={({pressed})=>[s.toolbarChat,pressed&&s.pressed]}><Text style={s.toolbarChatText}>☏</Text></Pressable>:null}</View>}>
    {notice?<FantasyPanel variant="danger"><Text accessibilityRole="alert" style={s.error}>{notice}</Text></FantasyPanel>:null}

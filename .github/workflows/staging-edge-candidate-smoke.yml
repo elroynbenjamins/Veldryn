@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       candidate_sha:
-        description: Reviewed exact 40-character candidate commit SHA
+        description: Reviewed exact candidate SHA (must match the approved pin)
         type: string
         required: true
       confirmation:
@@ -16,36 +16,20 @@ concurrency:
   group: supabase-staging-isolated-edge-smoke
   cancel-in-progress: false
 jobs:
-  smoke:
+  verify:
     runs-on: ubuntu-latest
-    environment: supabase-staging
-    timeout-minutes: 30
+    timeout-minutes: 20
+    # No protected environment or deployment/account credentials here.
     env:
-      PROJECT_REF: iqfmmpvwanvvmxcftfxw
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       CONFIRMATION: ${{ inputs.confirmation }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
-      ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
-      ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
+      APPROVED_CANDIDATE_SHA: 2f2182b129f3bf5a8f0ef828c16ac4da68f5f012
     steps:
-      - name: Require explicit review and dedicated staging credentials
-        shell: bash
+      - name: Require exact reviewed candidate
         run: |
           set -euo pipefail
           test "$CONFIRMATION" = I_UNDERSTAND_STAGING_ALIAS_DEPLOY_AND_WRITES
-          [[ "$CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          test -n "$SUPABASE_ACCESS_TOKEN"
-          test -n "$ONLINE_SMOKE_EMAIL"
-          test -n "$ONLINE_SMOKE_PASSWORD"
-          test -n "$ONLINE_SMOKE_ACCOUNT_ID"
-          suffix="${CANDIDATE_SHA:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          [[ "$suffix" =~ ^[a-f0-9]{12}-[0-9]{1,15}-[0-9]{1,3}$ ]]
-          echo "ONLINE_SMOKE_CANDIDATE_SUFFIX=$suffix" >> "$GITHUB_ENV"
-          echo "ONLINE_SMOKE_CONFIRM=I_UNDERSTAND_STAGING_WRITES" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+          test "$CANDIDATE_SHA" = "$APPROVED_CANDIDATE_SHA"
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.candidate_sha }}
@@ -57,48 +41,110 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify and package exact generated bundles
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          pnpm --dir backend install --frozen-lockfile
+          node tools/verify-gameplay-edge.mjs
+          git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          mkdir ../verified-edge
+          git show HEAD:backend/supabase/functions/gameplay/index.ts > ../verified-edge/gameplay.ts
+          git show HEAD:backend/supabase/functions/coop/index.ts > ../verified-edge/coop.ts
+          git show HEAD:apps/mobile/eas.json > ../verified-edge/eas.json
+          git show HEAD:apps/mobile/app.json > ../verified-edge/app.json
+          printf '%s\n' "$CANDIDATE_SHA" > ../verified-edge/commit.txt
+          cd ../verified-edge
+          sha256sum gameplay.ts coop.ts eas.json app.json commit.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-edge-candidate
+          path: verified-edge/
+          retention-days: 1
+          if-no-files-found: error
+  smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    timeout-minutes: 25
+    env:
+      PROJECT_REF: iqfmmpvwanvvmxcftfxw
+      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+      APPROVED_CANDIDATE_SHA: 2f2182b129f3bf5a8f0ef828c16ac4da68f5f012
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-edge-candidate
+          path: verified-edge
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: supabase/setup-cli@v1
         with:
           version: 3.3.0
-      - name: Validate exact candidate and staging origin
+      - name: Verify artifact and deployment target
+        shell: bash
         run: |
-          test "$(git -C candidate rev-parse HEAD)" = "$CANDIDATE_SHA"
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$CANDIDATE_SHA" = "$APPROVED_CANDIDATE_SHA"
+          test "$(cat verified-edge/commit.txt)" = "$CANDIDATE_SHA"
+          (cd verified-edge && sha256sum -c SHA256SUMS)
+          suffix="${CANDIDATE_SHA:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          [[ "$suffix" =~ ^[a-f0-9]{12}-[0-9]{1,15}-[0-9]{1,3}$ ]]
+          echo "ONLINE_SMOKE_CANDIDATE_SUFFIX=$suffix" >> "$GITHUB_ENV"
+          echo "ONLINE_SMOKE_CONFIRM=I_UNDERSTAND_STAGING_WRITES" >> "$GITHUB_ENV"
           node tools/validate-online-staging-smoke.mjs
           node <<'NODE' >> "$GITHUB_ENV"
           const main = require('./apps/mobile/eas.json').build.staging.env;
-          const candidate = require('./candidate/apps/mobile/eas.json').build.staging.env;
+          const candidate = require('./verified-edge/eas.json').build.staging.env;
           const origin = 'https://iqfmmpvwanvvmxcftfxw.supabase.co';
           if (new URL(main.EXPO_PUBLIC_SUPABASE_URL).origin !== origin ||
               new URL(candidate.EXPO_PUBLIC_SUPABASE_URL).origin !== origin) throw Error('Staging project mismatch');
           if (candidate.EXPO_PUBLIC_SUPABASE_ANON_KEY !== main.EXPO_PUBLIC_SUPABASE_ANON_KEY) throw Error('Staging public key mismatch');
           process.stdout.write('ONLINE_SMOKE_SUPABASE_URL=' + origin + '\n');
           process.stdout.write('ONLINE_SMOKE_SUPABASE_ANON_KEY=' + main.EXPO_PUBLIC_SUPABASE_ANON_KEY + '\n');
-          process.stdout.write('ONLINE_SMOKE_APP_VERSION=' + require('./candidate/apps/mobile/app.json').expo.version + '\n');
+          process.stdout.write('ONLINE_SMOKE_APP_VERSION=' + require('./verified-edge/app.json').expo.version + '\n');
           NODE
-      - name: Verify committed candidate bundle parity
-        working-directory: candidate
+      - name: Verify required credentials are configured
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+          ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+          ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
         run: |
-          pnpm --dir backend install --frozen-lockfile
-          node tools/verify-gameplay-edge.mjs
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          test -n "$ONLINE_SMOKE_EMAIL"
+          test -n "$ONLINE_SMOKE_PASSWORD"
+          [[ "$ONLINE_SMOKE_ACCOUNT_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
       - name: Deploy only unique candidate aliases
-        working-directory: candidate/backend/supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
           test "$PROJECT_REF" = iqfmmpvwanvvmxcftfxw
           for fn in gameplay coop; do
             alias="$fn-qa-$ONLINE_SMOKE_CANDIDATE_SUFFIX"
-            mkdir "functions/$alias"
-            cp "functions/$fn/index.ts" "functions/$alias/index.ts"
-            cmp "functions/$fn/index.ts" "functions/$alias/index.ts"
-            sha256sum "functions/$alias/index.ts"
-            # Same internal authentication model as canonical functions.
-            supabase functions deploy "$alias" --project-ref "$PROJECT_REF" --no-verify-jwt --yes
+            mkdir "backend/supabase/functions/$alias"
+            cp "verified-edge/$fn.ts" "backend/supabase/functions/$alias/index.ts"
+            cmp "verified-edge/$fn.ts" "backend/supabase/functions/$alias/index.ts"
+            sha256sum "backend/supabase/functions/$alias/index.ts"
+            (cd backend/supabase && supabase functions deploy "$alias" --project-ref "$PROJECT_REF" --no-verify-jwt --yes)
           done
       - name: Authenticate and test candidate routes
+        env:
+          ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+          ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+          ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
         run: node tools/online-staging-smoke.mjs
-      - name: Record aliases for reviewed cleanup
+      - name: Record aliases for prompt reviewed cleanup
         if: always()
         run: |
           echo "Candidate aliases: gameplay-qa-$ONLINE_SMOKE_CANDIDATE_SUFFIX and coop-qa-$ONLINE_SMOKE_CANDIDATE_SUFFIX" >> "$GITHUB_STEP_SUMMARY"
-          echo "No canonical replacement, migration, production deployment or automatic deletion." >> "$GITHUB_STEP_SUMMARY"
+          echo "Aliases share staging data and standard auth; they are not account-exclusive server-side. Remove after the smoke. No canonical replacement, migration or production deployment." >> "$GITHUB_STEP_SUMMARY"

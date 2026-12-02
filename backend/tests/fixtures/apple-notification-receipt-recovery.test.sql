@@ -111,6 +111,19 @@ begin
  then raise exception 'MISSING_RECEIPT_REDISPATCHED';end if;
 
  -- No ledger effect may be repeated: stored exact receipt closes review.
+ -- Committed receipts are not permission to bypass missing account locks.
+ delete from private.account_erasure_serial_gate_candidate where account_id=account;
+ denied:=false;
+ begin
+  perform private.apple_notification_recover_receipt_candidate(vip);
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;
+  denied:=true;
+ end;
+ if not denied or
+  (select state from private.apple_notification_tasks_candidate where notification_id=vip)<>'review'
+ then raise exception 'RECOVERY_BYPASSED_MISSING_GATE';end if;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(account);
  answer:=private.apple_notification_recover_receipt_candidate(vip);
  if answer->>'status' is distinct from 'recovered' or
   (select state from private.apple_notification_tasks_candidate

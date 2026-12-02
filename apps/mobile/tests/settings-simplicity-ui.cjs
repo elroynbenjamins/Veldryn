@@ -64,5 +64,10 @@ console.log('PASS six Settings categories, scrollable audio customization, Accou
 const notificationsPanel=fs.readFileSync(path.join(root,'src/components/NotificationSettingsPanel.tsx'),'utf8');
 assert(notificationsPanel.includes('key={JSON.stringify([accountId,online])}'),'Account/online scope remounts notification settings');
 assert(notificationsPanel.includes('||saving.current)return;'),'Duplicate saves are serialized synchronously');
-assert(notificationsPanel.includes('await saveNotificationPreferences(draft);\n   if(!alive())return;\n   const latest=await loadNotificationPreferences();\n   if(!alive())return;'),'Retired saves cannot start readback or update the UI after readback');
+assert(notificationsPanel.includes('await saveNotificationPreferences(accountId,draft);\n   if(!alive())return;\n   const latest=await loadNotificationPreferences(accountId);\n   if(!alive())return;'),'Retired saves cannot start readback or update the UI after readback');
 assert(notificationsPanel.includes('return()=>{lifetime.current++;};'),'Unmount retires pending work');
+
+const notificationTransport=fs.readFileSync(path.join(root,'src/online/notification-preferences.ts'),'utf8');
+for(const method of ['notification_preferences','notification_preferences_set','notification_reminder_register','afk_reminder_register_cap','afk_reminder_pending','afk_reminder_ack'])assert(notificationTransport.includes("rpc('"+method+"_v2'"),'Custom reminder transport uses account-bound '+method);
+assert.equal((notificationTransport.match(/p_expected_account_id:expectedAccountId/g)||[]).length,6,'Every custom RPC includes the expected identity');
+assert(notificationsPanel.includes('registerNotificationTimeZone(accountId,deviceTimeZone())'),'Custom timezone write is account-bound');

@@ -124,7 +124,7 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-settlement.js
       - name: Validate pinned SQL reward transaction, rollback and 16 retries
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-transactional-store.js
-      - name: Validate canonical active Gold projection SQL on disposable PGlite
+      - name: Validate canonical Gold and Essence projection SQL on disposable PGlite
         run: node backend/tests/combat-v2-canonical-gold-review.cjs
       - name: Validate QA reward grant writers and source uniqueness
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-disposable-qa-writers.js

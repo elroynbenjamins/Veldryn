@@ -50,8 +50,10 @@ export interface CombatV2RewardSqlStoreDeps {
  readonly writers:CombatV2RewardWriters;
  /** Explicitly server-approved policy versions; no implicit defaults. */
  readonly approvedPolicyIds:readonly string[];
- /** Hidden active-character Gold-only projection rehearsal; never enabled by public routes. */
+ /** Hidden Gold-only projection rehearsal; never enabled by public routes. */
  readonly canonicalGoldReviewOnly?:true;
+ /** Hidden account Essence-only projection rehearsal, mutually exclusive with Gold. */
+ readonly canonicalEssenceReviewOnly?:true;
 }
 interface LockedSnapshotRow {
  readonly account_id:string; readonly character_id:string;
@@ -125,11 +127,14 @@ const SELECT_READ=
 // Review-only: use the same three projections as the existing market settlement.
  // The enclosing encounter receipt is the unique source ledger for this Gold-only path.
  // No standalone credit API exists. Every write and Inbox/receipt must share this transaction.
-const GOLD_STATE=`select character_id::text as character_id, revision::text as revision,
+const CURRENCY_STATE=`select character_id::text as character_id, revision::text as revision,
  state#>>'{character,id}' as snapshot_id,
- jsonb_typeof(state#>'{character,gold}') as gold_type,
- state#>>'{character,gold}' as gold
+ state->'otherCharacters' as roster, state ? 'otherCharacters' as has_roster,
+ jsonb_typeof(state->'account') as account_type
  from public.online_game_states where account_id=$1::uuid for update`;
+const READ_CURRENCY=`select jsonb_typeof(state#>$2::text[]) as value_type,
+ state#>>$2::text[] as value
+ from public.online_game_states where account_id=$1::uuid`;
 const GOLD_WALLET=`select gold::text as gold from public.character_wallets
  where character_id=$1::uuid for update`;
 const GOLD_PROFILE=`select gold::text as gold from public.characters
@@ -138,14 +143,50 @@ const GOLD_WALLET_WRITE=`update public.character_wallets set gold=$2::bigint,upd
  where character_id=$1::uuid and gold=$3::bigint returning gold::text as gold`;
 const GOLD_PROFILE_WRITE=`update public.characters set gold=$3::bigint,updated_at=now()
  where id=$1::uuid and account_id=$2::uuid and gold=$4::bigint returning gold::text as gold`;
-const GOLD_STATE_WRITE=`update public.online_game_states
- set state=jsonb_set(state,'{character,gold}',to_jsonb($3::bigint),false),
+const CURRENCY_STATE_WRITE=`update public.online_game_states
+ set state=jsonb_set(state,$3::text[],to_jsonb($4::bigint),$7::boolean),
  revision=revision+1,updated_at=now()
- where account_id=$1::uuid and character_id=$2::uuid and revision=$4::bigint
- and state#>>'{character,id}'=$2::text and state#>>'{character,gold}'=$5
- returning state#>>'{character,gold}' as gold,revision::text as revision`;
+ where account_id=$1::uuid and character_id=$2::uuid and revision=$5::bigint
+ and state#>>'{character,id}'=$2::text and (state#>>$3::text[]) is not distinct from $6::text
+ returning state#>>$3::text[] as value,revision::text as revision`;
 type GoldRow={gold:string};
-type GoldStateRow=GoldRow&{character_id:string;snapshot_id:string;gold_type:string;revision:string};
+type CurrencyStateRow={character_id:string;snapshot_id:string;revision:string;roster:unknown;has_roster:boolean;account_type:string|null};
+type CurrencyRow={value:string|null;value_type:string|null};
+const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x);
+const record=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+async function lockedCurrencyState(tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2){
+ const state=await tx.query<CurrencyStateRow>(CURRENCY_STATE,[scope.accountId]);
+ const row=state.rows[0];
+ if(state.rows.length!==1||!row||!uuid(row.character_id)||row.snapshot_id!==row.character_id)
+  throw Error('combat_v2_reward_sql_gold_active_identity_unverified');
+ // Legacy omitted roster is allowed only for the active identity. Never infer a parked entry.
+ const roster=row.has_roster?row.roster:[];
+ if(!Array.isArray(roster))throw Error('combat_v2_reward_sql_currency_invalid_roster');
+ const ids=new Set<string>([row.character_id]);
+ let targetPath:string[]|undefined=scope.characterId===row.character_id?['character','gold']:undefined;
+ for(const [index,entry] of roster.entries()){
+  if(!record(entry)||!record(entry.character)||!uuid(entry.character.id)||ids.has(entry.character.id))
+   throw Error('combat_v2_reward_sql_currency_invalid_roster');
+  ids.add(entry.character.id);
+  if(entry.character.id===scope.characterId)targetPath=['otherCharacters',String(index),'character','gold'];
+ }
+ if(!targetPath)throw Error('combat_v2_reward_sql_currency_character_not_in_roster');
+ return {row,targetPath};
+}
+async function readCurrency(tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,path:string[]){
+ const r=await tx.query<CurrencyRow>(READ_CURRENCY,[scope.accountId,path]);
+ if(r.rows.length!==1)throw Error('combat_v2_reward_sql_currency_read_failed');
+ return r.rows[0];
+}
+async function writeCurrency(tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,row:CurrencyStateRow,
+ path:string[],next:bigint,previous:string|null,createMissing=false){
+ const revision=checkedGold(row.revision);
+ if(revision>=MAX_SAFE)fail('gold_overflow');
+ const r=await tx.query<{value:string;revision:string}>(CURRENCY_STATE_WRITE,
+  [scope.accountId,row.character_id,path,String(next),String(revision),previous,createMissing]);
+ if(r.rows.length!==1||r.rows[0].value!==String(next)||r.rows[0].revision!==String(revision+1n))
+  fail('gold_snapshot_write_mismatch');
+}
 const MAX_SAFE=BigInt(Number.MAX_SAFE_INTEGER);
 function checkedGold(value:unknown):bigint{
  if(typeof value!=='string'||! /^(0|[1-9][0-9]{0,15})$/.test(value))
@@ -159,12 +200,10 @@ async function creditCanonicalGoldReview(
 ):Promise<CombatV2RewardGrantWriteProof>{
  if(grant.kind!=='gold'||grant.resourceId!=='gold'||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
   fail('gold_review_requires_single_canonical_grant');
- const state=await tx.query<GoldStateRow>(GOLD_STATE,[scope.accountId]);
- const row=state.rows[0];
- if(state.rows.length!==1||!row||row.character_id!==scope.characterId||
-  row.snapshot_id!==scope.characterId||row.gold_type!=='number')
-  throw Error('combat_v2_reward_sql_gold_active_identity_unverified');
- const previous=checkedGold(row.gold),revision=checkedGold(row.revision);
+ const {row,targetPath}=await lockedCurrencyState(tx,scope);
+ const value=await readCurrency(tx,scope,targetPath);
+ if(value.value_type!=='number')fail('gold_invalid_numeric');
+ const previous=checkedGold(value.value),revision=checkedGold(row.revision);
  const next=previous+BigInt(grant.amount);
  if(next>MAX_SAFE||revision>=MAX_SAFE)fail('gold_overflow');
  const wallet=await tx.query<GoldRow>(GOLD_WALLET,[scope.characterId]);
@@ -177,9 +216,27 @@ async function creditCanonicalGoldReview(
  if(w.rows.length!==1||w.rows[0].gold!==amount)fail('gold_wallet_write_mismatch');
  const p=await tx.query<GoldRow>(GOLD_PROFILE_WRITE,[scope.characterId,scope.accountId,amount,before]);
  if(p.rows.length!==1||p.rows[0].gold!==amount)fail('gold_character_write_mismatch');
- const g=await tx.query<GoldStateRow>(GOLD_STATE_WRITE,[scope.accountId,scope.characterId,amount,String(revision),before]);
- if(g.rows.length!==1||g.rows[0].gold!==amount||g.rows[0].revision!==String(revision+1n))
-  fail('gold_snapshot_write_mismatch');
+ await writeCurrency(tx,scope,row,targetPath,next,before);
+ return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
+}
+async function creditCanonicalEssenceReview(
+ tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,
+):Promise<CombatV2RewardGrantWriteProof>{
+ if(grant.kind!=='companion_essence'||grant.resourceId!=='essence'||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
+  fail('essence_review_requires_single_canonical_grant');
+ const {row}=await lockedCurrencyState(tx,scope);
+ // Account-wide balance, never a new wallet. Verify the initiating character is owned.
+ const owner=await tx.query<GoldRow>(GOLD_PROFILE,[scope.characterId,scope.accountId]);
+ if(owner.rows.length!==1||row.account_type!=='object')fail('essence_ownership_unverified');
+ const path=['account','companionEssence'];
+ const value=await readCurrency(tx,scope,path);
+ // Canonical legacy helper treats an omitted balance as zero; explicit malformed values fail.
+ if(value.value_type!==null&&value.value_type!=='number')fail('essence_invalid_numeric');
+ const previous=value.value_type===null?0n:checkedGold(value.value);
+ const next=previous+BigInt(grant.amount);
+ // Match the existing Dungeon Shop's supported balance domain conservatively.
+ if(next>1000000000n)fail('essence_review_balance_limit');
+ await writeCurrency(tx,scope,row,path,next,value.value,value.value_type===null);
  return {grantSourceId:grant.grantSourceId,kind:grant.kind,resourceId:grant.resourceId,amount:grant.amount};
 }
 const INSERT_RECEIPT=
@@ -201,6 +258,8 @@ export function transactionalSoloRewardStoreV2(
  const approvedPolicyIds=new Set(deps.approvedPolicyIds);
  const pool=deps.pool;
  const canonicalGoldReviewOnly=deps.canonicalGoldReviewOnly===true;
+ const canonicalEssenceReviewOnly=deps.canonicalEssenceReviewOnly===true;
+ if(canonicalGoldReviewOnly&&canonicalEssenceReviewOnly)fail('currency_review_modes_conflict');
  const applyGrant=deps.writers.applyGrant.bind(deps.writers);
  const appendInbox=deps.writers.appendInbox.bind(deps.writers);
  return {
@@ -262,14 +321,16 @@ export function transactionalSoloRewardStoreV2(
       return tx.query<Row>(sql,params);
      },
     };
-    // The review path is deliberately Gold-only: never mix real projection writes
-    // with an unapproved XP/Essence/material writer. The receipt is the unique source.
+    // Each review mode is deliberately single-resource; never mix with unapproved writers.
     if(canonicalGoldReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='gold'||receipt.grants[0].resourceId!=='gold'))
      fail('gold_review_requires_single_canonical_grant');
+    if(canonicalEssenceReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='companion_essence'||receipt.grants[0].resourceId!=='essence'))
+     fail('essence_review_requires_single_canonical_grant');
     // Every grant + Inbox call MUST use the same pinned transaction.
     for(const grant of receipt.grants){
      const proof=canonicalGoldReviewOnly
       ?await creditCanonicalGoldReview(grantTx,scope,grant)
+      :canonicalEssenceReviewOnly?await creditCanonicalEssenceReview(grantTx,scope,grant)
       :await applyGrant(grantTx,clone(scope),clone(grant));
      if(!proof||proof.grantSourceId!==grant.grantSourceId||
       proof.kind!==grant.kind||proof.resourceId!==grant.resourceId||

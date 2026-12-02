@@ -28,13 +28,13 @@ async function run(){
    create table private.qa_gold_inbox(source_key text primary key);
    insert into public.characters values ('${characterId}','${accountId}',100),('${otherId}','${accountId}',50);
    insert into public.character_wallets values ('${characterId}',100),('${otherId}',50);
-   insert into public.online_game_states values ('${accountId}','${characterId}','{"character":{"id":"${characterId}","gold":100},"inventory":{"stacks":[]},"otherCharacters":[{"character":{"id":"${otherId}","gold":50}}]}',12);
+   insert into public.online_game_states values ('${accountId}','${characterId}','{"character":{"id":"${characterId}","gold":100},"inventory":{"stacks":[]},"account":{"bondstones":12},"otherCharacters":[{"character":{"id":"${otherId}","gold":50}}]}',12);
   `);
   async function seed(s){
    await db.query('insert into private.combat_v2_solo_snapshots_v1 values ($1,$2::uuid,$3::uuid,$4,$5::jsonb)',[s.encounterId,s.accountId,s.characterId,snapshotDigest,JSON.stringify({snapshotDigest})]);
   }
   async function state(){
-   const {rows}=await db.query(`select c.gold::text as c,w.gold::text as w,s.state#>>'{character,gold}' as g,s.revision::text as rev,s.state->'otherCharacters' as parked,s.state->'inventory' as inventory
+   const {rows}=await db.query(`select c.gold::text as c,w.gold::text as w,s.state#>>'{character,gold}' as g,s.revision::text as rev,s.state->'otherCharacters' as parked,s.state->'inventory' as inventory,s.state->'account' as account
     from public.characters c join public.character_wallets w on w.character_id=c.id join public.online_game_states s on s.character_id=c.id`);
    return rows[0];
   }
@@ -64,18 +64,48 @@ async function run(){
   const {rows:inbox}=await db.query('select count(*)::text as n from private.qa_gold_inbox');
   assert.equal(inbox[0].n,'1');
   const parked={...scope('QA_GOLD_PARKED'),characterId:otherId};await seed(parked);
-  await assert.rejects(store.commitOnce(parked,receipt(parked)),/gold_active_identity_unverified/);
-  assert.deepEqual(await state(),credited);
+  const parkedPlan=receipt(parked);
+  assert.deepEqual(await store.commitOnce(parked,parkedPlan),parkedPlan);
+  const parkedCredit=await state();
+  assert.deepEqual(parkedCredit,{...credited,rev:'14',parked:[{character:{id:otherId,gold:57}}]});
+  const {rows:parkedRows}=await db.query('select c.gold::text as c,w.gold::text as w from public.characters c join public.character_wallets w on w.character_id=c.id where c.id=$1::uuid',[otherId]);
+  assert.deepEqual(parkedRows,[{c:'57',w:'57'}]);
+  assert.deepEqual(await store.commitOnce(parked,parkedPlan),parkedPlan);
+  assert.deepEqual(await state(),parkedCredit);
+  const missing={...scope('QA_GOLD_MISSING'),characterId:'00000000-0000-4000-a000-000000000044'};await seed(missing);
+  await assert.rejects(store.commitOnce(missing,receipt(missing)),/currency_character_not_in_roster/);
+  const duplicate=scope('QA_GOLD_DUPLICATE');await seed(duplicate);
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{otherCharacters}',(state->'otherCharacters')||(state->'otherCharacters'))");
+  await assert.rejects(store.commitOnce(duplicate,receipt(duplicate)),/currency_invalid_roster/);
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{otherCharacters}',$1::jsonb)",[JSON.stringify(parkedCredit.parked)]);
+  assert.deepEqual(await state(),parkedCredit);
+  const essenceStore=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalEssenceReviewOnly:true});
+  assert.throws(()=>transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalGoldReviewOnly:true,canonicalEssenceReviewOnly:true}),/currency_review_modes_conflict/);
+  const essence={...scope('QA_ESSENCE'),characterId:otherId};await seed(essence);
+  const essencePlan=receipt(essence,19,'companion_essence','essence');
+  assert.deepEqual(await essenceStore.commitOnce(essence,essencePlan),essencePlan);
+  const essenceCredit=await state();
+  assert.deepEqual(essenceCredit,{...parkedCredit,rev:'15',account:{bondstones:12,companionEssence:19}});
+  assert.deepEqual(await essenceStore.commitOnce(essence,essencePlan),essencePlan);
+  assert.deepEqual(await state(),essenceCredit);
+  const essenceRollback=scope('QA_ESSENCE_ROLLBACK');await seed(essenceRollback);
+  failInbox=true;
+  await assert.rejects(essenceStore.commitOnce(essenceRollback,receipt(essenceRollback,5,'companion_essence','essence')),/synthetic_inbox_failure/);
+  failInbox=false;
+  assert.equal(await essenceStore.load(essenceRollback),null);
+  await assert.rejects(essenceStore.commitOnce(essenceRollback,receipt(essenceRollback,1000000000,'companion_essence','essence')),/essence_review_balance_limit/);
+  await assert.rejects(essenceStore.commitOnce(essenceRollback,receipt(essenceRollback)),/essence_review_requires_single_canonical_grant/);
+  assert.deepEqual(await state(),essenceCredit);
   const mixed=scope('QA_GOLD_OTHER_RESOURCE');await seed(mixed);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed,7,'material','ore')),/gold_review_requires_single_canonical_grant/);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed,Number.MAX_SAFE_INTEGER)),/gold_overflow/);
-  assert.deepEqual(await state(),credited);
+  assert.deepEqual(await state(),essenceCredit);
   await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
   assert.equal((await state()).w,'99');
   assert.equal((await state()).g,'107');
   assert.equal(connections,0);
-  console.log('PASS: actual SQL on disposable PGlite, three Gold projections, revision, 16 retries, Inbox rollback, parked/non-Gold/overflow/drift rejection');
+  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection');
  }finally{await db.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

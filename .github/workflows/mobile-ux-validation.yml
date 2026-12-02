@@ -78,6 +78,8 @@ jobs:
           pnpm exec tsc -p tsconfig.core.json --outDir .core-build
           node .core-build/apps/mobile/tests/party-social-v16.js
           node .core-build/apps/mobile/tests/social-recruitment-ui-contract.js
+      - name: Execute first-session tutorial and returning-player regression suite
+        run: node .core-build/apps/mobile/tests/first-session-tutorial.js
       - name: Verify contextual travel UI (gathering availability is checked below)
         run: node tests/contextual-travel-ui-contract.cjs
       - name: Validate compact gathering tool rows and vault safety

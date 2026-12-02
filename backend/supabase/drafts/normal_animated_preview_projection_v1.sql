@@ -98,20 +98,5 @@ begin
 end $$;
 revoke all on function private.normal_preview_project_v1(jsonb,jsonb) from public,anon,authenticated,service_role;
 
--- Definition-pinned integration. Staging and production have different
--- existing Wave 2 projections; do not overwrite either with the other's body.
-do $patch$
-declare v_fn regprocedure; v_def text; v_hash text; v_next text;
-begin
- for v_fn in select unnest(array['public.profile_public_v43(uuid)'::regprocedure,'public.profile_character_public_v1(uuid,uuid)'::regprocedure]) loop
-  v_def:=pg_get_functiondef(v_fn); v_hash:=md5(v_def);
-  if v_hash not in ('0b7e03ba7860498a4c5f5cb08d056b69','53f7fda3cf9a8c3912f6c93ca8e4a26c','fb71709305290fe9c8118043e4a161bb','4f0235af606de0126342623d463a229d') then
-   raise exception 'normal preview projection definition drift: %',v_fn;
-  end if;
-  if (length(v_def)-length(replace(v_def,'return private.ultra_luxe_project_public_v1(','') ))/length('return private.ultra_luxe_project_public_v1(')<>1 then raise exception 'normal preview return anchor drift';end if;
-  v_next:=replace(v_def,'return private.ultra_luxe_project_public_v1(','return private.normal_preview_project_v1(v_game->''account'',private.ultra_luxe_project_public_v1(');
-  v_next:=regexp_replace(v_next,E'\\n([ ]+)\\)\\);\\nend \\$function\\$',E'\\n\\1)));\\nend $function$');
-  if v_next=v_def or position(')));' in right(v_next,35))=0 then raise exception 'normal preview closing anchor drift';end if;
-  execute v_next;
- end loop;
-end $patch$;
+
+-- RPC INTEGRATION HOLD: staging function hashes observed 0b7e03ba7860498a4c5f5cb08d056b69 / 53f7fda3cf9a8c3912f6c93ca8e4a26c; production fb71709305290fe9c8118043e4a161bb / 4f0235af606de0126342623d463a229d. Both existing public RPCs call private.ultra_luxe_project_public_v1 on the final result. Wrap that return value with private.normal_preview_project_v1(v_game->'account', result) without changing the existing auth, visibility, block, account icon or ultra-luxe logic. The dynamic definition patch failed staging syntax validation and has been removed. Generate and rehearse exact function replacements with current definition hashes before migration; verify all RPC permissions and both primary/alternate hero projections. Do not execute this draft as a migration.

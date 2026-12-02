@@ -1,8 +1,49 @@
 export type CombatTeam = 'players' | 'enemies';
 export type CombatRole = 'tank' | 'damage' | 'support' | 'enemy';
 export type DamageType = 'physical' | 'fire' | 'ice' | 'shadow' | 'arcane' | 'nature' | 'true';
-export type TargetRule = 'self' | 'current_target' | 'lowest_hp_ally' | 'lowest_hp_ally_with_dot' | 'all_allies' | 'all_enemies' | 'random_enemy' | 'interruptible_casting_enemy' | 'threatened_ally';
+export type TargetRule = 'self' | 'current_target' | 'lowest_hp_ally' | 'lowest_hp_ally_with_dot' | 'two_lowest_hp_allies' | 'all_allies' | 'all_enemies' | 'random_enemy' | 'interruptible_casting_enemy' | 'threatened_ally';
 export type EffectKind = 'damage' | 'heal' | 'shield' | 'dot' | 'hot' | 'interrupt' | 'taunt' | 'buff' | 'debuff' | 'cleanse';
+
+/** Hidden Combat 2.0 review metadata. All additions are type-only and optional
+ * at live boundaries; only verified server-side V2 adapters populate them. */
+export type CombatV2Resource='guard'|'barrier'|'dread'|'focus'|'fury'|'threads'|'rhythm'|'radiance'|'resonance';
+export interface CombatV2EquipmentEffects {
+  accuracyPp:number;
+  evasionPp:number;
+  penetrationPp:number;
+  wardPp:number;
+  shieldStrengthPct:number;
+  hexPotencyPct:number;
+  tenacityPp?:number;
+  abilityDamagePct?:number;
+  forgeHealingPowerPct?:number;
+}
+export interface CombatV2LoadoutMeta {
+  version:2;
+  equipmentEffects?:Readonly<CombatV2EquipmentEffects>;
+  resource:CombatV2Resource;
+  specializationId:string;
+  capstoneId?:string;
+  passiveRanks?:Readonly<Record<string,number>>;
+}
+export interface CombatV2State {
+  resource:CombatV2Resource;
+  stacks:number;
+  maxStacks:number;
+  lastEarnedAt:Record<string,number>;
+  spentTotal:number;
+  procCounters:Record<string,number>;
+  procCooldownAt:Record<string,number>;
+  pendingDamageBonus:number;
+  pendingCritMultiplierBonus:number;
+  pendingHealingBonus:number;
+  scheduledTotemAt:number[];
+  activeTotem?:{abilityId:string;nextPulseAtMs:number;pulsesRemaining:number;pulseCoeff:number};
+}
+export interface CombatV2AbilityMeta {
+  spend?:'all'|number;
+  bonusPerStack?:number;
+}
 
 export interface CombatStats {
   maxHp: number;
@@ -21,8 +62,22 @@ export interface AbilityEffect {
   executeBonus?:number;
   /** Optional bounded bonus to direct hits against targets already carrying a debuff. */
   bonusVsDebuffed?:number;
+  penetrationPct?:number;
+  criticalDamageBonusVsMarked?:number;
+  criticalHitBonusVsMarked?:number;
+  additionalExecuteBelowHpPct?:number;
+  additionalExecuteBonus?:number;
+  consumeOwnedDotFraction?:number;
+  lifestealPct?:number;
+  critMultiplierBonus?:number;
+  healBelowHpPct?:number;
+  healBonus?:number;
+  shieldBelowHpPct?:number;
+  shieldBonus?:number;
   shieldReflectPct?:number;
   kind: EffectKind;
+  /** Optional per-effect target for compound V2 abilities. */
+  target?: TargetRule;
   coeff?: number;
   flat?: number;
   damageType?: DamageType;
@@ -35,6 +90,8 @@ export interface AbilityEffect {
 }
 
 export interface AbilityDefinition {
+  /** Authored by the hidden Combat 2.0 server adapter only. */
+  combatV2?:CombatV2AbilityMeta;
   id: string;
   name: string;
   cooldownMs: number;
@@ -68,6 +125,8 @@ export interface CombatGemEffect {
 }
 
 export interface CombatantDefinition {
+  /** Installed only by the verified V2 compiler, never raw client input. */
+  combatV2?:CombatV2LoadoutMeta;
   id: string;
   classId?: string;
   name: string;
@@ -98,6 +157,8 @@ export interface ActivePeriodicEffect {
   nextTickAt: number;
   expiresAt: number;
   tickMs: number;
+  extendedV2?:boolean;
+  v2AppliedAtMs?:number;
 }
 
 export interface ActiveTimedModifier {
@@ -107,9 +168,12 @@ export interface ActiveTimedModifier {
   expiresAt: number;
   createdAt?: number;
   kind?: 'buff'|'debuff'|'gem';
+  v2CapstoneId?:string;
+  v2SourceAbilityId?:string;
 }
 
 export interface CombatantState {
+  combatV2?:CombatV2State;
   reflectiveShields?:Array<{remaining:number;rate:number;sourceId:string}>;
   definition: CombatantDefinition;
   hp: number;
@@ -131,8 +195,11 @@ export interface CombatantState {
 
 export interface CombatGemStateSnapshot{ targetId:string; tag:string; expiriesAtMs:number[]; }
 
-export type CombatEventType = 'combat_start' | 'phase' | 'cast_start' | 'cast_complete' | 'damage' | 'miss' | 'heal' | 'shield' | 'dot_tick' | 'hot_tick' | 'status_apply' | 'status_remove' | 'gem_state' | 'interrupt' | 'down' | 'death' | 'combat_end';
+export type CombatEventType = 'dungeon_reward_trigger'|'passive_trigger'|'equipment_trait_trigger'|'capstone_trigger'|'resource_gain'|'resource_spend'|'combat_start' | 'phase' | 'cast_start' | 'cast_complete' | 'damage' | 'miss' | 'heal' | 'shield' | 'dot_tick' | 'hot_tick' | 'status_apply' | 'status_remove' | 'gem_state' | 'interrupt' | 'down' | 'death' | 'combat_end';
 export interface CombatEvent {
+  resource?:CombatV2Resource;
+  resourceBefore?:number;
+  resourceAfter?:number;
   atMs: number;
   type: CombatEventType;
   actorId?: string;

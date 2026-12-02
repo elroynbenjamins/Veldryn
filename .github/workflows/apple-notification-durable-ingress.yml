@@ -6,6 +6,10 @@ on:
       - 'backend/apple-signed-data/notification-http.test.mjs'
       - 'backend/apple-signed-data/notification-inbox-db.mjs'
       - 'backend/apple-signed-data/notification-inbox-db.test.mjs'
+      - 'backend/apple-signed-data/notification-owner-lookup.mjs'
+      - 'backend/apple-signed-data/notification-owner-lookup.test.mjs'
+      - 'backend/apple-signed-data/notification-runtime.mjs'
+      - 'backend/apple-signed-data/notification-runtime.test.mjs'
       - 'backend/apple-signed-data/notification-worker.mjs'
       - 'docs/operations/apple-notification-inbox-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-durable-ingress.test.sql'
@@ -22,7 +26,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate Apple signed notification, bounded HTTP and transaction ack contracts
-        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-worker.test.mjs
   postgres-inbox:
     runs-on: ubuntu-latest
     timeout-minutes: 10

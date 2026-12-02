@@ -5,7 +5,7 @@
  */
 import {strict as assert} from 'node:assert';
 import type {CombatantDefinition,CombatEvent,CombatInput,CombatResult} from '../../types';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {prepareSoloBossCounterplayKitsV2 as prepareSoloEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
 import {issueEnemyV2EngineAuthority,enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {projectPersistedBossCounterplayV2} from '../boss-counterplay-contract';

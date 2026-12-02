@@ -222,3 +222,14 @@ The dedicated CI workflow now runs `backend/tests/progression-v2-online-commit-p
 ### Remaining critical boundary
 
 The disposal-only function is intentionally NOT a production auth implementation. The real 1.x gameplay commit uses a privileged service-only RPC and must not expose a new call accepting client-supplied character XP, difficulty, elapsed seconds, or source identity. A future server-owned integration must validate the canonical executeGameCommand settlement, bind its pre-command character, keep existing economy writes in one transaction, and gate all V2 writes by the release flag and migrated character epoch. No SQL was run on Supabase; no live or staging accounts were altered.
+
+
+## Current-main rebuild — 2 December 2026
+
+This progression foundation has been rebuilt as an isolated current-main review instead of carrying the stale consolidated 2.0 branch history forward. The slice contains only the Progression 2.0 source contracts, isolated tests, disposable PostgreSQL checks, review-only SQL and the two mobile read-model previews.
+
+The rebuild deliberately **does not** include the later cross-Combat persistence adapters `online-career-batch-sql-review.ts`, `online-state-migration-preview.ts`, `skill-bank-backfill-review.ts` or `skill-bank-read-review.ts`. Those adapters depend on Combat 2.0 reward/Enemy authority modules and must be reconciled only after the current-main Combat 2.0 source slice is rebuilt. This avoids making Progression 2.0 compile only because a stale monolithic checkout happens to contain unrelated Combat files.
+
+The isolated validation workflow no longer depends on a stale `backend/package.json` script. It typechecks `tsconfig.progression-v2.json` directly and runs the independent progression contract tests plus the SQL/static gathering pacing checks.
+
+Static source audit on the rebuilt slice: **36 TS/TSX files, 50 relative imports, zero unresolved modules**. This is not a substitute for exact-head CI. The branch remains hidden/review-only; the SQL stays under `docs/operations/sql-drafts` and is not a migration or production authorization.

@@ -91,3 +91,25 @@ fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,characte
 fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,character:null}},rosterProof),'no active character');
 fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,character:{...legacyState.character,id:parkedId}}},rosterProof),'wrong active identity');
 console.log('PASS: omitted legacy roster requires exact relational identity and revision; no source mutation');
+
+const huntingBase={skillId:'hunting',xp:0,level:1};
+const stagingShape={...oldSingle,state:{...legacyState,skills:[...legacyState.skills,huntingBase]}};
+const stagingBefore=JSON.stringify(stagingShape);
+const stagingProjection=previewLegacySingleCharacterSnapshotMigrationV2(stagingShape,rosterProof).characters[0];
+eq(JSON.stringify(stagingProjection.unmappedLegacySkills.hunting),JSON.stringify({xp:0,level:1}),'untrained Hunting preserved');
+eq(stagingProjection.requiresLegacySkillPolicy,false,'untrained historical row does not require XP policy');
+eq(JSON.stringify(stagingProjection.mappedProfessionXp),JSON.stringify(legacyProjection.characters[0].mappedProfessionXp),'no inferred Hunting profession XP');
+eq(stagingProjection.overallCharacterXp,legacyProjection.characters[0].overallCharacterXp,'no invented overall XP');
+eq(JSON.stringify(stagingShape),stagingBefore,'source untouched');
+const progressedHunting={skillId:'hunting',xp:12345,level:99};
+const progressed={...live,state:{...live.state,skills:[...live.state.skills,progressedHunting],otherCharacters:[{...live.state.otherCharacters[0],skills:[...live.state.otherCharacters[0].skills,progressedHunting]}]}};
+const progressedProjection=previewOnlineSnapshotMigrationV2(progressed);
+for(const [i,p] of progressedProjection.characters.entries()){
+  eq(JSON.stringify(p.unmappedLegacySkills.hunting),JSON.stringify({xp:12345,level:99}),'exact historical Hunting XP/level, including parked characters');
+  eq(p.requiresLegacySkillPolicy,true,'progressed Hunting blocks future conversion pending policy');
+  eq(p.overallCharacterXp,result.characters[i].overallCharacterXp,'no unapproved overall XP grant');
+}
+fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...stagingShape,state:{...stagingShape.state,skills:[...stagingShape.state.skills,huntingBase]}},rosterProof),'duplicate Hunting rejected');
+for(const invalid of [{...huntingBase,xp:-1},{...huntingBase,level:101},{...huntingBase,xp:0.5}])
+  fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,skills:[...legacyState.skills,invalid]}},rosterProof),'malformed Hunting rejected');
+console.log('PASS: staging-shaped legacy Hunting preservation, no inferred XP, progressed policy gate, duplicate rejection');

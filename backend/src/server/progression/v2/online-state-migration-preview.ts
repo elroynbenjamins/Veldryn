@@ -32,6 +32,10 @@ export interface CharacterMigrationProjectionV2{
   readonly overallCharacterXp:number;
   readonly originalLegacySkills:Readonly<Partial<Record<ProfessionIdV2,{xp:number;level:number}>>>;
   readonly mappedProfessionXp:Readonly<Partial<Record<ProfessionIdV2,number>>>;
+  /** Historical Hunting is not a V2 profession. Preserve its exact saved values. */
+  readonly unmappedLegacySkills:Readonly<Partial<Record<'hunting',{xp:number;level:number}>>>;
+  /** A progressed unmapped skill requires an explicit migration policy before any write. */
+  readonly requiresLegacySkillPolicy:boolean;
 }
 export interface OnlineSnapshotMigrationV2{
   readonly accountId:string;
@@ -45,14 +49,21 @@ function projectCharacter(characterRaw:unknown,skillsRaw:unknown):CharacterMigra
   if(!character||!isUuid(character.id)||!isLevel(character.level)||!isXp(character.xp)||
      !Array.isArray(skillsRaw))throw Error('state_migration_v2_invalid_character');
   const original:Partial<Record<ProfessionIdV2,{xp:number;level:number}>>={};
+  const unmappedLegacySkills:Partial<Record<'hunting',{xp:number;level:number}>>={};
   const xp:Partial<Record<ProfessionIdV2,number>>={};
   const levels:Partial<Record<ProfessionIdV2,number>>={};
   for(const row of skillsRaw){
     const skill=object(row);
-    if(!skill||typeof skill.skillId!=='string'||!KNOWN.has(skill.skillId)||
+    if(!skill||typeof skill.skillId!=='string'||
        !isXp(skill.xp)||!isLevel(skill.level)||
-       Object.prototype.hasOwnProperty.call(original,skill.skillId))
+       Object.prototype.hasOwnProperty.call(original,skill.skillId)||
+       Object.prototype.hasOwnProperty.call(unmappedLegacySkills,skill.skillId))
       throw Error('state_migration_v2_invalid_skill');
+    if(skill.skillId==='hunting'){
+      unmappedLegacySkills.hunting={xp:skill.xp,level:skill.level};
+      continue; // no inferred profession or overall XP grant
+    }
+    if(!KNOWN.has(skill.skillId))throw Error('state_migration_v2_invalid_skill');
     const id=skill.skillId as ProfessionIdV2;
     original[id]={xp:skill.xp,level:skill.level};
     xp[id]=skill.xp;
@@ -69,6 +80,8 @@ function projectCharacter(characterRaw:unknown,skillsRaw:unknown):CharacterMigra
     overallCharacterXp:proposal.overallCharacterXp,
     originalLegacySkills:original,
     mappedProfessionXp:proposal.professionXpV2,
+    unmappedLegacySkills,
+    requiresLegacySkillPolicy:Object.values(unmappedLegacySkills).some(s=>s.xp>0||s.level>1),
   };
 }
 

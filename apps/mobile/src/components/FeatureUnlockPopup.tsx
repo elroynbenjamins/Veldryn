@@ -25,8 +25,8 @@ export function FeatureUnlockPopup({moment,reduceMotion=false,onOpen,onLater}:{m
  </GameModalSurface>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- card:{maxWidth:430,padding:0,borderColor:C.accent,backgroundColor:C.bg},scroll:{maxHeight:'100%'},content:{gap:spacing.sm,padding:spacing.lg},
- badge:{width:48,height:48,alignSelf:'center',alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:24,backgroundColor:C.panel2},
- badgeMark:{fontSize:24,fontWeight:'900'},eyebrow:{...typography.caption,fontWeight:'900',letterSpacing:1.1,textAlign:'center'},heading:{...typography.hero,color:C.text,textAlign:'center'},copy:{...typography.body,color:C.muted,lineHeight:20,textAlign:'center'},
- points:{gap:6,marginTop:spacing.xs},point:{minHeight:42,flexDirection:'row',alignItems:'flex-start',gap:8,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},pointMark:{fontSize:10,color:C.accent,fontWeight:'900',marginTop:3},pointText:{flex:1,...typography.caption,color:C.text,lineHeight:17},actions:{gap:6,marginTop:spacing.xs},
+ card:{maxWidth:430,padding:0,borderColor:C.selectionLine,backgroundColor:C.panel},scroll:{maxHeight:'100%'},content:{gap:spacing.sm,padding:spacing.md},
+ badge:{width:38,height:38,alignSelf:'center',alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:radii.sm,backgroundColor:C.panel2},
+ badgeMark:{fontSize:20,fontWeight:'900'},eyebrow:{...typography.caption,fontWeight:'900',letterSpacing:1.1,textAlign:'center'},heading:{...typography.title,color:C.text,textAlign:'center'},copy:{...typography.body,color:C.muted,lineHeight:20,textAlign:'center'},
+ points:{gap:4,marginTop:spacing.xs},point:{minHeight:42,flexDirection:'row',alignItems:'flex-start',gap:8,padding:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},pointMark:{fontSize:10,color:C.accent,fontWeight:'900',marginTop:3},pointText:{flex:1,...typography.caption,color:C.text,lineHeight:17},actions:{gap:6,marginTop:spacing.xs},
 });}

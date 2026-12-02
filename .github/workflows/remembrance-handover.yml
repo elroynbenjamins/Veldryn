@@ -32,3 +32,25 @@ jobs:
       - uses: actions/checkout@v4
       - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
       - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-handover-ci.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare exact inert handover migration
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          supabase migration new remembrance_2026_guarded_handover
+          mapfile -t generated < <(git ls-files --others --exclude-standard -- 'supabase/migrations/*_remembrance_2026_guarded_handover.sql')
+          test "${#generated[@]}" -eq 1
+          cp ../docs/roadmap/remembrance/remembrance-2026-handover-candidate.sql "${generated[0]}"
+          cmp -s ../docs/roadmap/remembrance/remembrance-2026-handover-candidate.sql "${generated[0]}"
+          mkdir -p "$RUNNER_TEMP/remembrance-handover-migration"
+          cp "${generated[0]}" "$RUNNER_TEMP/remembrance-handover-migration/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-handover-migration-candidate
+          path: ${{ runner.temp }}/remembrance-handover-migration/*.sql
+          if-no-files-found: error

@@ -44,6 +44,7 @@ declare
  purchase_id uuid:='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
  refund_id uuid:='bbbbbbbb-cccc-4ddd-8eee-ffffffffffff';
  blocked_id uuid:='cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa';
+ supporter_id uuid:='dddddddd-eeee-4fff-8fff-aaaaaaaaaaaa';
  claim jsonb;proof jsonb;
  receipt uuid;denied boolean;
  buy_time bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-120000;
@@ -51,7 +52,8 @@ declare
  refund_signed bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-10000;
  refund_time bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-20000;
 begin
- if has_function_privilege('authenticated',
+ if has_function_privilege('authenticated','private.apple_notification_claim_kind_candidate(text)','EXECUTE') or
+   has_function_privilege('authenticated',
    'private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)',
    'EXECUTE') or
    has_function_privilege('service_role',
@@ -63,9 +65,12 @@ begin
  then raise exception 'PUBLIC_PERMANENT_SETTLEMENT_ACCESS';end if;
 
  perform private.apple_accept_notification_candidate(
+  supporter_id,repeat('d',64),buy_time,'DID_RENEW',
+  'reconcile_subscription',a,'7001','7002');
+ perform private.apple_accept_notification_candidate(
   purchase_id,repeat('a',64),buy_time,'ONE_TIME_CHARGE',
   'reconcile_transaction',a,'1001','1002');
- claim:=private.apple_notification_claim_candidate();
+ claim:=private.apple_notification_claim_kind_candidate('reconcile_transaction');
  if claim->>'notificationId' is distinct from purchase_id::text then raise exception 'WRONG_CLAIM';end if;
  denied:=false;
  begin
@@ -129,7 +134,7 @@ begin
  perform private.apple_accept_notification_candidate(
   refund_id,repeat('b',64),refund_signed,'REFUND',
   'reconcile_transaction',a,'1001','1002');
- claim:=private.apple_notification_claim_candidate();
+ claim:=private.apple_notification_claim_kind_candidate('reconcile_transaction');
  if claim->>'notificationId' is distinct from refund_id::text then raise exception 'REFUND_CLAIM';end if;
  proof:=private.apple_notification_commit_permanent_candidate(
   refund_id,1,(claim->>'leaseToken')::uuid,
@@ -146,7 +151,7 @@ begin
  perform private.apple_accept_notification_candidate(
   blocked_id,repeat('c',64),signed_time,'ONE_TIME_CHARGE',
   'reconcile_transaction',a,'2001','2002');
- claim:=private.apple_notification_claim_candidate();
+ claim:=private.apple_notification_claim_kind_candidate('reconcile_transaction');
  if claim->>'notificationId' is distinct from blocked_id::text then raise exception 'BLOCKED_CLAIM';end if;
  update private.account_erasure_write_fence_candidate set fenced=true where account_id=a;
  denied:=false;
@@ -158,6 +163,9 @@ begin
  if not denied then raise exception 'ERASURE_FENCE_BYPASSED';end if;
  if exists(select 1 from private.apple_transactions_candidate where transaction_id='2002')
  then raise exception 'FENCED_LEDGER_CHANGED';end if;
+ if (select state from private.apple_notification_tasks_candidate where notification_id=supporter_id) is distinct from 'ready'
+  or (select attempts from private.apple_notification_tasks_candidate where notification_id=supporter_id)<>0
+ then raise exception 'SUBSCRIPTION_JOB_WAS_CONSUMED';end if;
  if (select count(*) from private.apple_notification_receipts_candidate)<>2
  then raise exception 'UNEXPECTED_PROOF_COUNT';end if;
 end $checks$;

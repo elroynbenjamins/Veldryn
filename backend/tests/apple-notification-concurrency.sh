@@ -122,6 +122,8 @@ echo "Account erasure fencing must win over a pending recovery"
 (
  psql_ci <<'SQL' >"$tmp/erasure-fence.log" 2>&1
 begin;
+select private.account_erasure_serial_gate_begin_candidate(
+ '22222222-2222-4222-8222-222222222222');
 update private.account_erasure_write_fence_candidate
  set fenced=true where account_id='22222222-2222-4222-8222-222222222222';
 select pg_advisory_lock(981152::bigint);

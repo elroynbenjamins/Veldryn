@@ -15,7 +15,7 @@ const run=read('src/components/coop/CoopRunOverview.tsx');
 // inside Inventory and Bank's already-long list headers.
 assert(inventory.includes("if(pouchOpen)return <ScrollView"),'Gems must have an independent storage screen');
 assert(inventory.includes('<GemPouchPanel standalone state={state}'),'Standalone pouch must render inside the dedicated Gems view');
-assert((inventory.match(/<StorageChip label=\{accountText\(language,'Gems'\)\}/g)||[]).length===3,'All four storage views must show a Gems tab');
+assert((inventory.match(/<StorageChip wrap=\{storageTabsWrap\} label=\{accountText\(language,'Gems'\)\}/g)||[]).length===3,'All four storage views must show a Gems tab');
 assert(!inventory.includes('<GemPouchPanel state={state} busy='),'The old nested expandable pouch is removed from normal Inventory/Bank');
 assert(inventory.includes('setPouchOpen(false);setEquipmentPouchOpen(false);setQuery(\'\');setFilter(\'food\')'),'Food deep links must always return to character Inventory');
 assert(inventory.includes('restored.current=null;setEquipmentPouchOpen(false);setPouchOpen(true)'),'Inventory list restores its prior scroll after switching back from Gems');
@@ -23,7 +23,7 @@ assert(memory.includes('pouchOpen:false')&&memory.includes('foodRequest:request,
 assert(pouch.includes('standalone||drawerOpen'),'Standalone mode never collapses the dedicated pouch');
 assert(pouch.includes('accessible={!standalone}')&&pouch.includes("accessibilityRole={standalone?'header':undefined}"),'Standalone Pouch heading is accessible without a disabled disclosure');
 assert(inventory.includes('storageChipTopCompact'),'All four storage tabs fit narrow devices and large text');
-assert((inventory.match(/<StorageChip label=\{language==='de'\?gl\("Gear"\):"Gear"\} selected=\{equipmentPouchOpen\} status=\{storageCapacityStatus\(equipmentPouch\(state\)\.stacks,equipmentPouch\(state\)\.capacity\)\} onPress=\{openEquipmentPouch\}/g)||[]).length===3,'All four views must expose localized character-only Equipment storage');
+assert((inventory.match(/<StorageChip wrap=\{storageTabsWrap\} label=\{language==='de'\?gl\("Gear"\):"Gear"\} selected=\{equipmentPouchOpen\} status=\{storageCapacityStatus\(equipmentPouch\(state\)\.stacks,equipmentPouch\(state\)\.capacity\)\} onPress=\{openEquipmentPouch\}/g)||[]).length===3,'All four views must expose localized character-only Equipment storage');
 assert(inventory.includes('<EquipmentPouchPanel state={state}'),'The Equipment Pouch must have its own compact storage view');
 assert(gearPouch.includes('equipment_pouch_upgrade')&&gearPouch.includes('equipment_pouch_equip'),'Equipment Pouch supports capacity upgrades and direct equipping');
 assert(pouch.includes('const columns=gridWidth>=600?8:gridWidth>=440?6:gridWidth>=345?5:4')&&pouch.includes('{width:slotWidth,minHeight:Math.max(slotWidth,62)}'),'Gem grid responds to available width without fixed percentage overflow');

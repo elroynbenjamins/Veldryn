@@ -24,6 +24,6 @@ assert.ok(resolveCorePetCombatDrops(state,'IRONWOOD_WOLF',1,'unlocked',guarantee
 state={...state,quests:state.quests.map(q=>q.questId==='QST_005'?{...q,status:'claimed' as const,progress:10}:q)};
 assert.equal(earlyFeatureUnlocked(state,'companions'),true);
 let postUnlockError='';
-try{executeGameCommand(state,{type:'companion_supplies'},2)}catch(error){postUnlockError=error instanceof Error?error.message:'';}
+try{executeGameCommand(state,{type:'companion_unequip'},2)}catch(error){postUnlockError=error instanceof Error?error.message:'';}
 assert.notEqual(postUnlockError,'companion_system_locked','after QST_005 the command must pass the onboarding gate');
 console.log('PASS staged Pet and Companion onboarding unlocks');

@@ -58,18 +58,15 @@ export function CoopDungeonList({language,guideScope,currentLevel,currentPower,d
    {activeRun?<FantasyPanel variant="selected"><View style={s.modeHead}><Text style={[s.cardTitle,s.flex]}>{ct(language,'browse.resumeTitle')}</Text><PrimaryAction label={ct(language,'browse.resume')} onPress={onResume}/></View></FantasyPanel>:null}
     {weeklyQuestPanel??null}
    {showCatalog?<>
-     <View style={s.finderHeader}>
-       <View style={s.flex}><Text style={s.finderTitle}>{st("Dungeon Finder")}</Text><Text style={s.finderSubtitle}>{a("Choose a dungeon and plan your route.")}</Text></View>
-     </View>
      {sortedEvents.length>0?<View style={s.eventSection}><View style={s.sectionDivider}><Text style={s.sectionLabel}>{ct(language,'event.section')}</Text><View style={s.dividerLine}/></View>
      {sortedEvents.map(event=><EventExpeditionCard key={event.id} language={language} event={event} onPress={()=>onSelectEvent(event)}/>)}
    </View>:null}
-     <Text style={s.partyHeading}>{dungeonGuideText(language,"Choose your party")}</Text>
+     <View style={s.partySelector}><View style={s.partySelectorRow}><Text style={s.partyHeading}>{dungeonGuideText(language,"Choose your party")}</Text>
      <View style={s.modeSegment}>
        <Pressable accessibilityRole="button" accessibilityState={{selected:mode==='qmode'}} onPress={()=>onMode('qmode')} style={({pressed})=>[s.modeOption,mode==='qmode'&&s.modeOptionSelected,pressed&&s.pressed]}><Text style={[s.modeOptionText,mode==='qmode'&&s.modeOptionTextSelected]}>{a("Solo")}</Text></Pressable>
        <Pressable accessibilityRole="button" accessibilityState={{selected:mode==='live',disabled:!liveAvailable}} disabled={!liveAvailable} onPress={()=>onMode('live')} style={({pressed})=>[s.modeOption,mode==='live'&&s.modeOptionSelected,!liveAvailable&&s.lockedQuest,pressed&&s.pressed]}><Text style={[s.modeOptionText,mode==='live'&&s.modeOptionTextSelected]}>{a("Live")}</Text></Pressable>
-     </View>
-     <Text style={s.compactHint}>{mode==='live'?a("Play with three other players"):a("NPC or Echo allies fill the missing roles")}</Text>
+     </View></View>
+     <Text style={s.compactHint}>{mode==='live'?a("Play with three other players"):a("NPC or Echo allies fill the missing roles")}</Text></View>
      {mode==='live'&&onQuickMatch?<View style={s.inlineTool}><View style={s.flex}><Text style={s.cardTitle}>{st("Quick Match")}</Text><Text style={s.copy}>{a("Find an eligible party automatically")}</Text></View><PrimaryAction label={st("Find Party")} loading={quickMatchBusy} disabled={quickMatchBusy} onPress={onQuickMatch}/></View>:null}
      {mode==='live'&&liveTools?<><Pressable accessibilityRole="button" accessibilityState={{expanded:showLiveTools}} onPress={()=>setShowLiveTools(value=>!value)} style={({pressed})=>[s.liveToggle,pressed&&s.pressed]}><Text style={s.liveTitle}>{a("Group finder & options")}</Text><View style={s.flex}/><Text style={s.liveMark}>{showLiveTools?'−':'+'}</Text></Pressable>{showLiveTools?liveTools:null}</>:null}
    </>:null}
@@ -284,18 +281,15 @@ const makeStyles=(coopColors:CoopColors)=>StyleSheet.create({
   toolbarBack:{width:44,minHeight:44,justifyContent:'center',alignItems:'center'},
   toolbarBackText:{fontSize:27,lineHeight:31,color:coopColors.cyan,fontWeight:'600'},
   toolbarTitle:{fontSize:14,lineHeight:21,fontWeight:'800',letterSpacing:.5,color:coopColors.text},
-  finderHeader:{flexDirection:'row',alignItems:'center',gap:12,marginTop:2},
-  finderTitle:{fontSize:19,lineHeight:24,fontWeight:'900',color:coopColors.text},
-  finderSubtitle:{fontSize:11,lineHeight:15,color:coopColors.textMuted,marginTop:2},
   shopShortcut:{minWidth:74,minHeight:48,paddingHorizontal:7,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,borderWidth:1,borderColor:coopColors.cyan,borderRadius:10,backgroundColor:coopColors.surfaceRaised},
   shopShortcutText:{fontSize:13,fontWeight:'800',color:coopColors.text},
-  partyHeading:{fontSize:11,lineHeight:16,fontWeight:'800',color:coopColors.textSecondary,marginTop:3},
-  modeSegment:{flexDirection:'row',gap:4,padding:4,borderWidth:1,borderColor:coopColors.line,borderRadius:12,backgroundColor:coopColors.surface},
+  partySelector:{gap:4,padding:8,borderWidth:1,borderColor:coopColors.line,borderRadius:12,backgroundColor:coopColors.surface},partySelectorRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},partyHeading:{fontSize:12,lineHeight:16,fontWeight:'700',color:coopColors.textSecondary,flexShrink:1},
+  modeSegment:{flex:1,minWidth:132,flexDirection:'row',gap:4,padding:3,borderWidth:1,borderColor:coopColors.line,borderRadius:12,backgroundColor:coopColors.surface},
   modeOption:{flex:1,minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:9},
   modeOptionSelected:{backgroundColor:coopColors.selection,borderWidth:1,borderColor:coopColors.cyan},
   modeOptionText:{fontSize:14,fontWeight:'700',color:coopColors.textMuted},
   modeOptionTextSelected:{color:coopColors.text},
-  compactHint:{fontSize:12,lineHeight:16,color:coopColors.textMuted,marginTop:-7},
+  compactHint:{fontSize:12,lineHeight:16,color:coopColors.textMuted},
   inlineTool:{flexDirection:'row',alignItems:'center',gap:8,padding:10,borderWidth:1,borderColor:coopColors.line,borderRadius:10,backgroundColor:coopColors.surface},
   sectionDivider:{flexDirection:'row',alignItems:'center',gap:10,marginBottom:1},
   dividerLine:{flex:1,height:1,backgroundColor:coopColors.lineStrong,opacity:.7},

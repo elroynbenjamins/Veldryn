@@ -56,7 +56,7 @@ assert.ok(shop.includes('loading={pending===item.id} disabled={!canPurchase}'),'
 assert.ok(expeditionShop.includes('disabled={loading||purchasing} onPress={onBack}')&&expeditionShop.includes('onRefresh={refresh} busy={loading||purchasing}'),'Back navigation and shop controls must not hide a pending purchase state');
 
 const chapters=read('src/components/WorldChapterNavigator.tsx');
-assert.ok(chapters.includes('<Text numberOfLines={2} style={s.meta}>'),'Current chapter progress metrics must wrap instead of truncating');
+assert.ok(chapters.includes('<Text style={s.meta}>{p(current.name)}')&&!chapters.includes('<Text numberOfLines={2} style={s.meta}>'),'Current chapter progress metrics must wrap without a line cap');
 assert.ok(chapters.includes('const here=!!siblingRegion&&siblingRegion.id===current.id;'),'Only a travelled-to sibling region should be marked HERE: chapter sub-areas need their own lock-aware compact rows');
 assert.ok(chapters.includes('disabled={!access} onPress={()=>onOpenCombat(zone.areaId)}'),'Locked regional areas must not expose active Combat actions');
 assert.ok(chapters.includes('disabled={!access} onPress={()=>onOpenSkills(zone.areaId)}'),'Locked regional areas must not expose active Gathering actions');

@@ -8,7 +8,7 @@ export interface ChronicleSnapshot {
  capturedAtMs:number;
  metrics:readonly ChronicleMetric[];
 }
-const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated']);
+const metricKeys=new Set<ChronicleMetricKey>(['monstersDefeated','foodEaten','oreMined','woodCollected','fishCaught','herbsGathered','itemsCrafted','professionActions','estimatedOnlineSeconds','activitySeconds','activeDays','charactersCreated']);
 function validTime(value:number){return Number.isSafeInteger(value)&&value>=0;}
 
 /** Private repository contract. The caller must pass the authenticated account ID.

@@ -36,6 +36,9 @@ create policy apple_serial_gate_lock_candidate
 -- It does not get INSERT/UPDATE/DELETE on the fence, nor Auth user mutation.
 grant select(account_id,fenced) on private.account_erasure_write_fence_candidate
  to veldryn_apple_settlement_lock_candidate;
+create policy apple_settlement_fence_read_candidate
+ on private.account_erasure_write_fence_candidate
+ for select to veldryn_apple_settlement_lock_candidate using(true);
 
 -- A restricted role may call this *guard*; not the existing settlement SQL.
 -- The gate must be provisioned by a trusted account-creation/erasure process.

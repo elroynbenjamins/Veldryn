@@ -23,6 +23,14 @@ export function createAppleNotificationExecutionPreflight({config,pool}){
   try{
    conn=await pool.connect();
    await conn.query('BEGIN');began=true;
+   // Do not mistake a second Pool OBJECT for a second security principal.
+   // The host must provide a dedicated restricted login whose current role
+   // has been explicitly set to the NOLOGIN preflight group.
+   const identity=await conn.query('select current_user::text as role_name, session_user::text as login_name');
+   if(identity?.rows?.length!==1||
+    identity.rows[0]?.role_name!=='veldryn_apple_notification_preflight_candidate'||
+    identity.rows[0]?.login_name!=='veldryn_apple_notification_preflight_login')
+    fail();
    await conn.query("SET LOCAL statement_timeout = '5s'");
    await conn.query("SET LOCAL lock_timeout = '2s'");
    const response=await conn.query(SQL,[

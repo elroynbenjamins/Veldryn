@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {accountText,accountDuration,accountError} from '../i18n/account';
@@ -19,6 +19,7 @@ const durationHours=(seconds:number)=>Math.round(seconds/3600)+'h';
 export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:GameState;nowMs?:number;onCommand:(command:GameCommand)=>Promise<void>}){
  const language=state.settings.language,a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const {width,fontScale}=useWindowDimensions(),stackTrack=width<350||Math.max(fontScale,state.settings.textScale??1)>=1.25;
  const status=dailySuppliesStatus(state,nowMs),total=state.account.dailySupplies?.totalClaims??0;
  const displayCycle=status.canClaim?status.cycle:Math.max(1,Math.ceil(total/28));
  const completed=status.canClaim?total%28:total>0?(total-1)%28+1:0;
@@ -58,18 +59,18 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
     <Text style={s.meta}>{a('{count}/28 rewards claimed',{count:completed})}</Text>
 
    </>:<View style={s.between}><Text style={s.title}>{a('Boost Vault')}</Text><Text style={s.meta}>{activeCount}/5 {a('active')} · {savedCount} {a('saved')}</Text></View>}
-  <View style={s.tabs}>
+  <View accessibilityRole="tablist" style={s.tabs}>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:tab==='path'}} onPress={()=>setTab('path')} style={[s.tab,tab==='path'&&s.tabSelected]}><Text style={[s.tabText,tab==='path'&&s.tabTextSelected]}>{a('Reward Path')}</Text></Pressable>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:tab==='vault'}} onPress={()=>setTab('vault')} style={[s.tab,tab==='vault'&&s.tabSelected]}><Text style={[s.tabText,tab==='vault'&&s.tabTextSelected]}>{a('Boost Vault')} · {savedCount}</Text></Pressable>
   </View>
   </Panel>
   {tab==='path'?<>
    <Panel style={s.chapterPanel}>
-   <View style={s.chapters}>{CHAPTERS.map(number=><Pressable key={number} accessibilityRole="button" accessibilityState={{selected:week===number}} onPress={()=>{setWeek(number);setSelectedDay(number===Math.ceil(claimDay/7)?claimDay:(number-1)*7+1)}} style={[s.chapter,week===number&&s.chapterSelected]}><Text style={[s.chapterLabel,week===number&&s.chapterSelectedLabel]}>{a('CH. {number}',{number})}</Text><Text style={s.meta}>{(number-1)*7+1}–{number*7}</Text></Pressable>)}</View>
+   <View style={[s.chapters,stackTrack&&s.trackWrap]}>{CHAPTERS.map(number=><Pressable key={number} accessibilityRole="button" accessibilityState={{selected:week===number}} onPress={()=>{setWeek(number);setSelectedDay(number===Math.ceil(claimDay/7)?claimDay:(number-1)*7+1)}} style={[s.chapter,stackTrack&&s.chapterWide,week===number&&s.chapterSelected]}><Text style={[s.chapterLabel,week===number&&s.chapterSelectedLabel]}>{a('CH. {number}',{number})}</Text><Text style={s.meta}>{(number-1)*7+1}–{number*7}</Text></Pressable>)}</View>
     <View style={s.between}><Text style={s.title}>{a('Chapter {chapter}',{chapter:week})}</Text><Text style={s.meta}>{(week-1)*7+1}–{week*7} / 28</Text></View>
-    <View style={s.days}>{Array.from({length:7},(_,index)=>(week-1)*7+index+1).map(day=>{
+    <View style={[s.days,stackTrack&&s.trackWrap]}>{Array.from({length:7},(_,index)=>(week-1)*7+index+1).map(day=>{
      const claimed=day<=completed,ready=status.canClaim&&day===status.dayInTrack&&displayCycle===status.cycle,chosen=selectedDay===day,gem=!!DAILY_SUPPLY_MILESTONES[day];
-     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', claimed':ready?', ready':'')+(gem?', milestone':'')} onPress={()=>selectDay(day)} style={[s.day,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><Text style={[s.daySymbol,claimed&&s.dayDone]}>{claimed?'✓':gem?'◆':ready?'✦':'◇'}</Text></Pressable>;
+     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', claimed':ready?', ready':'')+(gem?', milestone':'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><Text style={[s.daySymbol,claimed&&s.dayDone]}>{claimed?'✓':gem?'◆':ready?'✦':'◇'}</Text></Pressable>;
     })}</View>
     <Text style={s.meta}>{a('Select a day to inspect its reward. Milestone days are marked with a diamond.')}</Text>
    </Panel>
@@ -108,7 +109,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
  </ScrollView>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{padding:spacing.lg,gap:spacing.md,paddingBottom:116},headingRow:{flexDirection:'row',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},
+ root:{padding:spacing.lg,gap:spacing.md,paddingBottom:116},headingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8},flex:{flex:1,minWidth:0},
  kicker:{...typography.caption,color:C.accentSoft,fontWeight:'900',letterSpacing:1},
  heading:{...typography.hero,color:C.text},copy:{...typography.body,color:C.muted,lineHeight:20},
  title:{...typography.title,color:C.text},label:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.6},
@@ -119,7 +120,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  tabSelected:{backgroundColor:C.selection,borderBottomWidth:2,borderColor:C.selectionLine},
  tabText:{...typography.bodyStrong,color:C.muted,textAlign:'center'},tabTextSelected:{color:C.text},
  progressPanel:{gap:6},chapterPanel:{gap:8},progress:{height:8,borderRadius:4,backgroundColor:C.panel2,overflow:'hidden'},progressFill:{height:'100%',backgroundColor:C.good},
- chapters:{flexDirection:'row',gap:6},chapter:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel,alignItems:'center',justifyContent:'center',gap:3,padding:3},
+ trackWrap:{flexWrap:'wrap'},chapterWide:{flexBasis:'45%',flexGrow:1,flexShrink:0},dayWide:{flexBasis:'22%',flexGrow:1,flexShrink:0,height:undefined,minHeight:51,paddingVertical:4},chapters:{flexDirection:'row',gap:6},chapter:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel,alignItems:'center',justifyContent:'center',gap:3,padding:3},
  chapterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},chapterLabel:{...typography.caption,color:C.muted,fontWeight:'900'},chapterSelectedLabel:{color:C.text},
  days:{flexDirection:'row',gap:4},day:{flex:1,minWidth:0,height:51,borderWidth:1,borderColor:C.line,borderRadius:5,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
  dayClaimed:{backgroundColor:C.goodSurface,borderColor:C.good},dayReady:{backgroundColor:C.warningSurface,borderColor:C.warning},dayMilestone:{borderColor:C.special},daySelected:{borderWidth:2,borderColor:C.selectionLine},

@@ -48,7 +48,6 @@ const BASE_ITEMS:ItemDef[]=[
 {id:'SWIFT_SIGIL',name:'Swift Sigil',type:'gem',gemKind:'effect',gemEffect:'combat_speed',gemEffectValue:.02,gemTier:1,value:520,rarity:'rare',passive:'+2% combat speed while equipped'},
 {id:'BOSSBANE_SIGIL',name:'Bossbane Sigil',type:'gem',gemKind:'effect',gemEffect:'boss_power',gemEffectValue:.03,gemTier:1,value:620,rarity:'rare',passive:'+3% combat power against bosses'},
 {id:'BULWARK_SIGIL',name:'Bulwark Sigil',type:'gem',gemKind:'effect',gemEffect:'damage_reduction',gemEffectValue:.02,gemTier:1,value:620,rarity:'rare',passive:'-2% incoming combat damage'},
-{id:'RENEWAL_SIGIL',name:'Renewal Sigil',type:'gem',gemKind:'effect',gemEffect:'recovery',gemEffectValue:.10,gemTier:1,value:560,rarity:'rare',passive:'+10% between-kill recovery'},
 // Runtime pack weapon identities; numeric budgets retained from the prior primary weapons.
 {id:'basic_sword',name:'Basic Sword',type:'gear',slot:'weapon',attack:4,readiness:1,value:10},
 {id:'basic_tower_shield',name:'Basic Tower Shield',type:'gear',slot:'weapon',attack:3,defense:1,readiness:1,value:10},
@@ -163,4 +162,7 @@ export const ITEMS:ItemDef[]=[...BASE_ITEMS.map(item=>item.requiredLevel===undef
 ];
 const itemsById=new Map(ITEMS.map(item=>[item.id,item]));
 if(itemsById.size!==ITEMS.length)throw new Error('Duplicate item IDs in the item catalog');
-export function itemDef(id:string){const x=itemsById.get(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}
+// Historical ownership remains sellable at its original value, but is no longer in the active item catalog.
+export const RETIRED_PASSIVE_RECOVERY_GEM_ID='RENEWAL_SIGIL';
+const RETIRED_RECOVERY_SIGIL:ItemDef={id:RETIRED_PASSIVE_RECOVERY_GEM_ID,name:'Renewal Sigil',type:'gem',gemTier:1,value:560,rarity:'rare',passive:'Retired. Sell for Gold.'};
+export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}

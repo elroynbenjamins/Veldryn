@@ -53,7 +53,7 @@ export function SectionGuide({scope,area,section,guide,context,topicContext,topi
   const trigger=<Pressable
     accessibilityRole="button"
     accessibilityLabel={dungeonHeader?t('Open dungeon guide'):t('Show guide for this tab')}
-    accessibilityHint={dungeonHeader?t('Dungeon handbook'):t(companionHeader?'Show guide for this tab':'Open help for the current Guild section')}
+    accessibilityHint={dungeonHeader?t('Dungeon handbook'):t(area==='guild'?'Open help for the current Guild section':'Show guide for this tab')}
     accessibilityState={{expanded:visible}}
     hitSlop={4}
     onPress={()=>{setOpen({identity,section});setMore(false);setTopicIndex(0)}}

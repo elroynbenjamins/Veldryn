@@ -16,6 +16,12 @@ on:
       - 'backend/apple-signed-data/notification-reconcile-worker.test.mjs'
       - 'backend/apple-signed-data/notification-current-state.mjs'
       - 'backend/apple-signed-data/notification-current-state.test.mjs'
+      - 'backend/apple-signed-data/notification-permanent-runtime.mjs'
+      - 'backend/apple-signed-data/notification-permanent-runtime.test.mjs'
+      - 'backend/apple-signed-data/notification-permanent-settlement.mjs'
+      - 'backend/apple-signed-data/notification-permanent-settlement.test.mjs'
+      - 'docs/operations/apple-notification-permanent-atomic-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-permanent-atomic.test.sql'
       - 'backend/apple-signed-data/provider-api.mjs'
       - 'backend/apple-signed-data/provider-api.test.mjs'
       - 'docs/operations/apple-notification-worker-candidate.sql'
@@ -38,7 +44,7 @@ jobs:
       - name: Install pinned Apple Server API verifier library
         run: npm ci --prefix backend/apple-signed-data --ignore-scripts
       - name: Validate Apple signed notification, bounded HTTP and transaction ack contracts
-        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
   postgres-inbox:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -67,3 +73,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-durable-ingress.test.sql
       - name: Validate worker lease, durable proof, replay and quarantine
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-worker-lease.test.sql
+      - name: Validate atomic VIP and VIP+ purchase/refund settlement and receipt
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-atomic.test.sql

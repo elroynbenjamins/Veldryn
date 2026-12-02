@@ -194,8 +194,8 @@ const hostCases:[string,()=>void][]=[
 for(const [name,run] of hostCases){run();console.log('PASS tutorial composition: '+name)}
 console.log('PASS '+hostCases.length+' tutorial composition scenarios');
 async function returningStorageChecks(){
- const saved=new Map<string,string>();let reads=0,writes=0,failWrite=false;
- const storage={async getItem(key:string){reads++;return saved.get(key)??null},async setItem(key:string,value:string){writes++;if(failWrite)throw Error('unavailable');saved.set(key,value)}};
+ const saved=new Map<string,string>();let reads=0,writes=0,failWrite=false,failRead=false;
+ const storage={async getItem(key:string){reads++;if(failRead)throw Error('unavailable');return saved.get(key)??null},async setItem(key:string,value:string){writes++;if(failWrite)throw Error('unavailable');saved.set(key,value)}};
  let store=createReturningTourPreferenceStore(storage);
  await Promise.all([store.load(tourScope.accountId),store.load(tourScope.accountId)]);
  assert.equal(reads,1);
@@ -209,6 +209,7 @@ async function returningStorageChecks(){
  assert.deepEqual((await store.load('other-account'))?.read,[]);
  const before=writes;assert.equal(await store.update(tourScope,{...tourEvidence,revision:0},{kind:'read',topic:'equipment'}),null);assert.equal(writes,before);
  const detached=await store.load(tourScope.accountId);detached!.read.length=0;assert.equal((await store.load(tourScope.accountId))?.read.length,3);
+ store=createReturningTourPreferenceStore(storage);failRead=true;const beforeReadFailure=writes;assert.equal(await store.update(tourScope,tourEvidence,{kind:'dismiss'}),null);assert.equal(writes,beforeReadFailure);failRead=false;assert.equal((await store.load(tourScope.accountId))?.read.length,3);
  console.log('PASS returning tour storage: concurrent load/write, failure retry, restart, account isolation, stale evidence and detached preferences');
 }
 void returningStorageChecks().catch(error=>{throw error});

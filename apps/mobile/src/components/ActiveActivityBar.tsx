@@ -96,13 +96,13 @@ function RunningActivityBar({state,nowMs,onOpen,compact=false}:ActiveActivityBar
  const faithFinishing=activity.kind==='faith'&&faithRemaining>0&&cycleProgressSeconds>=cycleSeconds*faithRemaining;
  const progressPct=faithFinishing?100:Math.round((cycleProgressSeconds%cycleSeconds)/cycleSeconds*100),progress=`${progressPct}%` as `${number}%`;
  const progressKind=activity.kind==='alchemy'||activity.kind==='processing'?'crafting':activity.kind==='faith'?'faith':activity.kind==='training'?'training':activity.kind==='exploration'?'exploration':'gathering',phase=activityProgressFeedback(progressKind,progressPct/100),cycleRemaining=Math.max(1,Math.ceil(cycleSeconds-(cycleProgressSeconds%cycleSeconds)));
- const cycleCopy=faithFinishing?gl(phase).replace('…','').toLocaleUpperCase(language):`${gl(phase).replace('…','').toLocaleUpperCase(language)} · ${localizedCompactDuration(language,`${cycleRemaining}s`)}`;
+ const cycleCopy=faithFinishing?gl(phase).replace('…',''):`${gl(phase).replace('…','')} · ${localizedCompactDuration(language,`${cycleRemaining}s`)}`;
  if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,pressed&&s.pressed]}>
-   <Text style={s.compactSymbol}>◈</Text><Text numberOfLines={1} style={s.compactLabel}>{name}</Text><Text numberOfLines={1} style={[s.compactMeta,language==='de'&&{flexShrink:1,maxWidth:'45%'}]}>{gl(labels[activity.kind])} · {localizedCompactDuration(language,`${cycleRemaining}s`)}</Text><Text style={s.compactArrow}>›</Text>
+   <Text style={s.compactSymbol}>◈</Text><Text numberOfLines={1} style={s.compactLabel}>{name}</Text><Text numberOfLines={1} style={[s.compactMeta,{flexShrink:1,maxWidth:'45%'}]}>{faithFinishing?cycleCopy:localizedCompactDuration(language,`${cycleRemaining}s`)}</Text><Text style={s.compactArrow}>›</Text>
  </Pressable>;
  return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.root,s.skilling,pressed&&s.pressed]}>
   <View style={s.art}><ActivityArtwork id={activityIconId(activity)} size={30}/></View>
-  <View style={s.copy}><View style={s.line}><Text numberOfLines={1} style={s.name}>{name}</Text><Text style={s.time}>{localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))}</Text></View><View style={s.meta}><Text style={[s.kind,s.skillText]}>{gl(labels[activity.kind])}</Text><Text numberOfLines={1} style={[s.cycle,language==='de'&&{flexShrink:1,minWidth:0}]}>{cycleCopy}</Text></View><View style={s.track}><View style={[s.fill,s.skillFill,{width:progress}]}/></View></View>
+  <View style={s.copy}><View style={s.line}><Text numberOfLines={1} style={s.name}>{name}</Text><Text style={s.time}>{localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))}</Text></View><Text numberOfLines={1} style={s.cycle}>{cycleCopy}</Text><View style={s.track}><View style={[s.fill,s.skillFill,{width:progress}]}/></View></View>
   <Text style={s.chevron}>›</Text>
  </Pressable>;
 }
@@ -119,6 +119,6 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  art:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:C.stage},combatArt:{width:28,height:28,borderRadius:7},
  copy:{flex:1,minWidth:0,gap:2},line:{flexDirection:'row',alignItems:'baseline',gap:8},name:{...typography.bodyStrong,color:C.text,flex:1},
  combatName:{fontSize:12,lineHeight:16,fontWeight:'800',color:C.text},combatMeta:{fontSize:11,lineHeight:14,color:C.muted},recover:{fontSize:12,fontWeight:'800',color:C.bad},
- time:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},meta:{flexDirection:'row',alignItems:'center',gap:8},kind:{fontSize:10,lineHeight:13,fontWeight:'900',letterSpacing:.8},skillText:{color:C.info},cycle:{fontSize:9,lineHeight:12,color:C.muted,fontWeight:'800'},
+ time:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},cycle:{fontSize:11,lineHeight:14,color:C.muted,fontWeight:'600'},
  track:{height:4,overflow:'hidden',borderRadius:2,backgroundColor:C.panel2,position:'relative'},combatTrack:{position:'absolute',left:0,right:0,bottom:0,height:2,backgroundColor:C.panel2,overflow:'hidden'},fill:{height:'100%',borderRadius:3},combatFill:{backgroundColor:C.bad},skillFill:{backgroundColor:C.info},chevron:{color:equipmentColors.goldSoft,fontSize:24,lineHeight:28}
  });}

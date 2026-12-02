@@ -20,18 +20,18 @@ export function CharacterIdentityHero({state,onProfile,compact=false,combatPower
   meta:{fontSize:12,lineHeight:18,color:C.muted},edit:{minHeight:44,alignSelf:'flex-start',justifyContent:'center',paddingHorizontal:12,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel},editText:{fontSize:13,fontWeight:'600',color:C.text},
   portrait:{width:112,height:112},compactPortrait:{width:76,height:76},
   // The compact toolkit is deliberately flat: one surface, one divider, no scenic backdrop.
-  compactBody:{paddingHorizontal:12,paddingTop:2,paddingBottom:10,gap:2},
+  compactBody:{paddingHorizontal:12,paddingTop:0,paddingBottom:10,gap:0},
   compactTitle:{fontSize:11,lineHeight:16,fontWeight:'800',letterSpacing:.8,color:C.muted,flexShrink:1},
   compactHeading:{flex:1,minWidth:0},compactEdit:{minHeight:44,minWidth:44,flexShrink:1,flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:5},
-  compactEditMark:{fontSize:17,color:C.muted},compactEditText:{fontSize:12,lineHeight:17,fontWeight:'600',color:C.muted,flexShrink:1},
+  compactEditMark:{fontSize:17,color:C.muted},compactEditText:{fontSize:12,lineHeight:17,fontWeight:'600',color:C.text,flexShrink:1},
   pressed:{opacity:.68},
   compactIdentity:{flexDirection:'row',alignItems:'center',gap:10},
   compactName:{fontSize:19,lineHeight:25,fontWeight:'800',color:C.text},
-  compactMeta:{fontSize:12,lineHeight:18,color:C.muted},
-  portraitFrame:{width:60,height:60,borderRadius:12,backgroundColor:C.infoSurface,alignItems:'center',justifyContent:'center'},
+  compactMeta:{fontSize:12,lineHeight:18,color:C.muted,flexShrink:1},
+  portraitFrame:{width:60,height:60,borderRadius:12,backgroundColor:C.infoSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,alignItems:'center',justifyContent:'center',flexShrink:0},
   toolkitPortrait:{width:54,height:54},
-  compactPower:{maxWidth:'44%',flexShrink:1},stackedPower:{maxWidth:'100%',alignSelf:'stretch'},
-  summary:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,marginHorizontal:12,paddingVertical:6},
+  compactPower:{maxWidth:'42%',flexShrink:1},stackedPower:{maxWidth:'100%',alignSelf:'stretch',marginTop:4},
+  summary:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,marginHorizontal:12,paddingVertical:4},
  }),[C]);
  if(!state.character)return null;
  const c=state.character,className=CLASSES.find(row=>row.id===c.classId)?.name??c.classId;

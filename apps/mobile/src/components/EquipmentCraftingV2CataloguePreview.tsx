@@ -1,10 +1,11 @@
 import {useMemo,useState,type ReactNode} from 'react';
-import {FlatList,Pressable,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {FlatList,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import type {ClassId,GearSlot} from '../core/types';
 import {EQUIPMENT_V2_CLASS_WEAPONS} from '../content/equipment-v2-catalog';
 import type {EquipmentV2CraftablePiece} from '../content/equipment-v2-recipes';
 import {defaultEquipmentBrowserFiltersV2,equipmentBrowserClassV2,equipmentBrowserItemsV2,equipmentBrowserRecipesV2,equipmentBrowserSelectedV2,equipmentBrowserSetsV2,equipmentBrowserTiersV2,type EquipmentBrowserFiltersV2} from '../core/equipment-browser-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
+import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import type {ThemeColors} from '../theme/theme';
 
 /** Detached internal preview only. No public route, item grant, purchase or craft command.
@@ -23,6 +24,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const [mode,setMode]=useState<'items'|'sets'>('items');
  const [expandedFilter,setExpandedFilter]=useState<FilterKey|null>(null);
  const [selectedId,setSelectedId]=useState<string>();
+ const [inspectOpen,setInspectOpen]=useState(false);
  const [recipeId,setRecipeId]=useState<string>();
  const [setBonusesOpen,setSetBonusesOpen]=useState(false);
  const scoped=useMemo(()=>({...filters,profession:profession??'all',membership:mode==='sets'?'set':filters.membership} as EquipmentBrowserFiltersV2),[filters,profession,mode]);
@@ -34,8 +36,8 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const route=routes.find(r=>r.id===recipeId)??routes[0];
  const tiers=useMemo(()=>equipmentBrowserTiersV2(),[]);
  const rows=useMemo<Row[]>(()=>mode==='sets'?sets.map(group=>({kind:'set',group})):items.map(piece=>({kind:'item',piece})),[mode,sets,items]);
- const selectItem=(id:string)=>{setSelectedId(id);setRecipeId(undefined);setSetBonusesOpen(false);};
- const reset=()=>{setFilters(defaultEquipmentBrowserFiltersV2);setMode('items');setExpandedFilter(null);setSelectedId(undefined);setRecipeId(undefined);setSetBonusesOpen(false);};
+ const selectItem=(id:string)=>{setSelectedId(id);setInspectOpen(true);setRecipeId(undefined);setSetBonusesOpen(false);};
+ const reset=()=>{setFilters(defaultEquipmentBrowserFiltersV2);setMode('items');setExpandedFilter(null);setSelectedId(undefined);setInspectOpen(false);setRecipeId(undefined);setSetBonusesOpen(false);};
  const change=<K extends FilterKey>(key:K,value:EquipmentBrowserFiltersV2[K])=>{
   setFilters(prev=>({...prev,[key]:value}));setExpandedFilter(null);setRecipeId(undefined);setSetBonusesOpen(false);
  };
@@ -48,7 +50,9 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const classScope=filters.classScope;
  const showMembership=mode==='items';
  return <View style={s.root}>
-  <View style={s.header}><Text accessibilityRole="header" style={s.title}>{profession==='tailoring'?'Tailoring':profession==='smithing'?'Smithing':'Equipment'} 2.0</Text><Text style={s.note}>Internal preview · authored recipes only · no crafting enabled</Text>
+  <FlatList data={rows} keyExtractor={row=>row.kind==='item'?row.piece.id:row.group.set.id}
+   initialNumToRender={10} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={s.list}
+   ListHeaderComponent={<View style={s.header}><Text accessibilityRole="header" style={s.title}>{profession==='tailoring'?'Tailoring':profession==='smithing'?'Smithing':'Equipment'} 2.0</Text><Text style={s.note}>Internal preview · authored recipes only · no crafting enabled</Text>
    <TextInput value={filters.search} onChangeText={search=>setFilters(prev=>({...prev,search}))} accessibilityLabel="Search equipment" placeholder="Search equipment…" placeholderTextColor={C.muted} style={s.search}/>
    <View style={s.chips}>{chip('Items',mode==='items',()=>setMode('items'))}{chip('Sets',mode==='sets',()=>{setMode('sets');setExpandedFilter(null);setSetBonusesOpen(false);})}</View>
    <View style={s.fields}>
@@ -58,24 +62,25 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
     {showMembership?field('membership','Set membership',filters.membership==='all'?'All equipment':filters.membership==='set'?'Set pieces':'Standalone',<>{chip('All equipment',filters.membership==='all',()=>change('membership','all'))}{chip('Set pieces',filters.membership==='set',()=>change('membership','set'))}{chip('Standalone',filters.membership==='standalone',()=>change('membership','standalone'))}</>):null}
    </View>
    <View style={s.line}><Text accessibilityLiveRegion="polite" style={s.note}>{rows.length} {mode==='sets'?'matching sets':'matching items'}</Text>{chip('Reset filters',false,reset)}</View>
-  </View>
-  <FlatList data={rows} keyExtractor={row=>row.kind==='item'?row.piece.id:row.group.set.id}
-   initialNumToRender={10} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={s.list}
+  </View>}
    ListEmptyComponent={<Text style={s.note}>No matching equipment. Change the filters.</Text>}
    renderItem={({item:row})=>row.kind==='item'?<Pressable accessibilityRole="button" accessibilityState={{selected:selected?.id===row.piece.id}} onPress={()=>selectItem(row.piece.id)} style={[s.item,selected?.id===row.piece.id&&s.active]}>
     {artwork(row.piece.id,row.piece.slot,52)}<View style={s.copy}><Text style={s.label}>{row.piece.name}</Text><Text style={s.note}>T{row.piece.tier} · {slotNames[row.piece.slot]} · {equipmentBrowserClassV2(row.piece)?className(equipmentBrowserClassV2(row.piece)!):'Universal'}</Text><Text style={s.note}>{row.piece.setId?'Set piece':'Standalone'} · {row.piece.role}</Text></View><Text style={s.label}>›</Text>
    </Pressable>:<View style={s.panel}><Text style={s.label}>{row.group.set.name} · T{row.group.set.tier}</Text><Text style={s.note}>{row.group.set.pieces.length} actual pieces · {row.group.matchingIds.length} matching</Text><View style={s.chips}>{row.group.members.map(({piece,entry})=><Pressable key={piece.id} disabled={!entry||!row.group.matchingIds.includes(piece.id)} accessibilityRole="button" accessibilityState={{selected:selected?.id===piece.id,disabled:!entry||!row.group.matchingIds.includes(piece.id)}} onPress={()=>selectItem(piece.id)} style={[s.member,selected?.id===piece.id&&s.active,!row.group.matchingIds.includes(piece.id)&&s.unmatched]}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></Pressable>)}</View></View>}
-   ListFooterComponent={selected?<View style={s.panel}>
+  />
+  <GameModalSurface visible={inspectOpen&&!!selected} onClose={()=>setInspectOpen(false)} surfaceStyle={s.inspectSurface}>
+   {selected?<><GameModalHeader title={selected.name} onClose={()=>setInspectOpen(false)}/><ScrollView style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled"><View style={s.panel}>
     <View style={s.item}>{artwork(selected.id,selected.slot,72)}<View style={s.copy}><Text accessibilityRole="header" style={s.title}>{selected.name}</Text><Text style={s.note}>T{selected.tier} · {slotNames[selected.slot]} · {selected.role}</Text><Text style={s.note}>{equipmentBrowserClassV2(selected)?className(equipmentBrowserClassV2(selected)!):'Universal equipment'}</Text></View></View>
     {routes.length>1?<View style={s.chips}>{routes.map(r=>chip(className(r.route),route?.id===r.id,()=>setRecipeId(r.id),r.id))}</View>:null}
     {route?<View style={s.panel}><Text style={s.label}>Draft recipe · {className(route.profession)}</Text><Text style={s.note}>{route.gold} Gold · {route.xp} XP · {route.seconds}s · Lv {route.professionLevel} profession / Lv {route.characterLevel} character</Text>{route.inputs.map(input=><Text key={input.itemId} style={s.note}>{className(input.itemId)} × {input.quantity}</Text>)}</View>:null}
     {selectedSet?<View style={s.panel}><Text style={s.label}>{selectedSet.set.name} · {selectedSet.set.pieces.length} pieces</Text><View style={s.chips}>{selectedSet.members.map(({piece})=><View key={piece.id} style={s.member}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></View>)}</View><Pressable accessibilityRole="button" accessibilityState={{expanded:setBonusesOpen}} onPress={()=>setSetBonusesOpen(v=>!v)} style={s.fieldButton}><Text style={s.label}>Set bonuses {setBonusesOpen?'−':'+'}</Text></Pressable>{setBonusesOpen?selectedSet.set.bonuses.map((b,i)=><Text key={i} style={s.note}>{b.pieces} pieces · +{b.percent}% {b.affix}</Text>):null}</View>:null}
     {onInspect?<Pressable accessibilityRole="button" onPress={()=>onInspect(selected.id)} style={s.chip}><Text style={s.label}>Inspect draft item ›</Text></Pressable>:null}
     <Text style={s.note}>Preview only. Costs, stats and availability are not final release entitlements.</Text>
-   </View>:null}/>
+   </View></ScrollView></>:null}
+  </GameModalSurface>
  </View>;
 }
 function style(C:ThemeColors){return StyleSheet.create({
- root:{flex:1,padding:10,gap:8,backgroundColor:C.panel},header:{gap:6},title:{fontSize:18,lineHeight:24,fontWeight:'800',color:C.text},note:{fontSize:12,lineHeight:17,color:C.muted,flexShrink:1},
+ root:{flex:1,padding:10,gap:8,backgroundColor:C.panel},header:{gap:6,paddingBottom:8},inspectSurface:{maxHeight:'88%'},inspectScroll:{flexGrow:0,flexShrink:1},inspectContent:{paddingBottom:12},title:{fontSize:18,lineHeight:24,fontWeight:'800',color:C.text},note:{fontSize:12,lineHeight:17,color:C.muted,flexShrink:1},
  search:{minHeight:44,borderColor:C.line,borderWidth:1,borderRadius:8,paddingHorizontal:10,color:C.text,backgroundColor:C.panel2,fontSize:14},fields:{flexDirection:'row',flexWrap:'wrap',gap:6},field:{flexGrow:1,flexBasis:'45%',minWidth:0,gap:4},fullField:{flexBasis:'100%'},fieldButton:{minHeight:44,padding:8,borderColor:C.line,borderWidth:1,borderRadius:8,backgroundColor:C.panel2,justifyContent:'center',gap:2},chips:{flexDirection:'row',flexWrap:'wrap',gap:5},chip:{minHeight:44,paddingHorizontal:9,paddingVertical:6,justifyContent:'center',borderColor:C.line,borderWidth:1,borderRadius:8,backgroundColor:C.panel2},active:{borderColor:C.selectionLine,backgroundColor:C.selection},label:{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text,flexShrink:1},line:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:6},list:{gap:6,paddingBottom:24},item:{flexDirection:'row',alignItems:'center',gap:8,padding:8,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},copy:{flex:1,minWidth:0,gap:3},panel:{padding:8,gap:6,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel},member:{minHeight:64,alignItems:'center',justifyContent:'center',gap:2,padding:5,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},unmatched:{opacity:.5},art:{alignItems:'center',justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
 });}

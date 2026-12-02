@@ -83,11 +83,12 @@ export function InventoryScreen({state,viewMemory,foodRequest=0,onEquip,onFood,o
   const healthState=liveHealthState(state,Date.now());
   const {width,fontScale}=useWindowDimensions();
   const storageTabsWrap=width<350||Math.max(fontScale,state.settings.textScale??1)>=1.3;
-  const stackStorageActions=width<380||fontScale>=1.25;
+  const effectiveTextScale=Math.max(fontScale,state.settings.textScale??1);
+  const stackStorageActions=width<380||effectiveTextScale>=1.25;
   // Only narrow screens need larger inspector controls; do not change S24+ defaults.
-  const compactInspector=width<380||fontScale>=1.25;
-  const stackInspectorActions=width<345||fontScale>=1.25;
-  const shortToolbarLabels=width<360||fontScale>=1.3;
+  const compactInspector=width<380||effectiveTextScale>=1.25;
+  const stackInspectorActions=width<345||effectiveTextScale>=1.25;
+  const shortToolbarLabels=width<360||effectiveTextScale>=1.3;
   const [gridWidth,setGridWidth]=useState(Math.max(280,Math.min(960,width)-32));
   const gridColumns=gridWidth<235?3:gridWidth>=600?8:gridWidth>=440?6:gridWidth>=345?5:4,tileSize=Math.max(48,Math.floor((gridWidth-(gridColumns-1)*5)/gridColumns)),iconSize=Math.min(42,tileSize-12);
   const memory=useRef(viewMemory??newInventoryScreenState()).current;
@@ -689,7 +690,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
   errorText:{...typography.body,color:C.bad,padding:spacing.sm,borderWidth:1,borderColor:C.bad,borderRadius:8,backgroundColor:C.badSurface},
   label:{...typography.caption,color:C.accent,fontWeight:'700'},
   storageManagement:{gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
-  storageSummary:{flexDirection:'row',alignItems:'center',gap:8},
+  storageSummary:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
   storageSummaryMain:{flex:1,minWidth:0},
   depositMaterialsButton:{width:'100%',minHeight:44},
   storageUpgradeRow:{flexDirection:'row',alignItems:'center',gap:10,paddingTop:8,borderTopWidth:1,borderTopColor:C.line},

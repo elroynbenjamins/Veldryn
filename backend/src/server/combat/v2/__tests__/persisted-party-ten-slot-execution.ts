@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {simulateCombatWithServerAuthoritiesV2,simulateCombat} from '../../engine-v2-review';
 import type {CombatInput,PersistentActorState} from '../../types';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';

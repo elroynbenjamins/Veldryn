@@ -21,7 +21,6 @@ export const EARLY_LOCALE_ROWS={
   "Catch fish": ["Поймайте рыбу","Balık tut"],
   "Prepare food": ["Приготовьте еду","Yemek pişir"],
   "Ironwood access": ["Доступ к Железному лесу","Ironwood erişimi"],
-  "Character level": ["Уровень персонажа","Karakter seviyesi"],
   "Continue tutorial": ["Продолжить обучение","Eğitime devam et"],
   "Close tutorial": ["Закрыть обучение","Eğitimi kapat"],
   "Apple account": ["Аккаунт Apple","Apple hesabı"],

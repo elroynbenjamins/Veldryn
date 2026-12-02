@@ -33,5 +33,5 @@ assert((footer.match(/title=\{gt\('Deposit all materials'\)\}/g)||[]).length===1
 assert(footer.includes("location==='inventory'&&!selectMode&&<GameButton compact"),'Deposit materials is shown only for Inventory outside bulk-selection mode');
 assert(src.includes('showGoldTransfer&&<View style={s.goldTransferBody}>')&&src.includes('accessibilityState={{expanded:showGoldTransfer}}'),'Bank Gold transfer actions are compact but discoverable');
 assert(src.includes("transferGold('deposit',carriedGold)")&&src.includes("transferGold('withdraw',bankGold)"),'Existing one-tap Gold actions are preserved');
-assert(src.includes('stackStorageActions=width<380||fontScale>=1.25')&&src.includes('storageUpgradeActionStacked'),'Storage upgrade controls still support narrow screens and large fonts');
+assert(src.includes('stackStorageActions=width<380||effectiveTextScale>=1.25')&&src.includes('storageUpgradeActionStacked'),'Storage upgrade controls still support narrow screens and large fonts');
 console.log('PASS: Inventory and Bank match 30-slot pouch grids with visible per-storage upgrades, accessible paging, and compact Gold transfers');

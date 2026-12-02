@@ -158,6 +158,29 @@ begin
  insert into private.apple_transactions_candidate values(
   account,'00000000-0000-4000-8000-000000000003','1001','1002','vip');
 
+ -- Recovery must not mistake a receipt for a verified current Supporter
+ -- chain without the typed notification-origin request.
+ update private.apple_notification_tasks_candidate
+ set state='review',revision=4 where notification_id=supporter;
+ delete from private.apple_subscription_requests_candidate
+ where notification_id=supporter;
+ denied:=false;
+ begin perform private.apple_notification_recover_receipt_candidate(supporter);
+ exception when others then denied:=true;end;
+ if not denied then raise exception 'UNBOUND_SUPPORTER_RECEIPT_ACCEPTED';end if;
+ insert into private.apple_subscription_requests_candidate values(
+  supporter,account,'00000000-0000-4000-8000-000000000003','2001',null);
+
+ -- Duplicate receipt attempts must not produce an arbitrary winner.
+ insert into private.apple_notification_receipts_candidate values(
+  supporter,2,'44444444-5555-4666-8777-888888888888',account,'2001','2002');
+ denied:=false;
+ begin perform private.apple_notification_recover_receipt_candidate(supporter);
+ exception when others then denied:=true;end;
+ if not denied then raise exception 'MULTIPLE_RECEIPTS_SELECTED';end if;
+ delete from private.apple_notification_receipts_candidate
+ where notification_id=supporter and revision=2;
+
  update private.account_erasure_write_fence_candidate
  set fenced=true where account_id=account;
  denied:=false;

@@ -75,6 +75,22 @@ begin
   or exists(select 1 from private.account_erasure_serial_gate_candidate where account_id=b)
  then raise exception 'unrelated account changed';end if;
 end $$;
+-- The real linked Apple-lock role sees the committed erasure fence and
+-- cannot settle from an old session or a receipt after deletion has begun.
+set role veldryn_apple_settlement_lock_candidate;
+do $apple$
+declare denied boolean:=false;
+begin
+ begin
+  perform private.apple_settlement_account_guard_candidate(
+   '00000000-0000-4000-8000-000000000002');
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'APPLE_SETTLED_AFTER_ERASURE_FENCE';end if;
+end $apple$;
+reset role;
 select set_config('fixture.uid','00000000-0000-4000-8000-000000000002',false);
 select set_config('fixture.session','00000000-0000-4000-8000-000000000012',false);
 set role authenticated;

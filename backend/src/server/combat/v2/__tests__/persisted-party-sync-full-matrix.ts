@@ -19,7 +19,7 @@ import {observeRoleCalibrationV2,summarizeRoleCalibrationV2,type RoleCalibration
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {listPartySynchronizationsV2} from '../party-synchronization';
 import {
- simulateUnifiedEquipmentPersistedPartyCombatV2,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,
+ simulateUnifiedEquipmentPersistedPartyCombatV2,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,PARTY_V2_FINAL_TICK_BALANCE_REVIEW,
  type TrustedPersistedPartyExecutionV2,
 } from '../unified-equipment-encounter';
 import {
@@ -31,7 +31,7 @@ import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 const args=process.argv.slice(2);
 const seedArgs=args.filter(a=>a.startsWith('--seed-batch='));
-assert.ok(args.every(a=>a==='--action-stream-review'||a==='--full-range-review'||a==='--long-window-review'||a==='--hex-build-review'||/^--seed-batch=[123]$/.test(a))&&
+assert.ok(args.every(a=>a==='--action-stream-review'||a==='--full-range-review'||a==='--long-window-review'||a==='--hex-build-review'||a==='--final-tick-review'||/^--seed-batch=[123]$/.test(a))&&
  !(args.includes('--action-stream-review')&&args.includes('--full-range-review'))&&
  new Set(args).size===args.length&&seedArgs.length<=1,'unknown or duplicate matrix argument');
 const seedBatch=seedArgs.length?Number(seedArgs[0].slice('--seed-batch='.length)):0;
@@ -40,7 +40,10 @@ const rngReviewPolicy=args.includes('--full-range-review')?ACTION_STREAM_RNG_QA_
 const rngEvidencePolicy=rngReviewPolicy??'legacy-cursor';
 // Full-range evidence now exercises the explicit verified run balance version,
 // not a raw caller override. Historical v1 and legacy diagnostic arms remain.
-const balanceVersion=rngReviewPolicy===ACTION_STREAM_RNG_QA_V2?PARTY_V2_FULL_RANGE_BALANCE_REVIEW:'balance_v2';
+const finalTickReview=args.includes('--final-tick-review');
+if(finalTickReview)assert.ok(args.includes('--long-window-review')&&rngReviewPolicy===ACTION_STREAM_RNG_QA_V2,'final-tick version requires full-range long-window evidence');
+const balanceVersion=finalTickReview?PARTY_V2_FINAL_TICK_BALANCE_REVIEW:
+ rngReviewPolicy===ACTION_STREAM_RNG_QA_V2?PARTY_V2_FULL_RANGE_BALANCE_REVIEW:'balance_v2';
 const requestedRngReviewPolicy=rngReviewPolicy===ACTION_STREAM_RNG_QA_V2?undefined:rngReviewPolicy;
 const reviewWindowMs=args.includes('--long-window-review')?30000:9000;
 const hexBuildReview=args.includes('--hex-build-review');
@@ -339,7 +342,7 @@ const summarize=(x:Bucket)=>({
 });
 console.log(JSON.stringify({
  kind:'PERSISTED_PARTY_SYNC_FULL_TUNING_EVIDENCE_NOT_RELEASE_APPROVAL',
- rngEvidencePolicy,seedBatch,reviewWindowMs,matchedPairs:cases,standardDungeonCompositions:36,bosses:6,specializationBands:2,
+ rngEvidencePolicy,balanceVersion,seedBatch,reviewWindowMs,matchedPairs:cases,standardDungeonCompositions:36,bosses:6,specializationBands:2,
  maxLinks,overall:summarize(overall),
  byLinks:Object.fromEntries([...byLinks.entries()].sort(([a],[b])=>a-b)
   .map(([links,row])=>[String(links),summarize(row)])),

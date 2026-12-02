@@ -10,6 +10,8 @@ import {deriveWorldBossPreparationReviewV2,applyWorldBossStartingHpReviewV2,crea
  * PRODUCTION OFF: no router imports this module.
  */
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
+import {PARTY_V2_FINAL_TICK_BALANCE_REVIEW,projectFinalTickOutcomeReviewV2} from './final-tick-outcome-review';
+export {PARTY_V2_FINAL_TICK_BALANCE_REVIEW} from './final-tick-outcome-review';
 import {compileElementalGearV2,type StoredElementalRollV2,type ElementalGearEvidenceV2} from './choice-elemental-equipment';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
 import {ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy} from '../deterministic-rng';
@@ -495,7 +497,8 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
  });
  // The candidate is selected by the immutable, subsequently verified run
  // binding, not by an unversioned change to the live RNG default.
- const versionedFullRange=persistence.binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW;
+ const finalTickReview=persistence.binding.balanceVersion===PARTY_V2_FINAL_TICK_BALANCE_REVIEW;
+ const versionedFullRange=finalTickReview||persistence.binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW;
  if(versionedFullRange&&rngReviewPolicy!==undefined&&rngReviewPolicy!==ACTION_STREAM_RNG_QA_V2)
   throw Error('combat_v2_rng_review_balance_version_mismatch');
  const selectedRngReviewPolicy=versionedFullRange?ACTION_STREAM_RNG_QA_V2:rngReviewPolicy;
@@ -523,8 +526,10 @@ export function simulateUnifiedEquipmentPersistedPartyCombatV2(
    enemyV2SnapshotDigest(partyEnemySnapshot)===kitDigest&&
    enemyV2SnapshotDigest(kit.snapshot)===kitDigest);
  const synchronizationReview=planPartySynchronizationV2('dungeon',scope.members);
+ const rawCombat=simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy,rngReviewPolicy:selectedRngReviewPolicy});
+ // Only the newly verified balance version opts into terminal projection.
  return {
-  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{enemy:enemyAuthority,equipmentTrait:traitAuthority,partySync:syncAuthority,aiPolicy:reviewAiPolicy,rngReviewPolicy:selectedRngReviewPolicy}),
+  combat:finalTickReview?projectFinalTickOutcomeReviewV2(rawCombat,finalInput):rawCombat,
   enemyMechanicLabels,
   equipmentEvidence:evidence,
   synchronizationReview,

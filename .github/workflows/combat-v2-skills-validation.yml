@@ -150,6 +150,8 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/persisted-party-ten-slot-execution.js
       - name: Execute hidden World Boss shared compiler and millisecond engine rehearsal
         run: node backend/dist/server/combat/v2/__tests__/world-boss-shared-engine-review.js
+      - name: Verify versioned final-tick terminal outcomes without changing legacy engine
+        run: node backend/dist/server/combat/v2/__tests__/final-tick-outcome-review.js
       - name: Run 432 matched persisted-party Synchronization tuning pairs
         id: persisted_sync_matrix
         run: |
@@ -223,6 +225,18 @@ jobs:
             args=(--long-window-review --full-range-review --hex-build-review)
             if [ "$batch" != 0 ]; then args+=(--seed-batch="$batch"); fi
             node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js "${args[@]}" 2>&1 | tee "/tmp/v2-sync-evidence/hex-build-seed-$batch.log" || status=1
+          done
+          exit "$status"
+      - name: Compare new verified final-tick balance version across four 30s seed batches
+        if: ${{ always() && !cancelled() && (steps.full_range_matrix.outcome == 'success' || steps.full_range_matrix.outcome == 'failure') }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          status=0
+          for batch in 0 1 2 3; do
+            args=(--long-window-review --full-range-review --final-tick-review)
+            if [ "$batch" != 0 ]; then args+=(--seed-batch="$batch"); fi
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js "${args[@]}" 2>&1 | tee "/tmp/v2-sync-evidence/final-tick-seed-$batch.log" || status=1
           done
           exit "$status"
       - name: Retain complete private Synchronization evidence even when balance fails

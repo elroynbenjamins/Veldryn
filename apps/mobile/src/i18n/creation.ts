@@ -4,6 +4,7 @@ import {createTranslator,interpolateTranslation,type TranslationParams} from './
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
 export const creationTranslationRows = {
+  "Objective progress": ["Zielfortschritt","Progreso del objetivo","Voortgang doel","Avanzamento obiettivo","Progression de l’objectif"],
   "Prepare for Ironwood": ["Bereite dich auf Ironwood vor","Prepárate para Ironwood","Bereid je voor op Ironwood","Preparati per Ironwood","Préparez-vous pour Ironwood"],
   "Prepare food for longer hunts. Combat rewards raise your character level.": ["Bereite Nahrung für längere Jagden zu. Kampfbelohnungen erhöhen deine Charakterstufe.","Prepara comida para cacerías más largas. Las recompensas de combate suben el nivel de personaje.","Bereid eten voor langere jachten. Gevechtsbeloningen verhogen je personageniveau.","Prepara cibo per cacce più lunghe. Le ricompense di combattimento aumentano il livello del personaggio.","Préparez de la nourriture pour les longues chasses. Les récompenses de combat augmentent votre niveau de personnage."],
   "Gather wood": ["Sammle Holz","Recoge madera","Verzamel hout","Raccogli legna","Ramassez du bois"],

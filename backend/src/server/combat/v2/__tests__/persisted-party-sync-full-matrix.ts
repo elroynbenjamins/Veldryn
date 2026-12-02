@@ -28,7 +28,7 @@ import {
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
 import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 
-import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 const args=process.argv.slice(2);
 const seedArgs=args.filter(a=>a.startsWith('--seed-batch='));
 assert.ok(args.every(a=>a==='--action-stream-review'||a==='--full-range-review'||a==='--long-window-review'||a==='--hex-build-review'||/^--seed-batch=[123]$/.test(a))&&

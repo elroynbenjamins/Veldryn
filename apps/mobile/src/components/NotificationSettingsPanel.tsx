@@ -38,10 +38,11 @@ function ScopedNotificationSettings({online,accountId,language}:{online:boolean;
  const a=(v:string)=>recentScreenText(language,v);
  const [loaded,setLoaded]=useState<{accountId:string;current:NotificationPreferences;original:NotificationPreferences}|null>(null);
  const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
- const [error,setError]=useState(''),[success,setSuccess]=useState(false);
+ const [error,setError]=useState(''),[success,setSuccess]=useState(false),[reload,setReload]=useState(0);
  const data=loaded?.accountId===accountId?loaded:null,draft=data?.current;
  const disabled=!online||!accountId||!draft||busy||loading;
  const change=(partial:Partial<NotificationPreferences>)=>{
+  if(disabled||saving.current)return;
   setLoaded(prev=>prev!==null&&prev.accountId===accountId?{...prev,current:{...prev.current,...partial}}:prev);
   setSuccess(false);
  };
@@ -61,7 +62,7 @@ function ScopedNotificationSettings({online,accountId,language}:{online:boolean;
    }finally{if(alive())setLoading(false);}
   })();
   return()=>{lifetime.current++;};
- },[accountId,online]);
+ },[accountId,online,reload]);
  const save=async()=>{
   if(disabled||!draft||!accountId||saving.current)return;
   const generation=lifetime.current;
@@ -77,7 +78,8 @@ function ScopedNotificationSettings({online,accountId,language}:{online:boolean;
    setLoaded(prev=>prev?.accountId===accountId?{accountId,current:latest,original:latest}:prev);
    setSuccess(true);
   }catch{
-   if(alive())setError('Unable to save notification settings. Please try again.');
+   // An unconfirmed write may have succeeded. Do not retry a stale snapshot.
+   if(alive()){setLoaded(null);setError('Unable to save notification settings. Please try again.');}
   }finally{saving.current=false;if(alive())setBusy(false);}
  };
  const changed=Boolean(data&&JSON.stringify(data.current)!==JSON.stringify(data.original));
@@ -136,7 +138,9 @@ function ScopedNotificationSettings({online,accountId,language}:{online:boolean;
     disabled={!changed||disabled} loading={busy}/>
    {success?<Text style={s.success}>{a('Notification settings saved.')}</Text>:null}
   </View>:null}
-  {error?<Text style={s.error}>{a(error)}</Text>:null}
+  {error?<View style={s.stack}><Text accessibilityLiveRegion="polite" style={s.error}>{a(error)}</Text>
+   {online&&accountId&&!draft?<GameButton compact title={a('Retry')} tone="secondary" disabled={busy||loading} onPress={()=>{if(!saving.current&&!loading)setReload(value=>value+1);}}/>:null}
+  </View>:null}
  </Panel>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

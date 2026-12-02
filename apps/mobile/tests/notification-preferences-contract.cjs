@@ -33,6 +33,11 @@ assert.deepEqual(plain(api.parsePendingAfkReminder(pending)),pending);
 for(const bad of [null,{},[],{...pending,characterId:'------------------------------------'},{...pending,characterId:'invalid'},{...pending,lastClaimAtMs:0},{...pending,lastClaimAtMs:-1},{...pending,lastClaimAtMs:1.5},{...pending,capHours:31},{...pending,minutesLeft:61},{...pending,isFull:'false'}])assert.equal(api.parsePendingAfkReminder(bad),null);
 for(const anchor of ['key={JSON.stringify([accountId,online])}','||saving.current)return;','if(!notificationPreferencesMatch(draft,latest))throw','return()=>{lifetime.current++;};','await registerNotificationTimeZone(accountId,deviceTimeZone());'])assert(panel.includes(anchor),'Missing UI guard: '+anchor);
 for(const anchor of ['if(!claimed)return;','reminder.characterId!==characterId','if(!current()||AppState.currentState!==\'active\')return;','onPress:()=>{if(current())openRef.current();}'])assert(consumer.includes(anchor),'Missing AFK guard: '+anchor);
+
+assert(panel.includes('if(disabled||saving.current)return;'),'Same-render edits cannot replace the submitted draft');
+assert(panel.includes("if(alive()){setLoaded(null);setError('Unable to save notification settings. Please try again.');}"),'An ambiguous write invalidates the old editable snapshot');
+assert(panel.includes('},[accountId,online,reload]);')&&panel.includes('setReload(value=>value+1)'),'Explicit Retry performs a fresh authoritative read');
+assert(panel.includes('online&&accountId&&!draft?')&&panel.includes('disabled={busy||loading}'),'Retry is scoped and blocked during in-flight work');
 const rpc=(name,args,sql)=>{
  const call=calls.at(-1);
  assert.equal(call.name,name);assert.deepEqual(plain(call.args),args);

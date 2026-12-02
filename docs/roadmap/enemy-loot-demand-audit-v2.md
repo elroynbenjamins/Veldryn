@@ -189,3 +189,27 @@ A non-authorizing data pilot is at `docs/2-0/sunscar-material-family-review-v1.j
 The core graph logic executed against the branch data in JS: no cycles, unknown referenced ingredients or unused listed material/component identities. Solar Construct's proposed Glassbound Plate secondary source has no existing hook; flagged explicitly. Existing source hooks do not establish payout or actual availability. T3 samples deliberately avoid mandatory rare drops and are later-level examples, not mandatory level-26 gear; a viable level-26 entry route and optional rare T3 variants remain required. Do not make a late source a required bridge for accessing itself. The T4 ordinary example avoids mandatory level-41 Core at level 40; the royal example deliberately uses the existing rare binder with Core and Script plus Royal Chitin. Do not stack duplicate trophies or add a new Glassheart Fragment unless its independent use is proven. True per-enemy acquisition-effort shares, independent training routes, component acquisition without Market, skill gates, batch ceilings, gold/XP/time budgets and role/slot parity remain unverified. No grants, registration, recipe mutation or rollout.
 
 Extend the same material-family pattern to Asterfall and Frostmarch, after checking their actual catalogues. Prefer reusable component recipes over unique per-item intermediate clutter, and differentiate set identities by meaningful material properties rather than arbitrarily adding another rare. Only after cross-class acquisition-time validation should the draft quantities replace canonical recipes.
+
+
+## Asterfall and Frostmarch material-family extension
+
+Added `docs/2-0/asterfall-frostmarch-material-family-review-v1.json` and `tools/review-eq2-regional-material-families.mjs`: 13 Asterfall raw identities, 12 components, five example bills; 17 Frostmarch raw identities, 13 components, five example bills. Eight additional Frostmarch raw candidates: Rimewolf Hide, Snowhorn Fur, Frostcloth, Needlefang Pelt, Rime Essence, Winter Antler, Choir Crystal and Resonant Ice. Existing identities (Whitepine, Frostiron, Rimeglass, etc.) take precedence over newly suggested synonyms. Resolve cross-version aliases before registration. Asterfall uses current mobile source definitions as evidence, Frostmarch uses regional v21 authored hooks; neither is proof of live 2.0 grants. Old Frostmarch data starts at 45, modern review assumes entry 51; source floors in the pilot are evidence from the old draft, not an approved unlock curve.
+
+| Candidate bill | Raw types | Direct components | Rare types | Latest known minimum source level |
+| --- | ---: | ---: | ---: | ---: |
+| T1 starter weapon | 3 | 2 | 0 | 2 |
+| T1 field leather | 4 | 3 | 0 | 4 |
+| T2 iron plate | 6 | 4 | 0 | 8 |
+| T2 troll leather | 6 | 3 | 0 | 14 (Moss Fibre unresolved) |
+| T2 unique rune bow | 6 | 3 | 2 | 19 (Moss Fibre unresolved) |
+| T5 entry plate | 6 | 5 | 0 | 50 |
+| T5 ranger | 8 | 5 | 0 | 56 |
+| T5 unique choir robe | 10 | 5 | 4 | 62 |
+| T5 unique wyrmscale plate | 10 | 5 | 2 | 67 |
+| Optional boss relic concept | 7 | 2 | 3 | 70 |
+
+JS execution of the graph validator against branch-pinned source data succeeded: no cycles, unknown references, unused listed identities, source floor violations or rare/boss mandatory starter/entry inputs. Three unresolved Asterfall dependencies: exact Moss Fibre gathering source, Boar Tusk identity/drop alias, Troll Sinew registration/drop. The level-2 sample uses Copper Ore, Greenwood Log and Wisp Dust; the level-12 entry plate uses earlier source floors and no rare, but actual tutorial grants, progression access and independent craft professions must still be verified. No claim that these draft examples are complete or craftable.
+
+Frostmarch entry equipment uses ore, wood, fur, cloth, hide and Wintermint; later unique gear can use Choir Crystal, Rimeglass, Wyrm Scale or Bellfin Scale. The Frozen Heart is boss-exclusive and must never gate entry equipment; the relic example is contingent on preserving boss reward exclusivity. The unique Choir robe exceeds the ordinary rare-type target deliberately and needs effort/premium review. T5 is illustrative until final catalogue scope and actual source unlocks are agreed. Keep multiple routes for high-volume hides/fur and validate total time per set. No source was enabled. Full runtime source authority, cross-profession alternatives without Market, rarity/yield, costs, level alignment, native Node execution and CI remain pending.
+
+Combined three-region pilot: 47 raw identity rows, 40 component definitions, 15 illustrative bills; 10 new raw candidate rows relative to the pilot's existing/prior-draft categories (not all necessarily globally novel). Expand to actual catalogue rows only after identity and source reconciliation.

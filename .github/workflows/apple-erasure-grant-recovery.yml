@@ -6,6 +6,8 @@ on:
       - 'backend/tests/apple-erasure-grant-envelope.test.mjs'
       - 'backend/supabase/functions/_shared/apple-erasure-revocation-stage.mjs'
       - 'backend/tests/apple-erasure-revocation-stage.test.mjs'
+      - 'backend/supabase/functions/_shared/apple-erasure-postgres-store.mjs'
+      - 'backend/tests/apple-erasure-postgres-store.test.mjs'
       - 'docs/operations/account-erasure-apple-grant-vault-candidate.sql'
       - 'backend/tests/fixtures/account-erasure-apple-grant-vault.test.sql'
       - '.github/workflows/apple-erasure-grant-recovery.yml'
@@ -20,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --test backend/tests/apple-erasure-grant-envelope.test.mjs backend/tests/apple-erasure-revocation-stage.test.mjs backend/tests/apple-deletion-grant.test.mjs
+      - run: node --test backend/tests/apple-erasure-grant-envelope.test.mjs backend/tests/apple-erasure-revocation-stage.test.mjs backend/tests/apple-erasure-postgres-store.test.mjs backend/tests/apple-deletion-grant.test.mjs
 
   postgres-grant-vault:
     runs-on: ubuntu-latest

@@ -53244,6 +53244,7 @@ var OnlineEventExpeditionRuntime = class {
     return prior;
   }
   async start(accountId, request) {
+    if (request.eventExpeditionId === "EVENT_TURNING_CHRONICLE_VAULT") throw new GameplayError("unknown_event_expedition");
     const hash = digest3(request), prior = await this.receipt(accountId, "event_start_v1", accountId, request.requestId, hash);
     if (prior) return prior.response;
     const definition = EVENT_EXPEDITIONS.find((item) => item.id === request.eventExpeditionId);

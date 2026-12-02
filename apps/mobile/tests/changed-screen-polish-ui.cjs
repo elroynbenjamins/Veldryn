@@ -39,7 +39,8 @@ assert.ok(badges.includes('accessibilityValue={{text:status}}'),'Badge rows shou
 
 const forge=read('src/components/SmithingCollection.tsx');
 assert.ok(forge.includes('width:viewportWidth,fontScale'),'Forge grid should size its first paint to the viewport');
-assert.ok(forge.includes('fontScale>=1.6?3:'),'Extra-large text should use a three-column equipment grid');
+assert.ok(forge.includes('effectiveScale=Math.max(fontScale,state.settings.textScale??1)'), 'Forge grid must honor both system and in-game text scaling');
+assert.ok(forge.includes('tileColumns=width<295||effectiveScale>=1.6?3:width<345||effectiveScale>=1.3?4:5'),'Forge grid must use three columns for extra-large text or very narrow screens, four for moderately enlarged text or narrow screens, and five otherwise');
 
 const shop=read('src/components/coop/DungeonMarksShopView.tsx');
 assert.ok(shop.includes('const offerEligible='),'Purchase button visibility should be separate from purchase availability');
@@ -56,7 +57,7 @@ assert.ok(shop.includes('loading={pending===item.id} disabled={!canPurchase}'),'
 assert.ok(expeditionShop.includes('disabled={loading||purchasing} onPress={onBack}')&&expeditionShop.includes('onRefresh={refresh} busy={loading||purchasing}'),'Back navigation and shop controls must not hide a pending purchase state');
 
 const chapters=read('src/components/WorldChapterNavigator.tsx');
-assert.ok(chapters.includes('<Text numberOfLines={2} style={s.meta}>'),'Current chapter progress metrics must wrap instead of truncating');
+assert.ok(chapters.includes('<Text style={s.meta}>{p(current.name)}')&&!chapters.includes('<Text numberOfLines={2} style={s.meta}>'),'Current chapter progress metrics must wrap without a line cap');
 assert.ok(chapters.includes('const here=!!siblingRegion&&siblingRegion.id===current.id;'),'Only a travelled-to sibling region should be marked HERE: chapter sub-areas need their own lock-aware compact rows');
 assert.ok(chapters.includes('disabled={!access} onPress={()=>onOpenCombat(zone.areaId)}'),'Locked regional areas must not expose active Combat actions');
 assert.ok(chapters.includes('disabled={!access} onPress={()=>onOpenSkills(zone.areaId)}'),'Locked regional areas must not expose active Gathering actions');

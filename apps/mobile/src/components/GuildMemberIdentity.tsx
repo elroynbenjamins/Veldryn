@@ -1,5 +1,5 @@
-import {useEffect,useMemo,useState} from 'react';
-import {ActivityIndicator,Pressable,StyleSheet,Text,View} from 'react-native';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {ActivityIndicator,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {typography,type ThemeColors} from '../theme/theme';
 import {myGuild,guildDetails,ownGuildMemberCount,type OnlineGuild} from '../online/social';
@@ -15,7 +15,7 @@ import {guildBackgroundSources} from '../theme/card-background-assets';
 import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
 
 /** Compact, real guild identity card. Never invents player counts, activity or officers. */
-export function GuildMemberIdentity({onRoster,onManage}:{onRoster?:()=>void;onManage?:()=>void}={}){
+export function GuildMemberIdentity({onRoster,onManage,eventAction}:{onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode}={}){
  const language=useGameLanguage(),de=(value:string)=>guildIdentityText(language,value);
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [guild,setGuild]=useState<OnlineGuild|null>(null);
@@ -38,25 +38,29 @@ export function GuildMemberIdentity({onRoster,onManage}:{onRoster?:()=>void;onMa
   })();
   return()=>{active=false};
  },[retry]);
- if(!guild)return <Panel><View style={s.loading}><View style={s.flex}><Text style={s.kicker}>{de("YOUR GUILD")}</Text><Text style={s.title}>{failure?de('Guild details unavailable'):de('Loading your Guild…')}</Text></View>{!failure?<ActivityIndicator color={C.accent}/>:null}</View>{failure?<GameButton compact tone="secondary" title={de("Retry Guild details")} onPress={()=>{setFailure(false);setRetry(n=>n+1)}}/>:null}</Panel>;
- return <GuildMemberIdentityCard guild={guild} role={role} members={members} onRoster={onRoster} onManage={onManage}/>;
+ if(!guild)return <Panel><View style={s.loading}><View style={s.flex}><Text style={s.kicker}>{de("YOUR GUILD")}</Text><Text style={s.title}>{failure?de('Guild details unavailable'):de('Loading your Guild…')}</Text></View>{!failure?<ActivityIndicator color={C.accent}/>:null}</View>{failure?<GameButton compact tone="secondary" title={de("Retry Guild details")} onPress={()=>{setFailure(false);setRetry(n=>n+1)}}/>:null}{eventAction}</Panel>;
+ return <GuildMemberIdentityCard guild={guild} role={role} members={members} onRoster={onRoster} onManage={onManage} eventAction={eventAction}/>;
 }
 
 /** The live home and isolated visual review share the same presentation. */
-export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage}:{guild:OnlineGuild;role:'leader'|'officer'|'member'|null;members:number|null;onRoster?:()=>void;onManage?:()=>void}){
+export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,eventAction}:{guild:OnlineGuild;role:'leader'|'officer'|'member'|null;members:number|null;onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode}){
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const {width,fontScale}=useWindowDimensions(),stackActions=!!eventAction&&(width<380||fontScale>=1.25);
  const backdrop=guildBackgroundSources.get(guild.background_id??'')??guildBackgroundSources.get('guild_plaza')!;
- return <View style={s.banner}>
-  <CardBackground sources={backdrop} shade={.7}/>
-  <View style={s.identity}><GuildCrest size={52} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/><View style={s.flex}><GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={2} style={s.bannerName}/><Text style={s.bannerMeta}>{st('Guild Level {level}',{level:guild.level})} · {members===null?'—':members+'/'+guild.member_cap}</Text>{guild.motto?<Text numberOfLines={1} style={s.bannerMeta}>{guild.motto}</Text>:null}</View><View style={s.bannerActions}>
+ const actions=<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
    {onRoster?<Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Members')} ›</Text></Pressable>:null}
    {onManage&&(role==='leader'||role==='officer')?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage Guild')} onPress={onManage} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Manage Guild')} ›</Text></Pressable>:null}
-  </View></View>
+   {eventAction}
+ </View>;
+ return <View style={s.banner}>
+  <CardBackground sources={backdrop} shade={.7}/>
+  <View style={s.identity}><GuildCrest size={52} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/><View style={s.flex}><GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={2} style={s.bannerName}/><Text style={s.bannerMeta}>{st('Guild Level {level}',{level:guild.level})} · {members===null?'—':members+'/'+guild.member_cap}</Text>{guild.motto?<Text numberOfLines={1} style={s.bannerMeta}>{guild.motto}</Text>:null}</View>{!stackActions?actions:null}</View>
+  {stackActions?actions:null}
  </View>;
 
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- banner:{padding:10,minHeight:96,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:10,overflow:'hidden',backgroundColor:C.panelRaised},bannerName:{fontSize:19,lineHeight:25,fontWeight:'700',color:'#E8ECEF'},bannerMeta:{fontSize:11,lineHeight:17,color:'#D3DCE8'},bannerActions:{maxWidth:78,gap:2,flexShrink:0},bannerAction:{minHeight:44,minWidth:44,justifyContent:'center',paddingHorizontal:4},bannerActionText:{fontSize:11,lineHeight:16,color:'#E8ECEF',fontWeight:'600'},
+ banner:{padding:10,minHeight:96,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:10,overflow:'hidden',backgroundColor:C.panelRaised},bannerName:{fontSize:19,lineHeight:25,fontWeight:'700',color:'#E8ECEF'},bannerMeta:{fontSize:11,lineHeight:17,color:'#D3DCE8'},bannerActions:{maxWidth:106,gap:2,flexShrink:1},bannerActionsStack:{maxWidth:undefined,flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center',gap:6,marginTop:4},bannerAction:{minHeight:44,minWidth:44,justifyContent:'center',paddingHorizontal:4},bannerActionText:{fontSize:11,lineHeight:16,color:'#E8ECEF',fontWeight:'600'},
  card:{gap:11},loading:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0},
  identity:{flexDirection:'row',alignItems:'center',gap:8},
  kicker:{color:C.accent,fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:1},

@@ -41,6 +41,7 @@ ok(enhancement.includes('loading={busy}'),'Upgrade action must expose a real loa
 
 const guide=read('src/components/GuideTopicModal.tsx');
 ok(guide.includes('<GameModalHeader eyebrow={t(category)} title={a(definition.title)} onClose={onClose}/>')&&guide.includes('<GameModalSurface visible={visible} onClose={onClose}')&&!guide.includes('<GameButton compact title={a("Close")}'),"Help modal must use the shared accessible header close without a duplicate footer close");
+ok(guide.indexOf('<View style={s.summaryCard}>')<guide.indexOf('{position?<Text style={s.pageCount}>')&&guide.includes("{t('How it works')}")&&guide.includes('steps.map((step,index)=>')&&guide.includes("navigation:{flexDirection:'row',flexWrap:'wrap'"),'Guide combines summary and page count while retaining all instruction steps and responsive navigation');
 
 const save=read('src/components/SaveTransferPanel.tsx');
 ok(save.includes('loading={exportBusy}')&&save.includes('loading={busy}'),'Save transfer must expose loading state for export and import');

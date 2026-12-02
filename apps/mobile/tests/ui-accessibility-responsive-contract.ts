@@ -40,6 +40,7 @@ const reward=read('src/components/RewardPopup.tsx');
 ok(reward.includes('useSafeAreaInsets')&&reward.includes('statusBarTranslucent'),'Reward results must honor modal safe areas on edge-to-edge devices');
 ok(reward.includes('useWindowDimensions')&&reward.includes('rewardActionsStack'),'Reward follow-up actions must stack on narrow phones or large text');
 ok(reward.includes('accessibilityViewIsModal')&&reward.includes('onAccessibilityEscape={onClose}'),'Reward results must expose modal accessibility semantics');
+ok(reward.includes('style={[s.rewardHeading,compactOffline&&s.compactRewardHeading]}')&&reward.includes('compactOffline&&hasCompactDetails')&&reward.includes('asterfall-map-v1.webp'),'Reward heading is compact while the full map and report disclosure remain');
 
 const chatOverlay=read('src/components/ChatOverlay.tsx');
 ok(chatOverlay.includes('useWindowDimensions')&&chatOverlay.includes('compactTabs=width<360||fontScale>=1.25')&&chatOverlay.includes("window:{width:'100%',flex:1,minHeight:0"),'Expanded chat must fill phone height and adapt tabs to narrow screens or large text');
@@ -165,6 +166,7 @@ const eventShop=read('src/components/EventShopCatalogue.tsx');
 ok(eventShop.includes('flexWrap:\'wrap\'')&&eventTrail.includes('narrow=width<360||fontScale>=1.25')&&eventTrail.includes('narrow&&s.statusStack')&&eventTrail.includes("statusStack:{flexDirection:'column',alignItems:'flex-start'}"),'Event shop details and reward trail labels must wrap or stack instead of squeezing on constrained layouts');
 const eventStartPopup=read('src/components/EventStartPopup.tsx');
 ok(eventStartPopup.includes("surface:{maxHeight:'94%'")&&eventStartPopup.includes('<ScrollView style={s.bodyScroll}')&&eventStartPopup.includes('bodyScroll:{flexGrow:0,flexShrink:1}')&&eventStartPopup.includes('actions:{flexShrink:0')&&!eventStartPopup.includes('content:{flexGrow:1'),'Event announcement must size to its content, scroll on short screens and keep its actions outside the scroll');
+ok(eventStartPopup.includes('source={visuals.heroBackground}')&&eventStartPopup.includes('hero:{minHeight:238')&&eventStartPopup.includes("heroStats:{zIndex:2,flexDirection:'row',flexWrap:'wrap'")&&!eventStartPopup.includes('numberOfLines={2} style={s.objectiveCopy}'),'Event hero keeps existing artwork dimensions while details wrap');
 const modalSurface=read('src/components/GameModalSurface.tsx');
 ok(modalSurface.includes("style={[s.keyboardAvoider,fullscreen?s.keyboardFullscreen:sheet?s.keyboardSheet:s.keyboardDialog]}")&&modalSurface.includes("keyboardFullscreen:{justifyContent:'flex-start'}")&&modalSurface.includes("keyboardAvoider:{width:'100%',flex:1")&&modalSurface.includes("keyboardDialog:{justifyContent:'center'}"),'Dialog and sheet percentage heights must resolve against a full safe-area container');
 const bestiaryModal=read('src/screens/BestiaryScreen.tsx');
@@ -184,6 +186,7 @@ const quickFood=read('src/components/QuickFoodSheet.tsx');
 ok(quickFood.includes("accessibilityLabel={hp>=maxHp?gt('Health is full')")&&quickFood.includes("gt('Eat {name} · restore up to {hp} HP'"),'Food actions must announce a full-health state or the food name and healing amount');
 ok(quickFood.includes('style={s.foodScroll}')&&quickFood.includes('ItemArtwork itemId={equippedFoodId} size={34}')&&quickFood.includes('ItemArtwork itemId={id} size={32}'),'Compact Food rows must retain artwork inside a scrollable sheet');
 ok(quickFood.includes("surface:{height:'96%',maxHeight:'96%'")&&quickFood.includes('foodScroll:{flex:1,minHeight:76}'),'Food and potion choices must use the available sheet height instead of a short fixed scroll area');
+ok(quickFood.includes('style={s.healingHeader}')&&quickFood.includes('accessibilityRole="tablist" style={s.tabBar}')&&quickFood.includes('safetyRow:{minHeight:44')&&quickFood.includes("healthHead:{flexDirection:'row',flexWrap:'wrap'"),'Healing header combines health and tabs without sacrificing wrapping or safety controls');
 
 console.log('PASS: responsive layouts, touch targets, keyboard behavior and screen-reader semantics remain accessible');
 

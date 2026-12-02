@@ -18,6 +18,9 @@ import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminde
 import {Panel} from '../components/Panel';
 import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
+import {RemembranceChroniclePanel} from '../components/RemembranceFestival';
+import type {ChronicleView} from '../content/remembrance-view';
+import {remembranceText} from '../i18n/remembrance';
 import {SaveTransferPanel} from '../components/SaveTransferPanel';
 import {GameState} from '../core/types';
 import type {SettingsPatch} from '../core/game-commands';
@@ -34,6 +37,7 @@ import {activityQueueCrossRegionAllowed} from '../core/activity-queue';
 import type {GameGuideId,GameGuideDestination} from '../core/onboarding';
 
 type Props={
+  remembranceArchive?:Extract<ChronicleView,{status:'ready'}>;
   initialSection?:SettingsSection;
   quickResourceTravel?:boolean;
   onQuickResourceTravelChange?:(value:boolean)=>boolean|void|Promise<boolean|void>;
@@ -68,7 +72,7 @@ function SettingChip({label,selected,onPress}:{label:string;selected:boolean;onP
 function ThemeChoice({id,selected,onPress}:{id:UiThemeId;selected:boolean;onPress:()=>void}){
 const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),p=UI_THEMES[id];return <Pressable accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.themeChoice,{backgroundColor:p.panel,borderColor:selected?p.selectionLine:p.line},pressed&&s.pressed]}><View style={s.themeChoiceHead}><View style={s.flex}><Text style={[s.themeChoiceName,{color:p.text}]}>{p.name}</Text></View>{selected?<Text style={[s.themeCheck,{color:p.selectionLine}]}>✓</Text>:null}</View><View style={s.swatches}>{[p.bg,p.panelRaised,p.accent,p.selectionLine,p.good,p.bad].map((color,index)=><View key={index} style={[s.swatch,{backgroundColor:color,borderColor:p.line}]}/>)}</View></Pressable>}
 
-export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatch,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
+export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onChange,onSettingsPatch,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
  const language=state.settings.language;
  const {gt}=useGameplayText();
  const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
@@ -143,7 +147,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
   const [showAfkDetails,setShowAfkDetails]=useState(false),[showEmotes,setShowEmotes]=useState(focusChatEmotes),[showDeleteControls,setShowDeleteControls]=useState(false);
   const [confirmDefaults,setConfirmDefaults]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
   const {width,fontScale}=useWindowDimensions(),phone=width<768;
-  const germanSettingsWide=language==='de'&&(width<=340||Math.max(fontScale,state.settings.textScale)>=1.2);
+  const germanSettingsWide=(language==='de'&&width<=340)||Math.max(fontScale,state.settings.textScale)>=1.2;
   const section=selectedSection;
   const navigationStyles=useMemo(()=>makeNavigationStyles(theme),[theme]);
   const sections:SettingsSection[]=['account','gameplay','chat','display','sound','data'];
@@ -186,16 +190,17 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
   const restoreDefaults=async()=>{if(await update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false})&&onQuickResourceTravelChange)await saveResourceTravel(false);};
   return <View style={navigationStyles.screen}>
     <ScrollView showsHorizontalScrollIndicator={false} key={pageKey} ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onContentSizeChange={restoreScroll} onScroll={event=>{if(restoredPage.current===pageKey)scrollPositions.current[pageKey]=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} contentContainerStyle={[s.root,{backgroundColor:theme.bg}]} showsVerticalScrollIndicator={false}>
-    <Text accessibilityRole="header" style={[s.h,{color:theme.text}]}>{t(language,'settings.title')}</Text>
-    <View style={navigationStyles.categoryGrid}>
-      {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
-        <Text numberOfLines={language==='de'?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
-      </Pressable>)}
-    </View>
-    <View style={navigationStyles.shortcutRow}>
+    <View style={navigationStyles.settingsHeader}>
+    <View style={navigationStyles.settingsHeadingRow}><Text accessibilityRole="header" style={navigationStyles.settingsTitle}>{t(language,'settings.title')}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={a('Help & Guide')} accessibilityState={{selected:section==='guide'}} onPress={()=>setSection('guide')} style={({pressed})=>[navigationStyles.shortcut,section==='guide'&&navigationStyles.shortcutSelected,pressed&&s.pressed]}>
         <Text style={navigationStyles.shortcutText}>{a('Help & Guide')}</Text>
       </Pressable>
+    </View>
+    <View style={navigationStyles.categoryGrid}>
+      {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
+        <Text numberOfLines={language==='de'||germanSettingsWide?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
+      </Pressable>)}
+    </View>
     </View>
     {savingSettings?<Text accessibilityLiveRegion="polite" style={{color:theme.muted}}>{a('Saving settings…')}</Text>:null}
     {settingsSaveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:theme.bad}}>{a('Settings save was not confirmed. Please try again.')}</Text>:null}
@@ -205,7 +210,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
       <Text style={[s.sub,{color:theme.muted}]}>{a('Character: {name} · {save}',{name:state.character?.name??a('Not created yet'),save:a(online?'Online save':'Local save')})}</Text>
 
     </Panel>
-    <OnlineAccountPanel state={state}/></>}
+    <OnlineAccountPanel state={state}/>{online&&remembranceArchive?<Panel><Text style={[s.title,{color:theme.text}]}>{remembranceText(language,'chronicle')} · {remembranceArchive.year}</Text><RemembranceChroniclePanel view={remembranceArchive}/></Panel>:null}</>}
     {section==='gameplay'&&<><Panel>
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("AFK reserve")}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>
@@ -294,14 +299,14 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
 
 function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   screen:{flex:1,minHeight:0,backgroundColor:C.bg},
-  categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
-  categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:48,paddingHorizontal:7,paddingVertical:10,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+  settingsHeader:{gap:6,padding:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},settingsHeadingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},settingsTitle:{...typography.title,color:C.text,flexShrink:1},categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
+  categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:44,paddingHorizontal:7,paddingVertical:7,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
   categoryTileWide:{flexBasis:'47%'},
   categorySelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   categoryTileText:{...typography.caption,fontWeight:'700',color:C.muted,textAlign:'center'},
   categorySelectedText:{color:C.text},
-  shortcutRow:{flexDirection:'row',gap:8},
-  shortcut:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:6,borderWidth:1,borderRadius:10,borderColor:C.lineStrong,backgroundColor:C.panel},
+  
+  shortcut:{flexShrink:1,minWidth:44,minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:6,borderWidth:1,borderRadius:10,borderColor:C.lineStrong,backgroundColor:C.panel},
   shortcutSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   shortcutText:{...typography.caption,fontWeight:'800',color:C.text,flexShrink:1},
 });}

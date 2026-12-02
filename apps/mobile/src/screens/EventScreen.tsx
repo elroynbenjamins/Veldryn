@@ -8,11 +8,12 @@ import {ActionFeedback,type FeedbackTone} from '../components/ActionFeedback';
 import {AnnualEventCalendarPanel} from '../components/AnnualEventCalendarPanel';
 import {FrostfallAmbient} from '../components/FrostfallAmbient';
 import {FrostfallPreview} from '../components/FrostfallPreview';
+import {RemembranceFestival} from '../components/RemembranceFestival';
+import type {RemembranceFestivalView} from '../content/remembrance-view';
+import {REMEMBRANCE_2026} from '../content/remembrance-policy';
 import {FrostfallPrivateCatalogue} from '../components/FrostfallPrivateCatalogue';
-import {TurningOfTheAgePreview} from '../components/TurningOfTheAgePreview';
 import {frostfallPreviewPhase} from '../content/frostfall-preview';
 import {frostfallHolidayMultiplierBps} from '../content/event-currency-promotion';
-import {turningPreviewPhase} from '../content/turning-of-the-age-preview';
 import {GameButton} from '../components/GameButton';
 import {BoardTabs} from '../components/BoardTabs';
 import {EventShopCatalogue} from '../components/EventShopCatalogue';
@@ -40,7 +41,7 @@ import type {GuildPveEncounter} from '../core/guild-pve-encounters';
 import type {EventActivitySource} from '../content/live-events';
 import {EventAdditionalRewards} from '../components/EventAdditionalRewards';
 
-type Props={state:GameState;onRefreshExchange?:()=>Promise<void>;exchangeGameplayBusy?:boolean;onChange:(state:GameState)=>void|Promise<unknown>;onCommand?:(command:GameCommand)=>Promise<boolean>;onOpenSeasonalExpedition?:(liveEventId:string,prelaunchPractice?:true)=>void;onOpenGuildEventBoss?:()=>void;onOpenEventActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;authoritativeGuildPve?:boolean};
+type Props={state:GameState;remembranceViewStale?:boolean;remembranceView?:RemembranceFestivalView;onRefreshRemembrance?:()=>Promise<void>;onRefreshExchange?:()=>Promise<void>;exchangeGameplayBusy?:boolean;onChange:(state:GameState)=>void|Promise<unknown>;onCommand?:(command:GameCommand)=>Promise<boolean>;onOpenSeasonalExpedition?:(liveEventId:string,prelaunchPractice?:true)=>void;onOpenGuildEventBoss?:()=>void;onOpenEventActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;authoritativeGuildPve?:boolean};
 type Tab='Overview'|'Activities'|'Shop'|'Rewards';
 function CurrencyBalance({amount,name,source}:{amount:number;name:string;source?:number}){
  const language=useGameLanguage();
@@ -53,7 +54,14 @@ function EventHero({definition,endsAtMs,compact=false,section,now,claiming=false
 export function EventScreen(props:Props){
  const base=useGameTheme(),[now,setNow]=useState(Date.now());
  useEffect(()=>{const tick=()=>{if(AppState.currentState==='active')setNow(Date.now())};const id=setInterval(tick,30_000);const sub=AppState.addEventListener('change',tick);return()=>{clearInterval(id);sub.remove()};},[]);
- const event=eventLifecycle(props.state,now),colors=useMemo(()=>eventTheme(base,event?.definition),[base,event?.definition.accent,event?.definition.visualKey]);
+ const event=eventLifecycle(props.state,now),runtime=props.state.account.liveEvent,view=props.remembranceView;
+ // This branch requires a fresh authenticated view from the future transport.
+ // Never infer live access from an annual calendar, local clock, or cached rewards.
+ const remembrance=!!view&&!!props.state.account.longTermAccountScopeId&&view.accountId===props.state.account.longTermAccountScopeId&&view.year===2026&&
+  runtime?.enabled===true&&runtime.eventId==='EVT_ANNUAL_001_2026'&&runtime.startsAtMs===REMEMBRANCE_2026.startsAtMs&&runtime.endsAtMs===REMEMBRANCE_2026.endsAtMs&&runtime.graceEndsAtMs===REMEMBRANCE_2026.claimsEndAtMs&&
+  (view.phase==='festival'||view.phase==='claiming')&&view.serverNowMs>=REMEMBRANCE_2026.startsAtMs&&view.serverNowMs<REMEMBRANCE_2026.claimsEndAtMs&&view.claimsEndAtMs===REMEMBRANCE_2026.claimsEndAtMs;
+ const colors=useMemo(()=>eventTheme(base,remembrance?{accent:'#e4bd63',visualKey:'turning_of_the_age'}:event?.definition),[base,remembrance,event?.definition.accent,event?.definition.visualKey]);
+ if(remembrance&&view)return <GameThemeScope colors={colors}><View style={{flex:1,minHeight:0,backgroundColor:colors.bg}}><RemembranceFestival key={view.accountId+':2026'} view={view} stale={props.remembranceViewStale} reduceMotion={props.state.settings.reduceMotion} onRefresh={props.onRefreshRemembrance} onRedeem={props.onCommand&&props.onRefreshRemembrance&&!props.exchangeGameplayBusy&&!props.remembranceViewStale?id=>props.onCommand!({type:'event_remembrance_redeem',args:{id}}):undefined}/></View></GameThemeScope>;
  return <GameThemeScope colors={colors}><View style={{flex:1,minHeight:0,backgroundColor:colors.bg}}><EventContent {...props} now={now}/></View></GameThemeScope>;
 }
 function EventContent({state,onChange,onCommand,onRefreshExchange,exchangeGameplayBusy,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenEventActivity,authoritativeGuildPve=false,now}:Props&{now:number}){
@@ -91,10 +99,9 @@ function EventContent({state,onChange,onCommand,onRefreshExchange,exchangeGamepl
  if(!event)return <ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={[s.heading,{color:C.text}]}>{accountText(language,'Events')}</Text><Text style={[s.muted,{color:C.muted}]}>{accountText(language,'Browse upcoming festivals and seasonal previews.')}</Text>{carryoverPanel}{exchange}<AnnualEventCalendarPanel state={state} nowMs={now}/></ScrollView>;
  if(event.phase==='upcoming'){
   const frostfallTeaser=event.definition.visualKey==='frostfall'&&frostfallPreviewPhase(event.runtime.startsAtMs,now)!==null;
-  const turningTeaser=event.definition.visualKey==='turning_of_the_age'&&turningPreviewPhase(event.runtime.startsAtMs,now)!==null;
   return <ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   {turningTeaser?<TurningOfTheAgePreview startsAtMs={event.runtime.startsAtMs} nowMs={now}/>:frostfallTeaser?<FrostfallPreview reduceMotion={state.settings.reduceMotion} startsAtMs={event.runtime.startsAtMs} nowMs={now}/>:<><EventHero reduceMotion={state.settings.reduceMotion} definition={event.definition} endsAtMs={event.runtime.startsAtMs} now={now}/><Panel><Text style={[s.heading,{color:C.text}]}>{accountText(language,'Coming soon')}</Text><Text style={[s.muted,{color:C.muted}]}>{accountText(language,'This event opens when its live window begins.')}</Text></Panel></>}
-   {carryoverPanel}{exchange}<AnnualEventCalendarPanel state={state} nowMs={now} highlightEventId={event.definition.id} showFrostfallPreview={!frostfallTeaser} showTurningPreview={!turningTeaser}/>
+   {event.definition.visualKey==='turning_of_the_age'?null:frostfallTeaser?<FrostfallPreview reduceMotion={state.settings.reduceMotion} startsAtMs={event.runtime.startsAtMs} nowMs={now}/>:<><EventHero reduceMotion={state.settings.reduceMotion} definition={event.definition} endsAtMs={event.runtime.startsAtMs} now={now}/><Panel><Text style={[s.heading,{color:C.text}]}>{accountText(language,'Coming soon')}</Text><Text style={[s.muted,{color:C.muted}]}>{accountText(language,'This event opens when its live window begins.')}</Text></Panel></>}
+   {carryoverPanel}{exchange}<AnnualEventCalendarPanel state={state} nowMs={now} highlightEventId={event.definition.id} showFrostfallPreview={!frostfallTeaser}/>
   </ScrollView>;
  }
  const definition=event.definition,currency=eventCurrencyBalance(state,definition.id),prestige=eventPrestigeBalance(state,definition.id),daily=eventDailyGift(state,now),offers=eventShopOffers(state,now),readyClaims=eventRewardTabReadyClaimCount(state,now);

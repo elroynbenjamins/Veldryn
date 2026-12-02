@@ -35,15 +35,15 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
  return <GameModalSurface visible={visible} onClose={onClose} backdropLabel={a('Close Game Guide')}>
   <GameModalHeader eyebrow={t(category)} title={a(definition.title)} onClose={onClose}/>
   <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} nestedScrollEnabled>
-   {position?<Text style={s.pageCount}>{position.index} / {position.total} {t('Guides').toLocaleLowerCase()}</Text>:null}
    <View style={s.summaryCard}>
+    {position?<Text style={s.pageCount}>{position.index} / {position.total} {t('Guides').toLocaleLowerCase(language)}</Text>:null}
     <Text style={s.summary}>{a(definition.summary)}</Text>
    </View>
    {!canNavigate?<View style={s.lockedNotice}>
     <Text style={s.lockedTitle}>{t('Preview only — unlock this feature to use it.')}</Text>
     <Text style={s.lockedCopy}>{t('Unlock requirement')}: {a(definition.unlockHint)}</Text>
    </View>:null}
-   <Text style={s.sectionLabel}>{t('How it works').toLocaleUpperCase()}</Text>
+   <Text style={s.sectionLabel}>{t('How it works')}</Text>
    <View style={s.steps}>
     {steps.map((step,index)=><View key={index} style={s.step}>
      <View style={s.stepMarker}><Text style={s.number}>{index+1}</Text></View>
@@ -62,20 +62,20 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  scroll:{flexShrink:1,minHeight:0},
- content:{gap:13,paddingTop:6,paddingBottom:spacing.md},
+ content:{gap:9,paddingTop:4,paddingBottom:spacing.md},
  pageCount:{...typography.caption,fontSize:10,fontWeight:'800',color:C.muted,textAlign:'right'},
- summaryCard:{backgroundColor:C.selection,borderWidth:1,borderColor:C.selectionLine,borderRadius:11,padding:12},
+ summaryCard:{backgroundColor:C.selection,borderWidth:1,borderColor:C.selectionLine,borderRadius:11,padding:10,gap:4},
  summary:{...typography.bodyStrong,color:C.text,lineHeight:22},
- sectionLabel:{fontSize:11,fontWeight:'900',letterSpacing:1,color:C.accent},
- steps:{gap:12},
- step:{flexDirection:'row',gap:11,alignItems:'flex-start',minHeight:38},
+ sectionLabel:{fontSize:13,fontWeight:'800',color:C.accent},
+ steps:{gap:9},
+ step:{flexDirection:'row',gap:8,alignItems:'flex-start',minHeight:38},
  stepMarker:{width:30,height:30,borderRadius:9,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
  number:{fontSize:13,fontWeight:'900',color:C.accent},
  detail:{...typography.body,color:C.text,lineHeight:22,flex:1},
  lockedNotice:{borderColor:C.warning,borderWidth:1,borderRadius:10,padding:10,gap:5,backgroundColor:C.warningSurface},
  lockedTitle:{fontSize:12,fontWeight:'800',color:C.warning},
  lockedCopy:{fontSize:12,lineHeight:19,color:C.text},
- footer:{gap:8,borderTopColor:C.line,borderTopWidth:1,paddingVertical:10},
- navigation:{flexDirection:'row',gap:8,justifyContent:'space-between'},
- navigationButton:{flexGrow:1,flexBasis:0}
+ footer:{gap:6,borderTopColor:C.line,borderTopWidth:1,paddingVertical:8},
+ navigation:{flexDirection:'row',flexWrap:'wrap',gap:6,justifyContent:'space-between'},
+ navigationButton:{flexGrow:1,flexBasis:120,minHeight:44}
 });}

@@ -1,7 +1,11 @@
 import {executeUltraLuxeFullSetCommand,FullSetCommandError} from './ultra-luxe-full-set-command';
 import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
-import {executeGameCommand,validateGameCommand} from '../../apps/mobile/src/core/game-commands';
+import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
+import {migrateRetiredCompanionSupplies} from '../../apps/mobile/src/core/retired-companion-supplies';
+import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembrance-redemption';
+import {buildRemembranceFestivalView} from './remembrance-view';
+import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame} from '../../apps/mobile/src/core/game';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
@@ -21,6 +25,10 @@ export interface GameplayServices{
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
  ultraLuxeFullSetAuthority?:boolean;
+ /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
+  * Never wire this to client data or a schedule-only calendar. */
+ remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
+ remembranceChronicleRepository?:ChronicleRepository;
  rpc<T>(name:string,args:Record<string,unknown>):Promise<T>;
  randomId():string;randomRoll():number;
 }
@@ -53,6 +61,24 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(!bearer)return json({error:'auth_required'},401);
   const player=await authenticatePlayer(bearer);if(!player)return json({error:'invalid_session'},401);
   const {accountId,adminQa}=player;
+  // Private, explicitly requested read. Never include a Chronicle in normal
+  // gameplay snapshots, command receipts, or public calendar responses.
+  const remembranceRead=new URL(request.url).searchParams.get('view');
+  if(remembranceRead==='remembrance'||remembranceRead==='remembrance-archive'){
+   if(request.method!=='GET')return json({error:'method_not_allowed'},405);
+   if(!services.remembranceAuthority||!services.remembranceChronicleRepository||adminQa)return json({accountId,view:null});
+   const authority=await services.remembranceAuthority(accountId);
+   if(authority.festivalReleased!==true)return json({accountId,view:null});
+   const loaded=await services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId});
+   if(remembranceRead==='remembrance-archive'){
+    const view=await readRemembranceChronicle({accountId,accountCreatedAtMs:authority.accountCreatedAtMs,serverNowMs:loaded.serverNow,eventReleased:true,repository:services.remembranceChronicleRepository});
+    return json({accountId,view:view.status==='ready'?view:null});
+   }
+   if(!loaded.state)return json({accountId,view:null});
+   const state={...loaded.state,account:{...loaded.state.account,longTermAccountScopeId:accountId}};
+   const view=await buildRemembranceFestivalView({accountId,state,context:{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent},chronicleRepository:services.remembranceChronicleRepository});
+   return json({accountId,view});
+  }
   // Activity recording is best effort and independent of the authoritative read.
   const recordActivity=(kind:string)=>services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined);
   let body:Record<string,unknown>|undefined,command:ReturnType<typeof validateGameCommand>|undefined,requestHash:string|undefined;
@@ -69,7 +95,15 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     return json(result);
    }
    if(body.requestId.startsWith(ULTRA_LUXE_REQUEST_PREFIX))throw new GameplayError('invalid_request');
-   try{command=validateGameCommand(body.command);telemetryCommandType=command.type;}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+   try{
+    if((body.command as {type?:unknown}|undefined)?.type==='event_remembrance_redeem'){
+     if(!services.remembranceAuthority||adminQa)throw new GameplayError('remembrance_unavailable',403);
+     const row=body.command as Record<string,unknown>,args=row.args as Record<string,unknown>|undefined;
+     if(Object.keys(row).some(k=>k!=='type'&&k!=='args')||!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length!==1||typeof args.id!=='string'||!args.id||args.id.length>100)throw new GameplayError('invalid_command_arguments');
+     command={type:'event_remembrance_redeem',args:{id:args.id}};
+    }else command=validateGameCommand(body.command);
+    telemetryCommandType=command.type;
+   }catch(e){if(e instanceof GameplayError)throw e;throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
    if(command.type.startsWith('qa_')&&!adminQa)throw new GameplayError('admin_qa_required',403);
    requestHash=await hash(canonical(command));
    const [prior]=await Promise.all([
@@ -140,7 +174,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
   }
-  let result;try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  let result:GameCommandResult;
+  if(command.type==='event_remembrance_redeem'){
+   // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
+   const authority=await services.remembranceAuthority!(accountId);
+   if(authority.festivalReleased!==true)throw new GameplayError('remembrance_unavailable',403);
+   try{
+    const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
+    result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
+   }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
+  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;

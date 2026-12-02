@@ -11,7 +11,7 @@ import {compileServerSkillBuildV2,simulateCombatWithSkillsV2,type VerifiedSkillB
 import {CLASS_NAMES_V2,SPECIALIZATIONS_V2,SKILL_IDENTITIES_V2} from '../skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {RESOURCE_CAP_V2} from '../resource-runtime';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 
 const classes=Object.keys(CLASS_NAMES_V2) as ClassIdV2[];
 const target:CombatantDefinition={

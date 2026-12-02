@@ -45,7 +45,7 @@ const unitNames:Record<ActivityKind,string>={combat:'kills',mining:'actions',woo
 export function HomeActivityFocus(props:Props){
  const {gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const {fontScale}=useWindowDimensions();
+ const {width,fontScale}=useWindowDimensions();
  const [detailOpen,setDetailOpen]=useState(false),[stopOpen,setStopOpen]=useState(false),[stopFor,setStopFor]=useState<string|null>(null);
  const {kind,preview,activity,rates,resourceRate}=props;
  const [quickOpen,setQuickOpen]=useState<'faith'|'pet'|null>(null),[quickBusy,setQuickBusy]=useState(false),[pendingPet,setPendingPet]=useState<string|null>(null),[petError,setPetError]=useState('');
@@ -55,7 +55,8 @@ export function HomeActivityFocus(props:Props){
  const petsUnlocked=!!state&&earlyFeatureUnlocked(state,'pets');
  const ownedPets=useMemo(()=>state&&petsUnlocked?collectibleJournal(state).filter(row=>row.kind==='pet'&&row.owned).sort((a,b)=>Number(b.selected)-Number(a.selected)||a.name.localeCompare(b.name,language)):[],[state,petsUnlocked,language]);
  const blessings=useMemo(()=>state?selectedFaithBlessings(state):[],[state]);
- const compactHeader=Math.max(fontScale,state?.settings.textScale??1)>=1.2;
+ const compactHeader=Math.max(fontScale,state?.settings.textScale??1)>=1.2||width<=320;
+ const stackHeaderControls=!compactHeader&&width<420&&canQuick&&petsUnlocked;
  const activePet=ownedPets.find(row=>row.selected),activePetArt=activePet?petArtSource(activePet.id):undefined;
  const pt=companionTranslator(language),pl=(value:string)=>companionLabel(language,value);
  const closeQuick=()=>{if(!quickPending.current){setQuickOpen(null);setPetError('')}};
@@ -90,7 +91,12 @@ export function HomeActivityFocus(props:Props){
  const act=()=>{if(stopFor!==activityKey){setStopOpen(false);return;}setStopOpen(false);setStopFor(null);setDetailOpen(false);props.onStop()};
  return <>
   <View style={[s.card,stopped&&s.stopped]}>
-   <View style={[s.top,compactHeader&&s.topCompact]}><Text style={s.eyebrow}>{gl('CURRENT ACTIVITY')}</Text>
+   <View style={[s.top,compactHeader&&s.topCompact]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={gl(props.title)+' · '+gl('Activity rates and details')} onPress={()=>setDetailOpen(true)} style={({pressed})=>[s.identity,compactHeader&&s.identityStack,pressed&&s.pressed]}>
+     <View style={s.art}>{monster?<MonsterPortraitFrame monster={monster} size={32} framed={false} reduceMotion/>:<ActivityArtwork id={iconId} size={30}/>}</View>
+     <View style={s.copy}><Text testID={'current-activity-'+activity.targetId} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl('Rewards since last collection')}</Text></View>
+    </Pressable>
+    <View style={[s.headerControls,stackHeaderControls&&s.headerControlsStack]}>
     {canQuick?<View style={s.quickActions}>
      <Pressable accessibilityRole="button" accessibilityLabel={gl('ACTIVE BLESSINGS')+(blessings.length?': '+blessings.map(blessing=>gl(faithBlessingEffectLabel(blessing))).join(', '):'')} onPress={()=>setQuickOpen('faith')} style={({pressed})=>[s.quickButton,blessings.length>0&&s.quickEquipped,pressed&&s.pressed]}><ActivityArtwork id="faith" size={24}/>{blessings.length>0?<View style={s.quickDot}/>:null}</Pressable>
      {petsUnlocked?<Pressable accessibilityRole="button" accessibilityLabel={pt('Choose Active Pet')+(activePet?': '+companionContent(language,activePet.name):'')} onPress={()=>{setPetError('');setQuickOpen('pet')}} style={({pressed})=>[s.quickButton,!!activePet&&s.quickEquipped,pressed&&s.pressed]}>{activePetArt?<Image accessible={false} source={activePetArt} resizeMode="contain" style={s.quickArt}/>:<Text style={s.quickGlyph}>🐾</Text>}{activePet?<View style={s.quickDot}/>:null}</Pressable>:null}
@@ -98,14 +104,10 @@ export function HomeActivityFocus(props:Props){
     <View style={[s.status,{borderColor:stopped?C.bad:capped?C.warning:C.good,backgroundColor:stopped?C.badSurface:capped?C.warningSurface:C.goodSurface}]}>
      <Text style={[s.statusLabel,{color:stopped?C.bad:capped?C.warning:C.good}]}>{stopped?gl('STOPPED'):capped?gl('AFK FULL'):gl('ACTIVE')}</Text>
     </View>
+    </View>
    </View>
    {isGatheringSceneKind(kind)?<GatheringScene activity={activity} cycleSeconds={props.gatheringCycleSeconds??props.cycleSeconds} reduceMotion={props.reduceMotion} working={!stopped&&!capped}/>:null}
    {kind==='combat'&&monster&&props.gameState?<HuntingPreview state={props.gameState} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??'GREENFIELDS'} sceneOnly/>:null}
-   <View style={s.identity}>
-    <View style={s.art}>{monster?<MonsterPortraitFrame monster={monster} size={44} framed={false} reduceMotion/>:<ActivityArtwork id={iconId} size={38}/>}</View>
-    <View style={s.copy}><Text testID={'current-activity-'+activity.targetId} numberOfLines={2} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl('Rewards since last collection')}</Text></View>
-    <Pressable accessibilityRole="button" accessibilityLabel={gl('Activity rates and details')} onPress={()=>setDetailOpen(true)} style={({pressed})=>[s.info,pressed&&s.pressed]}><Text style={s.infoText}>⌕</Text></Pressable>
-   </View>
    {stop?<Text accessibilityRole="alert" style={[s.warning,{color:C.bad}]}>{gl(stop.title)} · {gl(preview.stoppedReason??'')}</Text>:null}
    <View style={s.progressHead}><Text style={s.meta}>{stopped?gl('ACTIVITY STOPPED'):capped?gl('OFFLINE STORAGE FULL'):gl('NEXT ACTION')}</Text><Text style={s.time}>{stopped||capped?'—':remaining+'s'}</Text></View>
    <View accessible accessibilityRole="progressbar" accessibilityLabel={gl('Activity progress')} accessibilityValue={{min:0,max:100,now:Math.round(progress)}} style={s.track}><View style={[s.fill,{width:(progress+'%') as `${number}%`,backgroundColor:stopped?C.bad:C.good}]}/></View>
@@ -151,13 +153,13 @@ export function HomeActivityFocus(props:Props){
 }
 function styles(C:ThemeColors){return StyleSheet.create({
  card:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:radii.lg,borderColor:C.good,backgroundColor:C.panelRaised},
- stopped:{borderColor:C.bad},top:{flexDirection:'row',alignItems:'center',gap:4},topCompact:{gap:2},
- eyebrow:{flex:1,minWidth:0,fontSize:10,fontWeight:'900',letterSpacing:.5,color:C.accent},
+ stopped:{borderColor:C.bad},top:{flexDirection:'row',alignItems:'center',gap:6},topCompact:{flexDirection:'column',alignItems:'stretch',gap:4},
+ headerControls:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'flex-end',gap:4,flexShrink:0},headerControlsStack:{flexDirection:'column',alignItems:'flex-end'},
  quickActions:{flexDirection:'row',alignItems:'center',gap:3,flexShrink:0},quickButton:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},quickEquipped:{borderColor:C.special,backgroundColor:C.specialSurface},quickDot:{position:'absolute',right:4,bottom:4,width:6,height:6,borderRadius:3,backgroundColor:C.good},quickArt:{width:29,height:29},quickGlyph:{fontSize:19,color:C.accent},
  petOption:{minHeight:60,flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},petSelected:{borderColor:C.good},petArt:{width:42,height:42,alignItems:'center',justifyContent:'center'},petImage:{width:42,height:42},petCheck:{fontSize:19,color:C.good,fontWeight:'900'},
- status:{minHeight:24,maxWidth:'35%',flexShrink:1,paddingHorizontal:6,borderWidth:1,borderRadius:99,justifyContent:'center'},statusLabel:{fontSize:9,textAlign:'center',fontWeight:'900'},
- identity:{flexDirection:'row',gap:10,alignItems:'center'},art:{width:50,height:50,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:10},
- copy:{flex:1,minWidth:0,gap:3},name:{fontSize:16,lineHeight:21,fontWeight:'900',color:C.text},sub:{fontSize:10,lineHeight:15,color:C.muted},info:{width:44,height:44,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},infoText:{fontSize:23,color:C.accent},
+ status:{minHeight:24,maxWidth:112,flexShrink:1,paddingHorizontal:6,borderWidth:1,borderRadius:99,justifyContent:'center'},statusLabel:{fontSize:9,textAlign:'center',fontWeight:'900'},
+ identity:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',gap:6,alignItems:'center'},identityStack:{flex:0,width:'100%'},art:{width:36,height:36,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:10},
+ copy:{flex:1,minWidth:0,gap:3},name:{fontSize:14,lineHeight:18,fontWeight:'900',color:C.text},sub:{fontSize:10,lineHeight:13,color:C.muted},
  progressHead:{flexDirection:'row',justifyContent:'space-between',gap:8},meta:{fontSize:10,fontWeight:'900',color:C.muted},time:{fontSize:11,fontWeight:'900',color:C.text,fontVariant:['tabular-nums']},
  track:{height:6,borderRadius:99,overflow:'hidden',backgroundColor:C.line},fill:{height:'100%',borderRadius:99},
  metrics:{flexDirection:'row',gap:6},metric:{minWidth:0,flex:1,padding:7,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2,alignItems:'center',gap:3},metricLabel:{fontSize:8,lineHeight:12,color:C.muted,fontWeight:'900'},metricValue:{fontSize:12,lineHeight:17,fontWeight:'900',color:C.text},

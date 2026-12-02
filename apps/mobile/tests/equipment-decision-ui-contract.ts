@@ -1,4 +1,4 @@
-export {};
+import {bonusRollQualityRarity} from '../src/core/bonus-roll-quality';
 const fs=require('fs') as {readFileSync:(path:string,encoding:string)=>string};
 function ok(value:boolean,message:string){if(!value)throw new Error(message)}
 const read=(path:string)=>fs.readFileSync(path,'utf8');
@@ -35,6 +35,13 @@ ok(character.includes('activeMilestones=selectedMilestones.filter')&&character.i
 
 
 const statHelp=read('src/components/StatHelpDisclosure.tsx');
+const gradeRange=[200,600] as const;
+for(const [value,expected] of [[200,'common'],[279,'common'],[280,'uncommon'],[359,'uncommon'],[360,'rare'],[439,'rare'],[440,'epic'],[519,'epic'],[520,'legendary'],[599,'legendary'],[600,'mythic']] as const){
+ ok(bonusRollQualityRarity(value,gradeRange)===expected,'Affix color boundary: '+value+' must be '+expected);
+}
+ok(bonusRollQualityRarity(400,undefined)===undefined&&bonusRollQualityRarity(601,gradeRange)===undefined&&bonusRollQualityRarity(199,gradeRange)===undefined&&bonusRollQualityRarity(NaN,gradeRange)===undefined&&bonusRollQualityRarity(400,[600,200])===undefined,'Unknown or invalid ranges must remain ungraded');
+ok(bonusRollQualityRarity(400,[200,600])==='rare'&&bonusRollQualityRarity(400,[200,400])==='mythic','Same absolute roll must be graded against its own range');
+ok(character.includes('bonusRollQualityRarity(basisPoints,range)')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('profileText(language,rarityMeta(roll.rollQuality).label)'),'Character affix value must use independent roll color and accessible localized grade');
 ok(character.includes('String(displayStat(value)).length')&&character.includes('headerName.length')&&character.includes('gearWidth-18>=')&&character.includes('effectiveTextScale<=1.2'),'Header stat rail must budget measured width, name length, display digits and font scale');
 ok(character.includes('{headerStatsInline?<View style={[s.headerStatRail,{width:statRailWidth}]}>{baseStatSummary}</View>:null}')&&character.includes('{!headerStatsInline?baseStatSummary:null}')&&character.split('<StatHelpDisclosure').length===2,'Base stats must occupy exactly one adaptive position');
 ok(character.includes('expanded={showBaseHelp} onExpandedChange={setShowBaseHelp} externalContent inline={headerStatsInline}')&&character.includes('<StatHelpContent entries={baseHelpEntries}/>')&&statHelp.includes('expanded&&!externalContent'),'Stat help must remain full width with one shared accessible trigger');
@@ -45,7 +52,7 @@ ok(character.includes('inspectStats:{gap:5}')&&character.includes("baseCell:{fle
 ok(character.includes('selectedCopy?.equipmentBonusRollVersion')&&character.includes('selectedCopy?.weaponBonusRollVersion')&&character.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&character.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Roll ranges must use exact-copy mint version and rarity for both weapon and non-weapon gear');
 ok(character.includes('useState(false),[showRollRanges,setShowRollRanges]=useState(false)')&&character.includes('showRollRanges&&roll.range')&&character.includes('setShowRollRanges(false);setShowDetails(false)'),'Roll ranges start collapsed, require a recorded range, and reset on item change');
 ok(character.includes('rollCountLabel')&&character.includes('expectedRollCount>=bonusRows.length'),'Displayed roll capacity must be based on recorded version configuration');
-ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('color:C.good,fontWeight:')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
+ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
 ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('s.socketGrid,stackSockets&&s.stackedActions')&&character.includes('stackSockets&&s.stackedAction'),'Sockets must share a row when space permits and stack on narrow or large-text layouts');
 ok(character.includes('minHeight:44')&&character.includes('accessibilityLabel={profileT(language,kind')&&character.includes('equippedGemLabel(id,kind)'),'Socket targets and full gem accessibility labels must be preserved');
 ok(character.includes('showSelectedSet?<View style={s.setTrack}')&&character.includes('activeMilestones.length'),'Set progress remains available without a permanent secondary progress bar');

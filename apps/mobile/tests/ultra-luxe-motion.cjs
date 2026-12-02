@@ -101,7 +101,8 @@ for(const theme of ['celestial','draconic']){
  assert(AWAKENING_PET_LIFT[theme]>0&&AWAKENING_PET_LIFT[theme]<=7);
 }
 assert.notDeepEqual(AWAKENING_CURVES.celestial.energy,AWAKENING_CURVES.draconic.energy);
-assert(AWAKENING_PET_LIFT.celestial>AWAKENING_PET_LIFT.draconic);
+assert.equal(AWAKENING_PET_LIFT.celestial,3,'Aetherion atlas includes its platform; keep the grounded lift');
+assert(AWAKENING_PET_LIFT.draconic>AWAKENING_PET_LIFT.celestial&&AWAKENING_PET_LIFT.draconic<=5,'dragon awakening is stronger without unbounded lift');
 assert(fx.includes('AWAKENING_CURVES[theme]')&&fx.includes('awakeningEnergy(clock,theme)'));
 for(const [name,theme] of [['CelestialSovereignPreview','celestial'],['DraconicDominionPreview','draconic']]){
  const s=read('components/profile/'+name+'.tsx');

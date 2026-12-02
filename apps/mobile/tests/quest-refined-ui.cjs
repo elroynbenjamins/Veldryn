@@ -23,6 +23,8 @@ assert.ok(screen.includes('storyAttention={storyReady} challengeAttention={chall
   legacy.includes('storyAttention={ready} challengeAttention={challengeReadyCount}'),
   'Journal and Challenge claimable badges must remain while Contracts have no passive-reward alert');
 
+assert.ok((screen.match(/<ZoneSceneArtwork regionId=\{scenicRegion\}/g)||[]).length===3&&screen.includes('const modeTabs=<QuestModeSwitch')&&(screen.match(/\{modeTabs\}/g)||[]).length===3,'All quest modes retain their navigation and share scenic title/progress headers');
+assert.ok(screen.includes('function StoryArt({quest}:{quest:QuestDef}){return <QuestObjectiveArtwork quest={quest} size={42}/>;}')&&screen.includes('detailArt:{width:54,height:54')&&!screen.includes('detailArtSize'),'Quest and contract icons retain their original sizes; only scenic backgrounds use the dedicated panorama');
 assert.ok(screen.includes('GameModalSurface')&&screen.includes('GameModalHeader'),
   'ordinary quest detail and reward selection still use the shared themed native sheet');
 assert.ok(screen.includes('accessibilityRole="button"')&&screen.includes('minHeight:touchTargetMin'),

@@ -98,19 +98,21 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   </GameModalSurface>;
  }
  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.surface}>
+  <View style={s.healingHeader}>
   <GameModalHeader title={gt('Food & potions')} onClose={onClose} closeDisabled={busy}/>
   <View style={s.healthCard}>
    <View style={s.healthHead}><View><Text style={s.healthLabel}>{accountText(language,'HEALTH')}</Text><Text style={s.healthValue}>{displayStat(Math.floor(hp))}<Text style={s.healthMax}> / {displayStat(Math.floor(maxHp))}</Text></Text></View><Text style={[s.percentText,{color:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}>{hpPct}%</Text></View>
    <View style={s.track}><View style={[s.fill,{width:hpPct+'%',backgroundColor:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}/></View>
-   {section==='food'?(equippedFood?<View style={s.healthHead}><Text style={s.healthHint} numberOfLines={1}>{equippedFood.name} · ×{equippedStack?.quantity??0}</Text><Text style={[s.healthHint,queuedFoodTotal<=2&&{color:C.warning}]}>{queuedFoodTotal<=2?gt('Food running low'):gt('Restores up to {hp} HP',{hp:equippedHealLabel})}</Text></View>:<Text style={[s.healthHint,{color:C.warning}]}>{gt('No food selected for auto-eat')}</Text>):null}
+   {section==='food'?(equippedFood?<View style={s.healthHead}><Text style={s.healthHint}>{equippedFood.name} · ×{equippedStack?.quantity??0}</Text><Text style={[s.healthHint,queuedFoodTotal<=2&&{color:C.warning}]}>{queuedFoodTotal<=2?gt('Food running low'):gt('Restores up to {hp} HP',{hp:equippedHealLabel})}</Text></View>:<Text style={[s.healthHint,{color:C.warning}]}>{gt('No food selected for auto-eat')}</Text>):null}
   </View>
-  <View style={s.tabBar}>
+  <View accessibilityRole="tablist" style={s.tabBar}>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:section==='food'}} onPress={()=>setSection('food')} style={[s.tab,section==='food'&&s.tabActive]}>
     <Text style={[s.tabText,section==='food'&&s.tabTextActive]}>{gt('Food')}</Text>
    </Pressable>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:section==='potions'}} onPress={()=>setSection('potions')} style={[s.tab,section==='potions'&&s.tabActive]}>
     <Text style={[s.tabText,section==='potions'&&s.tabTextActive]}>{gt('Potions')}</Text>
    </Pressable>
+  </View>
   </View>
   {error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
   <ScrollView style={s.foodScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.foodList}>
@@ -221,8 +223,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
 function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create({
  pressed:{opacity:.74},
  surface:{height:'96%',maxHeight:'96%',gap:7},
- healthCard:{gap:5,paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- healthHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ healingHeader:{gap:5,paddingHorizontal:8,paddingBottom:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},healthCard:{gap:4,paddingHorizontal:2,paddingVertical:2},
+ healthHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:5},
  healthLabel:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.8},
  healthValue:{fontSize:18,lineHeight:22,color:C.text,fontWeight:'900',fontVariant:['tabular-nums']},
  healthMax:{fontSize:12,color:C.muted},
@@ -237,7 +239,7 @@ function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create(
  tabTextActive:{color:C.text},
  foodScroll:{flex:1,minHeight:76},
  foodList:{gap:8,paddingBottom:8},
- autoCard:{gap:6,padding:9,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
+ autoCard:{gap:5,padding:8,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
  queueCard:{gap:5,padding:9,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  cardHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  headingActions:{flexDirection:'row',alignItems:'center',gap:5},
@@ -252,7 +254,7 @@ function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create(
  thresholdSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
  thresholdText:{fontSize:12,color:C.muted,fontWeight:'900'},
  thresholdTextSelected:{color:C.text},
- safetyRow:{minHeight:40,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingTop:6,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+ safetyRow:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingTop:6,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
  safetyTitle:{fontSize:11,color:C.text,fontWeight:'800',flex:1},
  switchTrack:{width:42,height:24,padding:3,borderRadius:12,backgroundColor:C.inputBg,borderWidth:1,borderColor:C.line},
  switchTrackOn:{backgroundColor:C.goodSurface,borderColor:C.good},

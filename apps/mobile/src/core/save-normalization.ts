@@ -119,6 +119,10 @@ function normalizeRemembranceRedemptions(raw:unknown):GameState['account']['reme
 }
 
 export function normalizeSave(input:any):GameState{
+  // Bank Gold is account-wide and must survive the same reload as its stacks.
+  // Preserve legacy absence, but reject malformed balances instead of silently erasing them.
+  const bankGold:unknown=input.bank?.gold;
+  if(bankGold!==undefined&&(typeof bankGold!=='number'||!Number.isSafeInteger(bankGold)||bankGold<0))throw new Error('Invalid Bank Gold balance; preserve the save backup.');
   if(!input || ![4,5,6,7,8,9,10,11].includes(input.version)) throw new Error('Unsupported VELDRYN save version');
   const existing=new Map<string,any>((input.quests||[]).map((q:any)=>[q.questId,q]));
   let priorClaimed=true;
@@ -273,7 +277,7 @@ export function normalizeSave(input:any):GameState{
     currentRegionId,
     regionalProgressById,
     inventory:{stacks:Array.isArray(input.inventory?.stacks)?input.inventory.stacks:[],capacity:Number(input.inventory?.capacity ?? 30)},
-    bank:{stacks:addRefundsToStacks(input.bank?.stacks,[...displacedLegacyGems,...retiredRecoveryRefunds]),capacity:Number(input.bank?.capacity ?? 120)},
+    bank:{stacks:addRefundsToStacks(input.bank?.stacks,[...displacedLegacyGems,...retiredRecoveryRefunds]),capacity:Number(input.bank?.capacity ?? 120),...(typeof bankGold==='number'?{gold:bankGold}:{})},
     overflow:{stacks:Array.isArray(input.overflow?.stacks)?input.overflow.stacks:[],expiresAtMs:input.overflow?.expiresAtMs ?? null},
     quests,
     unlockedMonsterIds:Array.isArray(input.unlockedMonsterIds)?input.unlockedMonsterIds:['MOSS_RAT'],

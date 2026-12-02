@@ -101,7 +101,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
         <View style={s.flex}>
           <View style={s.currentHeading}><Text style={s.eyebrow}>{p('Chapter')} {currentChapter.numeral}</Text><Text accessibilityRole="header" style={s.worldHeading}>{p('World')}</Text></View>
           <Text style={s.currentTitle}>{p(currentChapter.name)}</Text>
-          <Text numberOfLines={2} style={s.meta}>{p(current.name)} · {t('Hunts {ready}/{total} · Gather {gatherReady}/{gatherTotal}',{
+          <Text style={s.meta}>{p(current.name)} · {t('Hunts {ready}/{total} · Gather {gatherReady}/{gatherTotal}',{
             ready:summary.combatReady,total:summary.combatTotal,gatherReady:summary.gatheringReady,gatherTotal:summary.gatheringTotal,
           })}</Text>
         </View>
@@ -225,8 +225,8 @@ function styles(C:ThemeColors){
     currentHero:{flexDirection:'row',alignItems:'center',padding:12,minHeight:88,position:'relative',overflow:'hidden'},
     currentShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'},currentHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:4},worldHeading:{fontSize:12,fontWeight:'800',color:C.text},
     eyebrow:{fontSize:9,fontWeight:'800',letterSpacing:.9,color:equipmentColors.goldSoft},
-    currentTitle:{fontSize:17,fontWeight:'900',color:C.text,marginTop:2},
-    meta:{fontSize:11,color:C.muted,marginTop:3},
+    currentTitle:{fontSize:19,lineHeight:24,fontWeight:'800',color:C.text,marginTop:2},
+    meta:{fontSize:12,lineHeight:17,color:C.text,marginTop:3},
 
     /* Zone list inside the current chapter card. */
     zoneList:{gap:7,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.bg},

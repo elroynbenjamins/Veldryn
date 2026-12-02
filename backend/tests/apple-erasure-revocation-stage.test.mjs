@@ -37,7 +37,7 @@ async function fixture(){
   revoke:async(sub,grant)=>{calls.push('revoke');revocations++;assert.equal(sub,subject);
    assert.deepEqual(grant,{subject,token:secret,tokenType:'refresh_token'});return {revocationAcknowledged:true}},
   now:()=>now});
- return {state,store,stage,calls,secret,get revocations(){return revocations}};
+ return {state,store,stage,calls,secret,secretKey,get revocations(){return revocations}};
 }
 test('fenced lease reserves once; only durable readback permits encrypted-grant purge',async()=>{
  const f=await fixture();
@@ -61,14 +61,13 @@ test('stale lease, wrong stage or absent write/session fence blocks without disp
   {...lease,leaseToken:'bad'}, {...lease,operationKey:'forged'},
   {...lease,requestId:'00000000-0000-4000-8000-000000000099'}
  ])assert.equal((await f.stage.execute(wrong)).status,'blocked');
+ const good={...f.state.job};
  for(const patch of [{state:'blocked'},{step:'delete_auth'},{leaseUntil:new Date(now-1).toISOString()},
   {writeFenced:false},{sessionsAbsent:false},{staleJwtWritesDenied:false},{revision:8}]){
-  f.state.job={...f.state.job,...patch};
+  f.state.job={...good,...patch};
   assert.equal((await f.stage.execute(lease)).status,'blocked');
-  f.state.job={...f.state.job,...Object.fromEntries(Object.keys(patch).map(k=>[k,{
-   state:'leased',step:'revoke_provider',leaseUntil:new Date(now+60000).toISOString(),writeFenced:true,sessionsAbsent:true,staleJwtWritesDenied:true,revision:7
-  }[k]]))};
  }
+ f.state.job=good;
  assert.equal(f.revocations,0);assert.ok(!f.calls.includes('reserve'));
 });
 test('invalid sealed grant or mismatched trusted subject cannot revoke',async()=>{
@@ -88,17 +87,14 @@ test('ambiguous one-shot reservation never dispatches, including subsequent retr
  assert.equal((await f.stage.execute(lease)).status,'reconcile');
  assert.equal(f.revocations,0);assert.ok(f.state.row);
 });
-test('Apple outage after durable reservation is a manual reconciliation, not a blind retry',async()=>{
- const f=await fixture();
- const failed=createAppleErasureRevocationStage({store:f.store,resolveKey:async()=>await key(),
-  revoke:async()=>{throw Error('private-token-leak')},now:()=>now});
- // Key mismatch fails before any reservation; use the actual stage to reserve
- // by replacing the repository's revocation result port in a second fixture.
- const g=await fixture();
- const stage=createAppleErasureRevocationStage({store:g.store,resolveKey:async()=>g.secretKey,
-  revoke:async()=>{throw Error('private-token-leak')},now:()=>now});
- assert.equal(typeof failed.execute,'function');
- assert.equal(typeof stage.execute,'function');
+test('Apple outage after durable reservation is quarantined without automatic retry',async()=>{
+ const f=await fixture();let attempts=0;
+ const stage=createAppleErasureRevocationStage({store:f.store,resolveKey:async id=>{assert.equal(id,'test-key');return f.secretKey},
+  revoke:async()=>{attempts++;throw Error('synthetic-private-token')},now:()=>now});
+ assert.equal((await stage.execute(lease)).status,'reconcile');
+ assert.equal(f.state.reserved,true);assert.ok(f.state.row);assert.equal(f.state.ack,null);
+ assert.equal((await stage.execute(lease)).status,'reconcile');
+ assert.equal(attempts,1);
 });
 test('a provider callback or SQL acknowledgment that is not durably verified keeps the grant',async()=>{
  const f=await fixture();

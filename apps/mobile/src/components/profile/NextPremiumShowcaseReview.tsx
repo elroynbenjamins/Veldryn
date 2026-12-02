@@ -12,6 +12,13 @@ import {getNextPremiumReviewDecoration} from '../../theme/next-premium-decoratio
 import {nextPremiumSignatureTracks} from '../../core/next-premium-signature-review';
 import {NextPremiumPetReviewSprite} from './NextPremiumPetReviewSprite';
 
+/** Read-only catalogue artwork adapter; no equip, entitlement, or public-profile verification. */
+export function nextPremiumStaticPreviewArt(setId:string){
+ const set=NEXT_PREMIUM_SETS.find(row=>row.id===setId);
+ if(!set)return undefined;
+ return {background:getNextPremiumReviewBackground(set.background,'wide'),border:getNextPremiumReviewFrame(set.border,'showcase'),pet:getNextPremiumReviewPet(set.pet),decoration:getNextPremiumReviewDecoration(set.id)};
+}
+
 type Sample={x:number;y:number;opacity:number;scale:number;rotate?:number};
 type Track={kind:string;radius:number;frames:Sample[]};
 type Art=NonNullable<ReturnType<typeof getNextPremiumReviewDecoration>>;

@@ -14,6 +14,8 @@ import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 import {PARTY_SYNCHRONIZATION_RULESET_V2} from './party-synchronization';
 import type {PartySyncScopeV2} from './party-sync-authority';
 
+/** Pinned hidden balance version. Never selected from public request JSON. */
+export const PARTY_V2_FULL_RANGE_BALANCE_REVIEW='balance_v2_action_stream_full_range_review_1' as const;
 export const PARTY_V2_RUN_BINDING_POLICY='party-v2-run-binding-review-1' as const;
 export interface PartyV2RunBindingMember{
  readonly accountId:string;

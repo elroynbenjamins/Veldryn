@@ -1,6 +1,6 @@
 import type {RemembranceKind} from './remembrance-policy';
 
-export type ChronicleMetricKey='monstersDefeated'|'oreMined'|'woodCollected'|'fishCaught'|'herbsGathered'|'itemsCrafted'|'professionActions'|'estimatedOnlineSeconds'|'activitySeconds'|'activeDays'|'charactersCreated';
+export type ChronicleMetricKey='monstersDefeated'|'foodEaten'|'oreMined'|'woodCollected'|'fishCaught'|'herbsGathered'|'itemsCrafted'|'professionActions'|'estimatedOnlineSeconds'|'activitySeconds'|'activeDays'|'charactersCreated';
 export interface ChronicleMetric{key:ChronicleMetricKey;value:number;coverage:'complete'|'partial';trackedSinceMs:number}
 export type ChronicleView=
  | {status:'closed'}

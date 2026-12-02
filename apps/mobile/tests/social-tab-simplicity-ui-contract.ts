@@ -92,7 +92,7 @@ ok(guildScreen.includes('onRecruitment')&&app.includes("setTab('Recruitment')"),
 ok(sectionGuide.includes('if(!expanded&&!showReplay)return null'),'Guidance should never block normal Party navigation');
 
 ok(sectionGuide.includes('header?:ReactNode')&&sectionGuide.includes("placement==='header'||header!==undefined"),'SectionGuide must anchor optional replay controls while preserving legacy card guides');
-ok(companion.includes('header={<View style={s.resourceBar}>'),'Companion help must share the resource-strip header without adding a replay row');
+ok(companion.includes('header={<View style={s.companionHeader}>')&&companion.includes('<View style={s.resourceBar}>')&&companion.includes('accessibilityState={{expanded:attentionOpen}}'),'Companion help must share the title, currency and attention header without adding a replay row');
 ok(party.includes('header={inParty&&!props.dedicated?'),'Party help must reuse the Party/Recruitment tabs when available');
 ok(shared.includes('headerGuide={headerGuide}')&&socialHub.includes('<SectionGuide {...headerGuide} header={tabBar}'),'Legacy Social Guild/Chat help must reuse the top tab strip');
 console.log('PASS: dedicated Party and Recruitment routing, role gates, server actions, modals and compact UI contracts');

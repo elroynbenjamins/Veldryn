@@ -1074,8 +1074,23 @@ function profileCosmeticsTester(state) {
 function profileAnimatedCosmeticsEnabled(state) {
   return PROFILE_ANIMATED_COSMETICS_RELEASED || profileCosmeticsTester(state);
 }
+function normalAnimatedCosmeticId(kind, id) {
+  if (kind !== "background" && wave2SetFor(kind, id)) return true;
+  if (kind === "effect") return /^(?:effect_gloamward_wisps|effect_frostbound_winter_veil|effect_amberglass_ember_motes|effect_briarbound_verdant_whispers|effect_nightreaver_signature|effect_moonblossom_signature|effect_sunforged_signature)$/.test(id);
+  return /^cosmetic:(?:gloamward|frostbound|amberglass|briarbound|tideborne|clockwork|stormforged|crimson-oath|nightreaver|moonblossom|sunforged):/.test(id);
+}
+function normalAnimatedCosmeticVisible(state, kind, id) {
+  return !normalAnimatedCosmeticId(kind, id) || profileAnimatedCosmeticsEnabled(state);
+}
+function normalAnimatedOwnedVisible(state, kind, id) {
+  if (!normalAnimatedCosmeticId(kind, id)) return true;
+  if (!profileAnimatedCosmeticsEnabled(state)) return false;
+  if (kind !== "background" && wave2SetFor(kind, id)) return wave2Owned(state.account, kind, id);
+  const ids2 = kind === "border" ? state.account.unlockedProfileBorderIds : kind === "effect" ? state.account.unlockedProfileEffectIds : kind === "icon" ? state.account.unlockedProfileIconIds : state.account.unlockedProfileBackgroundIds;
+  return ids2?.includes(id) ?? false;
+}
 function profileAnimatedPieceEnabled(state, kind, id) {
-  return wave2SetFor(kind, id) ? wave2Owned(state.account, kind, id) : profileAnimatedCosmeticsEnabled(state);
+  return profileAnimatedCosmeticsEnabled(state) && normalAnimatedOwnedVisible(state, kind, id);
 }
 
 // ../apps/mobile/src/core/frostfall-reward-visibility.ts
@@ -1142,7 +1157,7 @@ function profileIconCollection(state, nowMs = Date.now()) {
   const owned = new Set(state.account.unlockedProfileIconIds ?? []);
   const characters = [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)];
   const tester = profileCosmeticsTester(state);
-  const portraits = PROFILE_ICON_CATALOG.filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
+  const portraits = PROFILE_ICON_CATALOG.filter((row) => normalAnimatedCosmeticVisible(state, "icon", row.id)).filter((row) => !wave2SetFor("icon", row.id) || wave2Owned(state.account, "icon", row.id)).filter((row) => (row.group !== "Dungeon" || DUNGEON_MARKS_SHOP_RELEASED || owned.has(row.id)) && (row.group !== "Cosmetics" || PROFILE_COSMETICS_STORE_RELEASED || tester || owned.has(row.id))).map((row) => {
     const artworkReady = row.group === "Cosmetics" && tester && !wave2SetFor("icon", row.id) ? true : row.artworkReady ?? true;
     return { ...row, artworkReady, selected: selected2 === row.id, unlocked: row.group === "Starter" || artworkReady && owned.has(row.id) || row.monsterId !== void 0 && characters.some((c) => (c?.monsterMasteryPoints?.[row.monsterId] ?? 0) >= 10) || row.bossId !== void 0 && state.defeatedBossIds.includes(row.bossId) };
   });
@@ -57124,6 +57139,7 @@ var PROFILE_EFFECTS = [
 var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
 function canUseProfileEffect(state, id) {
   if (!id) return true;
+  if (!normalAnimatedCosmeticVisible(state, "effect", id)) return false;
   if (wave2SetFor("effect", id)) return wave2Owned(state.account, "effect", id);
   return state.account.unlockedProfileEffectIds?.includes(id) ?? false;
 }
@@ -61518,6 +61534,9 @@ function executeGameCommand(previous, value, now, options = {}) {
       }
       if (patch.profileTitle !== void 0 && patch.profileTitle.length > 32) throw new Error("invalid_profile_title");
       if (!canUsePrivateTitleText(state, patch.profileTitle)) throw new Error("cosmetic_not_owned");
+      for (const [kind, id] of [["icon", patch.profileIconId], ["border", patch.profileBorderId], ["effect", patch.profileEffectId], ["background", patch.profileBackgroundId]]) {
+        if (id && !normalAnimatedCosmeticVisible(state, kind, id)) throw new Error("feature_not_released");
+      }
       if (patch.profileIconId && !canUseProfileIcon(state, patch.profileIconId)) throw new Error("cosmetic_not_owned");
       if (patch.profileBackgroundId && !["asterfall-night", "ironwood-dawn", "silverbrook-mist", "oathglass-hall", ...state.account.unlockedProfileBackgroundIds ?? []].includes(patch.profileBackgroundId)) throw new Error("cosmetic_not_owned");
       if (patch.profileBorderId && (wave2SetFor("border", patch.profileBorderId) ? !wave2Owned(state.account, "border", patch.profileBorderId) : !state.account.unlockedProfileBorderIds?.includes(patch.profileBorderId))) throw new Error("cosmetic_not_owned");

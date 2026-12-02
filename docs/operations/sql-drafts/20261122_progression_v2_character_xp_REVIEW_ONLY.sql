@@ -17,6 +17,7 @@ create table private.character_career_progress_v2 (
   updated_at timestamptz not null default now()
 );
 alter table private.character_career_progress_v2 enable row level security;
+revoke all on private.character_career_progress_v2 from public,anon,authenticated;
 
 -- Unique across all characters: no transferring a completed job to another alt.
 -- Only an authenticated internal server settlement should ever write these.
@@ -27,7 +28,7 @@ create table private.character_career_awards_v2 (
   character_id uuid not null references public.characters(id) on delete cascade,
   progression_version smallint not null default 1 check (progression_version = 1),
   overall_character_xp_delta bigint not null
-    check (overall_character_xp_delta >= 0 and overall_character_xp_delta <= 1000000),
+    check (overall_character_xp_delta >= 0 and overall_character_xp_delta <= case when source_kind='migration_backfill' then 1909050 else 1000000 end),
   profession_id text,
   profession_xp_delta bigint not null default 0
     check (profession_xp_delta >= 0 and profession_xp_delta <= 1000000),
@@ -44,6 +45,7 @@ create table private.character_career_awards_v2 (
 create index character_career_awards_v2_character_created_idx
   on private.character_career_awards_v2(character_id,created_at desc);
 alter table private.character_career_awards_v2 enable row level security;
+revoke all on private.character_career_awards_v2 from public,anon,authenticated;
 
 -- Original source evidence is NOT inferred from legacy activity response.
 -- This future table must be populated from the same trusted transaction
@@ -85,6 +87,7 @@ create table private.online_career_reward_sources_v2 (
 create index online_career_reward_sources_v2_character_completed_idx
   on private.online_career_reward_sources_v2(character_id,completed_at desc);
 alter table private.online_career_reward_sources_v2 enable row level security;
+revoke all on private.online_career_reward_sources_v2 from public,anon,authenticated;
 
 -- This review DDL intentionally provides no public/client route for minting
 -- these proofs. Pending proof bytes from a gateway are not sufficient.

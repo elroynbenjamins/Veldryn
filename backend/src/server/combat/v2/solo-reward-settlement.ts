@@ -51,7 +51,8 @@ export interface SoloRewardSettlementStoreV2 {
  load(scope:TrustedSoloIdentityV2):Promise<SoloRewardReceiptV2|null>;
  /**
   * REQUIRED transaction semantics:
-  *  1. Lock encounter row FIRST; verify exact saved snapshot digest/owner.
+  *  1. Acquire canonical account-save transaction lock, then lock encounter row;
+  *     verify exact saved snapshot digest/owner.
   *  2. Lock/insert immutable settlement key; replay returns original receipt.
   *  3. Enforce policy + grant digest and apply balance/XP/item/Inbox writes
   *     via transaction-local services ONLY, each with this same source key.

@@ -113,3 +113,16 @@ fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...stagingShape,state
 for(const invalid of [{...huntingBase,xp:-1},{...huntingBase,level:101},{...huntingBase,xp:0.5}])
   fails(()=>previewLegacySingleCharacterSnapshotMigrationV2({...oldSingle,state:{...legacyState,skills:[...legacyState.skills,invalid]}},rosterProof),'malformed Hunting rejected');
 console.log('PASS: staging-shaped legacy Hunting preservation, no inferred XP, progressed policy gate, duplicate rejection');
+
+const withCombinedSource={...live,state:{...live.state,
+ character:{...live.state.character,classId:'BASTION',classSkills:[{skillId:'guardcraft',xp:0,level:1},{skillId:'warding',xp:0,level:1}],classSkillRemainders:{guardcraft:.75,warding:.5}},
+ otherCharacters:[{...live.state.otherCharacters[0],character:{...live.state.otherCharacters[0].character,classId:'WAYFINDER',classSkills:[{skillId:'marksmanship',xp:0,level:1},{skillId:'tracking',xp:0,level:1}]}}]}};
+const combinedBefore=JSON.stringify(withCombinedSource);
+const combinedProjection=previewOnlineSnapshotMigrationV2(withCombinedSource);
+eq(combinedProjection.characters[0].combinedClassSkill?.combined.xp,1,'active combined fractional XP carries whole point');
+eq(combinedProjection.characters[0].combinedClassSkill?.combined.fractionalXp,.25,'active combined fractional conservation');
+eq(combinedProjection.characters[1].combinedClassSkill?.combined.classId,'WAYFINDER','parked class skill identity');
+eq(combinedProjection.characters[1].requiresClassSkillMigrationPolicy,false,'verified pair needs no missing-source policy');
+eq(result.characters[0].requiresClassSkillMigrationPolicy,true,'missing pair blocks migration rather than zeroing');
+eq(JSON.stringify(withCombinedSource),combinedBefore,'combined projection never mutates legacy state');
+console.log('PASS: active and parked combined class skill migration; absent source policy gate');

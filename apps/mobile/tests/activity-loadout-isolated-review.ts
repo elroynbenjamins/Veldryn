@@ -163,7 +163,7 @@ console.log('ACTIVITY_LOADOUT_LOCKED_PROTECTION: stable locked slot indexes, pre
 
 import {reviewSaveInactiveLoadout} from '../src/core/activity-loadout-editor-review';
 import {createCharacter,newGame} from '../src/core/game';
-import {unlockCollectible,selectCollectible} from '../src/core/collectibles';
+import {unlockCollectible,selectCollectible,collectionBonusBreakdown} from '../src/core/collectibles';
 import {totalXpAtLevel} from '../src/core/progression';
 let editorState=createCharacter(newGame(1000),'IRONWARDEN','Preset QA');
 editorState={...editorState,quests:editorState.quests.map(q=>q.questId==='QST_003'?{...q,status:'claimed' as const}:q),
@@ -219,13 +219,30 @@ assert.deepEqual(normalizeFaith(groupStart.character!.faith).selectedBlessingIds
 assert.equal(selectedFaithBlessing(updateFaithPreference(groupStart,'blessing','SUNFIRE_VOW'),'gathering')?.id,'VERDANT_WHISPER');
 assert.equal(selectedFaithBlessings(applyActivityLoadoutSelectionsReview(groupStart,{faithSelections:{}},1000)).length,0);
 let routedState=saveActivityLoadoutReview(groupStart,0,'Woodcutting',1000);
+const selectionSource=JSON.stringify(routedState);
 const combatGroup=applyActivityLoadoutSelectionsReview(routedState,{petId:'PET_018',faithSelections:{combat:'SUNFIRE_VOW'}},1000);
+// Recovered from #1925: selecting an active pet must not change owned passive bonuses,
+// unlocks, Faith XP or display preferences. Omitted metadata differs from explicit clear.
+const ownedPassives=(s:GameState)=>collectionBonusBreakdown(s).map(x=>[x.target,x.ownedAppliedBps]).sort();
+assert.deepEqual(ownedPassives(combatGroup),ownedPassives(routedState));
+assert.deepEqual(combatGroup.account.unlockedCosmeticPetIds,routedState.account.unlockedCosmeticPetIds);
+assert.equal(combatGroup.character?.faith?.xp,routedState.character?.faith?.xp);
+assert.deepEqual(combatGroup.character?.faith?.favoriteBlessingIds,routedState.character?.faith?.favoriteBlessingIds);
+assert.equal(combatGroup.character?.faith?.hideWeakerBlessings,routedState.character?.faith?.hideWeakerBlessings);
+assert.equal(JSON.stringify(routedState),selectionSource);
+assert.equal(applyActivityLoadoutSelectionsReview(combatGroup,{},1000).character?.selectedCosmeticPetId,'PET_018');
+assert.equal(applyActivityLoadoutSelectionsReview(combatGroup,{petId:null,faithSelections:{}},1000).character?.selectedCosmeticPetId,undefined);
+assert.throws(()=>applyActivityLoadoutSelectionsReview(combatGroup,{petId:'PET_042'},1000));
+assert.throws(()=>applyActivityLoadoutSelectionsReview(combatGroup,{faithSelections:{gathering:'EMBER_VOW'}},1000));
+assert.throws(()=>applyActivityLoadoutSelectionsReview(combatGroup,{faithSelections:{combat:'DAWN_COVENANT'}},1000));
 routedState=saveActivityLoadoutReview(combatGroup,1,'Combat',1000);
 assert.equal(captureActivityLoadoutSelections(routedState).faithSelections?.combat,'SUNFIRE_VOW');
 const routeConfig={autoSwitch:true,bindings:[{category:'woodcutting' as const,slotIndex:0,presetId:'loadout-1'},{category:'combat' as const,slotIndex:1,presetId:'loadout-2'}],verifyNoFrozenEncounter:()=>true};
 const directWood=reviewActivityLoadoutTransition({...routeConfig,state:routedState,nowMs:2000,target:{kind:'gathering',id:'GREENWOOD_TREE'}});
 assert.equal(directWood.state.activity?.kind,'woodcutting');
 assert.equal(directWood.state.character?.selectedCosmeticPetId,'PET_001');
+assert.equal(directWood.state.character?.equippedFoodId,routedState.character?.equippedFoodId);
+assert.equal(directWood.persisted,false);
 const directBefore=JSON.stringify(directWood.state),expectedClaim=claimActivity(JSON.parse(directBefore),62000);
 const directCombat=reviewActivityLoadoutTransition({...routeConfig,state:directWood.state,nowMs:62000,target:{kind:'combat',id:'MOSS_RAT'}});
 assert.equal(directCombat.state.activity?.kind,'combat');
@@ -236,6 +253,10 @@ assert.equal(directCombat.state.activity?.startedAtMs,62000);
 assert.equal(directCombat.persisted,false);assert.equal(directCombat.releaseReady,false);
 assert.throws(()=>reviewActivityLoadoutTransition({...routeConfig,state:directWood.state,nowMs:62000,target:{kind:'combat',id:'MOSS_RAT'},verifyNoFrozenEncounter:()=>false}));
 assert.throws(()=>reviewActivityLoadoutTransition({...routeConfig,state:directWood.state,nowMs:62000,target:{kind:'combat',id:'MOSS_RAT'},bindings:[routeConfig.bindings[0]]}));
+const invalidSaved={...directWood.state,character:{...directWood.state.character!,savedLoadouts:directWood.state.character!.savedLoadouts?.map(row=>row.id==='loadout-2'?{...row,petId:'PET_042'}:row)}};
+const invalidSavedBefore=JSON.stringify(invalidSaved);
+assert.throws(()=>reviewActivityLoadoutTransition({...routeConfig,state:invalidSaved,nowMs:62000,target:{kind:'combat',id:'MOSS_RAT'}}));
+assert.equal(JSON.stringify(invalidSaved),invalidSavedBefore);
 assert.equal(JSON.stringify(directWood.state),directBefore);
 console.log('ACTIVITY_LOADOUT_DIRECT: grouped bonus consumers, legacy compatibility, actual settlement parity, detached switch and reservation fence');
 
@@ -255,6 +276,8 @@ for(const encounterKind of ['dungeon','guild_boss','world_boss','party_event','r
  assert.equal(JSON.stringify(routedState),reservationBefore);
 }
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,scope:{...reservationScope,sourceRevision:8}}));
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,scope:{...reservationScope,accountId:'foreign'}}));
+assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:{...routeConfig,verifyNoFrozenEncounter:()=>false}}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,verifyReservationCustody:()=>false}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,state:directWood.state}));
 assert.throws(()=>reviewCombatLoadoutReservation({...reservationInput,config:{...routeConfig,bindings:routeConfig.bindings.slice(0,1)}}));
@@ -358,3 +381,13 @@ assert.ok(combinedChannels.candidateReward.xp>speedOnly.candidateReward.xp);
 assert.equal(combinedChannels.preview.xp,combinedChannels.candidateReward.xp);
 assert.equal(combinedChannels.channels?.xpMultiplier,1.48);
 console.log('GATHERING_CHANNELS: same-speed XP bonus, no extra primary yield, verified frozen snapshot');
+
+// Restore original #1925 set-channel boundary coverage: no gear yield grant.
+for(let pieces=0;pieces<=10;pieces++){
+ const channels=reviewGatheringRewardChannelsV2({matchingSetPieces:pieces});
+ assert.equal(channels.setXpBps,(pieces>=2?300:0)+(pieces>=4?400:0)+(pieces>=10?800:0));
+ assert.equal(Object.prototype.hasOwnProperty.call(channels,'yieldMultiplier'),false);
+ assert.equal(channels.setRareBps,pieces>=6?1000:0);
+}
+assert.throws(()=>reviewGatheringRewardChannelsV2({matchingSetPieces:0,skillXpAffixBps:1}));
+assert.throws(()=>reviewGatheringRewardChannelsV2({matchingSetPieces:10,rareChanceAffixBps:8251}));

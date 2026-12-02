@@ -1,0 +1,10 @@
+# Passes 96–105: material and claimed history review (2026-12-02)
+
+HOLD. No live release, migrations or player writes.
+Exact #2107 predecessor 1af02e0: 9/10 workflows green including Edge parity (46883080528) and Mobile core (46883080504). Combat run 46883080638 job 143466988380 confirms pinned SQL, active/parked Gold, account Essence and disposable QA writers passed; same two legacy RNG gates failed. The five other Combat jobs passed including PG17 synthetic concurrency, which does not establish canonical concurrent save/reward behavior.
+
+Existing game.ts routeRewards uses first-stack fill, then new stacks, entitlement-expanded Inventory -> Bank -> Overflow (72-hour expiry), plus dedicated pouch routing. Existing Party Event preview uses ordinary GEM_DUST with 99,999 cap. New review path deliberately permits only GEM_DUST, one grant, active owned character, verified numeric base capacity and exact source receipt. Rejects full inventory, malformed stacks, other resource IDs and parked targets. No silent loss, conversion, bank/overflow transfer or inferred VIP capacity. This is a conservative subset, not complete material parity.
+
+Optional canonical claimed-history adapter writes to existing private.reward_inbox_v1 schema (per migration 20261003202408 and material-retirement reference), source_kind gift, empty attachments, claimed_at set, receipt digest in body, unique account/source key. No claimable attachments or second payout; unexpected duplicate aborts transaction. This is actual schema-shaped SQL, not a new table or deployed Inbox grant. It appears in Claimed history only, not pending mail. Mode requires one canonical grant type; never generic writer. No production authorization or source policy created.
+
+Added disposable PGlite tests for material stack fill/new stack, exact retry, full inventory and unsupported item/parked rejection, canonical claimed history and conflict rollback. Fresh CI required. Overflow, real PG17 concurrency, XP, mixed grants, RNG and full migration remain open.

@@ -132,6 +132,10 @@ jobs:
         run: node backend/tests/combat-v2-canonical-gold-pglite.cjs
       - name: Validate essence and material projection conservation
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-canonical-resources-review.js
+      - name: Verify private XP projection against canonical mobile source
+        run: node backend/tests/combat-v2-xp-projection-review.cjs
+      - name: Validate canonical Gold, Essence, parked material routing, mixed grants and claimed history SQL on disposable PGlite
+        run: node backend/tests/combat-v2-canonical-gold-review.cjs
       - name: Validate QA reward grant writers and source uniqueness
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-disposable-qa-writers.js
       - name: Validate full class, approved gear base, set and affix pipeline

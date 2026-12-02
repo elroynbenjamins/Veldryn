@@ -352,11 +352,6 @@ export function executeCompanionActivity(input:GameState,type:string,a:Record<st
       return result;
     }
     case 'companion_monthly':{const r=claimMonthlyCompanionChallenge(state.account.companionTrialProgress!,stringArg(a,'id'),now);state=reward(state,r.reward);state.account.companionTrialProgress=r.progress;break;}
-    case 'companion_supplies':{
-      if(!(state.account.companionSanctuary?.expeditionPensLevel))throw new Error('Build Expedition Pens first.');
-      const economy=companionEconomy(state);if(economy.gold<250)throw new Error('Not enough Gold.');
-      economy.gold-=250;economy.materials.SUPPLIES=(economy.materials.SUPPLIES??0)+5;state=applyEconomy(state,economy);break;
-    }
     case 'companion_bond_reward':{
       const id=stringArg(a,'id'),progress=owned[id];if(!progress)throw new Error('Companion is locked.');
       const rewards:Record<number,number>=COMPANION_BOND_ESSENCE_REWARDS,claims=state.account.companionBondRewardClaims??[];

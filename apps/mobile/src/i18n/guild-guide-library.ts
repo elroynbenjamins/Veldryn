@@ -8,6 +8,7 @@ export const libraryLabels={
  'Guild Guide':['Gildenleitfaden','Guía del gremio','Gildegids','Guida della gilda','Guide de guilde','Гид по гильдии','Lonca Rehberi'],
  'Browse guides':['Anleitungen ansehen','Ver guías','Gidsen bekijken','Esplora le guide','Parcourir les guides','Открыть руководства','Rehberlere göz at'],
  'Choose a Guild topic to learn more.':['Wähle ein Gildenthema aus.','Elige un tema del gremio.','Kies een gildeonderwerp voor meer uitleg.','Scegli un argomento della gilda.','Choisissez un sujet de guilde.','Выберите тему гильдии.','Bir lonca konusu seç.'],
+ 'Open section':['Bereich öffnen','Abrir sección','Open onderdeel','Apri sezione','Ouvrir la section','Открыть раздел','Bölümü aç'],
  'All guides':['Alle Anleitungen','Todas las guías','Alle gidsen','Tutte le guide','Tous les guides','Все руководства','Tüm rehberler'],
  'Close Guild Guide':['Gildenleitfaden schließen','Cerrar guía del gremio','Gildegids sluiten','Chiudi guida della gilda','Fermer le guide de guilde','Закрыть гид по гильдии','Lonca rehberini kapat'],
  'Getting started':['Erste Schritte','Primeros pasos','Aan de slag','Primi passi','Bien démarrer','С чего начать','Başlarken'],

@@ -226,6 +226,7 @@ async function run(){
   // Execute actual review DDL and deterministic all-character backfill.
   await db.exec('create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);');
   await db.query('insert into auth.users values ($1::uuid)',[accountId]);
+  await db.exec(fs.readFileSync(path.resolve(__dirname,'../../docs/operations/sql-drafts/20261122_progression_v2_character_xp_REVIEW_ONLY.sql'),'utf8'));
   await db.exec(fs.readFileSync(path.resolve(__dirname,'../../docs/operations/sql-drafts/20261202_combined_class_skill_banks_REVIEW_ONLY.sql'),'utf8'));
   const {backfillSkillBanksReviewV2}=require('../dist/server/progression/v2/skill-bank-backfill-review.js');
   const {rows:privileges}=await db.query("select has_table_privilege('anon','private.character_skill_banks_v2','SELECT') as anon_read,has_table_privilege('authenticated','private.character_skill_banks_v2','UPDATE') as auth_write,has_table_privilege('authenticated','private.character_skill_bank_backfills_v2','SELECT') as audit_read");
@@ -233,8 +234,8 @@ async function run(){
   await db.exec('alter table public.characters add column class_id text');
   await db.query("update public.characters set class_id=case when id=$1::uuid then 'BASTION' else 'WAYFINDER' end",[characterId]);
   const discipline=(skillId)=>({skillId,xp:0,level:1});
-  const oldActive={id:characterId,gold:120,level:1,xp:0,classId:'BASTION',classSkills:[discipline('guardcraft'),discipline('warding')]};
-  const oldParked={...parkedAfter.parked[0],character:{...parkedAfter.parked[0].character,level:1,xp:0,classId:'WAYFINDER',classSkills:[discipline('marksmanship'),discipline('tracking')]},skills:[{skillId:'mining',xp:0,level:1}]};
+  const oldActive={id:characterId,gold:120,level:10,xp:0,classId:'BASTION',classSkills:[discipline('guardcraft'),discipline('warding')]};
+  const oldParked={...parkedAfter.parked[0],character:{...parkedAfter.parked[0].character,level:1,xp:0,classId:'WAYFINDER',classSkills:[discipline('marksmanship'),discipline('tracking')]},skills:[{skillId:'mining',xp:0,level:1},{skillId:'smithing',xp:0,level:100}]};
   const originalSkills=[{skillId:'mining',xp:0,level:1}];
   await db.query("update public.online_game_states set state=state||$1::jsonb",[JSON.stringify({character:oldActive,skills:originalSkills,otherCharacters:[oldParked]})]);
   const revision=Number((await state()).rev);
@@ -246,7 +247,21 @@ async function run(){
   await assert.rejects(backfillSkillBanksReviewV2(pool,accountId,revision,true),/unresolved_migration_policy/);
   assert.equal((await db.query('select count(*)::int as n from private.character_skill_banks_v2')).rows[0].n,0);
   await db.query('update public.online_game_states set state=$1::jsonb',[JSON.stringify(beforeMigration.state)]);
+  const overallRows=async()=>(await db.query('select character_id::text,overall_character_xp::text as xp,progression_version from private.character_career_progress_v2 order by character_id')).rows;
+  assert.deepEqual(await overallRows(),[]);
+  await db.query("insert into private.character_career_progress_v2(character_id,overall_character_xp) values ($1::uuid,1)",[otherId]);
+  await assert.rejects(backfillSkillBanksReviewV2(pool,accountId,revision,true),/existing_overall_bank_without_receipt/);
+  assert.equal((await db.query('select count(*)::int as n from private.character_skill_banks_v2')).rows[0].n,0);
+  await db.query('delete from private.character_career_progress_v2 where character_id=$1::uuid',[otherId]);
   const migration=await backfillSkillBanksReviewV2(pool,accountId,revision,true);
+  const {overallTotalXpForLevelV2}=require('../dist/server/progression/v2/character-progression.js');
+  const originalOverall=await overallRows();
+  assert.equal(migration.version,2);
+  assert.deepEqual(originalOverall,[{character_id:characterId,xp:String(overallTotalXpForLevelV2(10)),progression_version:1},{character_id:otherId,xp:String(overallTotalXpForLevelV2(100)),progression_version:1}]);
+  assert.equal(overallTotalXpForLevelV2(100),1909050);
+  const {rows:awards}=await db.query('select character_id::text,overall_character_xp_delta::text as xp,fingerprint from private.character_career_awards_v2 order by character_id');
+  assert.deepEqual(awards,originalOverall.map(({character_id,xp})=>({character_id,xp,fingerprint:migration.receiptDigest})));
+  assert.equal((await db.query("select has_table_privilege('authenticated','private.character_career_progress_v2','UPDATE') as allowed")).rows[0].allowed,false);
   assert.equal(migration.projection.characters.length,2);
   assert.deepEqual(await snapshot(),beforeMigration);
   assert.deepEqual(await backfillSkillBanksReviewV2(pool,accountId,revision,true),migration);
@@ -274,6 +289,7 @@ async function run(){
   const readAfter=await readMasteryReviewV2(pool,accountId,characterId,true);
   assert.equal(readAfter.xp,400);assert.equal(readAfter.bankRevision,2);
   assert.equal((await readMasteryReviewV2(pool,accountId,otherId,true)).xp,0);
+  assert.deepEqual(await overallRows(),originalOverall);
   assert.deepEqual(xpAfter[1],initialBanks[1]);
   const goldAfter=await state();assert.equal(goldAfter.g,'125');assert.equal(goldAfter.rev,String(Number(legacyBefore.rev)+1));
   assert.deepEqual(goldAfter.parked,legacyBefore.parked);
@@ -281,6 +297,10 @@ async function run(){
   assert.deepEqual(await banks(),xpAfter);assert.deepEqual(await state(),goldAfter);
   assert.deepEqual(await backfillSkillBanksReviewV2(pool,accountId,revision,true),migration);
   assert.deepEqual(await banks(),xpAfter);
+  await db.query('update private.character_career_progress_v2 set overall_character_xp=overall_character_xp+17 where character_id=$1::uuid',[characterId]);
+  const earnedOverall=await overallRows();
+  assert.deepEqual(await backfillSkillBanksReviewV2(pool,accountId,revision,true),migration);
+  assert.deepEqual(await overallRows(),earnedOverall);
   const xpParked={...scope('QA_XP_PARKED'),characterId:otherId};await seed(xpParked);
   await xpStore.commitOnce(xpParked,receipt(xpParked,7,'skill_xp','class_combat'));
   const parkedXp=await banks();assert.equal(parkedXp[1].mastery.xp,7);assert.deepEqual(parkedXp[0],xpAfter[0]);

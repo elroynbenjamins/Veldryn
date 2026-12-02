@@ -101,6 +101,17 @@ The next Combat integration pass should:
 6. rerun short-window and 30-second Synchronization matrices without relaxing damage/healing/victory/tempo fences;
 7. regenerate gameplay/co-op bundles only after the hidden source candidate is accepted.
 
+## Combined integration gate
+
+The integration branch adds two branch-owned files beyond the pinned source manifests:
+
+- `tools/verify-v2-foundations-integration.mjs`
+- `.github/workflows/v2-foundations-integration.yml`
+
+The verifier hard-fails if a hidden release switch is opened, if Scouting's two approved live hooks lose their hard-false guard, if the live combat/RNG/Edge sources import V2 review code, or if unmounted Tutorial/Story/Skills/Equipment/Enemy/Loadout presentation components enter live screens.
+
+The future workflow runs that boundary verifier, the full mobile typecheck, and the isolated Progression, Equipment, Enemies/Bosses, Combat RNG and Scouting server compilers. It is intentionally not running yet because this branch has no PR; the 1.2.0 release/native queues retain priority.
+
 ## Release boundary
 
 Do not merge this integration branch to `main` and do not deploy it.

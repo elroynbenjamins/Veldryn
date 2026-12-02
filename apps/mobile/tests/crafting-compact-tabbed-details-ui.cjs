@@ -11,10 +11,10 @@ const browser=read('src/components/CraftingRecipeBrowser.tsx');
 const language=read('src/i18n/gameplay.ts');
 
 // Three mutually exclusive detail tabs replace the tall, stacked mastery/pace/source view.
-assert.match(recipe,/useState<'materials'\|'stats'\|'progress'>\('materials'\)/);
+assert.match(recipe,/useState<'materials'\|'stats'\|'progress'\|'rarity'\|'rolls'>\('materials'\)/);
 assert.match(recipe,/accessibilityRole="tablist"/);
 assert.match(recipe,/accessibilityRole="tab"/);
-assert.match(recipe,/detailTab==='progress'\?<>{pace\?/);
+assert.ok(recipe.includes("output.type!=='gear'&&detailTab==='progress'")&&recipe.includes("output.type==='gear'&&detailTab==='materials'&&gearProgressOpen")&&recipe.includes('accessibilityState={{expanded:gearProgressOpen}}')&&recipe.includes('{pace?<View style={s.paceBox}'),'Retain progress and optional gear mastery');
 assert.match(recipe,/detailTab==='stats'\?<>{recipe\.v33EquipmentTier/);
 assert.match(recipe,/detailTab==='materials'\?<><Text/);
 assert.match(recipe,/sourceHelpOpen\?<>{preparationRoute/);
@@ -47,7 +47,7 @@ assert.match(equipment,/CraftQuantitySelector key=\{recipe\.id\} value=\{craftCo
 assert.match(equipment,/void onCraft\(recipe\.id,craftCount\)/);
 assert.doesNotMatch(equipment,/Details & sources/);
 assert.doesNotMatch(equipment,/s\.ingredients\>\{status\.inputs\.map/);
-assert.match(recipe,/ForgeOddsGuide itemId=\{output\.id\} forgeLevel=\{state\.skills\.find/);
+assert.match(recipe,/ForgeOddsGuide key=\{output\.id\} itemId=\{output\.id\} forgeLevel=\{state\.skills\.find/);
 assert.match(recipe,/WeaponBonusPool key=\{output\.id\}/);
 
 // Normal recipe lists still open at most one recipe, with the same craft action.
@@ -62,3 +62,6 @@ assert.ok(equipment.includes('style={[s.professionHeader,')&&equipment.includes(
 assert.ok(equipment.indexOf('void onCraft(recipe.id,craftCount)')<equipment.indexOf('<RecipeCard key={recipe.id}')&&equipment.indexOf('<RecipeCard key={recipe.id}')<equipment.indexOf("gl('Set bonuses')")&&equipment.includes('[bonusesOpen,setBonusesOpen]=useState(false)'),'Set bonuses follow the craft action and requirements, remain collapsed by default');
 assert.ok(equipment.includes('set.twoPiece,set.fourPiece,set.sixPiece,set.eightPiece,set.tenPiece')&&equipment.includes('size={artSize}')&&equipment.includes('size={Math.min(100,width*.25)}'),'Keep all set bonus thresholds and existing equipment artwork sizing');
 assert.ok(recipe.includes('style={s.productionControls}')&&recipe.includes('style={s.craftSummary}')&&recipe.includes('f(quantity*recipe.gold)')&&recipe.includes('quantity*effectiveXp'),'Quantity, exact costs and XP preview remain grouped');
+
+assert.ok(recipe.includes("output.type==='gear'?(['materials','rarity','rolls'] as const):(['materials','stats','progress'] as const)")&&recipe.includes("output.type==='gear'&&detailTab==='rarity'")&&recipe.includes("output.type==='gear'&&detailTab==='rolls'"),'Gear uses three revised tabs; non-gear keeps original tabs');
+assert.ok(recipe.includes('alwaysOpen textScale={state.settings.textScale??1}')&&recipe.includes('<WeaponBonusPool key={output.id} itemId={output.id} alwaysOpen/>'),'Dedicated equipment tabs have no nested disclosure');

@@ -152,11 +152,13 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/party-dungeon-persistence-review.js
       - name: Execute persisted four-player ten-slot traits and Synchronization rehearsal
         run: node backend/dist/server/combat/v2/__tests__/persisted-party-ten-slot-execution.js
-      - name: Run 432 matched persisted-party Synchronization tuning pairs
+      - name: Run 432 legacy-cursor Synchronization drift diagnostics
         id: persisted_sync_matrix
         run: |
           mkdir -p /tmp/v2-sync-evidence
           set -o pipefail
+          # Legacy cursor is deterministic drift evidence only: haste can reorder a shared cursor.
+          # The unchanged numerical/victory/tempo fences are enforced by the action-stream arms below.
           node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js 2>&1 | tee /tmp/v2-sync-evidence/persisted-matrix.log
       - name: Rehearse all 432 pairs with independent damage-roll streams
         id: action_stream_matrix
@@ -203,7 +205,7 @@ jobs:
           mkdir -p /tmp/v2-sync-evidence
           set -o pipefail
           node backend/dist/server/combat/v2/__tests__/party-sync-ten-slot-matrix.js 2>&1 | tee /tmp/v2-sync-evidence/flexible-matrix.log
-      - name: Compare full boss completion tempo over 30 seconds (additional review)
+      - name: Compare full boss completion tempo with legacy diagnostics and matched full-range gates
         if: ${{ always() && !cancelled() && (steps.full_range_matrix.outcome == 'success' || steps.full_range_matrix.outcome == 'failure') }}
         run: |
           mkdir -p /tmp/v2-sync-evidence

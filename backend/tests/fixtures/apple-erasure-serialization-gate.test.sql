@@ -61,6 +61,11 @@ begin
  if not has_function_privilege(role_name,
    'private.apple_settlement_account_guard_candidate(uuid)','EXECUTE') then
    raise exception 'SERIAL_GATE_HELPER_NOT_EXECUTABLE';end if;
+ if has_function_privilege(role_name,
+   'private.account_erasure_serial_gate_begin_candidate(uuid)','EXECUTE') or
+   has_function_privilege('service_role',
+   'private.account_erasure_serial_gate_begin_candidate(uuid)','EXECUTE')
+ then raise exception 'WORKER_CAN_SEED_OR_REWRITE_ERASURE_LOCK';end if;
  if has_function_privilege('authenticated',
    'private.apple_settlement_account_guard_candidate(uuid)','EXECUTE') or
    has_function_privilege('service_role',
@@ -89,6 +94,11 @@ begin
  exception when others then denied:=true;end;
  if not denied then raise exception 'MISSING_GATE_DID_NOT_FAIL_CLOSED';end if;
  denied:=false;
+ begin perform private.account_erasure_serial_gate_begin_candidate(
+  '22222222-3333-4444-8555-666666666666');
+ exception when others then denied:=true;end;
+ if not denied then raise exception 'WORKER_CAN_CREATE_ERASURE_GATE';end if;
+ denied:=false;
  begin update private.account_erasure_write_fence_candidate
   set fenced=false where account_id='11111111-2222-4333-8444-555555555555';
  exception when others then denied:=true;end;
@@ -113,8 +123,8 @@ end $worker$;
 reset role;
 
 -- Simulate erasure, which must acquire the same gate before setting fenced.
-select lock_slot from private.account_erasure_serial_gate_candidate
- where account_id='11111111-2222-4333-8444-555555555555' for update;
+select private.account_erasure_serial_gate_begin_candidate(
+ '11111111-2222-4333-8444-555555555555');
 update private.account_erasure_write_fence_candidate set fenced=true
  where account_id='11111111-2222-4333-8444-555555555555';
 

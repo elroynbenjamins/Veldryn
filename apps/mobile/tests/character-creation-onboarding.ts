@@ -52,3 +52,15 @@ assert.ok(app.includes("canAnnounceLiveEventStart(current.character?.level)&&awa
 assert.ok(app.includes("<FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined}"),'first-hunt guidance follows the welcome');
 assert.ok(app.includes("setGoalMonsterId('MOSS_RAT')")&&app.includes("setCurrentTab('Combat')"),'welcome sends new players to Moss Rat hunting');
 console.log('PASS compact character creation, compatibility, theme and welcome contracts');
+
+const tutorial=readFileSync('src/components/FirstSessionTutorialPopup.tsx','utf8');
+const guide=readFileSync('src/components/GameGuidePanel.tsx','utf8');
+const tour=readFileSync('src/components/MainScreenTourPopup.tsx','utf8');
+assert.ok(tutorial.includes('resourceIconSource(entry.itemId)')&&tutorial.includes('tutorialPreparationProgress(state)'),'preparation uses production item assets and real skill progress');
+assert.ok(tutorial.includes('onOpen(row.skillId)')&&tutorial.includes("testID={'tutorial-skill-'+row.skillId}"),'all three preparation actions navigate directly');
+assert.ok(tutorial.includes('accessibilityRole="progressbar"')&&tutorial.includes('minHeight:44'),'compact tutorial retains progress semantics and touch targets');
+assert.ok(tutorial.includes("const required=step.id==='food_setup'")&&tutorial.includes('onClose={required?()=>{}:onLater}'),'mandatory food setup cannot be dismissed');
+assert.ok(app.includes("if(tab!=='Skills')setTab('Skills');")&&app.includes("setSkillsMode(skillId==='cooking'?'crafting':'gathering');setSelectedSkill(skillId)"),'tutorial deep links preserve the specific skill');
+assert.ok(app.includes('onResumeTutorial={replayTutorialStep?')&&guide.includes('resume-first-session-tutorial'),'current guidance remains replayable in Help & Guide');
+assert.ok(tour.includes('accessibilityRole="progressbar"')&&welcome.includes('classEmblemIconArtwork[classId]'),'tour progress and welcome art use native UI');
+console.log('PASS compact adventure tutorial UI integration contracts');

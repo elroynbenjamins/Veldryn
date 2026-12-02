@@ -48,12 +48,12 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
 export type GameGuideCompanionSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
 export type GameGuideAction={destination:GameGuideDestination;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'};
 const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefined)[]>>={
- equipment_inventory:[{destination:'Character'},{destination:'Inventory'},{destination:'Inventory'}],
- gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'smithing'},{destination:'Skills'}],
- combat_companions:[{destination:'Companions',companionSection:'Collection'},{destination:'Companions',companionSection:'Collection'},{destination:'Companions',companionSection:'Training'},{destination:'Companions',companionSection:'Expeditions'}],
- companion_trials:[{destination:'Companions',companionSection:'Trials'},{destination:'Companions',companionSection:'Trials'},{destination:'Companions',companionSection:'Trials'}],
- faith_blessings:[{destination:'Skills',skillId:'faith'},{destination:'Skills',skillId:'faith'}],
- gems_enhancements:[{destination:'Inventory'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'},{destination:'Skills',skillId:'enchanting'}],
+ equipment_inventory:[{destination:'Character'},{destination:'Inventory'}],
+ gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'smithing'}],
+ combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},{destination:'Companions',companionSection:'Expeditions'}],
+ companion_trials:[{destination:'Companions',companionSection:'Trials'}],
+ faith_blessings:[{destination:'Skills',skillId:'faith'}],
+ gems_enhancements:[{destination:'Inventory'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
 };
 export function gameGuideStepAction(id:GameGuideId,index:number,canNavigate:boolean):GameGuideAction|undefined{
  if(!canNavigate||!Number.isInteger(index)||index<0||index>=GAME_GUIDE_STEPS[id].length)return undefined;

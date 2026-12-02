@@ -11,9 +11,9 @@ export const PROCESS_CANDIDATES=Object.freeze({
  EQ2_TREATED_DUNEWOOD:{DUNEWOOD:3,SUNSCALE:1},
  EQ2_SUNSCAR_LEATHER:{EQ2_SUNSCAR_HIDE:2,SUNSCALE:1},
  EQ2_DUNE_CLOTH:{EQ2_DUNE_FIBRE:3,SUNSCALE:1},
- EQ2_GLASSBOUND_ALLOY_BAR:{SUNSTONE_INGOT:1,AMBERGLASS:1,EQ2_GLASSBOUND_DUST:1},
- EQ2_REINFORCED_DUNEWOOD:{DUNEWOOD:3,SUNSCALE:1,AMBERGLASS:1},
- EQ2_HARDENED_SUNSCAR_LEATHER:{EQ2_SUNSCAR_HIDE:2,SUNSCALE:1,EQ2_GLASSBOUND_DUST:1},
+ EQ2_GLASSBOUND_ALLOY_BAR:{SUNSTONE_INGOT:1,AMBERGLASS:1,EQ2_GLASSBOUND_DUST:1,SUNSCALE:1},
+ EQ2_REINFORCED_DUNEWOOD:{DUNEWOOD:3,SUNSCALE:1,EQ2_GLASSBOUND_DUST:1},
+ EQ2_HARDENED_SUNSCAR_LEATHER:{EQ2_SUNSCAR_HIDE:2,SUNSCALE:1,EQ2_GLASSBOUND_DUST:1,EQ2_SOUL_FIBRE:1},
  EQ2_SOULWEAVE_CLOTH:{EQ2_SOUL_FIBRE:3,SUNSCALE:1,DUNEWOOD:1},
 });
 export const DESIGN=Object.freeze({
@@ -48,15 +48,16 @@ const sources={
 const nonEnemy=new Set(['mining','woodcutting','herbalism/fibre','fishing']);
 const round=n=>Math.round(n*100)/100;
 function screening(raw){
- const groups={};const unknown=[];
+ const groups={};const individual=[];const unknown=[];
  for(const [id,q] of Object.entries(raw)){
   const s=sources[id];if(!s){unknown.push(id);continue;}
-  groups[s[0]]=(groups[s[0]]??0)+q/s[1];
+  groups[s[0]]=(groups[s[0]]??0)+q/s[1];individual.push([id,q/s[1]]);
  }
  const total=Object.values(groups).reduce((a,b)=>a+b,0);
+ const largestMaterial=individual.sort((a,b)=>b[1]-a[1])[0];
  const largest=Object.entries(groups).sort((a,b)=>b[1]-a[1])[0];
  const enemy=Object.entries(groups).filter(([id])=>!nonEnemy.has(id)).sort((a,b)=>b[1]-a[1]);
- return {unknown,totalProxyHours:round(total),enemyFamilies:enemy.length,dominantEnemy:enemy[0]?.[0]??null,dominantSource:largest?.[0]??null,dominantSourceShare:total?round((largest?.[1]??0)/total*100):null,dominantEnemyShare:total?round((enemy[0]?.[1]??0)/total*100):null};
+ return {unknown,totalProxyHours:round(total),enemyFamilies:enemy.length,dominantEnemy:enemy[0]?.[0]??null,dominantMaterial:largestMaterial?.[0]??null,dominantMaterialShare:total?round((largestMaterial?.[1]??0)/total*100):null,dominantSource:largest?.[0]??null,dominantSourceShare:total?round((largest?.[1]??0)/total*100):null,dominantEnemyShare:total?round((enemy[0]?.[1]??0)/total*100):null};
 }
 export function review(dataset){
  assert.equal(dataset.schema,'eq2-t1-t4-48-set-unified-recipe-review-v3');
@@ -76,20 +77,22 @@ export function review(dataset){
   const old=expandKnownProcessing(proposal.inputs,base);
   const next=expandKnownProcessing(proposal.inputs,changed);
   const before=screening(old),after=screening(next);
-  const t=stats[recipe.tier]??={routes:0,over30Before:0,over30After:0,anySourceOver30Before:0,anySourceOver30After:0,belowRawMinimum:0,aboveRawGuideline:0,unknown:0,effortBefore:0,effortAfter:0,maxHideBefore:0,maxHideAfter:0,maxDustBefore:0,maxDustAfter:0};
+  const t=stats[recipe.tier]??={routes:0,over30Before:0,over30After:0,anySourceOver30Before:0,anySourceOver30After:0,materialOver30Before:0,materialOver30After:0,originalEffort:0,belowRawMinimum:0,aboveRawGuideline:0,unknown:0,effortBefore:0,effortAfter:0,maxHideBefore:0,maxHideAfter:0,maxDustBefore:0,maxDustAfter:0};
   t.routes++;
   t.over30Before+=Number(before.dominantEnemyShare>30);t.over30After+=Number(after.dominantEnemyShare>30);
   t.anySourceOver30Before+=Number(before.dominantSourceShare>30);t.anySourceOver30After+=Number(after.dominantSourceShare>30);
+  t.materialOver30Before+=Number(before.dominantMaterialShare>30);t.materialOver30After+=Number(after.dominantMaterialShare>30);
+  t.originalEffort+=screening(expandKnownProcessing(recipe.inputs,base)).totalProxyHours;
   const count=Object.keys(next).length;
   t.belowRawMinimum+=Number(count<TIER_TARGETS[recipe.tier].raw[0]);t.aboveRawGuideline+=Number(count>TIER_TARGETS[recipe.tier].raw[1]);
   t.unknown+=Number(after.unknown.length>0);
   t.effortBefore+=before.totalProxyHours;t.effortAfter+=after.totalProxyHours;
   t.maxHideBefore=Math.max(t.maxHideBefore,old.EQ2_SUNSCAR_HIDE??0);t.maxHideAfter=Math.max(t.maxHideAfter,next.EQ2_SUNSCAR_HIDE??0);
   t.maxDustBefore=Math.max(t.maxDustBefore,old.EQ2_GLASSBOUND_DUST??0);t.maxDustAfter=Math.max(t.maxDustAfter,next.EQ2_GLASSBOUND_DUST??0);
-  rows.push({id:recipe.id,tier:recipe.tier,before,after,rawBefore:old,rawAfter:next,needsReview:after.unknown.length>0||after.dominantEnemyShare>30||after.dominantSourceShare>30||count<TIER_TARGETS[recipe.tier].raw[0]});
+  rows.push({id:recipe.id,tier:recipe.tier,before,after,rawBefore:old,rawAfter:next,needsReview:after.unknown.length>0||after.dominantEnemyShare>30||after.dominantMaterialShare>30||after.dominantSourceShare>30||count<TIER_TARGETS[recipe.tier].raw[0]});
   assert.equal(proposal.craftable,false);assert.equal(proposal.mayMint,false);
  }
- for(const t of Object.values(stats)){t.effortChangePct=round((t.effortAfter/t.effortBefore-1)*100);t.effortBefore=round(t.effortBefore);t.effortAfter=round(t.effortAfter);}
+ for(const t of Object.values(stats)){t.effortVsOriginalPct=round((t.effortAfter/t.originalEffort-1)*100);t.originalEffort=round(t.originalEffort);t.effortChangePct=round((t.effortAfter/t.effortBefore-1)*100);t.effortBefore=round(t.effortBefore);t.effortAfter=round(t.effortAfter);}
  return {status:'REVIEW_ONLY_NOT_AUTHORIZED',sourceRecipes:rows.length,processCandidates:Object.keys(PROCESS_CANDIDATES).length,stats,rows,limitations:'Proxy hours add marginal source work and omit processing time, co-drop overlap, real unlocks, actual material availability, alternate binder paths and class throughput. Shares are diagnostic, not release pass. No rarity classification inferred from set names; T5 and premiums remain design targets.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

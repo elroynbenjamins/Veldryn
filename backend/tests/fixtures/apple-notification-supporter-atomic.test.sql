@@ -122,6 +122,22 @@ begin
     exists(select 1 from private.apple_notification_receipts_candidate)
  then raise exception 'REJECTED_SUPPORTER_CHANGED_LEDGER';end if;
 
+ -- No account gate => no Supporter time, badge or receipt may advance.
+ delete from private.account_erasure_serial_gate_candidate where account_id=a;
+ denied:=false;
+ begin
+  perform private.apple_notification_commit_supporter_candidate(
+   active_id,1,(claim->>'leaseToken')::uuid,
+   '1002','1002','1001',purchase_ms,signed_ms,active_expires,
+   null,renew_ms,1,null,false,true,observed_ms,repeat('a',64));
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'MISSING_GATE_SETTLED_SUPPORTER';end if;
+ if exists(select 1 from private.apple_transactions_candidate)
+ then raise exception 'MISSING_GATE_CHANGED_SUPPORTER_LEDGER';end if;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(a);
  proof:=private.apple_notification_commit_supporter_candidate(
   active_id,1,(claim->>'leaseToken')::uuid,
   '1002','1002','1001',purchase_ms,signed_ms,active_expires,

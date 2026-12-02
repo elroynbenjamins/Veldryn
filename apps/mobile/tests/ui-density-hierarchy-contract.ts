@@ -420,7 +420,14 @@ const characterPolish=read('src/screens/CharacterScreen.tsx');
 ok(characterPolish.includes('<GameButton compact title={profileT(language,selectedDecision.upgrade.maxed?')&&characterPolish.includes('selectedDecision.upgrade.successChance')&&characterPolish.includes("openEnhancement('upgrade')")&&characterPolish.includes('stackItem&&s.stackedActions'),"Selected equipment actions must remain compact, with live chance and narrow-screen fallback");
 
 const worldPolish=read('src/components/WorldChapterNavigator.tsx');
-ok(worldPolish.includes('currentArtwork:{width:82')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes('backgroundColor:C.panel'),'World current-location artwork must remain separate from theme-safe text content');
+ok(worldPolish.includes('currentShade:{...StyleSheet.absoluteFill')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes("C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'")&&worldPolish.includes('style={s.worldHeading}'),'World region panorama must integrate the page title with theme-safe text contrast');
+ok(!world.includes('style={s.heading}'), 'World must not repeat the standalone page heading');
+const compactSkillDetails=read('src/screens/SkillsScreen.tsx');
+ok(compactSkillDetails.includes("region={mode==='gathering'?region:undefined}")&&compactSkillDetails.includes('style={s.skillRegionShade}')&&compactSkillDetails.includes('region&&s.skillHeroScenic'),'Individual gathering pages integrate the regional panorama into the XP hero');
+const compactCharacterHero=read('src/components/CharacterIdentityHero.tsx');
+ok(characterPolish.includes('compact combatPower={<Pressable')&&characterPolish.includes('accessibilityState={{expanded:showPower}}')&&compactCharacterHero.includes('&&s.identityStack'),'Combat Power remains an accessible disclosure with narrow-header reflow');
+const compactInventory=read('src/screens/InventoryScreen.tsx');
+ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={s.storageRow}'),'All storage views integrate title, scope and capacity tabs in a compact header');
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
 
 const encounterList=read('src/components/RegionEncounterList.tsx');

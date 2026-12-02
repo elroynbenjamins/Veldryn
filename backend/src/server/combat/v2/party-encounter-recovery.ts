@@ -5,6 +5,7 @@
  */
 import type {CoopRuntimeState,SupabaseCoopRuntimeRepository} from '../../coop/repositories/supabase-runtime';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {PARTY_V2_FINAL_TICK_BALANCE_REVIEW} from './final-tick-outcome-review';
 import {reviewPartyV2RunBinding,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,type PartyV2RunBindingReview} from './party-dungeon-persistence-review';
 
 export const PARTY_ENCOUNTER_RECOVERY_SCHEMA_V2=1 as const;
@@ -98,7 +99,7 @@ export async function loadPartyRecoverySnapshotV2(
   fail('invalid_reservation_pin');
  const runtime=await repository.load(scope.runId,scope.accountId);
  const snapshot=reviewStoredPartyRecoveryV2(runtime,scope);
- if(!expected&&snapshot.binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW)
+ if(!expected&&(snapshot.binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW||snapshot.binding.balanceVersion===PARTY_V2_FINAL_TICK_BALANCE_REVIEW))
   fail('versioned_reservation_pin_required');
  if(expected&&(snapshot.binding.nodeId!==expected.nodeId||
    snapshot.binding.encounterRevision!==expected.encounterRevision||

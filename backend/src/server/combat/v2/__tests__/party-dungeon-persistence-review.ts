@@ -2,6 +2,7 @@ import {reserveStagedPartyEncounterV2} from '../party-encounter-reservation-revi
 import type {CoopRuntimeState,CoopRuntimeCommit} from '../../../coop/repositories/supabase-runtime';
 import {preparePartyRecoverySnapshotV2,reviewStoredPartyRecoveryV2,loadPartyRecoverySnapshotV2} from '../party-encounter-recovery';
 import {strict as assert} from 'node:assert';
+import {PARTY_V2_FINAL_TICK_BALANCE_REVIEW} from '../final-tick-outcome-review';
 import type {CombatInput,CombatantDefinition,PersistentActorState} from '../../types';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
 import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-checks';
@@ -227,6 +228,11 @@ async function reviewRecovery(){
  await assert.rejects(()=>loadPartyRecoverySnapshotV2(versionedRepo,identity,true,{...pin,snapshotDigest:'invalid'}),/invalid_reservation_pin/);
  // Entire replacement has internally consistent hashes, but cannot satisfy independent pin.
  await assert.rejects(()=>loadPartyRecoverySnapshotV2(repository,identity,true,pin),/reservation_pin_mismatch/);
+ const finalTick=preparePartyRecoverySnapshotV2({...args,balanceVersion:PARTY_V2_FINAL_TICK_BALANCE_REVIEW});
+ const finalTickRepo={load:async()=>({...runtime,privateState:{combatV2EncounterReview:finalTick}})};
+ await assert.rejects(()=>loadPartyRecoverySnapshotV2(finalTickRepo,identity,true),/versioned_reservation_pin_required/);
+ await assert.rejects(()=>loadPartyRecoverySnapshotV2(finalTickRepo,identity,true,pin),/reservation_pin_mismatch/);
+ assert.deepEqual(await loadPartyRecoverySnapshotV2(finalTickRepo,identity,true,{...pin,balanceVersion:PARTY_V2_FINAL_TICK_BALANCE_REVIEW,snapshotDigest:finalTick.snapshotDigest}),finalTick);
  const mutablePin={...pin},mutableIdentity={...identity};
  const pendingRecovery=loadPartyRecoverySnapshotV2(versionedRepo,mutableIdentity,true,mutablePin);
  mutablePin.balanceVersion='balance_v1';mutableIdentity.accountId='OUTSIDER';

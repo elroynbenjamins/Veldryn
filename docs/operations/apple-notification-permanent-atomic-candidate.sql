@@ -68,7 +68,7 @@ begin
  select app_account_token into v_token from private.apple_account_bindings_candidate
  where account_id=v_event.account_id for update;
  if not found or v_token is null then raise exception 'APPLE_OWNER_UNBOUND';end if;
- v_now:=pg_catalog.floor(pg_catalog.extract(epoch from pg_catalog.clock_timestamp())*1000)::bigint;
+ v_now:=pg_catalog.floor(extract(epoch from pg_catalog.clock_timestamp())*1000)::bigint;
  if p_purchase>v_now or p_signed>v_now+60000
  then raise exception 'FUTURE_VERIFIED_FACT';end if;
 

@@ -151,14 +151,14 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   return [...ordinary,...canonical];
  },[state,accountId,grantScope,verifiedCollections,fullSetPort,fullSetEnabled]);
  const category=categories.find(row=>row.kind===chip);
- const picked=active?category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id):undefined;
+ const picked=active&&selectionScopeRef.current===scope?category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id):undefined;
  const live=useMemo(()=>({...selection,title:customTitle.trim()||selection.title}),[selection,customTitle]);
  const preview=useMemo(()=>{
   const equipped=picked?wardrobeSelection(live,picked):live;
   return applyWardrobeEquipped(state,equipped);
  },[state,live,picked]);
  useEffect(()=>{onPreviewStateChange?.(preview)},[preview,onPreviewStateChange]);
- const titleDirty=customTitle.trim()!==saved.title&&!!customTitle.trim();
+ const titleDirty=customTitle.trim()!==selection.title&&!!customTitle.trim();
  useEffect(()=>{onDirtyChange?.(titleDirty)},[titleDirty,onDirtyChange]);
  useEffect(()=>()=>onDirtyChange?.(false),[onDirtyChange]);
 
@@ -215,10 +215,16 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const saveCustomTitle=()=>{
   if(fullSetInFlight.current)return;
   const value=customTitle.trim();if(!value)return;
-  const next={...selection,title:value};
+  const next={...selectionRef.current,title:value};
   if(!newUltraLuxePatchAllowed(stateRef.current,{accountId:accountRef.current,characterId:stateRef.current.character?.id??''},verifiedRef.current,{title:value}))return;
-  setSelection(next);setCustomTitle(value);queueCommit(next);
-  onNotice?.({name:value,undo:()=>{setSelection(selection);setCustomTitle(saved.title);queueCommit(selection);onNotice?.(null)}});
+  const before=selectionRef.current,owner=accountRef.current,characterId=stateRef.current.character?.id;
+  if(!Object.keys(wardrobeChanges(before,next)).length)return;
+  setTryOn(null);setSelection(next);setCustomTitle(value);queueCommit(next);
+  onNotice?.({name:value,undo:()=>{
+   if(accountRef.current!==owner||stateRef.current.character?.id!==characterId)return;
+   const current=selectionRef.current,restored=undoQuickSet(current,before,next);
+   setSelection(restored);setCustomTitle(restored.title);queueCommit(restored);onNotice?.(null)
+  }});
  };
 
  const pickedEquipped=!!picked&&!Object.keys(wardrobeChanges(selection,wardrobeSelection(selection,picked))).length;
@@ -258,7 +264,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  return <View style={s.root}>
   {chip==='badge'?<PlayerBadgeSettings/>:chip==='set'?<View style={s.quickSets}>
     <Text style={s.rowName}>{profileT(language,"Sets")} · {quickSets.length}</Text>
-    {quickSets.length===0?<Text style={s.rowMeta}>{profileT(language,"No matching set pieces equipped yet.")}</Text>:null}
+    {quickSets.length===0?<Text style={s.rowMeta}>{profileT(language,"No complete sets owned yet.")}</Text>:null}
     <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
@@ -278,8 +284,8 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    </View>:category?<>
    <View style={s.filterRow}>
     <Text style={[s.rowName,s.flex]}>{profileText(language,category.label)}</Text>
-    <Pressable accessibilityRole="button" accessibilityState={{selected:!showAll}} onPress={()=>{setShowAll(false);setTryOn(null)}} style={[s.filter,!showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileText(language,"OWNED")}</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileText(language,"All")}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{selected:!showAll}} onPress={()=>{setShowAll(false);setTryOn(null)}} style={[s.filter,!showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"Owned")}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"All")}</Text></Pressable>
    </View>
    {visibleRows.length===0?<Text style={s.rowMeta}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
    {chip==='icon'?<Text style={s.label}>{profileText(language,'Account-wide')}</Text>:null}
@@ -365,12 +371,11 @@ const WardrobeTile=memo(function WardrobeTile({row,width,equipped,tryingOn,onPre
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  quickSets:{gap:7,padding:9,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
- quickHeader:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  quickRow:{gap:6,padding:8,borderRadius:radii.sm,borderWidth:1,backgroundColor:C.panel},
  quickChoices:{flexDirection:'row',flexWrap:'wrap',gap:6},
  quickChoice:{flexGrow:1,minWidth:100,minHeight:44,padding:7,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,justifyContent:'center',alignItems:'center',gap:3},
  quickChoiceName:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},
- filterRow:{flexDirection:'row',alignItems:'center',gap:6},filter:{minHeight:44,paddingHorizontal:9,justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line},selectionBar:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,padding:8,borderRadius:radii.sm,backgroundColor:C.panel},
+ filterRow:{flexDirection:'row',alignItems:'center',gap:6},filter:{minHeight:44,paddingHorizontal:9,justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line},
  root:{gap:8},flex:{flex:1,minWidth:0},pressed:{opacity:.74},
  wardrobeSections:{gap:8},
  sectionDivider:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:3},

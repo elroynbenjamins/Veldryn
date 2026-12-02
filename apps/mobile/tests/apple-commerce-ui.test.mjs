@@ -53,3 +53,12 @@ test('same-account session replacement retires native listener; Refresh purchase
  assert.match(panel,/appRuntime\.reconnect\(\);void refresh\(\)/);
  assert.match(panel,/APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING/);
 });
+
+test('reconnect fences old runtime callbacks before React effect cleanup',()=>{
+ const provider=read('online/ApplePurchaseProvider.tsx');
+ assert.match(provider,/liveGeneration\.current\+\+;\s*setPort\(undefined\)/);
+ assert.match(provider,/generation=liveGeneration\.current/);
+ assert.match(provider,/current=\(\)=>alive&&viewer\.current===ownerId&&liveGeneration\.current===generation/);
+ assert.match(provider,/if\(!current\(\)\|\|!await boundServer\.owner\(\)\|\|!current\(\)\)throw Error\('ACCOUNT_CHANGED'\)/);
+ assert.match(provider,/return current\(\)&&now\?\.accountId===ownerId&&now\.sessionId===owner\.sessionId\?now:null/);
+});

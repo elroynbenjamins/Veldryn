@@ -20,8 +20,10 @@ export function ApplePurchaseProvider({children}:{children:ReactNode}){
  const [port,setPort]=useState<AppleStoreRuntime>();
  const [delivery,setDelivery]=useState<Delivery>();
  const [connectionRevision,setConnectionRevision]=useState(0);
+ const liveGeneration=useRef(0);
  const reconnect=useCallback(()=>{
-  // Always retire the old generation before re-opening a verified session.
+  // Retire synchronously, including callers holding the old port before effect cleanup.
+  liveGeneration.current++;
   setPort(undefined);setDelivery(undefined);setConnectionRevision(value=>value+1);
  },[]);
  const sequence=useRef(0);
@@ -30,10 +32,10 @@ export function ApplePurchaseProvider({children}:{children:ReactNode}){
  useEffect(()=>{
   setPort(undefined);setDelivery(undefined);
   if(!accountId||!appleNativeRuntimeEnabled())return;
-  const ownerId=accountId;
+  const ownerId=accountId,generation=liveGeneration.current;
   let alive=true,stop:undefined|(()=>Promise<void>),invalidate:undefined|(()=>void),foreground:undefined|{remove:()=>void};
   let refreshing=false,operation=false;
-  const current=()=>alive&&viewer.current===ownerId;
+  const current=()=>alive&&viewer.current===ownerId&&liveGeneration.current===generation;
   const delivered=()=>{if(current())setDelivery({accountId:ownerId,revision:++sequence.current})};
   const server=createAppleBillingServerPort();
   const boot=tail.current.catch(()=>{}).then(async()=>{

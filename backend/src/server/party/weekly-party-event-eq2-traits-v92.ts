@@ -10,7 +10,7 @@
  * supplied later by a privileged, transactional DB adapter, NEVER by HTTP
  * input. No existing Party event / solo/dungeon entrypoint imports this file.
  */
-import {simulateCombat} from '../combat/engine';
+import {simulateCombat} from '../combat/engine-v2-review';
 import type {CombatInput,CombatResult} from '../combat/types';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
 import {preparePartyEventEquipmentActorReviewV2,

@@ -90,6 +90,11 @@ declare
  account uuid:='00000000-0000-4000-8000-000000000001';
  answer jsonb; denied boolean;
 begin
+ if has_function_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE') or
+    has_table_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_notification_tasks_candidate','UPDATE')
+ then raise exception 'LOCK_ROLE_CAN_ACK_NOTIFICATIONS';end if;
  if has_function_privilege('anon',
   'private.apple_notification_recover_receipt_candidate(uuid)','EXECUTE') or
    has_function_privilege('authenticated',

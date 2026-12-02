@@ -204,7 +204,10 @@ for(const path of [
 }
 
 const activeActivityBar=read('src/components/ActiveActivityBar.tsx');
-ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','').toLocaleUpperCase(language)")&&activeActivityBar.includes('cycleRemaining'),"Collapsed timed-activity strip must show the real cycle phase and next-action countdown");
+ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','')")&&!activeActivityBar.includes('.toLocaleUpperCase(language)')&&activeActivityBar.includes('cycleRemaining'),"Timed-activity strip must show the localized sentence-case cycle phase and next-action countdown");
+ok(!activeActivityBar.includes('{gl(labels[activity.kind])}')&&!activeActivityBar.includes('{gl(labels[activity.kind])} ·'),'Activity strip must not repeat skill categories visually');
+const friendlyActivityFocus=read('src/components/HomeActivityFocus.tsx');
+ok(friendlyActivityFocus.includes("{gl('Rewards since last collection')}")&&!friendlyActivityFocus.includes('kindNames[kind]'),'Home activity card must not repeat the activity category beside its target');
 ok(activeActivityBar.includes("activity?.kind==='exploration'?explorationRoute(activity.targetId)")&&activeActivityBar.includes('route?.seconds??faithTier?.seconds')&&activityTargetNames.includes('EXPLORATION_ROUTES.find'),'Active Exploration must render its authored route name and cycle duration instead of a frozen one-second fallback');
 
 const encounterLockCards=read('src/components/RegionEncounterList.tsx');
@@ -394,7 +397,7 @@ ok(quests.includes('Your focused weekly job expired. Showing the latest board.')
 ok(quests.includes("challengePeriod==='all'||challengePeriod===period")&&quests.includes("id:'daily'")&&quests.includes("id:'weekly'")&&quests.includes("id:'monthly'"),'Class Challenges must support compact daily/weekly/monthly filtering');
 ok(quests.includes('Number(b.progress>=b.required)-Number(a.progress>=a.required)'),'Claimable Class Challenges must sort ahead of incomplete rows');
 ok(quests.includes('weeklyOrderLockReason(state,chosenOrder)')&&quests.includes('onQueueWeeklyOrder(chosenOrder)')&&quests.includes('onStopWeeklyOrder(chosenOrder)'),'Contract Board action sheet must retain safe queue, stop and unlock behavior');
-ok(quests.includes('GameModalSurface')&&quests.includes("sheetStage==='claiming'")&&quests.includes("sheetStage==='success'")&&!quests.includes("sheetStage==='confirm'"),'Quest detail sheet must claim once and celebrate server-verified rewards without a duplicate confirmation');
+ok(quests.includes('GameModalSurface')&&quests.includes("if(pendingClaim.current)return")&&quests.includes("newlyConfirmedIds(prior.story,next.story)")&&quests.includes("newlyConfirmedIds(prior.challenges,next.challenges)")&&quests.includes("questRewardReceipt(moment,language)")&&quests.includes("setTimeout(()=>setMoment(null),4500)")&&!quests.includes("sheetStage==='confirm'")&&!quests.includes("sheetStage==='success'"),'Quest claims remain single-flight and celebrate confirmed state using a non-blocking receipt rather than duplicate modals');
 
 const questApp=read('App.tsx');
 ok(questApp.includes("const [questMode,setQuestMode]=useState<QuestMode>('story')")&&questApp.includes("openQuestMode('contracts'"),'App routing must preserve explicit Story/Contract destinations');

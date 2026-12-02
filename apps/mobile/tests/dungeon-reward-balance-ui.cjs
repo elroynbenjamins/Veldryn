@@ -38,3 +38,8 @@ assert(details.includes("dungeonRewardPreviewText(language,'Guaranteed on a succ
 assert(details.includes('item.chancePercent.toLocaleString')&&browse.includes('itemDropRates:(source.itemDropRates??[])'),'Item drop rates must originate from validated server projections');
 assert(entry.includes('itemDropRates:[]')&&rewardCopy.includes('No permanent item drop rates are published'),'No unsupported permanent item drop rates are invented');
 console.log('PASS three published tiers, verified reward previews, optional server drop rates, charge safety and Live parity');
+
+// Standard dungeon drops are always visible: no collapsible container, no hidden loot.
+assert(details.includes('<FantasyPanel contentStyle={s.rewardPreviewPanel}>')&&details.includes("dungeonRewardPreviewText(language,'Rewards & drop rates')")&&!details.includes("<DungeonDisclosure title={dungeonRewardPreviewText(language,'Rewards & drop rates')}"),'Standard dungeon rewards and drop rates are rendered as ordinary content, not a dropdown');
+assert(details.indexOf("dungeonRewardPreviewText(language,'Rewards & drop rates')")<details.indexOf('dungeon.itemDropRates.length')&&details.indexOf('dungeon.itemDropRates.length')<details.indexOf("<DungeonDisclosure title={ct(language,'details.party')}"),'Published drops remain visible before secondary disclosures');
+assert(details.includes('gemPityClears')&&details.includes('rawGemPercent')&&details.includes('recipePercent')&&details.includes('catalystPercent'),'Show the existing pity and drop-rate data without fabricating rates');

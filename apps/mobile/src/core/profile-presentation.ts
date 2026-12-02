@@ -1,3 +1,4 @@
+import {normalAnimatedCollectionVisible} from './profile-cosmetic-access';
 import type {GameState} from './types';
 import type {ProfileCollectionRefV43,PublicPlayerProfileV43} from '../online/profile-extension-v43';
 import {JOURNAL_ACHIEVEMENTS_V42} from './adventurers-journal-v42';
@@ -63,7 +64,7 @@ export function profileRecordShowcase(state:GameState,profile?:PublicPlayerProfi
 }
 
 export function profileCollectionShowcase(state:GameState,profile?:PublicPlayerProfileV43|null):ProfileCollectionRefV43[]{
- if(profile)return profile.collectionShowcase;
+ if(profile)return profile.collectionShowcase.filter(normalAnimatedCollectionVisible);
  const rows:ProfileCollectionRefV43[]=[];
  const add=(kind:ProfileCollectionRefV43['kind'],id?:string)=>{if(id&&!rows.some(row=>row.kind===kind&&row.id===id))rows.push({kind,id})};
  add('pet',state.character?.selectedCosmeticPetId);
@@ -71,5 +72,5 @@ export function profileCollectionShowcase(state:GameState,profile?:PublicPlayerP
  add('background',state.character?.profileBackgroundId);
  add('border',state.character?.profileBorderId);
  for(const id of state.account.unlockedCombatCompanionIds??[]){add('companion',id);if(rows.length>=3)break;}
- return rows.slice(0,3);
+ return rows.filter(normalAnimatedCollectionVisible).slice(0,3);
 }

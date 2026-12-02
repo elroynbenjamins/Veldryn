@@ -18,6 +18,7 @@ import {
 import {PROFILE_BACKGROUND_PREVIEWS,profileBackgroundPreviewById} from '../../theme/profile-background-assets';
 import {profileBorderSourceById} from '../../theme/profile-border-assets';
 import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
+import {profileAnimatedCosmeticsEnabled} from '../../core/profile-cosmetic-access';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../../online/useUltraLuxeCollectionProjection';
@@ -213,7 +214,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const category=categories.find(row=>row.kind===chip);
  const sections=wardrobeVisualSections(category?.rows??[]);
  const artwork=(row:WardrobeRow,size:number):ReactNode=>{
-  if(row.kind==='icon')return <ProfileIcon id={row.id} classId={character.classId} size={size}/>;
+  if(row.kind==='icon')return <ProfileIcon id={row.id} classId={character.classId} size={size} allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}/>;
   if(row.kind==='scene'){const special=row.unlocked?newLuxeBackground(row.id)?.variants.square:undefined;
    if(special)return <Image source={special} resizeMode="cover" style={s.fill}/>;
    const scene=profileBackgroundPreviewById.get(row.id),base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===row.id);

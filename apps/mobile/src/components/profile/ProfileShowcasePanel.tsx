@@ -1,3 +1,4 @@
+import {normalAnimatedCollectionVisible,normalAnimatedCosmeticVisible,profileAnimatedCosmeticsEnabled} from '../../core/profile-cosmetic-access';
 import {profileT,profileText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {socialIdentityT} from '../../i18n/social-identity';
@@ -74,7 +75,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
   add('border',(ACCOUNT_SOCIAL_IDENTITY_RELEASED?focusedCharacter:state.character)?.profileBorderId);
   for(const id of Object.values((ACCOUNT_SOCIAL_IDENTITY_RELEASED?focusedCharacter:state.character)?.equipment??{}))add('item',id);
   for(const stack of (focusedInventory?.stacks??[]).filter(row=>row.quantity>0).slice(0,30))add('item',stack.itemId);
-  return refs.slice(0,100);
+  return refs.filter(normalAnimatedCollectionVisible).slice(0,100);
  },[state,focusedCharacter,focusedInventory]);
 
  if(!draft.online)return <Panel><Text style={s.eyebrow}>{profileT(language,"SOCIAL PROFILE")}</Text><Text style={s.title}>{profileT(language,"Showcase")}</Text>
@@ -94,14 +95,15 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
 
  const character=characters.find(row=>row.id===(value.selectedCharacterId??state.character?.id))??state.character;
  const className=character?CLASSES.find(row=>row.id===character.classId)?.name??character.classId:'';
- const backgroundId=character?.profileBackgroundId??'asterfall-night';
+ const rawBackgroundId=character?.profileBackgroundId??'asterfall-night';
+ const backgroundId=normalAnimatedCosmeticVisible(state,'background',rawBackgroundId)?rawBackgroundId:'asterfall-night';
  const scene=profileBackgroundPreviewById.get(backgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===backgroundId);
- const headlineFrame=character?.profileBorderId?profileBorderSourceById.get(character.profileBorderId):undefined;
+ const headlineFrame=character?.profileBorderId&&normalAnimatedCosmeticVisible(state,'border',character.profileBorderId)?profileBorderSourceById.get(character.profileBorderId):undefined;
  const skill=skills.find(row=>row.id===value.favoriteSkillId),companion=companions.find(row=>row.id===value.favoriteCompanionId);
  const achievementSlots:Slot[]=value.achievementShowcaseIds.map(id=>({key:'ach:'+id,label:achievements.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const recordSlots:Slot[]=value.recordShowcaseIds.map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const masterySlots:Slot[]=value.masteryShowcaseActionIds.map(id=>{const row=masteries.find(item=>item.id===id);return {key:'mas:'+id,label:row?.label??id.replace(/_/g,' '),meta:row?.meta}});
- const collectionSlots:Slot[]=value.collectionShowcase.map(ref=>({key:refKey(ref),label:profileCollectionLabel(ref),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
+ const collectionSlots:Slot[]=value.collectionShowcase.filter(normalAnimatedCollectionVisible).map(ref=>({key:refKey(ref),label:profileCollectionLabel(ref),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
   icon:ref.kind==='profile_icon'&&character?<ProfileIcon id={ref.id} classId={character.classId} size={34}/>:undefined}));
 
  const pickerTitle=picker==='character'?socialIdentityT(language,'Edit character showcase'):picker==='skill'?'Favorite skill':picker==='companion'?'Favorite companion'
@@ -123,7 +125,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
     disabled={guest||busy||characters.length<2} onPress={()=>openPicker('character')} style={({pressed})=>[s.headline,pressed&&s.pressed]}>
    {scene?<CardBackground sources={personalBackgroundVariants.get(backgroundId)??{wide:scene.source,square:scene.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
    <View style={s.headlineScrim}/>
-   {character?<ProfileIcon id={character.profileIconId} classId={character.classId} size={58} style={s.headlineIcon}/>:null}
+   {character?<ProfileIcon id={character.profileIconId} classId={character.classId} size={58} style={s.headlineIcon} allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}/>:null}
    <View style={s.headlineCopy}>
     <View style={s.headlineNameRow}>
      <Text numberOfLines={1} style={s.headlineName}>{character?.name??profileT(language,"Current character")}</Text>

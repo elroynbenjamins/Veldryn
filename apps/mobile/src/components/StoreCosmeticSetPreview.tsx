@@ -1,3 +1,4 @@
+import {profileCosmeticsTester,profileAnimatedCosmeticsEnabled} from '../core/profile-cosmetic-access';
 import {useMemo,useState} from 'react';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -29,7 +30,7 @@ export function StoreCosmeticSetPreview({state,selection,onClose}:{state:GameSta
  const portrait=standard?.portraits[portraitIndex];
  // A fixed public-shaped render fixture, not a real account or public RPC response.
  const fixture:PublicPlayerProfileV43|undefined=standard&&portrait?{
-  accountId:'',displayName:sampleName,visibility:'private',
+  accountId:'',displayName:sampleName,visibility:'private',cosmeticsPreview:profileCosmeticsTester(state),
   character:{id:'',name:sampleName,classId,level:state.character?.level??1,bodyPresentation:portrait.presentation,profileIconId:portrait.id},
   title:'New Adventurer',backgroundId:'asterfall-night',borderId:standard.border.itemId,effectId:standard.effect.itemId,
   bio:'',achievementShowcaseIds:[],collectionShowcase:[],recordShowcaseIds:[],masteryShowcaseActionIds:[],revision:0,
@@ -67,7 +68,7 @@ export function StoreCosmeticSetPreview({state,selection,onClose}:{state:GameSta
      </Pressable>
      {standard?<><Text style={s.copy}>Choose either included portrait to preview it. Background and sample identity are not included.</Text>
       <View style={s.portraits}>{standard.portraits.map((p,i)=><Pressable key={p.id} accessibilityRole="button" accessibilityLabel={'Preview '+p.name} accessibilityState={{selected:portraitIndex===i}} onPress={()=>setPortraitIndex(i===0?0:1)} style={[s.portrait,portraitIndex===i&&{borderColor:standard.accent}]}>
-       <ProfileIcon id={p.id} classId={classId} size={58}/><Text style={s.actionText}>{p.name}</Text>
+       <ProfileIcon id={p.id} classId={classId} size={58} allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}/><Text style={s.actionText}>{p.name}</Text>
       </Pressable>)}</View>
       <Text style={s.copy}>{standard.border.name} · {standard.effect.name} · 2 portrait icons</Text>
      </>:<Text style={s.copy}>{SAKURA.backgroundName} · {SAKURA.borderName} · {SAKURA.petName} · {SAKURA.badgeName} · {SAKURA.titleName} · {palette?.name??'Matching name style'}. Tap the fox in the animated showcase to see its reaction.</Text>}

@@ -16,3 +16,13 @@ check((atlasSource.match(/cosmetic:[^']+:portrait-[^']+'/g)??[]).length>=8,'all 
 check(profileIcon.includes('profileCosmeticPortraitAtlasCell')&&profileIcon.includes('overflow:\'hidden\''),'ProfileIcon must crop the shared portrait atlas instead of showing the full sheet');
 
 check(profileIcon.includes("width:'400%'")&&profileIcon.includes("height:'200%'")&&profileIcon.includes('cell.column*100')&&profileIcon.includes('cell.row*100'),'atlas crop must scale with the actual styled icon viewport rather than the default size prop');
+
+const publicScene=fs.readFileSync('src/components/PublicProfileScene.tsx','utf8');
+const social=fs.readFileSync('src/components/SocialIdentity.tsx','utf8');
+const ownerLook=fs.readFileSync('src/components/profile/ProfileLookPanel.tsx','utf8');
+const publicCards=fs.readFileSync('src/components/ChatPlayerSheet.tsx','utf8');
+check(profileIcon.includes('allowNormalPreview=false')&&profileIcon.includes('normalAnimatedSocialIcon(id,allowNormalPreview)'),'Generic portraits must hide normal previews by default');
+check(social.includes('normalAnimatedSocialIcon(profileIconId!==undefined?profileIconId:identity?.profile_icon_id)'),'Social avatars must sanitize direct and cached IDs');
+check(publicScene.includes('allowNormalPreview={testerPreview}')&&publicScene.includes("normalAnimatedPublicVisible('icon'"),'Showcase portrait requires verified preview-owner projection');
+check(ownerLook.includes('allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}'),'Private wardrobe must retain authorized portrait preview');
+check(publicCards.includes('collectionShowcase.filter(normalAnimatedCollectionVisible)'),'Public featured inventory cannot bypass equipped-only preview');

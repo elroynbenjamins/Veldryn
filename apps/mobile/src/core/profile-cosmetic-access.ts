@@ -32,3 +32,15 @@ export function profileAnimatedPieceEnabled(state:GameState,kind:'border'|'effec
  if(!profileAnimatedCosmeticsEnabled(state))return false;
  return wave2SetFor(kind,id)?wave2Owned(state.account,kind,id):true;
 }
+
+/** Ordinary identity surfaces always fall back to a class/neutral icon while
+ * the normal animated catalog is private. The opt-in is for profile scenes
+ * and account-authorized local customization only, never social rows. */
+export function normalAnimatedSocialIcon(id:string|null|undefined,allowPreview=false):string|undefined{
+ return id&&normalAnimatedPublicVisible('icon',id,allowPreview)?id:undefined;
+}
+/** Preview pieces may appear on the equipped scene, not featured inventory cards. */
+export function normalAnimatedCollectionVisible(ref:{kind:string;id:string}){
+ const kind=ref.kind==='profile_icon'?'icon':ref.kind;
+ return (kind!=='icon'&&kind!=='border'&&kind!=='background'&&kind!=='effect')||normalAnimatedPublicVisible(kind,ref.id,false);
+}

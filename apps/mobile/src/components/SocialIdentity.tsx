@@ -1,5 +1,6 @@
 import {useIdentityIcon} from '../online/PlayerBadgeProvider';
 import {ProfileIcon,profileIconSource} from './ProfileIcon';
+import {normalAnimatedSocialIcon} from '../core/profile-cosmetic-access';
 import {profileIconArtwork,profileCosmeticPortraitAtlasCell} from '../theme/profile-icon-assets';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {visualText} from '../i18n/visuals';
@@ -21,7 +22,7 @@ export function IdentityArtwork({name,accountId,profileIconId,className,portrait
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const identity=useIdentityIcon(guild||profileIconId!==undefined?undefined:accountId),classId=resolveIdentityClass(identity?.class_id??className);
- const iconId=(profileIconId!==undefined?profileIconId:identity?.profile_icon_id)??undefined;
+ const iconId=normalAnimatedSocialIcon(profileIconId!==undefined?profileIconId:identity?.profile_icon_id);
  const selectedIcon=profileIconArtwork(iconId);
  const atlas=!portrait&&!guild&&!!profileCosmeticPortraitAtlasCell(iconId);
  const source=portrait??(guild?uiIcons.guild:selectedIcon??(classId?profileIconSource(undefined,classId):uiIcons.account));

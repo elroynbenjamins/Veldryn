@@ -75,7 +75,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
 
  if(collapsed)return <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Expand the profile stage")} onPress={onToggle} style={({pressed})=>[s.strip,pressed&&s.pressed]}>
   <View style={[s.stripArt,!!frame&&s.stripArtFramed]}><ProfileBorderBackdrop borderId={borderArt||directFrame?character.profileBorderId:(borderRuntime?.fallbackBorderId??character.profileBorderId)} source={frame} existingInset={5}>{art}<View style={s.stripScrim}/>{effectArt?<ProfileSceneEffect art={effectArt} active={false} reduceMotion/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={false} reduceMotion/>:null}</ProfileBorderBackdrop></View>
-  <ProfileIcon id={normalAnimatedCosmeticVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
+  <ProfileIcon id={normalAnimatedCosmeticVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} allowNormalPreview={tester} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
   <View style={s.stripCopy}>
    <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion numberOfLines={1} style={s.stripName}/>
    <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
@@ -100,7 +100,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
    </ProfileBorderBackdrop>
    {pet?<Image accessibilityLabel={profileT(language,"Pet preview")} source={pet} resizeMode="contain" style={[s.pet,{right:anchors.side,bottom:anchors.bottom}]}/>:null}
    <View style={[s.identity,!!frame&&s.identityFramed,!!pet&&{right:anchors.guildRightWithPet}]}>
-    <ProfileIcon id={normalAnimatedCosmeticVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} classId={character.classId} size={62} style={s.avatar}/>
+    <ProfileIcon id={normalAnimatedCosmeticVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} allowNormalPreview={tester} classId={character.classId} size={62} style={s.avatar}/>
     <View style={s.copy}>
      <View style={s.nameRow}>
       <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.name}/>

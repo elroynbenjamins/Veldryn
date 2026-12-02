@@ -23,6 +23,7 @@ class Rejected extends Error{readonly definitive:boolean;constructor(message:str
 export class ChoiceLoadoutRepositoryV2{
  snapshot:LoadoutViewV2|null=null;
  private tail:Promise<unknown>=Promise.resolve();
+ private refreshFlight:Promise<LoadoutViewV2>|null=null;
  readonly accountId:string;readonly characterId:string;readonly classId:string;readonly version:string;
  private readonly transport:LoadoutTransportV2;private readonly pending:DurablePendingStore<PendingLoadoutV2>;private readonly newId:()=>string;
  constructor(accountId:string,characterId:string,classId:string,version:string,transport:LoadoutTransportV2,pending:DurablePendingStore<PendingLoadoutV2>,newId:()=>string){
@@ -50,9 +51,18 @@ export class ChoiceLoadoutRepositoryV2{
    const v=this.accept(r);await this.pending.write(null);return v;
   }catch(e){if(e instanceof Rejected&&e.definitive)await this.pending.write(null);throw e;}
  }
- refresh(){return this.serial(async()=>{const p=await this.loadPending();if(p){try{await this.send(p);}catch(e){if(!(e instanceof Rejected&&e.definitive))throw e;}}return this.read();});}
+ refresh(){
+  // Session/character-local single flight; a mutation establishes a new read boundary.
+  if(this.refreshFlight)return this.refreshFlight;
+  const task=this.serial(async()=>{const p=await this.loadPending();if(p){try{await this.send(p);}catch(e){if(!(e instanceof Rejected&&e.definitive))throw e;}}return this.read();});
+  this.refreshFlight=task;
+  const clear=()=>{if(this.refreshFlight===task)this.refreshFlight=null;};
+  void task.then(clear,clear);
+  return task;
+ }
  execute(request:LoadoutActionV2){
   const captured:LoadoutActionV2=request.action==='tree'?{...request,operation:{...request.operation}}:request.action==='gear'?{...request,selected:{...request.selected}}:request.action==='skills'?{...request,selected:{...request.selected,activeSkills:request.selected.activeSkills.map(x=>({...x})),talentRanks:{...request.selected.talentRanks},signaturePassiveIds:[...request.selected.signaturePassiveIds]}}:request.action==='extras'?{...request,selected:{...request.selected,faith:{...request.selected.faith}}}:{...request};
+  this.refreshFlight=null;
   return this.serial(async()=>{
    const p=await this.loadPending();
    // Recover the old command, then require a fresh deliberate user action.

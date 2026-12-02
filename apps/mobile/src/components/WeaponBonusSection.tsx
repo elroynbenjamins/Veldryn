@@ -98,7 +98,7 @@ function styles(C:ThemeColors){
     poolRow:{minHeight:34,flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6,paddingVertical:4,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
     statName:{...typography.bodyStrong,color:C.text,fontSize:12,flexShrink:1},
     range:{...typography.bodyStrong,color:C.good,fontSize:12,fontVariant:['tabular-nums'],textAlign:'right',flexShrink:0},
-    note:{...typography.caption,color:C.muted,fontSize:10,lineHeight:15,flexShrink:1},
+    note:{...typography.caption,color:C.muted,fontSize:11,lineHeight:16,flexShrink:1},
     details:{borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2,padding:spacing.sm,gap:7},
     detailsHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
     count:{...typography.caption,color:C.muted,fontWeight:'800'},

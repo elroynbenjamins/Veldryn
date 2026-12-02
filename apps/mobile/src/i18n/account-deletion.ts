@@ -26,15 +26,24 @@ const publicCopy:Record<string,Partial<Record<Language,string>>>={
   ru:'Удаление онлайн-аккаунта может навсегда удалить всех персонажей, инвентарь, участие в гильдиях и награды аккаунта.',
   tr:'Çevrimiçi hesabı silmek, tüm karakterlerini, envanterini, lonca katılımını ve hesap genelindeki ödüllerini kalıcı olarak kaldırabilir.',
  },
- 'Purchases and transaction records may require separate handling under the Privacy Policy. Your Google Play subscription is managed through Google Play.':{
-  de:'Käufe und Transaktionsdaten können gemäß Datenschutzrichtlinie gesondert behandelt werden. Dein Google-Play-Abo verwaltest du über Google Play.',
-  es:'Las compras y transacciones pueden requerir un tratamiento aparte según la Política de privacidad. Gestiona tu suscripción de Google Play desde Google Play.',
-  nl:'Aankopen en transactiegegevens kunnen volgens het privacybeleid apart worden verwerkt. Je Google Play-abonnement beheer je via Google Play.',
-  it:'Acquisti e transazioni potrebbero richiedere una gestione separata secondo l’Informativa sulla privacy. Gestisci l’abbonamento tramite Google Play.',
-  fr:'Les achats et transactions peuvent être traités séparément selon la politique de confidentialité. Gérez votre abonnement depuis Google Play.',
-  ru:'Покупки и записи транзакций могут обрабатываться отдельно согласно Политике конфиденциальности. Подписка управляется через Google Play.',
-  tr:'Satın alımlar ve işlem kayıtları Gizlilik Politikası kapsamında ayrıca ele alınabilir. Google Play aboneliğini Google Play üzerinden yönetebilirsin.',
- },
+  "Deleting your account does not cancel subscriptions. Manage active subscriptions through the App Store or Google Play. Purchases and transaction records may require separate handling under the Privacy Policy.": {
+    "de": "Das Löschen deines Kontos kündigt keine Abonnements. Verwalte aktive Abonnements im App Store oder bei Google Play. Käufe und Transaktionsdaten können gemäß Datenschutzrichtlinie gesondert behandelt werden.",
+    "es": "Eliminar tu cuenta no cancela las suscripciones. Gestiona las suscripciones activas en App Store o Google Play. Las compras y los registros de transacciones pueden requerir un tratamiento aparte según la Política de privacidad.",
+    "nl": "Je account verwijderen annuleert geen abonnementen. Beheer actieve abonnementen via de App Store of Google Play. Aankopen en transactiegegevens kunnen volgens het privacybeleid apart worden verwerkt.",
+    "it": "Eliminare l’account non annulla gli abbonamenti. Gestisci gli abbonamenti attivi tramite App Store o Google Play. Acquisti e transazioni potrebbero richiedere una gestione separata secondo l’Informativa sulla privacy.",
+    "fr": "Supprimer votre compte ne résilie pas vos abonnements. Gérez les abonnements actifs dans l’App Store ou Google Play. Les achats et les transactions peuvent être traités séparément selon la politique de confidentialité.",
+    "ru": "Удаление аккаунта не отменяет подписки. Управляйте активными подписками в App Store или Google Play. Покупки и записи транзакций могут обрабатываться отдельно согласно Политике конфиденциальности.",
+    "tr": "Hesabını silmek abonelikleri iptal etmez. Etkin aboneliklerini App Store veya Google Play üzerinden yönet. Satın alımlar ve işlem kayıtları Gizlilik Politikası kapsamında ayrıca ele alınabilir."
+  },
+  "Manage subscriptions": {
+    "de": "Abonnements verwalten",
+    "es": "Gestionar suscripciones",
+    "nl": "Abonnementen beheren",
+    "it": "Gestisci abbonamenti",
+    "fr": "Gérer les abonnements",
+    "ru": "Управление подписками",
+    "tr": "Abonelikleri yönet"
+  },
  'Self-service deletion requests are not yet enabled. Use the Privacy Policy contact information to request full-account deletion. This screen does not delete any data.':{
   de:'Die selbstständige Kontolöschung ist noch nicht verfügbar. Nutze die Kontaktdaten in der Datenschutzrichtlinie, um die vollständige Löschung anzufragen. Dieser Bildschirm löscht keine Daten.',
   es:'Las solicitudes de eliminación desde el juego aún no están disponibles. Usa los datos de contacto de la Política de privacidad para solicitar la eliminación completa. Esta pantalla no borra datos.',
@@ -52,14 +61,23 @@ const publicCopy:Record<string,Partial<Record<Language,string>>>={
 };
 
 const requestCopy:Record<string,Partial<Record<Language,string>>>={
-  "Sign in to a linked account first. Guest accounts require separate identity verification through support.": {
-    "de": "Melde dich zuerst mit einem verknüpften Konto an. Gastkonten müssen über den Support separat bestätigt werden.",
-    "es": "Primero inicia sesión con una cuenta vinculada. Las cuentas de invitado necesitan una verificación de identidad a través de soporte.",
-    "nl": "Meld je eerst aan met een gekoppeld account. Voor gastaccounts is aparte identiteitscontrole via support nodig.",
-    "it": "Accedi prima con un account collegato. Gli account ospite richiedono una verifica dell'identità separata tramite assistenza.",
-    "fr": "Connectez-vous d'abord à un compte lié. Les comptes invités nécessitent une vérification d'identité par l'assistance.",
-    "ru": "Сначала войдите в привязанный аккаунт. Гостевые аккаунты требуют отдельной проверки личности через поддержку.",
-    "tr": "Önce bağlı hesabınla giriş yap. Misafir hesaplar için destek üzerinden ayrı kimlik doğrulaması gerekir."
+  "Sign in to the account you want to delete.": {
+    "de": "Melde dich bei dem Konto an, das du löschen möchtest.",
+    "es": "Inicia sesión en la cuenta que deseas eliminar.",
+    "nl": "Meld je aan bij het account dat je wilt verwijderen.",
+    "it": "Accedi all’account che desideri eliminare.",
+    "fr": "Connectez-vous au compte que vous souhaitez supprimer.",
+    "ru": "Войдите в аккаунт, который хотите удалить.",
+    "tr": "Silmek istediğin hesapta oturum aç."
+  },
+  "Guest account": {
+    "de": "Gastkonto",
+    "es": "Cuenta de invitado",
+    "nl": "Gastaccount",
+    "it": "Account ospite",
+    "fr": "Compte invité",
+    "ru": "Гостевой аккаунт",
+    "tr": "Misafir hesabı"
   },
   "Submitting a request does not delete your account immediately. Your account remains usable until an authorized review completes.": {
     "de": "Eine Anfrage löscht dein Konto nicht sofort. Bis zum Abschluss der autorisierten Prüfung kannst du es weiter nutzen.",

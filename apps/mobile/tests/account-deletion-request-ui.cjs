@@ -22,7 +22,10 @@ for(const path of [
 
 assert.match(flags,/ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=false/,'Request intake stays disabled until staging approval');
 assert.ok(settings.includes("{online&&<OnlineAccountDeletionPanel language={language}/>}")&&settings.includes('Delete local save'),'Online account deletion is separate from local save and character removal');
-assert.ok(panel.includes('is_anonymous')&&panel.includes('Privacy & deletion support'),'Guest/signed-out visitors get a non-destructive support route');
+assert.ok(panel.includes("guest=session?.user.is_anonymous===true")&&panel.includes("signedIn=!!session&&!!accountId")&&panel.includes("!signedIn"),'Authenticated guests may submit requests, signed-out visitors receive support');
+assert.ok(panel.includes("guest?a('Guest account')")&&panel.includes('Privacy & deletion support'),'Guest identity is labelled and support remains available');
+assert.ok(!api.includes('is_anonymous')&&!sql.includes('is_anonymous'),'Authenticated guests must not be excluded by intake ownership guards');
+assert.ok(panel.includes('Deleting your account does not cancel subscriptions.')&&panel.includes('https://apps.apple.com/account/subscriptions/')&&panel.includes('https://play.google.com/store/account/subscriptions'),'Both stores have subscription cancellation guidance');
 const localeTree=ts.createSourceFile('src/i18n/account-deletion.ts',translation,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
 assert.deepEqual(localeTree.parseDiagnostics.map(e=>ts.flattenDiagnosticMessageText(e.messageText,' ')),[],'Deletion locale syntax');
 const rows=new Map();
@@ -31,7 +34,7 @@ function scan(node){
   for(const key of node.initializer.properties){
    if(!ts.isPropertyAssignment(key)||!ts.isObjectLiteralExpression(key.initializer))continue;
    const name=ts.isStringLiteral(key.name)?key.name.text:key.name.getText(localeTree);
-   const languages=new Set(key.initializer.properties.filter(ts.isPropertyAssignment).map(property=>property.name.getText(localeTree)));
+   const languages=new Set(key.initializer.properties.filter(ts.isPropertyAssignment).map(property=>ts.isStringLiteral(property.name)?property.name.text:property.name.getText(localeTree)));
    rows.set(name,languages);
   }
  }
@@ -62,7 +65,9 @@ assert.ok(!api.includes('admin.deleteUser(')&&!panel.includes('admin.deleteUser(
 assert.match(sql,/alter table private\.online_account_deletion_requests_v1 enable row level security/i);
 assert.match(sql,/revoke all on table private\.online_account_deletion_requests_v1 from public, anon, authenticated/i);
 assert.match(sql,/auth\.sessions s[\s\S]{0,130}where s\.id=v_session_text::uuid and s\.user_id=v_actor/i);
-assert.match(sql,/auth\.users u where u\.id=v_actor and u\.is_anonymous is false/i);
+assert.match(sql,/auth\.users u where u\.id=v_actor\)/i);
+const cancelSql=sql.slice(sql.indexOf('create or replace function public.cancel_online_account_deletion_request_v1'));
+assert.ok(cancelSql.includes("'requestId',v_row.request_id::text")&&cancelSql.includes("'requestedAtMs',pg_catalog.floor"),'Cancellation racing with review must return a complete active receipt');
 assert.match(sql,/p_confirmation is distinct from 'DELETE ACCOUNT'/i);
 assert.match(sql,/p_confirmation is distinct from 'KEEP ACCOUNT'/i);
 assert.match(sql,/on conflict\(account_id\) do update/i);

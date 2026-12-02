@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Linking,Pressable,StyleSheet,Text,View} from 'react-native';
+import {Linking,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {GameTextInput} from './GameTextInput';
 import {Panel} from './Panel';
@@ -18,7 +18,7 @@ const PRIVACY_POLICY_URL='https://elroynbenjamins.github.io/veldryn/privacy/';
  * Final account erasure has a separate backend safety gate and is not implemented. */
 export function OnlineAccountDeletionPanel({language}:{language:Language}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),a=(value:string)=>accountDeletionText(language,value);
- const {session}=useAuthSession(),accountId=session?.user.id??'',linked=!!session&&!session.user.is_anonymous;
+ const {session}=useAuthSession(),accountId=session?.user.id??'',signedIn=!!session&&!!accountId,guest=session?.user.is_anonymous===true;
  const [expanded,setExpanded]=useState(false),[confirmation,setConfirmation]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [status,setStatus]=useState<AccountDeletionRequestSnapshot|null>(null);
  const [statusLoading,setStatusLoading]=useState(false),[statusReady,setStatusReady]=useState(false),[refreshSequence,setRefreshSequence]=useState(0);
@@ -26,7 +26,7 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
  if(accountRef.current!==accountId){accountRef.current=accountId;}
  useEffect(()=>{setExpanded(false);setConfirmation('');setStatus(null);setStatusLoading(false);setStatusReady(false);setBusy(false);setError('');setRefreshSequence(0);},[accountId]);
  useEffect(()=>{
-  if(!expanded||!linked||!ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED)return;
+  if(!expanded||!signedIn||!ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED)return;
   let active=true;
   setStatusLoading(true);setStatusReady(false);setError('');
   void readOnlineAccountDeletionRequest(accountId)
@@ -34,16 +34,16 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
    .catch(reason=>{if(active&&accountRef.current===accountId)setError(reason instanceof Error?reason.message:'Could not check deletion request.');})
    .finally(()=>{if(active&&accountRef.current===accountId)setStatusLoading(false);});
   return()=>{active=false;};
- },[expanded,linked,accountId,refreshSequence]);
+ },[expanded,signedIn,accountId,refreshSequence]);
  const request=async()=>{
-  if(busy||!linked||!statusReady||!validAccountDeletionConfirmation(confirmation))return;
+  if(busy||!signedIn||!statusReady||!validAccountDeletionConfirmation(confirmation))return;
   setBusy(true);setError('');
   try{const next=await requestOnlineAccountDeletion(accountId,confirmation);if(accountRef.current===accountId){setStatus(next);setConfirmation('');}}
   catch(cause){if(accountRef.current===accountId){setStatusReady(false);setError(cause instanceof Error?cause.message:'Could not request deletion. Check your request status before retrying.');}}
   finally{if(accountRef.current===accountId)setBusy(false);}
  };
  const cancel=async()=>{
-  if(busy||!linked||!statusReady)return;
+  if(busy||!signedIn||!statusReady)return;
   setBusy(true);setError('');
   try{const next=await cancelOnlineAccountDeletionRequest(accountId);if(accountRef.current===accountId)setStatus(next);}
   catch(cause){if(accountRef.current===accountId){setStatusReady(false);setError(cause instanceof Error?cause.message:'Could not withdraw request. Check your request status before retrying.');}}
@@ -61,16 +61,17 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
   </Pressable>
   {expanded&&<View style={s.content}>
    <Text style={s.warning}>{a('Deleting your online account can permanently remove all characters, inventory, guild participation and account-wide rewards.')}</Text>
-   <Text style={s.body}>{a('Purchases and transaction records may require separate handling under the Privacy Policy. Your Google Play subscription is managed through Google Play.')}</Text>
+   <Text style={s.body}>{a('Deleting your account does not cancel subscriptions. Manage active subscriptions through the App Store or Google Play. Purchases and transaction records may require separate handling under the Privacy Policy.')}</Text>
+   {(Platform.OS==='ios'||Platform.OS==='android')&&<GameButton title={a('Manage subscriptions')} tone="secondary" onPress={()=>{void Linking.openURL(Platform.OS==='ios'?'https://apps.apple.com/account/subscriptions/':'https://play.google.com/store/account/subscriptions');}}/>}
    {!ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED?<>
      <Text style={s.body}>{a('Self-service deletion requests are not yet enabled. Use the Privacy Policy contact information to request full-account deletion. This screen does not delete any data.')}</Text>
      <GameButton title={a('Privacy & deletion support')} tone="secondary" onPress={()=>{void Linking.openURL(PRIVACY_POLICY_URL);}}/>
-   </>:!linked?<>
-     <Text style={s.body}>{a('Sign in to a linked account first. Guest accounts require separate identity verification through support.')}</Text>
+   </>:!signedIn?<>
+     <Text style={s.body}>{a('Sign in to the account you want to delete.')}</Text>
      <GameButton title={a('Privacy & deletion support')} tone="secondary" onPress={()=>{void Linking.openURL(PRIVACY_POLICY_URL);}}/>
    </>:<>
      <Text style={s.body}>{a('Submitting a request does not delete your account immediately. Your account remains usable until an authorized review completes.')}</Text>
-     <View style={s.accountHint}><Text style={s.body}>{a('Signed-in VELDRYN account')}</Text><Text selectable style={s.accountIdentity}>{session?.user.email||a('Linked account')}</Text></View>
+     <View style={s.accountHint}><Text style={s.body}>{a('Signed-in VELDRYN account')}</Text><Text selectable style={s.accountIdentity}>{guest?a('Guest account'):session?.user.email||a('Linked account')}</Text></View>
      {!statusReady?<View style={s.statusBox}>
        <Text accessibilityLiveRegion="polite" style={s.body}>{a(statusLoading?'Checking your deletion request status…':'We could not verify the latest request status. Refresh before submitting anything.')}</Text>
        {!statusLoading&&<GameButton title={a('Refresh request status')} tone="secondary" onPress={()=>setRefreshSequence(value=>value+1)}/>}

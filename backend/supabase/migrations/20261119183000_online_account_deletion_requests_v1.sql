@@ -37,8 +37,8 @@ begin
  if not exists(select 1 from auth.sessions s
   where s.id=v_session_text::uuid and s.user_id=v_actor)
  then raise exception 'ACTIVE_SESSION_REQUIRED';end if;
- if not exists(select 1 from auth.users u where u.id=v_actor and u.is_anonymous is false)
- then raise exception 'LINKED_ACCOUNT_REQUIRED';end if;
+ if not exists(select 1 from auth.users u where u.id=v_actor)
+ then raise exception 'ACCOUNT_REQUIRED';end if;
  return v_actor;
 end;
 $function$;
@@ -122,7 +122,12 @@ begin
  end if;
  select * into v_row from private.online_account_deletion_requests_v1
  where account_id=v_actor;
- return pg_catalog.jsonb_build_object('status',coalesce(v_row.status,'none'),
+ -- A review may have started before cancellation. Return the full current
+ -- receipt, not a misleading cancellation or an incomplete active status.
+ if not found then return '{"status":"none","erasureCompleted":false}'::jsonb;end if;
+ return pg_catalog.jsonb_build_object('status',v_row.status,
+   'requestId',v_row.request_id::text,
+   'requestedAtMs',pg_catalog.floor(extract(epoch from v_row.requested_at)*1000)::bigint,
    'erasureCompleted',false);
 end;
 $function$;

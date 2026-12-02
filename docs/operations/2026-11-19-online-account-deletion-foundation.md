@@ -5,11 +5,11 @@
 ## Delivered on the isolated branch
 
 - A dedicated, compact **Data & Privacy → Online account deletion** disclosure, showing the signed-in identity and a localized request date. The request controls fail closed until the status lookup succeeds, and require refresh after ambiguous network failures.
-- Explicit warnings about all characters, inventory, account-wide entitlements, guild membership, payments and Google Play subscriptions.
+- Explicit warnings about all characters, inventory, account-wide entitlements, guild membership, payments and App Store / Google Play subscriptions.
 - While `ONLINE_ACCOUNT_DELETION_REQUESTS_RELEASED=false`, the UI links to the existing Privacy Policy/support process; it never exposes an unconfigured write button.
-- A future authenticated request/cancel/status RPC contract. It writes only a pending **review request** for a *linked* account; it never calls `auth.admin.deleteUser`, deletes characters, or impersonates account owners.
+- A future authenticated request/cancel/status RPC contract. It writes only a pending **review request** for an authenticated linked or guest account; it never calls `auth.admin.deleteUser`, deletes characters, or impersonates account owners.
 - Single active request per account (PK + conditional UPSERT). Duplicate active submissions **do not update the row**, preserving its ID and timestamp; a cancelled request may be reopened. Cancellation is allowed only while pending.
-- Guard verifies `auth.uid()`, the active `auth.sessions` JWT session and a non-anonymous `auth.users` account. An expected account ID is accepted only to prevent stale-account UI races and must exactly match server-derived `auth.uid()` for submit/status/cancel; it is never an authorization target. No service-role key in the mobile app or direct authenticated table access.
+- Guard verifies `auth.uid()`, the active `auth.sessions` JWT session and an existing `auth.users` account. An expected account ID is accepted only to prevent stale-account UI races and must exactly match server-derived `auth.uid()` for submit/status/cancel; it is never an authorization target. No service-role key in the mobile app or direct authenticated table access.
 - RLS on the private queue, no anon/authenticated table grants. Public RPCs are deliberately owner-scoped and authenticated-only; the internal guard is not executable by a mobile role.
 
 ## Production Auth FK audit (read-only, 19 Nov 2026)
@@ -87,3 +87,14 @@ Proposed sequence (not implemented):
 6. Test on disposable staging accounts only: Apple-linked, email, Google and anonymous users; wrong subject, stale session, cross-account code, duplicate code, cancel, expiry, provider timeout, interrupted retries, active guild owner, purchase records, storage ownership, and old JWT requests. Require review of all data dependencies, recovery tests, native QA and privacy text before release.
 
 No Apple secret, authorization code, user record, migration, destructive function, account deletion, or provider setting was changed during this audit. Actual erasure and Apple token revocation remain unimplemented.
+
+## 2 December 2026 — reconciliation and iOS request-intake corrections
+
+- Reconciled the original request-only branch with current main; preserved the disabled release flag and original migration name. Migration ordering still needs review before any application.
+- Authenticated guest accounts can request deletion without account linking. Existing active-session and server-derived owner checks remain mandatory; unauthenticated callers still cannot submit. The earlier rollback-only checks above predate this change and must be repeated with disposable linked and guest identities.
+- Cancellation racing against review returns the full current request receipt instead of an incomplete active status. Test the transition in a concurrent staging transaction.
+- Added separate store subscription guidance and native-platform subscription-management links in all eight UI languages. Deleting a VELDRYN account does not cancel subscriptions.
+- Updated source-contract tests (including quoted locale property parsing). These are not a substitute for staging RPC, native UI or concurrency tests.
+- Apple review guidance: https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion . Guest accounts must also support deletion. A manual fulfillment process can be acceptable when users are told the expected completion time and receive confirmation of actual deletion; the disabled support-only panel is not release-ready. Completion service, retention decisions, provider revocation, completion timing and confirmation remain required.
+
+No production deployment, data erasure or migration application was performed.

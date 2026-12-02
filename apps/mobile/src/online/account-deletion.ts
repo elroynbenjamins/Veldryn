@@ -11,11 +11,11 @@ async function accountClient(accountId:string){
  if(!supabase)throw new Error('Online services are unavailable in this build.');
  const {data,error}=await supabase.auth.getSession();
  if(error)throw error;
- if(!data.session||data.session.user.id!==accountId||data.session.user.is_anonymous)
-  throw new Error('Sign in to your linked VELDRYN account first.');
+ if(!data.session||data.session.user.id!==accountId)
+  throw new Error('Sign in to your VELDRYN account first.');
  // Re-read the user from Auth rather than trusting the cached session profile.
  const verified=await supabase.auth.getUser(data.session.access_token);
- if(verified.error||verified.data.user?.id!==accountId||verified.data.user.is_anonymous)
+ if(verified.error||verified.data.user?.id!==accountId)
   throw new Error('Your session needs verification. Sign in again.');
  return supabase;
 }

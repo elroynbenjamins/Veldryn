@@ -4,10 +4,10 @@
 ## Pass 2 — source evidence and unresolved cutover
 | Track | Pinned evidence | Tutorial implications |
 | --- | --- | --- |
-| Story / Journal #2166 | ca0146f1cea833cb317b7fedac292e1edea17832, current-main rebuild + story-journal-host-review.ts | Navigation intents only, account/character-specific return context, fail closed for unavailable Scouting host. Server/atomic release flags remain false; no authority to access or reward. |
-| Scouting #2165 | ef18b764a006bd4cbbf5c8dd5beb7aebaba6f65d, current-main rebuild + exploration-scouting-tutorial-review.ts | Free guide, background assignment, report claim; another character can occupy shared slot; retained discovery/access must not force rescouting. UI cutover remains false and production has no Scouting migration. Legacy QST_003 96-second active route copy is inappropriate after cutover. |
+| Story / Journal #2166 | 9489650d6f7e02f0007c1295b6c7ef8cb78e50d7, current-main rebuild + story-journal-host-review.ts | Navigation intents only, account/character-specific return context, fail closed for unavailable Scouting host. Server/atomic release flags remain false; no authority to access or reward. |
+| Scouting #2165 | ee602d47cc21f0322c9cab08cfa0dc441f10b2aa, current-main rebuild + exploration-scouting-tutorial-review.ts | Free guide, background assignment, report claim; another character can occupy shared slot; retained discovery/access must not force rescouting. UI cutover remains false and production has no Scouting migration. Legacy QST_003 96-second active route copy is inappropriate after cutover. |
 | Enemies #1430 | 88ed156b4a04a16b694793892bbb7c3df93bc7a9, docs/combat-v2-enemy-t1-boss-counterplay-private-20261119.md | T1 eight archetypes with one authored ability and no random traits; boss tells and class-neutral counterplay. Do not promise numerical safety, damage or survival before integrated class balance. |
-| Gathering #2012 | 6408c743556f476dfe0810c72677283c3d9f711d, PR scope only | Candidate resource/recipe catalog; do not assume hidden nodes or recipes are reachable. |
+| Progression #2174 | e05dce8f38ee4748d6470f5014a3e975cdbf31f9, isolated current-main rebuild | Overall level, independent professions and source-receipt projections are isolated from stale Combat persistence. Exact-head Progression/PG17 CI is required before integration. |
 | Equipment set budget #2008 | 73f746344e071f0d34bf9f022cb9f87d002008e3, PR scope only | Mixed-set budget review, no approved final coefficients. |
 | Combat shared engine #1854 | 55036b5a13c291ede681213feb829e6de2824d54, closed unmerged PR | Not a canonical release head; locate successor consolidated head before approval. |
 

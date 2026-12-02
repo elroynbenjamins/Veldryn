@@ -50,6 +50,7 @@ test('no provider request before successful sequence or for fenced owner',async(
  const {d,calls}=setup(),p=createAppleProviderAdapter(d);
  await assert.rejects(p.getVerifiedSubscriptionEvidence(tx,{...owner,writeFenced:true}),/subscription_binding/);
  d.allocateSequence=async()=>0;
- await assert.rejects(p.getVerifiedSubscriptionEvidence(tx,owner),/sequence_unavailable/);
+ const unavailable=createAppleProviderAdapter(d);
+ await assert.rejects(unavailable.getVerifiedSubscriptionEvidence(tx,owner),/sequence_unavailable/);
  assert.equal(calls.length,0);
 });

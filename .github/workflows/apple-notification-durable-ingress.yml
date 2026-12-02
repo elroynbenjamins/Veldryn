@@ -27,6 +27,8 @@ on:
       - 'docs/operations/apple-notification-receipt-recovery-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-receipt-recovery.test.sql'
       - 'backend/tests/fixtures/apple-notification-concurrency-setup.sql'
+      - 'docs/operations/apple-notification-executor-preflight-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-executor-preflight.test.sql'
       - 'backend/tests/apple-notification-concurrency.sh'
       - 'docs/operations/apple-notification-observer-role-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'
@@ -104,6 +106,8 @@ jobs:
         run: bash backend/tests/apple-notification-concurrency.sh
       - name: Verify private NOLOGIN notification observer and RLS limitations
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-observer-role.test.sql
+      - name: Verify task-scoped restricted Apple executor preflight without ledger privileges
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-executor-preflight.test.sql
       - name: Validate isolated low-privilege Apple account serialization role and RLS
         run: |
           createdb veldryn_apple_gate_roles_ci

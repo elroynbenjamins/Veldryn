@@ -91,3 +91,14 @@ equal(gameGuideStepAction('equipment_inventory',-1,true),undefined,'invalid step
 equal(gameGuideStepAction('equipment_inventory',99,true),undefined,'invalid step cannot navigate');
 equal(gameGuideStepAction('getting_started',0,true),undefined,'generic guide keeps its existing primary action');
 console.log('PASS contextual guide navigation contracts');
+
+deepEqual(gameGuideStepAction('guilds',0,true),{destination:'Guild',guildSection:'Home'},'Guild introduction opens membership discovery or Home');
+deepEqual(gameGuideStepAction('guilds',1,true),{destination:'Guild',guildSection:'Activities/Quests'},'Guild activity guidance opens quests');
+deepEqual(gameGuideStepAction('guilds',2,true),{destination:'Guild',guildSection:'Hall'},'Guild Hall guide opens overview');
+deepEqual(gameGuideStepAction('guilds',3,true),{destination:'Guild',guildSection:'PvE'},'Guild boss guidance opens Raid Gate');
+equal(gameGuideStepAction('guilds',3,false),undefined,'Locked guild preview cannot navigate');
+deepEqual(gameGuideStepAction('coop_dungeons',0,true),{destination:'Coop'},'Dungeon guide opens finder');
+equal(gameGuideStepAction('coop_dungeons',0,false),undefined,'Locked dungeon preview cannot navigate');
+equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('not a requirement'),true,'Solo CP is advisory');
+equal(GAME_GUIDE_STEPS.guilds[1].includes('Open Progress for Projects and Guild Skills'),true,'Guild guide reflects current navigation');
+console.log('PASS dungeon and guild actionable help routes');

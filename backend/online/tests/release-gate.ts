@@ -11,6 +11,35 @@ async function main(){
  assert.equal((await gate(request('1.0.0','android'))).status,200);
  assert.equal((await gate(request('1.1.0','android'))).status,200);
  assert.equal((await gate(request('1.0.0','other'))).status,503,'missing platform policy fails closed');
+ // Independent iOS compatibility policy: no iOS row is fail-closed for
+ // an explicitly identified iOS client. Legacy and Android requests retain
+ // their existing policy behavior even after an iOS row is provisioned.
+ assert.equal((await gate(request('1.0.0','ios'))).status,503);
+ const android={...row,platform:'android',minimum_version:'1.0.0'};
+ const other={...row,platform:'other',minimum_version:'0.1.0'};
+ const ios={...row,platform:'ios',latest_version:'2.0.0',minimum_version:'2.0.0'};
+ let isolatedCalls=0;
+ const isolated=withReleaseGate(async()=>{isolatedCalls++;return new Response('ok');},async()=>[android,other,ios],()=>1000);
+ assert.equal((await isolated(request('1.0.0','android'))).status,200);
+ assert.equal((await isolated(request('1.0.0','other'))).status,200);
+ assert.equal((await isolated(request('1.0.0'))).status,200);
+ assert.equal((await isolated(request('1.0.0','unrecognized'))).status,200);
+ assert.equal((await isolated(request('0.9.5'))).status,426,'legacy requests still enforce Android minimum');
+ const beforeIos=isolatedCalls;
+ const iosUpdate=await isolated(request('1.0.0','ios'));
+ assert.equal(iosUpdate.status,426);
+ assert.equal((await iosUpdate.json()).policy.platform,'ios');
+ assert.equal(isolatedCalls,beforeIos);
+ assert.equal((await isolated(request('2.0.0','ios'))).status,200);
+ ios.maintenance_mode=true;
+ assert.equal((await isolated(request('2.0.0','ios'))).status,503);
+ assert.equal((await isolated(request('1.0.0','android'))).status,200);
+ assert.equal((await isolated(request('1.0.0'))).status,200);
+ android.maintenance_mode=true;
+ ios.maintenance_mode=false;
+ assert.equal((await isolated(request('2.0.0','ios'))).status,200);
+ assert.equal((await isolated(request('1.0.0','android'))).status,503);
+ assert.equal((await isolated(request('1.0.0'))).status,503);
  row.minimum_version='0.1.0';row.force_after=new Date(1001).toISOString();
  assert.equal((await gate(request('0.9.5'))).status,200);
  row.force_after=new Date(1000).toISOString();assert.equal((await gate(request('0.9.5'))).status,426,'force date boundary');

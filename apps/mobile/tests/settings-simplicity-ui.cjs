@@ -11,7 +11,10 @@ const gameplay=segment("{section==='gameplay'&&","{section==='chat'&&");
 const chat=segment("{section==='chat'&&","{section==='display'&&<>");
 const display=segment("{section==='display'&&<>","{section==='data'&&");
 const data=segment("{section==='data'&&","{section==='developer'&&");
-assert(src.includes("['account','gameplay','chat','display','sound','data']"),'Six settings categories are visible with Account first');
+assert(src.includes("['account','gameplay','notifications','chat','display','sound','data']"),'Seven settings categories are visible with Account first and Notifications separate');
+assert(src.includes("{section==='notifications'&&<NotificationSettingsPanel online={online} language={language}/>}"),'Notifications opens its dedicated settings panel');
+const reminders=fs.readFileSync(path.join(root,'src/components/NotificationSettingsPanel.tsx'),'utf8');
+assert(reminders.includes('prev!==null&&prev.accountId===accountId'),'Preference edits require existing state for the current account');
 assert(src.includes("value??'account'"),'Settings opens on Account by default');
 assert(!src.includes('<UiIcon '),'Settings navigation and disclosures remain text-only');
 assert(src.includes("value==='appearance'||value==='accessibility'?'display'"),'Legacy deep links open Display');
@@ -50,4 +53,4 @@ assert(soundPanel.includes('accessibilityRole="switch"')&&soundPanel.includes('a
 assert(!soundPanel.includes('<ScrollView')&&!soundPanel.includes('setTab('),'Sound uses the existing scrollable Settings page, without nested tabs');
 assert(soundPanel.includes("musicContexts:{}}"),'Area reset preserves the independent master volume levels');
 assert(soundPanel.includes("playMusicPreview(track??id)")&&soundPanel.includes("stopMusicPreview()"),'Inline track preview plays the selected theme and restores the scene');
-console.log('PASS six Settings categories, scrollable audio customization, Account Store route, Display and safe flows');
+console.log('PASS seven Settings categories, scrollable audio customization, Account Store route, Display and safe flows');

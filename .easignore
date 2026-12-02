@@ -20,7 +20,15 @@ apps/mobile/android/
 apps/mobile/ios/
 
 # The mobile bundle imports shared companion logic from backend/src. Keep the
-# source tree available to Metro while excluding generated output and packages.
+# source tree and minimal package metadata available to Metro while excluding
+# unrelated backend migrations, server-only routes, tests and build outputs.
+# This matches the narrow backend allowlist in apps/mobile/.easignore.
+backend/*
+!backend/src/
+!backend/src/**
+!backend/package.json
+!backend/pnpm-lock.yaml
+!backend/tsconfig.json
 backend/node_modules/
 backend/dist*/
 backend/.*/

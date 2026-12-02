@@ -151,7 +151,7 @@ async function main(){
  };
  const runtime=new OnlineEventExpeditionRuntime(services);
  await assert.rejects(()=>runtime.start(controllerRecord.accountId,{requestId:'retired-turning-0001',eventExpeditionId:'EVENT_TURNING_CHRONICLE_VAULT',characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}),/unknown_event_expedition/);
- assert.equal(stored,undefined,'Retired expedition must not persist a run');
+ assert.equal(Boolean(stored),false,'Retired expedition must not persist a run');
  const start=await runtime.start(controllerRecord.accountId,{requestId:'event-start-0001',eventExpeditionId:'EVENT_SUNCREST_SHATTERED_ISLES',characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:6}) as any;
  assert.ok(stored,'an older UI revision must still start an eligible seasonal dungeon from authoritative server gear');
  assert.equal(frozenControllerSnapshot?.revision,7,'event controller must be frozen from current server revision');

@@ -5,7 +5,7 @@ import {recentScreenText} from '../i18n/recent-screens';
 import {useHapticsPreference} from '../storage/haptics';
 import {MusicSettingsPanel} from '../components/MusicSettingsPanel';
 import {defaultVisibleWorldChatIndex} from '../core/world-chat-visibility';
-import {CHAT_TRANSLATION_RELEASED} from '../core/release-flags';
+import {CHAT_TRANSLATION_RELEASED,CUSTOM_REMINDERS_RELEASED} from '../core/release-flags';
 import {chatTranslationPrivacy} from '../i18n/chat-translation-privacy';
 import {appBuildText} from '../i18n/app-build';
 import {APP_BUILD_INFO} from '../app-build';
@@ -64,7 +64,6 @@ type Props={
   onOpenCoopUiGallery?:()=>void;
 };
 // Legacy section IDs remain accepted for existing navigation context; Store is now a separate Account destination.
-const CUSTOM_REMINDERS_RELEASED:boolean=false;
 export type SettingsSection='gameplay'|'notifications'|'chat'|'display'|'appearance'|'accessibility'|'sound'|'account'|'store'|'data'|'guide'|'developer';
 const normalizeSettingsSection=(value?:SettingsSection):SettingsSection=>value==='notifications'&&!CUSTOM_REMINDERS_RELEASED?'gameplay':value==='appearance'||value==='accessibility'?'display':value==='store'?'account':value??'account';
 const PRIVACY_POLICY_URL='https://elroynbenjamins.github.io/veldryn/privacy/';

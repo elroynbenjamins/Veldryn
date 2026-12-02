@@ -22,6 +22,10 @@ on:
       - 'backend/apple-signed-data/notification-supporter-settlement.test.mjs'
       - 'backend/apple-signed-data/notification-supporter-runtime.mjs'
       - 'backend/apple-signed-data/notification-supporter-runtime.test.mjs'
+      - 'backend/apple-signed-data/notification-receipt-recovery.mjs'
+      - 'backend/apple-signed-data/notification-receipt-recovery.test.mjs'
+      - 'docs/operations/apple-notification-receipt-recovery-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-receipt-recovery.test.sql'
       - 'docs/operations/apple-notification-supporter-atomic-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-supporter-atomic.test.sql'
       - 'backend/tests/fixtures/apple-supporter-badge-functions-only.sql'
@@ -51,7 +55,7 @@ jobs:
       - name: Install pinned Apple Server API verifier library
         run: npm ci --prefix backend/apple-signed-data --ignore-scripts
       - name: Validate Apple signed notification, bounded HTTP and transaction ack contracts
-        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/notification-receipt-recovery.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
   postgres-inbox:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -84,3 +88,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-atomic.test.sql
       - name: Validate atomic Supporter renewals, grace, refunds and badge progress
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-atomic.test.sql
+      - name: Validate committed-only notification receipt recovery without replay
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-receipt-recovery.test.sql

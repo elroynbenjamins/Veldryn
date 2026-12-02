@@ -41,5 +41,10 @@ console.log('PASS three published tiers, verified reward previews, optional serv
 
 // Standard dungeon drops are always visible: no collapsible container, no hidden loot.
 assert(details.includes('<FantasyPanel contentStyle={s.rewardPreviewPanel}>')&&details.includes("dungeonRewardPreviewText(language,'Rewards & drop rates')")&&!details.includes("<DungeonDisclosure title={dungeonRewardPreviewText(language,'Rewards & drop rates')}"),'Standard dungeon rewards and drop rates are rendered as ordinary content, not a dropdown');
-assert(details.indexOf("dungeonRewardPreviewText(language,'Rewards & drop rates')")<details.indexOf('dungeon.itemDropRates.length')&&details.indexOf('dungeon.itemDropRates.length')<details.indexOf("<DungeonDisclosure title={ct(language,'details.party')}"),'Published drops remain visible before secondary disclosures');
+const standardRewardStart=details.indexOf('<FantasyPanel contentStyle={s.rewardPreviewPanel}>');
+const standardRewardTitle=details.indexOf("dungeonRewardPreviewText(language,'Rewards & drop rates')",standardRewardStart);
+const standardDropRows=details.indexOf('dungeon.itemDropRates.length',standardRewardTitle);
+const standardRewardEnd=details.indexOf('</FantasyPanel>',standardDropRows);
+const standardPartyDisclosure=details.indexOf("<DungeonDisclosure title={ct(language,'details.party')}",standardRewardEnd);
+assert(standardRewardStart>=0&&standardRewardStart<standardRewardTitle&&standardRewardTitle<standardDropRows&&standardDropRows<standardRewardEnd&&standardRewardEnd<standardPartyDisclosure,'Published standard-dungeon drops remain visible inside their reward panel before secondary disclosures');
 assert(details.includes('gemPityClears')&&details.includes('rawGemPercent')&&details.includes('recipePercent')&&details.includes('catalystPercent'),'Show the existing pity and drop-rate data without fabricating rates');

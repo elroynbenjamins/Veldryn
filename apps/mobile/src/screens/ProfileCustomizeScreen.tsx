@@ -2,7 +2,6 @@ import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
-import {GameButton} from '../components/GameButton';
 import {ProfileAudiencePreviewModal} from '../components/ProfileAudiencePreviewModal';
 import {ProfileIdentityPanel} from '../components/profile/ProfileIdentityPanel';
 import {ProfileLookPanel,WARDROBE_ASSETS,type ChipKind,type ProfileEquipNotice,type UltraLuxeFullSetPort} from '../components/profile/ProfileLookPanel';
@@ -13,7 +12,7 @@ import type {GameState} from '../core/types';
 import {normalizePlayerNameStyle,savePlayerNameStyle,type PlayerNameStylePreference} from '../core/player-name-style';
 import type {SavePlayerNameStyle} from '../core/player-name-style-save';
 import type {ProfileCustomizationDestination} from '../core/profile-customization';
-import {profileWardrobe,wardrobeProgress} from '../core/profile-wardrobe';
+import {profileWardrobe} from '../core/profile-wardrobe';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
 import type {FullSetPlan} from '../core/ultra-luxe-full-set-name';
 import type {OnlineSnapshot} from '../core/online-game-repository';
@@ -28,7 +27,7 @@ export type Section='Look'|'Identity'|'Showcase'|'Appearance';
 type Tab='Look'|'Identity'|'Showcase';
 const TABS:readonly Tab[]=['Look','Identity','Showcase'];
 const resolveTab=(section:Section):Tab=>section==='Appearance'?'Look':section;
-const COLLAPSE_AT=56,NOTICE_MS=6000;
+const NOTICE_MS=6000;
 
 export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigateSource,onDirtyChange,fullSetPort,onEquipUltraLuxe,initialSection='Look'}:{
  state:GameState;onChange:(next:GameState)=>void|Promise<void>;onSaveNameStyle:SavePlayerNameStyle;fullSetPort?:UltraLuxeFullSetPort;onEquipUltraLuxe?:(plan:FullSetPlan)=>Promise<OnlineSnapshot>;
@@ -44,11 +43,11 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const [appearanceDirty,setAppearanceDirty]=useState(false),[nameInputDirty,setNameInputDirty]=useState(false);
  const [appearancePreview,setAppearancePreview]=useState<GameState|null>(null);
  const [previewOpen,setPreviewOpen]=useState(false);
- const [scrolled,setScrolled]=useState(false),[expandOverride,setExpandOverride]=useState<boolean|null>(null);
+ const [expanded,setExpanded]=useState(false);
  const [chip,setChip]=useState<ChipKind>('icon');
  const [notice,setNotice]=useState<ProfileEquipNotice|null>(null),[headerHeight,setHeaderHeight]=useState(0);
  const scrollRef=useRef<ScrollViewInstance>(null);
- const openTab=(next:Tab)=>{setTab(next);scrollRef.current?.scrollTo({y:0,animated:false});setScrolled(false);setExpandOverride(null)};
+ const openTab=(next:Tab)=>{setTab(next);scrollRef.current?.scrollTo({y:0,animated:false});setExpanded(false)};
 
  const draft=useProfileExtensionDraft(state.character?.id);
  const identityDraft=useMemo(()=>draft.value?{...draft.value,bio:draft.bio}:null,[draft.value,draft.bio]);
@@ -76,26 +75,23 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const previewState=useMemo(()=>{const base=appearancePreview??state;
   return {...base,account:{...base.account,playerNameStyle:nameStyle}} as GameState},[appearancePreview,state,nameStyle]);
  const categories=useMemo(()=>profileWardrobe(state,WARDROBE_ASSETS),[state]);
- const progress=useMemo(()=>wardrobeProgress(categories),[categories]);
 
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(null),NOTICE_MS);return()=>clearTimeout(timer)},[notice]);
- const collapsed=expandOverride===null?scrolled:!expandOverride;
+ const collapsed=!expanded;
 
- return <><ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} stickyHeaderIndices={[0]} scrollEventThrottle={32}
-   onScroll={({nativeEvent:{contentOffset}})=>{const next=contentOffset.y>COLLAPSE_AT;
-    setScrolled(previous=>previous===next?previous:next);if(!next)setExpandOverride(null)}}
+ return <><ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} stickyHeaderIndices={[0]}
    keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.header} onLayout={({nativeEvent:{layout}})=>setHeaderHeight(previous=>previous===layout.height?previous:layout.height)}>
    <View style={s.headRow}>
     <Text accessibilityRole="header" style={s.heading}>{profileT(language,"Customize")}</Text>
-    <View style={[s.pill,dirty&&s.pillDirty]}><Text style={[s.pillText,dirty&&s.pillTextDirty]}>
-     {dirty?profileT(language,"UNSAVED CHANGES"):profileT(language,'Collection {percent}%',{percent:progress.percent})}</Text></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"PREVIEW")}</Text></Pressable>
+    {dirty?<Text style={s.pillTextDirty}>{profileT(language,"UNSAVED CHANGES")}</Text>:null}
    </View>
-   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={()=>setExpandOverride(collapsed)} onAudiencePreview={()=>setPreviewOpen(true)}/>
+   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={()=>setExpanded(value=>!value)} onAudiencePreview={()=>setPreviewOpen(true)}/>
    <View accessibilityRole="tablist" style={s.tabs}>
     {TABS.map(value=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:tab===value}} onPress={()=>openTab(value)}
       style={({pressed})=>[s.tab,tab===value&&s.tabOn,pressed&&s.pressed]}>
-     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.tabText,tab===value&&s.tabTextOn]}>{profileText(language,value)}</Text>
+     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.tabText,tab===value&&s.tabTextOn]}>{profileText(language,value==='Look'?'Appearance':value)}</Text>
     </Pressable>)}
    </View>
    {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={setChip} reduceMotion={state.settings.reduceMotion}/>:null}
@@ -113,7 +109,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
    <ProfileShowcasePanel state={state} draft={draft}/>
   </View>
 
-  <View style={s.footer}><GameButton compact title={profileT(language,"Preview as others see me")} tone="secondary" onPress={()=>setPreviewOpen(true)}/></View>
+
  </ScrollView>
 
  {notice?<View accessibilityLiveRegion="polite" style={[s.toast,{top:headerHeight+spacing.md}]}>
@@ -129,17 +125,18 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  scroll:{flex:1},
- root:{padding:spacing.lg,paddingTop:spacing.sm,gap:spacing.md,paddingBottom:spacing.xl},
- header:{gap:9,paddingBottom:9,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
+ root:{padding:spacing.md,paddingTop:spacing.sm,gap:spacing.sm,paddingBottom:spacing.xl},
+ header:{gap:5,paddingBottom:5,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
  headRow:{flexDirection:'row',alignItems:'center',gap:8},
  heading:{...typography.title,color:C.text,flex:1,minWidth:0},
  pill:{maxWidth:'62%',paddingHorizontal:8,paddingVertical:4,borderWidth:1,borderColor:C.info,borderRadius:99,backgroundColor:C.infoSurface},
  pillDirty:{borderColor:C.warning,backgroundColor:C.warningSurface},
  pillText:{fontSize:9,color:C.info,fontWeight:'900',letterSpacing:.6},
- pillTextDirty:{color:C.warning},
- tabs:{flexDirection:'row',gap:4,padding:3,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
- tab:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:4,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:'transparent'},
- tabOn:{backgroundColor:C.selection,borderColor:C.selectionLine},
+ pillTextDirty:{color:C.warning,fontSize:9,fontWeight:'700',maxWidth:'30%'},
+ previewAction:{minHeight:44,justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
+ tabs:{flexDirection:'row',gap:3,borderBottomWidth:1,borderBottomColor:C.line},
+ tab:{flex:1,minWidth:0,minHeight:44,paddingHorizontal:4,alignItems:'center',justifyContent:'center',borderBottomWidth:2,borderBottomColor:'transparent'},
+ tabOn:{borderBottomColor:C.selectionLine},
  tabText:{...typography.bodyStrong,color:C.muted},
  tabTextOn:{color:C.text},
  pressed:{opacity:.72},

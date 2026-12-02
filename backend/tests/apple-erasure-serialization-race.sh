@@ -50,7 +50,7 @@ if [[ "$lock_ready" != true ]]; then
  exit 1
 fi
 if PGOPTIONS='-c lock_timeout=500ms -c statement_timeout=3000ms' \
- psql_ci -c "begin;select lock_slot from private.account_erasure_serial_gate_candidate where account_id='11111111-2222-4333-8444-555555555555' for update;update private.account_erasure_write_fence_candidate set fenced=true where account_id='11111111-2222-4333-8444-555555555555';commit;" \
+ psql_ci -c "begin;select private.account_erasure_serial_gate_begin_candidate('11111111-2222-4333-8444-555555555555');update private.account_erasure_write_fence_candidate set fenced=true where account_id='11111111-2222-4333-8444-555555555555';commit;" \
  >"$scratch/premature-deletion.log" 2>&1; then
  echo "Erasure crossed an active Apple account serialization lock" >&2
  exit 1
@@ -61,7 +61,7 @@ if ! grep -q 'lock timeout' "$scratch/premature-deletion.log"; then
  exit 1
 fi
 wait "$worker_pid"
-psql_ci -c "begin;select lock_slot from private.account_erasure_serial_gate_candidate where account_id='11111111-2222-4333-8444-555555555555' for update;update private.account_erasure_write_fence_candidate set fenced=true where account_id='11111111-2222-4333-8444-555555555555';commit;" >"$scratch/erasure-after-worker.log"
+psql_ci -c "begin;select private.account_erasure_serial_gate_begin_candidate('11111111-2222-4333-8444-555555555555');update private.account_erasure_write_fence_candidate set fenced=true where account_id='11111111-2222-4333-8444-555555555555';commit;" >"$scratch/erasure-after-worker.log"
 if [[ "$(sql "select fenced from private.account_erasure_write_fence_candidate where account_id='11111111-2222-4333-8444-555555555555'")" != "t" ]]; then
  echo "Erasure did not fence the user after active settlement finished" >&2
  exit 1
@@ -80,8 +80,7 @@ fi
 (
  psql_ci <<'SQL' >"$scratch/erasure-first.log" 2>&1
 begin;
-select lock_slot from private.account_erasure_serial_gate_candidate
- where account_id='22222222-3333-4444-8555-666666666666' for update;
+select private.account_erasure_serial_gate_begin_candidate('22222222-3333-4444-8555-666666666666');
 update private.account_erasure_write_fence_candidate set fenced=true
  where account_id='22222222-3333-4444-8555-666666666666';
 select pg_advisory_lock(981161::bigint);

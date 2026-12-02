@@ -174,12 +174,59 @@ async function run(){
   const bad=scope('QA_ROUTED_UNKNOWN');await seed(bad);
   await assert.rejects(routing.commitOnce(bad,receipt(bad,1,'material','UNKNOWN')),/material_review_requires_single_dust_grant/);
   assert.deepEqual(await locations(),vipCredit);
+  // Parked-character storage is independent from active character storage.
+  const parkedStorage={character:{id:otherId,gold:57},inventory:{capacity:1,stacks:[]},overflow:{stacks:[],expiresAtMs:null}};
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{otherCharacters}',$1::jsonb)",[JSON.stringify([parkedStorage])]);
+  const parkedMat={...scope('QA_ROUTED_PARKED'),characterId:otherId};await seed(parkedMat);
+  const pm=receipt(parkedMat,8,'material','COPPER_INGOT');
+  await routing.commitOnce(parkedMat,pm);
+  const parkedAfter=await state();
+  assert.deepEqual(parkedAfter.parked,[{...parkedStorage,inventory:{capacity:1,stacks:[{itemId:'COPPER_INGOT',quantity:8}]}}]);
+  assert.deepEqual(parkedAfter.inventory,vipCredit.inventory);
+  assert.deepEqual(await routing.commitOnce(parkedMat,pm),pm);
+  assert.deepEqual(await state(),parkedAfter);
+  function bundle(s,entries){
+   const sourceKey='combat-v2:solo:'+s.encounterId;
+   const grants=entries.map(([kind,resourceId,amount],i)=>({kind,resourceId,amount,grantSourceId:sourceKey+':'+i}));
+   const body={schemaVersion:1,...s,sourceKey,snapshotDigest,outcomeDigest,policyId,grants,grantDigest:enemyV2SnapshotDigest(grants)};
+   return {...body,receiptDigest:enemyV2SnapshotDigest(body)};
+  }
+  assert.throws(()=>transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalMixedReviewOnly:true}),/mixed_review_requires_claimed_history/);
+  const multi=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalMixedReviewOnly:true,canonicalClaimedHistoryReviewOnly:true});
+  const m=scope('QA_MIXED');await seed(m);
+  const entries=[['gold','gold',13],['companion_essence','essence',5],['material','COPPER_INGOT',3],['material','BOAR_HIDE',4]];
+  const mp=bundle(m,entries);
+  assert.deepEqual(await multi.commitOnce(m,mp),mp);
+  const afterMulti=await state();
+  assert.deepEqual(afterMulti,{...parkedAfter,c:'120',w:'120',g:'120',rev:String(Number(parkedAfter.rev)+4),
+   account:{...parkedAfter.account,companionEssence:24},
+   inventory:{...parkedAfter.inventory,stacks:[...parkedAfter.inventory.stacks,{itemId:'COPPER_INGOT',quantity:3},{itemId:'BOAR_HIDE',quantity:4}]}});
+  const {rows:mh}=await db.query('select body,attachments,claimed_at is not null as claimed from private.reward_inbox_v1 where source_key=$1',[mp.sourceKey]);
+  assert.equal(mh.length,1);assert.ok(mh[0].claimed&&mh[0].attachments.length===0);
+  assert.match(mh[0].body,/13 Gold, 5 Companion Essence, 3 Copper Ingot, 4 Boar Hide/);
+  for(let i=0;i<16;i++)assert.deepEqual(await multi.commitOnce(m,mp),mp);
+  assert.deepEqual(await state(),afterMulti);
+  const noXp=scope('QA_MIXED_XP');await seed(noXp);
+  await assert.rejects(multi.commitOnce(noXp,bundle(noXp,[['gold','gold',13],['skill_xp','combat',4]])),/mixed_review_unsupported_grant/);
+  assert.deepEqual(await state(),afterMulti);
+  // A later resource failure must undo earlier Gold and Essence writes.
+  const late=scope('QA_MIXED_LATE_FAILURE');await seed(late);
+  await assert.rejects(multi.commitOnce(late,bundle(late,[['gold','gold',5],['companion_essence','essence',1000000000]])),/essence_review_balance_limit/);
+  assert.equal(await multi.load(late),null);
+  assert.deepEqual(await state(),afterMulti);
+  // History collision must undo the entire bundle, including the inventory grant.
+  const mc=scope('QA_MIXED_HISTORY_COLLISION');await seed(mc);
+  const mcp=bundle(mc,entries);
+  await db.query("insert into private.reward_inbox_v1(account_id,source_key,source_kind,source_id,title,body,attachments) values ($1::uuid,$2,'gift',gen_random_uuid(),'existing','existing','[]'::jsonb)",[accountId,mcp.sourceKey]);
+  await assert.rejects(multi.commitOnce(mc,mcp),/duplicate key/i);
+  assert.equal(await multi.load(mc),null);
+  assert.deepEqual(await state(),afterMulti);
   await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
   assert.equal((await state()).w,'99');
-  assert.equal((await state()).g,'107');
+  assert.equal((await state()).g,'120');
   assert.equal(connections,0);
-  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback; curated material bank/overflow, expired stock rejection and server VIP capacity');
+  console.log('PASS: actual SQL on disposable PGlite, active/parked Gold, account Essence, revision, 16 retries, Inbox rollback, duplicate roster, missing character, unsupported resource, overflow and drift rejection; material first-stack cap, claimed history, history conflict rollback; curated material bank/overflow, expired stock rejection and server VIP capacity; parked routing and mixed reward rollback/retry');
  }finally{await db.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

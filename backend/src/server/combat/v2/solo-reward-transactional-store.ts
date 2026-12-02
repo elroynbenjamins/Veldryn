@@ -58,6 +58,8 @@ export interface CombatV2RewardSqlStoreDeps {
  readonly canonicalMaterialReviewOnly?:true;
  /** Explicit opt-in for curated materials, server-owned capacity and overflow. */
  readonly canonicalMaterialRoutingReviewOnly?:true;
+ /** Hidden mixed Gold, Essence and curated materials only; requires canonical claimed history. */
+ readonly canonicalMixedReviewOnly?:true;
  /** Use existing already-claimed account history rather than a synthetic Inbox writer. */
  readonly canonicalClaimedHistoryReviewOnly?:true;
 }
@@ -204,7 +206,7 @@ function checkedGold(value:unknown):bigint{
 async function creditCanonicalGoldReview(
  tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,
 ):Promise<CombatV2RewardGrantWriteProof>{
- if(grant.kind!=='gold'||grant.resourceId!=='gold'||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
+ if(grant.kind!=='gold'||grant.resourceId!=='gold')
   fail('gold_review_requires_single_canonical_grant');
  const {row,targetPath}=await lockedCurrencyState(tx,scope);
  const value=await readCurrency(tx,scope,targetPath);
@@ -228,7 +230,7 @@ async function creditCanonicalGoldReview(
 async function creditCanonicalEssenceReview(
  tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,
 ):Promise<CombatV2RewardGrantWriteProof>{
- if(grant.kind!=='companion_essence'||grant.resourceId!=='essence'||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
+ if(grant.kind!=='companion_essence'||grant.resourceId!=='essence')
   fail('essence_review_requires_single_canonical_grant');
  const {row}=await lockedCurrencyState(tx,scope);
  // Account-wide balance, never a new wallet. Verify the initiating character is owned.
@@ -309,22 +311,26 @@ const ROUTED_MATERIALS:Readonly<Record<string,string>>=Object.freeze({
  GEM_DUST:'Gem Dust',COPPER_ORE:'Copper Ore',GREENWOOD_LOG:'Greenwood Log',
  MOSS_FIBER:'Moss Fiber',WOLF_PELT:'Wolf Pelt',IRONWOOD_LOG:'Ironwood Log',
  DUNEWOOD:'Dunewood',SUNSTONE_INGOT:'Sunstone Ingot',
+ COPPER_INGOT:'Copper Ingot',ASTER_IRON_ORE:'Aster-Iron Ore',ASTER_IRON_INGOT:'Aster-Iron Ingot',
+ OATHSTONE_ORE:'Oathstone Ore',OATHSTONE_INGOT:'Oathstone Ingot',CROWNWOOD_LOG:'Crownwood Log',
+ SUNSTONE_ORE:'Sunstone Ore',FROSTIRON:'Frostiron',FROSTIRON_INGOT:'Frostiron Ingot',
+ BOAR_HIDE:'Boar Hide',WISP_DUST:'Wisp Dust',THORN_SAP:'Thorn Sap',
 });
 const routedMaterial=(id:string)=>Object.prototype.hasOwnProperty.call(ROUTED_MATERIALS,id);
-const ROUTING_READ=`select state->'inventory' as inventory,state->'bank' as bank,
- state->'overflow' as overflow,floor(extract(epoch from clock_timestamp())*1000)::text as now_ms
+const ROUTING_READ=`select state#>$2::text[] as inventory,state->'bank' as bank,
+ state#>$3::text[] as overflow,floor(extract(epoch from clock_timestamp())*1000)::text as now_ms
  from public.online_game_states where account_id=$1::uuid`;
 const ENTITLEMENTS_READ=`select vip,vip_plus from private.commerce_entitlements_v1($1::uuid)`;
 const ROUTING_WRITE=`update public.online_game_states set
- state=jsonb_set(jsonb_set(jsonb_set(state,'{inventory,stacks}',$3::jsonb,false),
- '{bank,stacks}',$4::jsonb,false),'{overflow}',$5::jsonb,false),
+ state=jsonb_set(jsonb_set(jsonb_set(state,$10::text[],$3::jsonb,false),
+ '{bank,stacks}',$4::jsonb,false),$11::text[],$5::jsonb,false),
  revision=revision+1,updated_at=now()
  where account_id=$1::uuid and character_id=$2::uuid and revision=$6::bigint
  and state#>>'{character,id}'=$2::text
- and state#>'{inventory,stacks}'=$7::jsonb and state#>'{bank,stacks}'=$8::jsonb
- and state->'overflow'=$9::jsonb
- returning state#>'{inventory,stacks}' as inventory,state#>'{bank,stacks}' as bank,
- state->'overflow' as overflow,revision::text as revision`;
+ and state#>$10::text[]=$7::jsonb and state#>'{bank,stacks}'=$8::jsonb
+ and state#>$11::text[]=$9::jsonb and state#>>$12::text[]=$13::text
+ returning state#>$10::text[] as inventory,state#>'{bank,stacks}' as bank,
+ state#>$11::text[] as overflow,revision::text as revision`;
 type MaterialStack=Record<string,unknown>&{itemId:string;quantity:number};
 function validatedMaterialStacks(value:unknown,id:string,bounded:boolean):MaterialStack[]{
  if(!Array.isArray(value))throw Error('combat_v2_reward_sql_routing_stacks_unverified');
@@ -366,11 +372,15 @@ function boundedDestination(value:unknown,id:string,extra:number,amount:number){
 async function creditCanonicalRoutedMaterialReview(
  tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,grant:SoloRewardGrantV2,
 ):Promise<CombatV2RewardGrantWriteProof>{
- if(grant.kind!=='material'||!routedMaterial(grant.resourceId)||grant.grantSourceId!=='combat-v2:solo:'+scope.encounterId+':0')
+ if(grant.kind!=='material'||!routedMaterial(grant.resourceId))
   fail('routing_material_not_approved');
  if(grant.amount>DUST_CAP)fail('material_review_batch_limit');
- const {row}=await lockedCurrencyState(tx,scope);
- if(row.character_id!==scope.characterId)fail('material_review_active_character_required');
+ const {row,targetPath}=await lockedCurrencyState(tx,scope);
+ // Roster switch stores each character's Inventory and Overflow alongside its character.
+ // Bank is deliberately shared. Never substitute active storage for a parked target.
+ const prefix=targetPath.slice(0,-2);
+ const inventoryPath=[...prefix,'inventory'],overflowPath=[...prefix,'overflow'];
+ const identityPath=[...prefix,'character','id'];
  const owner=await tx.query<GoldRow>(GOLD_PROFILE,[scope.characterId,scope.accountId]);
  if(owner.rows.length!==1)fail('material_review_ownership_unverified');
  const revision=checkedGold(row.revision);
@@ -379,7 +389,7 @@ async function creditCanonicalRoutedMaterialReview(
  const ent=e.rows[0];
  if(e.rows.length!==1||!ent||typeof ent.vip!=='boolean'||typeof ent.vip_plus!=='boolean')
   throw Error('combat_v2_reward_sql_routing_entitlements_unverified');
- const r=await tx.query<{inventory:unknown;bank:unknown;overflow:unknown;now_ms:string}>(ROUTING_READ,[scope.accountId]);
+ const r=await tx.query<{inventory:unknown;bank:unknown;overflow:unknown;now_ms:string}>(ROUTING_READ,[scope.accountId,inventoryPath,overflowPath]);
  const raw=r.rows[0];
  if(r.rows.length!==1||!raw||!record(raw.inventory)||!record(raw.bank)||!record(raw.overflow))
   throw Error('combat_v2_reward_sql_routing_state_unverified');
@@ -409,8 +419,9 @@ async function creditCanonicalRoutedMaterialReview(
   overflow={...overflow,stacks:overflowStacks,expiresAtMs:expiry};
  }
  const saved=await tx.query<{inventory:unknown;bank:unknown;overflow:unknown;revision:string}>(ROUTING_WRITE,[
-  scope.accountId,scope.characterId,JSON.stringify(inv.stacks),JSON.stringify(bank.stacks),JSON.stringify(overflow),
+  scope.accountId,row.character_id,JSON.stringify(inv.stacks),JSON.stringify(bank.stacks),JSON.stringify(overflow),
   String(revision),JSON.stringify(raw.inventory.stacks),JSON.stringify(raw.bank.stacks),JSON.stringify(raw.overflow),
+  [...inventoryPath,'stacks'],overflowPath,identityPath,scope.characterId,
  ]);
  const v=saved.rows[0];
  if(saved.rows.length!==1||!v||v.revision!==String(revision+1n)||
@@ -430,10 +441,12 @@ const INSERT_CLAIMED_HISTORY=`insert into private.reward_inbox_v1
 async function appendCanonicalClaimedHistoryReview(
  tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,receipt:SoloRewardReceiptV2,
 ):Promise<CombatV2RewardInboxWriteProof>{
- const grant=receipt.grants[0];
- const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':ROUTED_MATERIALS[grant.resourceId];
- if(!label)fail('canonical_history_resource_unverified');
- const body=grant.amount+' '+label+' has already been credited. No claim is needed. Receipt: '+receipt.receiptDigest+'.';
+ const labels=receipt.grants.map(grant=>{
+  const label=grant.kind==='gold'?'Gold':grant.kind==='companion_essence'?'Companion Essence':ROUTED_MATERIALS[grant.resourceId];
+  if(!label)fail('canonical_history_resource_unverified');
+  return grant.amount+' '+label;
+ });
+ const body=labels.join(', ')+' already credited. No claim is needed. Receipt: '+receipt.receiptDigest+'.';
  const result=await tx.query<{account_id:string;source_key:string;source_kind:string;source_id:string;title:string;body:string;attachments:unknown;claimed:boolean}>(
   INSERT_CLAIMED_HISTORY,[scope.accountId,receipt.sourceKey,body]);
  const r=result.rows[0];
@@ -467,9 +480,11 @@ export function transactionalSoloRewardStoreV2(
  const canonicalMaterialRoutingReviewOnly=deps.canonicalMaterialRoutingReviewOnly===true;
  if(canonicalMaterialRoutingReviewOnly&&!canonicalMaterialReviewOnly)fail('routing_requires_material_review');
  const canonicalClaimedHistoryReviewOnly=deps.canonicalClaimedHistoryReviewOnly===true;
- const canonicalModes=Number(canonicalGoldReviewOnly)+Number(canonicalEssenceReviewOnly)+Number(canonicalMaterialReviewOnly);
+ const canonicalMixedReviewOnly=deps.canonicalMixedReviewOnly===true;
+ const canonicalModes=Number(canonicalGoldReviewOnly)+Number(canonicalEssenceReviewOnly)+Number(canonicalMaterialReviewOnly)+Number(canonicalMixedReviewOnly);
  if(canonicalModes>1)fail('currency_review_modes_conflict');
  if(canonicalClaimedHistoryReviewOnly&&canonicalModes!==1)fail('history_requires_canonical_review_mode');
+ if(canonicalMixedReviewOnly&&!canonicalClaimedHistoryReviewOnly)fail('mixed_review_requires_claimed_history');
  const applyGrant=deps.writers.applyGrant.bind(deps.writers);
  const appendInbox=deps.writers.appendInbox.bind(deps.writers);
  return {
@@ -538,12 +553,21 @@ export function transactionalSoloRewardStoreV2(
      fail('essence_review_requires_single_canonical_grant');
     if(canonicalMaterialReviewOnly&&(receipt.grants.length!==1||receipt.grants[0].kind!=='material'||(canonicalMaterialRoutingReviewOnly?!routedMaterial(receipt.grants[0].resourceId):receipt.grants[0].resourceId!=='GEM_DUST')))
      fail('material_review_requires_single_dust_grant');
-    // Every grant + Inbox call MUST use the same pinned transaction.
+    // Validate the entire mixed plan before touching anything. XP and any
+    // unreviewed item remain disabled; no injected writer can receive them.
+    if(canonicalMixedReviewOnly&&receipt.grants.some(g=>!(
+     (g.kind==='gold'&&g.resourceId==='gold')||
+     (g.kind==='companion_essence'&&g.resourceId==='essence')||
+     (g.kind==='material'&&routedMaterial(g.resourceId)&&g.amount<=DUST_CAP)
+    )))fail('mixed_review_unsupported_grant');
+    // validateReceipt already pins every source to its exact receipt index.
+    // Each writer reads the new locked revision, so all grants remain atomic,
+    // with one revision increment per grant and exactly one history/receipt.
     for(const grant of receipt.grants){
-     const proof=canonicalGoldReviewOnly
+     const proof=canonicalGoldReviewOnly||(canonicalMixedReviewOnly&&grant.kind==='gold')
       ?await creditCanonicalGoldReview(grantTx,scope,grant)
-      :canonicalEssenceReviewOnly?await creditCanonicalEssenceReview(grantTx,scope,grant)
-      :canonicalMaterialRoutingReviewOnly?await creditCanonicalRoutedMaterialReview(grantTx,scope,grant)
+      :canonicalEssenceReviewOnly||(canonicalMixedReviewOnly&&grant.kind==='companion_essence')?await creditCanonicalEssenceReview(grantTx,scope,grant)
+      :canonicalMaterialRoutingReviewOnly||canonicalMixedReviewOnly?await creditCanonicalRoutedMaterialReview(grantTx,scope,grant)
       :canonicalMaterialReviewOnly?await creditCanonicalMaterialReview(grantTx,scope,grant)
       :await applyGrant(grantTx,clone(scope),clone(grant));
      if(!proof||proof.grantSourceId!==grant.grantSourceId||

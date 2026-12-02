@@ -82,3 +82,16 @@ test('Apple product IDs are case-sensitive; lowercase supporter never dispatches
  const b=createApplePurchaseBridge(d);await assert.rejects(b.buy('supporter'),/UNAVAILABLE/);
  assert.equal(await b.onPurchase({...purchase,productId:'supporter'}),'ignored');assert.equal(calls.length,0);
 });
+
+test('explicit restore synchronizes before enumeration, passive recovery does not prompt',async()=>{
+ const {d,calls}=setup();d.sync=async()=>{calls.push(['sync'])};
+ const available=d.available;d.available=async()=>{calls.push(['available']);return available()};
+ const b=createApplePurchaseBridge(d);await b.restore(false);
+ assert.ok(!calls.some(c=>c[0]==='sync'));calls.length=0;
+ await b.restore(true);assert.deepEqual(calls.slice(0,2),[['sync'],['available']]);
+});
+test('session switch while synchronizing never enumerates or finishes',async()=>{
+ const {d,calls}=setup();d.sync=async()=>{d.owner=async()=>({...owner,sessionId:appAccountToken})};
+ d.available=async()=>{calls.push(['available']);return [purchase]};
+ await assert.rejects(createApplePurchaseBridge(d).restore(true),/ACCOUNT_CHANGED/);assert.equal(calls.length,0);
+});

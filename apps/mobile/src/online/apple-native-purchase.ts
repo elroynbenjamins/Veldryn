@@ -1,20 +1,27 @@
 // Native iOS adapter for the existing pinned expo-iap dependency (5.0.1).
-// Deliberately not mounted. Requires an authenticated settlement endpoint,
+// App-level runtime is mounted behind a hard release gate. Requires an authenticated settlement endpoint,
 // real Sandbox validation, global listener owner and explicit release approval.
 import {Platform} from 'react-native';
-import {requestPurchase,getAvailablePurchases,finishTransaction,initConnection,endConnection,purchaseUpdatedListener,purchaseErrorListener,type Purchase} from 'expo-iap';
+import {requestPurchase,getAvailablePurchases,finishTransaction,fetchProducts,syncIOS,getPendingTransactionsIOS,initConnection,endConnection,purchaseUpdatedListener,purchaseErrorListener,type Purchase} from 'expo-iap';
 import {supabasePublicEndpoint} from './supabase';
 import {createApplePurchaseBridge,type AppleBridgeDeps,type NativeApplePurchase} from './apple-purchase-bridge';
 export const APPLE_NATIVE_PURCHASES_RELEASED=false;
 const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+import type {AppleProductId} from '../content/apple-commerce-products';
+export const appleNativeRuntimeEnabled=()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios'&&supabasePublicEndpoint===STAGING;
 type StorePurchase=Purchase & NativeApplePurchase;
 export type ServerPort=Pick<AppleBridgeDeps<StorePurchase>,'owner'|'prepare'|'settle'>;
 export function createNativeApplePurchaseBridge(server:ServerPort){
  return createApplePurchaseBridge<StorePurchase>({
   ...server,
-  enabled:()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios'&&supabasePublicEndpoint===STAGING,
+  enabled:appleNativeRuntimeEnabled,
   request:async(sku,appAccountToken)=>requestPurchase({type:sku==='Supporter'?'subs':'in-app',request:{apple:{sku,appAccountToken,andDangerouslyFinishTransactionAutomatically:false}}}),
-  available:async()=>await getAvailablePurchases({onlyIncludeActiveItemsIOS:true,alsoPublishToEventListenerIOS:false}) as StorePurchase[],
+  sync:async()=>syncIOS(),
+  available:async()=>{
+   const pending=await getPendingTransactionsIOS();
+   const active=await getAvailablePurchases({onlyIncludeActiveItemsIOS:true,alsoPublishToEventListenerIOS:false});
+   return [...pending,...active] as StorePurchase[];
+  },
   finish:async purchase=>finishTransaction({purchase,isConsumable:false}),
  });
 }
@@ -23,7 +30,7 @@ export function createNativeApplePurchaseBridge(server:ServerPort){
 // release fuse and verified backend are ready. The port owns auth refresh.
 let runtimeActive=false;
 export async function startNativeApplePurchaseRuntime(server:ServerPort,onResult:(result:string)=>void){
- if(!APPLE_NATIVE_PURCHASES_RELEASED||Platform.OS!=='ios'||supabasePublicEndpoint!==STAGING)throw Error('APPLE_BILLING_DISABLED');
+ if(!appleNativeRuntimeEnabled())throw Error('APPLE_BILLING_DISABLED');
  if(runtimeActive)throw Error('APPLE_RUNTIME_ALREADY_STARTED');
  runtimeActive=true;
  const bridge=createNativeApplePurchaseBridge(server);
@@ -38,6 +45,15 @@ export async function startNativeApplePurchaseRuntime(server:ServerPort,onResult
   updates=purchaseUpdatedListener(p=>{void bridge.onPurchase(p as StorePurchase).then(report,()=>report('unresolved'))});
   errors=purchaseErrorListener(()=>report('purchase_incomplete'));
   if(!await initConnection())throw Error('APPLE_CONNECTION_FAILED');
-  return {bridge,stop,invalidate:()=>bridge.invalidate()};
+  return {bridge,stop,invalidate:()=>bridge.invalidate(),prices:async()=>{
+   if(stopped||!appleNativeRuntimeEnabled())throw Error('APPLE_BILLING_DISABLED');
+   const permanent=await fetchProducts({skus:['vip','vipplus'],type:'in-app'});
+   const subscriptions=await fetchProducts({skus:['Supporter'],type:'subs'});
+   const prices:Partial<Record<AppleProductId,string>>={};
+   for(const p of [...(permanent??[]),...(subscriptions??[])]){
+    if(p.platform==='ios'&&(p.id==='vip'||p.id==='vipplus'||p.id==='Supporter')&&typeof p.displayPrice==='string'&&p.displayPrice.trim())prices[p.id]=p.displayPrice;
+   }
+   return prices;
+  }};
  }catch{await stop();throw Error('APPLE_CONNECTION_FAILED')}
 }

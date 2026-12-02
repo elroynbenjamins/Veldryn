@@ -25,3 +25,20 @@ test('catalog retains Play default and Apple-specific purchase text',()=>{
  assert.match(map,/supporter_monthly:\{productId:'Supporter',productType:'subs'\}/);
  assert.match(read('online/apple-native-purchase.ts'),/APPLE_NATIVE_PURCHASES_RELEASED=false/);
 });
+
+test('one app-scoped provider owns native listeners, real localized prices and explicit restore',()=>{
+ const app=readFileSync(new URL('../App.tsx',import.meta.url),'utf8');
+ assert.match(app,/<AuthSessionProvider><ApplePurchaseProvider>/);
+ assert.match(app,/online.refreshCommerce\(appleDelivery.accountId\)/);
+ const provider=read('online/ApplePurchaseProvider.tsx');
+ assert.match(provider,/runtime.bridge.restore\(false\)/);
+ assert.match(provider,/runtime.bridge.restore\(true\)/);
+ assert.match(provider,/owner.sessionId/);
+ assert.match(provider,/await stop\?\.\(\)/);
+ const native=read('online/apple-native-purchase.ts');
+ assert.match(native,/sync:async\(\)=>syncIOS\(\)/);
+ assert.match(native,/getPendingTransactionsIOS\(\)/);
+ assert.match(native,/fetchProducts\(\{skus:\['Supporter'\],type:'subs'\}\)/);
+ assert.match(native,/p.displayPrice/);
+ assert.match(read('components/AppleCommercePanel.tsx'),/useApplePurchaseRuntime\(\)/);
+});

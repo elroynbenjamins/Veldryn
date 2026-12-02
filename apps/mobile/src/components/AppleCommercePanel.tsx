@@ -6,29 +6,20 @@ import {GameButton} from './GameButton';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {loadAccountCommerceEntitlements} from '../online/play-billing';
 import {currentCommerceEntitlements,commerceEntitlementsMatchState,type CommerceEntitlementSnapshot} from '../core/commerce-presentation';
-import {appleCommerceProduct,type AppleProductId} from '../content/apple-commerce-products';
+import {appleCommerceProduct} from '../content/apple-commerce-products';
 import {APPLE_NATIVE_PURCHASES_RELEASED} from '../online/apple-native-purchase';
 import {supabasePublicEndpoint} from '../online/supabase';
+import {useApplePurchaseRuntime,type AppleStoreRuntime} from '../online/ApplePurchaseProvider';
 import {accountText} from '../i18n/account';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {GameState} from '../core/types';
 import type {CommerceProductId} from '../content/commerce-products';
 
 type Props={state:GameState;onChange:(next:GameState)=>void;online?:boolean;onRefreshCommerce?:(expectedAccountId:string)=>Promise<void>};
-// An app-level runtime will provide this port; a Store screen must not
-// initialize a second native connection or attach purchase listeners.
-export type AppleStoreRuntime={
- accountId:string;
- checkoutAvailable:boolean;
- restoreAvailable:boolean;
- supporterAvailable:boolean;
- prices:Partial<Record<AppleProductId,string>>;
- buy:(sku:AppleProductId)=>Promise<void>;
- restore:()=>Promise<{complete:boolean}>;
-};
 const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
-export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime}:{state:Props['state'];online?:boolean;onRefreshCommerce?:Props['onRefreshCommerce'];runtime?:AppleStoreRuntime;onChange?:Props['onChange']}){
+export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime:runtimeOverride}:{state:Props['state'];online?:boolean;onRefreshCommerce?:Props['onRefreshCommerce'];runtime?:AppleStoreRuntime;onChange?:Props['onChange']}){
  const auth=useAuthSession(),C=useGameTheme(),language=state.settings.language;
+ const appRuntime=useApplePurchaseRuntime(),runtime=runtimeOverride??appRuntime.port;
  const a=(key:string)=>accountText(language,key);
  const accountId=auth.session?.user.is_anonymous?undefined:auth.session?.user.id;
  const viewer=useRef(accountId);viewer.current=accountId;
@@ -60,6 +51,7 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
   const listener=AppState.addEventListener('change',next=>{if(next==='active')void refresh()});
   return()=>{revision.current++;viewer.current=undefined;listener.remove()};
  },[accountId,refresh]);
+ useEffect(()=>{if(appRuntime.delivery?.accountId===accountId&&appRuntime.delivery)void refresh()},[appRuntime.delivery,accountId,refresh]);
  const fingerprint=JSON.stringify(state.account.entitlements??{}),last=useRef(fingerprint);
  useEffect(()=>{if(last.current!==fingerprint){last.current=fingerprint;void refresh()}},[fingerprint,refresh]);
  const expires=Date.parse(snapshot?.entitlements.supporterExpiresAt??'');

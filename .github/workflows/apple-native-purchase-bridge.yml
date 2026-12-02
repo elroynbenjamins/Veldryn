@@ -9,6 +9,8 @@ on:
       - 'apps/mobile/tests/apple-purchase-bridge.test.mjs'
       - 'apps/mobile/tests/apple-commerce-ui.test.mjs'
       - 'apps/mobile/src/components/AppleCommercePanel.tsx'
+      - 'apps/mobile/src/online/ApplePurchaseProvider.tsx'
+      - 'apps/mobile/App.tsx'
       - 'apps/mobile/src/components/CommerceCatalog.tsx'
       - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
       - '.github/workflows/apple-native-purchase-bridge.yml'

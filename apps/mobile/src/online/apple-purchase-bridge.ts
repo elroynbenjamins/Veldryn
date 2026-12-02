@@ -12,7 +12,7 @@ export type AppleBridgeDeps<P extends NativeApplePurchase>={
  prepare:(owner:AppleOwner,sku?:AppleSku)=>Promise<AppleContext>;
  settle:(owner:AppleOwner,jws:string)=>Promise<AppleReceipt>;
  request:(sku:AppleSku,appAccountToken:string)=>Promise<unknown>;
- available:()=>Promise<P[]>;finish:(p:P)=>Promise<unknown>;
+ sync?:()=>Promise<unknown>;available:()=>Promise<P[]>;finish:(p:P)=>Promise<unknown>;
 };
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tid=/^[0-9]{1,32}$/;
@@ -78,12 +78,13 @@ export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:Apple
    const g=generation;
    try{return await handle(p,await owner(),g)}catch{return 'unresolved'}
   },
-  async restore(){
+  async restore(synchronize=false){
    active();if(checkoutInFlight||restoring)return fail('APPLE_BILLING_BUSY');
    restoring=true;const g=generation;
    try{
     const o=await owner();await current(o,g);const c=await context(o,g);
     if(!c.restoreAvailable)return fail('APPLE_BILLING_DISABLED');
+    if(synchronize){if(!d.sync)return fail('APPLE_SYNC_UNAVAILABLE');await current(o,g);await d.sync();await current(o,g);}
     const rows=await d.available();await current(o,g);
     if(rows.length>100)return fail('APPLE_RESTORE_REVIEW_REQUIRED');
     const results:AppleBridgeResult[]=[];const seen=new Set<string>();

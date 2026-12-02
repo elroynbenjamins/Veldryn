@@ -45,7 +45,7 @@ export function GuildMemberIdentity({onRoster,onManage,eventAction}:{onRoster?:(
 /** The live home and isolated visual review share the same presentation. */
 export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,eventAction}:{guild:OnlineGuild;role:'leader'|'officer'|'member'|null;members:number|null;onRoster?:()=>void;onManage?:()=>void;eventAction?:ReactNode}){
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const {width,fontScale}=useWindowDimensions(),stackActions=!!eventAction&&(width<380||fontScale>=1.25);
+ const {width,fontScale}=useWindowDimensions(),stackActions=width<380||fontScale>=1.25;
  const backdrop=guildBackgroundSources.get(guild.background_id??'')??guildBackgroundSources.get('guild_plaza')!;
  const actions=<View style={[s.bannerActions,stackActions&&s.bannerActionsStack]}>
    {onRoster?<Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={s.bannerAction}><Text style={s.bannerActionText}>{st('Members')} ›</Text></Pressable>:null}
@@ -60,7 +60,7 @@ export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,ev
 
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- banner:{padding:10,minHeight:96,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:10,overflow:'hidden',backgroundColor:C.panelRaised},bannerName:{fontSize:19,lineHeight:25,fontWeight:'700',color:'#E8ECEF'},bannerMeta:{fontSize:11,lineHeight:17,color:'#D3DCE8'},bannerActions:{maxWidth:106,gap:2,flexShrink:1},bannerActionsStack:{maxWidth:undefined,flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-end',alignItems:'center',gap:6,marginTop:4},bannerAction:{minHeight:44,minWidth:44,justifyContent:'center',paddingHorizontal:4},bannerActionText:{fontSize:11,lineHeight:16,color:'#E8ECEF',fontWeight:'600'},
+ banner:{padding:10,minHeight:96,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:10,overflow:'hidden',backgroundColor:C.panelRaised},bannerName:{fontSize:19,lineHeight:25,fontWeight:'700',color:'#E8ECEF'},bannerMeta:{fontSize:11,lineHeight:17,color:'#D3DCE8'},bannerActions:{maxWidth:106,gap:2,flexShrink:1},bannerActionsStack:{maxWidth:undefined,flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-start',alignItems:'center',gap:6,marginTop:4},bannerAction:{minHeight:44,minWidth:44,justifyContent:'center',paddingHorizontal:4},bannerActionText:{fontSize:11,lineHeight:16,color:'#E8ECEF',fontWeight:'600'},
  card:{gap:11},loading:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0},
  identity:{flexDirection:'row',alignItems:'center',gap:8},
  kicker:{color:C.accent,fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:1},

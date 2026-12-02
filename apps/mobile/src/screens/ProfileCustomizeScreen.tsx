@@ -2,9 +2,10 @@ import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
+import {GameButton} from '../components/GameButton';
 import {ProfileAudiencePreviewModal} from '../components/ProfileAudiencePreviewModal';
 import {ProfileIdentityPanel} from '../components/profile/ProfileIdentityPanel';
-import {ProfileLookPanel,WARDROBE_ASSETS,type ChipKind,type ProfileEquipNotice,type UltraLuxeFullSetPort} from '../components/profile/ProfileLookPanel';
+import {ProfileLookPanel,WARDROBE_ASSETS,type ChipKind,type ProfileEquipNotice,type ProfilePreviewChoice,type UltraLuxeFullSetPort} from '../components/profile/ProfileLookPanel';
 import {ProfileShowcasePanel} from '../components/profile/ProfileShowcasePanel';
 import {ProfileStage} from '../components/profile/ProfileStage';
 import {ProfileWardrobeChips} from '../components/profile/ProfileWardrobeChips';
@@ -45,6 +46,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const [previewOpen,setPreviewOpen]=useState(false);
  const [expanded,setExpanded]=useState(false);
  const [chip,setChip]=useState<ChipKind>('icon');
+ const [choice,setChoice]=useState<ProfilePreviewChoice|null>(null);
  const [notice,setNotice]=useState<ProfileEquipNotice|null>(null),[headerHeight,setHeaderHeight]=useState(0);
  const scrollRef=useRef<ScrollViewInstance>(null);
  const openTab=(next:Tab)=>{setTab(next);scrollRef.current?.scrollTo({y:0,animated:false});setExpanded(false)};
@@ -99,7 +101,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
   <View style={tab==='Look'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Look'?'auto':'none'}>
    <ProfileLookPanel fullSetEnabled={!!onEquipUltraLuxe||!!fullSetPort} fullSetPort={combinedPort} state={state} chip={chip} onChange={onChange} active={tab==='Look'} onNavigateSource={onNavigateSource}
-    onDirtyChange={setAppearanceDirty} onPreviewStateChange={setAppearancePreview} onNotice={setNotice}/>
+    onDirtyChange={setAppearanceDirty} onPreviewStateChange={setAppearancePreview} onNotice={setNotice} onPreviewChoice={setChoice}/>
   </View>
   <View style={tab==='Identity'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Identity'?'auto':'none'}>
    <ProfileIdentityPanel prestige={onEquipUltraLuxe?verifiedNames:undefined} state={state} draft={draft} nameStyle={nameStyle} onNameStyleChange={setNameStyle} onSaveNameStyle={applyNameStyle}
@@ -111,6 +113,11 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
 
  </ScrollView>
+ {tab==='Look'&&choice?<View style={s.choiceBar}>
+  <View style={s.choiceCopy}><Text numberOfLines={2} style={s.choiceName}>{choice.name}</Text><Text style={s.choiceMeta}>{profileT(language,choice.equipped?"Equipped":choice.unlocked?"Trying on":"Locked")}</Text></View>
+  <Pressable accessibilityRole="button" onPress={choice.cancel} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"Cancel")}</Text></Pressable>
+  <GameButton compact title={profileT(language,choice.equipped?"Equipped":choice.unlocked?"Equip":"Locked")} disabled={!choice.unlocked||choice.equipped} onPress={choice.equip}/>
+ </View>:null}
 
  {notice?<View accessibilityLiveRegion="polite" style={[s.toast,{top:headerHeight+spacing.md}]}>
   <Text numberOfLines={2} style={s.toastText}>{profileT(language,'{name} equipped',{name:notice.name})}</Text>
@@ -142,7 +149,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  pressed:{opacity:.72},
  sectionShown:{display:'flex'},
  sectionHidden:{display:'none'},
- footer:{paddingTop:4},
+ choiceBar:{flexDirection:'row',alignItems:'center',gap:8,padding:10,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.bg},choiceCopy:{flex:1,minWidth:0},choiceName:{...typography.bodyStrong,color:C.text},choiceMeta:{...typography.caption,color:C.muted},
  toast:{position:'absolute',left:spacing.lg,right:spacing.lg,minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,
   borderRadius:radii.md,borderWidth:1,borderColor:C.info,backgroundColor:C.infoSurface,
   shadowColor:'#000',shadowOpacity:.45,shadowRadius:12,shadowOffset:{width:0,height:6},elevation:8},

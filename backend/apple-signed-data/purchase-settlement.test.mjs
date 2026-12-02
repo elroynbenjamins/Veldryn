@@ -49,9 +49,9 @@ test('uncertain, mismatched and refunded results cannot finish',async()=>{
  d.ledger.commitVerifiedSettlement=async()=>({durablyCommitted:true,accountId:a,transactionId:'1234',productId:'vip',disposition:'not_entitled'});
  assert.equal((await settleApplePurchase(jws,'credential',d)).mayFinish,false);
 });
-test('supporter cannot settle without confirmed SKU and status evidence',async()=>{
- const {d}=setup();d.verifier.transaction=async()=>({...fact,productId:'supporter',canonicalId:'supporter_monthly',expiresDate:now+1000});
- await assert.rejects(settleApplePurchase(jws,'credential',d),/product_unconfirmed/);
+test('supporter cannot settle without explicit runtime readiness and status evidence',async()=>{
+ const {d}=setup();d.verifier.transaction=async()=>({...fact,productId:'Supporter',canonicalId:'supporter_monthly',expiresDate:now+1000});
+ await assert.rejects(settleApplePurchase(jws,'credential',d),/supporter_not_ready/);
  d.config.supporterConfirmed=true;d.provider.getVerifiedSubscriptionEvidence=async()=>null;
  await assert.rejects(settleApplePurchase(jws,'credential',d),/subscription_evidence_missing/);
 });

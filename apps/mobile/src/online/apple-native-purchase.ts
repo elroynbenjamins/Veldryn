@@ -13,7 +13,7 @@ export function createNativeApplePurchaseBridge(server:ServerPort){
  return createApplePurchaseBridge<StorePurchase>({
   ...server,
   enabled:()=>APPLE_NATIVE_PURCHASES_RELEASED&&Platform.OS==='ios'&&supabasePublicEndpoint===STAGING,
-  request:async(sku,appAccountToken)=>requestPurchase({type:sku==='supporter'?'subs':'in-app',request:{apple:{sku,appAccountToken,andDangerouslyFinishTransactionAutomatically:false}}}),
+  request:async(sku,appAccountToken)=>requestPurchase({type:sku==='Supporter'?'subs':'in-app',request:{apple:{sku,appAccountToken,andDangerouslyFinishTransactionAutomatically:false}}}),
   available:async()=>await getAvailablePurchases({onlyIncludeActiveItemsIOS:true,alsoPublishToEventListenerIOS:false}) as StorePurchase[],
   finish:async purchase=>finishTransaction({purchase,isConsumable:false}),
  });

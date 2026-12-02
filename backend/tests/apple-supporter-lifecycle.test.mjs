@@ -5,7 +5,7 @@ import {effectiveMemberships} from '../supabase/functions/_shared/apple-commerce
 const a='11111111-2222-4333-8444-555555555555',b='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',token='99999999-2222-4333-8444-555555555555';
 const now=1796140801000;
 const ctx={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',accountId:a,appAccountToken:token,originalTransactionId:'1001',now};
-const fact=(extra={},renewal={},outer={})=>({transaction:{store:'apple',environment:'Sandbox',productId:'supporter',canonicalId:'supporter_monthly',transactionId:'1001',originalTransactionId:'1001',appAccountToken:token,purchaseDate:now-1000,signedDate:now-100,expiresDate:now+1000,revocationDate:null,...extra},renewal:{environment:'Sandbox',originalTransactionId:'1001',productId:'supporter',autoRenewProductId:'supporter',autoRenewStatus:1,signedDate:now-100,...renewal},status:1,requestSequence:1,observedAt:now,...outer});
+const fact=(extra={},renewal={},outer={})=>({transaction:{store:'apple',environment:'Sandbox',productId:'Supporter',canonicalId:'supporter_monthly',transactionId:'1001',originalTransactionId:'1001',appAccountToken:token,purchaseDate:now-1000,signedDate:now-100,expiresDate:now+1000,revocationDate:null,...extra},renewal:{environment:'Sandbox',originalTransactionId:'1001',productId:'Supporter',autoRenewProductId:'Supporter',autoRenewStatus:1,signedDate:now-100,...renewal},status:1,requestSequence:1,observedAt:now,...outer});
 const reconcile=(f,prev=null,c=ctx)=>reconcileAppleSupporter(prev,f,c);
 const projection=(s,t=now,owner=a)=>appleSupporterProjection([s],owner,t);
 test('active monthly subscription, cancellation retains paid period, expiry exact boundary',()=>{

@@ -3,7 +3,7 @@ export const APPLE_BUNDLE_ID='com.elroybenjamins.veldryn';
 export const APPLE_PRODUCTS=Object.freeze({
  vip:Object.freeze({canonicalId:'vip',type:'Non-Consumable'}),
  vipplus:Object.freeze({canonicalId:'vip_plus',type:'Non-Consumable'}),
- supporter:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
+ Supporter:Object.freeze({canonicalId:'supporter_monthly',type:'Auto-Renewable Subscription'}),
 });
 const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;

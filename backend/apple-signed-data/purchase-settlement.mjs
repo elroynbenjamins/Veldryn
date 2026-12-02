@@ -29,8 +29,8 @@ export async function settleApplePurchase(signedTransaction,sessionCredential,de
  if(!Number.isSafeInteger(now)||now<=0)reject('invalid_clock');
  const submitted=await deps.verifier.transaction(signedTransaction,owner);
  checkFact(submitted,owner,now);
- // Supporter product ID is provisional until ASC confirmation. Default off.
- if(submitted.canonicalId==='supporter_monthly'&&deps.config.supporterConfirmed!==true)reject('product_unconfirmed');
+ // ASC mapping confirmed: Supporter (1 month). Explicit runtime readiness gate stays off until Sandbox validation.
+ if(submitted.canonicalId==='supporter_monthly'&&deps.config.supporterConfirmed!==true)reject('supporter_not_ready');
  // Retrieve current signed evidence directly from Apple, not a client assertion.
  // A previously valid purchased JWS can predate a refund.
  const freshJws=await deps.provider.getTransactionInfo(submitted.transactionId);

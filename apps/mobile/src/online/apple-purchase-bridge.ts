@@ -1,7 +1,7 @@
 // iOS staging bridge policy. Native and authenticated server adapters are injected.
 // No client receipt proves ownership; no local grant or automatic finishing.
 export type ApplePermanentSku='vip'|'vipplus';
-export type AppleSku=ApplePermanentSku|'supporter';
+export type AppleSku=ApplePermanentSku|'Supporter';
 export type AppleOwner={accountId:string;sessionId:string};
 export type AppleContext=AppleOwner & {appAccountToken:string;checkoutAvailable:boolean;restoreAvailable:boolean;vip:boolean;vipPlus:boolean;supporter?:boolean;supporterAvailable?:boolean};
 export type NativeApplePurchase={store?:string;platform?:string;id?:string;transactionId?:string;productId?:string;purchaseState?:string;purchaseToken?:string|null;appAccountToken?:string|null};
@@ -17,7 +17,7 @@ export type AppleBridgeDeps<P extends NativeApplePurchase>={
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const tid=/^[0-9]{1,32}$/;
 const jws=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-const sku=(p:unknown):p is AppleSku=>p==='vip'||p==='vipplus'||p==='supporter';
+const sku=(p:unknown):p is AppleSku=>p==='vip'||p==='vipplus'||p==='Supporter';
 const same=(a:AppleOwner,b:AppleOwner|null)=>!!b&&a.accountId===b.accountId&&a.sessionId===b.sessionId;
 const fail=(code:string):never=>{throw new Error(code)};
 export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:AppleBridgeDeps<P>){
@@ -42,7 +42,7 @@ export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:Apple
   try{
    await current(o,g);
    const c=await context(o,g);
-   if(!c.restoreAvailable||(p.productId==='supporter'&&c.supporterAvailable!==true))return 'unresolved';
+   if(!c.restoreAvailable||(p.productId==='Supporter'&&c.supporterAvailable!==true))return 'unresolved';
    // Require the native token to match the server binding as a local preflight.
    // The server must independently verify the signed token and transaction.
    if(typeof p.appAccountToken!=='string'||p.appAccountToken.toLowerCase()!==c.appAccountToken.toLowerCase())return 'unresolved';
@@ -68,8 +68,8 @@ export function createApplePurchaseBridge<P extends NativeApplePurchase>(d:Apple
    checkoutInFlight=true;const g=generation;
    try{const o=await owner();await current(o,g);const c=await context(o,g,p);
     if(!c.checkoutAvailable||!c.restoreAvailable)return fail('APPLE_BILLING_DISABLED');
-    if(p==='supporter'&&(c.supporterAvailable!==true||typeof c.supporter!=='boolean'))return fail('APPLE_PRODUCT_UNAVAILABLE');
-    if(p==='vip'&&(c.vip||c.vipPlus)||p==='vipplus'&&c.vipPlus||p==='supporter'&&c.supporter)return fail('APPLE_ALREADY_OWNED');
+    if(p==='Supporter'&&(c.supporterAvailable!==true||typeof c.supporter!=='boolean'))return fail('APPLE_PRODUCT_UNAVAILABLE');
+    if(p==='vip'&&(c.vip||c.vipPlus)||p==='vipplus'&&c.vipPlus||p==='Supporter'&&c.supporter)return fail('APPLE_ALREADY_OWNED');
     await current(o,g);
     await d.request(p,c.appAccountToken); // dispatch acknowledgment is not delivery
    }finally{checkoutInFlight=false}

@@ -27,7 +27,7 @@ test('transaction chain and token cannot move between accounts or products',()=>
 test('VIP and VIP+ are independent; subscription transaction cannot grant Supporter',()=>{
  let {ledger}=add(createAppleLedger(),fact({productId:'vipplus',canonicalId:'vip_plus'}));
  assert.deepEqual(applePermanentBenefits(ledger,a,now),{vip:false,vipPlus:true});
- ledger=add(ledger,fact({productId:'supporter',canonicalId:'supporter_monthly',transactionId:'1002',originalTransactionId:'1002',expiresDate:now+100000})).ledger;
+ ledger=add(ledger,fact({productId:'Supporter',canonicalId:'supporter_monthly',transactionId:'1002',originalTransactionId:'1002',expiresDate:now+100000})).ledger;
  assert.deepEqual(applePermanentBenefits(ledger,a,now),{vip:false,vipPlus:true});
 });
 const source=(x={})=>({vip:false,vipPlus:false,supporter:false,supporterExpiresAt:null,...x});

@@ -36,7 +36,7 @@ export function createAppleBillingServerPort():ServerPort{
   },
   settle:async(owner,signedTransaction):Promise<AppleReceipt>=>{
    const d=await invoke(owner,{action:'settle',signedTransaction});
-   if(d.durablyCommitted!==true||typeof d.transactionId!=='string'||!/^\d{1,32}$/.test(d.transactionId)||typeof d.productId!=='string'||!['vip','vipplus','supporter'].includes(d.productId)||typeof d.disposition!=='string'||!['delivered','already_delivered','not_entitled','review'].includes(d.disposition)||typeof d.mayFinish!=='boolean')throw Error('APPLE_RECEIPT_INVALID');
+   if(d.durablyCommitted!==true||typeof d.transactionId!=='string'||!/^\d{1,32}$/.test(d.transactionId)||typeof d.productId!=='string'||!['vip','vipplus','Supporter'].includes(d.productId)||typeof d.disposition!=='string'||!['delivered','already_delivered','not_entitled','review'].includes(d.disposition)||typeof d.mayFinish!=='boolean')throw Error('APPLE_RECEIPT_INVALID');
    return {accountId:owner.accountId,transactionId:d.transactionId,productId:d.productId,durablyCommitted:true,disposition:d.disposition,mayFinish:d.mayFinish};
   },
  };

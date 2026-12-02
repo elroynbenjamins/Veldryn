@@ -13,10 +13,10 @@ function setup(){
  finish:async p=>{calls.push(['finish',p.id])}};
  return {d,calls};
 }
-test('disabled and provisional subscription never dispatch native purchase',async()=>{
+test('disabled and not-ready subscription never dispatch native purchase',async()=>{
  const {d,calls}=setup();d.enabled=()=>false;
  await assert.rejects(createApplePurchaseBridge(d).buy('vip'),/DISABLED/);
- d.enabled=()=>true;await assert.rejects(createApplePurchaseBridge(d).buy('supporter'),/UNAVAILABLE/);
+ d.enabled=()=>true;await assert.rejects(createApplePurchaseBridge(d).buy('Supporter'),/UNAVAILABLE/);
  assert.equal(calls.length,0);
 });
 test('checkout uses server token and never grants or finishes on request ack',async()=>{
@@ -68,11 +68,17 @@ test('Supporter uses same durable finish path after explicit server confirmation
  const {d,calls}=setup();const prepare=d.prepare;
  d.prepare=async()=>({...await prepare(),supporterAvailable:true,supporter:false});
  const b=createApplePurchaseBridge(d);
- await b.buy('supporter');assert.deepEqual(calls,[['request','supporter',appAccountToken]]);
- d.settle=async()=>({accountId,transactionId:'123',productId:'supporter',durablyCommitted:true,disposition:'delivered',mayFinish:true});
- assert.equal(await b.onPurchase({...purchase,productId:'supporter'}),'delivered');
+ await b.buy('Supporter');assert.deepEqual(calls,[['request','Supporter',appAccountToken]]);
+ d.settle=async()=>({accountId,transactionId:'123',productId:'Supporter',durablyCommitted:true,disposition:'delivered',mayFinish:true});
+ assert.equal(await b.onPurchase({...purchase,productId:'Supporter'}),'delivered');
  d.prepare=async()=>({...await prepare(),supporterAvailable:true,supporter:true});
- await assert.rejects(b.buy('supporter'),/ALREADY_OWNED/);
+ await assert.rejects(b.buy('Supporter'),/ALREADY_OWNED/);
  d.prepare=async()=>({...await prepare(),supporterAvailable:false,supporter:true});
- assert.equal(await b.onPurchase({...purchase,productId:'supporter'}),'unresolved');
+ assert.equal(await b.onPurchase({...purchase,productId:'Supporter'}),'unresolved');
+});
+
+test('Apple product IDs are case-sensitive; lowercase supporter never dispatches',async()=>{
+ const {d,calls}=setup();const prepare=d.prepare;d.prepare=async()=>({...await prepare(),supporterAvailable:true,supporter:false});
+ const b=createApplePurchaseBridge(d);await assert.rejects(b.buy('supporter'),/UNAVAILABLE/);
+ assert.equal(await b.onPurchase({...purchase,productId:'supporter'}),'ignored');assert.equal(calls.length,0);
 });

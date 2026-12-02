@@ -14,7 +14,7 @@ create table private.apple_subscription_snapshot_candidate(
  original_transaction_id text primary key references private.apple_original_chains_candidate(original_transaction_id) on delete restrict,
  account_id uuid not null,
  app_account_token uuid not null,
- product_id text not null default 'supporter' check(product_id='supporter'),
+ product_id text not null default 'Supporter' check(product_id='Supporter'),
  sequence_id bigint not null unique references private.apple_subscription_requests_candidate(sequence_id) on delete restrict,
  transaction_id text not null references private.apple_transactions_candidate(transaction_id) on delete restrict,
  purchase_ms bigint not null,
@@ -53,7 +53,7 @@ declare q bigint;
 begin
  perform private.apple_subscription_session_candidate(a,s,t);
  if o is null or o !~ '^[0-9]{1,32}$' then raise exception 'INVALID_CHAIN';end if;
- if exists(select 1 from private.apple_original_chains_candidate where original_transaction_id=o and (account_id<>a or app_account_token<>t or product_id<>'supporter')) then raise exception 'CHAIN_CONFLICT';end if;
+ if exists(select 1 from private.apple_original_chains_candidate where original_transaction_id=o and (account_id<>a or app_account_token<>t or product_id<>'Supporter')) then raise exception 'CHAIN_CONFLICT';end if;
  insert into private.apple_subscription_requests_candidate(account_id,session_id,app_account_token,original_transaction_id)
  values(a,s,t,o) returning sequence_id into q;
  return q;
@@ -96,11 +96,11 @@ begin
     is distinct from row(tx,purchase,signed,expires,revoked,renewal_signed,provider_status,grace,auto_renew,observed) then raise exception 'EQUAL_SEQUENCE_CONFLICT';end if;
    -- Return current status, not cached success, on exact replay.
    disposition:=case when (old.status=1 and old.expires_ms>now_ms) or (old.status=4 and old.grace_ms>now_ms) then 'already_delivered' else 'not_entitled' end;
-   return jsonb_build_object('accountId',a,'transactionId',tx,'productId','supporter','disposition',disposition);
+   return jsonb_build_object('accountId',a,'transactionId',tx,'productId','Supporter','disposition',disposition);
   end if;
   if observed<old.observed_at or purchase<old.purchase_ms or signed<old.signed_ms or renewal_signed<old.renewal_signed_ms then raise exception 'STALE_PROVIDER_EVIDENCE';end if;
  end if;
- outcome:=private.apple_record_verified_fact_candidate(a,t,'Sandbox','supporter',tx,o,purchase,signed,expires,revoked);
+ outcome:=private.apple_record_verified_fact_candidate(a,t,'Sandbox','Supporter',tx,o,purchase,signed,expires,revoked);
  select * into strict persisted from private.apple_transactions_candidate where transaction_id=tx;
  if row(persisted.signed_ms,persisted.expires_ms,persisted.revoked_ms) is distinct from row(signed,expires,revoked) then raise exception 'STALE_TRANSACTION_EVIDENCE';end if;
  -- Preserve previously earned verified time; checkpoint before changing
@@ -115,7 +115,7 @@ begin
  values(a,coverage,clock_timestamp()) on conflict(account_id) do update set supporter_expires_at=excluded.supporter_expires_at,updated_at=excluded.updated_at;
  perform private.refresh_supporter_badge_progress_v2(a);
  disposition:=case when (provider_status=1 and expires>now_ms) or (provider_status=4 and grace>now_ms) then 'delivered' else 'not_entitled' end;
- return jsonb_build_object('accountId',a,'transactionId',tx,'productId','supporter','disposition',disposition);
+ return jsonb_build_object('accountId',a,'transactionId',tx,'productId','Supporter','disposition',disposition);
  -- Server adds durablyCommitted only after COMMIT succeeds.
 end $$;
 revoke all on function private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz) from public,anon,authenticated,service_role;

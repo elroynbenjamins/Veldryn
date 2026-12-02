@@ -1,12 +1,12 @@
 # StoreKit product mapping and release hold
 
-App Store Connect screenshot supplied 1 December 2026 confirms draft non-consumables `vip` and `vipplus`. Owner recalls `supporter`; the subscription record is not in the screenshot and must be confirmed before checkout or server activation. Use an auto-renewable one-month Supporter subscription in a subscription group, not a non-consumable.
+App Store Connect screenshot supplied 1 December 2026 confirms draft non-consumables `vip` and `vipplus`. App Store Connect subscription screenshot supplied 2 December 2026 confirms reference name Supporter, exact case-sensitive product ID `Supporter`, duration 1 month, level 1, status Prepare for Submission. This is a subscription, not a non-consumable. The screenshot confirms the SKU and duration, not review approval or sandbox availability.
 
 | Account benefit | Apple product ID | Google Play product ID | Apple type |
 | --- | --- | --- | --- |
 | VIP | vip | vip | Non-Consumable |
 | VIP+ | vipplus | vip_plus | Non-Consumable |
-| Supporter | supporter (provisional) | supporter_monthly | Auto-Renewable Subscription |
+| Supporter | Supporter | supporter_monthly | Auto-Renewable Subscription |
 
 Do not rename the canonical account entitlement IDs or Google products. Do not silently accept Android IDs from Apple. Keep all existing Android purchase logic unchanged. No checkout or restore is enabled by these definitions.
 
@@ -15,7 +15,7 @@ Do not rename the canonical account entitlement IDs or Google products. Do not s
 - Verify signed transaction JWS using Apple's supported server library with trusted Apple root certificates, validated bundle and Sandbox environment for staging. The pure normalizer in this PR only checks already-verified payloads; it cannot establish signature trust and must not be exposed as an endpoint.
 - Create a server-only transactional ledger keyed by store/environment/transaction ID, bind original transaction chain to the original account, reject ownership changes and duplicate grants. Merge the canonical account-wide benefit sources across stores without double-counting. Never finish StoreKit transactions before durable server confirmation. Reconcile historical, token-less and family-shared purchases through a separately approved ownership policy.
 - Derive subscription state from authoritative subscription status, expiry, billing retry, grace, renewal, refunds and revocations; a decoded transaction alone does not establish current entitlement. Preserve transaction facts, enforce ordering and idempotency, verify notifications V2 signed payloads independently.
-- Confirm actual ASC Supporter product ID, monthly duration and availability, the agreements/tax/banking, signed TestFlight build and sandbox purchases, restoration, interrupted payment, account switches and notifications. Keep new iOS checkout unavailable until all release gates are met.
+- Verify ASC product availability, submission readiness, agreements/tax/banking, signed TestFlight build and sandbox purchases, restoration, interrupted payment, account switches and notifications. Keep new iOS checkout unavailable until all release gates are met.
 
 References: https://developer.apple.com/documentation/appstoreserverapi/jwstransaction and https://developer.apple.com/documentation/appstoreserverapi/jwstransactiondecodedpayload and https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-availability-for-an-auto-renewable-subscription/
 
@@ -59,7 +59,7 @@ Both PRs were reported non-mergeable at the beginning of this pass after main ad
 
 Apple's Get All Subscription Statuses API distinguishes active (1), expired (2), billing retry (3), billing grace (4), and revoked (5). The new offline policy reconciles independently verified transaction and renewal payloads with the status of an authenticated server-initiated API response. It requires exact staging context, a preexisting server-owned account binding and original chain, bounded observation freshness, and a durable server-allocated request sequence (not implemented yet). Out-of-order requests and older signed evidence cannot override newer state. Automatic renewal being disabled does not terminate an already-paid period. Billing retry without grace and expired/revoked subscriptions do not grant benefits. Grace requires a verified deadline and billing retry flag. Refund tombstones cannot be cleared by an ordinary receipt; refund reversal and recovery require a reviewed ledger transition. Subscription grants are computed at read time and expire at the exact boundary. Other store and promotional sources are not mutated.
 
-The Node adapter now includes Apple's verifyAndDecodeRenewalInfo method. Verified notifications will trigger reconciliation, not independently grant benefits. A real App Store API client, nested notification routing, durable inbox and sequence allocation, transaction and snapshot atomic persistence, scheduled reconciliation, exact product confirmation, secrets, runtime hosting, positive Sandbox testing and integration with account erasure still remain. Do not deploy the isolated fixture schema or enable checkout. Tests cover synthetic status transitions, cancellation, grace, billing retry, expiry, refund/replay, renewal, owner mismatches and cross-store preservation. Latest-head CI is pending.
+The Node adapter now includes Apple's verifyAndDecodeRenewalInfo method. Verified notifications will trigger reconciliation, not independently grant benefits. A real App Store API client, nested notification routing, durable inbox and sequence allocation, transaction and snapshot atomic persistence, scheduled reconciliation, subscription availability verification, secrets, runtime hosting, positive Sandbox testing and integration with account erasure still remain. Do not deploy the isolated fixture schema or enable checkout. Tests cover synthetic status transitions, cancellation, grace, billing retry, expiry, refund/replay, renewal, owner mismatches and cross-store preservation. Latest-head CI is pending.
 
 References: https://developer.apple.com/app-store/subscriptions/ ; https://developer.apple.com/documentation/appstoreservernotifications/status ; https://apple.github.io/app-store-server-library-node/classes/SignedDataVerifier.html
 

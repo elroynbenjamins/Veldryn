@@ -46,8 +46,8 @@ begin
   perform apple_commerce_draft.record_verified_fact(a,t,'Production','vip','1003','1003',100,200,null,null);
   raise exception 'PRODUCTION_ACCEPTED';
  exception when raise_exception then if sqlerrm<>'INVALID_FACT' then raise;end if;end;
- if apple_commerce_draft.record_verified_fact(a,t,'Sandbox','supporter','2001','2001',100,200,1000,null)<>'recorded' then raise exception 'SUBSCRIPTION';end if;
- if apple_commerce_draft.record_verified_fact(a,t,'Sandbox','supporter','2002','2001',900,950,1900,null)<>'recorded' then raise exception 'RENEWAL';end if;
+ if apple_commerce_draft.record_verified_fact(a,t,'Sandbox','Supporter','2001','2001',100,200,1000,null)<>'recorded' then raise exception 'SUBSCRIPTION';end if;
+ if apple_commerce_draft.record_verified_fact(a,t,'Sandbox','Supporter','2002','2001',900,950,1900,null)<>'recorded' then raise exception 'RENEWAL';end if;
  if (select count(*) from apple_commerce_draft.transactions)<>3 then raise exception 'RECEIPT_COUNT';end if;
  if (select revoked_ms from apple_commerce_draft.transactions where transaction_id='1001')<>250 then raise exception 'TOMBSTONE_LOST';end if;
  begin
@@ -55,4 +55,12 @@ begin
   raise exception 'CUSTODY_LOST';
  exception when foreign_key_violation then null;end;
  raise notice 'PASS ledger schema, custody, role isolation, replay, refund, renewal, rollback';
+end $$;
+
+-- App Store Connect SKU is exact-case; lowercase must never create a chain.
+do $$begin
+ begin
+ perform apple_commerce_draft.record_verified_fact('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','Sandbox','supporter','9001','9001',100,200,1000,null);
+ raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'INVALID_FACT' then raise;end if;end;
 end $$;

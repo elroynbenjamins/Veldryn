@@ -1,14 +1,14 @@
 import type {CommerceProductId} from './commerce-products';
 
-export type AppleProductId='vip'|'vipplus'|'supporter';
+export type AppleProductId='vip'|'vipplus'|'Supporter';
 export type AppleProductType='in-app'|'subs';
 
 // App Store IDs are case-sensitive and deliberately independent of Google Play.
-// Supporter is provisional until the exact subscription ID is confirmed in ASC.
+// ASC screenshot confirmed 2026-12-02: exact case-sensitive Supporter, 1 month.
 export const APPLE_COMMERCE_PRODUCTS={
  vip:{productId:'vip',productType:'in-app'},
  vip_plus:{productId:'vipplus',productType:'in-app'},
- supporter_monthly:{productId:'supporter',productType:'subs'},
+ supporter_monthly:{productId:'Supporter',productType:'subs'},
 } as const satisfies Record<CommerceProductId,{productId:AppleProductId;productType:AppleProductType}>;
 
 export const APPLE_ONE_TIME_PRODUCT_IDS=Object.values(APPLE_COMMERCE_PRODUCTS).filter(p=>p.productType==='in-app').map(p=>p.productId);

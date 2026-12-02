@@ -74,7 +74,7 @@ begin
  raise exception 'unexpected success';
  exception when raise_exception then if sqlerrm<>'ACCOUNT_WRITE_FENCED_OR_UNREGISTERED' then raise;end if;end;
  begin
- perform private.apple_commit_permanent_settlement_candidate(null,null,null,'Sandbox','supporter','1','1',1,1,null);
+ perform private.apple_commit_permanent_settlement_candidate(null,null,null,'Sandbox','Supporter','1','1',1,1,null);
  raise exception 'unexpected success';
  exception when raise_exception then if sqlerrm<>'PERMANENT_PRODUCT_REQUIRED' then raise;end if;end;
 end $$;

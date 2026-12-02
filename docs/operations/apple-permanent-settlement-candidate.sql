@@ -11,7 +11,7 @@ create table private.apple_original_chains_candidate(
  original_transaction_id text primary key check(original_transaction_id ~ '^[0-9]{1,32}$'),
  account_id uuid not null,
  app_account_token uuid not null,
- product_id text not null check(product_id in ('vip','vipplus','supporter')),
+ product_id text not null check(product_id in ('vip','vipplus','Supporter')),
  foreign key(account_id,app_account_token) references private.apple_account_bindings_candidate(account_id,app_account_token) on delete restrict,
  unique(original_transaction_id,account_id,app_account_token,product_id)
 );
@@ -27,7 +27,7 @@ create table private.apple_transactions_candidate(
  revoked_ms bigint,
  foreign key(original_transaction_id,account_id,app_account_token,product_id)
   references private.apple_original_chains_candidate(original_transaction_id,account_id,app_account_token,product_id) on delete restrict,
- check((product_id='supporter' and expires_ms is not null and expires_ms>purchase_ms)
+ check((product_id='Supporter' and expires_ms is not null and expires_ms>purchase_ms)
        or (product_id in ('vip','vipplus') and expires_ms is null)),
  check(revoked_ms is null or revoked_ms between purchase_ms and signed_ms)
 );
@@ -51,11 +51,11 @@ declare
  v_tx private.apple_transactions_candidate%rowtype;
 begin
  if p_environment is distinct from 'Sandbox' or p_account is null or p_token is null
-  or p_product is null or p_product not in ('vip','vipplus','supporter')
+  or p_product is null or p_product not in ('vip','vipplus','Supporter')
   or p_tx is null or p_tx !~ '^[0-9]{1,32}$' or p_original is null or p_original !~ '^[0-9]{1,32}$'
   or p_purchase is null or p_purchase<=0 or p_signed is null or p_signed<p_purchase
-  or (p_product='supporter' and (p_expires is null or p_expires<=p_purchase))
-  or (p_product<>'supporter' and p_expires is not null)
+  or (p_product='Supporter' and (p_expires is null or p_expires<=p_purchase))
+  or (p_product<>'Supporter' and p_expires is not null)
   or (p_revoked is not null and (p_revoked<p_purchase or p_revoked>p_signed))
  then raise exception 'INVALID_FACT';end if;
  -- Existing binding is a prerequisite; purchase evidence cannot create it.

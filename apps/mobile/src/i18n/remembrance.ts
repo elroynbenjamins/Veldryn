@@ -33,6 +33,7 @@ const rows={
  monstersDefeated:['Monsters defeated','Besiegte Monster','Monstruos derrotados','Verslagen monsters','Mostri sconfitti','Monstres vaincus','Побеждённые монстры','Yenilen canavarlar'],
  foodEaten:['Food eaten in combat','Im Kampf verzehrte Nahrung','Comida consumida en combate','Voedsel gegeten in gevechten','Cibo consumato in combattimento','Nourriture consommée en combat','Еда, съеденная в бою','Savaşta tüketilen yemek'],
  openSummary:['Open summary','Zusammenfassung öffnen','Abrir resumen','Open overzicht','Apri riepilogo','Ouvrir le bilan','Открыть итоги','Özeti aç'],
+ replayCelebration:['Replay celebration','Feier wiederholen','Repetir celebración','Viering opnieuw afspelen','Ripeti celebrazione','Rejouer la célébration','Повторить празднование','Kutlamayı tekrarla'],
  summaryReady:['Your year of adventure is ready to revisit.','Dein Abenteuerjahr wartet auf dich.','Tu año de aventuras está listo para recordar.','Jouw avonturenjaar staat voor je klaar.','Il tuo anno di avventure è pronto.','Votre année d’aventures vous attend.','Ваш год приключений ждёт вас.','Macera yılın seni bekliyor.'],
  oreMined:['Ore mined','Abgebautes Erz','Mineral extraído','Gedolven erts','Minerale estratto','Minerai extrait','Добытая руда','Çıkarılan cevher'],
  woodCollected:['Wood collected','Gesammeltes Holz','Madera recogida','Verzameld hout','Legna raccolta','Bois récolté','Собранная древесина','Toplanan odun'],

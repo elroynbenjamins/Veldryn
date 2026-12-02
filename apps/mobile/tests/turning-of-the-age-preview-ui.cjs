@@ -25,3 +25,16 @@ assert.match(hook,/entry&&entry\.scope===scope\?entry\.view:null/,'cached displa
 assert.match(screen,/!props\.exchangeGameplayBusy&&!props\.remembranceViewStale/,'stale server projection cannot issue a command');
 assert.match(app,/remembranceViewStale=\{remembrance\.stale\}/,'stale scope forwarded to event screen');
 console.log('PASS: Remembrance stale view recovery and voucher UI fences');
+
+const fireworks=source('src/components/RemembranceFireworks.tsx');
+assert.match(fireworks,/REMEMBRANCE_FIREWORK_WAVES=3/);
+assert.match(fireworks,/REMEMBRANCE_FIREWORK_BURSTS=3/);
+assert.match(fireworks,/REMEMBRANCE_FIREWORK_SPARKS=24/);
+assert.match(fireworks,/useNativeDriver:true/);
+assert.match(fireworks,/pointerEvents="none"/);
+assert.match(festival,/view\.chronicle\.status!=='ready'\|\|stale/,'first open cannot bypass the server reveal');
+assert.match(festival,/!reduceMotion&&!systemReduceMotion/,'both motion preferences respected');
+assert.match(festival,/view\.accountId\+':'\+view\.year/,'first-open flag scoped to account and edition');
+assert.match(festival,/remembranceTickets\[k\]/,'voucher artwork used in native selectable counters');
+assert.match(festival,/keys:\['monstersDefeated','foodEaten','charactersCreated'\]/,'food belongs to Adventure');
+console.log('PASS: Remembrance artwork slots, triple fireworks, motion and food metric fences');

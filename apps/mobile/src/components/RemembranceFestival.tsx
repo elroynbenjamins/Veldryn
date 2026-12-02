@@ -2,9 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
-import {REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
+import {REMEMBRANCE_2026,REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {remembranceHero,remembranceTickets} from '../theme/remembrance-visuals';
+import {remembranceHero,remembranceHeroHasTitle,remembranceTickets} from '../theme/remembrance-visuals';
 import {RemembranceFireworks} from './RemembranceFireworks';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
@@ -46,7 +46,7 @@ export function RemembranceChroniclePanel({view}:{view:ChronicleView}){
   const minutes=Math.max(0,Math.ceil((view.revealsAtMs-view.serverNowMs)/60000));
   const remaining=Math.floor(minutes/1440)+'d '+Math.floor(minutes%1440/60)+'h '+minutes%60+'m';
   return <Panel accentColor={C.selectionLine} style={s.sealed}>
-    <Text accessible={false} style={[s.seal,{color:C.accent}]}>✦</Text>
+    {remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} style={s.sealedTicket} resizeMode="contain"/>:<Text accessible={false} style={[s.seal,{color:C.accent}]}>✦</Text>}
     <Text style={[s.heading,{color:C.text,textAlign:'center'}]}>{t('sealed')}</Text>
     <Text style={[s.copy,{color:C.muted,textAlign:'center'}]}>{t('opens')}</Text>
     <Text style={[s.large,{color:C.accent,textAlign:'center'}]}>{date(view.revealsAtMs,language)} · 00:00 UTC</Text>
@@ -140,18 +140,22 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  const pet=selection?.kind==='pet'?[...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS].find(row=>row.id===selection.reward.id):undefined;
  const companion=selection?.kind==='companion'?EVENT_COMPANIONS.find(row=>row.id===selection.reward.id):undefined;
  return <View style={s.root}><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.page}>
-  <ImageBackground source={remembranceHero} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
+  {remembranceHeroHasTitle?<View style={[s.artHero,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
+   <Image source={remembranceHero} resizeMode="contain" accessibilityLabel={t('title')} style={s.heroGraphic}/>
+   <Text style={[s.heroDate,{color:C.accent}]}>2026 / 2027 · {date(REMEMBRANCE_2026.startsAtMs,language)} – {date(REMEMBRANCE_2026.endsAtMs,language)} UTC</Text>
+  </View>:<ImageBackground source={remembranceHero} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
    <View style={s.shade}/><View style={s.heroCopy}>
     <View style={s.heroKickerRow}><View style={s.heroRule}/><Text style={s.heroKicker}>2026 / 2027</Text><View style={s.heroRule}/></View><Text style={s.heroTitle}>{t('title')}</Text>
     <Text style={s.heroSubtitle}>{t('subtitle')}</Text>
    </View>
-  </ImageBackground>
+  </ImageBackground>}
   <BoardTabs<Tab> label={t('title')} items={[{id:'year',label:t('year')},{id:'shop',label:t('shop')}]} value={tab} onChange={setTab}/>
   {tab==='year'?<View style={s.stack}>
    {view.chronicle.status==='ready'&&!opened?<Panel accentColor={C.selectionLine}>
     <View style={s.detailRow}>{remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} style={s.chronicleTicket} resizeMode="contain"/>:<UiIcon name="calendar" size={44}/>}<View style={s.flex}><Text style={[s.heading,{color:C.text}]}>{t('chronicle')}</Text><Text style={[s.copy,{color:C.muted}]}>{t('summaryReady')}</Text></View></View>
     <GameButton title={t('openSummary')} disabled={!seenLoaded||stale} onPress={openSummary}/>
    </Panel>:<RemembranceChroniclePanel view={view.chronicle}/>}
+   {opened&&view.chronicle.status==='ready'&&!reduceMotion&&!systemReduceMotion?<GameButton compact tone="secondary" title={t('replayCelebration')} disabled={celebrate} onPress={()=>setCelebrate(true)}/>:null}
    <Panel><Text style={[s.eyebrow,{color:C.muted}]}>{t('vouchers')}</Text><View style={[s.vouchers,!two&&s.vouchersStack]}>{kinds.map(k=><Pressable key={k} accessibilityRole="button" accessibilityLabel={t(k)+' '+view.remaining[k]+'/'+REMEMBRANCE_VOUCHERS[k]} onPress={()=>{setKind(k);setTab('shop')}} style={[s.voucher,{backgroundColor:C.panel2,borderColor:C.line}]}>
     {remembranceTickets[k]?<Image source={remembranceTickets[k]} style={s.ticket} resizeMode="contain"/>:null}
     <Text style={[s.large,{color:C.accent}]}>{view.remaining[k]}/{REMEMBRANCE_VOUCHERS[k]}</Text><Text style={[s.meta,{color:C.text,textAlign:'center'}]}>{t(k)}</Text>
@@ -197,6 +201,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  </ScrollView>{celebrate&&!reduceMotion&&!systemReduceMotion&&tab==='year'?<RemembranceFireworks onComplete={()=>setCelebrate(false)}/>:null}</View>;
 }
 const s=StyleSheet.create({
+ artHero:{borderWidth:1,borderRadius:10,overflow:'hidden'},heroGraphic:{width:'100%',aspectRatio:900/318},heroDate:{fontSize:11,fontWeight:'700',textAlign:'center',paddingHorizontal:6,paddingVertical:7},sealedTicket:{width:108,height:74},
  root:{flex:1,minHeight:0,position:'relative'},ticket:{width:'100%',height:50},chronicleTicket:{width:88,height:66},
  page:{padding:12,gap:12,paddingBottom:24},stack:{gap:10},flex:{flex:1,minWidth:0,gap:4},
  hero:{minHeight:152,justifyContent:'flex-end',overflow:'hidden',borderRadius:10,borderWidth:1},heroImage:{borderRadius:10},shade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'rgba(12,13,28,0.58)'},heroCopy:{padding:14,gap:4},

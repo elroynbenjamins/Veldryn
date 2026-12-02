@@ -1,0 +1,91 @@
+name: Remembrance celebration validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/components/Remembrance*.tsx'
+      - 'apps/mobile/src/theme/remembrance-visuals.ts'
+      - 'apps/mobile/assets/event_collectibles/remembrance/**'
+      - 'apps/mobile/src/content/remembrance-view.ts'
+      - 'backend/online/remembrance-chronicle.ts'
+      - 'docs/roadmap/remembrance/remembrance-2026-food-*.sql'
+      - '.github/workflows/remembrance-celebration.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-food-disposable-ci.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare reviewed migration
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          supabase migration new remembrance_2026_food_capture
+          mapfile -t generated < <(git ls-files --others --exclude-standard -- 'supabase/migrations/*_remembrance_2026_food_capture.sql')
+          test "${#generated[@]}" -eq 1
+          cp ../docs/roadmap/remembrance/remembrance-2026-food-candidate.sql "${generated[0]}"
+          cmp -s ../docs/roadmap/remembrance/remembrance-2026-food-candidate.sql "${generated[0]}"
+          mkdir -p "$RUNNER_TEMP/food-migration"
+          cp "${generated[0]}" "$RUNNER_TEMP/food-migration/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-food-migration-candidate
+          path: ${{ runner.temp }}/food-migration/*.sql
+          if-no-files-found: error
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - run: |
+          pnpm --dir backend test:remembrance
+          pnpm --dir apps/mobile typecheck
+          node apps/mobile/tests/turning-of-the-age-preview-ui.cjs
+      - run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-celebration-verified-edge
+          path: |
+            backend/supabase/functions/gameplay/index.ts
+            backend/supabase/functions/coop/index.ts
+          if-no-files-found: error

@@ -13,6 +13,7 @@ export class PassiveTreeRequestErrorV2 extends Error{
 export class PassiveTreeRepositoryV2{
  snapshot:PassiveTreeUiV2|null=null;
  private queue:Promise<unknown>=Promise.resolve();
+ private refreshFlight:Promise<PassiveTreeUiV2>|null=null;
  readonly accountId:string;readonly characterId:string;readonly classId:string;readonly policyVersion:string;
  private readonly transport:PassiveTreeTransportV2;private readonly pending:DurablePendingStore<ScopedPassivePendingV2>;private readonly requestId:()=>string;
  constructor(accountId:string,characterId:string,classId:string,policyVersion:string,transport:PassiveTreeTransportV2,pending:DurablePendingStore<ScopedPassivePendingV2>,requestId:()=>string){
@@ -44,18 +45,28 @@ export class PassiveTreeRepositoryV2{
   }catch(e){if(e instanceof PassiveTreeRequestErrorV2&&e.definitive){await this.pending.write(null);}throw e;}
  }
  /** Refresh recovers an uncertain previous command first; never creates a command. */
- refresh(){return this.serial(async()=>{
-  const p=await this.loadPending();if(p){try{await this.send(p);}catch(e){if(!(e instanceof PassiveTreeRequestErrorV2&&e.definitive))throw e;}}
-  return this.read();
- });}
+ refresh(){
+  // Coalesce only contiguous reads in this authenticated repository instance.
+  // Never reuse a refresh across an enqueued mutation, even before it starts.
+  if(this.refreshFlight)return this.refreshFlight;
+  const task=this.serial(async()=>{
+   const p=await this.loadPending();if(p){try{await this.send(p);}catch(e){if(!(e instanceof PassiveTreeRequestErrorV2&&e.definitive))throw e;}}
+   return this.read();
+  });
+  this.refreshFlight=task;
+  const clear=()=>{if(this.refreshFlight===task)this.refreshFlight=null;};
+  void task.then(clear,clear);
+  return task;
+ }
  execute(command:PassiveTreeCommandV2){
   // Capture before the async queue. A retry resolves the old command, never
   // automatically submits a second action against a changed revision.
   const captured={...command,operation:{...command.operation}};
+  this.refreshFlight=null;
   return this.serial(async()=>{
    if(captured.characterId!==this.characterId||captured.policyVersion!==this.policyVersion)throw Error('choice_client_scope_mismatch');
    const existing=await this.loadPending();
-   if(existing)return this.send(existing);
+   if(existing){await this.send(existing);throw Error('choice_client_recovered_refresh');}
    const current=this.snapshot??await this.read();
    if(current.revision!==captured.expectedRevision)throw Error('choice_client_stale_revision');
    const requestId=this.requestId();

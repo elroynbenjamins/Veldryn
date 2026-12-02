@@ -147,7 +147,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
   const [showAfkDetails,setShowAfkDetails]=useState(false),[showEmotes,setShowEmotes]=useState(focusChatEmotes),[showDeleteControls,setShowDeleteControls]=useState(false);
   const [confirmDefaults,setConfirmDefaults]=useState(false),[confirmDelete,setConfirmDelete]=useState(false);
   const {width,fontScale}=useWindowDimensions(),phone=width<768;
-  const germanSettingsWide=language==='de'&&(width<=340||Math.max(fontScale,state.settings.textScale)>=1.2);
+  const germanSettingsWide=(language==='de'&&width<=340)||Math.max(fontScale,state.settings.textScale)>=1.2;
   const section=selectedSection;
   const navigationStyles=useMemo(()=>makeNavigationStyles(theme),[theme]);
   const sections:SettingsSection[]=['account','gameplay','chat','display','sound','data'];
@@ -198,7 +198,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     </View>
     <View style={navigationStyles.categoryGrid}>
       {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
-        <Text numberOfLines={language==='de'?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
+        <Text numberOfLines={language==='de'||germanSettingsWide?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
       </Pressable>)}
     </View>
     </View>

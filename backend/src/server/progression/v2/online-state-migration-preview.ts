@@ -32,6 +32,10 @@ export interface CharacterMigrationProjectionV2{
   readonly overallCharacterXp:number;
   readonly originalLegacySkills:Readonly<Partial<Record<ProfessionIdV2,{xp:number;level:number}>>>;
   readonly mappedProfessionXp:Readonly<Partial<Record<ProfessionIdV2,number>>>;
+  /** Historical Hunting is not a V2 profession. Preserve its exact saved values. */
+  readonly unmappedLegacySkills:Readonly<Partial<Record<'hunting',{xp:number;level:number}>>>;
+  /** A progressed unmapped skill requires an explicit migration policy before any write. */
+  readonly requiresLegacySkillPolicy:boolean;
 }
 export interface OnlineSnapshotMigrationV2{
   readonly accountId:string;
@@ -45,14 +49,21 @@ function projectCharacter(characterRaw:unknown,skillsRaw:unknown):CharacterMigra
   if(!character||!isUuid(character.id)||!isLevel(character.level)||!isXp(character.xp)||
      !Array.isArray(skillsRaw))throw Error('state_migration_v2_invalid_character');
   const original:Partial<Record<ProfessionIdV2,{xp:number;level:number}>>={};
+  const unmappedLegacySkills:Partial<Record<'hunting',{xp:number;level:number}>>={};
   const xp:Partial<Record<ProfessionIdV2,number>>={};
   const levels:Partial<Record<ProfessionIdV2,number>>={};
   for(const row of skillsRaw){
     const skill=object(row);
-    if(!skill||typeof skill.skillId!=='string'||!KNOWN.has(skill.skillId)||
+    if(!skill||typeof skill.skillId!=='string'||
        !isXp(skill.xp)||!isLevel(skill.level)||
-       Object.prototype.hasOwnProperty.call(original,skill.skillId))
+       Object.prototype.hasOwnProperty.call(original,skill.skillId)||
+       Object.prototype.hasOwnProperty.call(unmappedLegacySkills,skill.skillId))
       throw Error('state_migration_v2_invalid_skill');
+    if(skill.skillId==='hunting'){
+      unmappedLegacySkills.hunting={xp:skill.xp,level:skill.level};
+      continue; // no inferred profession or overall XP grant
+    }
+    if(!KNOWN.has(skill.skillId))throw Error('state_migration_v2_invalid_skill');
     const id=skill.skillId as ProfessionIdV2;
     original[id]={xp:skill.xp,level:skill.level};
     xp[id]=skill.xp;
@@ -69,6 +80,8 @@ function projectCharacter(characterRaw:unknown,skillsRaw:unknown):CharacterMigra
     overallCharacterXp:proposal.overallCharacterXp,
     originalLegacySkills:original,
     mappedProfessionXp:proposal.professionXpV2,
+    unmappedLegacySkills,
+    requiresLegacySkillPolicy:Object.values(unmappedLegacySkills).some(s=>s.xp>0||s.level>1),
   };
 }
 
@@ -108,4 +121,39 @@ export function previewOnlineSnapshotMigrationV2(row:OnlineSnapshotRowV1):Online
     characters:result,
     preservesSourceSnapshot:true,
   };
+}
+
+/** REVIEW ONLY. Caller must obtain the COMPLETE relational roster in the
+ * same consistent database snapshot as the game row. No auth/write authority. */
+export interface LegacySingleCharacterRosterProofV2 {
+  readonly accountId: unknown;
+  readonly gameRevision: unknown;
+  readonly completeOwnedCharacterIds: readonly unknown[];
+}
+
+/** Old single-character saves omitted otherCharacters. Never assume that
+ * omission means an empty roster, or repair a present but malformed roster. */
+export function previewLegacySingleCharacterSnapshotMigrationV2(
+  row:OnlineSnapshotRowV1,proof:LegacySingleCharacterRosterProofV2,
+):OnlineSnapshotMigrationV2{
+  const state=object(row?.state);
+  if(!state||Object.prototype.hasOwnProperty.call(state,'otherCharacters'))
+    throw Error('state_migration_v2_not_legacy_single_character');
+  if(!row||!isUuid(row.account_id)||!isUuid(row.character_id)||
+     !Number.isSafeInteger(row.revision)||Number(row.revision)<0||
+     !proof||!isUuid(proof.accountId)||
+     proof.accountId.toLowerCase()!==row.account_id.toLowerCase()||
+     proof.gameRevision!==row.revision||
+     !Array.isArray(proof.completeOwnedCharacterIds)||
+     proof.completeOwnedCharacterIds.length!==1||
+     !Object.prototype.hasOwnProperty.call(proof.completeOwnedCharacterIds,0)||
+     !isUuid(proof.completeOwnedCharacterIds[0])||
+     proof.completeOwnedCharacterIds[0].toLowerCase()!==row.character_id.toLowerCase())
+    throw Error('state_migration_v2_unverified_single_roster');
+  const active=object(state.character);
+  if(!active||!isUuid(active.id)||active.id.toLowerCase()!==row.character_id.toLowerCase())
+    throw Error('state_migration_v2_active_character_mismatch');
+  return previewOnlineSnapshotMigrationV2({
+    ...row,state:{...state,otherCharacters:[]},
+  });
 }

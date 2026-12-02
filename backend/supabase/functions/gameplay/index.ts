@@ -166,7 +166,7 @@ var init_meal_buffs = __esm({
 });
 
 // ../apps/mobile/src/content/faith.ts
-var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, HOLY_WATER_SOURCES, faithBlessingDef;
+var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, FAITH_BLESSING_GROUPS, HOLY_WATER_SOURCES, faithBlessingDef;
 var init_faith = __esm({
   "../apps/mobile/src/content/faith.ts"() {
     "use strict";
@@ -203,6 +203,13 @@ var init_faith = __esm({
       { id: "UNDYING_LIGHT", name: "Undying Light", level: 90, family: "hp", bonus: 12 / 100 },
       { id: "ETERNAL_ENLIGHTENMENT", name: "Eternal Enlightenment", level: 95, family: "xp", bonus: 6 / 100 }
     ];
+    FAITH_BLESSING_GROUPS = [
+      { id: "combat", label: "Combat", families: ["attack", "defense", "hp", "combatSpeed"] },
+      { id: "gathering", label: "Gathering", families: ["gathering"] },
+      { id: "production", label: "Production", families: ["production"] },
+      { id: "experience", label: "Experience", families: ["xp"] },
+      { id: "events", label: "Events", families: ["eventCurrency"] }
+    ];
     HOLY_WATER_SOURCES = [
       { monsterId: "FIELD_WISP", chance: 0.16, min: 1, max: 2 },
       { monsterId: "DROWNED_PILGRIM", chance: 0.32, min: 2, max: 4 },
@@ -215,22 +222,70 @@ var init_faith = __esm({
   }
 });
 
+// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
+function isActivityLoadoutFaithGroup(value) {
+  return ACTIVITY_LOADOUT_FAITH_GROUPS.some((group) => group === value);
+}
+function activityLoadoutBlessingMatchesGroup(group, id) {
+  const blessing = faithBlessingDef(id);
+  return !!blessing && FAITH_BLESSING_GROUPS.some((row) => row.id === group && row.families.includes(blessing.family));
+}
+function normalizeSavedActivitySelections(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
+  const source = raw2, pet2 = source.petId, faith = source.faithSelections;
+  const petField = pet2 === null || typeof pet2 === "string" && pet2.trim().length > 0 && pet2.length <= 180 ? { petId: pet2 } : {};
+  if (!faith || typeof faith !== "object" || Array.isArray(faith)) return petField;
+  const selections = {};
+  for (const [group, id] of Object.entries(faith)) {
+    if (isActivityLoadoutFaithGroup(group) && typeof id === "string" && activityLoadoutBlessingMatchesGroup(group, id)) selections[group] = id;
+  }
+  return { ...petField, faithSelections: selections };
+}
+var ACTIVITY_LOADOUT_FAITH_GROUPS;
+var init_activity_loadout_selection_storage = __esm({
+  "../apps/mobile/src/core/activity-loadout-selection-storage.ts"() {
+    "use strict";
+    init_faith();
+    ACTIVITY_LOADOUT_FAITH_GROUPS = ["combat", "gathering", "production", "experience"];
+  }
+});
+
 // ../apps/mobile/src/core/faith.ts
+function verifiedGroupedSelections(raw2, level) {
+  if (raw2 === void 0) return void 0;
+  const result = {};
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return result;
+  for (const group of ACTIVITY_LOADOUT_FAITH_GROUPS) {
+    const id = raw2[group];
+    if (typeof id === "string" && activityLoadoutBlessingMatchesGroup(group, id) && faithBlessingDef(id).level <= level) result[group] = id;
+  }
+  return result;
+}
 function normalizeFaith(raw2) {
   const xp = typeof raw2?.xp === "number" && Number.isFinite(raw2.xp) ? Math.max(0, Math.min(MAX_XP, Math.floor(raw2.xp))) : 0;
   const selected2 = faithBlessingDef(raw2?.selectedBlessingId), p = raw2?.practice, tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   const practice = tier && Number.isSafeInteger(p.remaining) && p.remaining > 0 && p.remaining <= MAX_FAITH_PRACTICES && Number.isSafeInteger(p.lastClaimAtMs) && p.lastClaimAtMs >= 0 && Number.isSafeInteger(p.progressMs) && p.progressMs >= 0 && p.progressMs < tier.seconds * 1e3 ? { tierId: tier.id, remaining: p.remaining, lastClaimAtMs: p.lastClaimAtMs, progressMs: p.progressMs } : void 0;
-  return { xp, selectedBlessingId: selected2 && selected2.level <= levelFromXp(xp) ? selected2.id : void 0, favoriteBlessingIds: Array.isArray(raw2?.favoriteBlessingIds) ? [...new Set(raw2.favoriteBlessingIds.filter((id) => typeof id === "string" && faithBlessingDef(id)))] : [], hideWeakerBlessings: raw2?.hideWeakerBlessings !== false, practice };
+  const grouped = verifiedGroupedSelections(raw2?.selectedBlessingIds, levelFromXp(xp));
+  const legacy = selected2 && selected2.level <= levelFromXp(xp) ? selected2.id : void 0;
+  return { xp, ...grouped === void 0 ? {} : { selectedBlessingIds: grouped }, selectedBlessingId: grouped === void 0 ? legacy : legacy && Object.values(grouped).includes(legacy) ? legacy : Object.values(grouped)[0], favoriteBlessingIds: Array.isArray(raw2?.favoriteBlessingIds) ? [...new Set(raw2.favoriteBlessingIds.filter((id) => typeof id === "string" && faithBlessingDef(id)))] : [], hideWeakerBlessings: raw2?.hideWeakerBlessings !== false, practice };
+}
+function activeFaithPreferences(state) {
+  return normalizeFaith({ ...state.character?.faith, xp: Math.max(state.character?.faith?.xp ?? 0, state.skills.find((s) => s.skillId === "faith")?.xp ?? 0) });
 }
 function updateFaithPreference(state, kind, id, enabled) {
   if (!state.character) throw new Error("Create a character first.");
-  const faith = normalizeFaith(state.character.faith);
+  const faith = activeFaithPreferences(state);
   if (kind === "hide") faith.hideWeakerBlessings = !!enabled;
   else {
     const blessing = faithBlessingDef(id);
     if (!blessing) throw new Error("Unknown blessing.");
     if (kind === "blessing") {
       if (blessing.level > faithLevel(state)) throw new Error("Requires Faith level " + blessing.level);
+      if (faith.selectedBlessingIds !== void 0) {
+        const group = ACTIVITY_LOADOUT_FAITH_GROUPS.find((g) => activityLoadoutBlessingMatchesGroup(g, blessing.id));
+        if (!group) throw Error("Unknown blessing category.");
+        faith.selectedBlessingIds[group] = blessing.id;
+      }
       faith.selectedBlessingId = blessing.id;
     } else faith.favoriteBlessingIds = enabled ? [.../* @__PURE__ */ new Set([...faith.favoriteBlessingIds, blessing.id])] : faith.favoriteBlessingIds.filter((b) => b !== blessing.id);
   }
@@ -247,7 +302,7 @@ function removeWater(stacks, quantity2) {
 }
 function reserveFaithPractice(state, tierId, count, now) {
   if (!state.character) throw new Error("Create a character first.");
-  const faith = normalizeFaith(state.character.faith), tier = FAITH_TIERS.find((t) => t.id === tierId);
+  const faith = activeFaithPreferences(state), tier = FAITH_TIERS.find((t) => t.id === tierId);
   if (faith.practice) throw new Error("Stop the current practice first.");
   if (!tier || tier.level > faithLevel(state)) throw new Error("Faith tier is locked.");
   if (faith.xp >= MAX_XP) throw new Error("Faith is mastered.");
@@ -259,7 +314,7 @@ function reserveFaithPractice(state, tierId, count, now) {
 }
 function settleFaithPractice(state, now, capSeconds) {
   const empty2 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0, faithActions: 0, faithXp: 0, holyWaterConsumed: 0 };
-  const normalized = normalizeFaith(state.character?.faith), skillXp = state.skills.find((s) => s.skillId === "faith")?.xp ?? 0, faith = { ...normalized, xp: Math.max(normalized.xp, skillXp) }, reservation = state.activity?.faithPractice, reservationTier = FAITH_TIERS.find((t) => t.id === reservation?.tierId);
+  const faith = activeFaithPreferences(state), reservation = state.activity?.faithPractice, reservationTier = FAITH_TIERS.find((t) => t.id === reservation?.tierId);
   const p = faith.practice ?? (reservation && reservationTier ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: Math.floor(Math.max(0, Math.min(0.999999, reservation.progressFraction)) * reservationTier.seconds * 1e3) } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   if (!state.character || !p || !tier || now < p.lastClaimAtMs) return { state, reward: empty2, refund: 0 };
   const elapsed = Math.min(capSeconds * 1e3, now - p.lastClaimAtMs), speed = mealSpeedFactor(state.character, "noncombat"), total = p.progressMs + elapsed * speed;
@@ -271,7 +326,7 @@ function settleFaithPractice(state, now, capSeconds) {
   return { state: { ...state, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: faith.xp + xp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
 }
 function cancelFaithPractice(state) {
-  const faith = normalizeFaith(state.character?.faith), reservation = state.activity?.faithPractice, p = faith.practice ?? (reservation ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: 0 } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
+  const faith = activeFaithPreferences(state), reservation = state.activity?.faithPractice, p = faith.practice ?? (reservation ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: 0 } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   if (!state.character || !p || !tier) return { state, refund: 0 };
   return { state: { ...state, character: { ...state.character, faith: { ...faith, practice: void 0 } } }, refund: p.remaining * tier.water };
 }
@@ -280,19 +335,32 @@ function affordableFaithPracticeCount(state, tierId) {
   if (!tier || tier.level > faithLevel(state) || faithLevel(state) >= 100) return 0;
   return Math.min(MAX_FAITH_PRACTICES, Math.floor(holyWaterAvailable(state) / tier.water));
 }
-var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, holyWaterAvailable, faithPracticeAvailability;
+var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings, holyWaterAvailable, faithPracticeAvailability;
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
     "use strict";
     init_meal_buffs();
     init_faith();
     init_progression();
+    init_activity_loadout_selection_storage();
     MAX_XP = totalXpAtLevel(100);
     MAX_FAITH_PRACTICES = 1e3;
     faithLevel = (state) => levelFromXp(Array.isArray(state) ? state.find((s) => s.skillId === "faith")?.xp ?? 0 : Math.max(normalizeFaith(state.character?.faith).xp, state.skills.find((s) => s.skillId === "faith")?.xp ?? 0));
-    selectedFaithBlessing = (state) => {
-      const raw2 = state.character?.faith, blessing = faithBlessingDef(raw2?.selectedBlessingId);
-      return blessing && blessing.level <= faithLevel(state) ? blessing : void 0;
+    selectedFaithBlessing = (state, group) => {
+      const raw2 = state.character?.faith, level = faithLevel(state);
+      const grouped = verifiedGroupedSelections(raw2?.selectedBlessingIds, level);
+      if (grouped !== void 0) {
+        const ids2 = Object.values(grouped), id = group ? grouped[group] : raw2?.selectedBlessingId && ids2.includes(raw2.selectedBlessingId) ? raw2.selectedBlessingId : ids2[0];
+        return faithBlessingDef(id);
+      }
+      const blessing = faithBlessingDef(raw2?.selectedBlessingId);
+      return blessing && blessing.level <= level && (!group || activityLoadoutBlessingMatchesGroup(group, blessing.id)) ? blessing : void 0;
+    };
+    selectedFaithBlessings = (state) => {
+      const grouped = verifiedGroupedSelections(state.character?.faith?.selectedBlessingIds, faithLevel(state));
+      if (grouped !== void 0) return Object.values(grouped).map((id) => faithBlessingDef(id));
+      const legacy = selectedFaithBlessing(state);
+      return legacy ? [legacy] : [];
     };
     holyWaterAvailable = (state) => [...state.inventory.stacks, ...state.bank.stacks].filter((s) => s.itemId === HOLY_WATER_ID).reduce((n, s) => n + s.quantity, 0);
     faithPracticeAvailability = (state, tierId, count) => {
@@ -45905,7 +45973,7 @@ function authorizeEnemyV2EngineExecution(input, authority) {
 }
 
 // live-edge-v2-disabled:./v2/equipment-trait-engine-authority
-function authorizeEquipmentV2TraitEngine(input, authority) {
+function legacyEquipmentAuthorityDenied(input, authority) {
   if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return /* @__PURE__ */ new Map();
 }
@@ -45965,13 +46033,22 @@ function sequenceDamageActionV2() {
 }
 
 // live-edge-v2-disabled:./v2/equipment-trait-engine-runtime
-var EquipmentTraitRuntimeV2 = class {
+var LegacyEquipmentRuntimeDenied = class {
   constructor() {
     throw Error("combat_v2_not_available_in_live_edge_bundle");
   }
 };
 
-// live-edge-v2-disabled:./v2/equipment-private-hit-qa-v22
+// live-edge-v2-disabled:./v2/choice-progression-engine-authority
+function authorizeChoiceEngineV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return /* @__PURE__ */ new Map();
+}
+function choiceDamageMultiplierV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:legacy-blocked-hit-review
 function authorizeEq2PrivateHitQaV22(input, authority) {
   if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
@@ -45983,7 +46060,7 @@ function authorizePrivateDamageGemReviewV2(input, authority) {
   return void 0;
 }
 
-// live-edge-v2-disabled:./v2/dungeon-reward-engine-v2
+// live-edge-v2-disabled:legacy-blocked-reward-review
 function authorizeDungeonRewardEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player) => player.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
@@ -46448,11 +46525,15 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
+  if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
+    throw Error("combat_v2_mixed_choice_review_authority");
+  const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
-  const equipmentSources = authorizeEquipmentV2TraitEngine(input, equipmentTraitAuthority);
-  const equipmentTraitRuntime = equipmentTraitAuthority ? new EquipmentTraitRuntimeV2(equipmentSources) : void 0;
+  const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
+  const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id, p]) => [id, p.retaliationBps]));
+  const equipmentTraitRuntime = equipmentTraitAuthority || passiveRetaliation.size > 0 ? new LegacyEquipmentRuntimeDenied(equipmentSources, passiveRetaliation) : void 0;
   const dungeonRewards = authorizeDungeonRewardEngineV2(input, dungeonRewardAuthority);
   if (eq2PrivateHitAuthority !== void 0 && (equipmentTraitAuthority !== void 0 || dungeonRewardAuthority !== void 0 || partySyncAuthority !== void 0 || reviewAiPolicy === "tactical")) throw Error("eq2_private_hit_v22_mixed_authority");
   const eq2PrivateHit = authorizeEq2PrivateHitQaV22(input, eq2PrivateHitAuthority);
@@ -46476,7 +46557,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const v2Encounter = players.some((player) => Boolean(player.definition.combatV2));
   const tacticalAi = v2Encounter && reviewAiPolicy === "tactical";
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
-  const rng = new CombatRng(input.seed, rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
+  const rng = new CombatRng(input.seed, choiceAuthority !== void 0 || rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
   const events = [{ atMs: 0, type: "combat_start", ...actionRng ? { detail: rngReviewPolicy } : {} }];
   let runCapstone = () => {
   };
@@ -46845,6 +46926,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
       raw2 *= 1 - clamp4(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
     }
+    if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
       for (const row of privateDamageGem.incomingReductions(now, target2)) {
@@ -47210,10 +47292,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           target2.damageDone += bonus;
           events.push({
             atMs: now,
-            type: "equipment_trait_trigger",
+            type: outcome.traitId === "passive_retaliation" ? "passive_trigger" : "equipment_trait_trigger",
             actorId: target2.definition.id,
             targetId: source.definition.id,
-            abilityId: "V2_EQUIPMENT_TRAIT:" + outcome.traitId,
+            abilityId: outcome.traitId === "passive_retaliation" ? "V2_PASSIVE:RETALIATION" : "V2_EQUIPMENT_TRAIT:" + outcome.traitId,
             amount: Math.round(bonus * 100) / 100,
             detail: "retaliation_no_recursive_trigger"
           });
@@ -51055,8 +51137,7 @@ function characterPermanentMultipliers(state) {
   if (!c) return result;
   const explorationLevel = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
   result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
-  const blessing = selectedFaithBlessing(state);
-  if (blessing) {
+  for (const blessing of selectedFaithBlessings(state)) {
     if (blessing.family === "attack") result = merge(result, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });
     if (blessing.family === "combatSpeed") result = merge(result, { ...BASE, combatSpeedMultiplier: 1 + blessing.bonus });
     if (blessing.family === "defense") result = merge(result, { ...BASE, incomingDamageMultiplier: 1 - blessing.bonus });
@@ -52653,6 +52734,21 @@ function currentRegionId(state) {
   return WORLD_ZONES[0].id;
 }
 
+// ../apps/mobile/src/core/activity-loadout-protection.ts
+function savedLoadoutProtection(state, itemId, instanceId) {
+  const references = [];
+  for (const character of [state.character, ...(state.otherCharacters ?? []).map((row) => row.character)]) {
+    if (!character) continue;
+    for (const preset of character.savedLoadouts ?? []) {
+      if (!preset) continue;
+      const exact = instanceId !== void 0 && Object.values(preset.equipmentInstanceIds ?? {}).includes(instanceId);
+      const legacy = Object.entries(preset.equipment ?? {}).some(([slot, id]) => id === itemId && !preset.equipmentInstanceIds?.[slot]);
+      if (exact || legacy) references.push({ characterId: character.id, loadoutId: preset.id, slotIndex: preset.slotIndex, kind: exact ? "exact" : "legacy" });
+    }
+  }
+  return { protected: references.length > 0, references };
+}
+
 // ../apps/mobile/src/core/crafted-gear-rarity.ts
 var CRAFTED_MYTHIC_CHANCE = 1e-3;
 var CRAFTED_LEGENDARY_CHANCE = 2e-3;
@@ -53265,6 +53361,7 @@ function gearEnhancement(state, itemId) {
 }
 function canDisposeLegacyEquipment(state, itemId, location, quantity2) {
   if (!Number.isSafeInteger(quantity2) || quantity2 <= 0) return false;
+  if (savedLoadoutProtection(state, itemId).protected) return false;
   const unmarked = (stacks) => stacks.reduce((sum, row) => sum + (row.itemId === itemId && row.instanceId === void 0 && Number.isSafeInteger(row.quantity) && row.quantity > 0 ? row.quantity : 0), 0);
   if (unmarked(location === "equipment_pouch" ? state.character?.equipmentPouch?.stacks ?? [] : state[location].stacks) < quantity2) return false;
   const allCharacters = [state.character, ...(state.otherCharacters ?? []).map((entry2) => entry2.character)].filter(
@@ -55416,7 +55513,7 @@ function effectiveStats(state) {
   defense *= mastery.defense;
   const permanent = characterPermanentMultipliers(state);
   attack *= permanent.combatPowerMultiplier;
-  const faithBlessing = selectedFaithBlessing(state);
+  const faithBlessing = selectedFaithBlessing(state, "combat");
   if (faithBlessing?.family === "hp") hp = Math.ceil(hp * (1 + faithBlessing.bonus));
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
@@ -55465,7 +55562,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (!cumulativeMonsterUnlockIds(state).includes(monsterId) && !(m.regionalAreaAutoUnlock && state.character.level >= areaUnlockLevel)) throw new Error("Monster not unlocked");
   if (m.boss) throw new Error("Bosses use challengeFallenKnight");
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
-  return { ...state, outOfCombatSinceMs: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state)?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  return { ...state, outOfCombatSinceMs: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: normalizeTrainingFocus(state.character.trainingFocus), classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
 }
 function regionalEquippedTierGap(state, expectedTier) {
   if (!state.character || expectedTier <= 0) return 0;
@@ -55476,16 +55573,18 @@ function regionalEquippedTierGap(state, expectedTier) {
   }, 0);
   return (gap + Math.max(0, 10 - items.length) * expectedTier) / 10;
 }
-function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true) {
+function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index = 0, allowAutoTravel = true, boundaryReview, previousKind) {
   if (!state.character) throw new Error("Create a character first.");
   if (state.activity) throw new Error("Stop the current activity before starting the queue.");
   const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)), next = queue[index];
   if (!next) throw new Error("Action queue is empty.");
   try {
-    const readiness = queuedActivityReadiness(state, next, allowAutoTravel);
+    const prepared = boundaryReview ? boundaryReview(JSON.parse(JSON.stringify(state)), { ...next }, nowMs, previousKind) : state;
+    if (boundaryReview && (prepared.activity || prepared.character?.id !== state.character.id || prepared.character?.classTraining)) throw Error("queue_boundary_invalid_candidate");
+    const readiness = queuedActivityReadiness(prepared, next, allowAutoTravel);
     if (!readiness.ready) throw new Error(readiness.blocker);
     const destination = activityQueueRegion(next);
-    const launch = allowAutoTravel && destination && destination.id !== state.currentRegionId ? { ...state, currentRegionId: destination.id } : state;
+    const launch = allowAutoTravel && destination && destination.id !== state.currentRegionId ? { ...prepared, currentRegionId: destination.id } : prepared;
     const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open") : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs) : startGathering(launch, next.targetId, nowMs);
     if (next.kind === "combat" && state.character.activityQueueCombatRecovery) {
       const firstCycle = combatRuntimeDetails(started, next.targetId).killCycleSeconds;
@@ -55498,40 +55597,43 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     return { ...state, character: { ...state.character, activityQueue: queue, activityQueuePausedReason: reason } };
   }
 }
-function startNextQueuedActivity(state, nowMs) {
+function startNextQueuedActivity(state, nowMs, boundaryReview) {
+  const previousKind = state.activity?.kind;
   if (state.activity?.queueGoalCompletedAtMs !== void 0 && state.activity.kind !== "combat" && state.character?.activityQueueCombatRecovery) {
-    state = claimActivity(state, nowMs).state;
+    const before = state.activity;
+    state = claimActivity(state, nowMs, boundaryReview).state;
+    if (boundaryReview && state.activity && (state.activity.kind !== before.kind || state.activity.targetId !== before.targetId || state.activity.startedAtMs !== before.startedAtMs)) return state;
     state = { ...state, activity: null };
   }
-  return tryStartNextQueuedActivity(state, nowMs, true);
+  return tryStartNextQueuedActivity(state, nowMs, true, 0, true, boundaryReview, previousKind);
 }
 function continueCompletedQueueActivity(state, nowMs, source, reward3) {
   return { ...state, outOfCombatSinceMs: void 0, activity: { ...source, lastClaimAtMs: nowMs, queueGoalCompletedAtMs: source.queueGoalCompletedAtMs ?? nowMs, progressFraction: reward3.nextProgressFraction, sessionKills: (source.sessionKills ?? 0) + (source.kind === "combat" ? reward3.kills : 0), sessionChampions: (source.sessionChampions ?? 0) + (reward3.championEncounters?.count ?? 0) } };
 }
-function autoAdvanceActivityQueue(state, nowMs, source, reward3) {
+function autoAdvanceActivityQueue(state, nowMs, source, reward3, boundaryReview) {
   if (!state.character) return state;
   if (!normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)).length) {
     if (!source.queueManaged) return state;
     return continueCompletedQueueActivity(state, nowMs, source, reward3);
   }
-  const next = tryStartNextQueuedActivity(state, nowMs, false);
+  const next = tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, source.kind);
   if (next.activity || !state.character.activityQueueCombatRecovery) return next;
   const safeIndex = state.character.activityQueue?.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false).ready) ?? -1;
-  if (safeIndex >= 0) return tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false);
+  if (safeIndex >= 0) return tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, source.kind);
   return source.kind !== "combat" ? continueCompletedQueueActivity(next, nowMs, source, reward3) : next;
 }
-function startFinishedQueuedActivity(state, nowMs) {
+function startFinishedQueuedActivity(state, nowMs, boundaryReview, previousKind) {
   if (!state.character?.activityQueue?.length) return state;
-  return tryStartNextQueuedActivity(state, nowMs, false);
+  return tryStartNextQueuedActivity(state, nowMs, false, 0, true, boundaryReview, previousKind);
 }
-function recoverCombatQueue(state, nowMs, reason) {
+function recoverCombatQueue(state, nowMs, reason, boundaryReview) {
   if (!state.character) return state;
   const rule = activeIdleRuleForState(state);
   const minimumFood = Math.max(state.settings.stopCombatWhenOutOfFood || rule?.stopIfOutOfFood ? 1 : 0, ...rule?.conditions.filter((row) => row.enabled && row.kind === "food_below").map((row) => row.value + 1) ?? []);
   state = { ...state, character: { ...state.character, activityQueueCombatRecovery: { needsHealing: reason.toLowerCase().includes("injured"), minimumFood } } };
   const queue = normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state));
   const safeIndex = queue.findIndex((entry2) => entry2.kind !== "combat" && queuedActivityReadiness(state, entry2, false).ready);
-  return safeIndex >= 0 ? tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false) : pauseActivityQueue(state, reason);
+  return safeIndex >= 0 ? tryStartNextQueuedActivity(state, nowMs, false, safeIndex, false, boundaryReview, "combat") : pauseActivityQueue(state, reason);
 }
 function pauseActivityQueue(state, reason) {
   if (!state.character || !normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)).length) return state;
@@ -55889,7 +55991,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now()) {
   }
   return { kills: completed.length, completed, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : timeline.nextProgressFraction, preparationEncounters, lastHit, lastSkillEffect, lastSkillEffects };
 }
-function previewStandardActivityRewardRaw(state, effectiveNowMs) {
+function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview) {
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
   const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, Math.floor((effectiveNowMs - state.activity.lastClaimAtMs) / 1e3)));
   const multipliers = characterPermanentMultipliers(state);
@@ -55917,7 +56019,14 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     const pacing = gatheringPacing(state, g), mastery2 = professionMasteryMultipliers(g.id, state.account.professionMasteryByAction?.[g.id]), affinity = activeSkillAffinity(state, g.skillId);
     const herbLevel = state.skills.find((row) => row.skillId === "herbalism")?.level ?? 1, method = g.skillId === "herbalism" ? herbalismMethod(state.activity.herbalismMethodId ?? state.character.herbalismMethodId, herbLevel) : void 0;
     const specialtySpeed = g.skillId === "fishing" ? multipliers.fishingSpeedMultiplier : g.skillId === "herbalism" ? multipliers.herbalismSpeedMultiplier : 1;
-    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * pacing.timeMultiplier * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier);
+    const gear = rateReview ? rateReview(state) : { rateMultiplier: 1, xpMultiplier: 1, rareChanceMultiplier: 1, toolEffects: void 0 };
+    const validGearMultiplier = (value, max) => Number.isFinite(value) && value >= 1 && value <= max + 1e-9;
+    if (!gear || !validGearMultiplier(gear.rateMultiplier, 6.75) || !validGearMultiplier(gear.xpMultiplier, 1.48) || !validGearMultiplier(gear.rareChanceMultiplier, 1.925)) throw Error("gathering_review_invalid_multiplier");
+    if (g.skillId === "herbalism" && (gear.rateMultiplier !== 1 || gear.xpMultiplier !== 1 || gear.rareChanceMultiplier !== 1)) throw Error("gathering_review_herbalism_not_authored");
+    const tools = gear.toolEffects;
+    if (tools && (g.skillId === "herbalism" || !Number.isFinite(tools.timeMultiplier) || tools.timeMultiplier < 0.2 - 1e-9 || tools.timeMultiplier > 1.15 + 1e-9 || !validGearMultiplier(tools.skillXpMultiplier, 1.6) || !validGearMultiplier(tools.rarityChanceMultiplier, 1.2))) throw Error("gathering_review_invalid_tool_effects");
+    const toolPacing = tools ? g.difficultyMultiplier * tools.timeMultiplier : pacing.timeMultiplier;
+    const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * toolPacing * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier * gear.rateMultiplier);
     const elapsedMs = Math.min(offlineCapSeconds(state) * 1e3, Math.max(0, effectiveNowMs - state.activity.lastClaimAtMs));
     const timeline = combatTimeline({ startsAtMs: state.activity.lastClaimAtMs, elapsedSeconds: elapsedMs / 1e3, progressFraction: state.activity.progressFraction ?? 0, preparationEncounters: 0, cycleSeconds: effectiveActionSeconds, preparedCycleSeconds: effectiveActionSeconds, candy: eventCandyWindow(state, "skill") });
     const actions = timeline.encounters.length, candyActions = timeline.encounters.filter((row) => row.candy).length;
@@ -55929,13 +56038,13 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     const quantity2 = Math.floor(quantityFloat);
     const skill2 = state.skills.find((x) => x.skillId === g.skillId);
     const xpKey = affinityXpRemainderKey(state.character.id, g.skillId);
-    const gain = settleAffinitySkillXp(actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * candyXpMultiplier, state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
+    const gain = settleAffinitySkillXp(actions * g.xp * effect3.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery2.xp * affinity.xpMultiplier * candyXpMultiplier * gear.xpMultiplier * (tools?.skillXpMultiplier ?? 1), state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
     const xp = gain.xp;
     const items2 = quantity2 ? [{ itemId: g.itemId, quantity: quantity2 }] : [];
     if (g.skillId === "mining") {
       const essence = MINING_ESSENCE_BY_ZONE[g.zoneId];
       if (essence && actions > 0) {
-        const rareChance = Math.min(1, essence.baseChance * effect3.dropChanceMultiplier * multipliers.dropChanceMultiplier);
+        const rareChance = Math.min(1, essence.baseChance * effect3.dropChanceMultiplier * multipliers.dropChanceMultiplier * gear.rareChanceMultiplier * (tools?.rarityChanceMultiplier ?? 1));
         const rareSeed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:mineral-essence`;
         let rareQuantity = 0;
         for (let i = 0; i < actions; i++) if (random01(rareSeed, i) < rareChance) rareQuantity++;
@@ -56015,8 +56124,8 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
   const reward3 = { nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
   return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs)) };
 }
-function previewStandardActivityRewardWithSupplies(state, effectiveNowMs) {
-  const base = previewStandardActivityRewardRaw(state, effectiveNowMs), mode = dailySupplyActivityMode(state.activity);
+function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview) {
+  const base = previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview), mode = dailySupplyActivityMode(state.activity);
   return mode ? previewDailySupplyTimedReward(state, base, mode) : { reward: base, consumedSeconds: 0, nextRemainders: {} };
 }
 function activeIdleRuleForState(state) {
@@ -56073,7 +56182,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     projectedRewardFits: afterOverflow <= beforeOverflow
   };
 }
-function idleRuleSettlementWindow(state, nowMs) {
+function idleRuleSettlementWindow(state, nowMs, rateReview) {
   const rule = activeIdleRuleForState(state), activity = state.activity;
   if (!activity || !state.character) return { settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId), queueGoal = activity.queueGoal;
@@ -56082,7 +56191,7 @@ function idleRuleSettlementWindow(state, nowMs) {
   if (!rule && !goalRule && !activity.queueManaged && !state.character.activityQueue?.length) return { settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const capAtMs = activity.lastClaimAtMs + offlineCapSeconds(state) * 1e3, upper = Math.max(activity.lastClaimAtMs, Math.min(nowMs, capAtMs));
   const evaluateAt = (time) => {
-    const reward3 = previewStandardActivityRewardWithSupplies(state, time).reward, ctx = projectedIdleContext(state, reward3, time), saved = rule ? evaluateIdleRuleSet(rule, ctx) : { shouldStop: false, safety: false }, goal = goalRule ? evaluateIdleRuleSet(goalRule, ctx) : { shouldStop: false, safety: false };
+    const reward3 = previewStandardActivityRewardWithSupplies(state, time, rateReview).reward, ctx = projectedIdleContext(state, reward3, time), saved = rule ? evaluateIdleRuleSet(rule, ctx) : { shouldStop: false, safety: false }, goal = goalRule ? evaluateIdleRuleSet(goalRule, ctx) : { shouldStop: false, safety: false };
     const evaluation = reward3.stoppedReason ? { shouldStop: true, safety: true, reason: reward3.stoppedReason } : saved.safety ? saved : goal.shouldStop ? { ...goal, reason: queueGoal ? "Queue goal reached." : `Hunt goal reached: ${activity.huntGoal?.label ?? "target"}.` } : saved;
     const combatRecovery = activity.kind === "combat" && (!!reward3.stoppedReason?.toLowerCase().includes("injured") || saved.safety && (saved.reason === "Food reserve is empty." || rule?.conditions.some((row) => row.id === saved.conditionId && row.kind === "food_below") === true));
     return { reward: reward3, evaluation, combatRecovery };
@@ -56104,7 +56213,7 @@ function idleRuleSettlementWindow(state, nowMs) {
   }
   return { settleAtMs, shouldStop: true, safety: final.evaluation.safety, combatRecovery: final.combatRecovery, reason: final.evaluation.reason ?? "Configured Idle Rule target reached." };
 }
-function previewActivityReward(state, nowMs) {
+function previewActivityReward(state, nowMs, rateReview) {
   if (state.character?.classTraining) return settleClassDrills(state, nowMs, offlineCapSeconds(state)).reward;
   if (state.activity?.kind === "faith") {
     const settled = settleFaithPractice(state, nowMs, offlineCapSeconds(state));
@@ -56120,7 +56229,7 @@ function previewActivityReward(state, nowMs) {
     return previewDailySupplyTimedReward(state, base, "crafting").reward;
   }
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
-  const idleWindow = idleRuleSettlementWindow(state, nowMs), reward3 = previewStandardActivityRewardWithSupplies(state, idleWindow.settleAtMs).reward;
+  const idleWindow = idleRuleSettlementWindow(state, nowMs, rateReview), reward3 = previewStandardActivityRewardWithSupplies(state, idleWindow.settleAtMs, rateReview).reward;
   return idleWindow.shouldStop && !reward3.stoppedReason ? { ...reward3, stoppedReason: idleWindow.reason } : reward3;
 }
 function refreshQuests(state, lastCombatTarget, lastKills = 0) {
@@ -56205,14 +56314,14 @@ function queuedReservationEnd(state) {
   }
   return void 0;
 }
-function claimActivity(state, nowMs) {
+function claimActivity(state, nowMs, boundaryReview, rateReview) {
   const source = state.activity;
-  if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs);
+  if (!source || !source.queueManaged && !state.character?.activityQueue?.length) return claimActivitySegment(state, nowMs, boundaryReview, rateReview);
   const until = Math.max(source.lastClaimAtMs, Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3));
   const results = [];
   const limit = (state.character?.activityQueue?.length ?? 0) + 2;
   for (let index = 0; index < limit && state.activity; index++) {
-    const activity = state.activity, completion = queuedReservationEnd(state), segmentUntil = completion === void 0 ? until : Math.min(until, Math.max(activity.lastClaimAtMs, completion)), result = claimActivitySegment(state, segmentUntil);
+    const activity = state.activity, completion = queuedReservationEnd(state), segmentUntil = completion === void 0 ? until : Math.min(until, Math.max(activity.lastClaimAtMs, completion)), result = claimActivitySegment(state, segmentUntil, boundaryReview, rateReview);
     if (completion !== void 0 && completion <= until && result.state.activity !== activity && !(result.state.activity?.kind === activity.kind && result.state.activity.startedAtMs === activity.startedAtMs)) result.reward.goalReached = true;
     results.push({ activity, reward: result.reward, goalReached: !!result.reward.goalReached });
     state = result.state;
@@ -56232,7 +56341,7 @@ function claimActivity(state, nowMs) {
   reward3.pendingQueue = state.character?.activityQueue;
   return { state, reward: reward3 };
 }
-function claimActivitySegment(state, nowMs) {
+function claimActivitySegment(state, nowMs, boundaryReview, rateReview) {
   const drill = state.character?.classTraining;
   const source = state.activity ?? (drill ? { kind: "training", targetId: "class_drills", startedAtMs: drill.lastClaimAtMs, lastClaimAtMs: drill.lastClaimAtMs } : null);
   const buff = state.character?.activeMealBuff;
@@ -56240,13 +56349,13 @@ function claimActivitySegment(state, nowMs) {
     const cappedEnd = Math.min(nowMs, source.lastClaimAtMs + offlineCapSeconds(state) * 1e3);
     const cut = source.lastClaimAtMs + buff.remainingSeconds * 1e3;
     if (cut > source.lastClaimAtMs && cut < cappedEnd) {
-      const first = claimActivitySegmentRaw(state, cut);
+      const first = claimActivitySegmentRaw(state, cut, boundaryReview, rateReview);
       const elapsedState = commitMealActivityTime(first.state, source, first.reward);
       const updated = retimeReservedMealCraft(elapsedState, state.character);
       if (!updated.activity && !updated.character?.classTraining) return { state: updated, reward: first.reward };
       const nextDrill = updated.character?.classTraining;
       const nextSource = updated.activity ?? (nextDrill ? { kind: "training", targetId: "class_drills", startedAtMs: nextDrill.lastClaimAtMs, lastClaimAtMs: nextDrill.lastClaimAtMs } : source);
-      const second = claimActivitySegment(updated, cappedEnd);
+      const second = claimActivitySegment(updated, cappedEnd, boundaryReview, rateReview);
       const combined = combineActivityRewards([
         { activity: source, reward: first.reward, goalReached: !!first.reward.goalReached },
         { activity: nextSource, reward: second.reward, goalReached: !!second.reward.goalReached }
@@ -56256,10 +56365,10 @@ function claimActivitySegment(state, nowMs) {
       return { state: final, reward: { ...combined, offlineCapReached: hasCappedRemainder || combined.offlineCapReached } };
     }
   }
-  const result = claimActivitySegmentRaw(state, nowMs);
+  const result = claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview);
   return { state: commitMealActivityTime(result.state, source, result.reward), reward: result.reward };
 }
-function claimActivitySegmentRaw(state, nowMs) {
+function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview) {
   state = reconcileWeeklyOrderRollover(state, nowMs).state;
   if (state.character?.classTraining) {
     const r = settleClassDrills(state, nowMs, offlineCapSeconds(state)), next2 = reconcileCombatCompanionUnlocks(r.state, nowMs);
@@ -56278,7 +56387,7 @@ function claimActivitySegmentRaw(state, nowMs) {
     const nextBase2 = { ...settled.state, ...routed2, skills: skills2, character: { ...settled.state.character, faith: { ...faith, xp: faithXp } }, activity: faith.practice ? settled.state.activity : null };
     const next2 = commitDailySupplyTimedBoost(nextBase2, boost), reconciled = reconcileCombatCompanionUnlocks(next2, nowMs);
     const credited = recordSeasonalActivity(reconciled, "faith", reward4.faithActions ?? 0, nowMs);
-    const queuedState2 = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs) : credited;
+    const queuedState2 = !faith.practice && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(credited, nowMs, boundaryReview, source.kind) : credited;
     return { state: queuedState2, reward: withCompanionUnlocks(reward4, state, queuedState2) };
   }
   if (state.activity?.kind === "alchemy") {
@@ -56291,7 +56400,7 @@ function claimActivitySegmentRaw(state, nowMs) {
     const next2 = commitDailySupplyTimedBoost(nextBase2, boost), actions = reward4.craftingActions ?? 0;
     const progressed2 = actions > 0 ? applyTrustedLongTermProgression(next2, [{ kind: "crafting", contentId: brew.recipeId, units: actions, skillId: "alchemy", startedAtMs: state.activity.lastClaimAtMs }], reward4, nowMs, { accountId: longTermAccountScope(state), eventId: `alchemy:${state.character?.id ?? "unknown"}:${brew.recipeId}:${state.activity.lastClaimAtMs}:${nowMs}` }).state : next2;
     const eventApplied = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
-    const queuedState2 = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs) : eventApplied;
+    const queuedState2 = !reward4.nextBrewRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(eventApplied, nowMs, boundaryReview, source.kind) : eventApplied;
     return { state: queuedState2, reward: reward4 };
   }
   if (state.activity?.kind === "processing") {
@@ -56306,14 +56415,14 @@ function claimActivitySegmentRaw(state, nowMs) {
     progressed2 = applyEventDiscoveries(applyEventDrops(progressed2, reward4.eventDrops ?? []), reward4.eventDiscoveries ?? []);
     progressed2 = refreshQuests(progressed2);
     const finalState2 = reconcileCombatCompanionUnlocks(progressed2, nowMs);
-    const queuedState2 = !reward4.nextProcessingRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(finalState2, nowMs) : finalState2;
+    const queuedState2 = !reward4.nextProcessingRemaining && (source.queueManaged || state.character?.activityQueue?.length) ? startFinishedQueuedActivity(finalState2, nowMs, boundaryReview, source.kind) : finalState2;
     return { state: queuedState2, reward: withCompanionUnlocks(reward4, state, queuedState2) };
   }
   if (!state.character || !state.activity) {
     const recovered2 = settleOutOfCombatRecovery(state, nowMs);
     return { state: recovered2, reward: previewActivityReward(state, nowMs) };
   }
-  const idleWindow = idleRuleSettlementWindow(state, nowMs), settledAtMs = idleWindow.settleAtMs, idleStopReason = idleWindow.shouldStop ? idleWindow.reason : void 0, supply = previewStandardActivityRewardWithSupplies(state, settledAtMs), boosted = supply.reward;
+  const idleWindow = idleRuleSettlementWindow(state, nowMs, rateReview), settledAtMs = idleWindow.settleAtMs, idleStopReason = idleWindow.shouldStop ? idleWindow.reason : void 0, supply = previewStandardActivityRewardWithSupplies(state, settledAtMs, rateReview), boosted = supply.reward;
   const reward3 = idleWindow.shouldStop && !boosted.stoppedReason ? { ...boosted, stoppedReason: idleStopReason, goalReached: !idleWindow.safety } : boosted;
   if (state.activity.kind !== "combat") {
     const skills2 = state.skills.map((x) => x.skillId === state.activity.kind ? { ...x, xp: x.xp + reward3.xp, level: levelFromXp(x.xp + reward3.xp) } : x);
@@ -56330,7 +56439,7 @@ function claimActivitySegmentRaw(state, nowMs) {
     })());
     const petReward2 = petResult2.drops.length ? { ...reward3, petDrops: [...reward3.petDrops ?? [], ...petResult2.drops] } : reward3;
     const finalState2 = recordCompanionActivity(petResult2.state, "gathering", state.activity.targetId, reward3.kills, settledAtMs);
-    const queuedState2 = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState2, settledAtMs, state.activity, reward3) : idleWindow.shouldStop ? pauseActivityQueue(finalState2, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState2;
+    const queuedState2 = idleWindow.shouldStop && !idleWindow.safety ? autoAdvanceActivityQueue(finalState2, settledAtMs, state.activity, reward3, boundaryReview) : idleWindow.shouldStop ? pauseActivityQueue(finalState2, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState2;
     return { state: queuedState2, reward: withCompanionUnlocks(petReward2, state, queuedState2) };
   }
   const xp = state.character.xp + reward3.xp, level = characterLevelFromXp(xp);
@@ -56368,7 +56477,7 @@ function claimActivitySegmentRaw(state, nowMs) {
   const petReward = petResult.drops.length ? { ...reward3, petDrops: petResult.drops } : reward3;
   const finalState = recordCompanionActivity(progressed, "combat", state.activity.targetId, reward3.kills, settledAtMs);
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward3.stoppedReason?.includes("injured") && !reward3.stoppedReason?.includes("Out of food");
-  const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.") : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
+  const queuedState = plannedQueueAdvance ? autoAdvanceActivityQueue(finalState, settledAtMs, state.activity, reward3, boundaryReview) : shouldStop ? idleWindow.combatRecovery ? recoverCombatQueue(finalState, combatStoppedAtMs, reward3.stoppedReason ?? idleStopReason ?? "Combat recovery required.", boundaryReview) : pauseActivityQueue(finalState, reward3.stoppedReason ?? idleStopReason ?? "Safety stop reached.") : finalState;
   const recovered = settleOutOfCombatRecovery(queuedState, nowMs);
   return { state: recovered, reward: withCompanionUnlocks(petReward, state, recovered) };
 }
@@ -57715,7 +57824,7 @@ function protectedGear(state, record) {
     throw new Error("Equipment needed for a Working Toward goal is protected");
   if (state.settings.favoriteItemIds?.includes(record.itemId)) throw new Error("Favorite equipment cannot be sold or salvaged");
   const characters = [state.character, ...(state.otherCharacters ?? []).map((entry2) => entry2.character)].filter(Boolean);
-  if (characters.some((character) => character?.savedLoadouts?.some((preset) => Object.values(preset.equipmentInstanceIds ?? {}).includes(record.id) || Object.entries(preset.equipment).some(([slot, id]) => id === record.itemId && !preset.equipmentInstanceIds?.[slot]))))
+  if (savedLoadoutProtection(state, record.itemId, record.id).protected)
     throw new Error("A saved loadout protects this equipment copy");
   if (characters.some((character) => {
     const old = character?.gearEnhancements?.[record.itemId];
@@ -58533,6 +58642,9 @@ function deleteAccountCharacter(state, id, confirmation, now) {
   return { ...state, ...snapshotCharacterWorldProgress(fresh), character: null, inventory: fresh.inventory, overflow: recovery.overflow, activity: null, skills: fresh.skills, quests: fresh.quests, currentRegionId: fresh.currentRegionId, bank: recovery.bank, otherCharacters: [], account: personalSeasonalAccountView(account, null) };
 }
 
+// ../apps/mobile/src/core/character-loadouts.ts
+init_activity_loadout_selection_storage();
+
 // ../apps/mobile/src/core/loadout-storage.ts
 var qty3 = (stacks, id) => stacks.find((entry2) => entry2.itemId === id)?.quantity ?? 0;
 var take3 = (stacks, id) => {
@@ -58580,12 +58692,12 @@ function characterLoadoutSlotCount(state) {
 }
 var slots = ["weapon", "offhand", "helmet", "chest", "legs", "boots", "gloves", "cape", "amulet", "ring"];
 var cleanName = (value, fallback2) => typeof value === "string" && value.trim() ? value.trim().slice(0, 28) : fallback2;
-function normalizeCharacterLoadouts(value, classId, slotCount = CHARACTER_LOADOUT_SLOT_COUNT) {
+function normalizeCharacterLoadouts(value, classId, slotCount = MAX_CHARACTER_LOADOUT_SLOTS) {
   if (!Array.isArray(value)) return [];
   const limit = Math.max(CHARACTER_LOADOUT_SLOT_COUNT, Math.min(MAX_CHARACTER_LOADOUT_SLOTS, slotCount)), bySlot = /* @__PURE__ */ new Map();
   value.slice(0, 12).forEach((raw2, index) => {
     if (!raw2 || typeof raw2 !== "object" || raw2.classId !== classId) return;
-    const slotIndex = Number.isInteger(raw2.slotIndex) && raw2.slotIndex >= 0 && raw2.slotIndex < limit ? raw2.slotIndex : index;
+    const slotIndex = Number.isInteger(raw2.slotIndex) ? raw2.slotIndex : index;
     if (slotIndex < 0 || slotIndex >= limit || bySlot.has(slotIndex)) return;
     const equipment = {};
     for (const slot of slots) {
@@ -58600,7 +58712,7 @@ function normalizeCharacterLoadouts(value, classId, slotCount = CHARACTER_LOADOU
       const instanceId = raw2.equipmentInstanceIds?.[slot];
       if (equipment[slot] && typeof instanceId === "string" && instanceId.trim() && instanceId.length <= 180) equipmentInstanceIds[slot] = instanceId;
     }
-    bySlot.set(slotIndex, { equipmentInstanceIds, id: typeof raw2.id === "string" && raw2.id ? raw2.id : `loadout-${slotIndex + 1}`, slotIndex, name: cleanName(raw2.name, `Loadout ${slotIndex + 1}`), classId, equipment, foodId, companionId, createdAtMs: Number.isFinite(raw2.createdAtMs) ? raw2.createdAtMs : 0, updatedAtMs: Number.isFinite(raw2.updatedAtMs) ? raw2.updatedAtMs : 0 });
+    bySlot.set(slotIndex, { ...normalizeSavedActivitySelections(raw2), equipmentInstanceIds, id: typeof raw2.id === "string" && raw2.id ? raw2.id : `loadout-${slotIndex + 1}`, slotIndex, name: cleanName(raw2.name, `Loadout ${slotIndex + 1}`), classId, equipment, foodId, companionId, createdAtMs: Number.isFinite(raw2.createdAtMs) ? raw2.createdAtMs : 0, updatedAtMs: Number.isFinite(raw2.updatedAtMs) ? raw2.updatedAtMs : 0 });
   });
   return [...bySlot.values()].sort((a, b) => a.slotIndex - b.slotIndex);
 }
@@ -58608,11 +58720,11 @@ function saveCharacterLoadout(state, index, name, nowMs = Date.now()) {
   if (!state.character) throw new Error("Create a character first.");
   const capacity = characterLoadoutSlotCount(state);
   if (index < 0 || index >= capacity) throw new Error("Invalid loadout slot.");
-  const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, capacity), existing = current.find((entry2) => entry2.slotIndex === index), preset = { id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
+  const current = normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS), existing = current.find((entry2) => entry2.slotIndex === index), preset = { ...normalizeSavedActivitySelections(existing), id: existing?.id ?? `loadout-${index + 1}`, slotIndex: index, name: cleanName(name, existing?.name ?? `Loadout ${index + 1}`), classId: state.character.classId, equipment: { ...state.character.equipment }, equipmentInstanceIds: { ...state.character.equipmentInstanceIds ?? {} }, foodId: state.character.equippedFoodId, companionId: state.character.equippedCombatCompanionId, createdAtMs: existing?.createdAtMs ?? nowMs, updatedAtMs: nowMs };
   return { ...state, character: { ...state.character, savedLoadouts: [...current.filter((entry2) => entry2.slotIndex !== index), preset].sort((a, b) => a.slotIndex - b.slotIndex) } };
 }
 function deleteCharacterLoadout(state, id) {
-  return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).filter((entry2) => entry2.id !== id) } };
+  return !state.character ? state : { ...state, character: { ...state.character, savedLoadouts: normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, MAX_CHARACTER_LOADOUT_SLOTS).filter((entry2) => entry2.id !== id || entry2.slotIndex >= characterLoadoutSlotCount(state)) } };
 }
 function applyExactCharacterLoadout(state, preset) {
   if (!state.character) throw new Error("No active character");

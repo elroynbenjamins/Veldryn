@@ -118,7 +118,7 @@ var init_meal_buffs = __esm({
 });
 
 // ../apps/mobile/src/content/faith.ts
-var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, HOLY_WATER_SOURCES, faithBlessingDef;
+var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, FAITH_BLESSING_GROUPS, HOLY_WATER_SOURCES, faithBlessingDef;
 var init_faith = __esm({
   "../apps/mobile/src/content/faith.ts"() {
     "use strict";
@@ -155,6 +155,13 @@ var init_faith = __esm({
       { id: "UNDYING_LIGHT", name: "Undying Light", level: 90, family: "hp", bonus: 12 / 100 },
       { id: "ETERNAL_ENLIGHTENMENT", name: "Eternal Enlightenment", level: 95, family: "xp", bonus: 6 / 100 }
     ];
+    FAITH_BLESSING_GROUPS = [
+      { id: "combat", label: "Combat", families: ["attack", "defense", "hp", "combatSpeed"] },
+      { id: "gathering", label: "Gathering", families: ["gathering"] },
+      { id: "production", label: "Production", families: ["production"] },
+      { id: "experience", label: "Experience", families: ["xp"] },
+      { id: "events", label: "Events", families: ["eventCurrency"] }
+    ];
     HOLY_WATER_SOURCES = [
       { monsterId: "FIELD_WISP", chance: 0.16, min: 1, max: 2 },
       { monsterId: "DROWNED_PILGRIM", chance: 0.32, min: 2, max: 4 },
@@ -167,26 +174,65 @@ var init_faith = __esm({
   }
 });
 
+// ../apps/mobile/src/core/activity-loadout-selection-storage.ts
+function activityLoadoutBlessingMatchesGroup(group, id) {
+  const blessing = faithBlessingDef(id);
+  return !!blessing && FAITH_BLESSING_GROUPS.some((row) => row.id === group && row.families.includes(blessing.family));
+}
+var ACTIVITY_LOADOUT_FAITH_GROUPS;
+var init_activity_loadout_selection_storage = __esm({
+  "../apps/mobile/src/core/activity-loadout-selection-storage.ts"() {
+    "use strict";
+    init_faith();
+    ACTIVITY_LOADOUT_FAITH_GROUPS = ["combat", "gathering", "production", "experience"];
+  }
+});
+
 // ../apps/mobile/src/core/faith.ts
+function verifiedGroupedSelections(raw2, level) {
+  if (raw2 === void 0) return void 0;
+  const result = {};
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return result;
+  for (const group of ACTIVITY_LOADOUT_FAITH_GROUPS) {
+    const id = raw2[group];
+    if (typeof id === "string" && activityLoadoutBlessingMatchesGroup(group, id) && faithBlessingDef(id).level <= level) result[group] = id;
+  }
+  return result;
+}
 function normalizeFaith(raw2) {
   const xp = typeof raw2?.xp === "number" && Number.isFinite(raw2.xp) ? Math.max(0, Math.min(MAX_XP, Math.floor(raw2.xp))) : 0;
   const selected2 = faithBlessingDef(raw2?.selectedBlessingId), p = raw2?.practice, tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   const practice = tier && Number.isSafeInteger(p.remaining) && p.remaining > 0 && p.remaining <= MAX_FAITH_PRACTICES && Number.isSafeInteger(p.lastClaimAtMs) && p.lastClaimAtMs >= 0 && Number.isSafeInteger(p.progressMs) && p.progressMs >= 0 && p.progressMs < tier.seconds * 1e3 ? { tierId: tier.id, remaining: p.remaining, lastClaimAtMs: p.lastClaimAtMs, progressMs: p.progressMs } : void 0;
-  return { xp, selectedBlessingId: selected2 && selected2.level <= levelFromXp(xp) ? selected2.id : void 0, favoriteBlessingIds: Array.isArray(raw2?.favoriteBlessingIds) ? [...new Set(raw2.favoriteBlessingIds.filter((id) => typeof id === "string" && faithBlessingDef(id)))] : [], hideWeakerBlessings: raw2?.hideWeakerBlessings !== false, practice };
+  const grouped = verifiedGroupedSelections(raw2?.selectedBlessingIds, levelFromXp(xp));
+  const legacy = selected2 && selected2.level <= levelFromXp(xp) ? selected2.id : void 0;
+  return { xp, ...grouped === void 0 ? {} : { selectedBlessingIds: grouped }, selectedBlessingId: grouped === void 0 ? legacy : legacy && Object.values(grouped).includes(legacy) ? legacy : Object.values(grouped)[0], favoriteBlessingIds: Array.isArray(raw2?.favoriteBlessingIds) ? [...new Set(raw2.favoriteBlessingIds.filter((id) => typeof id === "string" && faithBlessingDef(id)))] : [], hideWeakerBlessings: raw2?.hideWeakerBlessings !== false, practice };
 }
-var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing;
+var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings;
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
     "use strict";
     init_meal_buffs();
     init_faith();
     init_progression();
+    init_activity_loadout_selection_storage();
     MAX_XP = totalXpAtLevel(100);
     MAX_FAITH_PRACTICES = 1e3;
     faithLevel = (state) => levelFromXp(Array.isArray(state) ? state.find((s2) => s2.skillId === "faith")?.xp ?? 0 : Math.max(normalizeFaith(state.character?.faith).xp, state.skills.find((s2) => s2.skillId === "faith")?.xp ?? 0));
-    selectedFaithBlessing = (state) => {
-      const raw2 = state.character?.faith, blessing = faithBlessingDef(raw2?.selectedBlessingId);
-      return blessing && blessing.level <= faithLevel(state) ? blessing : void 0;
+    selectedFaithBlessing = (state, group) => {
+      const raw2 = state.character?.faith, level = faithLevel(state);
+      const grouped = verifiedGroupedSelections(raw2?.selectedBlessingIds, level);
+      if (grouped !== void 0) {
+        const ids2 = Object.values(grouped), id = group ? grouped[group] : raw2?.selectedBlessingId && ids2.includes(raw2.selectedBlessingId) ? raw2.selectedBlessingId : ids2[0];
+        return faithBlessingDef(id);
+      }
+      const blessing = faithBlessingDef(raw2?.selectedBlessingId);
+      return blessing && blessing.level <= level && (!group || activityLoadoutBlessingMatchesGroup(group, blessing.id)) ? blessing : void 0;
+    };
+    selectedFaithBlessings = (state) => {
+      const grouped = verifiedGroupedSelections(state.character?.faith?.selectedBlessingIds, faithLevel(state));
+      if (grouped !== void 0) return Object.values(grouped).map((id) => faithBlessingDef(id));
+      const legacy = selectedFaithBlessing(state);
+      return legacy ? [legacy] : [];
     };
   }
 });
@@ -44468,7 +44514,7 @@ function authorizeEnemyV2EngineExecution(input, authority) {
 }
 
 // live-edge-v2-disabled:./v2/equipment-trait-engine-authority
-function authorizeEquipmentV2TraitEngine(input, authority) {
+function legacyEquipmentAuthorityDenied(input, authority) {
   if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return /* @__PURE__ */ new Map();
 }
@@ -44528,13 +44574,22 @@ function sequenceDamageActionV2() {
 }
 
 // live-edge-v2-disabled:./v2/equipment-trait-engine-runtime
-var EquipmentTraitRuntimeV2 = class {
+var LegacyEquipmentRuntimeDenied = class {
   constructor() {
     throw Error("combat_v2_not_available_in_live_edge_bundle");
   }
 };
 
-// live-edge-v2-disabled:./v2/equipment-private-hit-qa-v22
+// live-edge-v2-disabled:./v2/choice-progression-engine-authority
+function authorizeChoiceEngineV2(input, authority) {
+  if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return /* @__PURE__ */ new Map();
+}
+function choiceDamageMultiplierV2() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
+// live-edge-v2-disabled:legacy-blocked-hit-review
 function authorizeEq2PrivateHitQaV22(input, authority) {
   if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
@@ -44546,7 +44601,7 @@ function authorizePrivateDamageGemReviewV2(input, authority) {
   return void 0;
 }
 
-// live-edge-v2-disabled:./v2/dungeon-reward-engine-v2
+// live-edge-v2-disabled:legacy-blocked-reward-review
 function authorizeDungeonRewardEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
@@ -45011,11 +45066,15 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:haste_bonus",
   "gem:opportunist_ready"
 ]);
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority) {
   if (!input.players.length || !input.enemies.length) throw new Error("combat_requires_both_teams");
+  if (choiceAuthority !== void 0 && (dungeonRewardAuthority !== void 0 || eq2PrivateHitAuthority !== void 0 || partySyncAuthority !== void 0 || rngReviewPolicy !== void 0 || privateDamageGemAuthority !== void 0))
+    throw Error("combat_v2_mixed_choice_review_authority");
+  const choiceProfiles = authorizeChoiceEngineV2(input, choiceAuthority);
   const enemyV2Effects = authorizeEnemyV2EngineExecution(input, enemyV2Authority);
-  const equipmentSources = authorizeEquipmentV2TraitEngine(input, equipmentTraitAuthority);
-  const equipmentTraitRuntime = equipmentTraitAuthority ? new EquipmentTraitRuntimeV2(equipmentSources) : void 0;
+  const equipmentSources = legacyEquipmentAuthorityDenied(input, equipmentTraitAuthority);
+  const passiveRetaliation = new Map([...choiceProfiles].filter(([, p]) => p.retaliationBps > 0).map(([id, p]) => [id, p.retaliationBps]));
+  const equipmentTraitRuntime = equipmentTraitAuthority || passiveRetaliation.size > 0 ? new LegacyEquipmentRuntimeDenied(equipmentSources, passiveRetaliation) : void 0;
   const dungeonRewards = authorizeDungeonRewardEngineV2(input, dungeonRewardAuthority);
   if (eq2PrivateHitAuthority !== void 0 && (equipmentTraitAuthority !== void 0 || dungeonRewardAuthority !== void 0 || partySyncAuthority !== void 0 || reviewAiPolicy === "tactical")) throw Error("eq2_private_hit_v22_mixed_authority");
   const eq2PrivateHit = authorizeEq2PrivateHitQaV22(input, eq2PrivateHitAuthority);
@@ -45039,7 +45098,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const v2Encounter = players.some((player2) => Boolean(player2.definition.combatV2));
   const tacticalAi = v2Encounter && reviewAiPolicy === "tactical";
   const sequenceHoldsV2 = /* @__PURE__ */ new Map();
-  const rng = new CombatRng(input.seed, rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
+  const rng = new CombatRng(input.seed, choiceAuthority !== void 0 || rngReviewPolicy === ACTION_STREAM_RNG_QA_V2);
   const events = [{ atMs: 0, type: "combat_start", ...actionRng ? { detail: rngReviewPolicy } : {} }];
   let runCapstone = () => {
   };
@@ -45408,6 +45467,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
       raw2 *= 1 - clamp2(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
     }
+    if (choiceAuthority !== void 0) raw2 *= choiceDamageMultiplierV2(choiceProfiles, source.definition.id, target2.definition.id, effect2.damageType, abilityId);
     raw2 *= 1 - sync(target2, "damage_reduction_pct");
     if (privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true") {
       for (const row of privateDamageGem.incomingReductions(now, target2)) {
@@ -45773,10 +45833,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           target2.damageDone += bonus;
           events.push({
             atMs: now,
-            type: "equipment_trait_trigger",
+            type: outcome.traitId === "passive_retaliation" ? "passive_trigger" : "equipment_trait_trigger",
             actorId: target2.definition.id,
             targetId: source.definition.id,
-            abilityId: "V2_EQUIPMENT_TRAIT:" + outcome.traitId,
+            abilityId: outcome.traitId === "passive_retaliation" ? "V2_PASSIVE:RETALIATION" : "V2_EQUIPMENT_TRAIT:" + outcome.traitId,
             amount: Math.round(bonus * 100) / 100,
             detail: "retaliation_no_recursive_trigger"
           });
@@ -47698,8 +47758,7 @@ function characterPermanentMultipliers(state) {
   if (!c) return result;
   const explorationLevel = state.skills.find((skill2) => skill2.skillId === "exploration")?.level ?? 1;
   result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
-  const blessing = selectedFaithBlessing(state);
-  if (blessing) {
+  for (const blessing of selectedFaithBlessings(state)) {
     if (blessing.family === "attack") result = merge(result, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });
     if (blessing.family === "combatSpeed") result = merge(result, { ...BASE, combatSpeedMultiplier: 1 + blessing.bonus });
     if (blessing.family === "defense") result = merge(result, { ...BASE, incomingDamageMultiplier: 1 - blessing.bonus });
@@ -48603,7 +48662,7 @@ function effectiveStats(state) {
   defense *= mastery.defense;
   const permanent = characterPermanentMultipliers(state);
   attack *= permanent.combatPowerMultiplier;
-  const faithBlessing = selectedFaithBlessing(state);
+  const faithBlessing = selectedFaithBlessing(state, "combat");
   if (faithBlessing?.family === "hp") hp = Math.ceil(hp * (1 + faithBlessing.bonus));
   const prep = c.preparation ? preparationEffects(c.preparation) : void 0;
   if (prep) attack *= prep.attack;
@@ -50113,6 +50172,9 @@ var gatherDefs = [...GATHERING, ...HERB_NODES];
 init_progression();
 var PROFILE_BACKGROUNDS = [{ id: "asterfall-night", name: "Asterfall Night", requiredLevel: 1 }, { id: "ironwood-dawn", name: "Ironwood Dawn", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "silverbrook-mist", name: "Silverbrook Mist", requiredLevel: rebasedCombatLevelFromLegacyLevel(20) }, { id: "oathglass-hall", name: "Oathglass Hall", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }];
 var PROFILE_TITLES = [{ id: "new-adventurer", name: "New Adventurer", requiredLevel: 1 }, { id: "pathfinder", name: "Pathfinder", requiredLevel: rebasedCombatLevelFromLegacyLevel(10) }, { id: "oathbound", name: "Oathbound", requiredLevel: rebasedCombatLevelFromLegacyLevel(25) }, { id: "bloomwarden", name: "Bloomwarden", requiredGuild: true }];
+
+// ../apps/mobile/src/core/character-loadouts.ts
+init_activity_loadout_selection_storage();
 
 // ../apps/mobile/src/core/inventory-bulk.ts
 init_faith();

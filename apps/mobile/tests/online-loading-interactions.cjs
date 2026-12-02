@@ -89,24 +89,24 @@ async function combatSwapOptimism(){
 
 async function socialBadgeParallelAndRecovery(){
  let latest,account='a',mode='first',reward=deferred(),applications=deferred(),friend=deferred(),started=[];
+ const timers=new Map();let sequence=0;
  let membership={account_id:'a',guild_id:'g',role:'leader'};
  const {useSocialNotificationCounts}=load('src/online/useSocialNotificationCounts.ts',{
   'react-native':native,
   './AuthSessionProvider':{useAuthSession:()=>({session:account?{user:{id:account}}:null})},
   './social':{
-   incomingFriendRequestCount:async()=>{if(mode==='failure')throw Error('offline');return mode==='first'?friend.promise:2;},
-   socialInvitations:async()=>{if(mode==='failure')throw Error('offline');return {guild:[1],party:[1,2]};},
-   socialChatAttention:async()=>({guild:{unread:3,mentions:1},party:{unread:0,mentions:0}}),
+   socialNotificationSnapshot:async isCurrent=>{assert.ok(isCurrent());if(mode==='failure')throw Error('offline');const incoming=mode==='first'?await friend.promise:2;return {incoming,invites:{guild:[1],party:[1,2]},chat:{guild:{channelId:'guild-channel',unread:3,mentions:1},party:{channelId:'party-channel',unread:0,mentions:0}}};},
    myGuild:async()=>{if(mode==='failure')throw Error('offline');return mode==='left'?null:membership;},
-   guildApplications:()=>{started.push('applications');return mode==='newGuildFailure'?Promise.reject(Error('offline')):applications.promise;},
+   pendingGuildApplicationCount:guildId=>{assert.equal(guildId,membership.guild_id);started.push('applications');return mode==='newGuildFailure'?Promise.reject(Error('offline')):applications.promise;},
   },
   './guild-projects-v18':{claimableOnlineGuildProjectRewardCount:()=>{started.push('rewards');return mode==='newGuildFailure'?Promise.reject(Error('offline')):reward.promise;}},
- });
+ },{setTimeout:fn=>{const id=++sequence;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)});
  function Harness(){latest=useSocialNotificationCounts();return null;}
  let renderer;
+ try{
  await act(async()=>{renderer=create(React.createElement(Harness));});
  assert.deepEqual(started,['rewards','applications'],'Guild badge reads must start before either guild read or the independent friend request resolves');
- await act(async()=>{friend.resolve(2);reward.resolve(4);applications.resolve([1,2,3]);});
+ await act(async()=>{friend.resolve(2);reward.resolve(4);applications.resolve(3);});
  assert.equal(latest.counts.guildProjectRewards,4);
  assert.equal(latest.counts.guildApplications,3);
  assert.equal(latest.counts.guild,4);
@@ -131,10 +131,11 @@ async function socialBadgeParallelAndRecovery(){
  await act(async()=>{old=latest.refresh();});
  account=undefined;
  await act(async()=>{renderer.update(React.createElement(Harness));});
- await act(async()=>{reward.resolve(99);applications.resolve([1,2,3]);await old;});
+ await act(async()=>{reward.resolve(99);applications.resolve(3);await old;});
  assert.equal(latest.counts.guildProjectRewards,0,'A prior account response cannot populate signed-out badges');
  assert.equal(latest.counts.friendRequests,0);
- await act(async()=>renderer.unmount());
+ }finally{if(renderer)await act(async()=>renderer.unmount());}
+ assert.equal(timers.size,0,'Badge polling cleans up its timer on unmount');
 }
 
 async function socialStartupPriority(){
@@ -144,9 +145,7 @@ async function socialStartupPriority(){
   'react-native':{AppState:{currentState:'active',addEventListener:()=>{subscriptions++;return {remove:()=>{unsubscribed++}}}}},
   './AuthSessionProvider':{useAuthSession:()=>({session:{user:{id:account}}})},
   './social':{
-   incomingFriendRequestCount:async()=>{calls++;return 3;},
-   socialInvitations:async()=>({guild:[],party:[]}),
-   socialChatAttention:async()=>({}),
+   socialNotificationSnapshot:async isCurrent=>{assert.ok(isCurrent());calls++;return {incoming:3,invites:{guild:[],party:[]},chat:{guild:{channelId:null,unread:0,mentions:0},party:{channelId:null,unread:0,mentions:0}}};},
    myGuild:async()=>null,
   },
   './guild-projects-v18':{},

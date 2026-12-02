@@ -18,8 +18,6 @@ export function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
  let item:ReturnType<typeof itemDef>;
  try{item=itemDef(itemId)}catch{return <UiIcon name="inventory" size={size}/>;}
  if(item.type==='tool'&&hasGatheringToolArtwork(itemId))return <GatheringToolArtwork itemId={itemId} size={size} framed={false}/>;
- // Render larger inspection artwork directly at its requested size instead of scaling a 48dp thumbnail.
- if(item.type==='gear'&&hasEquipmentArtwork(item)&&size>64)return <EquipmentArtwork item={item} size={size} framed={false}/>;
  if(item.type==='gear'&&hasEquipmentArtwork(item))return <View style={{width:size,height:size,overflow:'hidden',alignItems:'center',justifyContent:'center'}}><View style={{width:48,height:48,transform:[{scale:size/48}]}}><EquipmentArtwork item={item} compact framed={false}/></View></View>;
  return <UiIcon name="inventory" size={size}/>;
 }

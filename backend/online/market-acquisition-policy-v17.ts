@@ -107,6 +107,16 @@ export function previewMarketAcquisitionV17(
   ||snapshot.state.account?.longTermAccountScopeId!==snapshot.accountId
   ||!snapshot.activeCharacterId||snapshot.state.character?.id!==snapshot.activeCharacterId)
   return result(offer,'market_state_unverified');
+ // Reject ambiguous roster identities before resolving either active or parked
+ // recipients. Local test characters use a fixed ID; authenticated rosters
+ // must instead have distinct, nonempty server-owned character IDs.
+ const rosterIds=new Set([snapshot.activeCharacterId]);
+ for(const row of snapshot.state.otherCharacters??[]){
+  const id=row?.character?.id;
+  if(typeof id!=='string'||!id.trim()||rosterIds.has(id))
+   return result(offer,'market_state_unverified');
+  rosterIds.add(id);
+ }
  const targetId=recipientCharacterId??snapshot.activeCharacterId;
  if(mode==='purchase'&&targetId!==snapshot.activeCharacterId)
   return result(offer,'market_active_character_required');

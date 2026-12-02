@@ -43,6 +43,29 @@ const run=async(request:Request)=>{
   return executeAuthenticatedMarketReadV25(request,services);
 };
 async function main(){
+  const direct=createMarketSqlReadServicesV26(incoming('action=inbox'),{
+    supabaseUrl:endpoint,anonKey:'publishable-test-only',fetchImpl:fakeFetch,
+  });
+  const start=calls.length;
+  assert.equal(await direct.allowRead(actor,'inbox'),false);
+  await assert.rejects(()=>direct.readInbox(actor,false,0));
+  assert.equal(calls.length,start);
+  assert.equal(await direct.authenticate('real-jwt'),actor);
+  assert.equal(await direct.allowRead(other,'inbox'),false);
+  await assert.rejects(()=>direct.readInbox(other,false,0));
+  assert.equal(calls.length,start+1);
+  assert.equal(await direct.allowRead(actor,'inbox'),true);
+  await direct.readInbox(actor,false,0);
+  assert.equal(calls.at(-1)!.init.redirect,'error');
+  assert.equal(calls.at(-1)!.init.cache,'no-store');
+  assert.equal(await direct.authenticate('different-token'),null);
+  await assert.rejects(()=>direct.readInbox(actor,false,0));
+  assert.equal(calls.length,start+2);
+  for(const url of ['http://test.supabase.co','https://user:pass@test.supabase.co','https://test.supabase.co/path','https://test.supabase.co/?x=1']){
+    assert.throws(()=>createMarketSqlReadServicesV26(incoming('action=inbox'),{
+      supabaseUrl:url,anonKey:'publishable-test-only',fetchImpl:fakeFetch,
+    }));
+  }
   const browse=await run(incoming('action=browse&kind=resource&limit=12&offset=3'
     +'&minGold=20&maxGold=90&sort=newest&search=ORE'));
   assert.equal(browse.status,200);
@@ -58,9 +81,9 @@ async function main(){
     p_sort:'newest',p_min_total_gold:20,p_max_total_gold:90,
     p_limit:12,p_offset:3,
   });
-  assert.equal(req.payload?.p_account_id,undefined,'no caller-supplied actor');
-  assert.equal(req.payload?.sellerAccountId,undefined);
-  assert.equal(req.payload?.serviceKey,undefined);
+  assert.equal(Object.hasOwn(req.payload??{},'p_account_id'),false,'no caller-supplied actor');
+  assert.equal(Object.hasOwn(req.payload??{},'sellerAccountId'),false);
+  assert.equal(Object.hasOwn(req.payload??{},'serviceKey'),false);
   assert.equal((req.init.headers as Record<string,string>)['Accept-Profile'],undefined);
 
   const inbox=await run(incoming('action=inbox&history=true'));

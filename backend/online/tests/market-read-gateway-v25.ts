@@ -15,6 +15,7 @@ let authCalls=0,readCalls=0,limitCalls=0;
 let inboxActor:string|null=null;
 let browsed:MarketBrowseOperation|null=null;
 let throttle=false,unavailable=false;
+let browseOverride:unknown=undefined,inboxOverride:unknown=undefined;
 const services:MarketReadServices={
   authenticate:async token=>{
     authCalls++;
@@ -29,8 +30,9 @@ const services:MarketReadServices={
   readBrowse:async filters=>{
     readCalls++;browsed=filters;
     if(unavailable)throw new Error('private SQL stack / secret failure');
+    if(browseOverride!==undefined)return browseOverride;
     return {
-      total:3,offset:filters.offset,limit:filters.limit,hasMore:true,
+      total:2,offset:filters.offset,limit:filters.limit,hasMore:false,
       entries:[{
         offerId:'20000000-0000-4000-8000-000000000001',
         sourceKind:'resale',itemId:'IRON_SWORD',assetKind:'equipment',
@@ -44,9 +46,10 @@ const services:MarketReadServices={
     readCalls++;inboxActor=actor;
     assert.equal(history,true);assert.equal(offset,0);
     if(unavailable)throw new Error('private table name leak');
+    if(inboxOverride!==undefined)return inboxOverride;
     return {
       entries:[{id:'purchase:entry',kind:'purchased',itemId:'IRON_SWORD',
-        assetKind:'equipment',quantity:1,goldChange:-125,status:'ready',
+        assetKind:'equipment',quantity:1,goldChange:-125,status:'claimed',
         createdAt:'2026-11-15T10:00:00Z',
         privateReceipt:{sellerAccountId:stranger},ownerAccountId:stranger}],
       pendingCount:1,total:1,ownerAccountId:actor,
@@ -129,6 +132,82 @@ async function main(){
   assert.equal(readCalls,before,'throttled request must not read DB');
   throttle=false;
 
+
+  const validRow=browseBody.entries[0];
+  const validPage={entries:[validRow],total:1,offset:0,limit:25,hasMore:false};
+  for(const bad of [
+    {...validPage,hasMore:true},
+    {...validPage,total:2},
+    {...validPage,entries:[validRow,validRow],total:2},
+    {...validPage,entries:[{...validRow,quantity:2,totalGold:250}]},
+    {...validPage,entries:[{...validRow,totalGold:124}]},
+    {...validPage,entries:[{...validRow,offerId:'bad'}]},
+    {...validPage,entries:[{...validRow,unitGold:-1,totalGold:-1}]},
+    {...validPage,entries:[{...validRow,sourceKind:'fake'}]},
+    {...validPage,entries:[Object.create(validRow)]},
+  ]){
+    browseOverride=bad;
+    assert.equal((await run(request('action=browse'))).status,503);
+  }
+  browseOverride=validPage;
+  assert.equal((await run(request('action=browse&kind=resource'))).status,503);
+  assert.equal((await run(request('action=browse&itemId=OTHER'))).status,503);
+  assert.equal((await run(request('action=browse&maxGold=100'))).status,503);
+  assert.equal((await run(request('action=browse'))).status,200);
+  browseOverride={entries:[],total:1,offset:3,limit:25,hasMore:false};
+  assert.equal((await run(request('action=browse&offset=3'))).status,200);
+  browseOverride=undefined;
+  const validInbox={entries:[inboxBody.entries[0]],total:1,pendingCount:1};
+  for(const bad of [
+    {...validInbox,total:2},
+    {...validInbox,entries:[validInbox.entries[0],validInbox.entries[0]],total:2},
+    {...validInbox,entries:[{...validInbox.entries[0],status:'ready'}]},
+    {...validInbox,entries:[{...validInbox.entries[0],goldChange:125}]},
+    {...validInbox,entries:[{...validInbox.entries[0],quantity:0}]},
+    {...validInbox,entries:[{...validInbox.entries[0],deliveryId:'bad'}]},
+  ]){
+    inboxOverride=bad;
+    assert.equal((await run(request('action=inbox&history=true'))).status,503);
+  }
+  inboxOverride=validInbox;
+  assert.equal((await run(request('action=inbox&history=true'))).status,200);
+  inboxOverride=undefined;
+  assert.equal((await run(request('action=my_offers'))).status,404);
+  const listing={offerId:'fixture-ore',assetKind:'resource',itemId:'ORE',initialQuantity:100,
+    remainingQuantity:70,unitGold:2,expiresAt:604900,status:'active',canCancel:true,marketAuthorized:false};
+  const page={entries:[listing],activeCount:1,total:1,offset:0,marketAuthorized:false};
+  let listingPage:unknown=page;
+  const listingServices:MarketReadServices={...services,
+    allowRead:async(actor,kind)=>actor===stranger&&kind==='my_offers',
+    readMyOffers:async(actor,history,offset)=>{
+      assert.equal(actor,stranger);assert.equal(offset,0);assert.equal(history,false);
+      return listingPage;
+    },
+  };
+  const offers=()=>executeAuthenticatedMarketReadV25(request('action=my_offers','stranger-token'),listingServices);
+  const offerResponse=await offers();
+  assert.equal(offerResponse.status,200);
+  const offerBody=await offerResponse.json();
+  assert.equal(offerBody.entries[0].remainingQuantity,70);
+  assert.equal(offerBody.entries[0].canCancel,false,'review must not authorize cancellation');
+  assert.equal(offerBody.marketAuthorized,false);
+  for(const bad of [
+    {...page,marketAuthorized:true},
+    {...page,activeCount:2},
+    {...page,offset:1},
+    {...page,entries:[{...listing,remainingQuantity:101}]},
+    {...page,entries:[{...listing,status:'sold'}]},
+    {...page,entries:[{...listing,marketAuthorized:true}]},
+    {...page,entries:[listing,listing],total:2,activeCount:2},
+  ]){
+    listingPage=bad;
+    assert.equal((await offers()).status,503);
+  }
+  listingPage={...page,entries:[{...listing,status:'expiry_pending',canCancel:false,ownerAccountId:owner}]};
+  const expiry=await offers();
+  assert.equal(expiry.status,200);
+  assert.equal((await expiry.json()).entries[0].ownerAccountId,undefined);
+  assert.equal((await executeAuthenticatedMarketReadV25(request('action=my_offers'),listingServices)).status,429);
   unavailable=true;
   const failed=await run(request('action=browse'));
   assert.equal(failed.status,503);

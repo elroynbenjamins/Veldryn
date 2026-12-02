@@ -65,7 +65,7 @@ const extraExamples=[
 for(const [tier,rarity,minimum] of extraExamples){
  const offer=equip(tier,rarity);
  const floor=MARKET_EQUIPMENT_LEVEL_FLOORS_V17[tier];
- const required=Math.max(floor,itemDef(offer.itemId).requiredLevel??0)
+ const required:number=Math.max(floor,itemDef(offer.itemId).requiredLevel??0)
   +MARKET_RARITY_LEVEL_PREMIUM_V17[rarity];
  assert(required>=minimum,'Exact item requirements can exceed Market floor but not lower it');
  const under=previewMarketAcquisitionV17(withLevel(required-1),offer,'purchase');
@@ -109,7 +109,8 @@ assert.equal(previewMarketAcquisitionV17(withLevel(99),
  'purchase').reason,'market_gear_receipt_invalid');
 
 const alt=createCharacter(newGame(0),'IRONWARDEN','Low-level alt');
-const parked=alt.character!;
+const parked={...alt.character!,id:'QA_MARKET_PARKED_ALT'};
+assert.notEqual(parked.id,state.character!.id);
 const withAlt:GameState={...state,otherCharacters:[{
  character:{...parked,xp:characterTotalXpAtLevel(5),level:99},
  inventory:alt.inventory,overflow:alt.overflow,activity:null,
@@ -123,6 +124,13 @@ const deliver=previewMarketAcquisitionV17(withLevel(60,withAlt),
 assert.equal(deliver.reason,'market_level_required',
  'Purchased copies must not be claimable by low-level alternates');
 assert.equal(deliver.characterLevel,5);
+const duplicateActive:GameState={...withAlt,otherCharacters:[{
+ ...withAlt.otherCharacters![0],character:{...parked,id:state.character!.id},
+}]};
+assert.equal(previewMarketAcquisitionV17(withLevel(60,duplicateActive),equip('T4'),'purchase').reason,'market_state_unverified');
+assert.equal(previewMarketAcquisitionV17(withLevel(60,duplicateActive),equip('T4'),'delivery',state.character!.id).reason,'market_state_unverified');
+const duplicateParked:GameState={...withAlt,otherCharacters:[...withAlt.otherCharacters!,...withAlt.otherCharacters!]};
+assert.equal(previewMarketAcquisitionV17(withLevel(60,duplicateParked),equip('T4'),'delivery',parked.id).reason,'market_state_unverified');
 assert.equal(previewMarketAcquisitionV17(withLevel(60,withAlt),
  equip('T4'),'delivery','other-account-character').reason,
  'market_character_not_owned');

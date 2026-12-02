@@ -165,8 +165,8 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
     <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+'. '+(isActive?gt('Active'):available>0?gt('Choose quantity'):reason)} accessibilityHint={gt('Show recipe details')} accessibilityState={{expanded:isExpanded}} onPress={()=>setDetailId(current=>current===detailKey(recipe)?null:detailKey(recipe))} style={({pressed})=>[s.potionRowMain,stackPotion&&s.potionRowWrap,pressed&&{opacity:.72}]}>
       <ItemArtwork itemId={recipe.output.itemId} size={44}/>
       <View style={s.potionRowCopy}>
-        <Text style={[s.name,{color:C.text}]} numberOfLines={1}>{itemName(recipe.output.itemId)}{regionVariant(recipe)?' · '+regionVariant(recipe):''}</Text>
-        <Text style={[s.caption,{color:C.muted}]} numberOfLines={2}>{benefit(recipe)}</Text>
+        <Text style={[s.name,{color:C.text}]} numberOfLines={stackPotion?undefined:2}>{itemName(recipe.output.itemId)}{regionVariant(recipe)?' · '+regionVariant(recipe):''}</Text>
+        <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
         <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?available+' '+gt('batches'):reason}</Text>
       </View>
       <View style={[s.potionRowSide,stackPotion&&s.potionRowSideWrap]}>
@@ -207,10 +207,10 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
     return <View key={recipe.id} style={[s.tile,{width:skillId==='alchemy'?'100%':mobile?'100%':'48.7%',borderColor:isActive?C.good:C.line,backgroundColor:C.panel}]}>
      <Pressable accessibilityRole="button" accessibilityLabel={itemName(recipe.output.itemId)+'. '+benefit(recipe)+(skillId==='cooking'?'. '+cookingXpLabel(recipe):'')+(meal?'. '+cookingMealEffectText(language,meal):'')+'. '+(isActive?gt('Active'):available?gt('Choose quantity'):skillId==='alchemy'?missingReason(recipe):gt('Requirements missing'))} accessibilityHint={gt('Show recipe details')} accessibilityState={skillId==='alchemy'?{expanded:detailId===recipe.id}:undefined} onPress={()=>setDetailId(current=>current===recipe.id?null:recipe.id)} style={({pressed})=>[s.tileTap,skillId==='alchemy'&&s.alchemyTileTap,pressed&&{opacity:.7}]}>
       <ItemArtwork itemId={recipe.output.itemId} size={48}/><View style={s.potionRowCopy}><View style={s.line}><Text style={[s.tier,{color:recipe.level>skillLevel?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text><DisclosureMark expanded={detailId===recipe.id}/></View>
-      <Text style={[s.name,{color:C.text}]} numberOfLines={2}>{itemName(recipe.output.itemId)}</Text>
-      <Text style={[s.caption,{color:C.muted}]} numberOfLines={2}>{benefit(recipe)}</Text>
+      <Text style={[s.name,{color:C.text}]} numberOfLines={mobile?undefined:2}>{itemName(recipe.output.itemId)}</Text>
+      <Text style={[s.caption,{color:C.muted}]} numberOfLines={mobile?undefined:2}>{benefit(recipe)}</Text>
       {skillId==='cooking'?<Text style={[s.xp,{color:C.good}]}>{cookingXpLabel(recipe)}</Text>:null}
-      {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={2}>{cookingMealEffectText(language,meal)} · {meal.durationHours}h</Text>:null}
+      {meal?<Text style={[s.buff,{color:C.info}]} numberOfLines={mobile?undefined:2}>{cookingMealEffectText(language,meal)} · {meal.durationHours}h</Text>:null}
       <Text style={[s.ready,{color:isActive||available?C.good:C.warning}]}>{isActive?'● '+gt('Active'):available?'▶ '+available+' '+gt('batches'):skillId==='alchemy'?missingReason(recipe):recipe.level>skillLevel?gt('Locked'):gt('Needs materials')}</Text></View>
      </Pressable>
      {skillId==='alchemy'&&detailId===recipe.id?renderInlineDetails(recipe):null}
@@ -240,7 +240,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
  </View>;
 }
 const s=StyleSheet.create({
- root:{gap:8},recipeHeader:{gap:5,padding:8,borderWidth:1,borderRadius:10},line:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},title:{fontSize:17,fontWeight:'800',lineHeight:22},name:{fontSize:13,fontWeight:'800',lineHeight:18},bold:{fontSize:12,fontWeight:'800'},caption:{fontSize:11,lineHeight:16},xp:{fontSize:12,lineHeight:18,fontWeight:'900'},tier:{fontSize:11,fontWeight:'800'},ready:{fontSize:11,fontWeight:'800',marginTop:4},buff:{fontSize:11,fontWeight:'800',lineHeight:16},toggle:{borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
+ root:{gap:8},recipeHeader:{gap:5,padding:8,borderWidth:1,borderRadius:10},line:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},title:{fontSize:17,fontWeight:'800',lineHeight:22},name:{fontSize:13,fontWeight:'800',lineHeight:18},bold:{fontSize:12,fontWeight:'800'},caption:{fontSize:12,lineHeight:17},xp:{fontSize:12,lineHeight:18,fontWeight:'900'},tier:{fontSize:11,fontWeight:'800'},ready:{fontSize:12,lineHeight:17,fontWeight:'700',marginTop:2},buff:{fontSize:11,fontWeight:'800',lineHeight:16},toggle:{borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
  categories:{flexDirection:'row',flexWrap:'wrap',gap:6},category:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:4},categoryText:{fontSize:11,fontWeight:'800'},
  sourceSelector:{gap:5},sourceChoices:{flexDirection:'row',flexWrap:'wrap',gap:5},sourceChip:{borderRadius:7,borderWidth:1,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
  potionList:{gap:14},potionTierGroup:{gap:7},potionTierHeading:{minHeight:28,flexDirection:'row',alignItems:'center',gap:8},potionTierTitle:{fontSize:12,fontWeight:'900',letterSpacing:.6},potionTierDivider:{height:1,flex:1},

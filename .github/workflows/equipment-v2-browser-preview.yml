@@ -6,6 +6,7 @@ on:
       - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
       - 'apps/mobile/src/content/equipment-v2-*.ts'
       - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/tsconfig.equipment-browser-v2.json'
       - '.github/workflows/equipment-v2-browser-preview.yml'
   workflow_dispatch:
 jobs:
@@ -25,12 +26,16 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/mobile/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Install shared backend dependencies
+        run: pnpm --dir ../../backend install --frozen-lockfile
       - name: Run isolated canonical catalog regression
         run: |
-          node node_modules/typescript/lib/tsc.js --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop --resolveJsonModule --ignoreDeprecations 6.0 --types node --rootDir src/.. --outDir .eq2-browser-build tests/equipment-browser-v2-preview.ts
-          node .eq2-browser-build/tests/equipment-browser-v2-preview.js
+          node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-browser-v2.json --outDir .eq2-browser-build
+          NODE_PATH=../../backend/node_modules node .eq2-browser-build/apps/mobile/tests/equipment-browser-v2-preview.js
       - name: Verify the browser stays detached from production routes
         run: |
           if grep -R -n 'EquipmentCraftingV2CataloguePreview\|equipment-browser-v2-preview' App.tsx src/screens; then exit 1; fi
+      - name: Verify native scroll indicator contract
+        run: node ../../tools/validate-scroll-indicators.mjs
       - name: Typecheck mobile preview
         run: pnpm typecheck

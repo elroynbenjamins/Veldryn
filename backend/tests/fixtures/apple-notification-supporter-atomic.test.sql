@@ -64,7 +64,7 @@ declare
  grace_id uuid:='cccccccc-dddd-4eee-8fff-aaaaaaaaaaaa';
  refund_id uuid:='dddddddd-eeee-4fff-8fff-aaaaaaaaaaaa';
  fenced_id uuid:='eeeeeeee-ffff-4aaa-8bbb-cccccccccccc';
- session_id uuid:='ffffffff-1111-4222-8333-444444444444';
+ device_session uuid:='ffffffff-1111-4222-8333-444444444444';
  claim jsonb;proof jsonb;receipt uuid;
  denied boolean;
  now_ms bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint;
@@ -82,10 +82,10 @@ begin
   'EXECUTE') then raise exception 'PUBLIC_SUPPORTER_WRITER_ACCESS';end if;
  -- The original interactive schema still allows a REAL user-session request
  -- and the new check constraint forbids forged dual-source and source-less rows.
- insert into auth.sessions values(session_id,a,null);
+ insert into auth.sessions values(device_session,a,null);
  insert into private.apple_subscription_requests_candidate(
   account_id,app_account_token,original_transaction_id,session_id)
- values(a,'00000000-0000-4000-8000-000000000003','9001',session_id);
+ values(a,'00000000-0000-4000-8000-000000000003','9001',device_session);
  denied:=false;
  begin
   insert into private.apple_subscription_requests_candidate(

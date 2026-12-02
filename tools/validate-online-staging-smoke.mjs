@@ -14,7 +14,7 @@ for(const [value,label] of [
  ['I_UNDERSTAND_STAGING_WRITES','write confirmation value'],
  ['ONLINE_SMOKE_EMAIL','dedicated test account configuration'],
  ['/auth/v1/token?grant_type=password','Supabase password authentication'],
- ['${base}/functions/v1/${endpoint}','authenticated Edge endpoint builder'],
+ ['${base}/functions/v1/${candidateEndpoint(endpoint)}','authenticated Edge endpoint builder'],
  ["const gameplay=(method,body)=>edge('gameplay',method,body)",'authoritative gameplay endpoint binding'],
  ["gameplay('GET')",'authenticated snapshot read'],
  ["type:'settings'",'safe no-op mutation'],
@@ -31,3 +31,20 @@ for(const [value,label] of [
 ])need(value,label);
 if(mobilePackage.scripts?.['test:online-staging-smoke']!=='node ../../tools/online-staging-smoke.mjs')throw new Error('mobile package must expose the staging smoke command');
 console.log('PASS: opt-in staging gameplay smoke contract');
+
+const eas=JSON.parse(fs.readFileSync(path.join(root,'apps','mobile','eas.json'),'utf8')).build;
+if(eas.staging.env.EXPO_PUBLIC_REMEMBRANCE_2026!=='true')throw Error('Staging must compile the Remembrance client');
+for(const p of ['production','preview','development'])if(eas[p].env?.EXPO_PUBLIC_REMEMBRANCE_2026==='true')throw Error('Remembrance client flag must remain off outside staging until launch approval');
+for(const [value,label] of [['ONLINE_SMOKE_REMEMBRANCE_SEALED','explicit sealed-route check'],["['remembrance','remembrance-archive']",'both private routes'],['payload.accountId!==session.user.id||payload.view!==null','authenticated scoped null view'],["get('cache-control')",'private no-store response'],['denied.status!==405','GET-only contract']])need(value,label);
+console.log('PASS: staging-only Remembrance flag and optional private-route smoke contract');
+
+for(const [value,label] of [
+ ['ONLINE_SMOKE_CANDIDATE_SUFFIX','isolated alias mode'],
+ ['ONLINE_SMOKE_ACCOUNT_ID','dedicated account identity'],
+ ['session.user.id!==process.env.ONLINE_SMOKE_ACCOUNT_ID','account fence'],
+ ["base!=='https://iqfmmpvwanvvmxcftfxw.supabase.co'",'explicit staging pin'],
+ ['coop-qa-${candidateSuffix}/${endpoint}','canonical co-op route suffix'],
+ ['denied.status!==401','unauthenticated route rejection'],
+ ['gameplayGetSamplesMs','bounded GET latency comparison'],
+])need(value,label);
+console.log('PASS: isolated candidate alias and account-fence contract');

@@ -1,0 +1,47 @@
+name: Apple billing account context validation
+on:
+  pull_request:
+    paths:
+      - 'backend/apple-signed-data/account-context.mjs'
+      - 'backend/apple-signed-data/account-context.test.mjs'
+      - 'backend/apple-signed-data/billing-handler.mjs'
+      - 'docs/operations/apple-server-context-candidate.sql'
+      - 'backend/tests/fixtures/apple-billing-account-context.test.sql'
+      - '.github/workflows/apple-billing-account-context.yml'
+permissions:
+  contents: read
+jobs:
+  owner-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test backend/apple-signed-data/account-context.test.mjs backend/apple-signed-data/billing-handler.test.mjs
+  postgres-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_apple_context_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_apple_context_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_apple_context_ci
+    steps:
+      - uses: actions/checkout@v5
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-billing-account-context.test.sql

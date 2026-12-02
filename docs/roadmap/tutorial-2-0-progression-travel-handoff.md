@@ -3,7 +3,7 @@
 
 ## Pinned dependencies
 Core #2012 2e8f23e82328deb98ff1d64d8dd04e632cecd2b3: character-progression-preview-v2.ts distinguishes overall level, combat level and combined class_combat mastery, validates same-character/class bank evidence. Use the actual canonical read model; do not infer ability unlocks from mastery or overall level. Profession-specific progression remains independent.
-Scouting #1723 d3769b480fa6c1e5a2ee3338e2a87eaecfbbd192: exploration-scouting-tutorial-review.ts has free guide, separate background assignments, report collection and account slot custody. It is not approved live. The actual host must bind assignment ownership and exact route eligibility; never derive claimability from local wall time. Story #1947 bc7b09c8c46f7876aaf58723f88aa0d8e8d84af6: story-journal-host-review.ts requires identity-bound return context and available host.
+Scouting #2165 ef18b764a006bd4cbbf5c8dd5beb7aebaba6f65d: rebuilt on current main, exploration-scouting-tutorial-review.ts retains free guide, separate background assignments, report collection and account slot custody. It is not approved live; UI cutover remains false and production has no Scouting 2.0 migration. The actual host must bind assignment ownership and exact route eligibility; never derive claimability from local wall time. Story #1947 bc7b09c8c46f7876aaf58723f88aa0d8e8d84af6 still requires current-main reconciliation; story-journal-host-review.ts requires identity-bound return context and available host.
 Legacy feature-unlocks.ts uses account-wide earned access; preserve it and do not infer new 2.0 access from legacy numerical gates. All later releases remain excluded.
 
 ## Review implementation

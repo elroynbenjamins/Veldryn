@@ -40,6 +40,11 @@ begin
     acct,('900'||i)::text,('500'||i)::text)<>'inserted'
   then raise exception 'NOTIFICATION_SETUP_FAILED';end if;
  end loop;
+ -- Supporter must remain untouched by the permanent-only parallel workers.
+ perform private.apple_accept_notification_candidate(
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',repeat('f',64),
+  1800000000000,'DID_RENEW','reconcile_subscription',
+  acct,'7001','7002');
  -- The following are already committed ledger+receipt pairs whose worker
  -- acknowledgments were lost. They intentionally start in manual review.
  perform private.apple_accept_notification_candidate(
@@ -65,6 +70,6 @@ begin
   (acct,'33333333-3333-4333-8333-333333333333','1001','1002','vip'),
   (acct,'33333333-3333-4333-8333-333333333333','2001','2002','vipplus');
  if (select count(*) from private.apple_notification_tasks_candidate
-    where state='ready')<>4
+    where state='ready')<>5
  then raise exception 'CONCURRENT_QUEUE_SETUP_WRONG';end if;
 end $setup$;

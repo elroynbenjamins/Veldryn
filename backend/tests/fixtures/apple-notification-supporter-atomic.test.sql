@@ -186,6 +186,10 @@ begin
   where account_id=a)<=clock_timestamp()+interval '55 minutes'
  then raise exception 'GRACE_COVERAGE_NOT_PROJECTED';end if;
 
+ -- Existing promo lifetime Supporter survives a future Apple-only refund.
+ update private.commerce_promo_entitlements_v1 set supporter_lifetime=true
+ where account_id=a;
+ perform private.refresh_supporter_badge_progress_v2(a);
  -- A signed refund tombstone on the same current transaction clears only
  -- Apple coverage. Google/promo/source VIP must not be overwritten.
  perform private.apple_accept_notification_candidate(
@@ -206,8 +210,18 @@ begin
   is distinct from true or
   (select vip_plus from private.commerce_promo_entitlements_v1 where account_id=a)
   is distinct from true then raise exception 'OTHER_SOURCES_OVERWRITTEN';end if;
+ if (select supporter_lifetime from private.commerce_promo_entitlements_v1
+  where account_id=a) is distinct from true
+ then raise exception 'REFUND_OVERWROTE_LIFETIME_PROMO';end if;
  if (select accruing from private.supporter_badge_progress_v2 where account_id=a)
-  is distinct from false then raise exception 'REFUND_DID_NOT_PAUSE_BADGE';end if;
+  is distinct from true then raise exception 'REFUND_PAUSED_INDEPENDENT_PROMO_BADGE';end if;
+ -- Once the independent promo source ends, Apple-only refund must not
+ -- manufacture more Supporter time and badge accrual must stop.
+ update private.commerce_promo_entitlements_v1
+ set supporter_lifetime=false where account_id=a;
+ perform private.refresh_supporter_badge_progress_v2(a);
+ if (select accruing from private.supporter_badge_progress_v2 where account_id=a)
+  is distinct from false then raise exception 'BADGE_CONTINUED_WITHOUT_ANY_SOURCE';end if;
 
  -- Fenced accounts and stale revisions cannot create subscriptions or receipts.
  perform private.apple_accept_notification_candidate(

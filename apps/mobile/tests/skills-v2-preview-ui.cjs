@@ -61,3 +61,18 @@ assert.equal(Object.keys(copy).length,9);
 assert.equal(Object.values(copy).reduce((n,row)=>n+row.skills.reduce((m,skill)=>m+skill.variantEffects.length,0),0),162);
 assert.equal(Object.values(copy).reduce((n,row)=>n+row.passiveBranches.reduce((m,branch)=>m+branch.descriptions.length,0),0),81);
 console.log('PASS: hidden Skills 2.0 preview has nine classes, 162 variants, 81 passives, accessible UI and no live writes');
+
+const mastery=fs.readFileSync(path.join(root,'src/components/CombinedClassMasteryV2.tsx'),'utf8');
+const masteryProjection=fs.readFileSync(path.join(root,'src/core/combined-class-mastery-preview-v2.ts'),'utf8');
+assert.doesNotMatch(screen,/CLASS TRAINING \(UNCHANGED\)|classSkillsFor|discipline\[|trainingFocus/);
+assert.match(screen,/\{id:'overview',label:'Overview'\},\{id:'skills',label:'Skills'\}/);
+assert.match(screen,/\{id:'talents',label:'Talents'\},\{id:'builds',label:'Builds'\}/);
+assert.equal((screen.match(/<CombinedClassMasteryV2 /g)||[]).length,2,'Local and repository paths each show one mastery card');
+assert.match(mastery,/One class skill · All earned class XP/);
+assert.match(mastery,/accessibilityRole="progressbar"/);
+assert.match(mastery,/Mastery progress unavailable until verified migration data is supplied/);
+assert.match(masteryProjection,/evidence.characterId!==characterId/);
+assert.match(masteryProjection,/evidence.classId!==classId/);
+assert.doesNotMatch(mastery,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\./);
+assert.doesNotMatch(app,/CombinedClassMasteryV2|combined-class-mastery-preview-v2/);
+console.log('PASS: hidden single mastery UI, unchanged tab IDs, exact scope and unavailable evidence guard');

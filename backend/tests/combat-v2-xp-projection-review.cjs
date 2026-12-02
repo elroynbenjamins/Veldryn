@@ -15,7 +15,7 @@ function sourceModule(rel){
   const target=path.posix.normalize(path.posix.join(path.posix.dirname(rel),id));
   // Class XP never calls the unrelated meal-speed path; fail if it ever does.
   if(target==='core/meal-buffs')return {mealSpeedFactor(){throw Error('unexpected meal speed dependency');}};
-  if(!['content/class-skills','core/progression','core/class-skills'].includes(target))throw Error('unexpected source dependency '+target);
+  if(!['content/class-skills','core/progression','core/class-skills','core/combined-class-mastery-preview-v2'].includes(target))throw Error('unexpected source dependency '+target);
   return sourceModule(target);
  };
  new Function('require','module','exports',code)(localRequire,mod,mod.exports);
@@ -100,3 +100,27 @@ for(const id of ['mining','woodcutting','fishing','herbalism','smithing','cookin
  }
 }
 console.log('PASS: '+combinedCases+' combined class migration thresholds and '+migratedCases+' migrated profession thresholds; fractional conservation, no focus split, no source changes.');
+
+const ui=sourceModule('core/combined-class-mastery-preview-v2');
+let uiCases=0;
+for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
+ for(let l=1;l<=100;l++){
+  const xp=progression.classCombatSkillTotalXpAtLevel(l);
+  const review=previewCombinedClassSkillMigrationV2({classId,classSkills:defs.map(d=>({skillId:d.id,xp,level:l}))});
+  const evidence={characterId:'review-character',...review.combined};
+  const shown=ui.projectCombinedClassMasteryUiV2(evidence,'review-character',classId);
+  assert.equal(shown.level,l);
+  assert.equal(shown.current,0);
+  assert.equal(shown.ratio,l===100?1:0);
+  assert.equal(ui.projectCombinedClassMasteryUiV2(evidence,'other-character',classId),null);
+  assert.equal(ui.projectCombinedClassMasteryUiV2(undefined,'review-character',classId),null);
+  if(l<100){
+   const next=projectCombinedClassXpReviewV2(review.combined,1);
+   const v=ui.projectCombinedClassMasteryUiV2({characterId:'review-character',...next},'review-character',classId);
+   assert.equal(v.current,1);
+   assert.equal(v.need,combinedClassSkillTotalXpAtLevelV2(l+1)-combinedClassSkillTotalXpAtLevelV2(l));
+  }
+  uiCases++;
+ }
+}
+console.log('PASS: '+uiCases+' mobile mastery meter cases against server migration projection.');

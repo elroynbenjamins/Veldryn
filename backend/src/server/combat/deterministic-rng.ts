@@ -35,6 +35,10 @@ export class CombatRng {
 export const ACTION_STREAM_RNG_QA_V1='action-stream-qa-v1' as const;
 // Same hash bytes as v1; correct the 52-bit normalization only in QA v2.
 export const ACTION_STREAM_RNG_QA_V2='action-stream-qa-v2-full-range' as const;
+// Hidden Combat 2.0 release candidate: exact semantics already exercised by the
+// four-seed short/long persisted-party matrices. This alias does not activate
+// the policy in live combat; it names which experimental policy must gate 2.0.
+export const COMBAT_V2_RNG_RELEASE_CANDIDATE_V1=ACTION_STREAM_RNG_QA_V2;
 export type ActionStreamRngReviewPolicy=typeof ACTION_STREAM_RNG_QA_V1|typeof ACTION_STREAM_RNG_QA_V2;
 export class ActionStreamRngReview {
  private readonly key:Uint8Array;

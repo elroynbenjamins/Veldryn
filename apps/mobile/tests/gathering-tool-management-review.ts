@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {createCharacter,newGame} from '../src/core/game';
+import {totalXpAtLevel} from '../src/core/progression';
+import {buildToolManagementPreview,TOOL_PREVIEW_SKILLS} from '../src/core/gathering-tool-management-review';
+import type {GameState} from '../src/core/types';
+import type {CraftedGatheringTool} from '../src/core/gathering-tool-rolls';
+const time=Date.UTC(2026,10,27),base=createCharacter(newGame(time),'IRONWARDEN','Tools UI');
+const characterId=base.character!.id;
+const roll=(key:string,stat:'xp'|'speed',basisPoints:number):CraftedGatheringTool=>({id:'gtool:'+characterId+':'+key,itemId:'COPPER_PICKAXE',ownerCharacterId:characterId,sourceReceiptKey:key,createdAtMs:time,rarity:'uncommon',quality:50,bonus:{stat,basisPoints}});
+const a=roll('a','xp',400),b=roll('b','speed',800);
+const state={...base,character:{...base.character!,level:75,xp:totalXpAtLevel(75),equippedToolIds:{mining:'ASTER_IRON_PICKAXE'},equippedToolIdsByTier:{mining:{1:a.itemId,2:'ASTER_IRON_PICKAXE'}},equippedToolInstanceIdsByTier:{mining:{1:a.id}},savedToolIdsByTier:{mining:{1:b.itemId}},savedToolInstanceIdsByTier:{mining:{1:b.id}}},skills:base.skills.map(s=>({...s,level:75,xp:totalXpAtLevel(75)})),account:{...base.account,craftedGatheringToolInstances:[a,b]},activity:null} as GameState;
+const owned=[characterId],before=structuredClone(state);
+const view=buildToolManagementPreview(state,owned,'mining',true);
+assert.equal(view.rows.length,5);assert.equal(view.activeCount,2);assert.equal(view.reserveCount,1);assert.equal(view.rows[4].candidateOnly,true);
+assert.equal(view.rows[0].active!.instanceId,a.id);assert.equal(view.rows[0].reserve!.instanceId,b.id);assert.equal(view.rows[1].active!.roll,undefined);
+assert.equal(view.rows[0].swapPreviewAvailable,true);assert.ok(Math.abs(view.current!.skillXpPercent-4)<1e-8);
+const comparison=view.compare(1)!;assert.ok(comparison.after.actionRatePercent>comparison.before.actionRatePercent);assert.equal(comparison.after.skillXpPercent,0);assert.equal(comparison.canCommit,false);
+assert.equal(view.compare(2),null);assert.equal(view.compare(5),null);assert.deepEqual(state,before);
+view.rows[0].active!.roll!.quality=0;assert.deepEqual(state,before);
+for(const skill of TOOL_PREVIEW_SKILLS){const v=buildToolManagementPreview(state,owned,skill,true);assert.equal(v.rows.length,5);assert.equal(new Set(v.rows.map(r=>r.candidateId)).size,5);assert.equal(v.canCommit,false);if(skill==='herbalism'){assert.ok(v.rows.every(r=>r.candidateOnly));assert.equal(v.current!.actionRatePercent,0);assert.equal(v.compare(1),null);}}
+const busy={...state,character:{...state.character!,activityQueue:[{kind:'gathering'}]}} as unknown as GameState;
+assert.equal(buildToolManagementPreview(busy,owned,'mining',true).compare(1),null);
+assert.throws(()=>buildToolManagementPreview(state,owned,'mining'),/disabled/);
+assert.throws(()=>buildToolManagementPreview(state,['other'],'mining',true),/roster_mismatch/);
+console.log('PASS: 4 professions, 5-tier UI projections, detached exact reserve comparisons, legacy and candidate separation, busy/invalid denial');

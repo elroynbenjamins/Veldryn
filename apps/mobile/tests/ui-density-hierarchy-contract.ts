@@ -339,7 +339,12 @@ ok(milestoneFeed.includes("row.display_name")&&milestoneFeed.includes("row.occur
 
 const dailySupplies=read('src/screens/DailySuppliesScreen.tsx');
 // Supply Journey 2.0 shows the 28 days as four seven-day chapters.
-ok(dailySupplies.includes('Array.from({length:7}')&&dailySupplies.includes("days:{flexDirection:'row',gap:4}")&&dailySupplies.includes('day:{flex:1,minWidth:0,height:51'),"Daily Supplies track must fit seven compact columns on narrow phones");
+ok(dailySupplies.includes('Array.from({length:7}')&&dailySupplies.includes("days:{flexDirection:'row',gap:4}")&&dailySupplies.includes('day:{flex:1,minWidth:0,height:51')&&dailySupplies.includes('stackTrack&&s.dayWide')&&dailySupplies.includes('stackTrack&&s.trackWrap'),"Daily Supplies keeps seven days in the standard rail and wraps on narrow phones or enlarged text");
+ok(dailySupplies.includes('<Panel style={s.progressPanel}>')&&dailySupplies.includes('accessibilityRole="tablist" style={s.tabs}')&&dailySupplies.includes('<Panel style={s.chapterPanel}>'),'Supply Journey combines progress, navigation and chapter selectors without changing claims');
+ok(rewardsScreen.includes('style={s.inboxHeader}')&&rewardsScreen.includes('stackHeader&&s.headerStack')&&rewardsScreen.includes("label={a('Claim all')}")&&rewardsScreen.includes('accessibilityRole="tablist" style={s.tabs}'),'Inbox header integrates claim and history tabs, with large-text reflow');
+ok(collections.includes('style={s.collectionHeader}')&&collections.includes('style={s.filterPanel}')&&collections.includes('equippedArt:{width:66,height:66')&&collections.includes('hero:{height:200'),'Collections consolidates controls without shrinking artwork');
+ok(activityOverview.indexOf('style={s.rosterOverview}')<activityOverview.indexOf('style={s.rolesPanel}')&&activityOverview.indexOf('style={s.rolesPanel}')<activityOverview.indexOf('style={s.list}')&&activityOverview.includes('stackRows?undefined:1'),'Roster integrates role slots and supports wrapping character identity');
+ok(journalPage.includes('style={s.journalHeader}')&&journalPage.includes('stackTiles&&s.statsStack')&&journalPage.includes('(currentLevels+reserveLevels).toLocaleString(language)'),'Journal consolidates real account progression and supports large text');
 ok(/choice:\{[^\n]*minHeight:44/.test(dailySupplies),'Daily Supplies Blessing rows must remain compact');
 ok(dailySupplies.includes('accessibilityState={{expanded:showRules}}')&&dailySupplies.includes('HOW SUPPLY BUFFS WORK'),'Daily Supplies reference rules must stay collapsed until requested instead of lengthening the main claim/boost workflow');
 

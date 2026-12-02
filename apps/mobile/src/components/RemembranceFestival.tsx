@@ -117,7 +117,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  const close=()=>{if(!busy)setSelected(null)};
  const pet=selection?.kind==='pet'?[...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS].find(row=>row.id===selection.reward.id):undefined;
  const companion=selection?.kind==='companion'?EVENT_COMPANIONS.find(row=>row.id===selection.reward.id):undefined;
- return <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.page}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.page}>
   <ImageBackground source={require('../../assets/card-backgrounds/cosmic_gate_wide_v2.webp')} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
    <View style={s.shade}/><View style={s.heroCopy}>
     <View style={s.heroKickerRow}><View style={s.heroRule}/><Text style={s.heroKicker}>2026 / 2027</Text><View style={s.heroRule}/></View><Text style={s.heroTitle}>{t('title')}</Text>
@@ -146,7 +146,7 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
   {onRefresh?<GameButton compact tone="secondary" title={t('refresh')} loading={busy&&!selected} disabled={busy} onPress={refresh}/>:null}
   <GameModalSurface visible={!!selection} onClose={close} dismissOnBackdrop={!busy} reduceMotion={reduceMotion} presentation="sheet">
    {selection?<View style={s.stack}><GameModalHeader eyebrow={gl(selection.definition.name)} title={gl(selection.reward.name)} onClose={close}/>
-    <ScrollView contentContainerStyle={s.details} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={s.details} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={s.detailRow}><RewardArt reward={selection.reward} definition={selection.definition} size={96}/><View style={s.flex}>
       <Text style={[s.title,{color:eventRewardRarity[selection.reward.rarity]}]}>{gl(selection.reward.rarity)}</Text>
       <Text style={[s.copy,{color:C.text}]}>{t('account')}</Text>

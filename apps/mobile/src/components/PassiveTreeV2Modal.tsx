@@ -47,7 +47,7 @@ type Gesture={origin:TreePoint;camera:TreeCamera;start:NonNullable<ReturnType<ty
 export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width:screenWidth,height:screenHeight,fontScale}=useWindowDimensions();
- const layout=reviewMobileLayoutV2(screenWidth,screenHeight,fontScale),compact=layout.compact||layout.short;
+ const layout=reviewMobileLayoutV2(screenWidth,screenHeight,fontScale),compact=layout.compact||layout.short||fontScale>1.2;
  const identity=classTreeStyleV2(tree.classId),tint=classColor(tree.classId,C);
  const [size,setSize]=useState<TreeViewport>({width:0,height:0}),[camera,setCamera]=useState<TreeCamera>(FIT_TREE_CAMERA);
  const cameraRef=useRef(camera),gesture=useRef<Gesture|null>(null),pendingRef=useRef(false);

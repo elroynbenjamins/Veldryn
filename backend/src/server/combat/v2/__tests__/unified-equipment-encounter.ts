@@ -10,7 +10,7 @@ import {applyVerifiedSetBonusesV2} from '../equipment-set-effects';
 import {compileTrustedEquipmentAffixesV2} from '../equipment-affixes';
 import {validateBuildV2} from '../build-contract';
 import {evaluatePowerCompositionV2,reviewPowerAttributionV2} from '../power-composition';
-import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../../engine';
+import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 import {equipmentQualityMultiplierV2} from '../equipment-scaling-policy';
 import {serverBuildCatalogV2} from '../skill-catalog';
 import {prepareSoloEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';

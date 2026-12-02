@@ -139,8 +139,8 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
               <Text numberOfLines={stackZone?undefined:1} style={s.zoneHereName}>{p(zone.name)}</Text>
               <Text numberOfLines={2} style={s.zoneHereSubtitle}>{subtitle}</Text>
               <View style={[s.zoneHereActions,stackZone&&s.zoneHereActionsStack]}>
-                <View style={s.flex}><GameButton compact title={t('Combat')} onPress={()=>siblingRegion?onOpenCombat():onOpenCombat(zone.areaId)}/></View>
-                <View style={s.flex}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>siblingRegion?onOpenSkills():onOpenSkills(zone.areaId)}/></View>
+                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact title={t('Combat')} onPress={()=>siblingRegion?onOpenCombat():onOpenCombat(zone.areaId)}/></View>
+                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>siblingRegion?onOpenSkills():onOpenSkills(zone.areaId)}/></View>
               </View>
             </View>
           </View>;
@@ -240,7 +240,7 @@ function styles(C:ThemeColors){
     zoneHereKicker:{fontSize:9,fontWeight:'900',letterSpacing:1,color:C.info},
     zoneHereName:{fontSize:20,fontWeight:'900',color:C.text,marginTop:2},
     zoneHereSubtitle:{fontSize:11,lineHeight:15,color:C.muted,marginTop:2},
-    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},
+    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},zoneHereActionStack:{flex:0,width:'100%'},
 
     /* Sibling zones stay compact one-row entries. */
     zone:{flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},

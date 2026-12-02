@@ -27,7 +27,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run isolated canonical catalog regression
         run: |
-          node node_modules/typescript/lib/tsc.js --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop --resolveJsonModule --ignoreDeprecations 6.0 --types node --rootDir src/.. --outDir .eq2-browser-build tests/equipment-browser-v2-preview.ts
+          node node_modules/typescript/lib/tsc.js --ignoreConfig --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop --resolveJsonModule --ignoreDeprecations 6.0 --types node --rootDir src/.. --outDir .eq2-browser-build tests/equipment-browser-v2-preview.ts
           node .eq2-browser-build/tests/equipment-browser-v2-preview.js
       - name: Verify the browser stays detached from production routes
         run: |

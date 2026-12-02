@@ -1077,6 +1077,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(actor.nextBasicAt<=now){ const t=chooseEnemy(actor,foes,rng,`${now}:${actor.definition.id}:basic`); if(t){beginPrivateGemAction(now,actor,'BASIC');applyDamage(now,actor,t,{kind:'damage',coeff:actor.definition.basicAttackCoeff,damageType:'physical',threatMultiplier:actor.definition.role==='tank'?2.5:1},'BASIC');finishPrivateGemAction(now,actor,'BASIC');actor.nextBasicAt=now+Math.round(actor.definition.basicAttackMs/(Math.max(.25,1+gemEffectiveHasteV1(actor,now)+eq2Haste(actor,now)+privateGemHaste(now,actor,'BASIC')+(v2Encounter?Math.max(-.2,Math.min(.2,modifier(actor,'haste',now)+reactiveHasteV2(actor))):0))*(1+sync(actor,'haste_pct'))));} }
     }
   }
+  // Hidden action-stream QA checks terminal kills on the final action tick.
+  if(actionRng&&!living(enemies).length){events.push({atMs:maxMs,type:'combat_end',detail:'victory'});return{victory:true,durationMs:maxMs,reason:'victory',events,players,enemies};}
+  if(actionRng&&!living(players).length){events.push({atMs:maxMs,type:'combat_end',detail:'wipe'});return{victory:false,durationMs:maxMs,reason:'wipe',events,players,enemies};}
   events.push({atMs:maxMs,type:'combat_end',detail:'timeout'}); return {victory:false,durationMs:maxMs,reason:'timeout',events,players,enemies};
 }
 

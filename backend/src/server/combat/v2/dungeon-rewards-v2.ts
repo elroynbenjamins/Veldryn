@@ -6,7 +6,7 @@
  * Percentages in effect are fractions (0.05 = 5%); crit/haste are
  * percentage-point fractions. Deferred reactive mechanics FAIL CLOSED.
  */
-import {simulateCombat} from '../engine';
+import {simulateCombat} from '../engine-v2-review';
 import type {CombatInput,CombatResult,CombatantDefinition,CombatRole} from '../types';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 

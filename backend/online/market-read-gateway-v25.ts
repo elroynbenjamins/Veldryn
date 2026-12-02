@@ -20,8 +20,10 @@ export interface MarketReadServices extends MarketAuthServices{
   readBrowse(filters:MarketBrowseOperation):Promise<unknown>;
   /** MUST scope private.market_inbox_unified_v24 to this verified actor. */
   readInbox(actorAccountId:string,history:boolean,offset:number):Promise<unknown>;
+  /** Optional future account-scoped listings port. V26 SQL facade does not implement it. */
+  readMyOffers?(actorAccountId:string,history:boolean,offset:number):Promise<unknown>;
   /** Future production implementation must use an authoritative rate limiter. */
-  allowRead(actorAccountId:string,kind:'browse'|'inbox'):Promise<boolean>;
+  allowRead(actorAccountId:string,kind:'browse'|'inbox'|'my_offers'):Promise<boolean>;
 }
 
 const headers={
@@ -122,6 +124,38 @@ function safeInbox(value:unknown,history:boolean,offset:number){
   return {entries,pendingCount:value.pendingCount,total:value.total};
 }
 
+// Source-shaped projection for the disposable listing lifecycle. No SQL
+// implementation is attached here; absence of the optional port stays 404.
+const listingFields=['offerId','assetKind','itemId','initialQuantity','remainingQuantity',
+  'unitGold','expiresAt','status','canCancel'] as const;
+function safeMyOffers(value:unknown,history:boolean,offset:number){
+  if(!record(value)||!Array.isArray(value.entries)
+    ||!count(value.total,Number.MAX_SAFE_INTEGER)||!count(value.activeCount,20)
+    ||value.offset!==offset||value.marketAuthorized!==false
+    ||value.entries.length!==pageSize(value.total,offset,40)
+    ||(!history&&value.activeCount!==value.total))return fail();
+  const ids=new Set<string>();
+  const entries=value.entries.map(raw=>{
+    if(!record(raw)||raw.marketAuthorized!==false)return fail();
+    const row=project(raw,listingFields);
+    const {offerId,assetKind,itemId,initialQuantity,remainingQuantity,unitGold,expiresAt,status,canCancel}=row;
+    if(typeof offerId!=='string'||!/^[A-Za-z0-9_:-]{1,180}$/.test(offerId)
+      ||(assetKind!=='resource'&&assetKind!=='equipment')||!sku(itemId)
+      ||!positive(initialQuantity,2147483647)||!count(remainingQuantity,initialQuantity)
+      ||!positive(unitGold,1000000000000)||!count(expiresAt,Number.MAX_SAFE_INTEGER)
+      ||typeof status!=='string'||!['active','expiry_pending','sold','cancelled','expired'].includes(status)
+      ||(assetKind==='equipment'&&initialQuantity!==1)
+      ||history===(status==='active'||status==='expiry_pending')
+      ||((status==='active'||status==='expiry_pending')&&remainingQuantity===0)
+      ||(status==='sold'&&remainingQuantity!==0)||canCancel!==(status==='active'))return fail();
+    const identity=assetKind+':'+offerId;
+    if(ids.has(identity))return fail();
+    ids.add(identity);
+    return {...row,canCancel:false,marketAuthorized:false};
+  });
+  return {entries,activeCount:value.activeCount,total:value.total,offset,marketAuthorized:false};
+}
+
 /** Internal, testable only. Callers cannot pass accountId, arbitrary RPC names,
  * SQL text, write operations, or a seller's identity. Unreleased routes still
  * return 404 through createHiddenMarketHandler and never call this function.
@@ -132,12 +166,17 @@ export async function executeAuthenticatedMarketReadV25(
   try{
     const bound=await bindAuthenticatedMarketRequest(request,services);
     const operation=bound.operation;
-    if(operation.kind!=='browse'&&operation.kind!=='inbox')
+    if(operation.kind!=='browse'&&operation.kind!=='inbox'&&operation.kind!=='my_offers')
       return response({error:'not_found'},404);
+    if(operation.kind==='my_offers'&&!services.readMyOffers)return response({error:'not_found'},404);
     if(await services.allowRead(bound.actorAccountId,operation.kind)!==true)
       return response({error:'rate_limited'},429);
     if(operation.kind==='browse')
       return response(safeBrowse(await services.readBrowse(operation),operation));
+    if(operation.kind==='my_offers'){
+      if(!services.readMyOffers)return response({error:'not_found'},404);
+      return response(safeMyOffers(await services.readMyOffers(bound.actorAccountId,operation.history,operation.offset),operation.history,operation.offset));
+    }
     return response(safeInbox(await services.readInbox(
       bound.actorAccountId,operation.history,operation.offset,
     ),operation.history,operation.offset));

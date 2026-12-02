@@ -14,6 +14,7 @@ import {Linking,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,ty
 import {GameButton} from '../components/GameButton';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {SettingToggle} from '../components/SettingToggle';
+import {NotificationSettingsPanel} from '../components/NotificationSettingsPanel';
 import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminderEnabled} from '../online/dungeon-weekly-reminder';
 import {Panel} from '../components/Panel';
 import {DeveloperTools} from '../components/DeveloperTools';
@@ -63,8 +64,9 @@ type Props={
   onOpenCoopUiGallery?:()=>void;
 };
 // Legacy section IDs remain accepted for existing navigation context; Store is now a separate Account destination.
-export type SettingsSection='gameplay'|'chat'|'display'|'appearance'|'accessibility'|'sound'|'account'|'store'|'data'|'guide'|'developer';
-const normalizeSettingsSection=(value?:SettingsSection):SettingsSection=>value==='appearance'||value==='accessibility'?'display':value==='store'?'account':value??'account';
+const CUSTOM_REMINDERS_RELEASED:boolean=false;
+export type SettingsSection='gameplay'|'notifications'|'chat'|'display'|'appearance'|'accessibility'|'sound'|'account'|'store'|'data'|'guide'|'developer';
+const normalizeSettingsSection=(value?:SettingsSection):SettingsSection=>value==='notifications'&&!CUSTOM_REMINDERS_RELEASED?'gameplay':value==='appearance'||value==='accessibility'?'display':value==='store'?'account':value??'account';
 const PRIVACY_POLICY_URL='https://elroynbenjamins.github.io/veldryn/privacy/';
 const guideReadPreferences=createGameGuideReadPreferenceStore(AsyncStorage);
 const openExternal=(url:string)=>{void Linking.openURL(url)};
@@ -83,7 +85,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
  const [reminderRetry,setReminderRetry]=useState(0);
  const reminderRequest=useRef<{scope:string;busy:boolean}|null>(null);
  useEffect(()=>{
-   if(!reminderScope)return;
+   if(!reminderScope||CUSTOM_REMINDERS_RELEASED)return;
    const request={scope:reminderScope,busy:true};
    reminderRequest.current=request;
    setReminderPreference({scope:reminderScope,status:'loading',enabled:false});
@@ -150,9 +152,9 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
   const germanSettingsWide=(language==='de'&&width<=340)||Math.max(fontScale,state.settings.textScale)>=1.2;
   const section=selectedSection;
   const navigationStyles=useMemo(()=>makeNavigationStyles(theme),[theme]);
-  const sections:SettingsSection[]=['account','gameplay','chat','display','sound','data'];
+  const sections:SettingsSection[]=CUSTOM_REMINDERS_RELEASED?['account','gameplay','notifications','chat','display','sound','data']:['account','gameplay','chat','display','sound','data'];
   const sectionLabel=(value:SettingsSection)=>value==='guide'?a('Help & Guide'):value==='data'?a('Data & Privacy'):value==='display'?a('Display'):value==='sound'?a('Sound'):a(value.charAt(0).toUpperCase()+value.slice(1));
-  const sectionDescription=(value:SettingsSection)=>value==='gameplay'?a('Combat and activity queue.'):value==='chat'?a('Chat dock, channels and emotes.'):value==='display'?a('Themes, numbers, motion and language.'):value==='sound'?a('Choose a theme or mute individual areas.'):value==='account'?a('Account and sign-in.'):value==='data'?a('Backups and privacy.'):value==='guide'?a('Interactive game guides and tutorials.'):a('Development tools.');
+  const sectionDescription=(value:SettingsSection)=>value==='notifications'?a('Reminders, local schedule and quiet hours.'):value==='gameplay'?a('Combat and activity queue.'):value==='chat'?a('Chat dock, channels and emotes.'):value==='display'?a('Themes, numbers, motion and language.'):value==='sound'?a('Choose a theme or mute individual areas.'):value==='account'?a('Account and sign-in.'):value==='data'?a('Backups and privacy.'):value==='guide'?a('Interactive game guides and tutorials.'):a('Development tools.');
   const scrollRef=useRef<ScrollViewInstance>(null),scrollPositions=useRef<Record<string,number>>({}),restoredPage=useRef<string|undefined>(undefined),emotesOffset=useRef<number|undefined>(undefined);
   const pageKey=(phone?'phone:':'wide:')+(section??'index');
   const scrollToEmotes=()=>{if(!focusChatEmotes||emotesOffset.current===undefined)return;
@@ -218,14 +220,17 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       {onQuickResourceTravelChange?<View><Text style={[s.settingLabel,{color:theme.text}]}>{gt('Resource travel behavior')}</Text><View style={s.choices}><SettingChip label={gt('Guided travel')} selected={!quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(false);}}/><SettingChip label={gt('Quick travel')} selected={quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(true);}}/></View><Text style={[s.muted,{color:theme.muted}]}>{quickResourceTravel?gt('Selecting a travel-ready gathering resource travels and starts it immediately.'):gt('Review the exact destination before travelling. This is the default.')}</Text></View>:null}
       <SettingToggle language={language} label={a("Auto-travel between queued activities")} description={premiumRegionQueue?a("Switch to already-unlocked regions after a safe queue handoff."):a("Requires VIP, VIP+ or Supporter.")}
         value={premiumRegionQueue&&state.settings.autoTravelQueuedActivities===true} disabled={!premiumRegionQueue} onValueChange={value=>update({autoTravelQueuedActivities:value})}/>
+      {CUSTOM_REMINDERS_RELEASED?<GameButton compact title={a('Notification settings')} tone="secondary" onPress={()=>setSection('notifications')}/>:<>
       <SettingToggle language={language} label={a("Saturday dungeon reminder")} description={a("Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.")} value={!!reminderScope&&reminderPreference.scope===reminderScope&&reminderPreference.enabled} disabled={!reminderReady} onValueChange={value=>{void changeDungeonReminder(value);}}/>
       {reminderScope&&!reminderReady?<View style={s.detailStack}>
         <Text accessibilityLiveRegion="polite" style={[s.muted,{color:reminderError?theme.bad:theme.muted}]}>{reminderError?a('Reminder setting could not be confirmed.'):reminderPreference.scope===reminderScope&&reminderPreference.status==='saving'?a('Saving…'):a('Loading…')}</Text>
         {reminderError?<GameButton compact title={a('Retry')} tone="secondary" onPress={()=>setReminderRetry(previous=>previous+1)}/>:null}
       </View>:null}
+      </>}
       <GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}/>
     </Panel>
     </>}
+    {CUSTOM_REMINDERS_RELEASED&&section==='notifications'&&<NotificationSettingsPanel online={online} language={language}/>}
     {section==='chat'&&<><Panel>
       <SettingToggle language={language} label={a("Show chat")} description={a("Show the chat dock while playing.")} value={state.settings.autoJoinWorldChat!==false} onValueChange={autoJoinWorldChat=>update({autoJoinWorldChat})}/>
       {state.settings.autoJoinWorldChat!==false?<View style={s.chatSettings}>

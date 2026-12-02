@@ -13,6 +13,15 @@ assert.ok(app.includes('lockedRoles={occupiedCharacterRoles(state)}'),'roster mu
 assert.ok(creation.includes("CLASSES.map((item,i)")&&creation.includes('classEmblemIconArtwork[item.id]'),'all nine classes are offered directly in a compact grid with real art');
 assert.ok(creation.includes('classEmblemArtwork[selected.id]'),'selected class uses high-quality existing class artwork');
 assert.ok(creation.includes('selected.roleRatings'),'role ratings come from the live class catalog');
+assert.ok(!/heroArtFrame|haloLarge|haloSmall|identityHalo|reviewHalo/.test(creation),'creation artwork must not be wrapped in decorative frames or halos');
+for(const key of ['heroArt','classIcon']){
+ const style=creation.match(new RegExp('^ '+key+':\\{([^}]+)\\}', 'm'))?.[1]??'';
+ assert.ok(style.includes('width:')&&!/borderRadius|borderWidth|borderColor|backgroundColor/.test(style),key+' must remain unframed');
+}
+assert.ok(creation.includes('fontScale>1.3?2:3')&&creation.includes('(classColumns-1)*8'),'class grid adapts to larger fonts and narrow screens');
+assert.ok(creation.includes('backgroundColor:roleColors[role]')&&creation.includes('color:roleColors[item.role]'),'role ratings and available class labels use consistent theme role colors');
+assert.ok(creation.includes('i<stepIndex&&s.progressSegmentDone')&&creation.includes('i===stepIndex&&s.progressSegmentActive'),'step indicator distinguishes completed and current stages');
+assert.ok(creation.includes('s.summaryLast')&&creation.includes('summaryLast:{borderBottomWidth:0}'),'review summary does not end in a stray divider');
 assert.ok(creation.includes('setDetailsOpen(open=>!open)')&&creation.includes('detailsOpen&&<View style={s.detailsPanel}>'),'combat details are opt-in rather than forcing a long class page');
 assert.ok(creation.includes('CLASS_COMBAT_TRAITS[selected.id]')&&creation.includes('CLASS_PLAYSTYLE[selected.id]'),'class details explain the playstyle and idle combat');
 assert.ok(!creation.includes('ClassHeroCarousel')&&!creation.includes('RoleFilter')&&!creation.includes('filterRow'),'no carousel or class filter');

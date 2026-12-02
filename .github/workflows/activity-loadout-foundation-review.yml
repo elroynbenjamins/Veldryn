@@ -34,6 +34,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/mobile/pnpm-lock.yaml
       - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Install shared backend dependencies for mobile TypeScript
+        run: pnpm --dir backend install --frozen-lockfile
       - name: Compile current mobile core and run hidden foundation regression
         run: node tools/run-mobile-tests.mjs activity-loadout-foundation-review
       - name: Confirm foundation stays unmounted and settlement hooks stay deferred

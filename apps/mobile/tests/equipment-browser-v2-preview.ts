@@ -45,3 +45,31 @@ assert.equal(browse({...defaults,classScope:'all',search:'__no_such_item__'},und
 assert.equal(selected([],all[0].id),undefined);
 assert.equal(selected(all,'__missing__')?.id,all[0].id);
 console.log('PASS: canonical recipe scope, filters, class compatibility, real set membership and selection fallback',all.length,'items',groups(setPieces).length,'sets',tiers());
+
+ // Compare lazy index to the original direct filtering/sorting semantics.
+ type Filters=Parameters<typeof browse>[0];
+ const direct=(filters:Filters,activeClass:Parameters<typeof browse>[1])=>{
+  const search=filters.search.trim().toLocaleLowerCase();
+  const requested=filters.classScope==='compatible'?activeClass:filters.classScope;
+  return EQUIPMENT_V2_ALL_CRAFTABLE_PIECES.filter(piece=>{
+   if(piece.tier>5||!routes(piece.id,filters.profession).length)return false;
+   const restriction=classOf(piece);
+   if(filters.classScope!=='all'&&restriction&&restriction!==requested)return false;
+   if(filters.tier!=='all'&&piece.tier!==filters.tier)return false;
+   if(filters.slot!=='all'&&piece.slot!==filters.slot)return false;
+   if(filters.membership==='set'&&!piece.setId||filters.membership==='standalone'&&piece.setId)return false;
+   const set=piece.setId?EQUIPMENT_V2_SETS.find(s=>s.id===piece.setId):undefined;
+   return !search||[piece.name,piece.id,piece.slot,piece.role,restriction??'',set?.name??''].join(' ').toLocaleLowerCase().includes(search);
+  }).sort((a,b)=>a.tier-b.tier||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
+ };
+ let indexCases=0;
+ for(const profession of ['all','smithing','tailoring'] as const)
+ for(const tier of ['all',1,3,5] as const)
+ for(const membership of ['all','set','standalone'] as const)
+ for(const classScope of ['all','compatible','IRONWARDEN'] as const)
+ for(const search of ['',' SWORD ',all[0].id,'__missing__']){
+  const filters={...defaults,profession,tier,membership,classScope,search};
+  assert.deepEqual(browse(filters,'IRONWARDEN'),direct(filters,'IRONWARDEN'));
+  indexCases++;
+ }
+ console.log('PASS: indexed browse preserves direct filtering and order across',indexCases,'cases');

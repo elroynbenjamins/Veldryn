@@ -61,6 +61,28 @@ export const POOLS={
  arcane:['EQ2_WHITEPINE_PLANK','EQ2_INSULATED_LINING','EQ2_WINTER_OIL'],
  shield:['FROSTIRON_INGOT','EQ2_WHITEPINE_PLANK','EQ2_FROSTIRON_FASTENING','EQ2_INSULATED_LINING']},
 };
+// Entry alternatives deliberately omit late specialized materials. A candidate
+// source at/before the wear floor is not proof of an actual source grant.
+export const ENTRY_POOLS={
+ 1:{
+ plate:['COPPER_INGOT','EQ2_GREENWOOD_PLANK','EQ2_STARTER_SOFT_LEATHER'],
+ leather:['EQ2_STARTER_SOFT_LEATHER','EQ2_MOSS_CLOTH','EQ2_GREENWOOD_PLANK'],
+ cloth:['EQ2_MOSS_CLOTH','EQ2_GREENWOOD_PLANK','EQ2_WISP_POLISH'],
+ jewelry:['COPPER_INGOT','EQ2_WISP_POLISH'],
+ melee:['COPPER_INGOT','EQ2_GREENWOOD_PLANK','EQ2_STARTER_SOFT_LEATHER'],
+ ranged:['EQ2_GREENWOOD_PLANK','EQ2_STARTER_SOFT_LEATHER','EQ2_MOSS_CLOTH'],
+ arcane:['EQ2_GREENWOOD_PLANK','EQ2_WISP_POLISH','EQ2_MOSS_CLOTH'],
+ shield:['COPPER_INGOT','EQ2_GREENWOOD_PLANK','EQ2_STARTER_SOFT_LEATHER']},
+ 3:{
+ plate:['SUNSTONE_INGOT','EQ2_DUNE_ARMOR_LINING','EQ2_DUNE_RESIN','EQ2_TREATED_DUNEWOOD'],
+ leather:['EQ2_SUNSCAR_LEATHER','EQ2_DUNE_CLOTH','EQ2_DUNE_RESIN'],
+ cloth:['EQ2_DUNE_CLOTH','EQ2_DUNE_ARMOR_LINING','EQ2_DUNE_RESIN'],
+ jewelry:['SUNSTONE_INGOT','EQ2_DUNE_RESIN','EQ2_DUNE_CLOTH'],
+ melee:['SUNSTONE_INGOT','EQ2_TREATED_DUNEWOOD','EQ2_SUNSCAR_LEATHER','EQ2_DUNE_RESIN'],
+ ranged:['EQ2_TREATED_DUNEWOOD','EQ2_DUNE_BOWSTRING','EQ2_SUNSCAR_LEATHER','EQ2_DUNE_RESIN'],
+ arcane:['EQ2_TREATED_DUNEWOOD','EQ2_DUNE_CLOTH','EQ2_DUNE_RESIN'],
+ shield:['SUNSTONE_INGOT','EQ2_TREATED_DUNEWOOD','EQ2_DUNE_ARMOR_LINING','EQ2_DUNE_RESIN']},
+};
 // Explicit set material proposals, not inferred from profession or role.
 // T5 browser lacks material metadata; set assignments require owner/art reconciliation.
 const t5SetMaterial={
@@ -103,6 +125,7 @@ export function crosswalk(inputs,sun,other){
   for(const c of region.components){assert(!components.has(c.id));components.set(c.id,c);}
  }
  const sourceFloor=s=>s.source.enemies?Math.min(...s.source.enemies.map(x=>x.level)):s.source.level??null;
+ const entryFloor=s=>s.source.entryCandidate?.level??sourceFloor(s);
  const expand=(id,out,ancestors)=>{
   assert(!ancestors.has(id),'Cycle '+id);
   if(raw.has(id)){out.add(id);return;}
@@ -119,12 +142,19 @@ export function crosswalk(inputs,sun,other){
   const levels=[...ingredients].map(id=>sourceFloor(raw.get(id)));
   const late=[...ingredients].filter(id=>sourceFloor(raw.get(id))!==null&&sourceFloor(raw.get(id))>wear);
   const unresolved=[...ingredients].filter(id=>sourceFloor(raw.get(id))===null);
+  const entryPool=ENTRY_POOLS[piece.tier]?.[a]??pool;
+  const entryIngredients=new Set();for(const id of entryPool)expand(id,entryIngredients,new Set());
+  const entryLate=[...entryIngredients].filter(id=>entryFloor(raw.get(id))!==null&&entryFloor(raw.get(id))>wear);
+  const entryUnknown=[...entryIngredients].filter(id=>entryFloor(raw.get(id))===null);
+  const entrySourceOverrides=[...entryIngredients].filter(id=>raw.get(id).source.entryCandidate);
   const flags=['COMPONENT_POOL_ONLY_NO_QUANTITIES','SOURCE_AND_PROFESSION_AUTHORITY_UNVERIFIED'];
   if(materialProvisional)flags.push('T5_MATERIAL_ARCHETYPE_REVIEW');
   if(late.length)flags.push('LATE_SOURCE_IN_POOL_NEEDS_ENTRY_ALTERNATIVE');
   if(unresolved.length)flags.push('SOURCE_LEVEL_UNRESOLVED');
+  if(entryLate.length||entryUnknown.length)flags.push('ENTRY_POOL_FLOOR_UNRESOLVED');
+  if(entrySourceOverrides.length)flags.push('ENTRY_NODE_CONTINUITY_REQUIRES_VERIFICATION');
   if(acquisition==='rare_blueprint_craft_candidate')flags.push('PRESERVE_RARE_BLUEPRINT_AND_AUTHOR_SIGNATURE_COMPONENT');
-  rows.push({...base,archetype:a,componentPool:pool,underlyingResourceTypes:ingredients.size,latestKnownSourceFloor:Math.max(...levels.filter(n=>n!==null)),lateSources:late,unresolvedSources:unresolved,flags});
+  rows.push({...base,archetype:a,componentPool:pool,entryComponentPool:entryPool,entryLateSources:entryLate,entryUnresolvedSources:entryUnknown,entrySourceOverrides,underlyingResourceTypes:ingredients.size,latestKnownSourceFloor:Math.max(...levels.filter(n=>n!==null)),lateSources:late,unresolvedSources:unresolved,flags});
  };
  for(const [id,pair] of grouped){
   assert.equal(pair.length,2);assert.equal(new Set(pair.map(x=>x.route)).size,2);
@@ -146,7 +176,7 @@ export function crosswalk(inputs,sun,other){
  const count=(arr,key)=>Object.fromEntries([...new Set(arr.map(x=>x[key]))].map(k=>[k,arr.filter(x=>x[key]===k).length]));
  const craft=rows.filter(r=>r.acquisition!=='dungeon_drop_candidate');
  assert.equal(rows.length,498);assert.equal(craft.length,469);
- return {status:'REVIEW_ONLY_NOT_AUTHORIZED',counts:{total:rows.length,byTier:count(rows,'tier'),acquisition:count(rows,'acquisition'),archetype:count(craft,'archetype'),latePoolRows:craft.filter(r=>r.lateSources.length).length,unresolvedPoolRows:craft.filter(r=>r.unresolvedSources.length).length},rows,limits:'Pools are suggestions, not bills or costs. 373 T1–T4 identities from #1598 include 169 pinned plus 204 expanded; 125 T5 from #2180. No claim these are final distinct launch gear versus other catalogues. Source floors use historical design data; actual profession/region gates, rare source registration, quantities, role balance and T5 scope remain unresolved.'};
+ return {status:'REVIEW_ONLY_NOT_AUTHORIZED',counts:{total:rows.length,byTier:count(rows,'tier'),acquisition:count(rows,'acquisition'),archetype:count(craft,'archetype'),latePoolRows:craft.filter(r=>r.lateSources.length).length,unresolvedPoolRows:craft.filter(r=>r.unresolvedSources.length).length,entryFloorBlockedRows:craft.filter(r=>r.entryLateSources.length||r.entryUnresolvedSources.length).length,entryOverrideRows:craft.filter(r=>r.entrySourceOverrides.length).length},rows,limits:'Pools are suggestions, not bills or costs. 373 T1–T4 identities from #1598 include 169 pinned plus 204 expanded; 125 T5 from #2180. No claim these are final distinct launch gear versus other catalogues. Source floors use historical design data; actual profession/region gates, rare source registration, quantities, role balance and T5 scope remain unresolved.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=process.argv.slice(2);assert.equal(files.length,PINS.length,'Pass five pinned files in PINS order');

@@ -1,4 +1,4 @@
-import {normalAnimatedCollectionVisible,normalAnimatedCosmeticVisible,profileAnimatedCosmeticsEnabled} from '../../core/profile-cosmetic-access';
+import {normalAnimatedCollectionVisible,normalAnimatedOwnedVisible,profileAnimatedCosmeticsEnabled} from '../../core/profile-cosmetic-access';
 import {profileT,profileText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {socialIdentityT} from '../../i18n/social-identity';
@@ -96,9 +96,9 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const character=characters.find(row=>row.id===(value.selectedCharacterId??state.character?.id))??state.character;
  const className=character?CLASSES.find(row=>row.id===character.classId)?.name??character.classId:'';
  const rawBackgroundId=character?.profileBackgroundId??'asterfall-night';
- const backgroundId=normalAnimatedCosmeticVisible(state,'background',rawBackgroundId)?rawBackgroundId:'asterfall-night';
+ const backgroundId=normalAnimatedOwnedVisible(state,'background',rawBackgroundId)?rawBackgroundId:'asterfall-night';
  const scene=profileBackgroundPreviewById.get(backgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===backgroundId);
- const headlineFrame=character?.profileBorderId&&normalAnimatedCosmeticVisible(state,'border',character.profileBorderId)?profileBorderSourceById.get(character.profileBorderId):undefined;
+ const headlineFrame=character?.profileBorderId&&normalAnimatedOwnedVisible(state,'border',character.profileBorderId)?profileBorderSourceById.get(character.profileBorderId):undefined;
  const skill=skills.find(row=>row.id===value.favoriteSkillId),companion=companions.find(row=>row.id===value.favoriteCompanionId);
  const achievementSlots:Slot[]=value.achievementShowcaseIds.map(id=>({key:'ach:'+id,label:achievements.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const recordSlots:Slot[]=value.recordShowcaseIds.map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
@@ -125,7 +125,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
     disabled={guest||busy||characters.length<2} onPress={()=>openPicker('character')} style={({pressed})=>[s.headline,pressed&&s.pressed]}>
    {scene?<CardBackground sources={personalBackgroundVariants.get(backgroundId)??{wide:scene.source,square:scene.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
    <View style={s.headlineScrim}/>
-   {character?<ProfileIcon id={character.profileIconId} classId={character.classId} size={58} style={s.headlineIcon} allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}/>:null}
+   {character?<ProfileIcon id={normalAnimatedOwnedVisible(state,'icon',character.profileIconId??'')?character.profileIconId:undefined} classId={character.classId} size={58} style={s.headlineIcon} allowNormalPreview={profileAnimatedCosmeticsEnabled(state)}/>:null}
    <View style={s.headlineCopy}>
     <View style={s.headlineNameRow}>
      <Text numberOfLines={1} style={s.headlineName}>{character?.name??profileT(language,"Current character")}</Text>

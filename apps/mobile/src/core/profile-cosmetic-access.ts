@@ -28,9 +28,16 @@ export function normalAnimatedPublicVisible(kind:'border'|'effect'|'icon'|'backg
 export function profileAnimatedEffectCategoryEnabled(state:GameState){
  return profileAnimatedCosmeticsEnabled(state);
 }
-export function profileAnimatedPieceEnabled(state:GameState,kind:'border'|'effect',id:string){
+/** Actual equipped visuals require ownership in addition to preview access. */
+export function normalAnimatedOwnedVisible(state:GameState,kind:'border'|'effect'|'icon'|'background',id:string):boolean{
+ if(!normalAnimatedCosmeticId(kind,id))return true;
  if(!profileAnimatedCosmeticsEnabled(state))return false;
- return wave2SetFor(kind,id)?wave2Owned(state.account,kind,id):true;
+ if(kind!=='background'&&wave2SetFor(kind,id))return wave2Owned(state.account,kind,id);
+ const ids=kind==='border'?state.account.unlockedProfileBorderIds:kind==='effect'?state.account.unlockedProfileEffectIds:kind==='icon'?state.account.unlockedProfileIconIds:state.account.unlockedProfileBackgroundIds;
+ return ids?.includes(id)??false;
+}
+export function profileAnimatedPieceEnabled(state:GameState,kind:'border'|'effect',id:string){
+ return profileAnimatedCosmeticsEnabled(state)&&normalAnimatedOwnedVisible(state,kind,id);
 }
 
 /** Ordinary identity surfaces always fall back to a class/neutral icon while

@@ -80,7 +80,7 @@ ok(lookPanel.includes('sections.animated.length>0?')&&lookPanel.includes('profil
 // All eight normal runtime sets: preview entitlement AND exact owned pieces.
 import {PROFILE_COSMETIC_WARDROBE_COLLECTIONS} from '../src/content/profile-cosmetic-store';
 import {quickCosmeticSets} from '../src/core/profile-quick-set-equip';
-import {normalAnimatedPublicVisible} from '../src/core/profile-cosmetic-access';
+import {normalAnimatedPublicVisible,normalAnimatedOwnedVisible,normalAnimatedSocialIcon,normalAnimatedCollectionVisible,profileAnimatedPieceEnabled} from '../src/core/profile-cosmetic-access';
 import {executeGameCommand} from '../src/core/game-commands';
 const normalSets=PROFILE_COSMETIC_WARDROBE_COLLECTIONS;
 equal(normalSets.length,8,'eight existing normal animated sets');
@@ -96,6 +96,12 @@ for(const set of normalSets){
  for(const [kind,id] of [['border',set.border.itemId],['effect',set.effect.itemId],...set.portraits.map(p=>['icon',p.id] as const)] as const){
   ok(!normalAnimatedPublicVisible(kind,id,false),'non-preview public profile cannot expose '+id);
   ok(normalAnimatedPublicVisible(kind,id,true),'server-projected tester equipped appearance can render '+id);
+  ok(normalAnimatedOwnedVisible(normalOwned,kind,id),'owned tester visual '+id);
+  ok(!normalAnimatedOwnedVisible(state,kind,id),'tester entitlement alone cannot render unowned '+id);
+  ok(!normalAnimatedOwnedVisible(ordinaryOwned,kind,id),'ordinary owned visual remains private '+id);
+  ok(!normalAnimatedCollectionVisible({kind:kind==='icon'?'profile_icon':kind,id}),'featured collection hidden '+id);
+  if(kind==='icon'){ok(normalAnimatedSocialIcon(id)===undefined,'social fallback '+id);equal(normalAnimatedSocialIcon(id,true),id,'authorized showcase portrait');}
+  else{ok(profileAnimatedPieceEnabled(normalOwned,kind,id),'owned animation enabled '+id);ok(!profileAnimatedPieceEnabled(state,kind,id),'unowned animation rejected '+id);}
  }
  for(const portrait of set.portraits){
   const args={profileBorderId:set.border.itemId,profileEffectId:set.effect.itemId,profileIconId:portrait.id};

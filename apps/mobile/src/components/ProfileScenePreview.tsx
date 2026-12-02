@@ -35,7 +35,7 @@ import {ProfileFrameOverlay} from './ProfileFrameOverlay';
 import {AnimatedProfileBorderGlows,ProceduralProfileBorderGlows,ProceduralProfileSceneEffect,ProfileSceneEffect} from './ProfileCosmeticMotion';
 import {cosmeticArtByBorder,cosmeticArtByEffect} from '../theme/profile-cosmetic-render-art';
 import {profileCosmeticRuntimeByBorder,profileCosmeticRuntimeByEffect} from '../theme/profile-cosmetic-runtime-v1';
-import {profileAnimatedPieceEnabled,profileCosmeticsTester,normalAnimatedCosmeticVisible} from '../core/profile-cosmetic-access';
+import {profileAnimatedPieceEnabled,profileCosmeticsTester,normalAnimatedOwnedVisible} from '../core/profile-cosmetic-access';
 import {ProfileBorderBackdrop} from './ProfileBorderBackdrop';
 import {profileSceneContentAnchors} from '../core/profile-frame-layout';
 import {CardBackground} from './CardBackground';
@@ -70,8 +70,8 @@ export function ProfileScenePreview({state,backgroundId,active=false}:{state:Gam
   pet:tester&&(state.account.unlockedCosmeticPetIds?.includes(character.selectedCosmeticPetId??'')??false),
  });
  const rawBackgroundId=visualSelection.background??safe.background??'asterfall-night',rawBorderId=visualSelection.border??'';
- const renderBackgroundId=normalAnimatedCosmeticVisible(state,'background',rawBackgroundId)?rawBackgroundId:'asterfall-night';
- const renderBorderId=normalAnimatedCosmeticVisible(state,'border',rawBorderId)?rawBorderId:'';
+ const renderBackgroundId=normalAnimatedOwnedVisible(state,'background',rawBackgroundId)?rawBackgroundId:'asterfall-night';
+ const renderBorderId=normalAnimatedOwnedVisible(state,'border',rawBorderId)?rawBorderId:'';
  const renderPetId=visualSelection.pet??'';
  const newBackground=newLuxeBackground(renderBackgroundId);
  const background=newBackground??profileBackgroundPreviewById.get(renderBackgroundId),base=BASE_PROFILE_BACKGROUNDS.find(item=>item.id===renderBackgroundId);

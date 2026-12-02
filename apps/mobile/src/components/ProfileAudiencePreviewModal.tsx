@@ -18,7 +18,7 @@ import {localProfileGear} from '../core/profile-equipped-gear';
 import {effectivePlayerNameStyle} from '../core/player-name-style';
 import {useSelfProfileGuild} from '../online/useSelfProfileGuild';
 import {usePlayerBadges} from '../online/PlayerBadgeProvider';
-import {profileAnimatedCosmeticsEnabled,profileCosmeticsTester,normalAnimatedCollectionVisible} from '../core/profile-cosmetic-access';
+import {profileAnimatedCosmeticsEnabled,profileCosmeticsTester,normalAnimatedCollectionVisible,normalAnimatedOwnedVisible} from '../core/profile-cosmetic-access';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
@@ -61,12 +61,14 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   visibility,
   nameStyle:privateName??effectivePlayerNameStyle(state),
   playerBadges:badges.identity,
-  character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:character.profileIconId??''},
+  character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:normalAnimatedOwnedVisible(state,'icon',character.profileIconId??'')?character.profileIconId??'':''},
   title:character.profileTitle??'New Adventurer',
   ...luxe,
   ultraLuxeTitleId:luxe.ultraLuxeTitleId??ownedUltraLuxeTitles(state).find(row=>row.name===character.profileTitle)?.id,
   cosmeticsPreview:profileCosmeticsTester(state),
-  effectId:character.profileEffectId??null,
+  backgroundId:normalAnimatedOwnedVisible(state,'background',luxe.backgroundId??'')?luxe.backgroundId:'asterfall-night',
+  borderId:normalAnimatedOwnedVisible(state,'border',luxe.borderId??'')?luxe.borderId:null,
+  effectId:normalAnimatedOwnedVisible(state,'effect',character.profileEffectId??'')?character.profileEffectId??null:null,
   bio:identityDraft?.bio??'',
   favoriteSkillId:identityDraft?.favoriteSkillId??null,
   favoriteCompanionId:identityDraft?.favoriteCompanionId??null,

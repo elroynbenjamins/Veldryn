@@ -39,7 +39,8 @@ assert.ok(badges.includes('accessibilityValue={{text:status}}'),'Badge rows shou
 
 const forge=read('src/components/SmithingCollection.tsx');
 assert.ok(forge.includes('width:viewportWidth,fontScale'),'Forge grid should size its first paint to the viewport');
-assert.ok(forge.includes('fontScale>=1.6?3:'),'Extra-large text should use a three-column equipment grid');
+assert.ok(forge.includes('effectiveScale=Math.max(fontScale,state.settings.textScale??1)'), 'Forge grid must honor both system and in-game text scaling');
+assert.ok(forge.includes('tileColumns=width<295||effectiveScale>=1.6?3:width<345||effectiveScale>=1.3?4:5'),'Forge grid must use three columns for extra-large text or very narrow screens, four for moderately enlarged text or narrow screens, and five otherwise');
 
 const shop=read('src/components/coop/DungeonMarksShopView.tsx');
 assert.ok(shop.includes('const offerEligible='),'Purchase button visibility should be separate from purchase availability');

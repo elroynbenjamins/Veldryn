@@ -1,0 +1,55 @@
+name: Apple durable notification ingress
+on:
+  pull_request:
+    paths:
+      - 'backend/apple-signed-data/notification-http.mjs'
+      - 'backend/apple-signed-data/notification-http.test.mjs'
+      - 'backend/apple-signed-data/notification-inbox-db.mjs'
+      - 'backend/apple-signed-data/notification-inbox-db.test.mjs'
+      - 'backend/apple-signed-data/notification-owner-lookup.mjs'
+      - 'backend/apple-signed-data/notification-owner-lookup.test.mjs'
+      - 'backend/apple-signed-data/notification-runtime.mjs'
+      - 'backend/apple-signed-data/notification-runtime.test.mjs'
+      - 'backend/apple-signed-data/notification-worker.mjs'
+      - 'docs/operations/apple-notification-inbox-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-durable-ingress.test.sql'
+      - '.github/workflows/apple-notification-durable-ingress.yml'
+permissions:
+  contents: read
+jobs:
+  signed-http-inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Validate Apple signed notification, bounded HTTP and transaction ack contracts
+        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+  postgres-inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_apple_notify_ingress_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_apple_notify_ingress_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_apple_notify_ingress_ci
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate private Apple inbox persistence and permission denials
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-durable-ingress.test.sql

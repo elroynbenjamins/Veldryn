@@ -15,7 +15,7 @@ function sourceModule(rel){
   const target=path.posix.normalize(path.posix.join(path.posix.dirname(rel),id));
   // Class XP never calls the unrelated meal-speed path; fail if it ever does.
   if(target==='core/meal-buffs')return {mealSpeedFactor(){throw Error('unexpected meal speed dependency');}};
-  if(!['content/class-skills','core/progression','core/class-skills','core/combined-class-mastery-preview-v2'].includes(target))throw Error('unexpected source dependency '+target);
+  if(!['content/class-skills','core/progression','core/class-skills','core/combined-class-mastery-preview-v2','core/character-progression-preview-v2'].includes(target))throw Error('unexpected source dependency '+target);
   return sourceModule(target);
  };
  new Function('require','module','exports',code)(localRequire,mod,mod.exports);
@@ -167,3 +167,17 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
 assert.throws(()=>balance.reviewMasteryUnlockDomainsV2({classId:'RAVAGER',combatLevel:10,mastery:merged.combined}),/scope_unverified/);
 assert.throws(()=>balance.reviewMasteryUnlockDomainsV2({classId:'BASTION',combatLevel:10,mastery:{...merged.combined,level:100}}),/combined_level_drift/);
 console.log('PASS: '+budgetCases+' mastery budget and unlock-domain cases; legacy stat-source parity, no additive power or extra points.');
+
+const progressionUi=sourceModule('core/character-progression-preview-v2');
+let fullUiCases=0;
+for(let l=1;l<=100;l++){
+ const xp=v2.overallTotalXpForLevelV2(l),profXp=v2.professionTotalXpForLevelV2(l);
+ const mastery=previewCombinedClassSkillMigrationV2({classId:'BASTION',classSkills:[{skillId:'guardcraft',xp:0,level:1},{skillId:'warding',xp:0,level:1}]}).combined;
+ const dto={version:1,characterId:'review-character',classId:'BASTION',bankRevision:0,overallCharacterXp:xp,overallCharacterLevel:l,combatLevel:1,overallProgressXp:0,overallNextLevelXp:v2.overallXpForNextLevelV2(l),mastery:{...mastery,characterId:'review-character',bankRevision:0},professions:[{skillId:'mining',xp:profXp,level:l}]};
+ const result=progressionUi.projectCharacterProgressionUiV2(dto,'review-character','BASTION');
+ assert.equal(result.overall.level,l);assert.equal(result.combatLevel,1);assert.equal(result.mastery.level,1);assert.equal(result.professions[0].level,l);
+ assert.equal(progressionUi.projectCharacterProgressionUiV2({...dto,overallCharacterLevel:l===1?2:1},'review-character','BASTION'),null);
+ assert.equal(progressionUi.projectCharacterProgressionUiV2({...dto,professions:[...dto.professions,...dto.professions]},'review-character','BASTION'),null);
+ fullUiCases++;
+}
+console.log('PASS: '+fullUiCases+' complete progression UI threshold cases; separate combat, overall, mastery and profession levels.');

@@ -9,7 +9,7 @@ import {HUNT_GOAL_IDS,HUNT_GOALS} from './hunt-goals';
 import {accountEntitlementBenefits} from './account-entitlements';
 import {FAITH_TIERS} from '../content/faith';
 import {EXPLORATION_ROUTES,unmetScoutingPrerequisite} from '../content/exploration';
-import {faithLevel,faithPracticeAvailability} from './faith';
+import {faithLevel,faithPracticeAvailability,allFaithPracticeCount} from './faith';
 import {alchemyAvailability} from './alchemy';
 import {ALCHEMY_RECIPES,alchemyRecipeDef} from '../content/alchemy';
 import {itemDef} from '../content/items';
@@ -146,6 +146,7 @@ export function normalizeQueuedActivity(value:unknown):QueuedActivity|undefined{
  if(kind==='exploration')return {kind,targetId,...(goal?{goal}:{})};
  if(kind==='faith'){
   const faithPracticeCount=row.faithPracticeCount;
+  if(faithPracticeCount==='all')return {kind,targetId,faithPracticeCount:'all'};
   if(!Number.isSafeInteger(faithPracticeCount)||Number(faithPracticeCount)<1||Number(faithPracticeCount)>1000)return undefined;
   return {kind,targetId,faithPracticeCount:Number(faithPracticeCount)};
  }
@@ -196,7 +197,7 @@ export function activityQueueLabel(activity:QueuedActivity){
  }
  if(activity.kind==='faith'){
   const tier=FAITH_TIERS.find(row=>row.id===activity.targetId);
-  return [tier?.name??activity.targetId,activity.faithPracticeCount?`${activity.faithPracticeCount.toLocaleString()} practices`:undefined].filter(Boolean).join(' · ');
+  return [tier?.name??activity.targetId,activity.faithPracticeCount==='all'?'Use all resources':activity.faithPracticeCount?`${activity.faithPracticeCount.toLocaleString()} practices`:undefined].filter(Boolean).join(' · ');
  }
  if(activity.kind==='exploration')return [EXPLORATION_ROUTES.find(row=>row.id===activity.targetId)?.name??activity.targetId,activity.goal?activityQueueGoalLabel(activity.goal):undefined].filter(Boolean).join(' · ');
  if(activity.kind==='alchemy')return alchemyRecipeDef(activity.targetId)?.name??activity.targetId;
@@ -248,6 +249,12 @@ export function queueSkillReadiness(state:GameState,skillId:GatheringSkillId|'co
 }
 /** Scheduling may precede gathering its inputs. Execution always uses strict readiness. */
 export function queuedActivityPlanningReadiness(state:GameState,activity:QueuedActivity|undefined):QueuedActivityReadiness{
+ if(activity?.kind==='faith'&&activity.faithPracticeCount==='all'){
+  const tier=FAITH_TIERS.find(row=>row.id===activity.targetId);
+  if(!state.character)return {ready:false,blocker:'Create a character first.'};
+  if(!tier||tier.level>faithLevel(state))return {ready:false,blocker:'Faith tier is locked.'};
+  return faithLevel(state)<100?{ready:true}:{ready:false,blocker:'Faith is mastered.'};
+ }
  if(activity?.kind!=='alchemy'&&activity?.kind!=='processing'){
   if(activity){
    const issue=activityQueueSchedulingIssue(state,activity);
@@ -290,6 +297,8 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
  if(activity.kind==='faith'){
   const tier=FAITH_TIERS.find(row=>row.id===activity.targetId),count=activity.faithPracticeCount;
   if(!tier||!count)return {ready:false,blocker:'Queued Faith practice is no longer available.'};
+  if(faithLevel(state)>=100)return {ready:false,blocker:'Faith is mastered.'};
+  if(count==='all')return tier.level>faithLevel(state)?{ready:false,blocker:'Faith tier is locked.'}:allFaithPracticeCount(state,tier.id)>0?{ready:true}:{ready:false,blocker:'Not enough Holy Water.'};
   const availability=faithPracticeAvailability(state,tier.id,count);
   return availability.ready?{ready:true}:{ready:false,blocker:availability.reason};
  }

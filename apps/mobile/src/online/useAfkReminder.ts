@@ -13,29 +13,33 @@ export function useAfkReminder(
 ):void {
  const openRef=useRef(onOpenCharacter);openRef.current=onOpenCharacter;
  const characterId=state?.character?.id;
+ const scope=accountId&&characterId?accountId+':'+characterId:undefined;
+ const scopeRef=useRef(scope);scopeRef.current=scope;
  const capHours=useMemo(()=>state?.character?offlineCapBreakdown(state).hours:undefined,[state]);
  const language=state?.settings.language??'en';
  const shownRef=useRef(new Set<string>());
  useEffect(()=>{
   if(!accountId||!characterId||!capHours||!supabase)return;
   let disposed=false,registered=false,busy=false;
+  const current=()=>!disposed&&scopeRef.current===scope;
   const ensureRegistered=async()=>{
    if(registered)return;
    await registerAfkReminderCap(characterId,capHours);
    registered=true;
   };
   const check=async()=>{
-   if(disposed||busy||AppState.currentState!=='active')return;
+   if(!current()||busy||AppState.currentState!=='active')return;
    busy=true;
    try{
     await ensureRegistered();
+    if(!current())return;
     const reminder=await pendingAfkReminder();
-    if(disposed||!reminder)return;
+    if(!current()||!reminder)return;
     const key=accountId+':'+reminder.characterId+':'+reminder.lastClaimAtMs;
     if(shownRef.current.has(key))return;
     // Acknowledge before showing so a restart/rapid refresh cannot double-prompt.
     await acknowledgeAfkReminder(reminder);
-    if(disposed)return;
+    if(!current())return;
     shownRef.current.add(key);
     const text=reminder.isFull
      ?recentScreenText(language,'{name} has filled a {hours}-hour AFK reserve. Return to collect the rewards.',{name:reminder.characterName,hours:reminder.capHours})
@@ -54,5 +58,5 @@ export function useAfkReminder(
    if(next==='active')void check();
   });
   return()=>{disposed=true;clearInterval(timer);subscription.remove();};
- },[accountId,characterId,capHours,language]);
+ },[accountId,characterId,capHours,language,scope]);
 }

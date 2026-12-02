@@ -21,16 +21,21 @@ const rows=Array.from({length:55},(_,index)=>({id:String(index+1).padStart(3,'0'
 const partyRows=rows.map(row=>({...row,channel_type:'party',channel_id:'party-a'}));
 const guildRows=rows.map(row=>({...row,channel_type:'guild',channel_id:'guild-a'}));
 let identityFails=false,activeCharacter='character-a',activeAccount='reader',characterReads=0,sessionReads=0,loseWorldResponse=false,failReadMarker=false;
+let failMembership=false;
 const queries=[],guildRequests=[],rpcCalls=[],readRequests=[],worldReceipts=new Map();
 const client={
- auth:{getSession:async()=>{sessionReads++;return {data:{session:{user:{id:activeAccount}}},error:null};},getUser:()=>{throw new Error('Routine social reads must not call the remote Auth endpoint');}},
+ auth:{getSession:async()=>{sessionReads++;return {data:{session:{user:{id:activeAccount},access_token:'token-'+activeAccount}},error:null};},getUser:()=>{throw new Error('Routine social reads must not call the remote Auth endpoint');}},
  from(table){
-  const filters=[],orders=[];let limit=Infinity,single=false;
-  const query={select(){return query;},eq(column,value){filters.push([column,value]);return query;},order(column,options={}){orders.push([column,options.ascending!==false]);return query;},limit(count){limit=count;return query;},maybeSingle(){single=true;return query;},then(resolve,reject){
+  const filters=[],orders=[];let limit=Infinity,single=false,authorization;
+  const query={setHeader(name,value){assert.equal(name,'Authorization');assert.ok(value.startsWith('Bearer token-'));authorization=value;return query;},select(){return query;},eq(column,value){filters.push([column,value]);return query;},order(column,options={}){orders.push([column,options.ascending!==false]);return query;},limit(count){limit=count;return query;},maybeSingle(){single=true;return query;},then(resolve,reject){
    if(table==='characters')characterReads++;
    const all=table==='chat_messages'?[...rows,...partyRows,...guildRows]:table==='player_profiles'?[{account_id:'reader',active_character_id:activeCharacter}]:table==='characters'?[{account_id:'reader',id:'fallback-character'}]:[{account_id:'reader',guild_id:'guild-a',role:'member'}];
    const selected=all.filter(row=>filters.every(([column,value])=>row[column]===value)).sort((a,b)=>{for(const [column,ascending] of orders){const comparison=String(a[column]).localeCompare(String(b[column]));if(comparison)return ascending?comparison:-comparison;}return 0;}).slice(0,limit);
    queries.push({table,filters,orders,limit});
+   if(table==='guild_members'){
+    assert.equal(authorization,'Bearer token-'+filters.find(([column])=>column==='account_id')?.[1],'membership transport pins the account session');
+    if(failMembership)return Promise.resolve({data:null,error:new Error('membership unavailable')}).then(resolve,reject);
+   }
    return Promise.resolve({data:single?(selected[0]??null):selected,error:null}).then(resolve,reject);
   }};
   return query;
@@ -72,6 +77,7 @@ const client={
    const messages=[...guildRows].sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)).slice(0,Math.max(1,Math.min(args.p_limit??50,100))).reverse();
    return {data:{guild:{id:'guild-a',name:'Guild A'},messages,serverTime:new Date(60_000).toISOString()},error:null};
   }
+  if(name==='chat_sender_names_v1')return identityFails?{data:null,error:{code:'503',message:'name service unavailable'}}:{data:args.p_account_ids.map(account_id=>({account_id,sender_name:'Current Social Name'})),error:null};
   if(name==='guild_identities_v3')return identityFails?{data:null,error:{code:'503',message:'identity service temporarily unavailable'}}:{data:[{account_id:'reader',guild_tag:'TAG'}],error:null};
   throw new Error(`Unexpected RPC: ${name}`);
  },
@@ -89,7 +95,9 @@ const identityCache=load('apps/mobile/src/online/player-identity-cache.ts',{
  '../core/player-identity-cache-policy':identityCachePolicy,
 });
 const socialListProjection=load('apps/mobile/src/core/social-list-projection.ts',{});
-const social=load('apps/mobile/src/online/social.ts',{'./supabase':{supabase:client},'./chat-history':chatHistory,'./player-identity-cache':identityCache,'../core/social-list-projection':socialListProjection,'../core/player-badges':{normalizePlayerBadges:value=>value},'../core/identity-names':{},'../core/player-name-style-save':nameStyleSave});
+const socialNameGate={ACCOUNT_SOCIAL_IDENTITY_RELEASED:false};
+const senderProjection=load('apps/mobile/src/core/chat-sender-projection.ts',{});
+const social=load('apps/mobile/src/online/social.ts',{'./supabase':{supabase:client},'./social-identity-client-gate':socialNameGate,'../core/chat-sender-projection':senderProjection,'./chat-history':chatHistory,'./player-identity-cache':identityCache,'../core/social-list-projection':socialListProjection,'../core/player-badges':{normalizePlayerBadges:value=>value},'../core/identity-names':{},'../core/player-name-style-save':nameStyleSave,'../core/guild-customization':{isFrostfallGuildCosmetic:()=>false}});
 const party=load('apps/mobile/src/online/party-social.ts',{'./supabase':{supabase:client},'./chat-history':chatHistory,'./social':social,'../core/party-social':{},'../core/feature-unlocks':{PARTY_UNLOCK_LEVEL:10}});
 
 assert.equal(chatHistory.CHAT_RECENT_MESSAGE_LIMIT,25);
@@ -124,6 +132,13 @@ assert.equal(guildRequests.length,4);
 assert.ok(guildRequests.every(args=>args.p_limit===50),'Guild must explicitly request its 50-message default, overriding the server default');
 assert.deepEqual((await social.guildChatState(7)).messages.map(row=>row.id),['050','051','052','053','054','055','056'],'An explicit Guild limit remains supported');
 assert.equal(guildRequests.at(-1).p_limit,7);
+assert.ok(!rpcCalls.some(call=>call.name==='chat_sender_names_v1'),'Disabled gate preserves legacy transport');
+socialNameGate.ACCOUNT_SOCIAL_IDENTITY_RELEASED=true;
+for(const read of [()=>social.worldMessages('world-1'),()=>party.partyChatMessages('party-a'),async()=>(await social.guildChatState()).messages]){
+ assert.ok((await read()).every(row=>row.sender_name==='Current Social Name'),'Enabled gate projects current names on historical messages');
+ identityFails=true;assert.equal((await read()).at(-1).sender_name,'Authoritative name','Failed name lookup preserves the stored sender');identityFails=false;
+}
+socialNameGate.ACCOUNT_SOCIAL_IDENTITY_RELEASED=false;
 
 const beforeRetry=rows.length,retryKey=social.worldChatCommandKey();
 loseWorldResponse=true;
@@ -157,6 +172,28 @@ await assert.rejects(()=>social.markSocialChatRead('guild','guild-a','guild-visi
 assert.ok(rpcCalls.every(call=>!['send_world_chat','mark_social_chat_read_v1'].includes(call.name)),'updated clients must not downgrade to legacy duplicate-prone send or time-based mark-read calls');
 
 assert.equal((await social.myGuild()).guild_id,'guild-a');
+const membershipReads=()=>queries.filter(row=>row.table==='guild_members').length;
+let beforeMembershipReads=membershipReads();
+const memberships=await Promise.all([social.myGuild(true),social.myGuild(true),social.myGuild(true)]);
+assert.ok(memberships.every(row=>row?.guild_id==='guild-a'&&row.account_id==='reader'));
+assert.equal(membershipReads()-beforeMembershipReads,1,'overlapping passive reads share a single membership lookup');
+beforeMembershipReads=membershipReads();
+await social.myGuild(true);
+assert.equal(membershipReads()-beforeMembershipReads,1,'completed membership is never cached');
+beforeMembershipReads=membershipReads();
+await Promise.all([social.myGuild(),social.myGuild()]);
+assert.equal(membershipReads()-beforeMembershipReads,2,'explicit fresh reads never share pending state');
+failMembership=true;
+beforeMembershipReads=membershipReads();
+const failures=await Promise.allSettled([social.myGuild(true),social.myGuild(true)]);
+assert.ok(failures.every(result=>result.status==='rejected'));
+assert.equal(membershipReads()-beforeMembershipReads,1,'shared failing read still performs just one request');
+failMembership=false;
+assert.equal((await social.myGuild(true)).guild_id,'guild-a','failed reads never poison the next attempt');
+activeAccount='different-account';
+assert.equal(await social.myGuild(true),null,'other account receives its own membership result');
+activeAccount='reader';
+assert.equal((await social.myGuild(true)).guild_id,'guild-a');
 assert.equal((await party.partySocialIdentity()).characterId,'character-a');
 assert.equal(characterReads,0,'An active profile character avoids the fallback character query');
 activeCharacter=null;

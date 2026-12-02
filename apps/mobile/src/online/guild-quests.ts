@@ -14,7 +14,7 @@ function client(){if(!supabase)throw new Error('Online services are not configur
 function num(v:unknown){const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.floor(n)):0;}
 const questReads=new ShortLivedReadCache<OnlineGuildQuest[]>(20_000);
 export async function loadOnlineGuildQuests(force=false):Promise<OnlineGuildQuest[]>{
- const membership=await myGuild();
+ const membership=await myGuild(!force);
  if(!membership){questReads.clear();return [];}
  return questReads.read(membership.account_id+':'+membership.guild_id,readQuestState,force);
 }

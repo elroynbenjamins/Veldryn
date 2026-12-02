@@ -44,7 +44,7 @@ import {validateDungeonWeeklyQuestSnapshot,type DungeonWeeklyQuestSnapshot} from
 declare const process:{env:Record<string,string|undefined>};
 const dungeonMarksShopPreview=typeof __DEV__!=='undefined'&&__DEV__&&process.env.EXPO_PUBLIC_DUNGEON_MARKS_SHOP_PREVIEW==='true';
 
-export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySource=realCoopEntrySource,initialDungeonId,onInitialDungeonHandled,initialEventLiveId,onInitialEventHandled,onRewardsChanged,onRunActiveChange,onCommand}:{onClose:()=>void;language:Language;state:GameState;entrySource?:CoopEntrySource;initialDungeonId?:string;onInitialDungeonHandled?:()=>void;initialEventLiveId?:string;onInitialEventHandled?:()=>void;onRewardsChanged?:()=>void|Promise<void>;onRunActiveChange?:(active:boolean)=>void;onCommand?:(command:GameCommand)=>Promise<void>;onOpenChat?:()=>void}){
+export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySource=realCoopEntrySource,initialDungeonId,onInitialDungeonHandled,initialEventLiveId,initialEventPractice,onInitialEventHandled,onRewardsChanged,onRunActiveChange,onCommand}:{onClose:()=>void;language:Language;state:GameState;entrySource?:CoopEntrySource;initialDungeonId?:string;onInitialDungeonHandled?:()=>void;initialEventLiveId?:string;initialEventPractice?:true;onInitialEventHandled?:()=>void;onRewardsChanged?:()=>void|Promise<void>;onRunActiveChange?:(active:boolean)=>void;onCommand?:(command:GameCommand)=>Promise<void>;onOpenChat?:()=>void}){
  const st=useSocialText();
   const C=useGameTheme();
   const [entry,setEntry]=useState<CoopEntryData>();
@@ -85,6 +85,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     return ()=>onRunActiveChange?.(false);
   },[isActiveRun,onRunActiveChange]);
   const [showLive,setShowLive]=useState(false);
+  const [showShop,setShowShop]=useState(false);
   const [marksShopOpen,setMarksShopOpen]=useState(false);
   const [marksShopSnapshot,setMarksShopSnapshot]=useState<DungeonMarksShopSnapshot|null>(null);
   const [marksShopError,setMarksShopError]=useState('');
@@ -129,7 +130,8 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   const selectableLoadouts=useMemo(()=>state.character?(entry?.loadouts??[]).map(loadout=>presentCoopLoadout(loadout,state.character!.id)).filter(loadout=>loadout.selectable):[],[entry,state.character]);
   const runIcons=useCoopProfileIcons('run',displayRun?[displayRun.runId]:[],entrySource.kind==='real',displayRun?.roleSlots.map(slot=>slot.memberId??'').sort().join(','));
   const runWithIcons=useMemo(()=>displayRun&&entrySource.kind==='real'?{...displayRun,roleSlots:displayRun.roleSlots.map(slot=>({...slot,...(runIcons.get(slot.memberId??'')??noCoopProfileIcon)}))}:displayRun,[displayRun,entrySource.kind,runIcons]);
-  const showRecruitment=mode==='live'&&coopLiveReadyEnabled&&entrySource.kind==='real'&&!showLive&&!showLoadouts&&!selected&&!selectedEvent&&!run&&!eventRun;
+  const browseVisible=!showLive&&!showLoadouts&&!selected&&!selectedEvent&&!run&&!eventRun&&!showShop&&!(dungeonMarksShopPreview&&marksShopOpen);
+  const showRecruitment=foreground&&browseVisible&&mode==='live'&&coopLiveReadyEnabled&&entrySource.kind==='real';
   const recruitmentIcons=useCoopProfileIcons('lfg',(entry?.liveRecruitment??[]).map(post=>post.id),showRecruitment);
   const recruitmentWithIcons=useMemo(()=>(entry?.liveRecruitment??[]).map(post=>({...post,...(recruitmentIcons.get(post.id)??noCoopProfileIcon)})),[entry?.liveRecruitment,recruitmentIcons]);
   const activeRunId=useRef<string|undefined>(undefined);activeRunId.current=run?.runId;
@@ -158,35 +160,39 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     if(discovered.length)setRecipeUnlocks(previous=>{const knownFamilies=new Set(previous.map(item=>item.familyId));return [...previous,...discovered.filter(item=>!knownFamilies.has(item.familyId))];});
   },[state,run?.runId]);
   const [rematchOpen,setRematchOpen]=useState(false);
-  const [showShop,setShowShop]=useState(false);
   const [weeklyQuest,setWeeklyQuest]=useState<DungeonWeeklyQuestSnapshot>();
   const [weeklyQuestLoading,setWeeklyQuestLoading]=useState(false);
   const [weeklyQuestError,setWeeklyQuestError]=useState('');
   const [weeklyQuestClaiming,setWeeklyQuestClaiming]=useState(false);
   const weeklyQuestCharacterRef=useRef(characterId);weeklyQuestCharacterRef.current=characterId;
+  const weeklyQuestEligible=(state.character?.level??0)>=10;
+  const weeklyQuestRequest=useRef(0);
   const refreshDungeonWeeklyQuest=useCallback(async()=>{
-   if(entrySource.kind!=='real'||!characterId||(state.character?.level??0)<10)return;
+   if(entrySource.kind!=='real'||!characterId||!weeklyQuestEligible)return;
+   const request=++weeklyQuestRequest.current;
+   const current=()=>weeklyQuestCharacterRef.current===characterId&&weeklyQuestRequest.current===request;
    setWeeklyQuestLoading(true);setWeeklyQuestError('');
    try{
     const snapshot=validateDungeonWeeklyQuestSnapshot(await coopClient.dungeonWeeklyQuest());
-    if(weeklyQuestCharacterRef.current===characterId)setWeeklyQuest(snapshot);
+    if(current())setWeeklyQuest(snapshot);
    }catch(reason){
-    if(weeklyQuestCharacterRef.current===characterId){setWeeklyQuest(undefined);setWeeklyQuestError(coopErrorMessage(reason,'Could not verify weekly dungeon quest.'));}
-   }finally{if(weeklyQuestCharacterRef.current===characterId)setWeeklyQuestLoading(false);}
-  },[entrySource.kind,characterId,state.character?.level]);
+    if(current()){setWeeklyQuest(undefined);setWeeklyQuestError(coopErrorMessage(reason,'Could not verify weekly dungeon quest.'));}
+   }finally{if(current())setWeeklyQuestLoading(false);}
+  },[entrySource.kind,characterId,weeklyQuestEligible]);
+  useEffect(()=>{setWeeklyQuest(undefined);setWeeklyQuestError('');setWeeklyQuestLoading(false);},[characterId,entrySource.kind]);
   useEffect(()=>{
-   setWeeklyQuest(undefined);
-   if(!foreground||entrySource.kind!=='real'||!characterId||(state.character?.level??0)<10)return;
+   if(!foreground||!browseVisible||entrySource.kind!=='real'||!characterId||!weeklyQuestEligible)return;
    void refreshDungeonWeeklyQuest();
-  },[foreground,entrySource.kind,characterId,state.character?.level,refreshDungeonWeeklyQuest]);
+   return()=>{weeklyQuestRequest.current++;};
+  },[foreground,browseVisible,entrySource.kind,characterId,weeklyQuestEligible,refreshDungeonWeeklyQuest]);
   // Keep the dungeon card correct if a player leaves this screen open over
   // Monday's UTC reset; only the server decides the new weekly objective.
   useEffect(()=>{
-   if(!weeklyQuest||!foreground||entrySource.kind!=='real')return;
+   if(!weeklyQuest||!foreground||!browseVisible||entrySource.kind!=='real')return;
    const remaining=weeklyQuest.resetAtMs-Date.now();
    const timer=setTimeout(()=>void refreshDungeonWeeklyQuest(),Math.max(1000,remaining+1000));
    return()=>clearTimeout(timer);
-  },[weeklyQuest?.resetAtMs,foreground,entrySource.kind,refreshDungeonWeeklyQuest]);
+  },[weeklyQuest?.resetAtMs,foreground,browseVisible,entrySource.kind,refreshDungeonWeeklyQuest]);
   const claimDungeonWeeklyQuest=async()=>{
    if(!weeklyQuest||weeklyQuest.claimed||weeklyQuest.progress<weeklyQuest.target||weeklyQuestClaiming||busy)return;
    setWeeklyQuestClaiming(true);setNotice('');
@@ -303,18 +309,18 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   useEffect(()=>{
     if(initialEventHandled.current||!initialEventLiveId||!entry)return;
     initialEventHandled.current=true;onInitialEventHandled?.();
-    const expedition=entry.eventExpeditions?.find(item=>item.liveEventId===initialEventLiveId&&item.status==='available');
+    const expedition=entry.eventExpeditions?.find(item=>item.liveEventId===initialEventLiveId&&item.status==='available'&&Boolean(item.prelaunchPractice)===Boolean(initialEventPractice));
     if(expedition){setSelectedEvent(expedition);setSelected(undefined);setShowLoadouts(false);setNotice('');return;}
     setNotice(st("This active event does not currently offer a launchable seasonal expedition."));
-  },[entry,initialEventLiveId,onInitialEventHandled]);
+  },[entry,initialEventLiveId,initialEventPractice,onInitialEventHandled]);
   useEffect(()=>{let cancelled=false;if(coopLiveReadyEnabled&&entrySource.kind==='real')void coopClient.liveQueue().then(value=>{if(!cancelled&&value.ticket&&['queued','reserved'].includes(value.ticket.status))setShowLive(true);}).catch(()=>{});return()=>{cancelled=true;};},[entrySource]);
   useEffect(()=>{if(entrySource.kind==='real')void coopClient.hasPending().then(setPending).catch(()=>{});},[entrySource]);
   useEffect(()=>{
-    if(!foreground||mode!=='live'||!coopLiveReadyEnabled||entrySource.kind!=='real'||showLive||showLoadouts||selected||selectedEvent||run||eventRun)return;
+    if(!showRecruitment)return;
     let stopped=false,inFlight=false;
     const refreshBoard=async()=>{if(stopped||inFlight)return;inFlight=true;try{const posts=await coopClient.liveRecruitment();if(!stopped)setEntry(current=>current?{...current,liveRecruitment:posts}:current);}catch{}finally{inFlight=false;}};
     void refreshBoard();const timer=setInterval(()=>void refreshBoard(),15_000);return()=>{stopped=true;clearInterval(timer);};
-  },[entrySource.kind,mode,foreground,showLive,showLoadouts,selected,selectedEvent,run,eventRun]);
+  },[showRecruitment]);
   const syncRunId=eventRun?.runId??run?.runId;
   const syncMode=eventRun?'event':run?.mode??'qmode';
   const syncPhase=eventRun?.phase??run?.phase;
@@ -329,10 +335,12 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     enabled:foreground&&entrySource.kind==='real',
     refresh:refreshActiveRun,setError:setSyncError,
   });
+  // The terminal result does not render a chat bar. Keep run/reward sync intact.
+  const liveChatVisible=run?.mode==='live'&&run.phase!=='completed'&&run.phase!=='failed'&&!eventRun;
   // Chat has its own bounded cadence and never rides on every battle/vote update.
   useEffect(()=>{
     const id=run?.runId;
-    if(!foreground||!id||run?.mode!=='live'||eventRun||entrySource.kind!=='real')return;
+    if(!foreground||!id||!liveChatVisible||entrySource.kind!=='real')return;
     let stopped=false,inFlight=false;
     const update=async()=>{
       if(stopped||inFlight)return;
@@ -344,7 +352,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     void update();
     const timer=setInterval(()=>void update(),COOP_CHAT_REFRESH_MS);
     return()=>{stopped=true;clearInterval(timer);};
-  },[foreground,run?.runId,run?.mode,eventRun?.runId,entrySource.kind]);
+  },[foreground,run?.runId,liveChatVisible,entrySource.kind]);
   // Final rewards are immutable until claimed, not a per-frame polling dependency.
   const terminalRunId=run&&['completed','failed'].includes(run.phase)?run.runId:undefined;
   useEffect(()=>{
@@ -531,23 +539,23 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   if(showLive)return <CoopLiveLobby dungeons={dungeons} setupState={state} tonicPreference={tonicPreference} onTonicPreferenceChange={tonicPreference?updateTonicPreference:undefined} onSelectHealingPotion={entrySource.kind==='real'&&onCommand?selectDungeonHealingPotion:undefined} selfPortrait={state.character?profileIconSource(state.character.profileIconId,state.character.classId):undefined} onBack={()=>setShowLive(false)} onRunReady={runId=>{setShowLive(false);void action(async()=>{const projection=await coopClient.run(runId);if(!('team' in projection))throw new Error(st("Invalid Live run response."));acceptRun(projection);});}}/>;
   if(eventRun){
     const view=runWithIcons!,marks=eventRun.settlement.rewardMarks??0;
-    return <View style={{flex:1}}>{retry}<CoopRunOverview language={language} run={view} vipPlus={vipPlus} playbackSpeed={dungeonPlaybackSpeed} onPlaybackSpeedChange={updateDungeonPlaybackSpeed} seasonal eventName={eventRun.eventName} notice={notice} syncError={syncError} busy={busy} reduceMotion={state.settings.reduceMotion} onBack={()=>{setEventRun(undefined);void load();}} onRefresh={()=>action(async()=>{await refreshEventRun(eventRun.runId);setSyncError('')})} onChoose={nodeId=>void action(async()=>{if(!eventRun.decisionId||eventRun.decisionRevision===undefined)throw new Error(st("Refresh this run before choosing."));acceptEventRun(await coopClient.chooseEvent(eventRun.runId,{requestId:coopRequestId(),decisionId:eventRun.decisionId,decisionRevision:eventRun.decisionRevision,optionId:nodeId}));})} terminalAction={eventRun.phase==='completed'?{label:st('Collect {marks} event currency',{marks}),claimed:eventRun.settlement.status==='claimed',completeText:st('{marks} event currency collected.',{marks}),onPress:()=>void action(async()=>{acceptEventRun(await coopClient.claimEvent(eventRun.runId));setNotice(st('{marks} event currency and reputation collected.',{marks}));await onRewardsChanged?.();})}:undefined}/></View>;
+    return <View style={{flex:1}}>{retry}<CoopRunOverview language={language} run={view} vipPlus={vipPlus} playbackSpeed={dungeonPlaybackSpeed} onPlaybackSpeedChange={updateDungeonPlaybackSpeed} seasonal eventName={eventRun.eventName} seasonalProgress={eventRun.endurance} practiceOnly={eventRun.practiceOnly===true} notice={notice} syncError={syncError} busy={busy} reduceMotion={state.settings.reduceMotion} onBack={()=>{setEventRun(undefined);void load();}} onRefresh={()=>action(async()=>{await refreshEventRun(eventRun.runId);setSyncError('')})} onChoose={nodeId=>void action(async()=>{if(!eventRun.decisionId||eventRun.decisionRevision===undefined)throw new Error(st("Refresh this run before choosing."));acceptEventRun(await coopClient.chooseEvent(eventRun.runId,{requestId:coopRequestId(),decisionId:eventRun.decisionId,decisionRevision:eventRun.decisionRevision,optionId:nodeId}));})} terminalAction={eventRun.phase==='completed'?{label:st('Collect {marks} event currency',{marks}),claimed:eventRun.settlement.status==='claimed',completeText:eventRun.practiceOnly?st('Practice clear — no currency payout.'):st('{marks} event currency collected.',{marks}),onPress:()=>void action(async()=>{if(eventRun.practiceOnly)return;acceptEventRun(await coopClient.claimEvent(eventRun.runId));setNotice(st('{marks} event currency and reputation collected.',{marks}));await onRewardsChanged?.();})}:undefined}/></View>;
   }
-  if(run)return <View style={{flex:1}}>{retry}<CoopRunOverview key={run.runId} language={language} run={runWithIcons!} vipPlus={vipPlus} playbackSpeed={dungeonPlaybackSpeed} onPlaybackSpeedChange={updateDungeonPlaybackSpeed} myVotedNodeId={myLiveVote?.runId===run.runId&&myLiveVote.decisionId===run.decisionId?myLiveVote.optionId:undefined} selfVoter={state.character?{name:state.character.name,profileIconId:state.character.profileIconId,className:state.character.classId}:undefined} notice={notice} syncError={syncError} busy={busy} rewards={rewards} combatMarks={combatMarkReceipt?.runId===run.runId?combatMarkReceipt.marks:undefined} recipeUnlocks={recipeUnlocks} rewardBudget={entry?.rewardBudget} liveFellowshipRemaining={entry?.liveFellowshipRemaining} chatMessages={chatMessages} onChatSend={run.mode==='live'?async text=>{const response=await coopClient.chat(run.runId,text);setChatMessages(response.messages);}:undefined} reduceMotion={state.settings.reduceMotion} onBack={()=>{setRun(undefined);setChatMessages([]);setRewards([]);void load();void refreshDungeonWeeklyQuest();}} onRefresh={()=>action(async()=>{await refreshRun(run.runId);if(run.mode==='live'){const chat=await coopClient.partyChat(run.runId);if(activeRunId.current===run.runId)setChatMessages(chat.messages);}if(['completed','failed'].includes(run.phase)){const items=await coopClient.rewards(run.runId);if(activeRunId.current===run.runId)setRewards(items);void coopClient.combatMarks(run.runId).then(marks=>{if(activeRunId.current===run.runId)setCombatMarkReceipt({runId:run.runId,marks});}).catch(()=>{});}setSyncError('')})} onChoose={(nodeId,boonId)=>void action(async()=>{if(!run.decisionId||run.decisionRevision===undefined)throw new Error(st("Refresh this run before choosing."));const body={requestId:coopRequestId(),decisionId:run.decisionId,decisionRevision:run.decisionRevision,optionId:nodeId,...(boonId?{boonId}:{})};const voting=run.mode==='live'&&run.options.length>1;const result=voting?await coopClient.vote(run.runId,body):await coopClient.choose(run.runId,body);if(voting)setMyLiveVote({runId:run.runId,decisionId:run.decisionId,optionId:nodeId});acceptRun(result);})} dungeonTonic={entrySource.kind==='real'?dungeonTonicView(run,state):undefined} onPrepareTonic={entrySource.kind==='real'?potionId=>void action(async()=>{
+  if(run)return <View style={{flex:1}}>{retry}<CoopRunOverview key={run.runId} language={language} run={runWithIcons!} vipPlus={vipPlus} playbackSpeed={dungeonPlaybackSpeed} onPlaybackSpeedChange={updateDungeonPlaybackSpeed} myVotedNodeId={myLiveVote?.runId===run.runId&&myLiveVote.decisionId===run.decisionId?myLiveVote.optionId:undefined} selfVoter={state.character?{name:state.character.name,profileIconId:state.character.profileIconId,className:state.character.classId}:undefined} notice={notice} syncError={syncError} busy={busy} rewards={rewards} combatMarks={combatMarkReceipt?.runId===run.runId?combatMarkReceipt.marks:undefined} recipeUnlocks={recipeUnlocks} rewardBudget={entry?.rewardBudget} liveFellowshipRemaining={entry?.liveFellowshipRemaining} chatMessages={chatMessages} onChatSend={run.mode==='live'?async text=>{const response=await coopClient.chat(run.runId,text);setChatMessages(response.messages);}:undefined} reduceMotion={state.settings.reduceMotion} onBack={()=>{setRun(undefined);setChatMessages([]);setRewards([]);void load();}} onRefresh={()=>action(async()=>{await refreshRun(run.runId);if(liveChatVisible){const chat=await coopClient.partyChat(run.runId);if(activeRunId.current===run.runId)setChatMessages(chat.messages);}if(['completed','failed'].includes(run.phase)){const items=await coopClient.rewards(run.runId);if(activeRunId.current===run.runId)setRewards(items);void coopClient.combatMarks(run.runId).then(marks=>{if(activeRunId.current===run.runId)setCombatMarkReceipt({runId:run.runId,marks});}).catch(()=>{});}setSyncError('')})} onChoose={(nodeId,boonId)=>void action(async()=>{if(!run.decisionId||run.decisionRevision===undefined)throw new Error(st("Refresh this run before choosing."));const body={requestId:coopRequestId(),decisionId:run.decisionId,decisionRevision:run.decisionRevision,optionId:nodeId,...(boonId?{boonId}:{})};const voting=run.mode==='live'&&run.options.length>1;const result=voting?await coopClient.vote(run.runId,body):await coopClient.choose(run.runId,body);if(voting)setMyLiveVote({runId:run.runId,decisionId:run.decisionId,optionId:nodeId});acceptRun(result);})} dungeonTonic={entrySource.kind==='real'?dungeonTonicView(run,state):undefined} onPrepareTonic={entrySource.kind==='real'?potionId=>void action(async()=>{
      acceptRun(await coopClient.prepareTonic(run.runId,potionId));
      refreshConsumableInventory();
     }):undefined} healingPotion={entrySource.kind==='real'?dungeonHealingPotionView(run,state):undefined} onUseHealingPotion={entrySource.kind==='real'?()=>void action(async()=>{
      acceptRun(await coopClient.useHealingPotion(run.runId));
      refreshConsumableInventory();
-    }):undefined} onQueueAgain={queueAgainAction} onPartyRematch={run.mode==='live'&&coopLiveReadyEnabled?()=>{setRematchState(undefined);setRematchError('');rematchEntered.current=undefined;setRematchOpen(true);}:undefined} onClaim={id=>action(async()=>{const reward=await coopClient.claim(id);pendingRecipeClaim.current={runId:run.runId,baselineState:state,knownIds:[...(state.account.unlockedKnowledgeIds??[])]};setNotice(reward.live_fellowship_bonus?st('{marks} Expedition Marks collected. Includes +{bonus} Live Fellowship bonus.',{marks:reward.marks,bonus:reward.live_fellowship_bonus}):st('{marks} Expedition Marks collected.',{marks:reward.marks}));await onRewardsChanged?.();await refreshRun(run.runId);const latestRewards=await coopClient.rewards(run.runId);if(activeRunId.current===run.runId)setRewards(latestRewards);await load();})}/><CoopLiveRematchPanel visible={rematchOpen} run={runWithIcons!} status={rematchState} busy={rematchBusy} error={rematchError}
+    }):undefined} onQueueAgain={queueAgainAction} onPartyRematch={run.mode==='live'&&coopLiveReadyEnabled?()=>{setRematchState(undefined);setRematchError('');rematchEntered.current=undefined;setRematchOpen(true);}:undefined} onClaim={id=>action(async()=>{await coopClient.claim(id);pendingRecipeClaim.current={runId:run.runId,baselineState:state,knownIds:[...(state.account.unlockedKnowledgeIds??[])]};await onRewardsChanged?.();await refreshRun(run.runId);const latestRewards=await coopClient.rewards(run.runId);if(activeRunId.current===run.runId)setRewards(latestRewards);await load();})}/><CoopLiveRematchPanel visible={rematchOpen} run={runWithIcons!} status={rematchState} busy={rematchBusy} error={rematchError}
     onReady={()=>respondRematch(true)} onDecline={()=>respondRematch(false)} onClose={()=>setRematchOpen(false)}
     onEnter={()=>{if(rematchState?.runId)void enterRematch(rematchState.runId).catch(error=>setRematchError(error instanceof Error?error.message:String(error)));}}
    /></View>;
-  if(selectedEvent)return <CoopEventExpeditionDetails language={language} event={selectedEvent} currentLevel={state.character?.level??0} notice={notice} busy={busy} onBack={()=>{setSelectedEvent(undefined);setNotice('')}} onLaunch={selectedTier=>void action(async()=>{
+  if(selectedEvent)return <CoopEventExpeditionDetails language={language} reduceMotion={state.settings.reduceMotion} event={selectedEvent} currentLevel={state.character?.level??0} notice={notice} busy={busy} onBack={()=>{setSelectedEvent(undefined);setNotice('')}} onLaunch={selectedTier=>void action(async()=>{
     if(entrySource.kind!=='real'){setNotice(clt(language,'intentOnly'));return;}
     const loadout=entry?.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready)??entry?.loadouts.find(item=>item.status==='verified'&&item.ready);
     if(!loadout)throw new Error(st("No verified expedition-ready loadout is available. Refresh your co-op loadout first."));
-    const started=await coopClient.startEvent({requestId:coopRequestId(),eventExpeditionId:selectedEvent.id,tier:selectedTier,characterId:loadout.characterId,loadoutId:loadout.id,loadoutRevision:loadout.revision});
+    const started=await coopClient.startEvent({requestId:coopRequestId(),eventExpeditionId:selectedEvent.id,tier:selectedTier,characterId:loadout.characterId,loadoutId:loadout.id,loadoutRevision:loadout.revision,...(selectedEvent.prelaunchPractice?{prelaunchPractice:true as const}:{})});
     setSelectedEvent(undefined);acceptEventRun(started);
   })}/>;
   if(selected&&showLoadouts&&tier&&state.character)return <View style={{flex:1}}>{retry}<CoopLoadoutSelection state={state} language={language} dungeonId={selected.id} dungeonName={selected.name} tier={tier} mode={mode} loadouts={entry?.loadouts??[]} notice={notice} refreshing={loading||busy} onBack={()=>{setShowLoadouts(false);setNotice('')}} onRefresh={()=>load(true)} onIntent={startWithLoadout} possibleCounterIds={selected.companionCounterIds} onEquipCompanion={entrySource.kind==='real'&&onCommand?selectDungeonCompanion:undefined} tonicPreference={tonicPreference} onTonicPreferenceChange={tonicPreference?updateTonicPreference:undefined} onSelectHealingPotion={entrySource.kind==='real'&&onCommand?selectDungeonHealingPotion:undefined} socialEchoes={socialEchoes} socialEchoLoading={socialEchoLoading} socialEchoError={socialEchoError} onRefreshSocialEchoes={()=>selected&&tier&&void refreshSocialEchoes(selected.tierMinLevels[tier])}/></View>;

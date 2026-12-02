@@ -89,13 +89,14 @@ export function ProfileScreen({state,onNavigate}:{state:GameState;onNavigate?:(d
  const bioGuidance=onlineConfigured&&session?(session.user.is_anonymous?profileT(language,"Link this guest account before publishing biography and showcase changes."):profileT(language,"Add a short biography from Customize Profile to tell other players about your character or play style.")):profileT(language,"This local profile is fully usable on-device. Sign in when you want to publish social profile details.");
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <View style={s.headingRow}><View style={s.flex}><Text style={s.kicker}>{profileT(language,"PLAYER IDENTITY")}</Text><Text accessibilityRole="header" style={s.heading}>{profileT(language,"Profile")}</Text></View>{loadingPublic?<ActivityIndicator color={C.accent}/>:<Text style={[s.onlineBadge,publicError?s.syncIssue:online?s.online:s.local]}>{profileStateLabel}</Text>}</View>
-  {publicSelf?<Text style={s.socialLabel}>{socialIdentityT(language,'Social name')} · {publicSelf.displayName}</Text>:null}
-  <View style={s.quickActions}>
-   <View style={s.customizeAction}><GameButton compact title={profileT(language,"Customize")} onPress={()=>onNavigate?.('Customize')}/></View>
+  <View style={s.profilePresentation}>
+   <View style={s.presentationHeader}>
+    <View style={s.headingRow}><View style={s.flex}><Text accessibilityRole="header" style={s.presentationTitle}>{profileT(language,"Profile")}</Text><View style={s.visibilityRow}>{loadingPublic?<ActivityIndicator color={C.accent}/>:<Text style={[s.onlineBadge,publicError?s.syncIssue:online?s.online:s.local]}>{profileStateLabel}</Text>}</View></View><GameButton compact tone="secondary" title={profileT(language,"Customize")} onPress={()=>onNavigate?.('Customize')}/></View>
+    {publicSelf?<Text style={s.socialLabel}>{socialIdentityT(language,'Social name')} · {publicSelf.displayName}</Text>:null}
+   </View>
+   {publicSelf?<PublicProfileScene profile={publicSelf} showGuild={false} active/>:<ProfileScenePreview state={state} backgroundId={background} active/>}
   </View>
-
-  {publicSelf?<><PublicProfileScene profile={publicSelf} showGuild={false}/>{ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={publicSelf.characterChoices} selectedId={publicSelf.character.id} onSelect={id=>void selectPublicHero(id)} disabled={loadingPublic}/>:null}</>:<ProfileScenePreview state={state} backgroundId={background}/>}
+  {publicSelf&&ACCOUNT_SOCIAL_IDENTITY_RELEASED?<ProfileCharacterSelector choices={publicSelf.characterChoices} selectedId={publicSelf.character.id} onSelect={id=>void selectPublicHero(id)} disabled={loadingPublic}/>:null}
   {publicError?<View accessibilityRole="alert" style={s.syncCard}><View style={s.flex}><Text style={s.syncTitle}>{profileT(language,"Online profile could not refresh")}</Text><Text style={s.syncText}>{profileT(language,"Your local identity is still shown safely. Retry to refresh privacy and showcase selections.")}</Text></View><View style={s.syncButton}><GameButton compact title={profileT(language,"Retry")} tone="secondary" onPress={()=>refreshPublic()}/></View></View>:null}
 
   <Panel>
@@ -139,7 +140,7 @@ function Stat({value,label}:{value:string;label:string}){const C=useGameTheme(),
 
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
  root:{padding:spacing.md,gap:10,paddingBottom:104},
- headingRow:{flexWrap:'wrap',flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},
+ profilePresentation:{borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,overflow:'hidden'},presentationHeader:{padding:8,gap:3},presentationTitle:{...typography.title,color:C.text},visibilityRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap'},headingRow:{flexWrap:'wrap',flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},
  kicker:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'900',letterSpacing:1},
  heading:{...typography.hero,color:C.text},
  socialLabel:{...typography.caption,color:C.muted,fontWeight:'800'},

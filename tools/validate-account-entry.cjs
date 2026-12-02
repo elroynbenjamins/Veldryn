@@ -20,11 +20,11 @@ const linked = (id = 'linked-a') => ({...verified(id), user_metadata: {[PASSWORD
 const session = user => user ? {user, access_token: 'test-token'} : null;
 const translate = (text, params) => text.replace(/\{([^}]+)\}/g, (_, key) => String(params?.[key] ?? key));
 
-function makeHarness({user = null, recovering = false} = {}) {
+function makeHarness({user = null, recovering = false, apple = false} = {}) {
   let tree;
   const listeners = new Set(), loaded = new Map();
-  const calls = {create: [], upgrade: [], signIn: [], signOut: 0, guest: 0, resend: [], refresh: 0, password: [], clearRecovery: [], keyboard: 0, external: 0};
-  const behavior = {createResult: {confirmed: false}, createError: null, upgradeError: null, upgradePending: null, resendError: null, resendPending: null, refreshError: null, refreshedUser: undefined, passwordError: null, passwordPending: null};
+  const calls = {create: [], upgrade: [], signIn: [], signOut: 0, guest: 0, resend: [], refresh: 0, password: [], clearRecovery: [], keyboard: 0, external: 0, apple: []};
+  const behavior = {createResult: {confirmed: false}, createError: null, upgradeError: null, upgradePending: null, resendError: null, resendPending: null, refreshError: null, refreshedUser: undefined, passwordError: null, passwordPending: null, appleCancel: false, appleError: null};
   const auth = {session: session(user), loading: false, error: '', recovering, refreshing: false, clearRecovery: id => {calls.clearRecovery.push(id);if(auth.session?.user.id===id)auth.recovering = false;}};
   auth.refreshAccount = async () => {
     calls.refresh++;
@@ -38,13 +38,14 @@ function makeHarness({user = null, recovering = false} = {}) {
   const native = {
     AppState, ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
     Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', TextInput: 'TextInput', View: 'View',
-    Platform: {OS: 'android', select: values => values.android ?? values.default},
+    Platform: {OS: apple ? 'ios' : 'android', select: values => (apple ? values.ios : values.android) ?? values.default},
     StyleSheet: {create: styles => styles, flatten, absoluteFill: {}, absoluteFillObject: {}, hairlineWidth: 1},
     Modal: ({visible, children, ...props}) => visible ? React.createElement('NativeModal', {...props, visible}, children) : null,
-    Keyboard: {dismiss: () => {calls.keyboard++;}, addListener: (event, listener) => {assert.ok(['keyboardDidShow','keyboardDidHide','keyboardWillShow','keyboardWillHide'].includes(event)); assert.equal(typeof listener,'function'); return {remove: () => {}};}},
+    Keyboard: {metrics: () => undefined, dismiss: () => {calls.keyboard++;}, addListener: (event, listener) => {assert.ok(['keyboardDidShow','keyboardDidHide','keyboardWillShow','keyboardWillHide'].includes(event)); assert.equal(typeof listener,'function'); return {remove: () => {}};}},
     Alert: {alert: () => {throw new Error('Account-entry confirmation must use the visible in-game dialog.');}},
     Linking: {openURL: async () => {calls.external++;}, canOpenURL: async () => true},
     AccessibilityInfo: {announceForAccessibility: () => {}, setAccessibilityFocus: () => {}},
+    Dimensions: {get: () => ({width: 390, height: 844, scale: 1, fontScale: 1})},
     useWindowDimensions: () => ({width: 390, height: 844, fontScale: 1}),
   };
   const api = {
@@ -66,14 +67,20 @@ function makeHarness({user = null, recovering = false} = {}) {
     finishGuestAccount: async (...args) => {calls.password.push(args);},
     updateAccountPassword: async (...args) => {calls.password.push(args);if(behavior.passwordError)throw behavior.passwordError;if(behavior.passwordPending)await behavior.passwordPending;if(auth.session?.user.id===args[1])auth.session={...auth.session,user:{...auth.session.user,user_metadata:{...auth.session.user.user_metadata,[PASSWORD_PENDING]:false}}};},
     requestPasswordRecovery: async () => {}, sendMagicLink: async () => {},
+    inspectAppleAccountConnection: async id => auth.session?.user.id===id ? {status:auth.session.user.identities?.some(identity=>identity.provider==='apple')?'linked':'not_linked'} : {status:'error',message:'Account changed.'},
+    signInOrLinkApple: async id => {calls.apple.push(id); assert.equal(auth.session?.user.id??null,id); if(behavior.appleError)throw behavior.appleError;if(behavior.appleCancel)return null;const user={...(auth.session?.user??linked('new-apple')),is_anonymous:false,email:'relay@privaterelay.appleid.com',identities:[{provider:'apple'}]};auth.session=session(user);return user;},
     inspectGoogleAccountConnection: async id => auth.session?.user.id===id ? {status:auth.session.user.identities?.some(identity=>identity.provider==='google')?'linked':'not_linked'} : {status:'error',message:'Account changed.'},
   };
   const mocks = new Map([
+    // Audio playback has its own tests; this offline UI harness must not load native audio or binary MP3 assets.
+    [path.join(app, 'src/storage/audio'), {playSound: () => {}, useMusicOverride: () => {}, useRarityRevealSound: () => {}, useAudioPreferences: () => [{music:2,effects:2,musicContexts:{}}, () => {}], toggleAudioMute: () => 0, playMusicPreview: () => {}, stopMusicPreview: () => {}}],
     ['react', React], ['react-native', native],
-    ['react-native-safe-area-context', {useSafeAreaInsets: () => ({top: 0, right: 0, bottom: 0, left: 0})}],
+    ['react-native-safe-area-context', {SafeAreaProvider: ({children}) => React.createElement(React.Fragment, null, children),useSafeAreaFrame: () => ({x: 0, y: 0, width: 390, height: 844}),useSafeAreaInsets: () => ({top: 0, right: 0, bottom: 0, left: 0})}],
     [path.join(app, 'src/online/AuthSessionProvider'), {useAuthSession: () => ({...auth})}],
     [path.join(app, 'src/online/account'), api],
     // Native Google modules are tested separately; this offline UI harness must not load Expo.
+    [path.join(app, 'src/online/apple-signin'), {appleAccountLinkingEnabled: apple}],
+    [path.join(app, 'src/components/AppleBrandButton'), {AppleBrandButton: ({disabled,onPress}) => apple ? React.createElement('Pressable',{accessibilityRole:'button',accessibilityLabel:'Continue with Apple',disabled,onPress}) : null}],
     [path.join(app, 'src/online/google-signin'), {googleSignInConfigured: false, googleAccountLinkingEnabled: false}],
     [path.join(app, 'src/online/play-games'), {inspectPlayGamesConnection: async () => ({status:'unavailable',reason:'configuration',message:'Not configured in test build.'}),signInPlayGames: async () => ({authenticated:false}),playGamesConfigured:false}],
     [path.join(app, 'src/online/supabase'), {onlineConfigured: true}],
@@ -460,7 +467,35 @@ function newCopyTranslations() {
   console.log('PASS account-entry translations: 11 visibility, verification and password-action labels/instructions resolve in all 6 supported languages');
 }
 
+async function appleEntryAndLinking() {
+  const android=makeHarness();
+  try {await android.mount();assert.equal(android.findButton('Continue with Apple'),undefined);} finally {await android.cleanup();}
+  const entry=makeHarness({apple:true});
+  try {
+    await entry.mount();entry.behavior.appleCancel=true;await entry.press('Continue with Apple');
+    assert.equal(entry.auth.session,null);assert.deepEqual(entry.calls.apple,[null]);
+    entry.behavior.appleCancel=false;await entry.press('Continue with Apple');await entry.rerender();
+    assert.equal(entry.auth.session.user.id,'new-apple');assert.ok(visibleText(entry.root()).includes('Linked account'));
+    assert.equal(entry.findButton('Continue with Apple'),undefined,'linked account hides duplicate link button');
+  } finally {await entry.cleanup();}
+  for(const user of [guest(),linked()]){
+    const h=makeHarness({apple:true,user});
+    try{
+      await h.mount();h.behavior.appleError=Error('This Apple account is already linked to another VELDRYN account.');
+      await h.press('Continue with Apple');
+      assert.equal(h.auth.session.user.id,user.id);assert.ok(visibleText(h.root()).includes(h.behavior.appleError.message));
+      h.behavior.appleError=null;await h.press('Continue with Apple');await h.rerender();
+      assert.equal(h.auth.session.user.id,user.id);assert.deepEqual(h.calls.apple,[user.id,user.id]);
+      assert.equal(h.calls.signOut,0);assert.equal(h.calls.create.length,0);
+      assert.ok(visibleText(h.root()).includes('Linked account'));assert.equal(h.findButton('Continue with Apple'),undefined);
+      assert.equal(h.findButton('Secure guest account'),undefined);
+    } finally {await h.cleanup();}
+  }
+  console.log('PASS Apple account-entry UI: platform isolation, cancellation, conflict, exact existing-account link and secured state');
+}
+
 async function main() {
+  await appleEntryAndLinking();
   await passwordVisibility();
   await signupConfirmation();
   await guestConfirmation();

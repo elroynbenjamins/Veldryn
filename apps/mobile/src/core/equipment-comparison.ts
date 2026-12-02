@@ -27,7 +27,6 @@ export function equipmentComparison(state:GameState,projected:GameState){
   {key:'combat_speed',label:'Combat speed bonus',before:effectBefore.combat_speed,after:effectAfter.combat_speed},
   {key:'boss_power',label:'Boss power bonus',before:effectBefore.boss_power,after:effectAfter.boss_power},
   {key:'damage_reduction',label:'Damage reduction',before:effectBefore.damage_reduction,after:effectAfter.damage_reduction},
-  {key:'recovery',label:'Recovery bonus',before:effectBefore.recovery,after:effectAfter.recovery},
  ] as const;
  const affectedSetIds=new Set<string>();
  for(const equipment of [state.character?.equipment,projected.character?.equipment]){

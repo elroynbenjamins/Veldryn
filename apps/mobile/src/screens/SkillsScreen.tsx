@@ -5,7 +5,7 @@ import {RecipeCard} from '../components/RecipeCard';
 import {SearchField} from '../components/SearchField';
 import {UiIcon} from '../components/UiIcon';
 import {ActivityArtwork} from '../components/ActivityArtwork';
-import {useMemo,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameState,GatheringSkillId,SkillId} from '../core/types';
 import {GATHERING,RECIPES} from '../content/skills';
@@ -29,6 +29,7 @@ import {classSkillsFor} from '../content/class-skills';
 import {characterClassSkills} from '../core/class-skills';
 import {classSkillIcon} from '../theme/class-skill-assets';
 import {classSkillBonuses,classSkillBonusLabel} from '../core/class-skill-presentation';
+import {germanPercentSpacing} from '../i18n/weapon-bonus-ux';
 import {uiIcons} from '../theme/ui-icons';
 import {COMPANION_SANCTUARY_TRAINING_XP_PER_DAY} from '../content/combat-companions';
 import {companionSanctuaryUpgradeCost} from '../core/combat-companions';
@@ -36,7 +37,7 @@ import {assertCompanionIdle} from '../core/companion-runtime';
 import {companionMasteryBonuses,companionMasteryProgress} from '../core/companion-mastery';
 import {EquipmentCraftQueuePanel} from '../components/EquipmentCraftQueuePanel';
 import {ForgeScreen} from './ForgeScreen';
-import {useCraftActionFeedback} from '../components/useCraftActionFeedback';
+import {useCraftActionFeedback,type CraftActionOutcome} from '../components/useCraftActionFeedback';
 import type {ForgeCraftResult} from '../core/game-commands';
 import {progressWithinLevel,classCombatSkillProgressWithinLevel} from '../core/progression';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
@@ -54,21 +55,23 @@ import {skillMilestoneOverview} from '../core/skill-milestones';
 import {filterSkillNavigatorEntries,skillNavigatorCategoryFor,skillNavigatorRouteFor,SKILL_NAVIGATOR_CATEGORIES,type SkillNavigatorCategory,type SkillNavigatorEntry} from '../core/skill-hub-navigator';
 import {sharedText} from '../i18n/shared';
 import {skillNavigatorText} from '../i18n/skill-navigator';
-import {gatheringToolsFor} from '../content/gathering-tools';
-import {equippedGatheringTools,equippedGatheringToolRoll,gatheringToolEffects} from '../core/gathering-tools';
-import {gatheringToolContribution,gatheringToolPercent,gatheringToolTotalBreakdown} from '../core/gathering-tool-presentation';
-import {gatheringToolBonusLabel,validateGatheringToolRoll} from '../core/gathering-tool-rolls';
-import {GatheringToolArtwork} from '../components/GatheringToolArtwork';
-import {DisclosureMark} from '../components/DisclosureControl';
 import {ActiveGatheringScene} from '../components/ActiveGatheringScene';
-import {ToolRecipeInlinePanel} from '../components/ToolRecipeInlinePanel';
+import {GatheringToolLoadoutPanel} from '../components/GatheringToolLoadoutPanel';
 
-export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,onCommand=async()=>{},initialMode='gathering',initialSkill,initialAreaId,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|Promise<void>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialAreaId?:string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
+export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onCraft,onClaimCraft,onClaimAllCrafts,onCancelCraft,onMoveCraftWaiting,onCraftPrerequisites,onEquipTool,onCharacter,onInventory,onWithdrawTool,onViewToolRecipes,onNavigateCraftingSource,onSelectSkill,onBackToHub,onOpenCombat,onCommand=async()=>{},initialMode='gathering',initialSkill,initialAreaId,initialActionId,initialRecipeId,forgeResults,onDismissForgeResults}:{state:GameState;now?:number;onGather:(id:string)=>void|Promise<void>;onQueueGather:(id:string)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onCraft:(id:string,quantity?:number)=>void|CraftActionOutcome|Promise<void|CraftActionOutcome>;onClaimCraft:(jobId:string)=>void;onClaimAllCrafts:()=>void;onCancelCraft:(jobId:string)=>void;onMoveCraftWaiting:(jobId:string,direction:'up'|'down')=>void;onCraftPrerequisites:(recipeId:string)=>void;onEquipTool:(id:string)=>void;onCharacter:()=>void;onInventory:()=>void;onWithdrawTool?:(id:string)=>void|Promise<void>;onViewToolRecipes:()=>void;onNavigateCraftingSource?:(destination:import('../core/working-toward').WorkingTowardDestination)=>void;onSelectSkill?:(id:string)=>void;onBackToHub?:()=>void;onOpenCombat?:()=>void;onCommand?:(command:import('../core/game-commands').GameCommand)=>Promise<void>;initialMode?:'gathering'|'crafting'|'novice'|'faith';initialSkill?:SkillId|string;initialAreaId?:string;initialActionId?:string;initialRecipeId?:string;forgeResults?:readonly ForgeCraftResult[]|null;onDismissForgeResults?:()=>void}){
  const {gt,gl,language}=useGameplayText();
  const {feedback:craftFeedback,run:runCraftAction}=useCraftActionFeedback();
+ const gatherInFlight=useRef(false);
+ const [startingGatherId,setStartingGatherId]=useState<string|null>(null);
+ async function startGather(id:string){
+  if(gatherInFlight.current)return;
+  gatherInFlight.current=true;
+  setStartingGatherId(id);
+  try{await onGather(id);}
+  finally{gatherInFlight.current=false;setStartingGatherId(null);}
+ }
  const onCraftWithFeedback=(id:string,quantity=1)=>{void runCraftAction(id,quantity,()=>onCraft(id,quantity));};
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
-  const {width:windowWidth,fontScale}=useWindowDimensions(),compactTools=windowWidth<420||fontScale>=1.25;
   const baseGatheringDefs=[...GATHERING,...HERB_NODES],gatheringDefs=initialActionId?[...baseGatheringDefs].sort((a,b)=>a.id===initialActionId?-1:b.id===initialActionId?1:0):baseGatheringDefs;
   const mode=initialMode;
   const initialRecipe=initialRecipeId?RECIPES.find(row=>row.id===initialRecipeId):undefined,goalAction=initialActionId?gatheringDefs.find(row=>row.id===initialActionId):initialRecipe;
@@ -105,7 +108,7 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
         if(!skill)return null;
         return <View key={skillId} style={s.group}>
           <View style={s.sectionHeading}><ActivityArtwork id={skillId} size={32}/><View style={s.flex}><Text style={s.name}>{gl(skillId)}</Text><Text style={s.sub}>{gt('Level {value}',{value:skill.level})}</Text></View></View>
-          <GatheringActivityList state={state} skillId={skillId} skillLevel={skill.level} onGather={onGather} onNavigate={onNavigateCraftingSource} currentRegionOnly areaId={selectedArea?.id} showInstruction={false}/>
+          <GatheringActivityList state={state} skillId={skillId} skillLevel={skill.level} startingGatherId={startingGatherId} onGather={startGather} onNavigate={onNavigateCraftingSource} currentRegionOnly areaId={selectedArea?.id} showInstruction={false}/>
         </View>;
       })}
       {!gatheringSkillIds.length?<Text style={s.unavailable}>{gl("No gathering activities are available in this region yet.")}</Text>:null}
@@ -125,72 +128,26 @@ export function SkillsScreen({state,now=Date.now(),onGather,onQueueGather,onQueu
   const detailKind=initialSkill==='faith'?gt("Devotion skill"):(["mining","woodcutting","fishing","herbalism"] as string[]).includes(initialSkill)?gt("Gathering skill"):gt("Crafting skill");
   return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
 
-    <SkillHero state={state} skillId={initialSkill} kind={detailKind}/>
+    {mode!=='faith'&&initialSkill!=='faith'?<SkillHero state={state} skillId={initialSkill} kind={detailKind} region={mode==='gathering'?region:undefined}/>:null}
 
 
 
     {goalAction?<View style={s.goalTarget}><Text style={s.goalTargetLabel}>{gt("WORKING TOWARD TARGET")}</Text><Text style={s.goalTargetName}>{goalAction.name}</Text><Text style={s.sub}>{initialRecipe?gt("The recipe list is filtered to this target."):gt("The target activity is shown first in this skill.")}</Text></View>:null}
-    {mode==='gathering'&&<View style={[s.region,{borderColor:region.accent}]}><ZoneSceneArtwork regionId={region.id}/><View pointerEvents="none" style={s.regionShade}/><View style={s.flex}><Text style={s.regionLabel}>{gt("CURRENT REGION")}</Text><Text style={s.regionName}>{region.symbol} {region.name}</Text><Text style={s.regionSub}>{gt("Ready here first, then reachable zones and locked resources.")}</Text></View></View>}
     {mode==='gathering'&&initialSkill==='herbalism'?<HerbalismMethodPanel state={state} onCommand={onCommand}/>:null}
     {(mode==='faith'||initialSkill==='faith')&&<FaithPanel state={state} onCommand={onCommand}/>}
     {mode==='novice'&&<NoviceWorkshop state={state} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onCharacter={onCharacter}/>}
     {mode==='crafting'&&<>{initialSkill==='enchanting'?<><GameButton title={gt('Open Forge')} tone="secondary" onPress={()=>onSelectSkill?.('forge')}/><Text style={s.sub}>{gt("Forge work reserves materials and Gold when it starts. Equipment, gem refinement and gem combining share the same crafting slots; repeatable processing uses the Active Activity timer.")}</Text></>:<Text style={s.sub}>{gt("Materials are taken from Inventory first, then Bank.")}</Text>}</>}
     {mode==='crafting'&&initialSkill==='enchanting'?<EnchantingRefineryPanel state={state} onCommand={onCommand}/>:null}
     {mode!=='novice'&&mode!=='faith'&&initialSkill!=='faith'&&state.skills.filter(sk=>(!initialSkill||sk.skillId===initialSkill)&&(mode==='gathering'?gatheringDefs.some(g=>g.skillId===sk.skillId):RECIPES.some(r=>r.skillId===sk.skillId&&!r.noviceSetId))).map(sk=>{
-      const gatheringSkill=sk.skillId as GatheringSkillId,equippedTools=mode==='gathering'?equippedGatheringTools(state,gatheringSkill):[];
-      const equippedTool=equippedTools[equippedTools.length-1],effects=gatheringToolEffects(state,gatheringSkill),totals=gatheringToolTotalBreakdown(effects),totalToolPercent=gatheringToolPercent(totals.effectivePercent);
+      const gatheringSkill=sk.skillId as GatheringSkillId;
       return <View key={sk.skillId} style={s.group}>
-        {mode==='gathering'&&<Panel><Pressable accessibilityRole="button" accessibilityLabel={gt('Manage {skill} tools',{skill:gl(gatheringSkill)})} accessibilityState={{expanded:!!openTools[sk.skillId]}} onPress={()=>{setOpenTools(value=>({...value,[sk.skillId]:!value[sk.skillId]}));setExpandedToolId(null);}} style={s.toolHeading}>{equippedTool?<GatheringToolArtwork itemId={equippedTool.id} size={compactTools?52:64}/>:<View style={[s.emptyTool,compactTools&&s.emptyToolCompact]}><ActivityArtwork id={gatheringSkill}/></View>}<View style={s.toolCopy}><Text numberOfLines={2} style={s.name}>{equippedTools.length?gt('{count} tools equipped',{count:equippedTools.length}):gt("No tool equipped")}</Text><Text numberOfLines={2} style={s.sub}>{equippedTools.length?gt('{percent}% shorter action time',{percent:totalToolPercent})+' · '+equippedTools.length+'/4'+(effects.rarityChanceMultiplier>1?' · +'+Math.round((effects.rarityChanceMultiplier-1)*100)+'% rare finds':''):gt("No tool · 15% slower gathering")}</Text><Text style={s.manageHint}>{gt(openTools[sk.skillId]?'Tap to hide tool tiers':'Tap to manage tool tiers')}</Text></View><DisclosureMark expanded={!!openTools[sk.skillId]}/></Pressable>{equippedTools.length>0?<View style={s.toolTotalBreakdown}>
-            <Text style={s.toolTotalStrong}>{gt('Tier bonuses {base}% · Speed rolls +{roll} points · Effective {total}%',{base:gatheringToolPercent(totals.rawTierPercent),roll:gatheringToolPercent(totals.speedRollGainPoints),total:totalToolPercent})}</Text>
-            <Text style={s.toolRequirement}>{gt('Speed rolls reduce remaining action time. Total reduction cannot exceed 80%.')}{totals.capped?' · '+gt('Speed cap reached'):''}</Text>
-            {totals.rarityChanceRelativePercent>0?<Text style={s.toolRequirement}>{gt('Rare finds: +{percent}% relative chance (eligible gathering drops only)',{percent:gatheringToolPercent(totals.rarityChanceRelativePercent)})}</Text>:null}
-          </View>:null}{openTools[sk.skillId]&&gatheringToolsFor(gatheringSkill).map(tool=>{
-          const equipped=equippedTools.some(entry=>entry.id===tool.id);
-          const equippedCopy=equippedGatheringToolRoll(state,gatheringSkill,tool.tier);
-          const contribution=gatheringToolContribution(tool,equippedCopy);
-          const availableCopies=state.inventory.stacks.filter(stack=>stack.itemId===tool.id&&stack.quantity>0);
-          const ownedCopies=availableCopies.map(stack=>({stack,copy:stack.instanceId?validateGatheringToolRoll(state.account.craftedGatheringToolInstances?.find(row=>row.id===stack.instanceId),tool.id):undefined}));
-          const carried=state.inventory.stacks.some(stack=>stack.itemId===tool.id&&stack.quantity>0);
-          const banked=state.bank.stacks.some(stack=>stack.itemId===tool.id&&stack.quantity>0);
-          const skillReady=sk.level>=tool.unlockLevel,characterReady=(state.character?.level??0)>=tool.requiredCharacterLevel;
-          const learned=!tool.blueprint||(state.account.unlockedKnowledgeIds??[]).includes(tool.blueprint.knowledgeId);
-          const blueprintOwned=!!tool.blueprint&&[...state.inventory.stacks,...state.bank.stacks].some(stack=>stack.itemId===tool.blueprint!.itemId&&stack.quantity>0);
-          const sourceMonster=tool.blueprint?MONSTERS.find(monster=>monster.id===tool.blueprint!.sourceMonsterId):undefined;
-          const sourceRegionId=sourceMonster?WORLD_ZONES.find(zone=>zone.name===sourceMonster.zone)?.id:undefined;
-          const actualBlueprintChance=sourceMonster?.drops.find(drop=>drop.itemId===tool.blueprint?.itemId)?.chance;
-          const blueprintChanceText=actualBlueprintChance===undefined?'':(actualBlueprintChance*100).toFixed(actualBlueprintChance<.01?2:1)+'%';
-          const recipeDestination={kind:'skills' as const,skillId:'smithing' as const,mode:'crafting' as const,recipeId:'CRAFT_'+tool.id,button:gt('Craft {name}',{name:tool.name}),detail:gt('Open the Smithing recipe for {name}.',{name:tool.name})};
-          const blueprintDestination=sourceMonster&&sourceRegionId?{kind:'combat' as const,monsterId:sourceMonster.id,zoneName:sourceMonster.zone,regionId:sourceRegionId,button:gt('Hunt {name}',{name:sourceMonster.name}),detail:gt('{name} can drop the {tool} Blueprint.',{name:sourceMonster.name,tool:tool.name})+' '+sourceMonster.zone+(blueprintChanceText?' · '+blueprintChanceText:'')}:undefined;
-          const title=equipped?gt("Unequip"):carried&&!characterReady?gt('Level {value}',{value:tool.requiredCharacterLevel}):carried&&!skillReady?gl(tool.skillId)+' '+tool.unlockLevel:carried?gt("Equip"):banked?gt("Withdraw"):tool.blueprint&&!learned&&!blueprintOwned?gt("Find Blueprint"):gt("Recipe");
-          const disabled=!equipped&&carried&&(!skillReady||!characterReady);
-          const expanded=expandedToolId===tool.id;
-          const toggleRecipe=()=>setExpandedToolId(current=>current===tool.id?null:tool.id);
-          const action=equipped?()=>onCommand({type:'unequip_tool',args:{id:tool.id}}):carried?()=>onEquipTool(tool.id):banked?(onWithdrawTool?()=>onWithdrawTool(tool.id):onInventory):toggleRecipe;
-          const actionTitle=expanded&&!carried&&!banked&&!equipped?gt('Hide Recipe'):title;
-          const showDetailsToggle=equipped||carried||banked;
-          const blueprintText=!tool.blueprint?gt("recipe known"):learned?gt("blueprint learned"):blueprintOwned?gt("blueprint owned"):sourceMonster?gt('Blueprint: {name}',{name:sourceMonster.name})+' · '+sourceMonster.zone+(blueprintChanceText?' · '+blueprintChanceText:''):gt("blueprint required");
-          return <View key={tool.id}>
-           <View style={[s.toolRow,compactTools&&s.toolRowCompact]}>
-           <View style={s.toolInfo}><GatheringToolArtwork itemId={tool.id} size={48}/><View style={s.toolCopy}>
-            <Text numberOfLines={2} style={s.toolName}>T{tool.tier} · {localizedItemName(language,tool.id)}</Text>
-            <Text style={s.toolEffect}>{gt('Tier {tier} · {percent}% shorter action time',{tier:tool.tier,percent:Math.round((1-tool.actionTimeMultiplier)*100)})+' · '+gl(tool.skillId)+' '+tool.unlockLevel+' · '+gt('Level {value}',{value:tool.requiredCharacterLevel})}</Text>
-            {equipped?<><Text style={s.toolRoll}>{equippedCopy?equippedCopy.rarity+' · Q'+equippedCopy.quality+' · '+gatheringToolBonusLabel(equippedCopy):'Legacy · Uncommon · Q50 · Base bonus only'}</Text>
-             <Text style={s.toolEffect}>{gt('Tier contribution: {base}% base → {adjusted}% with rarity and quality',{base:gatheringToolPercent(contribution.basePercent),adjusted:gatheringToolPercent(contribution.adjustedBasePercent)})}</Text>
-             {equippedCopy?<Text style={s.toolRequirement}>{gt('Rarity {rarity}% · Quality {quality}% (relative to tier base)',{rarity:(contribution.rarityAdjustmentPercent>=0?'+':'')+gatheringToolPercent(contribution.rarityAdjustmentPercent),quality:(contribution.qualityAdjustmentPercent>=0?'+':'')+gatheringToolPercent(contribution.qualityAdjustmentPercent)})}</Text>:null}
-             </>:null}
-            <Text style={s.toolRequirement}>{blueprintText}{banked?' · '+gt('in Bank'):carried&&skillReady&&characterReady?' · '+gt('Ready'):''}</Text>
-           </View></View>
-           <View style={[s.toolActions,compactTools&&s.toolActionsCompact]}>
-             <View style={[s.toolButton,compactTools&&s.toolButtonCompact]}><GameButton title={actionTitle} accessibilityLabel={localizedItemName(language,tool.id)+': '+actionTitle} disabled={disabled} selected={equipped} tone={equipped?'primary':'secondary'} onPress={action}/></View>
-             {showDetailsToggle?<Pressable accessibilityRole="button" accessibilityLabel={expanded?gt('Hide recipe details'):gt('Show recipe details')} accessibilityHint={localizedItemName(language,tool.id)} accessibilityState={{expanded}} onPress={toggleRecipe} style={({pressed})=>[s.toolDetailsToggle,expanded&&s.toolDetailsExpanded,pressed&&s.pressed]}><DisclosureMark expanded={expanded}/></Pressable>:null}
-           </View>
-          </View>
-          {expanded?<ToolRecipeInlinePanel state={state} tool={tool} blueprintDestination={blueprintDestination} onNavigate={onNavigateCraftingSource} onOpenSmithing={()=>onNavigateCraftingSource?onNavigateCraftingSource(recipeDestination):onViewToolRecipes()}/>:null}
-          {ownedCopies.length>0&&(equipped||ownedCopies.length>1)?<View style={s.toolCopies}><Text style={s.toolRequirement}>Owned copies · select one to equip (speed +2–8% / rare finds +2–5%)</Text>{ownedCopies.map(({stack,copy},copyIndex)=><View key={stack.instanceId??'legacy-'+copyIndex} style={s.toolCopyOption}><Text style={[s.toolRequirement,{flex:1}]} numberOfLines={2}>{copy?copy.rarity+' · Q'+copy.quality+' · '+gatheringToolBonusLabel(copy)+' · '+gatheringToolPercent(gatheringToolContribution(tool,copy).adjustedBasePercent)+'% tier':('Legacy · Uncommon · Q50 · Base bonus only · '+gatheringToolPercent(gatheringToolContribution(tool).adjustedBasePercent)+'% tier')}</Text><View style={{minWidth:104}}><GameButton title={equipped?'Replace':'Equip copy'} tone="secondary" onPress={()=>onCommand({type:'equip_tool',args:{id:tool.id,...(stack.instanceId?{instanceId:stack.instanceId}:{})}})}/></View></View>)}</View>:null}
-          </View>;
-        })}</Panel>}
+        {mode==='gathering'&&gatheringSkill!=='herbalism'?<Panel>
+          <GatheringToolLoadoutPanel state={state} skillId={gatheringSkill} onCommand={onCommand}
+            onInventory={onInventory} onWithdrawTool={onWithdrawTool} onViewToolRecipes={onViewToolRecipes}
+            onNavigateCraftingSource={onNavigateCraftingSource}/>
+         </Panel>:null}
         {mode==='gathering'&&<ActiveGatheringScene state={state} nowMs={now} skillId={gatheringSkill}/>}
-        {mode==='gathering'&&<GatheringActivityList state={state} skillId={gatheringSkill} skillLevel={sk.level} preferredActionId={initialActionId} onGather={onGather} onNavigate={onNavigateCraftingSource}/>}
+        {mode==='gathering'&&<GatheringActivityList state={state} skillId={gatheringSkill} skillLevel={sk.level} preferredActionId={initialActionId} startingGatherId={startingGatherId} onGather={startGather} onNavigate={onNavigateCraftingSource}/>}
         {mode==='crafting'&&<CraftingRecipeBrowser state={state} skillId={sk.skillId as 'smithing'|'cooking'|'alchemy'|'tailoring'|'enchanting'} initialQuery={initialRecipe?.name??''} preferredRecipeId={initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onAlchemyStart={(id,batches)=>onCommand({type:'alchemy_start',args:{id,batches,batchMode:'selected'}})} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites}/>}
       </View>;
     })}
@@ -216,21 +173,25 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  toolActions:{width:164,flexDirection:'row',alignItems:'center',gap:8},toolActionsCompact:{width:'100%'},
   toolButton:{flex:1,minWidth:0},toolButtonCompact:{flex:1},
   toolDetailsToggle:{width:52,minHeight:48,justifyContent:'center',alignItems:'center',borderWidth:1,borderRadius:8,borderColor:C.line,backgroundColor:C.panel2},
-  toolDetailsExpanded:{borderColor:C.selectionLine,backgroundColor:C.selection},sectionHeading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},region:{minHeight:120,position:'relative',overflow:'hidden',flexDirection:'row',alignItems:'center',padding:spacing.md,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:12},regionShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(4,12,18,.66)'},regionLabel:{...typography.caption,color:'#e2eee7',fontWeight:'900',letterSpacing:.8},regionName:{...typography.title,color:'#fff'},regionSub:{...typography.body,color:'#e8eee9'},goalTarget:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.infoSurface},goalTargetLabel:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.8},goalTargetName:{...typography.bodyStrong,color:C.text},skillHero:{gap:8,padding:spacing.md,borderWidth:1,borderColor:C.lineStrong,borderRadius:12,backgroundColor:C.panel},skillHeroNear:{borderColor:C.good},skillHeroTop:{flexDirection:'row',alignItems:'center',gap:spacing.sm},skillHeroKind:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.9},skillLevelBadge:{minWidth:58,alignItems:'center',paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.accentSurface},skillLevelValue:{...typography.title,color:C.accent},skillLevelLabel:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.8},skillProgressMeta:{flexDirection:'row',justifyContent:'space-between',gap:8},skillProgressText:{...typography.caption,color:C.muted},skillProgressTrack:{height:8,borderRadius:5,overflow:'hidden',backgroundColor:C.bg},skillProgressFill:{height:'100%',borderRadius:5,backgroundColor:C.good},skillProgressUrgent:{backgroundColor:C.accent},anticipationNear:{...typography.caption,color:C.good,fontWeight:'900',letterSpacing:.4},anticipationUrgent:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.4},unavailable:{...typography.body,color:C.muted,padding:spacing.md,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel}});}
+  toolDetailsExpanded:{borderColor:C.selectionLine,backgroundColor:C.selection},sectionHeading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},region:{minHeight:120,position:'relative',overflow:'hidden',flexDirection:'row',alignItems:'center',padding:spacing.md,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:12},regionShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(4,12,18,.66)'},regionLabel:{...typography.caption,color:'#e2eee7',fontWeight:'900',letterSpacing:.8},regionName:{...typography.title,color:'#fff'},regionSub:{...typography.body,color:'#e8eee9'},goalTarget:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.infoSurface},goalTargetLabel:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.8},goalTargetName:{...typography.bodyStrong,color:C.text},skillHero:{gap:8,padding:spacing.md,borderWidth:1,borderColor:C.lineStrong,borderRadius:12,backgroundColor:C.panel},skillHeroScenic:{position:'relative',overflow:'hidden',padding:10},skillRegionShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.72)':'rgba(255,255,255,.90)'},skillHeroNear:{borderColor:C.good},skillHeroTop:{flexDirection:'row',alignItems:'center',gap:spacing.sm},skillHeroTopWrap:{flexWrap:'wrap'},skillHeroKind:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.9},skillLevelBadge:{minWidth:58,alignItems:'center',paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.accentSurface},skillLevelValue:{...typography.title,color:C.accent},skillLevelLabel:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.8},skillProgressMeta:{flexDirection:'row',justifyContent:'space-between',gap:8},skillProgressText:{...typography.caption,color:C.muted},skillProgressTrack:{height:8,borderRadius:5,overflow:'hidden',backgroundColor:C.bg},skillProgressFill:{height:'100%',borderRadius:5,backgroundColor:C.good},skillProgressUrgent:{backgroundColor:C.accent},anticipationNear:{...typography.caption,color:C.good,fontWeight:'900',letterSpacing:.4},anticipationUrgent:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.4},unavailable:{...typography.body,color:C.muted,padding:spacing.md,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel}});}
 
 
 function identityColor(C:ThemeColors,tone:SkillIdentityTone){return tone==='good'?C.good:tone==='info'?C.info:tone==='special'?C.special:tone==='warning'?C.warning:tone==='bad'?C.bad:C.accent}
-function SkillHero({state,skillId,kind}:{state:GameState;skillId:string;kind:string}){
+function SkillHero({state,skillId,kind,region}:{state:GameState;skillId:string;kind:string;region?:typeof WORLD_ZONES[number]}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),skill=state.skills.find(row=>row.skillId===skillId),identity=skillIdentity(skillId as SkillId),identityAccent=identityColor(C,identity.tone);
  const title=gl(skillId);
- if(!skill)return <View style={[s.skillHero,{borderColor:identityAccent}]}><ActivityArtwork id={skillId as any} size={52}/><View style={s.flex}><Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text><Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{gl(identity.descriptor)}</Text></View></View>;
+ const {width,fontScale}=useWindowDimensions();
+ const compactRegion=!!region&&(width<360||Math.max(fontScale,state.settings.textScale??1)>=1.25);
+ const scenic=region?<><ZoneSceneArtwork regionId={region.id}/><View pointerEvents="none" style={s.skillRegionShade}/></>:null;
+ const subtitle=region?`${region.symbol} ${region.name}`:gl(identity.descriptor);
+ if(!skill)return <View style={[s.skillHero,{borderColor:identityAccent},region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle}</Text></View></View></View>;
  const progress=progressWithinLevel(skill.xp,skill.level),ratio=skill.level>=100?1:Math.min(1,progress.current/Math.max(1,progress.need)),anticipation=skill.level>=100?{band:'none' as const,remaining:0}:progressAnticipation(progress.current,progress.need,{nearAt:.88,urgentAt:.97});
- return <View style={[s.skillHero,{borderColor:identityAccent},anticipation.band!=='none'&&s.skillHeroNear]}><View style={s.skillHeroTop}><ActivityArtwork id={skillId as any} size={52}/><View style={s.flex}><Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text><Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{gl(identity.descriptor)} · {formatGameNumber(skill.xp,state.settings.numberMode,state.settings.language)} XP</Text></View><View style={[s.skillLevelBadge,{borderColor:identityAccent}]}><Text style={[s.skillLevelValue,{color:identityAccent}]}>{skill.level}</Text><Text style={s.skillLevelLabel}>{gt("Level").toLocaleUpperCase(language)}</Text></View></View><View style={s.skillProgressMeta}><Text style={s.skillProgressText}>{skill.level>=100?gt("Mastered"):`${formatGameNumber(progress.current,state.settings.numberMode,state.settings.language)} / ${formatGameNumber(progress.need,state.settings.numberMode,state.settings.language)} XP`}</Text><Text style={s.skillProgressText}>{skill.level>=100?100:Math.min(99,Math.floor(ratio*100))}%</Text></View><View style={s.skillProgressTrack}><View style={[s.skillProgressFill,anticipation.band==='urgent'&&s.skillProgressUrgent,{width:`${Math.max(skill.level>=100?100:3,ratio*100)}%`}]}/></View>{anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={anticipation.band==='urgent'?s.anticipationUrgent:s.anticipationNear}>{anticipation.band==='urgent'?gt("FINAL STRETCH"):gt("ALMOST THERE")} · {gt('{xp} XP to Level {level}',{xp:formatGameNumber(Math.ceil(anticipation.remaining),state.settings.numberMode,state.settings.language),level:skill.level+1})}</Text>:null}</View>;
+ return <View style={[s.skillHero,{borderColor:identityAccent},anticipation.band!=='none'&&s.skillHeroNear,region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle} · {formatGameNumber(skill.xp,state.settings.numberMode,state.settings.language)} XP</Text></View><View style={[s.skillLevelBadge,{borderColor:identityAccent}]}><Text style={[s.skillLevelValue,{color:identityAccent}]}>{skill.level}</Text><Text style={s.skillLevelLabel}>{region?gt("Level"):gt("Level").toLocaleUpperCase(language)}</Text></View></View><View style={[s.skillProgressMeta,compactRegion&&s.skillHeroTopWrap]}><Text style={s.skillProgressText}>{skill.level>=100?gt("Mastered"):`${formatGameNumber(progress.current,state.settings.numberMode,state.settings.language)} / ${formatGameNumber(progress.need,state.settings.numberMode,state.settings.language)} XP`}</Text><Text style={s.skillProgressText}>{skill.level>=100?100:Math.min(99,Math.floor(ratio*100))}%</Text></View><View style={s.skillProgressTrack}><View style={[s.skillProgressFill,anticipation.band==='urgent'&&s.skillProgressUrgent,{width:`${Math.max(skill.level>=100?100:3,ratio*100)}%`}]}/></View>{anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={anticipation.band==='urgent'?s.anticipationUrgent:s.anticipationNear}>{anticipation.band==='urgent'?gt("FINAL STRETCH"):gt("ALMOST THERE")} · {gt('{xp} XP to Level {level}',{xp:formatGameNumber(Math.ceil(anticipation.remaining),state.settings.numberMode,state.settings.language),level:skill.level+1})}</Text>:null}</View>;
 }
 
 function makeHubStyles(C:ThemeColors){return StyleSheet.create({
- hub:{padding:spacing.md,gap:10,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},hubTitle:{...typography.hero,color:C.text},hubSub:{...typography.body,color:C.muted},sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:4},sectionLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},sectionCount:{...typography.caption,color:C.info,fontWeight:'800'},skillIcon:{width:36,height:36},cardPressed:{opacity:.72},skillName:{...typography.bodyStrong,color:C.text},skillKind:{...typography.caption,color:C.info},skillLevel:{...typography.bodyStrong,color:C.accent},openMark:{fontSize:20,lineHeight:20,color:C.muted,fontWeight:'700'},modalBody:{gap:6,paddingTop:0,paddingBottom:2},modalTheme:{...typography.bodyStrong,color:C.accent},modalCopy:{...typography.body,color:C.muted,lineHeight:18},modalStat:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:2},modalLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},modalValue:{...typography.title,color:C.text},modalProgressTrack:{height:8,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},modalProgressFill:{height:'100%',backgroundColor:C.accent},modalProgressText:{...typography.caption,color:C.muted,lineHeight:15},skillNext:{fontSize:9,color:C.info,fontWeight:'800',letterSpacing:.25},
+ hub:{padding:spacing.md,gap:10,paddingBottom:spacing.xl,maxWidth:660,width:'100%',alignSelf:'center'},hubTitle:{...typography.hero,color:C.text},hubSub:{...typography.body,color:C.muted},sectionHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:4},sectionLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},sectionCount:{...typography.caption,color:C.info,fontWeight:'800'},cardGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},skillCardWide:{width:'100%',minWidth:0},navigatorLevelRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},skillIcon:{width:36,height:36},cardPressed:{opacity:.72},skillName:{...typography.bodyStrong,color:C.text},skillKind:{...typography.caption,color:C.info},skillLevel:{...typography.bodyStrong,color:C.accent},openMark:{fontSize:20,lineHeight:20,color:C.muted,fontWeight:'700'},modalBody:{gap:6,paddingTop:0,paddingBottom:2},modalTheme:{...typography.bodyStrong,color:C.accent},modalCopy:{...typography.body,color:C.muted,lineHeight:18},modalStat:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:2},modalLabel:{...typography.caption,color:C.muted,fontWeight:'900',letterSpacing:.8},modalValue:{...typography.title,color:C.text},modalProgressTrack:{height:8,borderRadius:4,overflow:'hidden',backgroundColor:C.panel2},modalProgressFill:{height:'100%',backgroundColor:C.accent},modalProgressText:{...typography.caption,color:C.muted,lineHeight:15},skillNext:{fontSize:9,color:C.info,fontWeight:'800',letterSpacing:.25},
  navigatorHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  navigatorTotal:{...typography.caption,color:C.accent,fontWeight:'900'},
  navigatorToolbar:{flexDirection:'row',alignItems:'center',gap:8},
@@ -240,12 +201,12 @@ function makeHubStyles(C:ThemeColors){return StyleSheet.create({
  navigatorSearch:{flex:1,minWidth:0},
  navigatorSearchToggle:{minHeight:48,minWidth:48,justifyContent:'center',alignItems:'center',borderRadius:10,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
  navigatorSearchWide:{width:'100%',flex:undefined},
- navigatorRow:{minHeight:72,padding:10,gap:7,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+ navigatorRow:{width:'48%',minWidth:138,minHeight:122,padding:10,gap:6,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel,justifyContent:'space-between'},
  navigatorTop:{flexDirection:'row',alignItems:'center',gap:9},
  navigatorCopy:{flex:1,minWidth:0,gap:2},
  navigatorTrailing:{alignItems:'flex-end',gap:3},
- navigatorProgress:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},
- navigatorTrack:{height:5,flex:1,minWidth:80,backgroundColor:C.panel2,borderRadius:4,overflow:'hidden'},
+ navigatorProgress:{gap:4,alignItems:'stretch'},
+ navigatorTrack:{height:6,width:'100%',backgroundColor:C.panel2,borderRadius:4,overflow:'hidden'},
  navigatorFill:{height:'100%',backgroundColor:C.good},
  navigatorHint:{...typography.caption,color:C.muted,fontSize:10,flexShrink:1},
  navigatorSection:{gap:7},
@@ -263,7 +224,8 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
  const n=(key:Parameters<typeof skillNavigatorText>[1])=>skillNavigatorText(language,key);
  const C=useGameTheme(),hubStyles=useMemo(()=>makeHubStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
- const narrowNavigator=width<380||fontScale>=1.3||state.settings.textScale>=1.3;
+ const narrowNavigator=width<380||fontScale>=1.3||state.settings.textScale>=1.3||(language==='de'&&width<=400);
+ const stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25||(language==='de'&&width<=380);
  const [searchExpanded,setSearchExpanded]=useState(false);
  const [classSkillId,setClassSkillId]=useState<string>();
  const [overviewSkillId,setOverviewSkillId]=useState<string|null>(null);
@@ -290,7 +252,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
  // Adding a new profession needs no redesign: unknown profession ids use 'other'.
  const combatRows:SkillNavigatorEntry[]=[
   {id:'combat',name:gt('Combat'),subtitle:gt('Fight & train'),category:'combat',route:'combat'},
-  ...classRows.map((row,i)=>({id:'class:'+row.skillId,name:classSkillsFor(state.character!.classId)[i]?.name??row.skillId,
+  ...classRows.map((row,i)=>({id:'class:'+row.skillId,name:language==='de'?gl(classSkillsFor(state.character!.classId)[i]?.name??row.skillId):classSkillsFor(state.character!.classId)[i]?.name??row.skillId,
    level:row.level,xp:row.xp,subtitle:gt('Combat skill'),category:'combat' as const,route:'discipline' as const}))
  ];
  const professionRows:SkillNavigatorEntry[]=state.skills.map(row=>{
@@ -334,27 +296,27 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   const milestone=skillRow?skillMilestoneOverview(state,skillRow.skillId):undefined;
   const icon=entry.route==='companion-mastery'||isSanctuary?uiIcons.companions:isDiscipline?classSkillIcon(entry.id.slice('class:'.length)):entry.route==='overview'?uiIcons.skills:null;
   const disabled=entry.route==='combat'&&!onCombat;
-  return <Pressable key={entry.id} accessibilityRole="button"
+  return <Pressable key={entry.id} accessibilityRole="button" testID={'skill-'+entry.id}
    accessibilityLabel={entry.route==='combat'?gt('Open Combat'):gt('{name}, {kind}, level {level}',{name:entry.name,kind:entry.subtitle,level})}
    accessibilityHint={entry.route==='combat'?gt('Choose an enemy and set your combat skill XP split'):gt('Open {name} information',{name:entry.name})}
    accessibilityState={{disabled}} disabled={disabled} onPress={()=>openEntry(entry)}
-   style={({pressed})=>[hubStyles.navigatorRow,pressed&&hubStyles.cardPressed,disabled&&{opacity:.45}]}>
+   style={({pressed})=>[hubStyles.navigatorRow,stackCards&&hubStyles.skillCardWide,pressed&&hubStyles.cardPressed,disabled&&{opacity:.45}]}>
     <View style={hubStyles.navigatorTop}>
      {icon?<Image source={icon} resizeMode="contain" style={hubStyles.skillIcon}/>:<ActivityArtwork id={entry.id as any} size={36}/>}
      <View style={hubStyles.navigatorCopy}>
-      <Text numberOfLines={narrowNavigator?2:1} style={hubStyles.skillName}>{entry.name}</Text>
-      <Text numberOfLines={narrowNavigator?2:1} style={hubStyles.skillKind}>{entry.subtitle}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillName}>{entry.name}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillKind}>{entry.subtitle}</Text>
      </View>
-     <View style={hubStyles.navigatorTrailing}>
-      {entry.route!=='combat'?<Text style={hubStyles.skillLevel}>{isSanctuary?gt('Facility Lv {level}/3',{level}):gt('Level {value}',{value:level})}</Text>:null}
-     </View>
+    </View>
+    <View style={hubStyles.navigatorLevelRow}>
+     {entry.route!=='combat'?<Text style={hubStyles.skillLevel}>{isSanctuary?gt('Facility Lv {level}/3',{level}):gt('Level {value}',{value:level})}</Text>:<Text style={hubStyles.skillLevel}>{gt('Combat')}</Text>}
      <Text style={hubStyles.openMark}>›</Text>
     </View>
     {entry.route!=='combat'?<View style={hubStyles.navigatorProgress}>
      <View style={hubStyles.navigatorTrack}><View style={[hubStyles.navigatorFill,{width:(Math.max(isSanctuary?0:level>=100?100:3,ratio*100))+'%'}]}/></View>
-     <Text style={hubStyles.navigatorHint}>{isSanctuary?gt('{xp} XP/day per idle companion',{xp:facilityXpPerDay}):level>=100?gt('Mastered'):p?anticipation?.band==='urgent'?gt('{xp} XP left',{xp:Math.ceil(anticipation.remaining).toLocaleString(language)}):gt('{percent}% to next',{percent:Math.min(99,Math.floor(ratio*100))}):''}</Text>
+     <Text numberOfLines={language==='de'?undefined:1} style={hubStyles.navigatorHint}>{isSanctuary?gt('{xp} XP/day per idle companion',{xp:facilityXpPerDay}):level>=100?gt('Mastered'):p?anticipation?.band==='urgent'?gt('{xp} XP left',{xp:Math.ceil(anticipation.remaining).toLocaleString(language)}):gt('{percent}% to next',{percent:Math.min(99,Math.floor(ratio*100))}):''}</Text>
     </View>:null}
-    {milestone?.nextLevel&&milestone.next[0]?<Text numberOfLines={1} style={hubStyles.skillNext}>{gt('NEXT LV {level} · {title}',{level:milestone.nextLevel,title:gl(milestone.next[0].title)})}</Text>:null}
+    {milestone?.nextLevel&&milestone.next[0]?<Text numberOfLines={language==='de'?undefined:1} style={hubStyles.skillNext}>{gt('NEXT LV {level} · {title}',{level:milestone.nextLevel,title:gl(milestone.next[0].title)})}</Text>:null}
    </Pressable>;
  };
  const tracked=[...state.skills,...classRows,{level:mastery.level}],total=tracked.reduce((sum,row)=>sum+row.level,0);
@@ -367,7 +329,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   <View style={hubStyles.navigatorToolbar}>
    <Pressable accessibilityRole="button" accessibilityLabel={n('Filter')+': '+(category==='all'?gl('All'):categoryLabels[category])}
     accessibilityState={{expanded:categoryPickerOpen}} onPress={()=>setCategoryPickerOpen(true)} style={({pressed})=>[hubStyles.navigatorFilter,pressed&&hubStyles.cardPressed]}>
-    <Text numberOfLines={1} style={hubStyles.navigatorFilterText}>{category==='all'?gl('All'):categoryLabels[category]}</Text><Text style={hubStyles.navigatorChevron}>⌄</Text>
+    <Text numberOfLines={language==='de'?undefined:1} style={hubStyles.navigatorFilterText}>{category==='all'?gl('All'):categoryLabels[category]}</Text><Text style={hubStyles.navigatorChevron}>⌄</Text>
    </Pressable>
    {narrowNavigator?<Pressable accessibilityRole="button" accessibilityLabel={sharedText(language,'Search')}
     accessibilityState={{expanded:searchExpanded}} onPress={()=>setSearchExpanded(open=>!open)}
@@ -381,7 +343,7 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   {visibleCount?<View style={hubStyles.navigatorSection}>
    {groups.map(group=><View key={group.id} style={hubStyles.navigatorSection}>
     <View style={hubStyles.sectionHeading}><Text style={hubStyles.sectionLabel}>{group.label.toLocaleUpperCase(language)}</Text><Text style={hubStyles.sectionCount}>{group.rows.length}</Text></View>
-    {group.rows.map(renderEntry)}
+    <View style={hubStyles.cardGrid}>{group.rows.map(renderEntry)}</View>
    </View>)}
   </View>:<View style={hubStyles.navigatorEmpty}><Text style={hubStyles.hubSub}>{n('No matching skills')}</Text>
    <GameButton compact title={gt('Clear filters')} tone="secondary" onPress={()=>{setCategory('all');setSearchQuery('');}}/>
@@ -414,9 +376,9 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("MASTERY LEVEL")}</Text><Text style={hubStyles.modalValue}>{mastery.level}/100</Text></View>
   <View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:(mastery.need?Math.min(100,100*mastery.current/mastery.need):100)+'%'}]}/></View>
   <Text style={hubStyles.modalProgressText}>{mastery.need?a('{current} / {need} XP to next level',{current:mastery.current.toLocaleString(language),need:mastery.need.toLocaleString(language)}):a('Mastery reached · all bonuses unlocked')}</Text>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION HP / ATTACK / DEFENSE")}</Text><Text style={hubStyles.modalValue}>+{(masteryBonuses.statPct*100).toFixed(2)}%</Text></View>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION XP EARNED")}</Text><Text style={hubStyles.modalValue}>+{(masteryBonuses.companionXpPct*100).toFixed(2)}%</Text></View>
-  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("EQUIPPED COMPANION ASSIST")}</Text><Text style={hubStyles.modalValue}>+{(masteryBonuses.assistPct*100).toFixed(2)}%</Text></View>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION HP / ATTACK / DEFENSE")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.statPct*100).toFixed(2)+'%')}</Text></View>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("COMPANION XP EARNED")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.companionXpPct*100).toFixed(2)+'%')}</Text></View>
+  <View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{a("EQUIPPED COMPANION ASSIST")}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+(masteryBonuses.assistPct*100).toFixed(2)+'%')}</Text></View>
   <Text style={hubStyles.modalTheme}>{a("At Level 100")}</Text>
   <Text style={hubStyles.modalCopy}>{a("+5% HP, Attack and Defense for all companions · +10% companion XP · +5% companion assist effectiveness. These are bonuses to companion values, not an extra 5% of your character's raw stats.")}</Text>
   <Text style={hubStyles.modalTheme}>{a("How to earn Mastery XP")}</Text>
@@ -442,5 +404,5 @@ function SkillHub({state,now,onSelect,onCombat,onCommand,initialMasteryInfoOpen=
   <GameButton tone="secondary" title={a('Open Companions & Sanctuary')} onPress={()=>{setTrainingInfoOpen(false);onSelect('companion');}}/>
   <Text style={hubStyles.modalCopy}>{a("Individual companions become stronger through leveling, Bond, Ascension and abilities. This facility supports their XP growth; it does not directly increase combat stats.")}</Text>
  </ScrollView>
- </GameModalSurface><GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={selectedDefinition.name} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {classSkillBonusLabel(bonus.maxPercent)}</Text></View><Text style={hubStyles.modalValue}>{classSkillBonusLabel(bonus.currentPercent)}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
+ </GameModalSurface><GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={language==='de'?gl(selectedDefinition.name):selectedDefinition.name} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
 }

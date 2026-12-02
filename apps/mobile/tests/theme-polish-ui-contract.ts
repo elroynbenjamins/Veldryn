@@ -8,9 +8,10 @@ const theme=read('src/theme/theme.ts');
 const startup=read('src/components/StartupScreen.tsx');
 const app=read('App.tsx');
 ok(startup.includes('resolveTheme')&&startup.includes('bridgeSurface')&&startup.includes('themeId?:UiThemeId'),'Startup loading art must bridge into the active interface theme');
-ok(app.includes('Animated.timing(startupOpacity')&&app.includes('duration:420')&&app.includes('setTimeout(()=>'),'Startup must cross-fade into the rendered app rather than hard-cutting');
-ok(app.includes('appEntranceOpacity')&&app.includes('appEntranceY'),'The destination shell must ease in underneath the loading art');
-ok(app.includes("state?.settings.reduceMotion===true"),'Startup transition must respect reduced motion');
+// The stationary native root replaces the splash cross-fade: an overlay must
+// never remain mounted above ready gameplay, including after interrupted startup.
+ok(app.includes('const startupOverlayVisible=startupBlocking;')&&app.includes('{startupBlocking&&<View style={s.startupOverlay}>'),'Startup overlay must unmount synchronously once ready');
+ok(!app.includes('appEntranceOpacity')&&!app.includes('appEntranceY')&&!app.includes('startupOpacity'),'Interactive shell must not depend on a transformed root or animation completion');
 ok(theme.includes('accentSurface:string'),'Theme colors must expose a semantic accent surface');
 ok(theme.includes('special:string')&&theme.includes('specialSurface:string'),'Theme colors must expose a theme-safe special/discovery accent');
 for(const id of ['obsidian','ember','ivory']){

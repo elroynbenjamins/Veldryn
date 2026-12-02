@@ -3,7 +3,8 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import type {GameState} from '../core/types';
 import type {MonsterDef} from '../content/monsters';
 import {combatBaselineProjection} from '../core/balance-projection';
-import {activeCombatHitProjection,combatSustainProjection} from '../core/game';
+import {combatSustainProjection} from '../core/game';
+import {useLiveHuntProjection} from './useLiveHuntProjection';
 import {liveHuntNarration} from '../core/combat-narration';
 import {classSkillsFor} from '../content/class-skills';
 import {characterClassSkills} from '../core/class-skills';
@@ -27,16 +28,12 @@ import {useLoopProgress,useMotionEnabled} from './anim/motion';
 
 const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt.frameSize,frames:COMBAT_FX.bolt.frames,durationsMs:[1,1,1,1]};
 
-/** An encounter preview; reward projections are deliberately labeled as baseline estimates. */
+/** An encounter preview with character-specific reward estimates when available. */
 export function HuntingPreview({state,monster,regionId,sceneOnly=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean}){
- const C=useGameTheme(),sustain=useMemo(()=>monster.boss?undefined:combatSustainProjection(state,monster.id),[state,monster.id,monster.boss]);
+ const C=useGameTheme(),sustain=useMemo(()=>monster.boss?undefined:combatSustainProjection(state,monster.id,1,{}),[state,monster.id,monster.boss]);
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
- const [clock,setClock]=useState(Date.now());
- useEffect(()=>{if(!active)return;setClock(Date.now());const timer=setInterval(()=>setClock(Date.now()),750);return()=>clearInterval(timer);},[active]);
- const replayCursor=useRef<import('../core/game').ActiveCombatHitCursor|undefined>(undefined);
- const fight=useMemo(()=>active?activeCombatHitProjection(state,clock,replayCursor.current):undefined,[state,active,clock]);
- useEffect(()=>{replayCursor.current=fight?.cursor;},[fight?.cursor]);
+ const {clock,fight}=useLiveHuntProjection(state,active);
  const lastHit=!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
  const recentSkillEffects=active&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
  const classSkillLevels=useMemo(()=>state.character?characterClassSkills(state.character):[],[state.character]);
@@ -178,7 +175,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false}:{state:G
     {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {equippedCompanion.name}</Text>:null}
    </View>:null}
   </View>:null}
-  {!sceneOnly&&!monster.boss?<View accessibilityLabel={progressionT(state.settings.language,'BASELINE REWARDS')} style={{margin:8,marginTop:0,padding:11,gap:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel}}>
+  {!sceneOnly&&!monster.boss?<View accessibilityLabel={progressionT(state.settings.language,sustain?'ESTIMATED REWARDS':'BASELINE REWARDS')} style={{margin:8,marginTop:0,padding:11,gap:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel}}>
    <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6}}>{[[pace.killsPerHour,'kills/hr'],[pace.xpPerHour,'XP/hr'],[pace.goldPerHour,'Gold/hr']].map(([value,label],index)=><Text key={label} style={{fontFamily:font,color:C.text,fontWeight:'600',fontSize:13}}>{index?'·  ':''}~{number(value as number)} {label}</Text>)}</View>
    <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?`${itemDef(sustain.foodId).name} · ~${sustain.foodPerHour.toFixed(1)} food/hr`:progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
   </View>:null}

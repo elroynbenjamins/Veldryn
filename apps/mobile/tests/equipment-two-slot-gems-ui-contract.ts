@@ -30,16 +30,16 @@ ok(modal.includes('activeSocketKind')&&modal.includes('effectGems')&&modal.inclu
 ok(modal.includes('compactStatGrid')&&modal.includes('compactCostGrid')&&modal.includes('compactChance'),'Enhancement must reveal gains, owned materials and chance without opening details');
 ok(modal.includes('gemPickerOpen')&&modal.includes('compactSocket')&&modal.includes('compactCandidateSelected'),'Gem management must show sockets before opening the filtered compare picker');
 ok(slots.includes('statGemFilled')&&slots.includes('effectGemFilled'),'Equipment tiles must show separate Stat/Effect pips');
-ok(character.includes('equipmentTool===\'gems\'')&&character.includes('selectedDecision?.sockets.statFilled')&&character.includes('selectedDecision?.sockets.effectFilled')&&character.includes("openEnhancement('gems')"),'Character Gems tool must show named socket status and preserve management access');
-ok(character.includes("accessibilityLabel={profileT(language,'Stat Gem')")&&character.includes("accessibilityLabel={profileT(language,'Effect Gem')")&&character.includes("onPress={()=>openEnhancement('gems')}"),'Named gem socket rows must be directly actionable without an extra management button');
+ok(character.includes("selectedDecision.sockets.capacity>0")&&character.includes("selectedEnhancement?.statGemId")&&character.includes("selectedEnhancement?.effectGemId")&&character.includes("selectedDecision.sockets.filled")&&character.includes("openEnhancement('gems')"),'Character item card must show both named sockets and occupancy, with management access');
+ok(character.includes("(['stat','effect'] as const).map")&&character.includes("accessibilityLabel={profileT(language,kind==='stat'?'Stat Gem':'Effect Gem')")&&character.includes("onPress={()=>openEnhancement('gems')}"),'Both named gem socket rows must be directly actionable');
 ok(!character.includes("<GameButton compact title={profileText(language,'Manage gems')}"),'Gem tool should not repeat a redundant Manage Gems action beneath clickable sockets');
 ok(inspect.includes("1 Stat + 1 Effect"),'Quick inspect must describe named socket structure');
 
-for(const id of ['SWIFT_SIGIL','BOSSBANE_SIGIL','BULWARK_SIGIL','RENEWAL_SIGIL'])ok(items.includes("id:'"+id+"'"),'Missing launch Effect Gem '+id);
+for(const id of ['SWIFT_SIGIL','BOSSBANE_SIGIL','BULWARK_SIGIL'])ok(items.includes("id:'"+id+"'"),'Missing launch Effect Gem '+id);
 ok(monsters.includes("itemId:'SWIFT_SIGIL',chance:.003"),'Swift Sigil needs a legitimate rare combat source');
 ok(monsters.includes("itemId:'BOSSBANE_SIGIL',chance:.0025"),'Bossbane Sigil needs a legitimate rare combat source');
 ok(monsters.includes("itemId:'BULWARK_SIGIL',chance:.003"),'Bulwark Sigil needs a legitimate rare combat source');
-ok(monsters.includes("itemId:'RENEWAL_SIGIL',chance:.0025"),'Renewal Sigil needs a legitimate rare combat source');
+ok(!monsters.includes("itemId:'RENEWAL_SIGIL'"),'Retired passive recovery sigils must never drop');
 
 ok(save.includes('displacedLegacyGemIds'),'Save normalization must identify displaced old sockets');
 ok(save.includes('addRefundsToStacks'),'Displaced legacy gems must be refunded instead of deleted');
@@ -47,6 +47,7 @@ ok(commands.includes("integer(a,'index',0,1)"),'Online/local command validation 
 ok(game.includes('equippedEffectGemBonuses(state)'),'Combat simulation must consume Effect Gem bonuses');
 ok(game.includes('(1+effectGems.combat_speed)'),'Combat-speed Effect Gems must affect trusted combat simulation');
 ok(game.includes('(1-effectGems.damage_reduction)'),'Damage-reduction Effect Gems must affect incoming damage');
-ok(game.includes('(1+effectGems.recovery)'),'Recovery Effect Gems must affect combat recovery');
+ok(!game.includes('effectGems.recovery')&&!enhancement.includes('result.recovery'),'Passive recovery must not depend on equipment gems');
+ok(items.includes('RETIRED_PASSIVE_RECOVERY_GEM_ID')&&items.includes('Retired. Sell for Gold.'),'Historical sigils remain sellable but are not active equipment');
 
 console.log('PASS: two-slot Stat/Effect gem system is distinct, migration-safe, sourced and runtime-functional');

@@ -4,8 +4,7 @@ import {companionCurrentLevelCap,companionMaxLevel,companionUnlockRequirementMet
 import {MONSTERS} from '../content/monsters';
 import {GATHERING,RECIPES} from '../content/skills';
 import {ITEMS} from '../content/items';
-import {COMBAT_COMPANIONS,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_STAGE_CAPS,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
-import {characterClassSkills} from './class-skills';
+import {COMBAT_COMPANIONS,combatCompanionDef,visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_STAGE_CAPS,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
 import {monsterMastery,monsterMasteryRankFromKills,monsterMasteryKillsForRank} from './monster-mastery';
 
 export function companionMaterialName(id:string){return ITEMS.find(item=>item.id===id)?.name??id.toLowerCase().replace(/_/g,' ').replace(/^./,s=>s.toUpperCase());}
@@ -26,7 +25,6 @@ export function companionMaterialSourceTargets(id:string):CompanionMaterialSourc
  }
  for(const recipe of RECIPES.filter(row=>row.output.itemId===id))sources.push({kind:'crafting',id:`craft:${recipe.id}`,label:`Craft ${recipe.name}`,detail:`${recipe.skillId.replace(/_/g,' ')} · level ${recipe.level}`,skillId:recipe.skillId});
  for(const node of GATHERING.filter(row=>row.itemId===id))sources.push({kind:'gathering',id:`gather:${node.id}`,label:`Gather at ${node.name}`,detail:`${node.skillId.replace(/_/g,' ')} · level ${node.unlockLevel}`,skillId:node.skillId,nodeId:node.id,zoneId:node.zoneId});
- if(id==='SUPPLIES')sources.push({kind:'companion',id:'sanctuary:supplies',label:'Buy Sanctuary supplies',detail:'5 Supplies for 250 Gold · Expedition Pens required',section:'Sanctuary'});
  if(id==='TRIAL_SANCTUARY_MATERIAL')sources.push({kind:'companion',id:'trials:first-clear',label:'Clear Companion Trial bosses',detail:'First-clear Trial boss rewards',section:'Trials'});
  if(id==='EVENT_BONDBLOOM'){
   sources.push({kind:'events',id:'events:bondbloom',label:'Open the active event',detail:'Event companion acquisition grants a starter Bondbloom bundle'});
@@ -44,7 +42,6 @@ export function companionRequirementProgress(state:GameState,req:CompanionDefini
  const target=req.target??req.description,total=Math.max(1,req.amount??1);
  let current=state.account.companionUnlockProgress?.[target]??0;
  const rosterCharacters=[state.character,...(state.otherCharacters??[]).map(row=>row.character)].filter((row):row is NonNullable<GameState['character']>=>!!row);
- if(target==='KNIFE_DANCER_SKILL_TOTAL')current=Math.max(0,...rosterCharacters.filter(character=>character.classId==='KNIFE_DANCER').map(character=>characterClassSkills(character).reduce((sum,s)=>sum+s.level,0)));
 
  if(req.type==='monster_mastery'&&MONSTERS.some(m=>m.id===target))current=Math.max(current,monsterMastery(state,target).rank,...rosterCharacters.map(character=>monsterMasteryRankFromKills(character.monsterMasteryPoints?.[target]??0)));
 
@@ -121,7 +118,7 @@ export function companionStarterMilestone(state:GameState){
  return {stage:'complete' as const,current:3,total:3,description:'All three starter roles recruited.'};
 }
 export function companionStarterTeamProgress(state:GameState){
- const owned=new Set(state.account.unlockedCombatCompanionIds??[]),roles=(['tank','damage','support'] as CombatCompanionRole[]).map(role=>({role,owned:COMBAT_COMPANIONS.some(def=>def.role===role&&owned.has(def.id))}));
+ const owned=new Set(state.account.unlockedCombatCompanionIds??[]),roles=(['tank','damage','support'] as CombatCompanionRole[]).map(role=>({role,owned:visibleCombatCompanions(state.account).some(def=>def.role===role&&owned.has(def.id))}));
  const missingRoles=roles.filter(row=>!row.owned).map(row=>row.role);
  const candidates=COMBAT_COMPANIONS.filter(def=>def.origin.type!=='event'&&!owned.has(def.id)&&missingRoles.includes(def.role)).map(def=>({def,guidance:companionUnlockGuidance(state,def)})).sort((a,b)=>rarityPriority[a.def.rarity]-rarityPriority[b.def.rarity]||b.guidance.progress.ratio-a.guidance.progress.ratio||a.def.name.localeCompare(b.def.name));
  return {ready:missingRoles.length===0,roles,missingRoles,next:candidates[0]};
@@ -131,14 +128,14 @@ export function companionNextUnlockTargets(state:GameState,limit=3){
  return COMBAT_COMPANIONS.filter(def=>!owned.has(def.id)&&def.origin.type!=='event'&&def.unlockRequirements.length>0)
   .map(def=>({def,progress:companionUnlockCompletion(state,def)}))
   .sort((a,b)=>{
-    const ownedRoles=new Set((state.account.unlockedCombatCompanionIds??[]).map(id=>COMBAT_COMPANIONS.find(def=>def.id===id)?.role).filter(Boolean));
+    const ownedRoles=new Set((state.account.unlockedCombatCompanionIds??[]).map(id=>combatCompanionDef(id)?.role).filter(Boolean));
     const aRoleNeed=ownedRoles.has(a.def.role)?1:0,bRoleNeed=ownedRoles.has(b.def.role)?1:0;
     return aRoleNeed-bRoleNeed||rarityPriority[a.def.rarity]-rarityPriority[b.def.rarity]||b.progress.ratio-a.progress.ratio||b.progress.completeCount-a.progress.completeCount||a.def.name.localeCompare(b.def.name);
   })
   .slice(0,Math.max(0,limit));
 }
 export function companionMasteryGuidance(state:GameState,id:string){
- const def=COMBAT_COMPANIONS.find(row=>row.id===id),progress=state.account.combatCompanionProgress?.[id];if(!def||!progress)return undefined;
+ const def=combatCompanionDef(id),progress=state.account.combatCompanionProgress?.[id];if(!def||!progress)return undefined;
  const maxLevel=companionMaxLevel(def),requiredAscension=def.rarity==='standard'||def.rarity==='rare'?2:3,levelCap=companionCurrentLevelCap(def,progress),mastered=isCombatCompanionMastered(def,progress);
  let nextStep='Mastered';
  if(!mastered){
@@ -155,7 +152,7 @@ export function companionMasteryGuidance(state:GameState,id:string){
 export type CompanionRoadmapStatus='complete'|'ready'|'current'|'future';
 export interface CompanionRoadmapStep{id:string;label:string;detail:string;reward:string;status:CompanionRoadmapStatus}
 export function companionProgressionRoadmap(state:GameState,id:string){
- const def=COMBAT_COMPANIONS.find(row=>row.id===id);if(!def)return undefined;
+ const def=combatCompanionDef(id);if(!def)return undefined;
  const progress=state.account.combatCompanionProgress?.[id];
  if(!progress){
   const unlock=companionUnlockCompletion(state,def),guidance=companionUnlockGuidance(state,def);

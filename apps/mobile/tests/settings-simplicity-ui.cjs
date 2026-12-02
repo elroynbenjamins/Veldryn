@@ -11,10 +11,13 @@ const gameplay=segment("{section==='gameplay'&&","{section==='chat'&&");
 const chat=segment("{section==='chat'&&","{section==='display'&&<>");
 const display=segment("{section==='display'&&<>","{section==='data'&&");
 const data=segment("{section==='data'&&","{section==='developer'&&");
-assert(src.includes("['account','gameplay','notifications','chat','display','sound','data']"),'Seven settings categories are visible with Account first and Notifications separate');
-assert(src.includes("{section==='notifications'&&<NotificationSettingsPanel online={online} language={language}/>}"),'Notifications opens its dedicated settings panel');
-const reminders=fs.readFileSync(path.join(root,'src/components/NotificationSettingsPanel.tsx'),'utf8');
-assert(reminders.includes('prev!==null&&prev.accountId===accountId'),'Preference edits require existing state for the current account');
+assert(src.includes("['account','gameplay','chat','display','sound','data']"),'Six settings categories are visible with Account first');
+assert(src.includes("if(CUSTOM_NOTIFICATION_REMINDERS_RELEASED)sections.splice(2,0,'notifications')"),'Notifications category remains behind its release gate');
+assert(src.includes("CUSTOM_NOTIFICATION_REMINDERS_RELEASED&&section==='notifications'&&<NotificationSettingsPanel"),'Custom reminder controls are gated');
+const reminderFlags=fs.readFileSync(path.join(root,'src/online/notification-preferences.ts'),'utf8');
+assert(reminderFlags.includes('CUSTOM_NOTIFICATION_REMINDERS_RELEASED:boolean=false'),'Custom notifications default off');
+assert(app.includes('useAfkReminder(CUSTOM_NOTIFICATION_REMINDERS_RELEASED&&socialPollingReady&&serverGameplayEnabled?'),'AFK polling is gated by readiness and release');
+assert(src.includes('style={navigationStyles.settingsHeader}')&&src.includes('style={navigationStyles.settingsHeadingRow}')&&src.includes("onPress={()=>setSection('guide')}")&&src.includes('style={navigationStyles.categoryGrid}'),'Settings title, help and six categories share a responsive header');
 assert(src.includes("value??'account'"),'Settings opens on Account by default');
 assert(!src.includes('<UiIcon '),'Settings navigation and disclosures remain text-only');
 assert(src.includes("value==='appearance'||value==='accessibility'?'display'"),'Legacy deep links open Display');
@@ -25,7 +28,7 @@ assert(storeScreen.includes('showPromoCode?<View'),'Redeem code remains progress
 assert(app.includes("tab==='Store'&&<StoreScreen")&&!app.includes("setSettingsSection('store')"),'Account Store shortcut opens a dedicated route');
 assert(app.includes('onSectionChange={setSettingsSection}'),'Settings selection is kept in sync with navigation');
 assert(!app.includes('s.backBar')&&!app.includes('s.backButton')&&!app.includes('s.backTitle'),'Settings, Store, Codex and all detail routes omit the redundant global Back/title bar');
-assert(app.includes('BackHandler.addEventListener(\'hardwareBackPress\',goBack)')&&app.includes('<PrimaryNavigation destinations={primaryTabs}'),'Removing the strip preserves Android Back and bottom navigation');
+assert(app.includes("BackHandler.addEventListener('hardwareBackPress',()=>foodGuideActive||goBack())")&&app.includes('<PrimaryNavigation destinations={primaryTabs}'),'Removing the strip preserves Android Back and bottom navigation');
 assert(!src.includes("accessibilityLabel={a('Back to settings')}"),'Settings no longer renders its own redundant back row');
 assert(!gameplay.includes('chatDockLines')&&!gameplay.includes('ChatEmotePicker'),'Chat settings are separate');
 assert(!gameplay.includes('Number display')&&display.includes('Number display'),'Number formatting moved into Display');
@@ -35,14 +38,17 @@ assert(gameplay.includes('stopCombatWhenOutOfFood')&&gameplay.includes('autoTrav
 assert(gameplay.includes('onPress={()=>setConfirmDefaults(true)}')&&src.includes('<ConfirmModal visible={confirmDefaults}'),'Restoring defaults requires confirmation');
 assert(!gameplay.includes('Stop current activity')&&!src.includes('showActivityControls'),'Stop control is not duplicated in Settings');
 assert(chat.includes('autoJoinWorldChat!==false?<View')&&chat.includes('showEmotes?<View'),'Chat options and emotes remain progressively disclosed');
-assert(chat.includes('onTrayChange={chatEmoteTrayIds=>update({chatEmoteTrayIds})}'),'Emote choices are persisted');
+assert(chat.includes('onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error'),'Emote choices are persisted');
 assert(data.includes('online?<Panel>')&&data.includes('<SaveTransferPanel'),'Online save export and offline transfer are preserved');
 assert(data.includes('showDeleteControls?<View')&&data.includes('onPress={()=>setConfirmDelete(true)}'),'Delete controls remain collapsed and require confirmation');
 assert(src.includes('<ConfirmModal visible={confirmDelete}')&&src.includes('onReset();'),'Delete callback is only invoked after confirmation');
 assert(data.includes('onPress={()=>openExternal(PRIVACY_POLICY_URL)}'),'Privacy policy is available');
 assert(storeScreen.includes('onRefreshCommerce={onRefreshCommerce}'),'Store purchase restoration still receives the existing callback');
-const defaults=src.match(/const restoreDefaults=\(\)=>update\(([^;]+);/);
+const defaults=src.match(/const restoreDefaults=async\(\)=>\{if\(await update\(([^;]+);/);
 assert(defaults&&!defaults[1].includes('autoJoinWorldChat')&&!defaults[1].includes('numberMode'),'Gameplay reset does not change Chat or Display choices');
+assert(src.includes('await saveResourceTravel(false)'),'Gameplay reset restores default guided travel');
+assert(src.includes('if(saved===false){setSettingsSaveFailed(true);return false;}')&&src.includes('travelPreferenceBusyRef.current=true'),'Local resource travel reports failure and serializes preference writes');
+assert(app.includes('setQuickResourceTravel(value);return true;')&&app.includes('catch{return false;}'),'Local resource travel confirms persistence only after storage succeeds');
 for(const key of ['Store','Data & Privacy','Chat','AFK details','Deleting your local save removes progress stored on this device.']){
  assert(dictionary.includes(JSON.stringify(key)+':'),'Existing translation key '+key+' remains available');
 }
@@ -53,4 +59,4 @@ assert(soundPanel.includes('accessibilityRole="switch"')&&soundPanel.includes('a
 assert(!soundPanel.includes('<ScrollView')&&!soundPanel.includes('setTab('),'Sound uses the existing scrollable Settings page, without nested tabs');
 assert(soundPanel.includes("musicContexts:{}}"),'Area reset preserves the independent master volume levels');
 assert(soundPanel.includes("playMusicPreview(track??id)")&&soundPanel.includes("stopMusicPreview()"),'Inline track preview plays the selected theme and restores the scene');
-console.log('PASS seven Settings categories, scrollable audio customization, Account Store route, Display and safe flows');
+console.log('PASS six Settings categories, scrollable audio customization, Account Store route, Display and safe flows');

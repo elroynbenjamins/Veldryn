@@ -97,11 +97,11 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
   return <View style={s.root}>
     <View style={[s.current,{borderColor:current.accent}]}>
       <View style={s.currentHero}>
-        <View style={s.currentArtwork}><ZoneSceneArtwork regionId={current.id}/></View>
+        <ZoneSceneArtwork regionId={current.id}/><View pointerEvents="none" style={s.currentShade}/>
         <View style={s.flex}>
-          <Text style={s.eyebrow}>{p('CURRENT REGION')} · {p('Chapter')} {currentChapter.numeral}</Text>
-          <Text numberOfLines={1} style={s.currentTitle}>{p(currentChapter.name)}</Text>
-          <Text numberOfLines={2} style={s.meta}>{p(current.name)} · {t('Hunts {ready}/{total} · Gather {gatherReady}/{gatherTotal}',{
+          <View style={s.currentHeading}><Text style={s.eyebrow}>{p('Chapter')} {currentChapter.numeral}</Text><Text accessibilityRole="header" style={s.worldHeading}>{p('World')}</Text></View>
+          <Text style={s.currentTitle}>{p(currentChapter.name)}</Text>
+          <Text style={s.meta}>{p(current.name)} · {t('Hunts {ready}/{total} · Gather {gatherReady}/{gatherTotal}',{
             ready:summary.combatReady,total:summary.combatTotal,gatherReady:summary.gatheringReady,gatherTotal:summary.gatheringTotal,
           })}</Text>
         </View>
@@ -143,10 +143,11 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
               </View>
             </View>
           </View>;
-          return <View key={zone.id} style={[s.zone,!access&&s.zoneLocked]}>
+          return <View key={zone.id} style={[s.zone,!access&&s.zoneLocked,goalRegionId===zone.id&&s.destGoal]}>
             <View style={s.zoneArtwork}><ZoneSceneArtwork regionId={artId} muted={!access}/></View>
             <View style={s.flex}>
               <Text numberOfLines={1} style={s.zoneName}>{p(zone.name)}</Text>
+              {goalRegionId===zone.id?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
               <Text style={s.zoneMeta}>{t('Levels {min}–{max}',{min:zone.minLevel,max:zone.maxLevel})}</Text>
               <Text numberOfLines={2} style={[s.zoneSubtitle,!access&&s.zoneSubtitleLocked]}>{subtitle}</Text>
             </View>
@@ -221,11 +222,11 @@ function styles(C:ThemeColors){
 
     /* Current chapter: hero header + always-visible zone list, in one bordered card. */
     current:{borderWidth:1,borderRadius:13,backgroundColor:C.panel,overflow:'hidden'},
-    currentHero:{flexDirection:'row',alignItems:'center',gap:10,padding:10,minHeight:92},
-    currentArtwork:{width:82,height:76,borderRadius:9,overflow:'hidden',backgroundColor:C.panel2},
+    currentHero:{flexDirection:'row',alignItems:'center',padding:12,minHeight:88,position:'relative',overflow:'hidden'},
+    currentShade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'},currentHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:4},worldHeading:{fontSize:12,fontWeight:'800',color:C.text},
     eyebrow:{fontSize:9,fontWeight:'800',letterSpacing:.9,color:equipmentColors.goldSoft},
-    currentTitle:{fontSize:17,fontWeight:'900',color:C.text,marginTop:2},
-    meta:{fontSize:11,color:C.muted,marginTop:3},
+    currentTitle:{fontSize:19,lineHeight:24,fontWeight:'800',color:C.text,marginTop:2},
+    meta:{fontSize:12,lineHeight:17,color:C.text,marginTop:3},
 
     /* Zone list inside the current chapter card. */
     zoneList:{gap:7,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.bg},

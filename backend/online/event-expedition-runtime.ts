@@ -12,6 +12,7 @@ import {expeditionEncounterPreview} from '../src/server/combat/expedition-combat
 import type {CoopDecisionCommand,CoopRole} from '../src/shared/coop-types';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash,ONLINE_COOP_BALANCE_VERSION} from './coop-loadout';
 import {GameplayError,type GameplayServices} from './gameplay';
+import {readFrostfallPracticeEventId} from './frostfall-preview-practice';
 import {promotedEventCurrency} from '../../apps/mobile/src/content/event-currency-promotion';
 
 interface Game {state:GameState|null;version:number;serverNow:number;liveEvent?:GameState['account']['liveEvent'];}
@@ -19,7 +20,7 @@ interface Echo {profileId:string;sourceAccountId:string;publishedAtMs:number;rec
 export interface OnlineEventExpeditionState {run:EventRun;seed:string;liveEventId:string;}
 interface Loaded {stateVersion:number;eventCursor:number;privateState:OnlineEventExpeditionState;clientProjection:unknown;serverNow:number;}
 type Services=Pick<GameplayServices,'rpc'|'randomId'>;
-export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;}
+export interface OnlineEventExpeditionStartRequest {requestId:string;eventExpeditionId:string;tier?:number;characterId:string;loadoutId:string;loadoutRevision:number;prelaunchPractice?:true;}
 
 const digest=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const player=(snapshot:FrozenLoadoutSnapshot)=>combatantFromVerifiedSnapshot(snapshot.normalized.snapshot,snapshot.normalized.abilities);
@@ -30,7 +31,8 @@ export function projectOnlineEventRun(run:EventRun,version:number,liveEventId:st
  const options=run.phase==='awaiting_choice'&&current?current.nextNodeIds.map(id=>run.graph.nodes.find(node=>node.nodeId===id)).filter((node):node is NonNullable<typeof node>=>Boolean(node)).map(node=>effectiveEventNode(run,node)).map(node=>({nodeId:node.nodeId,kind:node.kind,risk:node.risk,rewardTag:node.rewardTag,title:node.title,mechanicDelta:node.mechanicDelta??0,objectiveDelta:node.objectiveDelta??0,reactionLabel:node.reactionLabel,...(['battle','elite','boss'].includes(node.kind)?{encounterPreview:expeditionEncounterPreview(node.contentId,run.syncLevel)}:{})})):[];
  const mechanic=eventMechanicProjection(run),objective=eventObjectiveProjection(run),bossProfile=eventBossMechanicProjection(run);
  const bossMechanic=bossProfile?{profileId:bossProfile.profileId,label:bossProfile.label,summary:bossProfile.summary,tone:bossProfile.tone,telegraph:bossProfile.telegraph}:undefined;
- const summary=run.lastResolution?.nodeId===run.graph.bossNodeId?run.lastResolution.result.summary:undefined;
+ const wasBossExit=run.graph.nodes.some(node=>node.nodeId===run.lastResolution?.nodeId&&node.kind==='boss');
+ const summary=wasBossExit?run.lastResolution?.result.summary:undefined;
  const list=(value:unknown)=>Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):[];
  const phaseLabels=new Map(bossProfile?.telegraph.phases.map(item=>[item.id,item.label])??[]);
  const abilityLabels=new Map(bossProfile?.telegraph.castAbilities.map(item=>[item.id,item.label])??[]);
@@ -44,8 +46,9 @@ export function projectOnlineEventRun(run:EventRun,version:number,liveEventId:st
  return {
   runId:run.id,eventExpeditionId:run.eventId,tier:run.tier??1,liveEventId,eventName:definition.eventName,dungeonName:definition.name,phase:run.phase,
   stateVersion:version,decisionId:run.currentNodeId,decisionRevision:version,
+  ...(run.graph.generatorVersion==='event-route-v5-endurance-v2'&&current?{endurance:{normalRoomsCleared:Math.min(run.graph.preBossNodeCount,Math.max(0,current.kind==='boss'||run.phase==='failed'?current.depth-1:current.depth)),maxNormalRooms:run.graph.preBossNodeCount},practiceOnly:run.practiceOnly===true,...(run.prelaunchPractice?{prelaunchPractice:true as const}:{})}:{}),
   team:run.players.map((member,index)=>{const state=run.persistentState.actors[member.id],companionId=(member.tags??[]).find(tag=>tag.startsWith('companion:'))?.slice('companion:'.length),bodyTag=(member.tags??[]).find(tag=>tag.startsWith('body:'))?.slice('body:'.length),bodyPresentation=bodyTag==='female'?'female' as const:bodyTag==='male'?'male' as const:undefined;return{memberId:member.id,displayName:member.name,role:role(member.role),classId:member.classId??'',bodyPresentation,companionId,kind:index===0?'controller' as const:'echo' as const,effectiveLevel:member.level,currentHp:state?.hp??member.stats.maxHp,maximumHp:member.stats.maxHp,downed:state?.downed??false};}),
-  options,mechanic,objective,bossMechanic,bossRecap,lastCombat:projectCombatReplay(run.lastResolution),lastRoomOutcome:publicCoopRoomOutcome(run.lastResolution?.nodeId,run.lastResolution?.result.summary),settlement:{status:run.settlement,rewardMarks:run.rewardMarks??promotedEventCurrency(liveEventId,eventTierRewardMarks(definition,run.tier??1)+mechanic.rewardBonus+objective.rewardBonus,serverNow)},
+  options,mechanic,objective,bossMechanic,bossRecap,lastCombat:projectCombatReplay(run.lastResolution),lastRoomOutcome:publicCoopRoomOutcome(run.lastResolution?.nodeId,run.lastResolution?.result.summary),settlement:{status:run.settlement,rewardMarks:run.rewardMarks??(run.practiceOnly?0:promotedEventCurrency(liveEventId,eventTierRewardMarks(definition,run.tier??1)+mechanic.rewardBonus+objective.rewardBonus,serverNow))},
  };
 }
 
@@ -60,12 +63,28 @@ export class OnlineEventExpeditionRuntime{
   return prior;
  }
  async start(accountId:string,request:OnlineEventExpeditionStartRequest){
+  // Turning was replaced by the annual Remembrance festival, not a dungeon.
+  if(request.eventExpeditionId==='EVENT_TURNING_CHRONICLE_VAULT')throw new GameplayError('unknown_event_expedition');
   const hash=digest(request),prior=await this.receipt(accountId,'event_start_v1',accountId,request.requestId,hash);if(prior)return prior.response;
   const definition=EVENT_EXPEDITIONS.find(item=>item.id===request.eventExpeditionId);if(!definition)throw new GameplayError('unknown_event_expedition');
   const selectedTier=request.tier??1,requiredLevel=eventTierMinLevel(definition,selectedTier);
   const game=await this.services.rpc<Game>('load_online_game_server_v1',{p_account_id:accountId});
   const runtime=game.liveEvent;
-  if(!runtime?.enabled||game.serverNow<runtime.startsAtMs||game.serverNow>=runtime.endsAtMs||!runtime.eventId.startsWith(`${definition.liveEventSeriesId}_`))throw new GameplayError('event_not_live');
+  const frostfall=isFrostfallEventExpedition(definition.id),prelaunchPractice=request.prelaunchPractice===true;
+  let liveEventId:string;
+  if(prelaunchPractice){
+   if(!frostfall)throw new GameplayError('event_not_live');
+   const granted=await readFrostfallPracticeEventId(this.services,accountId);
+   if(!granted)throw new GameplayError('event_not_live');
+   liveEventId=granted;
+  }else{
+   if(!runtime?.enabled||game.serverNow<runtime.startsAtMs||game.serverNow>=runtime.endsAtMs||!runtime.eventId.startsWith(`${definition.liveEventSeriesId}_`))throw new GameplayError('event_not_live');
+   if(frostfall&&runtime.modules?.includes('expedition')!==true)throw new GameplayError('event_not_live');
+   liveEventId=runtime.eventId;
+  }
+  const dailyBudget=frostfall&&!prelaunchPractice?await this.services.rpc<number>('online_event_expedition_daily_budget_server_v1',{p_account_id:accountId,p_event_id:liveEventId}):2;
+  if(!Number.isInteger(dailyBudget)||dailyBudget<0||dailyBudget>2)throw new GameplayError('event_reward_budget_unavailable',503);
+  const practiceOnly=prelaunchPractice||(frostfall&&dailyBudget===0);
   if(!game.state?.character)throw new GameplayError('character_required');
   const record=deriveOnlineCoopLoadout(accountId,game.state,game.version);
   if(record.characterId!==request.characterId||request.loadoutId!=='current')throw new GameplayError('loadout_not_owned',403);
@@ -86,13 +105,13 @@ export class OnlineEventExpeditionRuntime{
   const selectedSources=selected.map(echo=>raw.find(item=>item.profileId===echo.profileId)).filter((value):value is Echo=>Boolean(value));
   const scaling=definition.levelScaling,averageLobbyLevel=isFrostfallEventExpedition(definition.id)?requiredLevel:scaling?Math.max(scaling.minLevel,Math.min(scaling.maxLevel,Math.round([record.combatScalingLevel??record.characterLevel,...selectedSources.map(echo=>echo.record.combatScalingLevel??echo.record.characterLevel)].reduce((sum,level)=>sum+level,0)/(1+selectedSources.length)))):definition.minLevel;
   const controller=freeze(record,averageLobbyLevel),snapshots=[controller,...selectedSources.map(echo=>freeze(echo.record,averageLobbyLevel))],runId=this.services.randomId(),repository=new MemoryEventRunRepository(),domain=new EventExpeditionService(repository,seed);
-  const run=domain.start({requestId:request.requestId,runId,accountId,eventId:definition.id,tier:selectedTier,activeLiveEventId:runtime.eventId,members:snapshots.map(snapshot=>({accountId:snapshot.accountId,characterId:snapshot.characterId,role:snapshot.readiness.role})),players:snapshots.map(player),nowMs:game.serverNow});
+  const run=domain.start({requestId:request.requestId,runId,accountId,eventId:definition.id,tier:selectedTier,practiceOnly,prelaunchPractice,activeLiveEventId:liveEventId,members:snapshots.map(snapshot=>({accountId:snapshot.accountId,characterId:snapshot.characterId,role:snapshot.readiness.role})),players:snapshots.map(player),nowMs:game.serverNow});
   const members=snapshots.map((snapshot,index)=>{
    if(index===0)return {snapshot,sourceHash:onlineCoopLoadoutHash(record),profileId:null};
    const chosen=selected[index-1],source=selectedSources[index-1];if(!source)throw new GameplayError('echo_no_longer_eligible',409);
    return {snapshot,sourceHash:onlineCoopLoadoutHash(source.record),profileId:chosen.profileId};
   });
-  return this.services.rpc('start_online_event_expedition_server_v1',{p_account_id:accountId,p_game_version:game.version,p_request_id:request.requestId,p_request_hash:hash,p_run_id:runId,p_live_event_id:runtime.eventId,p_private_state:{run,seed,liveEventId:runtime.eventId},p_client_projection:projectOnlineEventRun(run,1,runtime.eventId,game.serverNow),p_members:members,p_seed_hash:digest(seed)});
+  return this.services.rpc('start_online_event_expedition_server_v1',{p_account_id:accountId,p_game_version:game.version,p_request_id:request.requestId,p_request_hash:hash,p_run_id:runId,p_live_event_id:liveEventId,p_private_state:{run,seed,liveEventId},p_client_projection:projectOnlineEventRun(run,1,liveEventId,game.serverNow),p_members:members,p_seed_hash:digest(seed)});
  }
  async load(accountId:string,runId:string){
   const loaded=await this.services.rpc<Loaded>('load_online_event_expedition_server_v1',{p_account_id:accountId,p_run_id:runId});
@@ -107,7 +126,7 @@ export class OnlineEventExpeditionRuntime{
   const domain=new EventExpeditionService(repository,loaded.privateState.seed);
   const run=domain.choose({runId,accountId,optionNodeId:request.optionId,requestId:request.requestId});
   // Freeze the promotion into the first completed result. Claim/retry reads this stored amount.
-  if(run.phase==='completed'&&before.phase!=='completed'&&run.rewardMarks!==undefined)run.rewardMarks=promotedEventCurrency(loaded.privateState.liveEventId,run.rewardMarks,loaded.serverNow);
+  if(run.phase==='completed'&&before.phase!=='completed'&&!run.practiceOnly&&run.rewardMarks!==undefined)run.rewardMarks=promotedEventCurrency(loaded.privateState.liveEventId,run.rewardMarks,loaded.serverNow);
   const result=run.lastResolution;if(!result)throw new GameplayError('event_resolution_missing');
   const projection=projectOnlineEventRun(run,loaded.stateVersion+1,loaded.privateState.liveEventId,loaded.serverNow);
   return this.services.rpc('advance_online_event_expedition_server_v1',{p_account_id:accountId,p_run_id:runId,p_expected_version:loaded.stateVersion,p_request_id:request.requestId,p_request_hash:hash,p_private_state:{run,seed:loaded.privateState.seed,liveEventId:loaded.privateState.liveEventId},p_client_projection:projection,p_node_id:result.nodeId,p_result:result.result,p_start_state_hash:digest(before.persistentState)});
@@ -115,6 +134,7 @@ export class OnlineEventExpeditionRuntime{
  async claim(accountId:string,runId:string,requestId:string){
   const request={requestId},hash=digest(request),prior=await this.receipt(accountId,'event_claim_v1',runId,requestId,hash);if(prior)return prior.response;
   const loaded=await this.services.rpc<Loaded>('load_online_event_expedition_server_v1',{p_account_id:accountId,p_run_id:runId});
+  if(loaded.privateState.run.practiceOnly||loaded.privateState.run.prelaunchPractice)throw new GameplayError('event_practice_not_claimable');
   const repository=new MemoryEventRunRepository();repository.save(loaded.privateState.run);
   const domain=new EventExpeditionService(repository,loaded.privateState.seed),reward=domain.claimReward({runId,accountId,requestId,nowMs:loaded.serverNow});
   const run=repository.get(runId);if(!run)throw new GameplayError('event_run_not_found');

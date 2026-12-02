@@ -16,10 +16,13 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {GameButton} from './GameButton';
 import {ItemArtwork} from './ItemArtwork';
+import {TutorialBeacon,TutorialHighlightProvider} from './TutorialBeacon';
+import {creationText} from '../i18n/creation';
+export interface FoodTutorialControls{reduceMotion:boolean;primaryConfirmed:boolean;onPrimary:()=>void;onComplete:()=>void;}
 
 const displayHealHp=(value:number)=>displayStat(Math.max(0,Math.round(value)));
 
-export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory}:{state:GameState;hunt:ActiveActivity|null;stopped:boolean;onCommand:(command:GameCommand)=>Promise<void>;onClose:()=>void;onInventory:()=>void}){
+export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory,tutorial}:{state:GameState;hunt:ActiveActivity|null;stopped:boolean;onCommand:(command:GameCommand)=>Promise<void>;onClose:()=>void;onInventory:()=>void;tutorial?:FoodTutorialControls}){
  const {gt,gl,language}=useGameplayText(),C=useGameTheme(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[section,setSection]=useState<'food'|'potions'>('food'),[expandedFoodId,setExpandedFoodId]=useState<string|null>(null),[showQueueHelp,setShowQueueHelp]=useState(false),[showAutoHelp,setShowAutoHelp]=useState(false),[tonicPreference,setTonicPreference]=useState<DungeonTonicPreference>({...DEFAULT_DUNGEON_TONIC_PREFERENCE}),[tonicLoaded,setTonicLoaded]=useState(false),inFlight=useRef(false);
  const foods=useMemo(()=>state.inventory.stacks.filter(stack=>stack.quantity>0&&itemDef(stack.itemId).type==='food'),[state.inventory.stacks]);
  const healingPotions=useMemo(()=>state.inventory.stacks.filter(stack=>stack.quantity>0&&potionDef(stack.itemId)?.effect.kind==='healing'),[state.inventory.stacks]);
@@ -40,8 +43,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
  const availableFood=foods.filter(stack=>stack.itemId!==equippedFoodId&&!queuedFoodIds.includes(stack.itemId));
  const queuedFoodTotal=(equippedFoodId?[equippedFoodId,...queuedFoodIds]:[]).reduce((sum,id)=>sum+(state.inventory.stacks.find(stack=>stack.itemId===id)?.quantity??0),0);
  const s=useMemo(()=>makeStyles(C),[C]);
- async function run(command:GameCommand,close=false){if(inFlight.current)return;inFlight.current=true;setBusy(true);setError('');try{await onCommand(command);if(close)onClose();}catch(e){setError(e instanceof Error?e.message:gt('Action failed. Please try again.'));}finally{inFlight.current=false;setBusy(false);}}
- const updateSettings=(patch:Partial<GameState["settings"]>)=>void run({type:'settings',args:{settings:{...state.settings,...patch}}});
+ async function run(command:GameCommand,close=false){if(inFlight.current)return false;inFlight.current=true;setBusy(true);setError('');try{await onCommand(command);if(close)onClose();return true;}catch(e){setError(e instanceof Error?e.message:gt('Action failed. Please try again.'));return false;}finally{inFlight.current=false;setBusy(false);}}
+ const updateSettings=(patch:Partial<GameState["settings"]>)=>void run({type:'settings_patch',args:{patch}});
  const updateQueue=(ids:string[])=>void run({type:'food_queue',args:{ids}});
  function chooseTonic(id:string|null){
   if(!tonicLoaded||busy||!state.character?.id||(id&&tonicCount(id)<1))return;
@@ -49,20 +52,67 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   setTonicPreference(next);
   void rememberDungeonTonic(state.character.id,next);
  }
+ if(tutorial){
+  const primaryId='TRAVEL_RATION',backupId='COOKED_MEADOW_PERCH';
+  const hasPrimary=equippedFoodId===primaryId&&tutorial.primaryConfirmed,hasBackup=hasPrimary&&queuedFoodIds.includes(backupId);
+  const phase=hasBackup?'threshold':hasPrimary?'backup':'primary';
+  const copy=(key:string)=>creationText(language,key),target='starter-food-action',reduceMotion=tutorial.reduceMotion;
+  const itemName=(id:string)=>itemDef(id).name;
+  const count=(id:string)=>foods.find(stack=>stack.itemId===id)?.quantity??0;
+  const selectPrimary=async()=>{if(await run({type:'food',args:{id:primaryId}}))tutorial.onPrimary();};
+  const addBackup=async()=>{await run({type:'food_queue',args:{ids:[backupId,...queuedFoodIds.filter(id=>id!==backupId)].slice(0,MAX_FOOD_BACKUPS)}});};
+  const confirmThreshold=async()=>{if(await run({type:'settings',args:{settings:{...state.settings,autoEatThresholdPct:40}}})){tutorial.onComplete();onClose();}};
+  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={false} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
+   <GameModalHeader eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={onClose} closeDisabled={busy}/>
+   <View style={[s.queueCard,{borderColor:C.accent,gap:6}]}>
+    <View style={s.cardHeading}><Text style={[s.queueTitle,{color:C.accent}]}>{copy('Set up automatic healing')}</Text><Text style={s.queueCount}>{phase==='primary'?'2 / 4':phase==='backup'?'3 / 4':'4 / 4'}</Text></View>
+    <View style={{flexDirection:'row',gap:4}}>{[1,2,3,4].map(n=><View key={n} style={{flex:1,height:4,borderRadius:4,backgroundColor:n<=(phase==='primary'?2:phase==='backup'?3:4)?C.accent:C.line}}/>)}</View>
+    <Text accessibilityLiveRegion="polite" style={{color:C.text,fontSize:14,lineHeight:20}}>{copy(phase==='primary'?'Select your Travel Rations as primary food.':phase==='backup'?'Add Cooked Meadow Perch as a backup. It takes over when your primary food runs out.':'Choose when to auto-eat. We recommend 40% HP for your first hunts.')}</Text>
+   </View>
+   {error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
+   <ScrollView style={s.foodScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.foodList} keyboardShouldPersistTaps="handled">
+    <View style={s.queueCard}>
+     <View style={s.cardHeading}><Text style={s.queueTitle}>{gt('FOOD ROTATION')}</Text><Text style={s.queueCount}>{hasBackup?'1':'0'}/{MAX_FOOD_BACKUPS} {gt('BACKUP')}</Text></View>
+     {hasPrimary?<View style={[s.rotationRow,s.primaryRow]}><ItemArtwork itemId={primaryId} size={34}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('PRIMARY')} · ✓</Text><Text style={s.foodName}>{itemName(primaryId)}</Text><Text style={s.foodHeal}>×{count(primaryId)} · +{displayHealHp(foodHealingAmount(state,primaryId))} HP</Text></View></View>:<Text style={s.empty}>{gt('Set primary')}</Text>}
+     {hasBackup?<View style={s.rotationRow}><ItemArtwork itemId={backupId} size={32}/><View style={s.foodCopy}><Text style={s.queueEyebrow}>{gt('BACKUP')} 1 · ✓</Text><Text style={s.foodName}>{itemName(backupId)}</Text><Text style={s.foodHeal}>×{count(backupId)} · +{displayHealHp(foodHealingAmount(state,backupId))} HP</Text></View></View>:null}
+     {phase!=='threshold'?<Text style={s.queueHint}>{gt('Uses the selected food first, then each backup in order when it runs out. Only food carried in Inventory is used.')}</Text>:null}
+    </View>
+    {phase!=='threshold'?<View style={s.queueCard}>
+     <Text style={s.queueTitle}>{gt('AVAILABLE FOOD')}</Text>
+     {([primaryId,backupId] as const).filter(id=>id!==primaryId||!hasPrimary).map(id=>{
+      const active=phase==='primary'?id===primaryId:id===backupId;
+      return <View key={id} style={[s.rotationRow,!active&&{opacity:.42}]}>
+       <ItemArtwork itemId={id} size={32}/><View style={s.foodCopy}><Text style={s.foodName}>{itemName(id)}</Text><Text style={s.foodHeal}>×{count(id)} · +{displayHealHp(foodHealingAmount(state,id))} HP</Text></View>
+       <TutorialHighlightProvider active={active?target:null}><TutorialBeacon id={target} disabled={busy} reduceMotion={reduceMotion}>
+        {phase==='primary'?<GameButton compact title={gt('Set primary')} disabled={busy||!active||count(id)<1} onPress={selectPrimary} style={s.primaryChoice}/>:<Pressable accessibilityRole="button" accessibilityLabel={gt('Add as backup')} accessibilityState={{disabled:busy||!active||count(id)<1}} disabled={busy||!active||count(id)<1} onPress={()=>void addBackup()} style={[s.addAction,(busy||!active||count(id)<1)&&s.iconDisabled]}><Text style={s.addText}>+</Text></Pressable>}
+       </TutorialBeacon></TutorialHighlightProvider>
+      </View>;
+     })}
+    </View>:<View style={s.autoCard}>
+     <Text style={s.queueTitle}>{accountText(language,'AUTO-EAT')}</Text>
+     <TutorialHighlightProvider active={target}><TutorialBeacon id={target} reduceMotion={reduceMotion} disabled={busy}><View style={s.thresholds}>{([20,40,60,80] as const).map(threshold=><Pressable key={threshold} accessibilityRole="radio" accessibilityState={{selected:state.settings.autoEatThresholdPct===threshold,disabled:busy||threshold!==40}} disabled={busy||threshold!==40} onPress={()=>void confirmThreshold()} style={[s.threshold,state.settings.autoEatThresholdPct===threshold&&s.thresholdSelected,threshold===40&&{borderColor:C.accent,borderWidth:2},threshold!==40&&{opacity:.45}]}><Text style={[s.thresholdText,state.settings.autoEatThresholdPct===threshold&&s.thresholdTextSelected]}>{threshold}%</Text></Pressable>)}</View></TutorialBeacon></TutorialHighlightProvider>
+     <Text style={s.queueHint}>{copy('You can change your food and healing threshold anytime by tapping the HP bar.')}</Text>
+    </View>}
+   </ScrollView>
+   {busy?<Text accessibilityLiveRegion="polite" style={s.queueHint}>{accountText(language,'Saving…')}</Text>:null}
+  </GameModalSurface>;
+ }
  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.surface}>
+  <View style={s.healingHeader}>
   <GameModalHeader title={gt('Food & potions')} onClose={onClose} closeDisabled={busy}/>
   <View style={s.healthCard}>
    <View style={s.healthHead}><View><Text style={s.healthLabel}>{accountText(language,'HEALTH')}</Text><Text style={s.healthValue}>{displayStat(Math.floor(hp))}<Text style={s.healthMax}> / {displayStat(Math.floor(maxHp))}</Text></Text></View><Text style={[s.percentText,{color:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}>{hpPct}%</Text></View>
    <View style={s.track}><View style={[s.fill,{width:hpPct+'%',backgroundColor:hpPct<=25?C.bad:hpPct<=50?C.warning:C.good}]}/></View>
-   {section==='food'?(equippedFood?<View style={s.healthHead}><Text style={s.healthHint} numberOfLines={1}>{equippedFood.name} · ×{equippedStack?.quantity??0}</Text><Text style={[s.healthHint,queuedFoodTotal<=2&&{color:C.warning}]}>{queuedFoodTotal<=2?gt('Food running low'):gt('Restores up to {hp} HP',{hp:equippedHealLabel})}</Text></View>:<Text style={[s.healthHint,{color:C.warning}]}>{gt('No food selected for auto-eat')}</Text>):null}
+   {section==='food'?(equippedFood?<View style={s.healthHead}><Text style={s.healthHint}>{equippedFood.name} · ×{equippedStack?.quantity??0}</Text><Text style={[s.healthHint,queuedFoodTotal<=2&&{color:C.warning}]}>{queuedFoodTotal<=2?gt('Food running low'):gt('Restores up to {hp} HP',{hp:equippedHealLabel})}</Text></View>:<Text style={[s.healthHint,{color:C.warning}]}>{gt('No food selected for auto-eat')}</Text>):null}
   </View>
-  <View style={s.tabBar}>
+  <View accessibilityRole="tablist" style={s.tabBar}>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:section==='food'}} onPress={()=>setSection('food')} style={[s.tab,section==='food'&&s.tabActive]}>
     <Text style={[s.tabText,section==='food'&&s.tabTextActive]}>{gt('Food')}</Text>
    </Pressable>
    <Pressable accessibilityRole="tab" accessibilityState={{selected:section==='potions'}} onPress={()=>setSection('potions')} style={[s.tab,section==='potions'&&s.tabActive]}>
     <Text style={[s.tabText,section==='potions'&&s.tabTextActive]}>{gt('Potions')}</Text>
    </Pressable>
+  </View>
   </View>
   {error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
   <ScrollView style={s.foodScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.foodList}>
@@ -173,8 +223,8 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
 function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create({
  pressed:{opacity:.74},
  surface:{height:'96%',maxHeight:'96%',gap:7},
- healthCard:{gap:5,paddingHorizontal:10,paddingVertical:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- healthHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ healingHeader:{gap:5,paddingHorizontal:8,paddingBottom:8,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},healthCard:{gap:4,paddingHorizontal:2,paddingVertical:2},
+ healthHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:5},
  healthLabel:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.8},
  healthValue:{fontSize:18,lineHeight:22,color:C.text,fontWeight:'900',fontVariant:['tabular-nums']},
  healthMax:{fontSize:12,color:C.muted},
@@ -189,7 +239,7 @@ function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create(
  tabTextActive:{color:C.text},
  foodScroll:{flex:1,minHeight:76},
  foodList:{gap:8,paddingBottom:8},
- autoCard:{gap:6,padding:9,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
+ autoCard:{gap:5,padding:8,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
  queueCard:{gap:5,padding:9,borderRadius:9,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  cardHeading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  headingActions:{flexDirection:'row',alignItems:'center',gap:5},
@@ -204,7 +254,7 @@ function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create(
  thresholdSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
  thresholdText:{fontSize:12,color:C.muted,fontWeight:'900'},
  thresholdTextSelected:{color:C.text},
- safetyRow:{minHeight:40,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingTop:6,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+ safetyRow:{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingTop:6,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
  safetyTitle:{fontSize:11,color:C.text,fontWeight:'800',flex:1},
  switchTrack:{width:42,height:24,padding:3,borderRadius:12,backgroundColor:C.inputBg,borderWidth:1,borderColor:C.line},
  switchTrackOn:{backgroundColor:C.goodSurface,borderColor:C.good},

@@ -1,4 +1,9 @@
 name: Guild Member Last Active validation
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   pull_request:
     paths:
@@ -29,11 +34,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir ../../backend install --frozen-lockfile
-      - name: Typecheck mobile and core
-        run: pnpm typecheck:core && pnpm typecheck
+      - name: Typecheck mobile
+        run: pnpm typecheck
       - name: Compile core tests
         run: pnpm exec tsc -p tsconfig.core.json --outDir .core-build
       - name: Verify activity formatting and roster contract

@@ -1,5 +1,8 @@
 import {supabase} from './supabase';
 
+// Release only after migration reconciliation, staging and device acceptance.
+export const CUSTOM_NOTIFICATION_REMINDERS_RELEASED:boolean=false;
+
 export type NotificationPreferences={
  dungeonEnabled:boolean;
  dungeonWeekday:number;

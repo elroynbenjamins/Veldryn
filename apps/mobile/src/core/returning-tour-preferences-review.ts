@@ -17,7 +17,7 @@ export function createReturningTourPreferenceStore(storage:TutorialPreferenceSto
   if(!task){
    task=(async()=>{
     let p=empty;
-    try{const raw=await storage.getItem(prefix+encodeURIComponent(accountId));p=normalizeReturningTourPreference(accountId,raw?JSON.parse(raw):null)??empty}catch{/* guide remains usable */}
+    try{const raw=await storage.getItem(prefix+encodeURIComponent(accountId));p=normalizeReturningTourPreference(accountId,raw?JSON.parse(raw):null)??empty}catch{return null; /* do not overwrite unread persisted preferences */}
     memory.set(accountId,p);return p;
    })();reads.set(accountId,task);
   }
@@ -29,6 +29,7 @@ export function createReturningTourPreferenceStore(storage:TutorialPreferenceSto
   const prior=pending.get(accountId)??Promise.resolve(null);
   const task=prior.catch(()=>null).then(async()=>{
    const p=await load(accountId);
+   if(!p)return null;
    const next=action.kind==='read'?acknowledgeReturningTourTopic(scope,evidence,p,action.topic):dismissReturningTourOffer(scope,evidence,p);
    if(!next)return null;
    memory.set(accountId,next);

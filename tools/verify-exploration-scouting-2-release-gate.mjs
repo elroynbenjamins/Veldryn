@@ -11,8 +11,29 @@ const required=[
 ];
 const missing=required.filter(x=>!gate.includes(x));
 if(missing.length)throw Error('Exploration 2.0 release gate missing: '+missing.join(', '));
-const withoutComments=gate.replace(/--.*$/gm,'');
-if(/\b(insert|update|delete|create|alter|drop|truncate)\b/.test(withoutComments))throw Error('Exploration release gate must remain read-only');
+// Inspect executable SQL, not words that merely appear inside comments or
+// string literals such as has_table_privilege(...,'SELECT,INSERT,UPDATE,DELETE').
+// Preserve dollar-quoted DO bodies because that is executable PL/pgSQL.
+function executableSql(value){
+ let out='',i=0,inSingle=false;
+ while(i<value.length){
+  const ch=value[i],next=value[i+1];
+  if(!inSingle&&ch==='-'&&next==='-'){
+   while(i<value.length&&value[i]!=='\n')i++;
+   out+='\n';continue;
+  }
+  if(ch==="'"){
+   if(inSingle&&next==="'"){out+='  ';i+=2;continue;}
+   inSingle=!inSingle;out+=' ';i++;continue;
+  }
+  out+=inSingle?' ':ch;i++;
+ }
+ if(inSingle)throw Error('Exploration release gate contains unterminated SQL string literal');
+ return out;
+}
+const executable=executableSql(gate);
+if(/\b(insert|update|delete|create|alter|drop|truncate|execute)\b/.test(executable))
+ throw Error('Exploration release gate must remain read-only');
 for(const token of ['released boolean not null default false','values(true,false)','enable row level security','from public,anon,authenticated','to service_role','scouting_dispatch_settlement_not_ready','scouting_claim_settlement_not_ready','achievement_reward_settlement_not_ready']){
  if(!migration.includes(token))throw Error('Hidden foundation migration missing: '+token);
 }

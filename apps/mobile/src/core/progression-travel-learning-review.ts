@@ -32,8 +32,9 @@ export function travelLearningReview(scope:Scope,e?:Evidence<TravelEvidence>){
   return {...view(v.scouting==='running'?'view_scouting_assignment':'review_scouting_report'),mode:v.mode,routeId:v.routeId,assignmentId:v.assignmentId};
  }
  if(v.travel==='unknown')return view('travel_review_pending');
- if(v.travel==='locked')return view('review_travel_requirements');
+ // A canonically available background assignment does not itself grant travel.
  if(v.mode==='scouting2'&&v.scouting==='available')return {...view('review_scout_dispatch'),routeId:v.routeId};
+ if(v.travel==='locked')return view('review_travel_requirements');
  if(v.travel==='available')return {...view('review_travel'),routeId:v.routeId};
  if(v.scouting==='available')return {...view('review_legacy_exploration'),routeId:v.routeId};
  if(v.scouting==='discovered'||v.scouting==='not_required')return {...view('review_current_objective'),questId:v.questId};

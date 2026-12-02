@@ -1,4 +1,5 @@
 import {useMemo,useRef,useState} from 'react';
+import type {ComponentRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState,GatheringSkillId} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
@@ -110,7 +111,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
  const defaultTool=[...tools].reverse().find(tool=>equipped.some(entry=>entry.tier===tool.tier))??tools[0];
  const [inspected,setInspected]=useState<Tier|null>(()=>defaultTool?.tier??null);
  const [focusedTier,setFocusedTier]=useState<Tier|null>(null);
- const selector=useRef<ScrollView>(null);
+ const selector=useRef<ComponentRef<typeof ScrollView>>(null);
  const initialScrollDone=useRef(false);
  const contentMeasured=useRef(false);
  const initialTierOffset=useRef<number|null>(null);

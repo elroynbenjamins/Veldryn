@@ -33,7 +33,7 @@ const action=(s:unknown):s is ActionState=>['idle','running','claimable','pendin
 export type StarterCombatGuideId='review_pending'|'collect_hunt'|'hunt_running'|'recover_hunt'|'configure_food'|'replenish_food'|'food_unavailable'|'choose_available_hunt'|'review_hunt';
 export type StarterUpgradeGuideId='review_pending'|'claim_craft'|'craft_running'|'recover_craft'|'upgrade_equipped'|'equip_owned_upgrade'|'review_recipe'|'find_materials'|'review_other_sources';
 const result=<T extends string>(id:T)=>({id,authorizesAction:false as const,grantsReward:false as const});
-export function starterCombatGuideReview(scope:Scope,e?:Evidence<CombatEvidence>){
+export function starterCombatGuideReview(scope:Scope,e?:Evidence<CombatEvidence>):{id:StarterCombatGuideId;role?:'Tank'|'Damage'|'Support';authorizesAction:false;grantsReward:false}{
  if(!matches(scope,e))return result('review_pending' as const);
  const v=e.value,role=CLASSES.find(c=>c.id===v.classId)?.role;
  if(!role||!action(v.actionState)||!bools(v.targetAvailable,v.foodConfigured,v.recoveryAvailable)||!count(v.carriedHealingFood)||!count(v.queuedHealingFood)||v.queuedHealingFood>v.carriedHealingFood||(!v.foodConfigured&&v.queuedHealingFood>0))return result('review_pending' as const);

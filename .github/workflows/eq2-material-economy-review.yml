@@ -50,6 +50,8 @@ jobs:
           node tools/review-eq2-slower-pacing.mjs "$p/recipes" > /tmp/eq2-pacing.json
           node tools/review-eq2-acquisition-time.mjs "$p/recipes" > /tmp/eq2-acquisition.json
           node tools/review-eq2-catalogue-material-crosswalk.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > /tmp/eq2-catalogue.json
+          node tools/review-eq2-individual-recipes.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > /tmp/eq2-individual.json
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-individual.json","utf8")); assert.equal(d.routes,842); assert.equal(d.pieces,469); assert.equal(d.preservedDungeonDrops,29); assert(d.recipes.every(r=>!r.craftable&&!r.mayMint&&!r.mayDrop&&!r.mayEquip&&!r.mayTrade)); console.log(JSON.stringify(d.tiers,null,2));'
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-catalogue.json","utf8")); assert.equal(d.counts.total,498); assert.equal(d.counts.entryFloorBlockedRows,0); assert.equal(d.counts.acquisition.dungeon_drop_candidate,29); assert(d.rows.every(r=>!r.mayCraft&&!r.mayDrop&&!r.mayEquip&&!r.mayMint&&!r.mayTrade)); console.log(JSON.stringify(d.counts,null,2));'
       - name: Verify read-only checkout
         run: git diff --exit-code

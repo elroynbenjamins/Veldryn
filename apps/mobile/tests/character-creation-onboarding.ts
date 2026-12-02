@@ -56,7 +56,7 @@ console.log('PASS compact character creation, compatibility, theme and welcome c
 const tutorial=readFileSync('src/components/FirstSessionTutorialPopup.tsx','utf8');
 const guide=readFileSync('src/components/GameGuidePanel.tsx','utf8');
 const tour=readFileSync('src/components/MainScreenTourPopup.tsx','utf8');
-assert.ok(tutorial.includes('resourceIconSource(entry.itemId)')&&tutorial.includes('tutorialPreparationProgress(state)'),'preparation uses production item assets and real skill progress');
+assert.ok(tutorial.includes('<ItemArtwork itemId={entry.itemId}')&&tutorial.includes('tutorialPreparationProgress(state)'),'preparation uses production item assets and real skill progress');
 assert.ok(tutorial.includes('onOpen(row.skillId)')&&tutorial.includes("testID={'tutorial-skill-'+row.skillId}"),'all three preparation actions navigate directly');
 assert.ok(tutorial.includes('accessibilityRole="progressbar"')&&tutorial.includes('minHeight:44'),'compact tutorial retains progress semantics and touch targets');
 assert.ok(tutorial.includes("const required=step.id==='food_setup'")&&tutorial.includes('onClose={required?()=>{}:onLater}'),'mandatory food setup cannot be dismissed');
@@ -64,3 +64,14 @@ assert.ok(app.includes("if(tab!=='Skills')setTab('Skills');")&&app.includes("set
 assert.ok(app.includes('onResumeTutorial={replayTutorialStep?')&&guide.includes('resume-first-session-tutorial'),'current guidance remains replayable in Help & Guide');
 assert.ok(tour.includes('accessibilityRole="progressbar"')&&welcome.includes('classEmblemIconArtwork[classId]'),'tour progress and welcome art use native UI');
 console.log('PASS compact adventure tutorial UI integration contracts');
+
+const foodSheet=readFileSync('src/components/QuickFoodSheet.tsx','utf8');
+const beacon=readFileSync('src/components/TutorialBeacon.tsx','utf8');
+const unlock=readFileSync('src/components/FeatureUnlockPopup.tsx','utf8');
+assert.ok(tutorial.includes('stackActions=width<350||fontScale>1.3')&&shell.includes('key={contentKey}'),'small screens and large fonts retain reachable actions and new steps reset scroll');
+assert.ok(tutorial.includes('tutorialObjectiveProgress(state,step,quest.required)'),'later objectives show collected quest progress from the catalog');
+assert.ok(app.includes("setGoalRegionId('IRONWOOD')")&&app.includes("'SCOUT_IRONWOOD':undefined"),'travel and scouting guides target the exact location and route');
+assert.ok(foodSheet.includes('accessibilityValue={{min:1,max:4,now:phaseNumber}}')&&foodSheet.includes('n<phaseNumber?C.good'),'food walkthrough distinguishes completed and current stages');
+assert.ok(!beacon.includes('transform:[{scale}]')&&beacon.includes('borderWidth:2'),'guide focus ring does not grow over nearby controls');
+assert.ok(unlock.includes('unlockIcons[moment.destination]')&&unlock.includes('[momentId]'),'feature unlocks use destination art and stable sound identity');
+console.log('PASS three-pass tutorial refinement contracts');

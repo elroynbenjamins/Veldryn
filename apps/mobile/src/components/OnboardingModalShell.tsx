@@ -12,7 +12,7 @@ export function OnboardingModalShell({children,footer,onClose,reduceMotion=true,
  return <Modal transparent visible animationType={reduceMotion?'none':'fade'} onRequestClose={onClose}>
   <View style={[s.backdrop,{paddingTop:insets.top+verticalSpace,paddingBottom:insets.bottom+verticalSpace}]}>
    <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[s.card,{maxHeight,backgroundColor:C.panel,borderColor:C.selectionLine}]}>
-    <ScrollView key={contentKey} style={s.scroll} contentContainerStyle={s.content} bounces={false} showsVerticalScrollIndicator={true} showsHorizontalScrollIndicator={false}>{children}</ScrollView>
+    <ScrollView key={contentKey} style={s.scroll} contentContainerStyle={s.content} bounces={false} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{children}</ScrollView>
     <View style={[s.footer,{borderColor:C.line}]}>{footer}</View>
    </View>
   </View>

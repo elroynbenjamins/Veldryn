@@ -43,6 +43,13 @@ async function main(){
  assert.equal(version,supplyVersion);assert.equal(commits,supplyCommits);
  assert.equal(state.character!.gold,supplyGold);assert.equal(state.account.companionMaterials!.SUPPLIES,5);
  assert.equal((await request({type:'companion_supplies',args:{gold:0}},'comp-supply-forged')).status,400);
+ const supplyBank=state.bank.gold??0;lost=true;
+ assert.equal((await request({type:'companion_unequip'},'comp-supply-convert')).status,503);
+ assert.equal((await request({type:'companion_unequip'},'comp-supply-convert',supplyVersion)).status,200);
+ assert.equal(state.bank.gold,supplyBank+250);assert.equal(state.account.companionMaterials!.SUPPLIES,undefined);assert.equal(state.character!.gold,supplyGold);
+ assert.equal(commits,supplyCommits+1);
+ assert.equal((await request({type:'companion_equip',args:{id:'UNIT_001'}},'comp-supply-next')).status,200);
+ assert.equal(state.bank.gold,supplyBank+250);
  state.account.combatCompanionProgress!.UNIT_001.bondLevel=2;state.account.combatCompanionProgress!.UNIT_001.bondXp=90;
  assert.equal((await request({type:'companion_bond_reward',args:{id:'UNIT_001'}},'comp-bond-first')).status,200);
  assert.equal((await request({type:'companion_bond_reward',args:{id:'UNIT_001'}},'comp-bond-again')).status,400);

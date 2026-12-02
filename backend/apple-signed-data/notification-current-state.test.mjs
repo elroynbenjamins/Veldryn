@@ -71,9 +71,13 @@ test('missing verified owner, wrong transaction or action mismatch fail before s
  for(const wrong of [
   {...owner,writeFenced:true},{...owner,anonymous:true},
   {...owner,linkedAccount:false},{...owner,verifiedServerSide:false},
-  {...owner,expectedAppAccountToken:accountId},{...owner,accountId:'invalid'}
+  {...owner,accountId:'invalid'}
  ])await assert.rejects(probe.inspect(task,wrong),/APPLE_CURRENT_STATE_UNAVAILABLE/);
  assert.equal(x.state.apiCalls,0);
+ // The private owner inventory is verified before this adapter; a valid UUID
+ // with mismatched Apple token is rejected when the signed JWS is verified.
+ await assert.rejects(probe.inspect(task,{...owner,expectedAppAccountToken:accountId}),/APPLE_CURRENT_STATE_UNAVAILABLE/);
+ assert.equal(x.state.apiCalls,1);
  x.state.event={...tx,transactionId:'9999'};
  await assert.rejects(probe.inspect(task,owner),/APPLE_CURRENT_STATE_UNAVAILABLE/);
  x.state.event={...tx};

@@ -8,6 +8,7 @@ on:
       - 'apps/mobile/src/core/equipment-browser-v2-preview.ts'
       - 'apps/mobile/src/core/equipment-crafting-v2-*.ts'
       - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/tsconfig.equipment-v2-preview.json'
       - 'backend/src/server/equipment/equipment-crafting-v2-*'
       - 'backend/src/server/equipment/__tests__/equipment-crafting-v2-*'
       - 'backend/src/server/equipment/equipment-v2-exclusive-acquisition-policy.mjs'

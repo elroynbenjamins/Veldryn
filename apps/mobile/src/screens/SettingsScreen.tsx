@@ -18,6 +18,9 @@ import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminde
 import {Panel} from '../components/Panel';
 import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
+import {RemembranceChroniclePanel} from '../components/RemembranceFestival';
+import type {ChronicleView} from '../content/remembrance-view';
+import {remembranceText} from '../i18n/remembrance';
 import {SaveTransferPanel} from '../components/SaveTransferPanel';
 import {GameState} from '../core/types';
 import type {SettingsPatch} from '../core/game-commands';
@@ -34,6 +37,7 @@ import {activityQueueCrossRegionAllowed} from '../core/activity-queue';
 import type {GameGuideId,GameGuideDestination} from '../core/onboarding';
 
 type Props={
+  remembranceArchive?:Extract<ChronicleView,{status:'ready'}>;
   initialSection?:SettingsSection;
   quickResourceTravel?:boolean;
   onQuickResourceTravelChange?:(value:boolean)=>boolean|void|Promise<boolean|void>;
@@ -68,7 +72,7 @@ function SettingChip({label,selected,onPress}:{label:string;selected:boolean;onP
 function ThemeChoice({id,selected,onPress}:{id:UiThemeId;selected:boolean;onPress:()=>void}){
 const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),p=UI_THEMES[id];return <Pressable accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[s.themeChoice,{backgroundColor:p.panel,borderColor:selected?p.selectionLine:p.line},pressed&&s.pressed]}><View style={s.themeChoiceHead}><View style={s.flex}><Text style={[s.themeChoiceName,{color:p.text}]}>{p.name}</Text></View>{selected?<Text style={[s.themeCheck,{color:p.selectionLine}]}>✓</Text>:null}</View><View style={s.swatches}>{[p.bg,p.panelRaised,p.accent,p.selectionLine,p.good,p.bad].map((color,index)=><View key={index} style={[s.swatch,{backgroundColor:color,borderColor:p.line}]}/>)}</View></Pressable>}
 
-export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatch,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
+export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onChange,onSettingsPatch,onExport,onImport,onOpenCoopUiGallery,onOpenUpdates,initialSection,focusChatEmotes=false,onChatEmotesFocusHandled,onSectionChange,onNavigateGuide,onStartMainScreenTour,onUiThemeChange,uiThemeId,online=false,quickResourceTravel=false,onQuickResourceTravelChange}:Props){
  const language=state.settings.language;
  const {gt}=useGameplayText();
  const [travelPreferenceBusy,setTravelPreferenceBusy]=useState(false);
@@ -205,7 +209,7 @@ export function SettingsScreen({state,onLanguage,onReset,onChange,onSettingsPatc
       <Text style={[s.sub,{color:theme.muted}]}>{a('Character: {name} · {save}',{name:state.character?.name??a('Not created yet'),save:a(online?'Online save':'Local save')})}</Text>
 
     </Panel>
-    <OnlineAccountPanel state={state}/></>}
+    <OnlineAccountPanel state={state}/>{online&&remembranceArchive?<Panel><Text style={[s.title,{color:theme.text}]}>{remembranceText(language,'chronicle')} · {remembranceArchive.year}</Text><RemembranceChroniclePanel view={remembranceArchive}/></Panel>:null}</>}
     {section==='gameplay'&&<><Panel>
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{a("AFK reserve")}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>

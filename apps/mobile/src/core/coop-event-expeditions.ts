@@ -86,14 +86,14 @@ const EVENT_EXPEDITION_IDENTITIES:Readonly<Record<string,SeasonalEventExpedition
 
 function eventSeriesId(liveEventId:string){return liveEventId.match(/^(EVT_ANNUAL_\d{3})(?:_|$)/)?.[1];}
 export function seasonalEventExpeditionInfo(liveEventId:string):SeasonalEventExpeditionIdentity|undefined{
-  const series=eventSeriesId(liveEventId);return series?EVENT_EXPEDITION_IDENTITIES[series]:undefined;
+  const series=eventSeriesId(liveEventId);return series&&series!=='EVT_ANNUAL_001'?EVENT_EXPEDITION_IDENTITIES[series]:undefined;
 }
 
 const EVENT_EXPEDITION_SERIES=new Set(Object.keys(EVENT_EXPEDITION_IDENTITIES));
 
 export function seasonalEventHasExpedition(liveEventId:string):boolean{
   const series=eventSeriesId(liveEventId);
-  return Boolean(series&&EVENT_EXPEDITION_SERIES.has(series));
+  return Boolean(series&&series!=='EVT_ANNUAL_001'&&EVENT_EXPEDITION_SERIES.has(series));
 }
 
 export function validateCoopEventExpeditionPreview(value:CoopEventExpeditionPreview):void{

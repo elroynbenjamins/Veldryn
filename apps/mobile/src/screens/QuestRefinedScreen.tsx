@@ -129,6 +129,18 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const [moment,setMoment]=useState<RewardMoment|null>(null),[milestoneReceipt,setMilestoneReceipt]=useState<string|null>(null);
  const [rewardChoiceByQuest,setRewardChoiceByQuest]=useState<Record<string,string>>({});
  const pendingClaim=useRef<{kind:'story'|'challenge';id:string}|null>(null);
+ const [acknowledgedClaim,setAcknowledgedClaim]=useState<typeof pendingClaim.current>(null);
+ // A successful command can precede its authoritative state render. Never leave
+ // the UI locked indefinitely if that render is lost or the command is a no-op.
+ useEffect(()=>{
+  if(!acknowledgedClaim)return;
+  const timer=setTimeout(()=>{
+   if(pendingClaim.current!==acknowledgedClaim)return;
+   pendingClaim.current=null;setClaimingKey(null);setAcknowledgedClaim(null);
+   setNotice(questJournalText(language,'Could not claim reward. Please try again.'));
+  },10000);
+  return ()=>clearTimeout(timer);
+ },[acknowledgedClaim,language]);
  // A short, non-blocking notification replaces the second claim screen.
   useEffect(()=>{
    if(!moment)return;
@@ -179,20 +191,24 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
   useEffect(()=>{
    const next={characterId:state.character?.id,story:state.quests.filter(q=>q.status==='claimed').map(q=>q.questId),challenges:state.character?.personalSeasonal?.claimIds??state.account.seasonalContractClaimIds??[]};
    const prior=previous.current;previous.current=next;
-   if(next.characterId!==prior.characterId){pendingClaim.current=null;setClaimingKey(null);closeSheet();setMoment(null);return;}
+   if(next.characterId!==prior.characterId){pendingClaim.current=null;setClaimingKey(null);setAcknowledgedClaim(null);closeSheet();setMoment(null);setMilestoneReceipt(null);setNotice('');return;}
    const newStory=newlyConfirmedIds(prior.story,next.story),newChallenge=newlyConfirmedIds(prior.challenges,next.challenges);
-   if(newStory.length){
-    const def=QUESTS.find(q=>q.id===newStory[newStory.length-1]);
+   const pending=pendingClaim.current;
+   const pendingConfirmed=!!pending&&(pending.kind==='story'?newStory:newChallenge).includes(pending.id);
+   if(pendingConfirmed){pendingClaim.current=null;setClaimingKey(null);setAcknowledgedClaim(null);}
+   // Prefer the actual tapped quest over incidental claims in the same snapshot.
+   const storyId=pendingConfirmed&&pending?.kind==='story'?pending.id:newStory[newStory.length-1];
+   const challengeId=pendingConfirmed&&pending?.kind==='challenge'?pending.id:newChallenge[newChallenge.length-1];
+   if(storyId&&!(pendingConfirmed&&pending?.kind==='challenge')){
+    const def=QUESTS.find(q=>q.id===storyId);
     if(def){
      setMoment({id:def.id,source:'story',title:localizedQuestStoryText(language,def,'name'),titleName:storyRewardTitle(def),gold:def.rewardGold,itemId:def.rewardItemId,quantity:def.rewardItemQty??1});
-     if(pendingClaim.current?.kind==='story'&&pendingClaim.current.id===def.id){pendingClaim.current=null;setClaimingKey(null);}
     }
-   }else if(newChallenge.length){
-    const def=allChallenges.find(q=>q.id===newChallenge[newChallenge.length-1]);
+   }else if(challengeId){
+    const def=allChallenges.find(q=>q.id===challengeId);
     if(def){
      const choice=def.rewardOptions.find(option=>option.id===(state.character?.personalSeasonal?.rewardChoices??state.account.seasonalContractRewardChoices)?.[def.id])??def.rewardOptions[0];
      setMoment({id:def.id,source:'challenges',title:seasonalChallengeName(language,def),gold:def.rewardGold,xp:def.rewardXp,itemId:choice.rewardItemId,quantity:choice.rewardItemQty,essence:choice.rewardCompanionEssence,bondstones:choice.rewardBondstones,rarityColor:QUEST_RARITIES[def.rarity].color});
-     if(pendingClaim.current?.kind==='challenge'&&pendingClaim.current.id===def.id){pendingClaim.current=null;setClaimingKey(null);}
     }
    }
   },[state.quests,state.character?.personalSeasonal?.claimIds,state.account.seasonalContractClaimIds,state.character?.id]);
@@ -203,16 +219,18 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    const chosenChallenge=kind==='challenge'?allChallenges.find(q=>q.id===id):undefined;
    const isReady=chosenStory?state.quests.some(q=>q.questId===id&&q.status==='complete'):chosenChallenge?!challengeClaimed.has(id)&&chosenChallenge.progress>=chosenChallenge.required:false;
    if(!isReady)return;
-   pendingClaim.current={kind,id};
+   const attempt={kind,id};
+   pendingClaim.current=attempt;setAcknowledgedClaim(null);
    setClaimingKey(kind+':'+id);
    setSelected(null);setStoryExpanded(false);setMoment(null);setMilestoneReceipt(null);setNotice('');
    try{
     const confirmed=chosenStory?await onClaim(chosenStory.id):chosenChallenge?await onClaimContract(chosenChallenge.period,chosenChallenge.id,rewardChoiceByQuest[id]??chosenChallenge.rewardOptions[0].id):false;
     if(confirmed===false)throw new Error(p('Could not claim reward. Please try again.'));
     // A successful command is not itself a receipt; await claimed state.
+    if(pendingClaim.current===attempt)setAcknowledgedClaim(attempt);
    }catch(err){
-    if(pendingClaim.current?.kind===kind&&pendingClaim.current.id===id){
-     pendingClaim.current=null;setClaimingKey(null);
+    if(pendingClaim.current===attempt){
+     pendingClaim.current=null;setClaimingKey(null);setAcknowledgedClaim(null);
      setNotice(err instanceof Error?err.message:p('Could not claim reward. Please try again.'));
     }
    }

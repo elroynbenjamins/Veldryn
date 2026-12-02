@@ -92,4 +92,7 @@ assert.ok(screen.includes("setSelected(null);setStoryExpanded(false);setMoment(n
   'claiming closes any selection sheet immediately without a second screen');
 assert.ok(screen.includes("onClaimed={({characterName,skillId,xp})=>")&&screen.includes("milestoneReceipt?<View"),
   'monthly milestones still require their skill selection but show the applied XP as a notification');
+assert.ok(screen.includes("(pending.kind==='story'?newStory:newChallenge).includes(pending.id)")&&screen.includes("pendingClaim.current===attempt")&&screen.includes("pendingClaim.current!==acknowledgedClaim")&&screen.includes("},10000)"),'batched confirmations, stale callbacks and missing confirmation renders must not permanently lock another claim');
+const milestonePanel=fs.readFileSync(path.join(__dirname,'../src/components/MonthlyQuestMilestonesPanel.tsx'),'utf8');
+assert.ok(milestonePanel.includes('claimInFlight.current')&&milestonePanel.includes('claimed[pending.threshold]')&&milestonePanel.includes('receipt.characterId!==pending.characterId')&&milestonePanel.includes('receipt.skillId!==pending.skillId')&&milestonePanel.includes('xp:receipt.xpGranted')&&!milestonePanel.includes('xp:actualXp}'),'milestone success receipt must use the authoritative ledger award, never a pre-claim XP estimate');
 console.log('PASS: Quest direct claims, selected rewards, confirmed toast receipts and weekly controls');

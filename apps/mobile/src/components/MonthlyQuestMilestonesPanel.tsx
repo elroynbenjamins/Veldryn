@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState,SkillId,SkillState} from '../core/types';
 import {MONTHLY_QUEST_MILESTONES,monthlyQuestMilestoneStatus,type MonthlyQuestMilestoneThreshold} from '../core/monthly-quest-milestones';
@@ -28,6 +28,16 @@ export function MonthlyQuestMilestonesPanel({state,nowMs,onClaim,onClaimed}:Prop
  const [skillId,setSkillId]=useState<SkillId|null>(null);
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
+ const claimInFlight=useRef(false);
+ const pendingReceipt=useRef<{month:string;threshold:MonthlyQuestMilestoneThreshold;characterId:string;characterName:string;skillId:SkillId}|null>(null);
+ useEffect(()=>{
+  const pending=pendingReceipt.current;
+  if(!pending)return;
+  const receipt=state.account.monthlyQuestMilestones?.months.find(row=>row.key===pending.month)?.claimed[pending.threshold];
+  if(!receipt||receipt.characterId!==pending.characterId||receipt.skillId!==pending.skillId||!Number.isFinite(receipt.xpGranted)||receipt.xpGranted<=0)return;
+  pendingReceipt.current=null;
+  onClaimed?.({characterName:pending.characterName,skillId:receipt.skillId,xp:receipt.xpGranted});
+ },[state.account.monthlyQuestMilestones,onClaimed]);
  const characters=[
   ...(state.character?[{id:state.character.id,name:state.character.name,skills:state.skills,faithXp:state.character.faith?.xp??0}]:[]),
   ...(state.otherCharacters??[]).map(row=>({id:row.character.id,name:row.character.name,skills:row.skills,faithXp:row.character.faith?.xp??0})),
@@ -44,15 +54,17 @@ export function MonthlyQuestMilestonesPanel({state,nowMs,onClaim,onClaimed}:Prop
  };
  const close=()=>{if(!busy){setSelection(null);setError('');}};
  const claim=async()=>{
-  if(!selection||!selectedMonth||!selectedReward||!skillId||!characterId||busy)return;
+  if(!selection||!selectedMonth||!selectedReward||!skillId||!characterId||busy||claimInFlight.current)return;
+  claimInFlight.current=true;
+  const attempt={month:selection.month,threshold:selection.threshold,characterId,characterName:selectedCharacter?.name??'',skillId};
+  pendingReceipt.current=attempt;
   setBusy(true);setError('');
   try{
    const saved=await onClaim(selection.month,selection.threshold,characterId,skillId);
    if(!saved)throw new Error(t('Reward confirmation failed. Please try again.'));
-   onClaimed?.({characterName:selectedCharacter?.name??'',skillId,xp:actualXp});
    setSelection(null);setSkillId(null);
-  }catch(err){setError(err instanceof Error?err.message:t('Could not claim reward. Please try again.'));}
-  finally{setBusy(false);}
+  }catch(err){if(pendingReceipt.current===attempt)pendingReceipt.current=null;setError(err instanceof Error?err.message:t('Could not claim reward. Please try again.'));}
+  finally{claimInFlight.current=false;setBusy(false);}
  };
  return <View style={styles.panel}>
   <View style={styles.heading}>

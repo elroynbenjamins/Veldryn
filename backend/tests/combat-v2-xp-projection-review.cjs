@@ -124,3 +124,46 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
  }
 }
 console.log('PASS: '+uiCases+' mobile mastery meter cases against server migration projection.');
+
+const balance=require('../dist/server/combat/v2/combined-class-mastery-balance-review.js');
+let budgetCases=0;
+const statBaseline={attack:1,hp:1,defense:1,classHealing:1,accuracy:0,evasion:0,haste:0,ward:0,penetration:0,potency:0};
+for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
+ for(const a of [1,10,25,50,75,100]){
+  for(const b of [1,10,25,50,75,100]){
+   const original={classId,classSkills:defs.map((d,i)=>({skillId:d.id,xp:progression.classCombatSkillTotalXpAtLevel(i?b:a),level:i?b:a}))};
+   const audit=balance.reviewMergedMasteryBudgetV2(original);
+   const old=legacy.characterClassEffects(original);
+   const merged=legacy.characterClassEffects({...original,classSkills:defs.map(d=>({skillId:d.id,xp:progression.classCombatSkillTotalXpAtLevel(audit.masteryLevel),level:audit.masteryLevel}))});
+   for(const k of Object.keys(statBaseline)){
+    assert.ok(Math.abs(audit.legacyBps[k]-(old[k]-statBaseline[k])*10000)<1e-8);
+    assert.ok(Math.abs(audit.replacementBps[k]-(merged[k]-statBaseline[k])*10000)<1e-8);
+    assert.ok(audit.replacementBps[k]<=audit.legacyMaximumBps[k]+1e-9);
+    assert.equal(audit.appliedBonusBps[k],0);
+    if(a===b)assert.equal(audit.changesBps[k],0);
+   }
+   assert.equal(audit.approved,false);
+   budgetCases++;
+  }
+ }
+ for(const combatLevel of [1,9,10,19,20,29,30,49,50,75,100]){
+  for(const masteryLevel of [1,25,100]){
+   const mastery=previewCombinedClassSkillMigrationV2({classId,classSkills:defs.map(d=>({skillId:d.id,xp:progression.classCombatSkillTotalXpAtLevel(masteryLevel),level:masteryLevel}))}).combined;
+   const gates=balance.reviewMasteryUnlockDomainsV2({classId,combatLevel,mastery});
+   assert.equal(gates.specializationUnlocked,combatLevel>=10);
+   assert.equal(gates.variantsUnlocked,combatLevel>=20);
+   assert.equal(gates.signatureUnlocked,combatLevel>=30);
+   assert.equal(gates.capstoneUnlocked,combatLevel>=50);
+   assert.equal(gates.activeSlots,combatLevel>=10?3:2);
+   assert.equal(gates.gearEligibilityLevel,combatLevel);
+   assert.equal(gates.talentPoints,[10,15,20,25,30,35,40,45,50].filter(l=>combatLevel>=l).length);
+   assert.equal(gates.masteryTalentPoints,0);
+   assert.equal(gates.masteryStatPoints,0);
+   assert.equal(gates.proposedChoiceStatPoints,combatLevel-1);
+   budgetCases++;
+  }
+ }
+}
+assert.throws(()=>balance.reviewMasteryUnlockDomainsV2({classId:'RAVAGER',combatLevel:10,mastery:merged.combined}),/scope_unverified/);
+assert.throws(()=>balance.reviewMasteryUnlockDomainsV2({classId:'BASTION',combatLevel:10,mastery:{...merged.combined,level:100}}),/combined_level_drift/);
+console.log('PASS: '+budgetCases+' mastery budget and unlock-domain cases; legacy stat-source parity, no additive power or extra points.');

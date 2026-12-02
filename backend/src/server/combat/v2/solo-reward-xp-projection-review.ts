@@ -141,14 +141,19 @@ export function previewCombinedClassSkillMigrationV2(raw:unknown):CombinedClassS
  return {combined:combinedState(classId,totalXp+whole,totalFraction-whole),
   legacyDisciplines,originalClassSkillXpPreserved:true,previewOnly:true};
 }
-/** Direct 100% XP grant, no training focus or legacy discipline split. */
-export function projectCombinedClassXpReviewV2(raw:unknown,grant:number):CombinedClassSkillV2{
- amount(grant);
+/** Validate a saved combined bank without awarding XP or assuming ownership. */
+export function validateCombinedClassSkillReviewV2(raw:unknown):CombinedClassSkillV2{
  if(!object(raw)||raw.version!==COMBINED_CLASS_SKILL_VERSION_V2||raw.skillId!=='class_combat'||
     !knownClassId(raw.classId)||!safe(raw.xp)||typeof raw.fractionalXp!=='number')
   throw Error('combat_v2_xp_review_combined_state_unverified');
  const before=combinedState(raw.classId,raw.xp,raw.fractionalXp);
  if(raw.level!==before.level)reject('combined_level_drift');
+ return before;
+}
+/** Direct 100% XP grant, no training focus or legacy discipline split. */
+export function projectCombinedClassXpReviewV2(raw:unknown,grant:number):CombinedClassSkillV2{
+ amount(grant);
+ const before=validateCombinedClassSkillReviewV2(raw);
  const xp=before.xp+grant;
  if(!safe(xp)||xp>combinedThresholds[99]||(xp===combinedThresholds[99]&&before.fractionalXp!==0))
   reject('combined_cap_exceeded');

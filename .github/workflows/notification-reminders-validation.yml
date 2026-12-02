@@ -7,6 +7,7 @@ on:
       - 'apps/mobile/src/screens/SettingsScreen.tsx'
       - 'apps/mobile/src/online/notification-preferences.ts'
       - 'apps/mobile/src/online/useAfkReminder.ts'
+      - 'apps/mobile/tests/notification-preferences-contract.cjs'
       - 'apps/mobile/App.tsx'
       - 'backend/supabase/migrations/*custom_dungeon_afk_reminders*'
       - '.github/workflows/notification-reminders-validation.yml'
@@ -37,3 +38,5 @@ jobs:
         run: pnpm typecheck
       - name: Typecheck core
         run: pnpm typecheck:core
+      - name: Validate notification preference contracts
+        run: node tests/notification-preferences-contract.cjs

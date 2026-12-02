@@ -53606,10 +53606,18 @@ function coopHandler(services) {
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId) || !Number.isSafeInteger(row.expectedVersion) || row.expectedVersion < 1 || typeof row.offerId !== "string" || !/^[A-Z0-9_]{1,100}:(boon|artifact|salve)$/.test(row.offerId)) throw new GameplayError("invalid_merchant_request");
         return json2(await runtime.purchaseMerchant(accountId, run[1], { requestId: row.requestId, expectedVersion: row.expectedVersion, offerId: row.offerId }));
       }
+      const decision = parseCoopDecisionCommand(body);
+      const decisionRunId = run[1];
+      const qmodeKey = accountId + ":" + decisionRunId;
+      if (run?.[2] === "choose" && knownQModeRuns.has(qmodeKey)) {
+        const result = await runtime.choose(accountId, decisionRunId, decision);
+        rememberQMode(qmodeKey);
+        return json2(result);
+      }
       try {
-        return json2(run?.[2] === "vote" ? await liveRuntime.vote(accountId, run[1], parseCoopDecisionCommand(body)) : await liveRuntime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
+        return json2(run?.[2] === "vote" ? await liveRuntime.vote(accountId, decisionRunId, decision) : await liveRuntime.choose(accountId, decisionRunId, decision));
       } catch (error) {
-        if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
+        if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.choose(accountId, decisionRunId, decision));
         throw error;
       }
     } catch (error) {

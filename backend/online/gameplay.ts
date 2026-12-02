@@ -2,6 +2,7 @@ import {executeUltraLuxeFullSetCommand,FullSetCommandError} from './ultra-luxe-f
 import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
 import {executeGameCommand,validateGameCommand,type GameCommandResult} from '../../apps/mobile/src/core/game-commands';
+import {migrateRetiredCompanionSupplies} from '../../apps/mobile/src/core/retired-companion-supplies';
 import {redeemRemembranceReward,type TrustedRemembranceContext} from './remembrance-redemption';
 import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
@@ -180,7 +181,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(authority.festivalReleased!==true)throw new GameplayError('remembrance_unavailable',403);
    try{
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
-    result={state:next,activity:next.activity,contributions:[]};
+    result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
   }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.

@@ -274,10 +274,6 @@ const selectedIndex=Math.max(0,roster.findIndex(def=>def.id===selection)),select
        </View>
       </View>
      </View>
-     <CompanionDisclosure title={t('Expedition supplies')} summary={t('{value0} owned',{value0:e.materials.SUPPLIES??0})} icon="inventory">
-      <View style={s.supplyLine}><ResourceIcon resourceId="SUPPLIES" size={30}/><Text style={[s.body,s.flex]}>{t('Five supplies cost 250 Gold. Expedition Pens required.')}</Text></View>
-      {btn(t('Buy 5 supplies · 250 Gold'),'companion_supplies',undefined,e.gold<250||!(sanctuary?.expeditionPensLevel))}
-     </CompanionDisclosure>
     </View>:null}
 
     {section==='Collection'&&<>

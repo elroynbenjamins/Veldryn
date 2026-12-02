@@ -42,3 +42,14 @@ test('one app-scoped provider owns native listeners, real localized prices and e
  assert.match(native,/p.displayPrice/);
  assert.match(read('components/AppleCommercePanel.tsx'),/useApplePurchaseRuntime\(\)/);
 });
+
+test('same-account session replacement retires native listener; Refresh purchases can explicitly reconnect',()=>{
+ const provider=read('online/ApplePurchaseProvider.tsx');
+ const panel=read('components/AppleCommercePanel.tsx');
+ assert.match(provider,/latest\?\.accountId===ownerId&&latest\.sessionId!==owner\.sessionId\)\{reconnect\(\);return;/);
+ assert.match(provider,/setPort\(undefined\);setDelivery\(undefined\);setConnectionRevision\(value=>value\+1\)/);
+ assert.match(provider,/\[accountId,connectionRevision,reconnect\]/);
+ assert.match(provider,/tail\.current=boot\.catch\(\(\)=>\{\}\)\.then\(async\(\)=>\{foreground\?\.remove\(\);await stop\?\.\(\)\}\)/);
+ assert.match(panel,/appRuntime\.reconnect\(\);void refresh\(\)/);
+ assert.match(panel,/APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING/);
+});

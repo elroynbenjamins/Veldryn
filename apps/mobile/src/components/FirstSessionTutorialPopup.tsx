@@ -32,7 +32,7 @@ export function FirstSessionTutorialPopup({step,state,onLater,onOpen}:{step?:Fir
  const objective=!targetLevel&&!required&&quest?tutorialObjectiveProgress(state,step,quest.required):undefined;
  const progress=targetLevel?Math.min(targetLevel,Math.max(0,level)):objective?.current??0;
  const progressTarget=targetLevel??objective?.target;
- const progressLabel=targetLevel?t(prepare?'Ironwood access':'Character level'):quest?t(quest.description):'';
+ const progressLabel=targetLevel?t(prepare?'Ironwood access':'Character level'):t('FIRST OBJECTIVE');
  const primaryLabel=prepare?(nextSkill?preparation[nextSkill].label:'Show Combat'):step.actionLabel;
  const completed=step.id.startsWith('claim_qst');
  return <OnboardingModalShell contentKey={step.id} onClose={required?()=>{}:onLater} footer={<View style={[s.actions,stackActions&&s.actionsStack]}>

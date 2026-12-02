@@ -1,0 +1,54 @@
+name: Combat 2.0 isolated RNG review
+
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/combat/v2/action-stream-rng-review.ts'
+      - 'backend/src/server/combat/v2/__tests__/action-stream-rng-isolated-review.ts'
+      - 'backend/tsconfig.combat-v2-rng-review.json'
+      - '.github/workflows/combat-v2-rng-review.yml'
+      - 'docs/roadmap/combat-v2-rng-current-main-foundation.md'
+  workflow_dispatch:
+
+jobs:
+  rng-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install backend
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Prove live 1.x RNG remains untouched
+        working-directory: backend
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const source=fs.readFileSync('src/server/combat/deterministic-rng.ts','utf8');
+          if(!source.includes('constructor(seed: string)'))throw Error('live CombatRng constructor changed');
+          if(source.includes('fullRangeReview')||source.includes('ActionStreamRngReview')||source.includes('COMBAT_V2_RNG_RELEASE_CANDIDATE'))
+            throw Error('Combat 2.0 review RNG leaked into live deterministic-rng.ts');
+          NODE
+      - name: Compile isolated RNG review
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.combat-v2-rng-review.json
+      - name: Run deterministic action-stream/full-range review
+        working-directory: backend
+        run: node .combat-v2-rng-review-build/server/combat/v2/__tests__/action-stream-rng-isolated-review.js
+      - name: Prove no live engine imports the review module
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n "action-stream-rng-review" src/server/combat/engine.ts src/server/combat/*.ts             --exclude='deterministic-rng.ts'; then
+            echo "Combat 2.0 review RNG entered live combat."
+            exit 1
+          fi

@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": ".combat-v2-rng-review-build",
+    "noEmitOnError": true
+  },
+  "include": [
+    "src/server/combat/v2/action-stream-rng-review.ts",
+    "src/server/combat/v2/__tests__/action-stream-rng-isolated-review.ts"
+  ]
+}

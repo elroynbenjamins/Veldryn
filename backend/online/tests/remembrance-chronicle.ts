@@ -7,6 +7,7 @@ async function main(){
  const frozen:ChronicleSnapshot={accountId,year:2026,cutoffAtMs:cutoff,accountCreatedAtMs:created,capturedAtMs:cutoff,
   metrics:[{key:'monstersDefeated',value:100,coverage:'complete',trackedSinceMs:created},
    {key:'oreMined',value:45,coverage:'partial',trackedSinceMs:Date.UTC(2026,10,24)},
+   {key:'foodEaten',value:73,coverage:'partial',trackedSinceMs:Date.UTC(2026,10,25)},
    {key:'activeDays',value:12,coverage:'complete',trackedSinceMs:created}]};
  let reads=0,snapshot:ChronicleSnapshot|null=frozen;
  const input={accountId,accountCreatedAtMs:created,eventReleased:true,serverNowMs:cutoff,repository:{
@@ -17,9 +18,10 @@ async function main(){
  const sealed=await readRemembranceChronicle({...input,serverNowMs:cutoff-1});
  ok(sealed.status==='sealed'&&Object.keys(sealed).length===3&&reads===0,'no data read or leaked before reveal');
  const ready=await readRemembranceChronicle(input);
- ok(ready.status==='ready'&&ready.metrics.length===2,'2026 active days hidden');
+ ok(ready.status==='ready'&&ready.metrics.length===3,'2026 active days hidden');
  if(ready.status!=='ready')throw Error('not ready');
  ok(ready.metrics[1].coverage==='partial','retain source coverage');
+ ok(ready.metrics.some(m=>m.key==='foodEaten'&&m.value===73&&m.coverage==='partial'),'verified food total retains partial coverage');
  ok(!('accountId' in ready),'no account identifier in response');
  const archived=await readRemembranceChronicle({...input,serverNowMs:season.claimsEndAtMs+86400000});
  ok(JSON.stringify(ready)===JSON.stringify(archived),'stable archived recap after expiry');

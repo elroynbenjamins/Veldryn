@@ -1,1 +1,0 @@
-Extract the apps/ folder into the Veldryn repository root on branch chatgpt/remembrance-celebration-polish. This replaces the buildable fallback asset module with the exact five optimized prototype WebP files. Commit the files together. No other changes are needed.

@@ -7,7 +7,7 @@
  * (not the generic pressure-phase enemy bridge). Both independent verification
  * callbacks are placeholders for future privileged locked transactions.
  */
-import {simulateCombat} from '../engine';
+import {simulateCombat} from '../engine-v2-review';
 import type {CombatInput,CombatResult} from '../types';
 import {compileRealFrozenForgeActorV2,
  type TrustedFrozenForgeCombatSourceV2,type FrozenForgeEvidenceV2,

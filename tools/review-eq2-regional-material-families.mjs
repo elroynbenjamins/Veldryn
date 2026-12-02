@@ -35,8 +35,8 @@ export function reviewRegions(data,{legacyMonsters,legacySkills,frostContent}){
      break;}
     case 'unresolved_gather_candidate':reason='GATHER_SOURCE_UNRESOLVED';break;
     case 'frostmarch_enemy_candidate':
-     assert(o.enemies.length);for(const e of o.enemies){const row=frost.get(e.id);assert(row,'Missing frost enemy '+e.id);assert.equal(row.level,e.level);assert(row.hooks.includes(e.hook),'Missing hook '+e.hook);}
-     level=Math.min(...o.enemies.map(e=>e.level));reason='DRAFT_HOOK_NOT_GRANT';break;
+     assert(o.enemies.length);for(const e of o.enemies){const row=frost.get(e.id);assert(row,'Missing frost enemy '+e.id);assert.equal(row.level,e.level);if(e.hook!==null)assert(row.hooks.includes(e.hook),'Missing hook '+e.hook);}
+     level=Math.min(...o.enemies.map(e=>e.level));reason=o.enemies.some(e=>e.hook===null)?'NEW_HOOK_REQUIRED':'DRAFT_HOOK_NOT_GRANT';break;
     case 'frostmarch_gather_candidate':assert.equal(frostResources.get(o.hook),o.level);reason='DRAFT_RESOURCE_NOT_GRANT';break;
     case 'boss_exclusive_candidate':assert(frostContent.includes("id:'"+o.boss+"'"));assert.equal(frostResources.get(o.hook),o.level);reason='BOSS_REWARD_AUTHORITY_UNVERIFIED';break;
     default:throw Error('Unknown source kind');

@@ -7,6 +7,10 @@ on:
       - 'backend/apple-signed-data/billing-handler*.mjs'
       - 'backend/apple-signed-data/purchase-settlement*.mjs'
       - 'apps/mobile/tests/apple-purchase-bridge.test.mjs'
+      - 'apps/mobile/tests/apple-commerce-ui.test.mjs'
+      - 'apps/mobile/src/components/AppleCommercePanel.tsx'
+      - 'apps/mobile/src/components/CommerceCatalog.tsx'
+      - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
       - '.github/workflows/apple-native-purchase-bridge.yml'
 permissions:
   contents: read
@@ -22,3 +26,5 @@ jobs:
       - run: node --experimental-strip-types --test apps/mobile/tests/apple-purchase-bridge.test.mjs
 
       - run: node --test backend/apple-signed-data/billing-handler.test.mjs backend/apple-signed-data/purchase-settlement.test.mjs
+
+      - run: node --test apps/mobile/tests/apple-commerce-ui.test.mjs

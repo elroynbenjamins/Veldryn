@@ -1,0 +1,50 @@
+name: Review cosmetic shared-engine bundle
+# Candidate only; no automatic commit, deployment, or release activation.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths:
+      - 'apps/mobile/src/core/profile-cosmetic-access.ts'
+      - '.github/workflows/review-cosmetic-edge-bundle.yml'
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'review/cosmetic-store-showcase-consolidated-20261202'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - name: Install exact locked dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Regenerate and verify shared Edge bundles
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+          git rev-parse HEAD > candidate-source-sha.txt
+          sha256sum backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts > candidate-bundle-sha256.txt
+          git diff --stat -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmetics-edge-${{ github.event.pull_request.head.sha }}
+          path: |
+            candidate-source-sha.txt
+            candidate-bundle-sha256.txt
+            backend/supabase/functions/gameplay/index.ts
+            backend/supabase/functions/coop/index.ts
+          if-no-files-found: error
+          retention-days: 7

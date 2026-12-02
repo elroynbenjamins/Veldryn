@@ -42,12 +42,15 @@ assert.equal(normalized[0].petId,null,'ordinary resave must not erase hidden pet
 const hidden={...normalized[0],id:'loadout-5',slotIndex:4,name:'Future slot',faithSelections:{combat:'EMBER_VOW'} as const};
 state={...state,character:{...state.character!,savedLoadouts:[normalized[0],hidden]}};
 state=saveCharacterLoadout(state,0,'Visible slot',now+2);
-assert.equal(state.character!.savedLoadouts?.some(row=>row.id==='loadout-5'),true,'saving an unlocked slot preserves a locked future slot');
+normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+assert.equal(normalized.some(row=>row.id==='loadout-5'),true,'saving an unlocked slot preserves a locked future slot');
 state=renameCharacterLoadout(state,'loadout-1','Renamed',now+3);
-assert.equal(state.character!.savedLoadouts?.some(row=>row.id==='loadout-5'),true,'rename preserves locked future slots');
+normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+assert.equal(normalized.some(row=>row.id==='loadout-5'),true,'rename preserves locked future slots');
 state=deleteCharacterLoadout(state,'loadout-1');
-assert.equal(state.character!.savedLoadouts?.length,1);
-assert.equal(state.character!.savedLoadouts?.[0].id,'loadout-5');
+normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+assert.equal(normalized.length,1);
+assert.equal(normalized[0].id,'loadout-5');
 
 assert.deepEqual(validateActivityLoadoutSelectionsReview(state,{petId:null,faithSelections:{combat:'EMBER_VOW'}},now),{petId:null,faithSelections:{combat:'EMBER_VOW'}});
 assert.throws(()=>validateActivityLoadoutSelectionsReview(state,{faithSelections:{combat:'VERDANT_WHISPER'} as any},now),/loadout_locked_faith|loadout_invalid_faith_group/);

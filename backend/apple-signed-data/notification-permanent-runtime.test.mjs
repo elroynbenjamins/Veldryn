@@ -48,6 +48,10 @@ function fixture(){
  }}};
  const preflightPool={connect:async()=>({
   async query(sql,args){
+   if(sql.includes('current_user::text'))return {rows:[{
+    role_name:'veldryn_apple_notification_preflight_candidate',
+    login_name:'veldryn_apple_notification_preflight_login'
+   }]};
    if(sql.includes('apple_notification_executor_preflight_candidate')){
     calls.push(['preflight',args]);
     if(state.preflightFailure)throw Error('SECRET_PREFLIGHT_GUARD');

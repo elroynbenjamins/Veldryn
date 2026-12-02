@@ -14,3 +14,15 @@ alter table private.character_skill_banks_v2 enable row level security;
 revoke all on private.character_skill_banks_v2 from public,anon,authenticated;
 -- No RPC, grants, backfill, triggers or public access. A privileged pinned
 -- server transaction must verify ownership, cutover, source and readback.
+
+-- Account-wide first-write audit. Exact original skill balances, not entire
+-- player save or personal data. Deletion follows the account lifecycle.
+create table private.character_skill_bank_backfills_v2 (
+ account_id uuid primary key references auth.users(id) on delete cascade,
+ source_revision bigint not null check(source_revision>=0),
+ receipt_digest text not null check(receipt_digest ~ '^[0-9a-f]{64}$'),
+ receipt jsonb not null check(jsonb_typeof(receipt)='object'),
+ activated_at timestamptz not null
+);
+alter table private.character_skill_bank_backfills_v2 enable row level security;
+revoke all on private.character_skill_bank_backfills_v2 from public,anon,authenticated;

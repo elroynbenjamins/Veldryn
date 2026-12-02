@@ -38,3 +38,32 @@ assert.match(festival,/view\.accountId\+':'\+view\.year/,'first-open flag scoped
 assert.match(festival,/remembranceTickets\[k\]/,'voucher artwork used in native selectable counters');
 assert.match(festival,/keys:\['monstersDefeated','foodEaten','charactersCreated'\]/,'food belongs to Adventure');
 console.log('PASS: Remembrance artwork slots, triple fireworks, motion and food metric fences');
+
+const origins=JSON.parse(fireworks.match(/REMEMBRANCE_FIREWORK_ORIGINS=(\[[\s\S]*?\]) as const/)[1]);
+assert.equal(origins.length,3,'three waves');
+assert.ok(origins.every(wave=>wave.length===3),'three bursts per wave');
+assert.equal(new Set(origins.flat().map(p=>p.join(','))).size,9,'nine distinct burst locations');
+assert.ok(origins.flat().every(([x,y])=>x>=.15&&x<=.85&&y>=.15&&y<=.85),'origins stay inside the viewport');
+assert.match(fireworks,/REMEMBRANCE_FIREWORK_ORIGINS\[wave\]\.map/,'each wave changes origin');
+assert.match(fireworks,/onLayout=\{e=>/,'measure actual festival viewport rather than device width');
+const shell=source('src/core/feature-hub-routes.ts');
+assert.match(shell,/route==='Events'/,'entire Events route is immersive');
+assert.match(shell,/hideActivityBar:immersive/);
+assert.match(shell,/hideGlobalChatDock:immersive/);
+assert.match(app,/showActivityBar=\{tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'/);
+assert.match(app,/hideDock=\{tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell.hideGlobalChatDock/);
+assert.match(app,/visible=\{showChatOverlay&&tab!=='Events'\}/,'no carry-over chat modal on event screen');
+assert.match(app,/if\(tab==='Events'\)setShowChatOverlay\(false\)/);
+const visual=source('src/theme/remembrance-visuals.ts');
+assert.match(visual,/remembranceHeroHasTitle=true/);
+for(const name of ['hero','pet','companion','emote','chronicle']){
+ const relative='assets/event_collectibles/remembrance/'+name+'.webp';
+ assert.ok(visual.includes("require('../../"+relative+"')"),'native static asset binding for '+name);
+ const bytes=fs.readFileSync(path.join(mobile,relative));
+ assert.equal(bytes.subarray(0,4).toString(),'RIFF',name+' valid RIFF');
+ assert.equal(bytes.subarray(8,12).toString(),'WEBP',name+' valid WebP');
+ const gitSha=require('node:crypto').createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+ const expected={hero:'8f3800c0c8401d01866c5fef06d5dbf1709f4b09',pet:'b16e12165a854824c88ce1c300bb71fb49fa2c4e',companion:'6c39ffae912479639e3a5fae2bdf22b782bebd7a',emote:'db69874fb04987bec0140f2e912a4cfaf22cb079',chronicle:'bfeb4efa3ce0baa19d593e9dbc10105efcdd6c8f'};
+ assert.equal(gitSha,expected[name],'exact uploaded artwork '+name);
+}
+console.log('PASS: nine measured fireworks origins, immersive event shell, exact uploaded pixel-art assets');

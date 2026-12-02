@@ -31,6 +31,8 @@ on:
       - 'backend/tests/fixtures/apple-notification-executor-preflight.test.sql'
       - 'backend/apple-signed-data/notification-executor-preflight.mjs'
       - 'backend/apple-signed-data/notification-executor-preflight.test.mjs'
+      - 'backend/apple-signed-data/notification-preflight-tasks.mjs'
+      - 'docs/operations/apple-notification-executor-preflight-integration.md'
       - 'backend/tests/apple-notification-concurrency.sh'
       - 'docs/operations/apple-notification-observer-role-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'

@@ -1,4 +1,5 @@
 name: Android native validation
+# 1.2.0 final native validation trigger: app runtime is frozen at e951c59f5a1383495086f84a291553fefc11737e.
 
 # Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
 concurrency:

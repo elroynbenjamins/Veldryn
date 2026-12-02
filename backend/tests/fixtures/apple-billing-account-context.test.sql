@@ -51,7 +51,7 @@ begin
  next_token:=private.apple_bind_account_candidate(a,s);
  if next_token is distinct from token then raise exception 'TOKEN_ROTATED';end if;
  if (select count(*) from private.apple_account_bindings_candidate where account_id=a)<>1 then raise exception 'DUPLICATE_BINDING';end if;
- for raised in select false loop end loop; -- prove each denial via subtransactions
+ -- Prove each denial via independently rolled-back exception blocks.
  raised:=false;
  begin perform private.apple_bind_account_candidate('00000000-0000-4000-8000-000000000006','00000000-0000-4000-8000-000000000008');
  exception when others then raised:=true;end;

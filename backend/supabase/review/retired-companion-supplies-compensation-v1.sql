@@ -31,7 +31,8 @@ begin
   if quantity<0 or trunc(quantity)<>quantity or quantity>9007199254740991 then raise exception 'invalid_companion_supply_quantity'; end if;
   if jsonb_typeof(g.state->'bank') is distinct from 'object' then raise exception 'invalid_shared_bank'; end if;
   b:=g.state#>'{bank,gold}';
-  if b is not null and jsonb_typeof(b) not in ('number','null') then raise exception 'invalid_shared_bank_gold'; end if;
+  -- Match the canonical save normalizer: missing Gold is legacy zero; explicit JSON null is invalid.
+  if b is not null and jsonb_typeof(b) is distinct from 'number' then raise exception 'invalid_shared_bank_gold'; end if;
   bank_gold:=coalesce((b#>>'{}')::numeric,0);
   if bank_gold<0 or trunc(bank_gold)<>bank_gold or bank_gold>9007199254740991 then raise exception 'invalid_shared_bank_gold'; end if;
   next_gold:=bank_gold+quantity*50;

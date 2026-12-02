@@ -65,7 +65,7 @@ export function DetailedPatchNotesScreen({
 
     {releases.length>1?<View style={s.versionBlock}>
       <Text style={s.sectionLabel}>VERSION</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.versionRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.versionRow}>
         {releases.map(note=>{
           const selected=note.version===selectedNote?.version;
           const upcoming=compareReleaseVersions(note.version,currentVersion)>0;
@@ -91,7 +91,7 @@ export function DetailedPatchNotesScreen({
 
     {sections.length?<View style={s.notesArea}>
       <Text style={s.sectionLabel}>CHANGES</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categoryTabs} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.categoryTabs} accessibilityRole="tablist">
         {sections.map(section=>{
           const selected=section.category===selectedSection?.category;
           return <Pressable key={section.category} accessibilityRole="tab" accessibilityState={{selected}} onPress={()=>setSelectedCategory(section.category)} style={({pressed})=>[s.categoryTab,selected&&s.categoryTabSelected,pressed&&s.pressed]}>

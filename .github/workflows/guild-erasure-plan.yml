@@ -1,0 +1,18 @@
+name: Guild erasure departure reference validation
+on:
+  pull_request:
+    paths:
+      - 'backend/tests/fixtures/guild-erasure-plan*.mjs'
+      - '.github/workflows/guild-erasure-plan.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test backend/tests/fixtures/guild-erasure-plan.test.mjs

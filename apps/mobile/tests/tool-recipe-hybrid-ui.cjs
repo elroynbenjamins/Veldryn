@@ -11,7 +11,7 @@ const catalog=read('src/content/gathering-tools.ts');
 const source=read('src/core/working-toward.ts');
 
 assert.match(screen,/<GatheringToolLoadoutPanel state=\{state\} skillId=\{gatheringSkill\}/,'Skill screen delegates to the reviewed tier-first tool panel');
-assert.match(toolPanel,/const \[inspected,setInspected\]=useState<Tier\|null>\(null\)/,'Initial selection follows the equipped loadout');
+assert.match(toolPanel,/const \[inspected,setInspected\]=useState<Tier\|null>\(\(\)=>defaultTool\?\.tier\?\?null\)/,'Initial selection follows the equipped loadout and remains stable');
 assert.match(toolPanel,/const selected=tools\.find\(tool=>tool\.tier===inspected\)\?\?defaultTool/,'Only one selected tier is inspected');
 assert.match(toolPanel,/const selectTier=\(tier:Tier\)=>setInspected\(tier\)/,'Selecting a tier never toggles equipment or collapses the detail');
 assert.match(toolPanel,/const \[tab,setTab\]=useState<Tab>\('saved'\)/,'Saved copies are the first detail tab');

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'docs/operations/account-erasure-begin-candidate.sql'
+      - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
       - 'backend/tests/fixtures/account-erasure-begin-test.sql'
       - 'backend/supabase/migrations/20261119183000_online_account_deletion_requests_v1.sql'
       - '.github/workflows/account-erasure-begin.yml'

@@ -26,6 +26,17 @@ begin
  if not exists(select 1 from pg_roles where rolname=role_name
    and not rolcanlogin and not rolinherit and not rolbypassrls and not rolsuper)
  then raise exception 'PREFLIGHT_ROLE_IS_PRIVILEGED';end if;
+ if not exists(select 1 from pg_roles
+   where rolname='veldryn_apple_notification_preflight_login'
+    and not rolcanlogin and not rolinherit and not rolbypassrls and not rolsuper)
+ then raise exception 'PREFLIGHT_GATEWAY_NOT_LOCKED';end if;
+ if not pg_has_role('veldryn_apple_notification_preflight_login',
+   role_name,'SET') or
+   pg_has_role('veldryn_apple_notification_preflight_login',
+    role_name,'USAGE') or
+   has_column_privilege('veldryn_apple_notification_preflight_login',
+    'private.apple_notification_tasks_candidate','lease_token','SELECT')
+ then raise exception 'PREFLIGHT_GATEWAY_INHERITED_UNSAFE_PRIVILEGES';end if;
  if not has_column_privilege(role_name,
    'private.apple_notification_inbox_candidate','account_id','SELECT')
    or not has_column_privilege(role_name,

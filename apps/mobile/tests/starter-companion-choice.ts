@@ -1,3 +1,5 @@
+import {companionTutorialContext} from '../src/core/companion-tutorial';
+import {companionTutorialText} from '../src/i18n/companion-tutorial';
 import {createCharacter,newGame} from '../src/core/game';
 import {chooseStarterCombatCompanion,reconcileCombatCompanionUnlocks,starterCombatCompanionChoicePending,starterCombatCompanionChoices,unlockCombatCompanion} from '../src/core/combat-companions';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
@@ -20,6 +22,9 @@ function oldMinesReady<T extends ReturnType<typeof unlocked>>(state:T){return {.
 const damage=unlocked('WAYFINDER');
 equal(damage.account.unlockedCombatCompanionIds?.length??0,0,'claiming Into Ironwood must wait for a starter choice');
 equal(starterCombatCompanionChoicePending(damage),true);
+const guideContext=companionTutorialContext(damage,'Collection');
+equal(guideContext.text,'Choose your first companion above. Any class can choose any role.');
+for(const language of ['de','es','nl','it','fr','ru','tr'] as const)equal(companionTutorialText(language,guideContext.text)!==guideContext.text,true,'starter guide localized: '+language);
 deepEqual(starterCombatCompanionChoices(damage).map(row=>row.id),['UNIT_001','UNIT_002','UNIT_003'],'damage classes may choose all roles');
 deepEqual(starterCombatCompanionChoices(unlocked('IRONWARDEN')).map(row=>row.id),['UNIT_001','UNIT_002','UNIT_003'],'tank classes may choose all roles');
 deepEqual(starterCombatCompanionChoices(unlocked('DAWNKEEPER')).map(row=>row.id),['UNIT_001','UNIT_002','UNIT_003'],'support classes may choose all roles');

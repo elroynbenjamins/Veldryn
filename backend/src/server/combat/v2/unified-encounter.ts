@@ -5,7 +5,7 @@
  * This file has NO live game route importer. Missing equipment affix math and
  * boss final balance deliberately remain outside the production game.
  */
-import {simulateCombat} from '../engine';
+import {simulateCombat} from '../engine-v2-review';
 import type {CombatInput,CombatResult} from '../types';
 import {simulateCombatWithSkillsV2,type VerifiedSkillBuildV2} from './skill-effects';
 import {compileEnemiesForCombatV2} from './enemy-bridge';

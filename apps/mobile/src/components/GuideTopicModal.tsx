@@ -5,6 +5,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {GAME_GUIDE_CATEGORIES,GAME_GUIDE_STEPS,gameGuideStepAction,type GameGuideAction,type GameGuideDestination,type GameGuideDefinition} from '../core/onboarding';
+import {upgradeGuideText} from '../i18n/upgrade-guide';
 import {dungeonGuideText} from '../i18n/dungeon-home-guide';
 import {guildGuideFollowupText,guildGuideSectionTitle} from '../i18n/guild-guide-library';
 import {companionTutorialText} from '../i18n/companion-tutorial';
@@ -28,7 +29,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
  canNavigate?:boolean;
 }){
  const contextLanguage=useGameLanguage(),language=languageOverride??contextLanguage;
- const a=(text:string,params?:Record<string,string|number>)=>{const local=accountText(language,text,params);if(local!==text)return local;const dungeon=dungeonGuideText(language,text);return dungeon!==text?dungeon:guildGuideFollowupText(language,text);};
+ const a=(text:string,params?:Record<string,string|number>)=>{const local=accountText(language,text,params);if(local!==text)return local;const dungeon=dungeonGuideText(language,text);if(dungeon!==text)return dungeon;const upgrades=upgradeGuideText(language,text,params);return upgrades!==text?upgrades:guildGuideFollowupText(language,text);};
  const t=(label:Parameters<typeof guideHubText>[1])=>guideHubText(language,label);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const scrollRef=useRef<ScrollViewInstance>(null);
@@ -56,7 +57,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
      const section=action?.companionSection;
      const companionLabel=section?companionTutorialText(language,section==='Collection'?'Open Roster':'Open '+section):undefined;
      const guildLabel=action?.guildSection?guildGuideSectionTitle(language,action.guildSection,({Home:'Guild Home','Activities/Quests':'Guild Quests','Progress/Projects':'Guild Projects',Hall:'Guild Hall',PvE:'Raid Gate'} as const)[action.guildSection]):undefined;
-     const actionLabel=action?(companionLabel??t('Open screen')+': '+(guildLabel??a(action.skillId?({faith:'Faith',smithing:'Smithing',enchanting:'Enchanting'} as const)[action.skillId]:action.destination==='Coop'?'Co-op Dungeons':action.destination))):undefined;
+     const actionLabel=action?(companionLabel??t('Open screen')+': '+(guildLabel??a(action.inventorySection==='gem_pouch'?'Gem Pouch':action.skillId?({faith:'Faith',smithing:'Smithing',enchanting:'Enchanting'} as const)[action.skillId]:action.destination==='Coop'?'Co-op Dungeons':action.destination))):undefined;
      return <View key={index} style={s.step}>
       <View style={s.stepMarker}><Text style={s.number}>{index+1}</Text></View>
       <View style={s.stepCopy}><Text style={s.detail}>{a(step)}</Text>

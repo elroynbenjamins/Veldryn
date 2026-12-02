@@ -1,4 +1,4 @@
-/** Structural port of the Exploration #1723 server snapshot; no cross-branch import.
+/** Structural port of the current-main Exploration/Scouting #2165 server snapshot; no cross-branch import.
  * Only actual account discovery IDs and character-discovered routes are evidence.
  * Retained travel/access, timers, assignments and legacy reports are NOT discoveries.
  */

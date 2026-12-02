@@ -74,3 +74,36 @@ const reviewCases:[string,()=>void][]=[
 ];
 for(const [name,run] of reviewCases){run();console.log('PASS objective review: '+name)}
 console.log('PASS '+reviewCases.length+' objective review scenarios');
+
+import {CLASSES} from '../src/content/classes';
+import {starterCombatGuideReview as combatGuide,starterUpgradeGuideReview as upgradeGuide} from '../src/core/starter-learning-review';
+const scope={characterId:'review-hero',revision:4};
+const combatBase={classId:'IRONWARDEN',actionState:'idle' as const,targetAvailable:true,foodConfigured:true,carriedHealingFood:10,queuedHealingFood:10,recoveryAvailable:true};
+const upgradeBase={equippedUpgrade:false,ownedEquippableUpgrade:false,recipeAvailable:true,recipeAffordable:true,missingMaterials:false,reachableMaterialSource:false,craftState:'idle' as const};
+const starterChecks:[string,()=>void][]=[
+ ...CLASSES.map(c=>['class '+c.id+' uses actual role, not a safety guarantee',()=>{const v=combatGuide(scope,{...scope,value:{...combatBase,classId:c.id}});assert.equal(v.id,'review_hunt');assert.equal(v.role,c.role);assert.equal(v.authorizesAction,false)}] as [string,()=>void]),
+ ['unselected carried food',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,foodConfigured:false,queuedHealingFood:0}}).id,'configure_food')],
+ ['depleted supplies with recovery',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,carriedHealingFood:0,queuedHealingFood:0}}).id,'replenish_food')],
+ ['depleted supplies without recovery',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,carriedHealingFood:0,queuedHealingFood:0,recoveryAvailable:false}}).id,'food_unavailable')],
+ ['running hunt does not redirect to food configuration',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,actionState:'running',queuedHealingFood:0}}).id,'hunt_running')],
+ ['claimable hunt prioritizes collection',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,actionState:'claimable',queuedHealingFood:0}}).id,'collect_hunt')],
+ ['pending hunt is not retried blindly',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,actionState:'pending'}}).id,'review_pending')],
+ ['failed hunt exposes recovery',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,actionState:'failed'}}).id,'recover_hunt')],
+ ['unavailable hunt target',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,targetAvailable:false}}).id,'choose_available_hunt')],
+ ['reject contradictory food evidence',()=>assert.equal(combatGuide(scope,{...scope,value:{...combatBase,queuedHealingFood:11}}).id,'review_pending')],
+ ['reject stale or cross-character evidence',()=>{assert.equal(combatGuide(scope,{...scope,revision:3,value:combatBase}).id,'review_pending');assert.equal(upgradeGuide(scope,{...scope,characterId:'other',value:upgradeBase}).id,'review_pending')}],
+ ['missing evidence is quiet',()=>{assert.equal(combatGuide(scope).id,'review_pending');assert.equal(upgradeGuide(scope).id,'review_pending')}],
+ ['already equipped upgrade needs no new craft',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,equippedUpgrade:true}}).id,'upgrade_equipped')],
+ ['owned usable gear prioritized over recipe',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,ownedEquippableUpgrade:true}}).id,'equip_owned_upgrade')],
+ ['affordable available recipe',()=>assert.equal(upgradeGuide(scope,{...scope,value:upgradeBase}).id,'review_recipe')],
+ ['missing materials with reachable source',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,recipeAffordable:false,missingMaterials:true,reachableMaterialSource:true}}).id,'find_materials')],
+ ['unreachable material source does not send player there',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,recipeAffordable:false,missingMaterials:true}}).id,'review_other_sources')],
+ ['locked recipe not offered',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,recipeAvailable:false,recipeAffordable:false}}).id,'review_other_sources')],
+ ['queued craft is not completion',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,craftState:'running'}}).id,'craft_running')],
+ ['ready forge result must be claimed',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,craftState:'claimable'}}).id,'claim_craft')],
+ ['pending or failed craft distinct',()=>{assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,craftState:'pending'}}).id,'review_pending');assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,craftState:'failed'}}).id,'recover_craft')}],
+ ['contradictory recipe evidence fails closed',()=>assert.equal(upgradeGuide(scope,{...scope,value:{...upgradeBase,missingMaterials:true}}).id,'review_pending')],
+ ['projections do not mutate or authorize rewards',()=>{const e={...scope,value:{...upgradeBase}};const before=JSON.stringify(e);const v=upgradeGuide(scope,e);assert.equal(JSON.stringify(e),before);assert.equal(v.authorizesAction,false);assert.equal(v.grantsReward,false)}],
+];
+for(const [name,run] of starterChecks){run();console.log('PASS starter review: '+name)}
+console.log('PASS '+starterChecks.length+' starter review scenarios');

@@ -12,9 +12,9 @@ import {spacing,typography} from '../theme/theme';
 
 const store=createSectionGuideStore(AsyncStorage);
 type GuideText={title:string;body:string;detail?:string;topics?:readonly {id:string;title:string;body:string}[]};
-type Props={scope:string;area:string;section:string;guide:GuideText;translate?:(value:string)=>string;showReplay?:boolean;placement?:'card'|'header';header?:ReactNode;stepThrough?:boolean};
+type Props={scope:string;area:string;section:string;guide:GuideText;context?:string;translate?:(value:string)=>string;showReplay?:boolean;placement?:'card'|'header';header?:ReactNode;stepThrough?:boolean};
 /** One unobtrusive tip on first entry to each tab. Tabs and actions remain usable. */
-export function SectionGuide({scope,area,section,guide,translate,showReplay=true,placement='card',header,stepThrough=false}:Props){
+export function SectionGuide({scope,area,section,guide,context,translate,showReplay=true,placement='card',header,stepThrough=false}:Props){
  const C=useGameTheme(),language=useGameLanguage();
  const t=(value:string)=>{const mapped=translate?.(value)??value;return mapped===value?accountText(language,value):mapped;};
  const identity=area+':'+scope;
@@ -36,6 +36,7 @@ export function SectionGuide({scope,area,section,guide,translate,showReplay=true
  const selectedTopic=topics[Math.min(topicIndex,Math.max(0,topics.length-1))];
  const displayTitle=area==='guild'?guildGuideSectionTitle(language,section,t(guide.title)):t(guide.title);
  const dungeonHeader=area==='dungeon';
+ const companionHeader=area==='companions';
  const expanded=!seen||open?.identity===identity&&open?.section===section;
  const close=()=>{
   setOpen(null);setMore(false);setTopicIndex(0);
@@ -49,7 +50,7 @@ export function SectionGuide({scope,area,section,guide,translate,showReplay=true
   const trigger=<Pressable
     accessibilityRole="button"
     accessibilityLabel={dungeonHeader?t('Open dungeon guide'):t('Show guide for this tab')}
-    accessibilityHint={dungeonHeader?t('Dungeon handbook'):t('Open help for the current Guild section')}
+    accessibilityHint={dungeonHeader?t('Dungeon handbook'):t(companionHeader?'Show guide for this tab':'Open help for the current Guild section')}
     accessibilityState={{expanded:visible}}
     hitSlop={4}
     onPress={()=>{setOpen({identity,section});setMore(false);setTopicIndex(0)}}
@@ -64,7 +65,7 @@ export function SectionGuide({scope,area,section,guide,translate,showReplay=true
      <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill} onPress={close}/>
      <View accessibilityViewIsModal onAccessibilityEscape={close} style={[styles.dialog,{backgroundColor:C.panel,borderColor:C.selectionLine}]}>
       <View style={styles.dialogHeading}>
-       {area==='guild'?<View style={[styles.guideIcon,{backgroundColor:C.selection,borderColor:C.selectionLine}]}><ThemedIcon name="guild" size={22}/></View>:null}
+       {area==='guild'||companionHeader?<View style={[styles.guideIcon,{backgroundColor:C.selection,borderColor:C.selectionLine}]}><ThemedIcon name={companionHeader?'companions':'guild'} size={22}/></View>:null}
        <View style={styles.copy}>
         <Text style={[styles.dialogEyebrow,{color:C.accent}]}>{t(dungeonHeader?'Dungeon guide':'SECTION GUIDE')}</Text>
         <Text accessibilityRole="header" style={[styles.dialogTitle,{color:C.text}]}>{displayTitle}</Text>
@@ -75,6 +76,7 @@ export function SectionGuide({scope,area,section,guide,translate,showReplay=true
       </View>
       <ScrollView key={stepThrough?`step-${topicIndex}`:section} style={styles.dialogScroll} contentContainerStyle={styles.dialogScrollContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} nestedScrollEnabled>
        <Text style={[styles.dialogBody,{color:C.muted}]}>{t(guide.body)}</Text>
+       {context?<View style={[styles.contextCard,{backgroundColor:C.selection,borderColor:C.selectionLine}]}><Text style={[styles.dialogDetail,{color:C.text}]}>{context}</Text></View>:null}
        {topics.length>0?(stepThrough?selectedTopic?<View style={styles.topicContent}>
         <Text accessibilityRole="header" style={[styles.topicHeading,{color:C.text}]}>{t(selectedTopic.title)}</Text>
         <Text style={[styles.topicBody,{color:C.muted}]}>{t(selectedTopic.body)}</Text>
@@ -161,7 +163,7 @@ const styles=StyleSheet.create({
  closeText:{fontSize:24,lineHeight:27,fontWeight:'500'},
  detailButton:{minHeight:44,alignSelf:'flex-start',justifyContent:'center',paddingRight:15},
  detailToggle:{fontSize:13,fontWeight:'800'},
- dialogDetail:{fontSize:13,lineHeight:19},
+ contextCard:{borderLeftWidth:2,borderRadius:6,padding:8},dialogDetail:{fontSize:13,lineHeight:19},
  confirmButton:{marginTop:2,minHeight:46,paddingHorizontal:12,paddingVertical:10,alignItems:'center',justifyContent:'center',borderRadius:10,borderWidth:1},
  confirmText:{fontSize:14,fontWeight:'900',textAlign:'center'},
 });

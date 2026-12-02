@@ -28,7 +28,7 @@ async function run(){
    create table private.qa_gold_inbox(source_key text primary key);
    create table private.qa_entitlements(account_id uuid primary key,vip boolean not null,vip_plus boolean not null);
    create function private.commerce_entitlements_v1(p_account_id uuid) returns table(vip boolean,vip_plus boolean)
-   language sql stable as $ select e.vip,e.vip_plus from private.qa_entitlements e where e.account_id=p_account_id $;
+   language sql stable as $$ select e.vip,e.vip_plus from private.qa_entitlements e where e.account_id=p_account_id $$;
    insert into private.qa_entitlements values ('${accountId}',false,false);
    create table private.reward_inbox_v1(id uuid primary key default gen_random_uuid(),account_id uuid not null,source_key text not null,source_kind text not null check(source_kind in ('party','guild','dungeon','gift')),source_id uuid not null,title text not null,body text not null,attachments jsonb not null,claimed_at timestamptz,unique(account_id,source_key));
    insert into public.characters values ('${characterId}','${accountId}',100),('${otherId}','${accountId}',50);

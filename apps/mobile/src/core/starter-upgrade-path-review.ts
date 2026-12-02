@@ -6,7 +6,7 @@
  */
 type Scope={accountId:string;characterId:string;revision:number};
 type Bound<T>=Scope&{value:T};
-export type StarterMaterialSourceKind='gathering'|'combat'|'quest'|'processing'|'vendor';
+export type StarterMaterialSourceKind='gathering'|'combat'|'quest'|'processing';
 export type StarterMaterialSource={
  kind:StarterMaterialSourceKind;
  sourceId:string;
@@ -32,7 +32,7 @@ const token=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0&&v.l
 const whole=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const scopeValid=(s:Scope)=>!!s&&token(s.accountId)&&token(s.characterId)&&whole(s.revision);
 const same=<T>(s:Scope,e:Bound<T>|undefined):e is Bound<T>=>scopeValid(s)&&!!e&&e.accountId===s.accountId&&e.characterId===s.characterId&&e.revision===s.revision&&!!e.value;
-const sourceValid=(s:StarterMaterialSource)=>!!s&&['gathering','combat','quest','processing','vendor'].includes(s.kind)&&token(s.sourceId)&&typeof s.released==='boolean'&&typeof s.accessible==='boolean';
+const sourceValid=(s:StarterMaterialSource)=>!!s&&['gathering','combat','quest','processing'].includes(s.kind)&&token(s.sourceId)&&typeof s.released==='boolean'&&typeof s.accessible==='boolean';
 const inputValid=(i:StarterRecipeInputEvidence)=>!!i&&token(i.itemId)&&whole(i.required)&&i.required>0&&whole(i.inventory)&&whole(i.bank)&&Array.isArray(i.sources)&&i.sources.every(sourceValid);
 const result=<T extends string>(id:T)=>({id,authorizesAction:false as const,grantsReward:false as const});
 

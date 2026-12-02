@@ -33,12 +33,14 @@ let balances:SoloRewardGrantV2[]=[];
 let inbox:SoloRewardReceiptV2[]=[];
 let failOnGrant=false,failOnInbox=false,failOnLedger=false,failAfterCommit=false;
 let forbiddenSql:string|null=null;
+let failOnAccountLock=false;
 let forgedGrantProof=false,forgedInboxProof=false,mutateWriterScope=false;
 let lastWriterClient:CombatV2RewardSqlTransaction|null=null;
 let openConnections=0,commits=0,rollbacks=0,issued=0;
 let chain:Promise<void>=Promise.resolve();
 class FakeClient implements CombatV2PinnedSqlClient{
  private held=false;
+ private accountLocked=false;
  private unlock:(()=>void)|null=null;
  private pending:SoloRewardReceiptV2|null=null;
  private stagedGrants:SoloRewardGrantV2[]=[];
@@ -64,8 +66,17 @@ class FakeClient implements CombatV2PinnedSqlClient{
    return rows([]);
   }
   if(sql==='ROLLBACK'){if(this.held){rollbacks++;this.finish();}return rows([]);}
+  if(sql===`select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::uuid,0))`){
+   assert.equal(this.held,true);
+   assert.equal(this.accountLocked,false,'account lock must be acquired once');
+   assert.deepEqual(params,[scope.accountId]);
+   if(failOnAccountLock)throw Error('synthetic_account_lock_failure');
+   this.accountLocked=true;
+   return rows([]);
+  }
   if(sql.includes('from private.combat_v2_solo_snapshots_v1')&&sql.includes('for update')){
    assert.equal(this.held,true);
+   assert.equal(this.accountLocked,true,'account lock precedes encounter lock');
    if(params[0]!==scope.encounterId)return rows([]);
    return rows([{account_id:scope.accountId,character_id:scope.characterId,
     snapshot_digest:snapDigest,payload:{snapshotDigest:snapDigest}}]);
@@ -79,12 +90,14 @@ class FakeClient implements CombatV2PinnedSqlClient{
   }
   if(sql==='qa_grant'){
    assert.equal(this.held,true);
+   assert.equal(this.accountLocked,true,'grant requires canonical account lock');
    lastWriterClient=this;
    if(failOnGrant)throw Error('synthetic_grant_failure');
    this.stagedGrants.push(clone(params[0] as SoloRewardGrantV2));return rows([]);
   }
   if(sql==='qa_inbox'){
    assert.equal(this.held,true);
+   assert.equal(this.accountLocked,true,'Inbox requires canonical account lock');
    lastWriterClient=this;
    if(failOnInbox)throw Error('synthetic_inbox_failure');
    this.stagedInbox.push(clone(params[0] as SoloRewardReceiptV2));return rows([]);
@@ -98,7 +111,7 @@ class FakeClient implements CombatV2PinnedSqlClient{
   throw Error('unexpected_sql_query:'+sql.slice(0,50));
  }
  private finish(){
-  this.held=false;this.pending=null;this.stagedGrants=[];
+  this.held=false;this.accountLocked=false;this.pending=null;this.stagedGrants=[];
   this.stagedInbox=[];const unlock=this.unlock;this.unlock=null;unlock?.();
  }
  release(){assert.equal(this.held,false,'Connection leaked open transaction');openConnections--;}
@@ -132,6 +145,11 @@ async function run(){
  assert.equal(await store.load(scope),null);
  await rejected(store.commitOnce(scope,{...receipt,receiptDigest:'0'.repeat(64)}),/invalid_digest/);
  await rejected(store.commitOnce({...scope,accountId:'FORGED'},receipt),/invalid_receipt/);
+ failOnAccountLock=true;
+ await rejected(store.commitOnce(scope,receipt),/synthetic_account_lock_failure/);
+ failOnAccountLock=false;
+ assert.equal(saved,null);assert.equal(balances.length,0);assert.equal(inbox.length,0);
+ assert.equal(openConnections,0,'account lock failure releases connection');
  failOnGrant=true;
  await rejected(store.commitOnce(scope,receipt),/synthetic_grant_failure/);
  failOnGrant=false;

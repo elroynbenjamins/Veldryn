@@ -101,6 +101,10 @@ function checkSnapshot(scope:TrustedSoloIdentityV2,row:LockedSnapshotRow|undefin
   (row.payload as {snapshotDigest?:string}).snapshotDigest!==receipt.snapshotDigest)
   fail('snapshot_provenance_conflict');
 }
+// Match the deployed legacy account-save lock before taking any encounter lock.
+// UUID normalization matches the deployed function's uuid parameter rendering.
+const LOCK_ACCOUNT=
+ `select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::uuid,0))`;
 const SELECT_SNAPSHOT=
 `select account_id::text as account_id, character_id::text as character_id,
         snapshot_digest,payload
@@ -163,7 +167,10 @@ export function transactionalSoloRewardStoreV2(
    try{
     await tx.query('BEGIN');
     transactionStarted=true;
-    // Every contender for the same encounter locks this row first.
+    // Serialize with the existing account save and cross-character writers first.
+    // Never acquire the encounter row before this account lock.
+    await tx.query(LOCK_ACCOUNT,[scope.accountId]);
+    // Every contender for the same encounter then locks this row.
     const snapshots=await tx.query<LockedSnapshotRow>(SELECT_SNAPSHOT,[scope.encounterId]);
     if(snapshots.rows.length!==1)fail('snapshot_missing_or_duplicate');
     checkSnapshot(scope,snapshots.rows[0],receipt);

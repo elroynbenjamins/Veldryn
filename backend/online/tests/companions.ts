@@ -37,10 +37,11 @@ async function main(){
  assert.equal(actor.role,'tank');assert.ok(actor.abilities.some(x=>x.tags?.includes('combat_companion')));assert.equal(actor.stats.attackPower,frozen.normalized.snapshot.attackPower,'assist does not rewrite character gear stats');
  const forged=structuredClone(state);forged.character!.equippedCombatCompanionId='UNIT_002';assert.throws(()=>deriveOnlineCoopLoadout('alice',forged,version));
  state.account.companionSanctuary!.expeditionPensLevel=1;
- const supplyVersion=version,supplyGold=state.character!.gold;lost=true;
- assert.equal((await request({type:'companion_supplies'},'comp-supply-001')).status,503);
- assert.equal((await request({type:'companion_supplies'},'comp-supply-001',supplyVersion)).status,200);
- assert.equal(state.character!.gold,supplyGold-250);assert.equal(state.account.companionMaterials!.SUPPLIES,5);
+ const supplyVersion=version,supplyGold=state.character!.gold,supplyCommits=commits;
+ state.account.companionMaterials={...state.account.companionMaterials,SUPPLIES:5};
+ assert.equal((await request({type:'companion_supplies'},'comp-supply-001')).status,400);
+ assert.equal(version,supplyVersion);assert.equal(commits,supplyCommits);
+ assert.equal(state.character!.gold,supplyGold);assert.equal(state.account.companionMaterials!.SUPPLIES,5);
  assert.equal((await request({type:'companion_supplies',args:{gold:0}},'comp-supply-forged')).status,400);
  state.account.combatCompanionProgress!.UNIT_001.bondLevel=2;state.account.combatCompanionProgress!.UNIT_001.bondXp=90;
  assert.equal((await request({type:'companion_bond_reward',args:{id:'UNIT_001'}},'comp-bond-first')).status,200);

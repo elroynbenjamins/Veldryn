@@ -1,6 +1,7 @@
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle} from './types';
 import * as game from './game';
 import {migrateRetiredStoryRewards} from './retired-story-rewards';
+import {migrateRetiredCompanionSupplies} from './retired-companion-supplies';
 import * as events from './live-events';
 import {redeemFrostfallLightGold} from './frostfall-light-gold';
 import {attemptEquipmentUpgrade,replaceGem,socketGem,unsocketGem} from './equipment-enhancement';
@@ -226,6 +227,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;
  // Reconcile retired story rewards within the same authoritative command write.
  state=reconcileAccountProfileIcon(migrateRetiredStoryRewards(state,now));
+ state=migrateRetiredCompanionSupplies(state);
  state=game.recoverOrphanedFaithPractice(state,now);
  // Advance all running Forge slots exactly once before a command can replace
  // or activate a Supply tier. In particular, never give past work a fresh

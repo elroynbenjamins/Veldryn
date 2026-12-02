@@ -63,9 +63,10 @@ begin
   or p_observed_ms is null or p_observed_ms<=0
  then raise exception 'INVALID_SUPPORTER_EVIDENCE';end if;
 
- -- Read the immutable verified notification account first, then acquire
- -- locks in canonical erasure/commerce order: fence -> task -> binding ->
- -- subscription snapshot -> ledger -> progress/projection -> receipt.
+ -- Read the immutable verified notification account first. Acquire
+ -- the shared restricted account serial gate BEFORE task, binding,
+ -- subscription snapshot, ledger, progress/projection and receipt.
+ -- The deletion fence itself remains READ ONLY to the Apple worker.
  select * into v_event from private.apple_notification_inbox_candidate
  where notification_id=p_notification;
  if not found or v_event.state<>'queued'
@@ -74,8 +75,11 @@ begin
   or v_event.original_transaction_id is distinct from p_original
   or v_event.transaction_id is distinct from p_event_tx
  then raise exception 'SUPPORTER_NOTIFICATION_BINDING';end if;
+ -- Acquired by SECURITY INVOKER helper; the gate row remains locked
+ -- until the caller's PostgreSQL transaction COMMIT/ROLLBACK.
+ perform private.apple_settlement_account_guard_candidate(v_event.account_id);
  select fenced into v_fenced from private.account_erasure_write_fence_candidate
- where account_id=v_event.account_id for update;
+ where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'SUPPORTER_WRITE_FENCED';end if;
  select is_anonymous into v_anonymous from auth.users
  where id=v_event.account_id for share;

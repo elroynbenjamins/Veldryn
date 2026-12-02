@@ -11,6 +11,7 @@ create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
 create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 create table private.apple_commerce_projection_candidate(
  account_id uuid primary key references auth.users(id) on delete restrict,
  vip boolean not null default false,vip_plus boolean not null default false,
@@ -29,6 +30,8 @@ insert into auth.users values
 insert into private.account_erasure_write_fence_candidate values
  ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('00000000-0000-4000-8000-000000000001');
 insert into private.apple_account_bindings_candidate values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 insert into private.account_commerce_entitlements_v1 values
@@ -52,6 +55,14 @@ declare
  refund_signed bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-10000;
  refund_time bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-20000;
 begin
+ if has_function_privilege('veldryn_apple_settlement_lock_candidate',
+  'private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)',
+  'EXECUTE') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_transactions_candidate','INSERT') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+    'private.apple_notification_receipts_candidate','INSERT')
+ then raise exception 'LOCK_ROLE_IS_A_SETTLEMENT_WRITER';end if;
  if has_function_privilege('authenticated','private.apple_notification_claim_kind_candidate(text)','EXECUTE') or
    has_function_privilege('authenticated',
    'private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)',
@@ -103,6 +114,22 @@ begin
  if exists(select 1 from private.apple_transactions_candidate) or
     exists(select 1 from private.apple_notification_receipts_candidate)
  then raise exception 'NEGATIVE_CASE_PERSISTED';end if;
+ -- Without a provisioned per-account serial gate, a valid signed fact
+ -- MUST fail before writing any ledger row or a durable receipt.
+ delete from private.account_erasure_serial_gate_candidate where account_id=a;
+ denied:=false;
+ begin
+  perform private.apple_notification_commit_permanent_candidate(
+   purchase_id,1,(claim->>'leaseToken')::uuid,
+   'vip','1002','1001',buy_time,signed_time,null,repeat('e',64));
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'MISSING_GATE_SETTLED_VIP';end if;
+ if exists(select 1 from private.apple_transactions_candidate)
+ then raise exception 'MISSING_GATE_CHANGED_LEDGER';end if;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(a);
  proof:=private.apple_notification_commit_permanent_candidate(
   purchase_id,1,(claim->>'leaseToken')::uuid,
   'vip','1002','1001',buy_time,signed_time,null,repeat('e',64));
@@ -153,6 +180,7 @@ begin
   'reconcile_transaction',a,'2001','2002');
  claim:=private.apple_notification_claim_kind_candidate('reconcile_transaction');
  if claim->>'notificationId' is distinct from blocked_id::text then raise exception 'BLOCKED_CLAIM';end if;
+ perform private.account_erasure_serial_gate_begin_candidate(a);
  update private.account_erasure_write_fence_candidate set fenced=true where account_id=a;
  denied:=false;
  begin

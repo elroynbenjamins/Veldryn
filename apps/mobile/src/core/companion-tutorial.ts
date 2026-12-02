@@ -1,7 +1,7 @@
 import type {TutorialPreferenceStorage} from './tutorial-preferences';
 import type {GameState} from './types';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
-import {combatCompanionUiModel} from './combat-companions';
+import {combatCompanionUiModel,starterCombatCompanionChoicePending} from './combat-companions';
 
 export type CompanionTourSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
 export const COMPANION_TOUR_STEPS:readonly {section:CompanionTourSection;title:string;body:string;hint:string;action:string}[]=[
@@ -16,11 +16,12 @@ export function normalizeCompanionTourStep(value:unknown){return typeof value===
 export function companionTutorialContext(state:GameState,section:CompanionTourSection):{text:string;name?:string}{
  const owned=COMBAT_COMPANIONS.filter(row=>state.account.unlockedCombatCompanionIds?.includes(row.id));
  if(section==='Collection'){
+  if(starterCombatCompanionChoicePending(state))return {text:'Choose your first companion above. Any class can choose any role.'};
   const equipped=owned.find(row=>row.id===state.character?.equippedCombatCompanionId);
   if(equipped)return {text:'{name} is already equipped and helps in combat.',name:equipped.name};
   const compatible=owned.find(row=>combatCompanionUiModel(state,row.id)?.compatible);
   if(compatible)return {text:'{name} has joined you. After this guide, open its portrait and choose Equip companion.',name:compatible.name};
-  return {text:owned.length?'Your companion shares your character’s role. Recruit a different role to equip a helper.':'Companions join automatically when you meet their requirements. Check the Codex for your next recruit.'};
+  return {text:'Check the Codex for recruitment requirements and your next companion.'};
  }
  if(section==='Training')return {text:(state.account.companionEssence??0)===0?'No Essence yet? Leave training for later. You do not need to spend anything during this guide.':'Check the Gold and Essence costs before training. Upgrades are optional during this guide.'};
  if(section==='Sanctuary')return {text:!state.account.companionSanctuary?.trainingGroundLevel&&!state.account.companionSanctuary?.essenceBasinLevel?'Your reward facilities are not built yet. Build them before expecting daily XP or weekly Essence.':'Only built facilities generate rewards. Wait for their timers, then claim here.'};

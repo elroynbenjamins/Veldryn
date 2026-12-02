@@ -35,9 +35,10 @@ begin
   or p_evidence_digest is null or p_evidence_digest !~ '^[0-9a-f]{64}$'
  then raise exception 'INVALID_VERIFIED_NOTIFICATION_FACT';end if;
 
- -- First read the immutable inbox ID; the account is never supplied by a
- -- client, a JWS payload, or a foreign session. Lock shared erasure fence
- -- BEFORE task and Apple ledger locks to avoid auth/commerce lock inversion.
+ -- First read the immutable inbox ID; account comes ONLY from the
+ -- verified server inbox. Acquire the independent per-account serial gate
+ -- BEFORE task, binding and Apple ledger locks. Do not FOR UPDATE the
+ -- account-erasure fence: Apple workers must never receive fence UPDATE.
  select * into v_event from private.apple_notification_inbox_candidate
  where notification_id=p_notification;
  if not found or v_event.task_kind<>'reconcile_transaction'
@@ -46,8 +47,11 @@ begin
   or v_event.original_transaction_id is distinct from p_original
  then raise exception 'NOTIFICATION_IDENTITY_CONFLICT';end if;
 
+ -- Acquired by SECURITY INVOKER helper; the gate row remains locked
+ -- until the caller's PostgreSQL transaction COMMIT/ROLLBACK.
+ perform private.apple_settlement_account_guard_candidate(v_event.account_id);
  select fenced into v_fenced from private.account_erasure_write_fence_candidate
- where account_id=v_event.account_id for update;
+ where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'ACCOUNT_FENCED_OR_UNREGISTERED';end if;
  select is_anonymous into v_anonymous from auth.users
  where id=v_event.account_id for share;

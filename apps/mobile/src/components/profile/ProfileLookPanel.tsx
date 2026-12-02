@@ -46,7 +46,7 @@ export const WARDROBE_ASSETS:WardrobeAssets={
  effects:PROFILE_ALL_EFFECTS.map(row=>({id:row.id,name:row.name})),
 };
 /** Badges have their own owned-state provider, so they ride beside the wardrobe chips. */
-export type ChipKind=WardrobeKind|'badge';
+export type ChipKind=WardrobeKind|'badge'|'set';
 const COMMIT_DELAY_MS=700;
 export interface ProfileEquipNotice{name:string;undo:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
@@ -70,7 +70,8 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const [fullSetBusy,setFullSetBusy]=useState(false),[fullSetStatus,setFullSetStatus]=useState('');
  const fullSetInFlight=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- const [gridWidth,setGridWidth]=useState(0),[quickOpen,setQuickOpen]=useState(false);
+ const [gridWidth,setGridWidth]=useState(0),[showAll,setShowAll]=useState(false);
+ useEffect(()=>{setTryOn(null);setSheet(null)},[chip,active]);
  const saved=useMemo(()=>wardrobeEquipped(state),[state]);
  const [selection,setSelection]=useState<WardrobeEquipped>(saved);
  const [customTitle,setCustomTitle]=useState(saved.title);
@@ -121,7 +122,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    if(timerRef.current){clearTimeout(timerRef.current);timerRef.current=null;}
    pendingRef.current=null;sentRef.current=null;
    const next=JSON.parse(savedKey) as WardrobeEquipped;
-   selectionRef.current=next;setSelection(next);setCustomTitle(next.title);setTryOn(null);setSheet(null);setQuickOpen(false);setFullSetStatus('');
+   selectionRef.current=next;setSelection(next);setCustomTitle(next.title);setTryOn(null);setSheet(null);setShowAll(false);setFullSetStatus('');
    return;
   }
   if(pendingRef.current)return;
@@ -163,9 +164,17 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   if(!row.unlocked){setSheet(row);return}
   const before=selection,next=wardrobeSelection(before,row);
   if(!newUltraLuxePatchAllowed(stateRef.current,{accountId:accountRef.current,characterId:stateRef.current.character?.id??''},verifiedRef.current,wardrobeChanges(before,next)))return;
-  if(tryOn)setTryOn(null);
+  setTryOn(null);
+  if(row.kind==='title')setCustomTitle(next.title);
+  if(!Object.keys(wardrobeChanges(before,next)).length)return;
+  const owner=accountRef.current,characterId=stateRef.current.character?.id;
   setSelection(next);queueCommit(next);
-  onNotice?.({name:row.name,undo:()=>{setSelection(before);queueCommit(before);onNotice?.(null)}});
+  onNotice?.({name:row.name,undo:()=>{
+   if(accountRef.current!==owner||stateRef.current.character?.id!==characterId)return;
+   const current=selectionRef.current,restored=undoQuickSet(current,before,next);
+   if(row.kind==='title'&&restored.title!==current.title)setCustomTitle(restored.title);
+   setSelection(restored);queueCommit(restored);onNotice?.(null)
+  }});
  };
  const equipSet=(setId:string,choiceId:string,name:string)=>{
   if(fullSetInFlight.current)return;
@@ -211,7 +220,14 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
 
  if(!character)return null;
  const category=categories.find(row=>row.kind===chip);
- const sections=wardrobeVisualSections(category?.rows??[]);
+ const visibleRows=(category?.rows??[]).filter(row=>showAll||row.unlocked);
+ const sections=wardrobeVisualSections(visibleRows);
+ const picked=category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id);
+ const selectRow=(row:WardrobeRow)=>{
+  if(fullSetInFlight.current)return;
+  if(!row.unlocked){setSheet(row);return}
+  setTryOn(row);
+ };
  const artwork=(row:WardrobeRow,size:number):ReactNode=>{
   if(row.kind==='icon')return <ProfileIcon id={row.id} classId={character.classId} size={size}/>;
   if(row.kind==='scene'){const special=row.unlocked?newLuxeBackground(row.id)?.variants.square:undefined;
@@ -230,12 +246,10 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const selectedId=chip==='icon'?live.icon:chip==='scene'?live.scene:chip==='frame'?live.frame:chip==='effect'?live.effect:chip==='pet'?live.pet:'';
 
  return <View style={s.root}>
-  {chip==='badge'?<PlayerBadgeSettings/>:category?<>
-   {chip==='frame'&&quickSets.length>0?<View style={s.quickSets}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:quickOpen}} onPress={()=>setQuickOpen(v=>!v)} style={s.quickHeader}>
-     <Text style={s.label}>{profileT(language,"Quick set equip")} · {quickSets.length}</Text><Text style={s.useMark}>{quickOpen?'⌃':'⌄'}</Text>
-    </Pressable>
-    {quickOpen?<><Text style={s.rowMeta}>{fullSetPort?profileText(language,'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
+  {chip==='badge'?<PlayerBadgeSettings/>:chip==='set'?<View style={s.quickSets}>
+    <Text style={s.rowName}>{profileT(language,"Sets")} · {quickSets.length}</Text>
+    {quickSets.length===0?<Text style={s.rowMeta}>{profileT(language,"No matching set pieces equipped yet.")}</Text>:null}
+    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Ultra Luxe sets also equip their animated account name. Badges stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
      <Text style={s.rowName}>{set.name}</Text>
@@ -250,8 +264,19 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
        </Pressable>;
       })}
      </View>
-    </View>)}</>:null}
+    </View>)}
+   </View>:category?<>
+   <View style={s.filterRow}>
+    <Text style={[s.rowName,s.flex]}>{profileText(language,category.label)}</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{selected:!showAll}} onPress={()=>{setShowAll(false);setTryOn(null)}} style={[s.filter,!showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"OWNED")}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileText(language,"All")}</Text></Pressable>
+   </View>
+   {picked?<View style={s.selectionBar}>
+    <View style={s.flex}><Text style={s.rowName}>{picked.name}</Text><Text style={s.rowMeta}>{profileT(language,picked.unlocked?"Trying on":"Locked")}</Text></View>
+    <Pressable accessibilityRole="button" onPress={()=>setTryOn(null)} style={s.filter}><Text style={s.rowMeta}>{profileT(language,"Cancel")}</Text></Pressable>
+    <GameButton compact title={profileT(language,picked.unlocked?"Equip":"Locked")} disabled={!picked.unlocked||fullSetBusy} onPress={()=>equip(picked)}/>
    </View>:null}
+   {visibleRows.length===0?<Text style={s.rowMeta}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
    {chip==='icon'?<Text style={s.label}>{profileText(language,'Account-wide')}</Text>:null}
    {chip==='title'?<View style={s.titleList}>
     <View style={s.customTitle}>
@@ -259,15 +284,15 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
      <GameTextInput accessibilityLabel={profileT(language,"Profile title")} value={customTitle} onChangeText={setCustomTitle} maxLength={32} placeholder={profileT(language,"New Adventurer")}/>
      <GameButton compact title={titleDirty?profileT(language,"Save title"):profileT(language,"Title saved")} disabled={!titleDirty} onPress={saveCustomTitle}/>
     </View>
-    {category.rows.map(row=><Pressable key={row.kind+':'+row.id} accessibilityRole="button" accessibilityState={{selected:live.title===row.name}}
-      accessibilityHint={row.unlocked?profileT(language,"Use this earned title"):profileT(language,"Open the unlock source")} onPress={()=>equip(row)}
-      style={({pressed})=>[s.titleRow,live.title===row.name&&s.titleRowOn,pressed&&s.pressed]}>
+    {visibleRows.map(row=><Pressable key={row.kind+':'+row.id} accessibilityRole="button" accessibilityState={{selected:live.title===row.name||picked?.id===row.id}}
+      accessibilityHint={row.unlocked?profileT(language,"Try it on"):profileT(language,"Open the unlock source")} onPress={()=>selectRow(row)}
+      style={({pressed})=>[s.titleRow,(live.title===row.name||picked?.id===row.id)&&s.titleRowOn,pressed&&s.pressed]}>
      <View style={s.flex}>
       <Text style={[s.rowName,!row.unlocked&&s.lockedText,row.unlocked&&ownedUltraLuxeTitleColor(state,row.name,C.dark)?{color:ownedUltraLuxeTitleColor(state,row.name,C.dark)}:undefined]}>{row.name}</Text>
       <Text numberOfLines={2} style={s.rowMeta}>{row.unlocked?profileText(language,row.group):profileSourceText(language,row.sourceLabel??'')+' · '+profileSourceText(language,row.sourceDetail??'')}</Text>
      </View>
      {live.title===row.name?<Text style={s.equippedMark}>{profileT(language,"EQUIPPED")}</Text>
-      :row.unlocked?<Text style={s.useMark}>{profileT(language,"USE")}</Text>
+      :row.unlocked?<Text style={s.useMark}>{profileT(language,"PREVIEW")}</Text>
       :<Text style={s.sourceMark}>{row.lockTag} ›</Text>}
     </Pressable>)}
    </View>:<View style={s.wardrobeSections} onLayout={({nativeEvent:{layout}})=>setGridWidth(previous=>previous===layout.width?previous:layout.width)}>
@@ -276,7 +301,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
      <View style={s.grid}>
      {sections.standard.map(row=><WardrobeTile key={row.kind+':'+row.id} row={row} width={tileWidth}
       equipped={selectedId===row.id} tryingOn={tryOn?.kind===row.kind&&tryOn?.id===row.id}
-      onPress={()=>equip(row)}>{artwork(row,Math.round(tileWidth*.72))}</WardrobeTile>)}
+      onPress={()=>selectRow(row)}>{artwork(row,Math.round(tileWidth*.72))}</WardrobeTile>)}
     </View></>:null}
     {sections.animated.length>0?<>
      <View style={s.sectionDivider} accessibilityRole="header">
@@ -286,7 +311,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
      <View style={s.grid}>
       {sections.animated.map(row=><WardrobeTile key={row.kind+':'+row.id} row={row} width={tileWidth}
        equipped={selectedId===row.id} tryingOn={tryOn?.kind===row.kind&&tryOn?.id===row.id}
-       onPress={()=>equip(row)}>{artwork(row,Math.round(tileWidth*.72))}</WardrobeTile>)}
+       onPress={()=>selectRow(row)}>{artwork(row,Math.round(tileWidth*.72))}</WardrobeTile>)}
      </View>
     </>:null}
     {sections.premium.length>0?<>
@@ -297,7 +322,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
      <View style={s.grid}>
       {sections.premium.map(row=><WardrobeTile key={row.kind+':'+row.id} row={row} width={tileWidth}
        equipped={selectedId===row.id} tryingOn={tryOn?.kind===row.kind&&tryOn?.id===row.id}
-       onPress={()=>equip(row)}>{artwork(row,Math.round(tileWidth*.72))}</WardrobeTile>)}
+       onPress={()=>selectRow(row)}>{artwork(row,Math.round(tileWidth*.72))}</WardrobeTile>)}
      </View>
     </>:null}
    </View>}
@@ -317,8 +342,8 @@ const WardrobeTile=memo(function WardrobeTile({row,width,equipped,tryingOn,onPre
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const collection=wardrobeCollectionLabel(row);
- const status=equipped?profileT(language,"Equipped"):tryingOn?profileT(language,"Trying on"):row.unlocked?profileText(language,row.group):profileT(language,"Locked");
- return <Pressable accessibilityRole="button" accessibilityLabel={(collection?.fullName??row.name)+', '+status} accessibilityState={{selected:equipped}} onPress={onPress}
+ const status=equipped?profileT(language,"Equipped"):tryingOn?profileT(language,"Trying on"):row.unlocked?profileT(language,"Available"):profileT(language,"Locked");
+ return <Pressable accessibilityRole="button" accessibilityLabel={(collection?.fullName??row.name)+', '+status} accessibilityState={{selected:equipped||tryingOn}} onPress={onPress}
    style={({pressed})=>[s.tile,{width},equipped&&s.tileOn,tryingOn&&s.tileTry,pressed&&s.pressed]}>
   <View style={s.tileArt}>
    <View style={[s.artLayer,!row.unlocked&&s.dim]}>{children}</View>
@@ -329,7 +354,7 @@ const WardrobeTile=memo(function WardrobeTile({row,width,equipped,tryingOn,onPre
    <Text numberOfLines={1} style={s.tileCollection}>{collection.short}</Text>
    <Text numberOfLines={1} style={[s.tilePiece,!row.unlocked&&s.lockedText]}>{collection.item}</Text>
   </View>:<Text numberOfLines={2} style={[s.tileName,!row.unlocked&&s.lockedText]}>{row.name}</Text>}
-  <Text numberOfLines={1} style={s.tileMeta}>{status}</Text>
+  {equipped||tryingOn||!row.unlocked?<Text numberOfLines={1} style={s.tileMeta}>{status}</Text>:null}
  </Pressable>;
 },(previous,next)=>previous.row===next.row&&previous.width===next.width&&previous.equipped===next.equipped&&previous.tryingOn===next.tryingOn&&previous.children===next.children);
 
@@ -340,13 +365,14 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  quickChoices:{flexDirection:'row',flexWrap:'wrap',gap:6},
  quickChoice:{flexGrow:1,minWidth:100,minHeight:44,padding:7,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,justifyContent:'center',alignItems:'center',gap:3},
  quickChoiceName:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},
- root:{gap:10},flex:{flex:1,minWidth:0},pressed:{opacity:.74},
+ filterRow:{flexDirection:'row',alignItems:'center',gap:6},filter:{minHeight:44,paddingHorizontal:9,justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line},selectionBar:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,padding:8,borderRadius:radii.sm,backgroundColor:C.panel},
+ root:{gap:8},flex:{flex:1,minWidth:0},pressed:{opacity:.74},
  wardrobeSections:{gap:8},
  sectionDivider:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:3},
  sectionLabel:{fontSize:10.5,lineHeight:15,fontWeight:'800',color:C.accent},
  sectionLine:{flex:1,height:StyleSheet.hairlineWidth,backgroundColor:C.lineStrong},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:8},
- tile:{padding:5,gap:4,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ tile:{padding:4,gap:3,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  tileOn:{borderColor:C.selectionLine,backgroundColor:C.selection},
  tileTry:{borderColor:C.warning,backgroundColor:C.warningSurface},
  tileArt:{width:'100%',aspectRatio:1,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,overflow:'hidden',backgroundColor:C.bg},

@@ -172,7 +172,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
       <View style={s.potionRowSide}>
         <Text style={[s.tier,{color:locked?C.warning:C.muted}]}>{gt('Lv {level}',{level:recipe.level})}</Text>
         <Text style={[s.caption,{color:C.muted}]}>{recipe.gold} {gt('Gold')}</Text>
-        <Text style={[s.caption,{color:available>0&&!isActive?C.good:C.muted}]}>{available>0&&!isActive?gt('Choose quantity'):''}</Text><DisclosureMark expanded={isExpanded}/>
+        {available>0&&!isActive?<Text style={[s.caption,{color:C.good}]}>{gt('Choose quantity')}</Text>:null}<DisclosureMark expanded={isExpanded}/>
       </View>
     </Pressable>
     {isExpanded?renderInlineDetails(recipe):null}
@@ -180,8 +180,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart}:Pro
  };
  return <View style={s.root}>
   {activeId?<View style={[s.active,{backgroundColor:C.goodSurface,borderColor:C.good}]}>
-    <View style={s.line}><Text style={[s.bold,{color:C.good}]}>{gt('Crafting')} · {gt('Active')}</Text></View>
-    <Text style={[s.name,{color:C.text}]}>{all.find(r=>r.id===activeId)?itemName(all.find(r=>r.id===activeId)!.output.itemId):activeId}</Text>
+    <View style={s.line}><Text style={[s.bold,{color:C.good}]}>{gt('Crafting')} · {gt('Active')}</Text><Text style={[s.name,{color:C.text}]}>{all.find(r=>r.id===activeId)?itemName(all.find(r=>r.id===activeId)!.output.itemId):activeId}</Text></View>
     <Text style={[s.caption,{color:C.muted}]}>{(activity?.kind==='alchemy'?activity?.brew?.remainingBatches:activity?.processing?.remainingBatches)??0} {gt('batches')} {gt('reserved')} · {gt('Production stops after your selected batches are completed.')}</Text>
     <Text style={[s.caption,{color:C.muted}]}>{gt('Use the main Activity bar to stop or claim production.')}</Text>
   </View>:null}

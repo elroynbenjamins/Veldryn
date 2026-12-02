@@ -1,5 +1,5 @@
 import {assert} from './test-assert';
-import {firstSessionTutorialStep as step,firstSessionTutorialSteps,tutorialPreparationProgress,normalizeFirstSessionTutorialCompleted as normalize,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
+import {firstSessionTutorialStep as step,firstSessionTutorialSteps,tutorialObjectiveProgress,replayFirstSessionTutorialStep,tutorialPreparationProgress,normalizeFirstSessionTutorialCompleted as normalize,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 const questIds=['QST_001','QST_002','QST_003','QST_004','QST_005'];
 function at(index:number,level=1):FirstSessionTutorialHost{return {character:{level},activity:null,currentRegionId:'GREENFIELDS',quests:questIds.map((questId,i)=>({questId,status:i<index?'claimed':i===index?'active':'locked',progress:0}))};}
 let checks=0;
@@ -30,8 +30,17 @@ check('reopening current tutorial does not skip gameplay or restore completed fo
  const s=at(0);s.character!.starterFoodTutorial=true;s.inventory={stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};
  const acknowledged=['food_setup','food_primary','first_hunt'];
  assert.equal(step(s,acknowledged),undefined);
- assert.equal(step(s,acknowledged.filter(id=>id==='food_setup'||id==='food_primary'))?.id,'first_hunt');
+ assert.equal(replayFirstSessionTutorialStep(s,acknowledged)?.id,'first_hunt');
  assert.equal(step(at(5,10),[]),undefined);
+});
+check('quest progress is clamped and read-only; active rewards are not treated as claims',()=>{
+ const s=at(0);const guide=step(s)!;
+ s.quests[0].progress=3;assert.deepEqual(tutorialObjectiveProgress(s,guide,5),{current:3,target:5});
+ s.quests[0].progress=99;assert.deepEqual(tutorialObjectiveProgress(s,guide,5),{current:5,target:5});
+ s.quests[0].progress=NaN;assert.deepEqual(tutorialObjectiveProgress(s,guide,5),{current:0,target:5});
+ s.quests[0].status='complete';assert.deepEqual(tutorialObjectiveProgress(s,guide,5),{current:5,target:5});
+ s.quests[0].status='locked';assert.equal(tutorialObjectiveProgress(s,guide,5),undefined);
+ assert.equal(tutorialObjectiveProgress(s,guide,0),undefined);
 });
 check('level 7 first teaches travel to Ironwood before scouting',()=>{assert.equal(step(at(2,7))?.id,'ironwood_travel');assert.equal(step(at(2,7))?.destination,'World');assert.ok(step(at(2,7))?.hint.includes('Ironwood Forest'))});
 check('arriving in Ironwood directs the player to scout before hunting',()=>{const s=at(2,7);s.currentRegionId='IRONWOOD';assert.equal(step(s)?.id,'ironwood_scout');assert.equal(step(s)?.destination,'Skills');assert.ok(step(s)?.hint.includes('Trace Ironwood paths'))});

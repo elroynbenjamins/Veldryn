@@ -52,14 +52,15 @@ export const POOLS={
  arcane:['EQ2_TREATED_DUNEWOOD','EQ2_MIRAGE_THREAD','EQ2_AMBER_FOCUS','EQ2_REED_BINDING'],
  shield:['EQ2_GLASSBOUND_ALLOY_BAR','EQ2_TREATED_DUNEWOOD','EQ2_GLASSBOUND_RIVETS','EQ2_DUNE_ARMOR_LINING']},
  5:{
- plate:['FROSTIRON_INGOT','EQ2_INSULATED_LINING','EQ2_FROSTIRON_FASTENING','EQ2_WHITEPINE_PLANK','EQ2_WINTER_OIL'],
- leather:['EQ2_RIMEWOLF_LEATHER','EQ2_INSULATED_LINING','EQ2_FROSTIRON_FASTENING','EQ2_WINTER_OIL'],
- cloth:['EQ2_INSULATED_LINING','EQ2_WHITEPINE_PLANK','EQ2_WINTER_OIL'],
- jewelry:['FROSTIRON_INGOT','EQ2_WHITEPINE_PLANK','EQ2_WINTER_OIL'],
- melee:['FROSTIRON_INGOT','EQ2_FROSTIRON_FASTENING','EQ2_WHITEPINE_PLANK','EQ2_RIMEWOLF_LEATHER'],
- ranged:['EQ2_WHITEPINE_PLANK','EQ2_RIMEWOLF_LEATHER','EQ2_FROSTIRON_FASTENING','EQ2_WINTER_OIL'],
- arcane:['EQ2_WHITEPINE_PLANK','EQ2_INSULATED_LINING','EQ2_WINTER_OIL'],
- shield:['FROSTIRON_INGOT','EQ2_WHITEPINE_PLANK','EQ2_FROSTIRON_FASTENING','EQ2_INSULATED_LINING']},
+ plate:['EQ2_SALT_TEMPERED_PLATE','EQ2_INSULATED_LINING','EQ2_FROSTIRON_FASTENING','EQ2_WHITEPINE_PLANK','EQ2_FROSTFLAX_WEAVE'],
+ leather:['EQ2_SALT_CURED_LEATHER','EQ2_INSULATED_LINING','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTIRON_FASTENING'],
+ cloth:['EQ2_FROSTFLAX_WEAVE','EQ2_INSULATED_LINING','EQ2_WHITEPINE_PLANK','EQ2_WINTER_OIL','EQ2_SALT_CURED_LEATHER'],
+ jewelry:['FROSTIRON_INGOT','EQ2_WHITEPINE_PLANK','EQ2_FROSTFLAX_WEAVE','EQ2_WINTER_OIL','EQ2_FROSTSALT'],
+ melee:['EQ2_SALT_TEMPERED_PLATE','EQ2_FROSTIRON_FASTENING','EQ2_WHITEPINE_PLANK','EQ2_SALT_CURED_LEATHER','EQ2_FROSTFLAX_WEAVE'],
+ ranged:['EQ2_WHITEPINE_PLANK','EQ2_SALT_CURED_LEATHER','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTIRON_FASTENING','EQ2_WINTER_OIL'],
+ arcane:['EQ2_WHITEPINE_PLANK','EQ2_FROSTFLAX_WEAVE','EQ2_INSULATED_LINING','EQ2_WINTER_OIL','EQ2_FROSTSALT'],
+ shield:['EQ2_SALT_TEMPERED_PLATE','EQ2_WHITEPINE_PLANK','EQ2_FROSTIRON_FASTENING','EQ2_INSULATED_LINING','EQ2_FROSTFLAX_WEAVE']},
+
 };
 // Entry alternatives deliberately omit late specialized materials. A candidate
 // source at/before the wear floor is not proof of an actual source grant.
@@ -142,7 +143,7 @@ export function crosswalk(inputs,sun,other,legacyEvidence){
  const rows=[],ids=new Set();
  const add=(piece,acquisition,wear,recipeIds,materialProvisional=false)=>{
   assert(!ids.has(piece.id),'Duplicate piece '+piece.id);ids.add(piece.id);
-  const base={id:piece.id,tier:piece.tier,slot:piece.slot,role:piece.role??null,material:piece.material??null,setId:piece.setId??null,classRestriction:piece.classRestriction??null,acquisition,wearLevelCandidate:wear,recipeIds,materialProvisional,mayCraft:false,mayDrop:false,mayEquip:false,mayMint:false,mayTrade:false};
+  const base={id:piece.id,tier:piece.tier,slot:piece.slot,role:piece.role??null,material:piece.material??null,setId:piece.setId??null,classRestriction:piece.classRestriction??null,acquisition,wearLevelCandidate:wear,professionCandidate:piece.profession??null,craftLevelCandidate:piece.craftLevelCandidate??null,recipeIds,materialProvisional,mayCraft:false,mayDrop:false,mayEquip:false,mayMint:false,mayTrade:false};
   if(acquisition==='dungeon_drop_candidate'){rows.push({...base,archetype:null,componentPool:[],flags:['PRESERVE_DUNGEON_EXCLUSIVITY']});return;}
   const a=archetype(piece),pool=POOLS[piece.tier]?.[a];assert(pool,'Missing pool');
   const ingredients=new Set();for(const id of pool)expand(id,ingredients,new Set());

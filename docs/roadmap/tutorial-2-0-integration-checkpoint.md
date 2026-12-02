@@ -5,7 +5,7 @@
 | Track | Pinned evidence | Tutorial implications |
 | --- | --- | --- |
 | Story / Journal #1947 | bc7b09c8c46f7876aaf58723f88aa0d8e8d84af6, story-journal-host-review.ts | Navigation intents only, account/character-specific return context, fail closed for unavailable Scouting host. No authority to access or reward. |
-| Scouting #1723 | d3769b480fa6c1e5a2ee3338e2a87eaecfbbd192, exploration-scouting-tutorial-review.ts | Free guide, background assignment, report claim; another character can occupy shared slot; retained discovery/access must not force rescouting. Legacy QST_003 96-second active route copy is inappropriate after cutover. |
+| Scouting #2165 | ef18b764a006bd4cbbf5c8dd5beb7aebaba6f65d, current-main rebuild + exploration-scouting-tutorial-review.ts | Free guide, background assignment, report claim; another character can occupy shared slot; retained discovery/access must not force rescouting. UI cutover remains false and production has no Scouting migration. Legacy QST_003 96-second active route copy is inappropriate after cutover. |
 | Enemies #1430 | 88ed156b4a04a16b694793892bbb7c3df93bc7a9, docs/combat-v2-enemy-t1-boss-counterplay-private-20261119.md | T1 eight archetypes with one authored ability and no random traits; boss tells and class-neutral counterplay. Do not promise numerical safety, damage or survival before integrated class balance. |
 | Gathering #2012 | 6408c743556f476dfe0810c72677283c3d9f711d, PR scope only | Candidate resource/recipe catalog; do not assume hidden nodes or recipes are reachable. |
 | Equipment set budget #2008 | 73f746344e071f0d34bf9f022cb9f87d002008e3, PR scope only | Mixed-set budget review, no approved final coefficients. |

@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {EquipmentTraitRuntimeV2} from '../equipment-trait-engine-runtime';
 import type {CombatInput,CombatantDefinition,CombatV2Resource} from '../../types';
 import {

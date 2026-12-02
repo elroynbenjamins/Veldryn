@@ -13,6 +13,8 @@ import {itemDef} from '../content/items';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {gemPouchText} from '../i18n/gem-pouch-ui';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {SectionGuide} from './SectionGuide';
+import {upgradeGuideText} from '../i18n/upgrade-guide';
 import {ItemArtwork} from './ItemArtwork';
 import {InventoryItemHeaderControls} from './InventoryItemHeaderControls';
 import {GameButton} from './GameButton';
@@ -67,10 +69,10 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   const protectedGem=favorite||locked;
   const canUpgrade=!!upgrade&&(state.character?.level??0)>=upgrade.level&&(state.character?.gold??0)>=upgrade.cost&&!busy;
   return <View style={s.container}>
-    <Pressable accessible={!standalone} accessibilityRole={standalone?undefined:'button'} accessibilityLabel={standalone?undefined:p(expanded?'Collapse Gem Pouch':'Expand Gem Pouch')} accessibilityState={standalone?undefined:{expanded}} disabled={standalone} onPress={()=>setDrawerOpen(value=>!value)} style={s.heading}>
+    <View style={s.guideHeading}><Pressable accessible={!standalone} accessibilityRole={standalone?undefined:'button'} accessibilityLabel={standalone?undefined:p(expanded?'Collapse Gem Pouch':'Expand Gem Pouch')} accessibilityState={standalone?undefined:{expanded}} disabled={standalone} onPress={()=>setDrawerOpen(value=>!value)} style={[s.heading,s.flex]}>
       <View style={s.flex}><Text accessibilityRole={standalone?'header':undefined} style={s.title}>{p('Gem Pouch')}</Text><Text style={s.meta}>{p('{used}/{capacity} slots · Shared across characters',{used,capacity:pouch.capacity})}</Text></View>
       {!standalone?<Text style={s.chevron}>{expanded?'−':'+'}</Text>:null}
-    </Pressable>
+    </Pressable><SectionGuide scope={state.character?.id??''} area="gems" section="pouch" placement="header" guide={{title:'Gems & Gear Upgrades',body:'Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.',topics:[{id:'socket',title:'Gems & Gear Upgrades',body:'Replacing a different gem destroys the old one. Reapplying the same gem consumes one copy and keeps the better roll.'},{id:'merge',title:'Merge gems',body:'Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'}]}} context={upgradeGuideText(language,'Gem Pouch: {used}/{capacity} occupied slots',{used,capacity:pouch.capacity})} translate={value=>{const translated=upgradeGuideText(language,value);return translated===value?p(value):translated;}}/></View>
     {expanded?<View style={s.body}>
       <Text style={s.hint}>{p('Tap a gem to inspect or manage it. Shared across characters; socketing and Enchanting use stored gems automatically.')}</Text>
       <View style={s.actions}>
@@ -143,6 +145,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
         {combination?<View style={s.refinement}>
           <Text style={s.itemName}>{p('Merge gems')} · G{combination.recipe.fromGrade} → G{combination.recipe.toGrade}</Text>
           <Text style={s.meta}>{p('Combine 3 identical gems into 1 higher-grade gem.')}</Text>
+          <Text style={[s.meta,{color:C.warning}]}>{upgradeGuideText(language,'Merge success: {chance}% · Failure: 1 gem lost, 2 returned. Gold and reagents spent.',{chance:combination.recipe.successChancePercent})}</Text>
           <Text style={[s.meta,{color:C.good}]}>{p('+{xp} Enchanting XP on claim',{xp:combineXp.toLocaleString(language)})}</Text>
           <Text style={s.meta}>{p('Requires Lv {level} · {gold} Gold · {materials}',{level:combination.recipe.level,gold:combination.recipe.gold.toLocaleString(language),materials:combination.recipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', ')})}</Text>
           {!combination.recipeReady?<Text style={[s.meta,{color:C.warning}]}>{p('Discover this Effect Gem recipe first.')}</Text>:null}
@@ -159,7 +162,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
         <Text style={s.meta}>{p('Gems remain available for equipment socketing and crafting directly from shared storage.')}</Text>
       </ScrollView>:null}
     </GameModalSurface>
-    <ConfirmModal visible={!!pendingCombine} title={p('Merge gems?')} message={combineRecipe?p('Reserve {materials} and {gold} Gold to produce 1× {result} in the Forge queue.',{materials:combineRecipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', '),gold:combineRecipe.gold.toLocaleString(language),result:localizedItemName(language,combineRecipe.output.itemId)})+'\n'+p('+{xp} Enchanting XP on claim',{xp:pendingCombineXp.toLocaleString(language)}):''} confirmLabel={p('Start merge')} reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingCombine;setPendingCombine(null);if(pending)void onAction?.({type:'gem_combine',args:{familyId:pending.familyId,grade:pending.grade}})}} onCancel={()=>setPendingCombine(null)}/>
+    <ConfirmModal visible={!!pendingCombine} title={p('Merge gems?')} message={combineRecipe?p('Reserve {materials} and {gold} Gold to produce 1× {result} in the Forge queue.',{materials:combineRecipe.inputs.map(input=>input.quantity+'× '+localizedItemName(language,input.itemId)).join(', '),gold:combineRecipe.gold.toLocaleString(language),result:localizedItemName(language,combineRecipe.output.itemId)})+'\n'+upgradeGuideText(language,'Merge success: {chance}% · Failure: 1 gem lost, 2 returned. Gold and reagents spent.',{chance:combineRecipe.successChancePercent})+'\n'+upgradeGuideText(language,'Merge outcome is rolled when you claim the finished Forge job.')+'\n'+p('+{xp} Enchanting XP on claim',{xp:pendingCombineXp.toLocaleString(language)}):''} confirmLabel={p('Start merge')} reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingCombine;setPendingCombine(null);if(pending)void onAction?.({type:'gem_combine',args:{familyId:pending.familyId,grade:pending.grade}})}} onCancel={()=>setPendingCombine(null)}/>
     <ConfirmModal visible={!!pendingSell} title={p('Sell gems from Gem Pouch?')} message={pendingSell?p('{count}× {name} · {gold} Gold. This cannot be undone.',{count:pendingSell.quantity,name:localizedItemName(language,pendingSell.itemId),gold:(pendingSell.quantity*itemDef(pendingSell.itemId).value).toLocaleString(language)}):''} confirmLabel={p('Sell gems')} danger reduceMotion={state.settings.reduceMotion} onConfirm={()=>{const pending=pendingSell;setPendingSell(null);if(pending)void onAction?.({type:'gem_pouch_sell',args:pending})}} onCancel={()=>setPendingSell(null)}/>
     <ConfirmModal visible={gemBulkPending!==null} title={p(gemBulkPending?.kind==='sell'?'Sell selected gems?':'Dismantle selected gems?')}
       message={gemBulkPending?.kind==='sell'
@@ -173,6 +176,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
   </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
+ guideHeading:{flexDirection:'row',alignItems:'center',gap:6},
  container:{borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,overflow:'hidden'},
  heading:{minHeight:58,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,flexDirection:'row',alignItems:'center',gap:12},
  flex:{flex:1,minWidth:0},title:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted},chevron:{fontSize:22,color:C.accent,fontWeight:'800'},

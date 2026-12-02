@@ -33,3 +33,21 @@ These are thematic groupings of existing draft hooks, not approval of new item I
 
 ## 1.2.0 distinction
 The legacy patch preserves each enemy's authored expected base item units per kill while redistributing existing resources, maintains at least two hunt sources per material, and leaves global modifiers intact. Equal-kill supply comparisons are not production forecasts or proof of balanced per-hour yields. Complete class/gear-specific farming and live economy review as part of 2.0.
+
+
+## Legacy 1.2.0 audit: material demand and baseline yield
+Astral Script is a legacy rare material (defined value 420 Gold), not a consumable scroll. T3 Alternate equipment, T4 equipment and Glassbound Binding Resin, and some T6 recipes consume it. A tested T4 Smithing Foundation or Tailoring Alternate full set consumes 38 scripts including binder inputs. Sunscar companion ascensions consume 9 (Oasis Djinnling tier 2), 16 (Solar Scarab tier 3), and 16 (Tyrant's Heir tier 3). The 8-hour Sunscar Ruin Survey also grants two scripts in its authored base reward; verify actual availability separately.
+  
+Current baseline calculation uses the shared runtime monster time scale (1.95), advanced region multiplier (1.20), ceiling of the scaled authored time, and combat time scale (1.16). All seven regional item definitions are materials, with normalized probability 0.475 times authored chance. These estimates exclude character modifiers, sustain, gear, mastery, actual offline caps, weather, premium effects, and special reward rolls; they are not production observations.
+
+| Material | Best baseline hunt | Approx. units/hour |
+| --- | --- | ---: |
+| Sunstone Ore | Glass Dune Strider | 12.96 |
+| Dunewood | Saffron Marauder | 14.74 |
+| Sunscale | Dustveil Runner | 8.84 |
+| Amberglass | Dune Oracle | 12.94 |
+| Scorpion Venom | Sunscar Scorpion | 2.75 |
+| Astral Script | Observatory Keeper | 5.98 |
+| Glassbound Core | Glassbound Sentinel | 7.30 |
+
+Preserve entry-level Amberglass (Sunscar Scorpion) for T3 Foundation; do not make a higher-level enemy a mandatory prerequisite. Observatory Keeper supplies about 6 scripts/hour, so 38 scripts average about 6.35 baseline hours for the script input alone. The comparison metric of expected ordinary material value plus direct authored gold per hour is bounded to +/-12% per hunt relative to the prepatch table; excludes special rewards and costs and must not be interpreted as realized profit. 2.0 needs actual representative build/sustain simulations, demand audits, and canonical reward settlement verification.

@@ -37,7 +37,7 @@ export function NotificationSettingsPanel({online,language}:{online:boolean;lang
  const data=loaded?.accountId===accountId?loaded:null,draft=data?.current;
  const disabled=!online||!accountId||!draft||busy||loading;
  const change=(partial:Partial<NotificationPreferences>)=>{
-  setLoaded(prev=>prev?.accountId===accountId?{...prev,current:{...prev.current,...partial}}:prev);
+  setLoaded(prev=>prev!==null&&prev.accountId===accountId?{...prev,current:{...prev.current,...partial}}:prev);
   setSuccess(false);
  };
  useEffect(()=>{

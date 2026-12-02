@@ -19,6 +19,7 @@ import {Panel} from '../components/Panel';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
+import {reviewMobileLayoutV2} from '../core/mobile-layout-v2-review';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
@@ -98,8 +99,8 @@ export function SkillsV2PreviewScreen({
  classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
 }:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const {width,fontScale}=useWindowDimensions();
- const compact=width<375||fontScale>=1.3;
+ const {width,height,fontScale}=useWindowDimensions();
+ const layout=reviewMobileLayoutV2(width,height,fontScale),compact=layout.compact;
  const data=skillsV2PreviewFor(classId);
  const [tab,setTab]=useState<Tab>('overview');
  const [showPassiveTree,setShowPassiveTree]=useState(false);
@@ -315,10 +316,10 @@ export function SkillsV2PreviewScreen({
    <Text style={s.helper}>Build changes will be validated by the server, blocked during combat, and linked to character-specific presets. Your current gear/companion presets will not be erased or automatically converted.</Text>
   </Panel>
  </View>;
- if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+ if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled"><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
-  <View style={s.topRow}>
+  <View style={[s.topRow,layout.largeText&&s.topRowWrap]}>
    <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Skills 2.0</Text>
     <Text style={s.subtitle}>{characterLabel??data.name} · {data.name} ({data.role}) · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
@@ -334,7 +335,7 @@ export function SkillsV2PreviewScreen({
    <Text style={s.mutedSmall}>Base cooldowns and provisional skill modifiers are shown. Final values come from server combat balance.</Text>
   </Panel>
   <View accessibilityRole="tablist" style={[s.tabs,compact&&s.compactTabs]}>
-   {TABS.map(x=><View key={x.id} style={s.tabCell}>{tabButton(x.id,x.label)}</View>)}
+   {TABS.map(x=><View key={x.id} style={[s.tabCell,compact&&s.tabCellCompact]}>{tabButton(x.id,x.label)}</View>)}
   </View>
   {tab==='overview'?renderOverview():tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
@@ -342,13 +343,13 @@ export function SkillsV2PreviewScreen({
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},
- flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},
+ flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},topRowWrap:{flexWrap:'wrap'},
  title:{...typography.hero,color:C.text},subtitle:{...typography.caption,color:C.muted},
  previewNote:{borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,padding:8,backgroundColor:C.warningSurface},
  previewText:{...typography.caption,color:C.warning,fontWeight:'700',textAlign:'center'},
  resource:{gap:8},
  tabs:{flexDirection:'row',gap:5,flexWrap:'wrap'},
- compactTabs:{gap:4},tabCell:{flex:1,minWidth:72},
+ compactTabs:{gap:4},tabCell:{flex:1,minWidth:72},tabCellCompact:{flexBasis:'45%',minWidth:0},
  section:{gap:spacing.md},panel:{gap:spacing.sm},
  sectionLabel:{...typography.caption,color:C.accent,fontWeight:'800',letterSpacing:.5},
  skillName:{...typography.bodyStrong,color:C.text},

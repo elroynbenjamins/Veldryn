@@ -167,3 +167,48 @@ const returningCases:[string,()=>void][]=[
 ];
 for(const [name,run] of returningCases){run();console.log('PASS returning tour: '+name)}
 console.log('PASS '+returningCases.length+' returning tour scenarios');
+
+import {composeTutorialReview,type TutorialReviewSnapshot} from '../src/core/tutorial-snapshot-review';
+import {createReturningTourPreferenceStore} from '../src/core/returning-tour-preferences-review';
+const hostScope={accountId:'host-account',characterId:'host-hero',revision:22};
+const bind=<T>(value:T)=>({...hostScope,value});
+const hostSnapshot:TutorialReviewSnapshot={...hostScope,mode:'v2',coordinatedReleaseReady:true,
+ objective:bind({questId:'QST_003',status:'active',progress:0,required:1}),
+ combat:bind(combatBase),upgrade:bind(upgradeBase),progression:bind(progressionEvidence),
+ travel:bind(travelEvidence),features:bind({features:[unlockedFeature('pets')]}),
+ returning:{...hostScope,migration:'committed',coordinatedReleaseReady:true,availableTopics:['equipment']},
+};
+const hostCases:[string,()=>void][]=[
+ ['coherent V2 review composes guidance without granting anything',()=>{const v=composeTutorialReview(hostScope,hostSnapshot);assert.equal(v?.mode,'v2');if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.objective?.questId,'QST_003');assert.equal(v.combat.id,'review_hunt');assert.equal(v.travel.id,'review_scout_dispatch');assert.equal(v.progression.id,'explain_progression');assert.equal(v.upgrade.id,'review_recipe');assert.equal(v.features.length,1);assert.equal(v.returning?.canReplay,true);assert.equal(v.mayMountLive,false);assert.equal(v.grantsReward,false)}],
+ ['release hold suppresses entire V2 review',()=>assert.equal(composeTutorialReview(hostScope,{...hostSnapshot,coordinatedReleaseReady:false}),null)],
+ ['foreign account and stale revision reject entire snapshot',()=>{assert.equal(composeTutorialReview(hostScope,{...hostSnapshot,accountId:'other'}),null);assert.equal(composeTutorialReview(hostScope,{...hostSnapshot,revision:21}),null)}],
+ ['foreign combat evidence cannot leak into same snapshot',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,combat:{...hostSnapshot.combat!,accountId:'other'}});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.combat.id,'review_pending')}],
+ ['missing V2 objective never falls back to legacy thresholds',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,objective:undefined,legacy:bind(at(2,7))});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.objective,undefined);assert.equal(v.travel.id,'travel_review_pending')}],
+ ['foreign quest or mismatched status suppresses travel guidance',()=>{for(const t of [{...travelEvidence,questId:'QST_004'},{...travelEvidence,questStatus:'complete' as const}]){const v=composeTutorialReview(hostScope,{...hostSnapshot,travel:bind(t)});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.travel.id,'travel_review_pending')}}],
+ ['invalid objective counts fail quiet',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,objective:bind({questId:'QST_003',status:'active',progress:2,required:1})});assert.equal(v?.objective,undefined)}],
+ ['activity reward retains popup priority, no new V2 auto modal',()=>{assert.equal(composeTutorialReview(hostScope,hostSnapshot,{}, {activityReward:true,firstSession:true})?.automaticPopup,'activity-reward');assert.equal(composeTutorialReview(hostScope,hostSnapshot,{}, {firstSession:true})?.automaticPopup,null)}],
+ ['legacy acknowledged goal persists and its popup is suppressed',()=>{const v=composeTutorialReview(hostScope,{...hostScope,mode:'legacy',coordinatedReleaseReady:false,legacy:bind(at(0))},{legacyAcknowledged:['first_hunt']});if(v?.mode!=='legacy')throw Error('missing legacy');assert.equal(v.objective?.objective.id,'first_hunt');assert.equal(v.automaticPopup,null)}],
+ ['foreign legacy snapshot suppressed',()=>{const v=composeTutorialReview(hostScope,{...hostScope,mode:'legacy',coordinatedReleaseReady:false,legacy:{...bind(at(0)),characterId:'other'}});assert.equal(v?.objective,undefined)}],
+ ['projection does not modify inputs',()=>{const before=JSON.stringify(hostSnapshot);composeTutorialReview(hostScope,hostSnapshot);assert.equal(JSON.stringify(hostSnapshot),before)}],
+];
+for(const [name,run] of hostCases){run();console.log('PASS tutorial composition: '+name)}
+console.log('PASS '+hostCases.length+' tutorial composition scenarios');
+async function returningStorageChecks(){
+ const saved=new Map<string,string>();let reads=0,writes=0,failWrite=false;
+ const storage={async getItem(key:string){reads++;return saved.get(key)??null},async setItem(key:string,value:string){writes++;if(failWrite)throw Error('unavailable');saved.set(key,value)}};
+ let store=createReturningTourPreferenceStore(storage);
+ await Promise.all([store.load(tourScope.accountId),store.load(tourScope.accountId)]);
+ assert.equal(reads,1);
+ await Promise.all([store.update(tourScope,tourEvidence,{kind:'read',topic:'equipment'}),store.update(tourScope,tourEvidence,{kind:'read',topic:'progression'})]);
+ assert.deepEqual((await store.load(tourScope.accountId))?.read,['equipment','progression']);
+ failWrite=true;await store.update(tourScope,tourEvidence,{kind:'dismiss'});assert.equal((await store.load(tourScope.accountId))?.dismissed,true);
+ failWrite=false;await store.update(tourScope,tourEvidence,{kind:'read',topic:'objectives'});
+ store=createReturningTourPreferenceStore(storage);
+ assert.deepEqual((await store.load(tourScope.accountId))?.read,['equipment','progression','objectives']);
+ assert.equal((await store.load(tourScope.accountId))?.dismissed,true);
+ assert.deepEqual((await store.load('other-account'))?.read,[]);
+ const before=writes;assert.equal(await store.update(tourScope,{...tourEvidence,revision:0},{kind:'read',topic:'equipment'}),null);assert.equal(writes,before);
+ const detached=await store.load(tourScope.accountId);detached!.read.length=0;assert.equal((await store.load(tourScope.accountId))?.read.length,3);
+ console.log('PASS returning tour storage: concurrent load/write, failure retry, restart, account isolation, stale evidence and detached preferences');
+}
+void returningStorageChecks().catch(error=>{throw error});

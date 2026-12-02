@@ -15,12 +15,12 @@ const formatBonus=(basisPoints:number)=>'+'+(basisPoints/100).toFixed(1)+'%';
 const formatRange=(range:readonly [number,number])=>formatBonus(range[0])+'–'+formatBonus(range[1]);
 
 /** Displays actual recipe-specific possibilities. No guessed odds or class-based filtering. */
-export function WeaponBonusPool({itemId,initialExpanded=false,expanded:controlledExpanded,onExpandedChange}:{
-  itemId:string;initialExpanded?:boolean;expanded?:boolean;onExpandedChange?:(expanded:boolean)=>void;
+export function WeaponBonusPool({itemId,initialExpanded=false,expanded:controlledExpanded,onExpandedChange,alwaysOpen=false}:{
+  itemId:string;initialExpanded?:boolean;alwaysOpen?:boolean;expanded?:boolean;onExpandedChange?:(expanded:boolean)=>void;
 }){
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{gt,gl,language}=useGameplayText();
   const [localExpanded,setLocalExpanded]=useState(initialExpanded);
-  const expanded=controlledExpanded??localExpanded;
+  const expanded=alwaysOpen||(controlledExpanded??localExpanded);
   const toggleExpanded=()=>{
     if(controlledExpanded!==undefined)onExpandedChange?.(!controlledExpanded);
     else setLocalExpanded(value=>!value);
@@ -31,7 +31,7 @@ export function WeaponBonusPool({itemId,initialExpanded=false,expanded:controlle
   if(!base)return null;
   const twoAtAllRarities=base.count===2;
   return <View style={s.panel}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityHint={expanded?gt("Hide possible rolls"):gt("View possible rolls")}
+    {alwaysOpen?<View style={s.heading}><View style={s.flex}><Text style={s.title}>{gt('Possible bonus stats')}</Text><Text style={s.subtitle}>{base.pool.length} {gt('possible stats')} · {twoAtAllRarities?gl('2 bonuses per item'):gt('1 bonus · Epic+ gets 2')}</Text></View></View>:<Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityHint={expanded?gt("Hide possible rolls"):gt("View possible rolls")}
       accessibilityLabel={expanded?gt('Hide possible rolls'):gt('View possible rolls')}
       onPress={toggleExpanded} style={s.heading}>
       <View style={s.flex}>
@@ -39,7 +39,7 @@ export function WeaponBonusPool({itemId,initialExpanded=false,expanded:controlle
         <Text style={s.subtitle}>{base.pool.length} {gt('possible stats')} · {twoAtAllRarities?gl('2 bonuses per item'):gt('1 bonus · Epic+ gets 2')}</Text>
       </View>
       <Text style={s.chevron}>{expanded?'−':'+'}</Text>
-    </Pressable>
+    </Pressable>}
     {expanded?<View style={s.content}>
       <Text style={s.note}>{gl('All eligible equipment shares one class-neutral bonus pool.')}</Text>
       {base.pool.map(stat=>{

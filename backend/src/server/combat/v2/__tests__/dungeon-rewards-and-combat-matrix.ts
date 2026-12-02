@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import type {CombatInput,CombatantDefinition,CombatRole,CombatV2Resource} from '../../types';
 import {CLASS_ROLES_V2} from '../build-contract';
 import {ROOM_BOON_CHOICES} from '../../../coop/room-boon-choices';

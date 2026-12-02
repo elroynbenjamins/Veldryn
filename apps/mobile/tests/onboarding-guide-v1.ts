@@ -1,6 +1,6 @@
 import {equal,deepEqual} from './assertions';
 import {createGameGuideReadPreferenceStore} from '../src/core/game-guide-read-preferences';
-import {acknowledgeGameGuide,guideDefinition,GAME_GUIDE_STEPS,newlyUnlockedGameGuide,normalizeOnboardingGuideState,unlockedGameGuide} from '../src/core/onboarding';
+import {acknowledgeGameGuide,guideDefinition,GAME_GUIDE_STEPS,gameGuideStepAction,newlyUnlockedGameGuide,normalizeOnboardingGuideState,unlockedGameGuide} from '../src/core/onboarding';
 import {migrateSave} from '../src/core/save-migrations';
 import {browseGameGuides} from '../src/core/game-guide-browse';
 import {GAME_GUIDE,GAME_GUIDE_CATEGORIES,type GameGuideId} from '../src/core/onboarding';
@@ -76,3 +76,18 @@ equal(browse('all').some(entry=>entry.id==='coop_dungeons'),true,'locked feature
 equal(guideDefinition('additional_characters').summary.includes('three'),true,'character guide reflects the three-character roster');
 equal(GAME_GUIDE_STEPS.coop_dungeons.some(step=>step.includes('Asterfall')),true,'dungeon guide describes Asterfall solo access');
 console.log('guide hub navigation and current-copy contract passed');
+
+deepEqual(gameGuideStepAction('equipment_inventory',0,true),{destination:'Character'},'equipment step opens character');
+deepEqual(gameGuideStepAction('equipment_inventory',1,true),{destination:'Inventory'},'inventory step opens items');
+equal(gameGuideStepAction('equipment_inventory',2,true),undefined,'avoid repeated actions for the same destination');
+deepEqual(gameGuideStepAction('gathering_crafting',2,true),{destination:'Skills',skillId:'smithing'},'crafting guidance targets Smithing');
+deepEqual(gameGuideStepAction('combat_companions',2,true),{destination:'Companions',companionSection:'Training'},'training opens the exact companion section');
+deepEqual(gameGuideStepAction('combat_companions',3,true),{destination:'Companions',companionSection:'Expeditions'},'expedition guidance opens the correct section');
+deepEqual(gameGuideStepAction('companion_trials',0,true),{destination:'Companions',companionSection:'Trials'},'trial guidance opens Trials');
+deepEqual(gameGuideStepAction('faith_blessings',0,true),{destination:'Skills',skillId:'faith'},'faith guide opens Faith');
+deepEqual(gameGuideStepAction('gems_enhancements',2,true),{destination:'Skills',skillId:'enchanting'},'gem guide opens Enchanting');
+equal(gameGuideStepAction('combat_companions',2,false),undefined,'locked previews cannot navigate');
+equal(gameGuideStepAction('equipment_inventory',-1,true),undefined,'invalid step cannot navigate');
+equal(gameGuideStepAction('equipment_inventory',99,true),undefined,'invalid step cannot navigate');
+equal(gameGuideStepAction('getting_started',0,true),undefined,'generic guide keeps its existing primary action');
+console.log('PASS contextual guide navigation contracts');

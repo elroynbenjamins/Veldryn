@@ -33,6 +33,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
  useEffect(()=>{if(visible)scrollRef.current?.scrollTo({y:0,animated:false});},[definition?.id,visible]);
  if(!definition)return null;
  const steps=GAME_GUIDE_STEPS[definition.id];
+ const hasStepActions=steps.some((_,index)=>!!gameGuideStepAction(definition.id,index,canNavigate));
  const category=categories[GAME_GUIDE_CATEGORIES[definition.id]];
  const target=definition.destination==='More'?'Account':definition.destination==='Coop'?'Co-op Dungeons':definition.destination;
  return <GameModalSurface visible={visible} onClose={onClose} backdropLabel={a('Close Game Guide')}>
@@ -63,7 +64,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
    </View>
   </ScrollView>
   <View style={s.footer}>
-   {canNavigate&&onOpen?<GameButton title={t('Open screen')+': '+a(target)} onPress={()=>onOpen(definition.destination)}/>:null}
+   {canNavigate&&onOpen&&!hasStepActions?<GameButton title={t('Open screen')+': '+a(target)} onPress={()=>onOpen(definition.destination)}/>:null}
    {onPrevious||onNext?<View style={s.navigation}>
     {onPrevious?<GameButton compact tone="secondary" title={'‹ '+t('Previous')} onPress={onPrevious} style={s.navigationButton}/>:null}
     {onNext?<GameButton compact tone="secondary" title={t('Next guide')+' ›'} onPress={onNext} style={s.navigationButton}/>:null}

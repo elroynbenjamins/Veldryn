@@ -1,4 +1,5 @@
 import {gameplayHandler,GameplayError,type GameplayServices} from './gameplay';
+import type {ChronicleSnapshot} from './remembrance-chronicle';
 import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
@@ -26,6 +27,16 @@ const services:GameplayServices={
  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{const response=await fetch(`${url}/rest/v1/rpc/${name}`,{method:'POST',headers:{apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,'Content-Type':'application/json'},body:JSON.stringify(args)});const body=await response.json();if(!response.ok){if(body.code==='P0001')throw new GameplayError(body.message);if(body.code==='23505')throw new GameplayError('This character name is already used on your account.');throw new Error('database_unavailable');}return body as T;},
  randomId:()=>crypto.randomUUID(),randomRoll:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,
 };
+// Off until the reviewed service-only RPCs and storage are installed and tested.
+if(Deno.env.get('REMEMBRANCE_2026_AUTHORITY')==='true'){
+ services.remembranceAuthority=async accountId=>{
+  const value=await services.rpc<{accountCreatedAtMs:number;releasedSourceEventIds:string[];festivalReleased:boolean}>('remembrance_authority_server_2026',{p_account_id:accountId});
+  if(!value||!Number.isSafeInteger(value.accountCreatedAtMs)||value.accountCreatedAtMs<0||
+   typeof value.festivalReleased!=='boolean'||!Array.isArray(value.releasedSourceEventIds)||value.releasedSourceEventIds.some(id=>typeof id!=='string'))throw Error('remembrance_authority_invalid');
+  return value;
+ };
+ services.remembranceChronicleRepository={readFrozen:(accountId,year)=>services.rpc<ChronicleSnapshot|null>('remembrance_chronicle_read_server_2026',{p_account_id:accountId,p_year:year})};
+}
 const gameplay=gameplayHandler(services,authenticatePlayer),regionalCombat=regionalCombatHandlerV1(services);
 const guildShopServices:GuildShopReadServices={
  authenticate:services.authenticate,

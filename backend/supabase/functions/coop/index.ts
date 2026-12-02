@@ -49988,6 +49988,47 @@ init_meal_buffs();
 var TOOL_INSTANCE_ID_MAX = 200;
 var INVENTORY_SELECTION_ID_MAX = TOOL_INSTANCE_ID_MAX + "copy:".length;
 
+// ../apps/mobile/src/content/remembrance-policy.ts
+var REMEMBRANCE_2026 = {
+  year: 2026,
+  startsAtMs: Date.UTC(2026, 11, 29),
+  revealAtMs: Date.UTC(2026, 11, 31),
+  endsAtMs: Date.UTC(2027, 0, 5),
+  claimsEndAtMs: Date.UTC(2027, 0, 12),
+  sourceEventIds: ["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"],
+  includeActiveDays: false
+};
+
+// ../apps/mobile/src/content/remembrance-catalog.ts
+var veilbreak = [
+  ["pet", "EVT_PET_013"],
+  ["pet", "EVT_PET_014"],
+  ["companion", "EVT_UNIT_007"],
+  ["companion", "EVT_UNIT_008"],
+  ["companion", "EVT_UNIT_011"],
+  ["emote", "emote_lantern_watch"],
+  ["emote", "emote_laughing_crow"],
+  ["emote", "emote_veil_salute"],
+  ["emote", "emote_candle_circle"],
+  ["emote", "emote_sleeping_scarecrow"]
+];
+var frostfall = [
+  ["pet", "EVT_PET_015"],
+  ["pet", "EVT_PET_017"],
+  ["companion", "EVT_UNIT_009"],
+  ["companion", "EVT_UNIT_012"],
+  ["companion", "EVT_UNIT_013"],
+  ["emote", "emote_snowbell_ring"],
+  ["emote", "emote_frostfall_wave"],
+  ["emote", "emote_aurora_chime"],
+  ["emote", "emote_cozy_hearth"],
+  ["emote", "emote_snowball_attack"]
+];
+var REMEMBRANCE_CATALOG_2026 = Object.freeze([
+  ...veilbreak.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_010_2026" })),
+  ...frostfall.map(([kind, rewardId]) => Object.freeze({ kind, rewardId, sourceEventId: "EVT_ANNUAL_012_2026" }))
+]);
+
 // online/gameplay.ts
 init_progression();
 var GameplayError = class extends Error {
@@ -53207,6 +53248,7 @@ var OnlineEventExpeditionRuntime = class {
     return prior;
   }
   async start(accountId, request) {
+    if (request.eventExpeditionId === "EVENT_TURNING_CHRONICLE_VAULT") throw new GameplayError("unknown_event_expedition");
     const hash = digest3(request), prior = await this.receipt(accountId, "event_start_v1", accountId, request.requestId, hash);
     if (prior) return prior.response;
     const definition = EVENT_EXPEDITIONS.find((item) => item.id === request.eventExpeditionId);
@@ -53214,21 +53256,21 @@ var OnlineEventExpeditionRuntime = class {
     const selectedTier = request.tier ?? 1, requiredLevel = eventTierMinLevel(definition, selectedTier);
     const game = await this.services.rpc("load_online_game_server_v1", { p_account_id: accountId });
     const runtime = game.liveEvent;
-    const frostfall = isFrostfallEventExpedition(definition.id), prelaunchPractice = request.prelaunchPractice === true;
+    const frostfall2 = isFrostfallEventExpedition(definition.id), prelaunchPractice = request.prelaunchPractice === true;
     let liveEventId;
     if (prelaunchPractice) {
-      if (!frostfall) throw new GameplayError("event_not_live");
+      if (!frostfall2) throw new GameplayError("event_not_live");
       const granted = await readFrostfallPracticeEventId(this.services, accountId);
       if (!granted) throw new GameplayError("event_not_live");
       liveEventId = granted;
     } else {
       if (!runtime?.enabled || game.serverNow < runtime.startsAtMs || game.serverNow >= runtime.endsAtMs || !runtime.eventId.startsWith(`${definition.liveEventSeriesId}_`)) throw new GameplayError("event_not_live");
-      if (frostfall && runtime.modules?.includes("expedition") !== true) throw new GameplayError("event_not_live");
+      if (frostfall2 && runtime.modules?.includes("expedition") !== true) throw new GameplayError("event_not_live");
       liveEventId = runtime.eventId;
     }
-    const dailyBudget = frostfall && !prelaunchPractice ? await this.services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: liveEventId }) : 2;
+    const dailyBudget = frostfall2 && !prelaunchPractice ? await this.services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: liveEventId }) : 2;
     if (!Number.isInteger(dailyBudget) || dailyBudget < 0 || dailyBudget > 2) throw new GameplayError("event_reward_budget_unavailable", 503);
-    const practiceOnly = prelaunchPractice || frostfall && dailyBudget === 0;
+    const practiceOnly = prelaunchPractice || frostfall2 && dailyBudget === 0;
     if (!game.state?.character) throw new GameplayError("character_required");
     const record = deriveOnlineCoopLoadout(accountId, game.state, game.version);
     if (record.characterId !== request.characterId || request.loadoutId !== "current") throw new GameplayError("loadout_not_owned", 403);
@@ -53606,18 +53648,10 @@ function coopHandler(services) {
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId) || !Number.isSafeInteger(row.expectedVersion) || row.expectedVersion < 1 || typeof row.offerId !== "string" || !/^[A-Z0-9_]{1,100}:(boon|artifact|salve)$/.test(row.offerId)) throw new GameplayError("invalid_merchant_request");
         return json2(await runtime.purchaseMerchant(accountId, run[1], { requestId: row.requestId, expectedVersion: row.expectedVersion, offerId: row.offerId }));
       }
-      const decision = parseCoopDecisionCommand(body);
-      const decisionRunId = run[1];
-      const qmodeKey = accountId + ":" + decisionRunId;
-      if (run?.[2] === "choose" && knownQModeRuns.has(qmodeKey)) {
-        const result = await runtime.choose(accountId, decisionRunId, decision);
-        rememberQMode(qmodeKey);
-        return json2(result);
-      }
       try {
-        return json2(run?.[2] === "vote" ? await liveRuntime.vote(accountId, decisionRunId, decision) : await liveRuntime.choose(accountId, decisionRunId, decision));
+        return json2(run?.[2] === "vote" ? await liveRuntime.vote(accountId, run[1], parseCoopDecisionCommand(body)) : await liveRuntime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
       } catch (error) {
-        if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.choose(accountId, decisionRunId, decision));
+        if (error instanceof GameplayError && error.message === "not_live_run") return json2(await runtime.choose(accountId, run[1], parseCoopDecisionCommand(body)));
         throw error;
       }
     } catch (error) {

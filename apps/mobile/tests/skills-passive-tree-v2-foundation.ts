@@ -62,6 +62,6 @@ assert.equal(focused.zoom,4);
 const nearest=nearestTreeNode([{id:'center',x:0,y:0}],{x:180,y:360},{zoom:1,x:0,y:0},{width:360,height:720},20);
 assert.equal(nearest?.id,'center');
 
-assert.equal(passiveStatStyleV2('defenseBps').family,'defense');
-assert.ok(passiveNodeShapeV2('notable').size>passiveNodeShapeV2('minor').size);
+assert.equal(passiveStatStyleV2('defenseBps',true).family,'defense');
+assert.ok(passiveNodeShapeV2({root:false,kind:'notable',stat:'defenseBps',allocated:false,canAllocate:false,capped:false}).size>passiveNodeShapeV2({root:false,kind:'minor',stat:'attackFlat',allocated:false,canAllocate:false,capped:false}).size);
 console.log('PASS Skills 2.0 catalogue and passive-tree planning remain complete, bounded and presentation-only');

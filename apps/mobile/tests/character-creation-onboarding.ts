@@ -84,3 +84,12 @@ assert.ok(app.includes('companionNavigationMemory.current={characterId:state.cha
 assert.ok(companions.includes("initialNavigation?.section??'Collection'")&&companions.includes('navigationCallback.current?.({section,selection})'),'companion guide opens and remembers actual subsections');
 assert.ok(companions.includes('companionTutorialContext(state,section)')&&companions.includes('context={companionTutorialText'),'live companion guide displays character-specific context');
 console.log('PASS actionable guide and companion context UI contracts');
+
+const faithGuidePanel=readFileSync('src/components/FaithPanel.tsx','utf8');
+const gemGuidePouch=readFileSync('src/components/GemPouchPanel.tsx','utf8');
+const refineryGuidePanel=readFileSync('src/components/EnchantingRefineryPanel.tsx','utf8');
+assert.ok(faithGuidePanel.includes('selected:selectedCount,total:FAITH_BLESSING_GROUPS.length')&&faithGuidePanel.includes('No Holy Water available.'),'Faith help reflects actual character progress and resources');
+assert.ok(gemGuidePouch.includes('chance:combination.recipe.successChancePercent')&&gemGuidePouch.includes('chance:combineRecipe.successChancePercent'),'Gem merge odds appear before and during confirmation');
+assert.ok(gemGuidePouch.includes('Failure: 1 gem lost, 2 returned. Gold and reagents spent.'),'Gem failure costs are explicit');
+assert.ok(refineryGuidePanel.includes('rows.filter(row=>row.ready).length'),'Refinery guidance uses actual available recipes');
+assert.ok(app.includes("action?.inventorySection==='gem_pouch'")&&app.includes('pouchOpen:true,scrollY:0'),'Guide uses character-scoped inventory memory to open Gem Pouch');

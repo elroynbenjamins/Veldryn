@@ -3,8 +3,9 @@ import {guideHubText} from '../i18n/game-guide-hub';
 import type {Language} from '../i18n/languages';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useRef} from 'react';
-import {ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
-import {GAME_GUIDE_CATEGORIES,GAME_GUIDE_STEPS,type GameGuideDestination,type GameGuideDefinition} from '../core/onboarding';
+import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
+import {GAME_GUIDE_CATEGORIES,GAME_GUIDE_STEPS,gameGuideStepAction,type GameGuideAction,type GameGuideDestination,type GameGuideDefinition} from '../core/onboarding';
+import {companionTutorialText} from '../i18n/companion-tutorial';
 import {ThemedIcon} from './ThemedNavigationIcon';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
@@ -18,7 +19,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
  definition?:GameGuideDefinition;
  visible:boolean;
  onClose:()=>void;
- onOpen?:(destination:GameGuideDestination)=>void;
+ onOpen?:(destination:GameGuideDestination,action?:GameGuideAction)=>void;
  onPrevious?:()=>void;
  onNext?:()=>void;
  position?:{index:number;total:number};
@@ -47,10 +48,18 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
    </View>:null}
    <Text style={s.sectionLabel}>{t('How it works')}</Text>
    <View style={s.steps}>
-    {steps.map((step,index)=><View key={index} style={s.step}>
-     <View style={s.stepMarker}><Text style={s.number}>{index+1}</Text></View>
-     <Text style={s.detail}>{a(step)}</Text>
-    </View>)}
+    {steps.map((step,index)=>{
+     const action=gameGuideStepAction(definition.id,index,canNavigate);
+     const section=action?.companionSection;
+     const companionLabel=section?companionTutorialText(language,section==='Collection'?'Open Roster':'Open '+section):undefined;
+     const actionLabel=action?(companionLabel??t('Open screen')+': '+a(action.skillId?({faith:'Faith',smithing:'Smithing',enchanting:'Enchanting'} as const)[action.skillId]:action.destination)):undefined;
+     return <View key={index} style={s.step}>
+      <View style={s.stepMarker}><Text style={s.number}>{index+1}</Text></View>
+      <View style={s.stepCopy}><Text style={s.detail}>{a(step)}</Text>
+       {action&&actionLabel&&onOpen?<Pressable testID={'guide-step-action-'+definition.id+'-'+index} accessibilityRole="button" onPress={()=>onOpen(action.destination,action)} style={({pressed})=>[s.stepAction,pressed&&s.pressed]}><ThemedIcon name={guideIcons[action.destination]} size={18}/><Text style={s.stepActionLabel}>{actionLabel}</Text><Text accessible={false} style={s.stepActionLabel}>›</Text></Pressable>:null}
+      </View>
+     </View>;
+    })}
    </View>
   </ScrollView>
   <View style={s.footer}>
@@ -70,10 +79,10 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  summary:{...typography.bodyStrong,color:C.text,lineHeight:22},
  sectionLabel:{fontSize:13,fontWeight:'800',color:C.accent},
  steps:{gap:5},
- step:{flexDirection:'row',gap:8,alignItems:'center',minHeight:44,padding:6,borderRadius:radii.sm,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},
+ step:{flexDirection:'row',gap:8,alignItems:'flex-start',minHeight:44,padding:6,borderRadius:radii.sm,backgroundColor:C.panel,borderWidth:1,borderColor:C.line},
  stepMarker:{width:26,height:26,borderRadius:radii.sm,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center'},
  number:{fontSize:13,fontWeight:'900',color:C.accent},
- detail:{...typography.body,color:C.text,lineHeight:19,flex:1},
+ stepCopy:{flex:1,minWidth:0,gap:4},detail:{...typography.body,color:C.text,lineHeight:19},stepAction:{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,borderTopWidth:1,borderColor:C.line},stepActionLabel:{...typography.caption,color:C.accent,fontWeight:'800',flexShrink:1},pressed:{opacity:.72},
  lockedNotice:{borderColor:C.warning,borderWidth:1,borderRadius:10,padding:10,gap:5,backgroundColor:C.warningSurface},
  lockedTitle:{fontSize:12,fontWeight:'800',color:C.warning},
  lockedCopy:{fontSize:12,lineHeight:19,color:C.text},

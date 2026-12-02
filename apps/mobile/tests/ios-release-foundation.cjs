@@ -68,3 +68,22 @@ for (const [key, value] of Object.entries({
 })) assert.throws(() => assertIosTestflightEnvironment({...tfEnv,[key]:value}), undefined, key);
 assert.match(read('scripts/write-build-source.mjs'), /assertIosTestflightEnvironment\(process\.env\)/);
 console.log('iOS TestFlight profile and fail-closed staging environment passed');
+
+// Direct App Store builds must use production, never staging or QA markers.
+const {assertIosProductionEnvironment} = require('../scripts/assert-ios-testflight.cjs');
+const prodEnv = {...eas.build.production.env,EAS_BUILD_PROFILE:'production',EAS_BUILD_PLATFORM:'ios'};
+assert.doesNotThrow(() => assertIosProductionEnvironment(prodEnv));
+assert.doesNotThrow(() => assertIosProductionEnvironment({EAS_BUILD_PROFILE:'production',EAS_BUILD_PLATFORM:'android'}));
+assert.doesNotThrow(() => assertIosProductionEnvironment(tfEnv));
+for(const [key,value] of Object.entries({
+  EXPO_PUBLIC_SUPABASE_URL:stage,
+  EXPO_PUBLIC_SUPABASE_ANON_KEY:eas.build.staging.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  EXPO_PUBLIC_COOP_API_URL:stage+'/functions/v1/coop',
+  EXPO_PUBLIC_RELEASE_CHANNEL:'staging',
+  EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW:'true',
+  EXPO_PUBLIC_IOS_SMOKE_RUN_ID:marker,
+  EXPO_PUBLIC_APPLE_ACCOUNT_LINKING_ENABLED:'true',
+  EXPO_PUBLIC_SERVER_GAMEPLAY:undefined
+})) assert.throws(() => assertIosProductionEnvironment({...prodEnv,[key]:value}),undefined,key);
+assert.match(read('scripts/write-build-source.mjs'), /assertIosProductionEnvironment\(process\.env\)/);
+console.log('Direct iOS production environment and Android isolation passed');

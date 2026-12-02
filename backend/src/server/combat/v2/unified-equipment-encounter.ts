@@ -10,7 +10,7 @@
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
 import {compileElementalGearV2,type StoredElementalRollV2,type ElementalGearEvidenceV2} from './choice-elemental-equipment';
 import {prepareChoiceEncounterV2,type ChoicePlayerSource,type ChoiceEnemySource} from './choice-progression-engine-authority';
-import {ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy} from '../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V2,type ActionStreamRngReviewPolicy} from '../deterministic-rng-v2-review';
 import {compileDraftDungeonRewardCombatV2,type VerifiedDungeonRewardSnapshotV2} from './dungeon-rewards-v2';
 import {issueDungeonRewardEngineAuthorityV2} from './dungeon-reward-engine-v2';
 import {issueEquipmentV2TraitAuthority,issuePersistedPartyEquipmentV2TraitAuthority,

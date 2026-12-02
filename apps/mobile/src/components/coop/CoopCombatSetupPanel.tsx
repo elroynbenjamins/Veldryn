@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {useMemo,useState,type ReactNode} from 'react';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../../core/types';
 import {POTIONS} from '../../content/alchemy';
@@ -21,8 +21,8 @@ function tonicEffect(potion:(typeof POTIONS)[number]):string{
  if(effect.healingStrengthFraction)parts.push('+'+Math.round(effect.healingStrengthFraction*100)+'% healing/shields');
  return parts.join(' · ');
 }
-type SetupProps={state:GameState;compact?:boolean;onChooseCompanion?:()=>void;companionDisabled?:boolean;tonicPreference?:DungeonTonicPreference;onTonicPreferenceChange?:(next:DungeonTonicPreference)=>void;onSelectHealingPotion?:(id:string)=>Promise<void>};
-export function CoopCombatSetupPanel({state,compact=false,onChooseCompanion,companionDisabled=false,tonicPreference,onTonicPreferenceChange,onSelectHealingPotion}:SetupProps){
+type SetupProps={state:GameState;compact?:boolean;companionMatchup?:ReactNode;onChooseCompanion?:()=>void;companionDisabled?:boolean;tonicPreference?:DungeonTonicPreference;onTonicPreferenceChange?:(next:DungeonTonicPreference)=>void;onSelectHealingPotion?:(id:string)=>Promise<void>};
+export function CoopCombatSetupPanel({state,compact=false,companionMatchup,onChooseCompanion,companionDisabled=false,tonicPreference,onTonicPreferenceChange,onSelectHealingPotion}:SetupProps){
  const {colors:C,styles:s}=useCoopStyles(makeStyles);
  const st=useSocialText();
  const setup=useMemo(()=>coopCombatSetup(state),[state]);
@@ -93,6 +93,7 @@ export function CoopCombatSetupPanel({state,compact=false,onChooseCompanion,comp
     </Text>
    </Pressable>
   </View>
+  {companionMatchup}
   <View style={s.tonicContainer}>
    <Pressable accessibilityRole="button" accessibilityLabel={st('Choose dungeon tonic')}
     accessibilityHint={st('Choose one buff tonic for the run. It is spent before the first room, never while queueing.')}

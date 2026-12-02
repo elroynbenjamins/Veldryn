@@ -94,7 +94,7 @@ export function HomeActivityFocus(props:Props){
    <View style={[s.top,compactHeader&&s.topCompact]}>
     <Pressable accessibilityRole="button" accessibilityLabel={gl(props.title)+' · '+gl('Activity rates and details')} onPress={()=>setDetailOpen(true)} style={({pressed})=>[s.identity,compactHeader&&s.identityStack,pressed&&s.pressed]}>
      <View style={s.art}>{monster?<MonsterPortraitFrame monster={monster} size={32} framed={false} reduceMotion/>:<ActivityArtwork id={iconId} size={30}/>}</View>
-     <View style={s.copy}><Text testID={'current-activity-'+activity.targetId} style={s.name}>{gl(props.title)}</Text><Text style={s.sub}>{gl('Rewards since last collection')}</Text></View>
+     <View style={s.copy}><Text testID={'current-activity-'+activity.targetId} style={s.headerName}>{gl(props.title)}</Text><Text style={s.headerSub}>{gl('Rewards since last collection')}</Text></View>
     </Pressable>
     <View style={[s.headerControls,stackHeaderControls&&s.headerControlsStack]}>
     {canQuick?<View style={s.quickActions}>
@@ -159,7 +159,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  petOption:{minHeight:60,flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},petSelected:{borderColor:C.good},petArt:{width:42,height:42,alignItems:'center',justifyContent:'center'},petImage:{width:42,height:42},petCheck:{fontSize:19,color:C.good,fontWeight:'900'},
  status:{minHeight:24,maxWidth:112,flexShrink:1,paddingHorizontal:6,borderWidth:1,borderRadius:99,justifyContent:'center'},statusLabel:{fontSize:9,textAlign:'center',fontWeight:'900'},
  identity:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',gap:6,alignItems:'center'},identityStack:{flex:0,width:'100%'},art:{width:36,height:36,alignItems:'center',justifyContent:'center',backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,borderRadius:10},
- copy:{flex:1,minWidth:0,gap:3},name:{fontSize:14,lineHeight:18,fontWeight:'900',color:C.text},sub:{fontSize:10,lineHeight:13,color:C.muted},
+ copy:{flex:1,minWidth:0,gap:3},headerName:{fontSize:14,lineHeight:18,fontWeight:'900',color:C.text},headerSub:{fontSize:10,lineHeight:13,color:C.muted},name:{fontSize:16,lineHeight:21,fontWeight:'900',color:C.text},sub:{fontSize:10,lineHeight:15,color:C.muted},
  progressHead:{flexDirection:'row',justifyContent:'space-between',gap:8},meta:{fontSize:10,fontWeight:'900',color:C.muted},time:{fontSize:11,fontWeight:'900',color:C.text,fontVariant:['tabular-nums']},
  track:{height:6,borderRadius:99,overflow:'hidden',backgroundColor:C.line},fill:{height:'100%',borderRadius:99},
  metrics:{flexDirection:'row',gap:6},metric:{minWidth:0,flex:1,padding:7,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2,alignItems:'center',gap:3},metricLabel:{fontSize:8,lineHeight:12,color:C.muted,fontWeight:'900'},metricValue:{fontSize:12,lineHeight:17,fontWeight:'900',color:C.text},

@@ -260,9 +260,10 @@ const busy=command(command(fixture(),'companion_equip',{id:'UNIT_001'}),'compani
 ok(companionCombatContribution(busy).outputMultiplier===1,'trial companion cannot assist simultaneous hunt');
 const busyXp=busy.account.combatCompanionProgress!.UNIT_001.xp;
 ok(recordCompanionActivity(busy,'combat','MOSS_RAT',10,now).account.combatCompanionProgress!.UNIT_001.xp===busyXp,'trial companion cannot gain simultaneous hunt XP');
-let supplies=fixture();rejects(()=>command(supplies,'companion_supplies'),'supplies require pens');supplies.account.companionSanctuary!.expeditionPensLevel=1;
-const suppliesGold=supplies.character!.gold;supplies=command(supplies,'companion_supplies');ok(supplies.account.companionMaterials!.SUPPLIES===5&&supplies.character!.gold===suppliesGold-250,'supply purchase pays configured cost');
-supplies.character!.gold=249;rejects(()=>command(supplies,'companion_supplies'),'insufficient supply gold rejected');
+const supplies=fixture();supplies.account.companionSanctuary!.expeditionPensLevel=1;
+supplies.account.companionMaterials={...supplies.account.companionMaterials,SUPPLIES:5};
+const suppliesGold=supplies.character!.gold;rejects(()=>command(supplies,'companion_supplies'),'retired supply purchase rejected');
+ok(supplies.account.companionMaterials!.SUPPLIES===5&&supplies.character!.gold===suppliesGold,'retired purchase does not modify existing balances');
 let bondReward=fixture();rejects(()=>command(bondReward,'companion_bond_reward',{id:'UNIT_001'}),'bond reward needs real progression');bondReward.account.combatCompanionProgress!.UNIT_001=applyCompanionBondXp(bondReward.account.combatCompanionProgress!.UNIT_001,270);
 const bondEssence=bondReward.account.companionEssence!;bondReward=command(bondReward,'companion_bond_reward',{id:'UNIT_001'});ok(bondReward.account.companionEssence===bondEssence+20,'bond milestone paid');
 bondReward=parseSaveBackup(createSaveBackup(bondReward));rejects(()=>command(bondReward,'companion_bond_reward',{id:'UNIT_001'}),'bond reward cannot replay after reload');

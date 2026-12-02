@@ -1,0 +1,5 @@
+# Legacy tool save migration rehearsal
+
+Detached, opt-in T1–T4 migration for save versions 6 and 11. Converts one legacy equipped item pointer per skill into exactly one matching tier slot when no tier map exists. Keeps the old compatibility pointer. Existing rolled and reserved tools, inactive characters, inventory stacks, currencies, XP and all unrelated fields stay unchanged. Full physical custody signature (locations, quantities, original receipts) is checked before and after; inverse field restoration checks unrelated state. Repeat migration is a no-op. No invented receipts or rolls.
+
+First version deliberately rejects busy rosters, queued activity, conflicting or incomplete custody; actual server migration must settle activities and lock the complete account before applying a revision-checked save and immutable migration marker. No change to live save normalization, tool effects, schema or production database. No Herbalism/T5 additions. Previous branch CI is incomplete; fixtures must still run at exact head.

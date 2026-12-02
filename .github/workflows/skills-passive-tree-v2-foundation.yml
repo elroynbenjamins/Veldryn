@@ -1,0 +1,43 @@
+name: Hidden Skills 2.0 passive-tree foundation
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/content/skills-v2-preview*.ts'
+      - 'apps/mobile/src/core/passive-tree-*.ts'
+      - 'apps/mobile/src/components/PassiveTreeV2Modal.tsx'
+      - 'apps/mobile/tests/skills-passive-tree-v2-foundation.ts'
+      - '.github/workflows/skills-passive-tree-v2-foundation.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: skills-passive-tree-v2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Compile mobile core and validate Skills/passive-tree review
+        run: node tools/run-mobile-tests.mjs skills-passive-tree-v2-foundation
+      - name: Confirm preview remains hidden and authority-free
+        run: |
+          set -euo pipefail
+          grep -q 'SKILLS_V2_PUBLIC_ENABLED=false' apps/mobile/src/content/skills-v2-preview.ts
+          test ! -e apps/mobile/src/core/passive-tree-repository-v2.ts
+          test ! -e apps/mobile/src/components/PassiveTreeV2ConnectedPreview.tsx
+          if grep -R -n "PassiveTreeV2Modal\|skills-v2-preview"             apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game-commands.ts apps/mobile/src/core/playability.ts; then
+            echo 'Unexpected Skills 2.0 live mount/import'
+            exit 1
+          fi

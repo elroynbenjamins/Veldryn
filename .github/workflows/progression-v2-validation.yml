@@ -4,7 +4,6 @@ on:
     paths:
       - 'backend/src/server/progression/v2/**'
       - 'backend/tsconfig.progression-v2.json'
-      - 'backend/package.json'
       - 'backend/tests/progression-v2-pg17-disposable.sh'
       - 'backend/tests/progression-v2-online-commit-pg17-disposable.sh'
       - 'docs/operations/sql-drafts/20261122_progression_v2_character_xp_REVIEW_ONLY.sql'
@@ -29,8 +28,29 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - name: Typecheck and exercise isolated V2 progression policy
-        run: pnpm test:progression-v2
+      - name: Typecheck isolated V2 progression policy
+        run: pnpm exec tsc -p tsconfig.progression-v2.json
+      - name: Exercise independent V2 progression contracts
+        run: |
+          set -euo pipefail
+          node dist-progression-v2/server/progression/v2/__tests__/character-progression.js
+          node dist-progression-v2/server/progression/v2/__tests__/migration-and-journal.js
+          node dist-progression-v2/server/progression/v2/__tests__/profession-benefits.js
+          node dist-progression-v2/server/progression/v2/__tests__/settlement-service-contract.js
+          node dist-progression-v2/server/progression/v2/__tests__/profession-resource-access.js
+          node dist-progression-v2/server/progression/v2/__tests__/source-receipt-shapes.js
+          node dist-progression-v2/server/progression/v2/__tests__/account-career-slots.js
+          node dist-progression-v2/server/progression/v2/__tests__/online-game-proof-preview.js
+          node dist-progression-v2/server/progression/v2/__tests__/committed-game-proof-v2.js
+          node dist-progression-v2/server/progression/v2/__tests__/combat-proof-preview.js
+          node dist-progression-v2/server/progression/v2/__tests__/instant-craft-proof-preview.js
+          node dist-progression-v2/server/progression/v2/__tests__/combined-game-proofs-v2.js
+          node dist-progression-v2/server/progression/v2/__tests__/profession-tier-reconciliation-review.js
+          node dist-progression-v2/server/progression/v2/__tests__/online-career-batch-review.js
+          node dist-progression-v2/server/progression/v2/__tests__/tool-entitlement-cutover-review.js
+          node dist-progression-v2/server/progression/v2/__tests__/crafting-material-custody-handoff-review.js
+          node tests/progression-v2-sql-static.cjs
+          node tests/progression-v2-gathering-pacing.cjs
 
   disposable-pg17-ledger:
     runs-on: ubuntu-latest

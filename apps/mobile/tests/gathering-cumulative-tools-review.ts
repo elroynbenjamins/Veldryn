@@ -31,7 +31,7 @@ for(const skill of skills){
  close(reviewCumulativeTools(state,skill,speed).timeMultiplier,.4*.92**4);
  close(reviewCumulativeTools(state,skill,xp).skillXpMultiplier,1.23);
  close(reviewCumulativeTools(state,skill,rarity).rarityChanceMultiplier,1.2);
- const started=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId}}},targets[skill],time);
+ const started=startGathering({...state,character:{...state.character!,equippedToolIds:{[skill]:catalogue[3].itemId},equippedToolIdsByTier:{[skill]:Object.fromEntries(catalogue.map(row=>[row.tier,row.itemId]))}}},targets[skill],time);
  const digest=activityLoadoutSnapshotDigest(started);
  const run=(tools:FrozenCumulativeToolsReview,gear=false)=>{
   const snapshot:FrozenGatheringRateReview={accountId:'qa',characterId:started.character!.id,activityId:'qa-'+skill,skill,targetId:targets[skill],startedAtMs:time,gearRatingBps:gear?10000:0,matchingSetPieces:gear?10:0,exactCopyIds:gear?Array.from({length:10},(_,i)=>'gear-'+i):[],equippedReceiptDigest:'b'.repeat(64),cumulativeTools:tools};
@@ -44,8 +44,8 @@ for(const skill of skills){
  };
  const noTools=run(frozen([])),base=run(plain),speedRun=run(speed),xpRun=run(xp),rareRun=run(rarity),gearRun=run(xp,true);
  assert.ok(base.candidateReward.kills>noTools.candidateReward.kills);
- // Legacy highest T4 tool already has .4 timing; replacing it, not stacking it,
- // must preserve plain four-tier pacing exactly in this older branch.
+ // Current four-tier tool slots already produce .4 timing; the frozen review
+ // replaces that tool projection rather than stacking a second tool layer.
  assert.deepEqual(base.candidateReward,claimActivity(started,time+3600000).reward);
  assert.ok(speedRun.candidateReward.kills>base.candidateReward.kills);
  assert.equal(xpRun.candidateReward.kills,base.candidateReward.kills);assert.ok(xpRun.candidateReward.xp>base.candidateReward.xp);

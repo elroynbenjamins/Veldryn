@@ -107,3 +107,35 @@ const starterChecks:[string,()=>void][]=[
 ];
 for(const [name,run] of starterChecks){run();console.log('PASS starter review: '+name)}
 console.log('PASS '+starterChecks.length+' starter review scenarios');
+
+import {progressionLearningReview as progressionGuide,travelLearningReview as travelGuide,featureLearningReview as featureGuide} from '../src/core/progression-travel-learning-review';
+const learningScope={accountId:'account-review',characterId:'review-hero',revision:7};
+const progressionEvidence={overallLevel:12,combatLevel:3,masteryLevel:5,masterySkillId:'class_combat' as const,abilityAvailable:true,skillPointAvailable:false};
+const travelEvidence={mode:'scouting2' as const,questId:'QST_003',questStatus:'active' as const,routeId:'SCOUT_IRONWOOD',travel:'available' as const,scouting:'available' as const};
+const unlockedFeature=(id:string)=>({id,released:true,unlocked:true,routeAvailable:true});
+const handoffCases:[string,()=>void][]=[
+ ['distinct overall combat and combined mastery levels',()=>{const v=progressionGuide(learningScope,{...learningScope,value:progressionEvidence});assert.equal(v.id,'explain_progression');if('masteryLevel' in v){assert.equal(v.overallLevel,12);assert.equal(v.combatLevel,3);assert.equal(v.masteryLevel,5);assert.equal(v.masterySkillId,'class_combat');assert.equal(v.showAbilityGuide,true);assert.equal(v.showSkillTreeGuide,false)}else throw Error('missing projected progression')}],
+ ['invalid levels fail closed',()=>assert.equal(progressionGuide(learningScope,{...learningScope,value:{...progressionEvidence,combatLevel:0}}).id,'progression_unavailable')],
+ ['other account evidence fails closed',()=>assert.equal(progressionGuide(learningScope,{...learningScope,accountId:'other',value:progressionEvidence}).id,'progression_unavailable')],
+ ['stale character revision fails closed',()=>assert.equal(travelGuide(learningScope,{...learningScope,revision:6,value:travelEvidence}).id,'travel_review_pending')],
+ ['background scouting can be available independently of travel',()=>{const v=travelGuide(learningScope,{...learningScope,value:{...travelEvidence,travel:'locked'}});assert.equal(v.id,'review_scout_dispatch');assert.equal(v.authorizesAction,false)}],
+ ['legacy route requires travel before scouting',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,mode:'legacy'}}).id,'review_travel')],
+ ['legacy route after arrival',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,mode:'legacy',travel:'arrived'}}).id,'review_legacy_exploration')],
+ ['locked travel remains locked when no available assignment',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,travel:'locked',scouting:'unavailable'}}).id,'review_travel_requirements')],
+ ['another character occupies shared scouting slot',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,scouting:'other_character_busy'}}).id,'review_account_scouting_slot')],
+ ['running own assignment',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,scouting:'running',assignmentId:'assignment-1'}}).id,'view_scouting_assignment')],
+ ['claimable own report',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,scouting:'claimable',assignmentId:'assignment-1'}}).id,'review_scouting_report')],
+ ['missing assignment identity cannot suggest claim',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,scouting:'claimable'}}).id,'travel_review_pending')],
+ ['pending report does not propose a new dispatch',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,scouting:'pending'}}).id,'travel_review_pending')],
+ ['retained discovery does not force another assignment',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,travel:'arrived',scouting:'discovered'}}).id,'review_current_objective')],
+ ['completed quest prioritizes claim not dispatch',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,questStatus:'complete'}}).id,'review_quest_claim')],
+ ['claimed quest does not restart',()=>assert.equal(travelGuide(learningScope,{...learningScope,value:{...travelEvidence,questStatus:'claimed'}}).id,'no_active_travel_objective')],
+ ['feature must be released unlocked and reachable',()=>{const v=featureGuide(learningScope,{...learningScope,value:{features:[unlockedFeature('pets'),{...unlockedFeature('faith'),unlocked:false},{...unlockedFeature('guild'),routeAvailable:false},{...unlockedFeature('party'),released:false}]}});assert.deepEqual(v.map(r=>r.id),['pets'])}],
+ ['future feature IDs never appear',()=>assert.deepEqual(featureGuide(learningScope,{...learningScope,value:{features:['market','worldBoss','partyEvents','collectionHub','dungeonModifiers','guildPve','regionalCrises'].map(unlockedFeature)}}),[])],
+ ['acknowledgement hides automatic prompt but preserves replay',()=>{const v=featureGuide(learningScope,{...learningScope,value:{features:[unlockedFeature('pets')]}},['pets']);assert.equal(v[0].id,'pets');assert.equal(v[0].automaticPromptEligible,false)}],
+ ['duplicate feature evidence rejects ambiguity',()=>assert.deepEqual(featureGuide(learningScope,{...learningScope,value:{features:[unlockedFeature('pets'),unlockedFeature('pets')]}}),[])],
+ ['feature evidence from other character is ignored',()=>assert.deepEqual(featureGuide(learningScope,{...learningScope,characterId:'other',value:{features:[unlockedFeature('guild')]}}),[])],
+ ['review does not mutate or grant',()=>{const e={...learningScope,value:travelEvidence};const before=JSON.stringify(e);const v=travelGuide(learningScope,e);assert.equal(JSON.stringify(e),before);assert.equal(v.grantsReward,false)}],
+];
+for(const [name,run] of handoffCases){run();console.log('PASS learning handoff: '+name)}
+console.log('PASS '+handoffCases.length+' learning handoff scenarios');

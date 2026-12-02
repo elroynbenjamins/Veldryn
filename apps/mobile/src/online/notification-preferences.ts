@@ -78,9 +78,9 @@ export async function registerAfkReminderCap(expectedAccountId:string,characterI
 }
 export function parsePendingAfkReminder(v:unknown):PendingAfkReminder|null{
  const o=asRecord(v);if(!o)return null;
- if(typeof o.characterId!=='string'||!/^[0-9a-f-]{36}$/i.test(o.characterId)||
+ if(typeof o.characterId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(o.characterId)||
   typeof o.characterName!=='string'||typeof o.isFull!=='boolean'||
-  typeof o.lastClaimAtMs!=='number'||!Number.isSafeInteger(o.lastClaimAtMs)||
+  typeof o.lastClaimAtMs!=='number'||!Number.isSafeInteger(o.lastClaimAtMs)||o.lastClaimAtMs<=0||
   typeof o.capHours!=='number'||!Number.isInteger(o.capHours)||o.capHours<8||o.capHours>30||
   typeof o.minutesLeft!=='number'||!Number.isInteger(o.minutesLeft)||o.minutesLeft<0||o.minutesLeft>60)return null;
  return {characterId:o.characterId,characterName:o.characterName,lastClaimAtMs:o.lastClaimAtMs,

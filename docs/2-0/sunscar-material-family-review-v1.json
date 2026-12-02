@@ -24,7 +24,12 @@
         "skill": "mining",
         "location": "Scorchwind Flats",
         "level": 28,
-        "regionalHook": "SUNRES_001"
+        "regionalHook": "SUNRES_001",
+        "entryCandidate": {
+          "level": 26,
+          "legacyNode": "SUNSTONE_OUTCROP",
+          "note": "Preserve earlier existing legacy node as candidate in 2.0. Regional draft still says level 28; source authority conflict remains."
+        }
       }
     },
     {
@@ -331,6 +336,22 @@
         ],
         "note": "Protect alchemy and existing legacy uses; optional treated straps and weapon poisons."
       }
+    },
+    {
+      "id": "SUNSCALE",
+      "name": "Sunscale Bloom",
+      "status": "existing_identity",
+      "family": "plant",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "gather_candidate",
+        "skill": "herbalism",
+        "location": "Saffron Gate",
+        "level": 26,
+        "legacyNode": "SUNSCALE_BLOOM",
+        "note": "Botanical ingredient; never shell or leather. Existing legacy gathering node at 26, continuity into 2.0 requires verification."
+      }
     }
   ],
   "components": [
@@ -517,6 +538,30 @@
       },
       "output": 1,
       "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_DUNE_BOWSTRING",
+      "name": "Dune Bowstring",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "EQ2_DUNE_FIBRE": 3,
+        "SUNSCALE": 2
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_DUNE_RESIN",
+      "name": "Dune Resin",
+      "skill": "alchemy",
+      "tier": 3,
+      "inputs": {
+        "SUNSCALE": 2,
+        "DUNEWOOD": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
     }
   ],
   "bills": [
@@ -593,6 +638,20 @@
         "ROYAL_CHITIN": 2
       },
       "note": "Rare signature material and binder; target 1.25–1.5x ordinary effort after actual throughput calibration, not a promised ratio."
+    },
+    {
+      "id": "T3_ENTRY_BOW_EXAMPLE",
+      "tier": 3,
+      "archetype": "bow",
+      "kind": "ordinary_entry",
+      "candidateEarliestLevel": 26,
+      "inputs": {
+        "EQ2_TREATED_DUNEWOOD": 5,
+        "EQ2_DUNE_BOWSTRING": 2,
+        "EQ2_SUNSCAR_LEATHER": 2,
+        "EQ2_DUNE_RESIN": 1
+      },
+      "note": "Candidate entry route uses Dune Fibre node and jackal hide; both require verified grants. No late Saffron Reed, feather or rare trophy."
     }
   ]
 }

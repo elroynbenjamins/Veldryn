@@ -209,7 +209,6 @@ const baseline={
     "btn('companion_showcase',{ id, ids: view.codex.showcaseCompanionIds },view.codex.favoriteCompanionId === id)",
     "btn('companion_showcase',{ id: view.codex.favoriteCompanionId, ids: view.codex.showcaseCompanionIds.includes(id) ? view.codex.showcaseCompanionIds.filter(x => x !== id) : [...view.codex.showcaseCompanionIds, id] },!view.codex.showcaseCompanionIds.includes(id) && view.codex.showcaseCompanionIds.length >= view.codex.showcaseSlotsUnlocked)",
     "btn('companion_special',{ id: c.id, ids: safeTeam },!valid.ok || completed)",
-    "btn('companion_supplies',undefined,e.gold < 250 || !(sanctuary?.expeditionPensLevel))",
     "btn('companion_trial_abandon',{ id: run.runId })",
     "btn('companion_trial_floor',{ id: run.runId, floor: run.currentFloor },recovery > 0)",
     "btn('companion_trial_start',{ ids: safeTeam })",

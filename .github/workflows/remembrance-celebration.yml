@@ -1,0 +1,68 @@
+name: Remembrance celebration validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/tests/turning-of-the-age-preview-ui.cjs'
+      - 'apps/mobile/src/components/Remembrance*.tsx'
+      - 'apps/mobile/src/theme/remembrance-visuals.ts'
+      - 'apps/mobile/assets/event_collectibles/remembrance/**'
+      - 'apps/mobile/src/content/remembrance-view.ts'
+      - 'backend/online/remembrance-chronicle.ts'
+      - 'docs/roadmap/remembrance/remembrance-2026-food-*.sql'
+      - '.github/workflows/remembrance-celebration.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-food-disposable-ci.sql
+      - name: Verify promoted migration matches tested candidate
+        run: cmp docs/roadmap/remembrance/remembrance-2026-food-candidate.sql backend/supabase/migrations/20261202105220_remembrance_2026_food_capture.sql
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - run: |
+          pnpm --dir backend test:remembrance
+          pnpm --dir apps/mobile typecheck
+          node apps/mobile/tests/turning-of-the-age-preview-ui.cjs
+      - run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Require committed bundles to match the verified build
+        run: git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts

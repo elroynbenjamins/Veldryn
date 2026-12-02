@@ -49,14 +49,15 @@ export const WARDROBE_ASSETS:WardrobeAssets={
 export type ChipKind=WardrobeKind|'badge'|'set';
 const COMMIT_DELAY_MS=700;
 export interface ProfileEquipNotice{name:string;undo:()=>void}
+export interface ProfilePreviewChoice{name:string;unlocked:boolean;equipped:boolean;equip:()=>void;cancel:()=>void}
 /** Optional port, supplied only after the combined command and fresh self-only name readback are available. */
 export interface UltraLuxeFullSetPort{names:VerifiedFullSetNames;apply:(plan:FullSetPlan)=>Promise<OnlineSnapshot>}
 const LUXE_LABELS=['Celestial Sovereign','Draconic Dominion','Abyssal Majesty','Paradox Eternal','Sakura Enchantment','Stormforged Sovereign'];
 const LUXE_ACCENTS=['#F3C86F','#FF9460','#55C8C9','#B9A0F9','#F5A6C8','#63CFFF'];
 
-export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,fullSetPort,fullSetEnabled=false,active=true}:{
+export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreviewStateChange,onDirtyChange,onNotice,onPreviewChoice,fullSetPort,fullSetEnabled=false,active=true}:{
  state:GameState;chip:ChipKind;onChange:(next:GameState)=>void|Promise<void>;onNavigateSource?:(destination:ProfileCustomizationDestination)=>void;
- onPreviewStateChange?:(preview:GameState)=>void;onDirtyChange?:(dirty:boolean)=>void;onNotice?:(notice:ProfileEquipNotice|null)=>void;fullSetPort?:UltraLuxeFullSetPort;fullSetEnabled?:boolean;active?:boolean;
+ onPreviewStateChange?:(preview:GameState)=>void;onDirtyChange?:(dirty:boolean)=>void;onNotice?:(notice:ProfileEquipNotice|null)=>void;onPreviewChoice?:(choice:ProfilePreviewChoice|null)=>void;fullSetPort?:UltraLuxeFullSetPort;fullSetEnabled?:boolean;active?:boolean;
 }){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -149,11 +150,13 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   });
   return [...ordinary,...canonical];
  },[state,accountId,grantScope,verifiedCollections,fullSetPort,fullSetEnabled]);
+ const category=categories.find(row=>row.kind===chip);
+ const picked=active?category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id):undefined;
  const live=useMemo(()=>({...selection,title:customTitle.trim()||selection.title}),[selection,customTitle]);
  const preview=useMemo(()=>{
-  const equipped=tryOn?wardrobeSelection(live,tryOn):live;
+  const equipped=picked?wardrobeSelection(live,picked):live;
   return applyWardrobeEquipped(state,equipped);
- },[state,live,tryOn]);
+ },[state,live,picked]);
  useEffect(()=>{onPreviewStateChange?.(preview)},[preview,onPreviewStateChange]);
  const titleDirty=customTitle.trim()!==saved.title&&!!customTitle.trim();
  useEffect(()=>{onDirtyChange?.(titleDirty)},[titleDirty,onDirtyChange]);
@@ -162,7 +165,7 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
  const equip=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
   if(!row.unlocked){setSheet(row);return}
-  const before=selection,next=wardrobeSelection(before,row);
+  const before=selectionRef.current,next=wardrobeSelection(before,row);
   if(!newUltraLuxePatchAllowed(stateRef.current,{accountId:accountRef.current,characterId:stateRef.current.character?.id??''},verifiedRef.current,wardrobeChanges(before,next)))return;
   setTryOn(null);
   if(row.kind==='title')setCustomTitle(next.title);
@@ -218,11 +221,18 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
   onNotice?.({name:value,undo:()=>{setSelection(selection);setCustomTitle(saved.title);queueCommit(selection);onNotice?.(null)}});
  };
 
+ const pickedEquipped=!!picked&&!Object.keys(wardrobeChanges(selection,wardrobeSelection(selection,picked))).length;
+ const choiceActionRef=useRef(()=>{});
+ choiceActionRef.current=()=>{if(picked?.unlocked&&!pickedEquipped&&!fullSetInFlight.current)equip(picked)};
+ const pickedKey=picked?picked.kind+':'+picked.id:null;
+ const pickedName=picked?.name??'',pickedUnlocked=!!picked?.unlocked;
+ useEffect(()=>{
+  onPreviewChoice?.(pickedKey?{name:pickedName,unlocked:pickedUnlocked,equipped:pickedEquipped,equip:()=>choiceActionRef.current(),cancel:()=>setTryOn(null)}:null);
+ },[pickedKey,pickedName,pickedUnlocked,pickedEquipped,onPreviewChoice]);
+ useEffect(()=>()=>onPreviewChoice?.(null),[onPreviewChoice]);
  if(!character)return null;
- const category=categories.find(row=>row.kind===chip);
- const visibleRows=(category?.rows??[]).filter(row=>showAll||row.unlocked);
+ const visibleRows=(category?.rows??[]).filter(row=>showAll||row.unlocked).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
  const sections=wardrobeVisualSections(visibleRows);
- const picked=category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id);
  const selectRow=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
   if(!row.unlocked){setSheet(row);return}
@@ -268,14 +278,9 @@ export function ProfileLookPanel({state,chip,onChange,onNavigateSource,onPreview
    </View>:category?<>
    <View style={s.filterRow}>
     <Text style={[s.rowName,s.flex]}>{profileText(language,category.label)}</Text>
-    <Pressable accessibilityRole="button" accessibilityState={{selected:!showAll}} onPress={()=>{setShowAll(false);setTryOn(null)}} style={[s.filter,!showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"OWNED")}</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{selected:!showAll}} onPress={()=>{setShowAll(false);setTryOn(null)}} style={[s.filter,!showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileText(language,"OWNED")}</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileText(language,"All")}</Text></Pressable>
    </View>
-   {picked?<View style={s.selectionBar}>
-    <View style={s.flex}><Text style={s.rowName}>{picked.name}</Text><Text style={s.rowMeta}>{profileT(language,picked.unlocked?"Trying on":"Locked")}</Text></View>
-    <Pressable accessibilityRole="button" onPress={()=>setTryOn(null)} style={s.filter}><Text style={s.rowMeta}>{profileT(language,"Cancel")}</Text></Pressable>
-    <GameButton compact title={profileT(language,picked.unlocked?"Equip":"Locked")} disabled={!picked.unlocked||fullSetBusy} onPress={()=>equip(picked)}/>
-   </View>:null}
    {visibleRows.length===0?<Text style={s.rowMeta}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
    {chip==='icon'?<Text style={s.label}>{profileText(language,'Account-wide')}</Text>:null}
    {chip==='title'?<View style={s.titleList}>

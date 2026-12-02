@@ -1,3 +1,4 @@
+import {createAppleBillingAccountPort} from './account-context.mjs';
 // Server-only Supabase Auth verifier for Apple Sandbox commerce.
 // Pass a trusted server SDK's auth client. Never decode JWT claims without
 // verifying them; never use raw_user_meta_data for authorization decisions.
@@ -38,4 +39,12 @@ export function createVerifiedAppleBillingSession({config,auth,now=Date.now}){
     expiresAtMs:claims.exp*1000,signatureVerified:true,recoveryVerified:true,isAnonymous:false};
   }catch{return null}
  };
+}
+
+/** Unmounted composition point for the existing Apple billing handler.
+ * Inject the real server-only Supabase Auth and PostgreSQL ports; the mobile
+ * client must never supply either identity information or readiness flags. */
+export function createAppleSandboxBillingAccountAdapters({config,db,auth,now=Date.now}){
+ const verifySession=createVerifiedAppleBillingSession({config,auth,now});
+ return createAppleBillingAccountPort({config,db,verifySession,now});
 }

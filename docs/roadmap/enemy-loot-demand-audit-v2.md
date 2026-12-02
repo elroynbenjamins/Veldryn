@@ -58,3 +58,45 @@ Run `node tools/review-eq2-slower-pacing.mjs <pinned-v3-json>` with the exact so
 Arithmetic evaluated against the pinned file in JS; native Node command/CI not yet verified. Equal weighting of routes is not a forecast of player demand. Known processing expansion is fractional long-run batch equivalent, not a literal bill; binders and source rates still unresolved. The audit identifies 58 piece IDs with existing non-bulk route differences (including alternate gathering ingredients; review actual mandatory scarce parity rather than blanket rejection). T3 Miragefang Core and T4 Glassheart Fragment quantities remain unchanged after rounding, while T4 Glassbound Dust rises +25.63% indirectly through processed materials. Dust already has no verified independent gathering source; fix the source and tune its total time burden before accepting the projection. Avoid doubling scarce costs via nested processing and direct inputs.
 
 Acceptance: evaluate first useful equipment piece, full actual small-set completion, mixed-slot loadouts and next-region entry for representative nine-class builds. Use expected and upper-tail acquisition time, not only mean units; account for combat sustain, available gathering/processing throughput, offline cadence and no Market. Require viable foundation route and actual source unlock before every required recipe; no mandatory material with an unregistered/disabled source. Then choose the final costs, version both client/server authorities together, and test transactional custody and receipt parity. This review does not modify existing player stock, live recipes, reward grants or progression multipliers.
+
+
+## Acquisition time sensitivity — second pacing pass
+
+Run `node tools/review-eq2-acquisition-time.mjs <pinned-v3-json>` with the same exact #1598 recipe blob as above. The tool uses the projected quantities, expands known processing, identifies the largest single-material foundation-route demand per tier/piece and per actual proposed set, and calculates exact P50/P90 attempts using a finite absorbing distribution for independent zero-or-uniform-quantity rolls. No simulated loot enters inventory. The fluid mean is quantity divided by expected yield and ignores overshoot. Seven mathematical/invalid-input checks and the audit logic were executed against the pinned source in JS (746 routes, 48 expanded sets); native Node execution and CI are outstanding.
+
+Hypothetical effective rates, explicitly **not live or final chances**:
+
+| Material | Chance | Quantity | Source direction |
+| --- | ---: | ---: | --- |
+| Boar Tusk / Ironwood Fang | 40% | 1–2 | Appropriate ordinary enemy family |
+| Troll Sinew | 12% | 1 | Troll specialist |
+| Sunscar Scale | 35% | 1–2 | Scorpion/chitin fauna; never botanical Sunscale |
+| Miragefang Core | 12% | 1 | Mirage fauna / magic specialist; protect entry access |
+| Glassbound Plate | 35% | 1–2 | Armored constructs |
+| Glassheart Fragment | 10% | 1 | Construct specialist, rare |
+| Sunscar Hide | 65% | 2–4 | Hide-bearing ordinary fauna, not scorpion |
+| Glassbound Dust | 100% | 1–2 | Independent mining/gathering route; not a mandatory combat rare |
+
+At 40 eligible attempts per hour, after the proposed equipment cost changes:
+
+| Material | Max. piece demand | P90 hours (one material) | Max. expanded set demand | P90 hours (one material) |
+| --- | ---: | ---: | ---: | ---: |
+| T1 Boar Tusk | 7 | 0.45 | 31 | 1.63 |
+| T2 Ironwood Fang | 10 | 0.63 | 45 | 2.28 |
+| T3 Sunscar Scale | 16 | 1.05 | 69 | 3.85 |
+| T3 Sunscar Hide | 183 | 2.63 | 699 | 9.48 |
+| T4 Glassbound Plate | 23 | 1.43 | 99 | 5.40 |
+| T4 Glassheart Fragment | 2 | 0.95 | 8 | 2.90 |
+| T4 Glassbound Dust | 146 | 2.55 | 529 | 9.03 |
+| T4 Sunscar Hide | 344 | 4.78 | 1,324 | 17.68 |
+
+These are separate marginal estimates, not additive total crafting duration or a real class benchmark. Max piece/set rows can refer to different equipment. At 20 attempts/hour, T4 Rootshield's Hide requirement alone reaches P90 35.35 hours; at 60/hour approximately 11.78 hours. Dust alone reaches P90 18.05 hours at 20 gathering actions/hour. Actual total effort additionally depends on source overlap, remaining resources, binder and batch rounding, crafting time, unlocks, sustain and offline cadence. No pity assumed.
+
+### Recommended changes before final cost authoring
+
+- Preserve the slower tier curve through bulk and moderately scarce inputs; do not make high-volume hides or Dust rare. Distinguish bulk monster materials from rare equipment trophies.
+- Establish source candidates for Hide on Dune Jackal (SUNMON_001) and Dune Strider (SUNMON_006), whose existing proposed hooks include jackal_leather and strider_hide. These are review-only enemy IDs, not currently claimable payouts. Check whether a shared canonical material can cover both without breaking legacy inventory. No scorpion hide. Dust needs a verified profession-accessible Sunscar mining source, not a mandatory rare construct drop.
+- T3/T4 hide demand is a priority bottleneck. Initial review threshold: a single bulk combat ingredient should not exceed 4 hours P90 for ordinary T3 equipment or 6 hours for ordinary T4 equipment at a conservative representative pace; small-set totals and class fairness must also be checked. These are provisional diagnostic thresholds, not final balance targets. At 20 attempts/hour the T3/T4 maximum Hide piece violates both. Adjust effective bulk yield or cost after real throughput and source coverage are known; do not apply another drop nerf to compensate.
+- For optional rare trophies, target at least one clearly identified reachable specialist, a secondary route when practical, and predictable upper-tail progression (test pity explicitly before enabling). Do not require a rare roll to complete the tutorial.
+- Do not use the Market as a 2.0 prerequisite. If a material lacks a legitimate reachable source at launch, replace the draft requirement with a verified material or defer the affected item; do not enable a broken recipe.
+- Next: use actual validated combat throughput for all nine class builds with level-appropriate gear, victory rate, food and interruptions, then evaluate complete mixed-slot upgrades and actual small sets. Candidate T5 recipes and final source aliases must be reconciled before making any authoritative recipe changes.

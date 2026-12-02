@@ -204,7 +204,10 @@ for(const path of [
 }
 
 const activeActivityBar=read('src/components/ActiveActivityBar.tsx');
-ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','').toLocaleUpperCase(language)")&&activeActivityBar.includes('cycleRemaining'),"Collapsed timed-activity strip must show the real cycle phase and next-action countdown");
+ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','')")&&!activeActivityBar.includes('.toLocaleUpperCase(language)')&&activeActivityBar.includes('cycleRemaining'),"Timed-activity strip must show the localized sentence-case cycle phase and next-action countdown");
+ok(!activeActivityBar.includes('{gl(labels[activity.kind])}')&&!activeActivityBar.includes('{gl(labels[activity.kind])} ·'),'Activity strip must not repeat skill categories visually');
+const friendlyActivityFocus=read('src/components/HomeActivityFocus.tsx');
+ok(friendlyActivityFocus.includes("{gl('Rewards since last collection')}")&&!friendlyActivityFocus.includes('kindNames[kind]'),'Home activity card must not repeat the activity category beside its target');
 ok(activeActivityBar.includes("activity?.kind==='exploration'?explorationRoute(activity.targetId)")&&activeActivityBar.includes('route?.seconds??faithTier?.seconds')&&activityTargetNames.includes('EXPLORATION_ROUTES.find'),'Active Exploration must render its authored route name and cycle duration instead of a frozen one-second fallback');
 
 const encounterLockCards=read('src/components/RegionEncounterList.tsx');
@@ -394,7 +397,7 @@ ok(quests.includes('Your focused weekly job expired. Showing the latest board.')
 ok(quests.includes("challengePeriod==='all'||challengePeriod===period")&&quests.includes("id:'daily'")&&quests.includes("id:'weekly'")&&quests.includes("id:'monthly'"),'Class Challenges must support compact daily/weekly/monthly filtering');
 ok(quests.includes('Number(b.progress>=b.required)-Number(a.progress>=a.required)'),'Claimable Class Challenges must sort ahead of incomplete rows');
 ok(quests.includes('weeklyOrderLockReason(state,chosenOrder)')&&quests.includes('onQueueWeeklyOrder(chosenOrder)')&&quests.includes('onStopWeeklyOrder(chosenOrder)'),'Contract Board action sheet must retain safe queue, stop and unlock behavior');
-ok(quests.includes('GameModalSurface')&&quests.includes("sheetStage==='claiming'")&&quests.includes("sheetStage==='success'")&&!quests.includes("sheetStage==='confirm'"),'Quest detail sheet must claim once and celebrate server-verified rewards without a duplicate confirmation');
+ok(quests.includes('GameModalSurface')&&quests.includes("if(pendingClaim.current)return")&&quests.includes("newlyConfirmedIds(prior.story,next.story)")&&quests.includes("newlyConfirmedIds(prior.challenges,next.challenges)")&&quests.includes("questRewardReceipt(moment,language)")&&quests.includes("setTimeout(()=>setMoment(null),4500)")&&!quests.includes("sheetStage==='confirm'")&&!quests.includes("sheetStage==='success'"),'Quest claims remain single-flight and celebrate confirmed state using a non-blocking receipt rather than duplicate modals');
 
 const questApp=read('App.tsx');
 ok(questApp.includes("const [questMode,setQuestMode]=useState<QuestMode>('story')")&&questApp.includes("openQuestMode('contracts'"),'App routing must preserve explicit Story/Contract destinations');
@@ -417,7 +420,14 @@ const characterPolish=read('src/screens/CharacterScreen.tsx');
 ok(characterPolish.includes('<GameButton compact title={profileT(language,selectedDecision.upgrade.maxed?')&&characterPolish.includes('selectedDecision.upgrade.successChance')&&characterPolish.includes("openEnhancement('upgrade')")&&characterPolish.includes('stackItem&&s.stackedActions'),"Selected equipment actions must remain compact, with live chance and narrow-screen fallback");
 
 const worldPolish=read('src/components/WorldChapterNavigator.tsx');
-ok(worldPolish.includes('currentArtwork:{width:82')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes('backgroundColor:C.panel'),'World current-location artwork must remain separate from theme-safe text content');
+ok(worldPolish.includes('currentShade:{...StyleSheet.absoluteFill')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes("C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'")&&worldPolish.includes('style={s.worldHeading}'),'World region panorama must integrate the page title with theme-safe text contrast');
+ok(!world.includes('style={s.heading}'), 'World must not repeat the standalone page heading');
+const compactSkillDetails=read('src/screens/SkillsScreen.tsx');
+ok(compactSkillDetails.includes("region={mode==='gathering'?region:undefined}")&&compactSkillDetails.includes('style={s.skillRegionShade}')&&compactSkillDetails.includes('region&&s.skillHeroScenic'),'Individual gathering pages integrate the regional panorama into the XP hero');
+const compactCharacterHero=read('src/components/CharacterIdentityHero.tsx');
+ok(characterPolish.includes('compact combatPower={<Pressable')&&characterPolish.includes('accessibilityState={{expanded:showPower}}')&&compactCharacterHero.includes('&&s.identityStack'),'Combat Power remains an accessible disclosure with narrow-header reflow');
+const compactInventory=read('src/screens/InventoryScreen.tsx');
+ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={[s.storageRow,storageTabsWrap&&s.storageRowWrap]}')&&compactInventory.includes('wrap={storageTabsWrap}'),'All storage views integrate title, scope and capacity tabs in a compact header');
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
 
 const encounterList=read('src/components/RegionEncounterList.tsx');
@@ -426,6 +436,16 @@ ok(encounterList.includes('DROP TABLE')&&encounterList.includes('(drop.chance*10
 
 const combatPolish=read('src/screens/CombatScreen.tsx');
 ok(combatPolish.includes('<GameButton compact title={gt("Change")} tone="secondary" onPress={onChangeRegion}'),"Combat region change must stay a compact secondary action");
+ok(combatPolish.includes('<ZoneSceneArtwork regionId={zone.id}/>')&&combatPolish.indexOf('style={s.combatHero}')<combatPolish.indexOf('style={s.xpRow}')&&combatPolish.indexOf('style={s.xpRow}')<combatPolish.indexOf('style={s.areaPicker}'),'Combat region and XP share the scenic header before the existing area selector');
+ok(compactSkillDetails.includes('compactRegion&&s.skillHeroTopWrap')&&compactCharacterHero.includes("identityStack:{flexDirection:'column',alignItems:'stretch'}"),'Gathering and character headers must reflow with enlarged text');
+const compactGuild=read('src/screens/GuildScreen.tsx'),compactGuildIdentity=read('src/components/GuildMemberIdentity.tsx');
+ok(compactGuild.includes('<GuildOnlineHome eventAction=')&&compactGuild.includes("setOnlineSection('Events')")&&compactGuild.includes('eventAction={eventAction}')&&compactGuildIdentity.includes('{stackActions?actions:null}')&&compactGuildIdentity.includes('{eventAction}</Panel>'),'Guild event access belongs inside the identity banner, with a narrow and loading/error fallback');
+const compactCompanions=read('src/screens/CompanionsScreen.tsx'),compactCompanionPanel=read('src/components/CombatCompanionPanel.tsx');
+ok(compactCompanions.includes('attentionLabels={attention.hasAttention?labels:[]}')&&compactCompanionPanel.includes('header={<View style={s.companionHeader}>')&&compactCompanionPanel.includes('attentionLabels.join(')&&compactCompanionPanel.includes('accessibilityRole="tablist" style={s.navigation}'),'Companion header retains full notification labels, guide and existing tabs');
+const compactProfile=read('src/screens/ProfileScreen.tsx');
+ok(compactProfile.includes('style={s.profilePresentation}')&&compactProfile.includes('style={s.visibilityRow}')&&compactProfile.includes("onPress={()=>onNavigate?.('Customize')}")&&compactProfile.includes('<PublicProfileScene profile={publicSelf} showGuild={false} active/>')&&compactProfile.includes('<ProfileScenePreview state={state} backgroundId={background} active/>'),'Profile controls attach to the existing public/local cosmetic presentation without replacing artwork or privacy state');
+const compactDungeon=read('src/components/coop/CoopDungeonBrowser.tsx');
+ok(!compactDungeon.includes('style={s.finderHeader}')&&compactDungeon.includes('style={s.partySelector}')&&compactDungeon.includes("onPress={()=>onMode('qmode')}")&&compactDungeon.includes("disabled={!liveAvailable} onPress={()=>onMode('live')}")&&compactDungeon.includes('weeklyQuestPanel??null'),'Dungeon party selection preserves mode gates, explanations and weekly quest while removing the repeated finder heading');
 
 const coopPolish=read('src/screens/CoopExpeditionScreen.tsx');
 ok(coopPolish.includes("import {useGameTheme} from '../theme/ThemeContext';"),'Co-op shell must use the active theme');

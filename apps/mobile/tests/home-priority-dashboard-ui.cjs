@@ -16,6 +16,17 @@ for(const [i,source] of files.entries()){
 }
 assert.ok(home.includes('<HomeAdventureHeader state={state} compactHome/>'),'Compact Home must retain real character/region art');
 assert.ok(header.includes('ZoneSceneArtwork')&&header.includes('CharacterPortrait')&&header.includes('compactHome&&s.heroCompact'),'Compact header must keep real assets');
+assert.ok(header.includes('{!compactHome&&<View style={s.screenHeading}>'),'Standalone heading must be limited to non-compact usage');
+const heroStart=header.indexOf('<View style={[s.hero,compactHome&&s.heroCompact]}>');
+const identityStart=header.indexOf('<View style={s.identityHeading}>');
+const bannerStart=header.indexOf('{compactHome&&<View style={s.bannerHeading}>');
+const xpStart=header.indexOf('<View style={s.xpHead}>');
+assert.ok(heroStart>=0&&heroStart<identityStart&&identityStart<bannerStart&&bannerStart<xpStart,'Compact heading shares the identity row, above full-width XP');
+const banner=header.slice(bannerStart,xpStart);
+assert.ok(banner.includes("a('Home')")&&banner.includes('a(region.name)')&&banner.includes('accessibilityRole="header"'),'Integrated heading must retain localization, region and accessibility');
+assert.match(header,/identityHeading:\{[^}]*flexDirection:'row'/,'Name and location share a row');
+assert.match(header,/bannerHeading:\{[^}]*alignItems:'flex-end'[^}]*flexShrink:1/,'Home and region are right-aligned, stacked and shrinkable');
+assert.match(header,/heroCompact:\{paddingHorizontal:12,paddingVertical:11,borderRadius:12\}/,'Keep original compact banner padding');
 assert.ok(home.includes('<HomeActivityFocus title={activityName}')&&home.includes('kind={state.activity.kind}')&&home.includes('preview={preview}'),'Home focus must use real live activity projections');
 assert.ok(focus.includes('<ActivityCard {...props}')&&focus.includes('detailOpen?<GameModalSurface visible')&&focus.includes('GameModalHeader'),'Detailed activity remains available in shared native sheet');
 assert.ok(focus.includes("const requestStop=()=>{setStopFor(activityKey);setStopOpen(true)}")&&focus.includes('presentation="dialog"')&&focus.includes("title={gl('Keep running')}")&&focus.includes("if(stopFor!==activityKey)")&&focus.includes("props.onStop()"),'Collect & stop must require confirmation and protect against stale activity');
@@ -41,12 +52,16 @@ assert.ok(hunting.includes('sceneOnly=false')&&hunting.includes('!sceneOnly&&fig
 const faithPanel=src('components/FaithPanel.tsx');
 const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
 assert.ok(app.includes('<HomeScreen onQuickCommand={runCompanionCommand}')&&home.includes('onQuickCommand={onQuickCommand}'),'Quick selectors must use the existing gameplay command path');
-assert.ok(focus.indexOf("gl('CURRENT ACTIVITY')}</Text>")<focus.indexOf('s.quickActions')&&focus.indexOf('s.quickActions')<focus.indexOf('s.status,{'),'Keep both shortcuts between the activity heading and status');
+const activityHeader=focus.slice(focus.indexOf('<View style={[s.top,compactHeader&&s.topCompact]}>'),focus.indexOf('{isGatheringSceneKind(kind)?'));
+assert.ok(activityHeader.includes("testID={'current-activity-'+activity.targetId}")&&activityHeader.includes("gl('Rewards since last collection')")&&activityHeader.includes('s.quickActions')&&activityHeader.includes('s.status,{'),'Activity identity and controls must share the header above the scene');
+assert.ok(activityHeader.includes('onPress={()=>setDetailOpen(true)}')&&activityHeader.includes("gl('Activity rates and details')"),'Header identity must retain accessible details action');
+assert.equal(focus.split("testID={'current-activity-'+activity.targetId}").length,2,'Render activity identity only once');
+assert.ok(!activityHeader.includes("gl('CURRENT ACTIVITY')")&&!focus.includes('s.infoText'),'Remove redundant heading and standalone search button');
 assert.ok(focus.includes('<FaithPanel state={state} onCommand={runQuick} blessingsOnly/>')&&faithPanel.includes('{!blessingsOnly?<><Panel')&&faithPanel.includes('</View></>:null}'),'Quick Faith must omit practice and stop controls');
 assert.ok(focus.includes("earlyFeatureUnlocked(state,'pets')")&&focus.includes("row.kind==='pet'&&row.owned")&&focus.includes("type:'profile',args:{selectedCosmeticPetId:id??null}"),'Pet selection must remain owned-only and use the validated profile command');
 assert.ok(focus.includes('quickPending.current=true')&&focus.includes('finally{quickPending.current=false;setQuickBusy(false);}')&&focus.includes('closeDisabled={quickBusy}')&&focus.includes('dismissOnBackdrop={!quickBusy}'),'Quick commands are single-flight with guarded dismissal and recovery');
 assert.ok(focus.includes('loading={quickBusy&&pendingPet===null}')&&focus.includes('quickBusy&&pendingPet===row.id?<ActivityIndicator'),'Both clearing and selecting a pet must display pending feedback');
-assert.ok(focus.includes('quickButton:{width:44,height:44')&&focus.includes('eyebrow:{flex:1,minWidth:0'),'Keep independent touch targets and a flexible title');
+assert.ok(focus.includes('quickButton:{width:44,height:44')&&focus.includes('identity:{flex:1,minWidth:0,minHeight:44')&&focus.includes('compactHeader&&s.identityStack')&&focus.includes('stackHeaderControls&&s.headerControlsStack'),'Keep independent touch targets, flexible title and narrow/large-text reflow');
 const gameplay=src('i18n/gameplay.ts');
 assert.ok(faithPanel.includes('stackActions&&s.blessingRowStack')&&faithPanel.includes("blessingActionStack:{width:'100%'"),'Narrow Faith sheets must move the action onto its own row rather than squeezing the text');
 assert.ok(faithPanel.includes('gl(faithBlessingEffectLabel(blessing))')&&focus.includes('gl(faithBlessingEffectLabel(blessing))'),'Faith effects must use shared localization in both selectors and accessibility labels');

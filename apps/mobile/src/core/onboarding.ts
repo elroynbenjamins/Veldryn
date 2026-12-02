@@ -15,7 +15,7 @@ export const GAME_GUIDE:readonly GameGuideDefinition[]=[
  {id:'chat_social',title:'Recruitment & player profiles',summary:'Browse Party and Guild recruitment separately. Party Chat is available only to current Party members.',unlockHint:'Complete Into Ironwood',destination:'Recruitment',unlock:s=>earlyFeatureUnlocked(s,'social')},
  {id:'parties',title:'Parties & weekly rewards',summary:'Create or join a persistent Party, manage members and claim shared rewards.',unlockHint:`Reach Level ${PARTY_UNLOCK_LEVEL}`,destination:'Party',unlock:s=>earlyFeatureUnlocked(s,'party')},
  {id:'gathering_crafting',title:'Gathering & Crafting',summary:'Gather regional resources, process them and craft upgrades over time.',unlockHint:'Claim your first story reward.',destination:'Skills',unlock:s=>accountQuestClaimed(s,'QST_001')},
- {id:'faith_blessings',title:'Faith & Blessings',summary:'Recover Holy Water, train Faith and choose one active blessing.',unlockHint:'Available from Level 1. Obtain Holy Water to begin Faith practice.',destination:'Skills',unlock:s=>!!s.character&&level(s)>=1},
+ {id:'faith_blessings',title:'Faith & Blessings',summary:'Recover Holy Water, train Faith and choose one active blessing per category.',unlockHint:'Available from Level 1. Obtain Holy Water to begin Faith practice.',destination:'Skills',unlock:s=>!!s.character&&level(s)>=1},
  {id:'gems_enhancements',title:'Gems & Gear Upgrades',summary:'Use Stat and Effect Gem sockets and combine gems to improve your equipment.',unlockHint:'Claim your first story reward.',destination:'Inventory',unlock:s=>accountQuestClaimed(s,'QST_001')},
  {id:'monster_mastery',title:'Monster & Type Mastery',summary:'Every eligible kill helps develop mastery for that monster and its enemy type.',unlockHint:'Create your first character.',destination:'Character',unlock:s=>!!s.character},
  {id:'guilds',title:'Guilds',summary:'Find a Guild, follow weekly Quests and Projects in Activities, and review shared Hall upgrades.',unlockHint:`Reach Level ${GUILD_UNLOCK_LEVEL}`,destination:'Guild',unlock:s=>earlyFeatureUnlocked(s,'guild')},
@@ -33,8 +33,8 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
  chat_social:['Open Recruitment from Account to browse Parties, players and Guilds.','Select Party or Guild, then switch Groups or Players to find the right advert.','Party Chat appears only when you join a Party. Open player profiles from recruitment listings or member rosters.'],
  parties:['Open Party from Account. Create your team or use the separate Recruitment screen to find one.','Use Overview for members, Contracts for shared rewards, and Party Options for invitations and membership actions.','Use Recruitment to find players; Chat appears only when you are in an active Party.'],
  gathering_crafting:['Choose Mining, Woodcutting or Fishing in Skills.','Start gathering, then collect rewards on Home to gain skill XP.','Process resources into components for Smithing and Tailoring, then use the crafting recipes for upgrades.','Check recipe tier requirements before gathering large batches of materials.'],
- faith_blessings:['Choose Faith in Skills and review the Holy Water cost.','Train Faith, then select one unlocked blessing.'],
- gems_enhancements:['Open your Gem Pouch to review owned gems and their grades.','Equip Stat Gems and Effect Gems into the matching gear sockets to strengthen items.','Combine gems of the required grade to try for a higher grade. The success chance decreases for higher tiers.','Gem combining grants Enchanting experience; review the odds and materials before confirming.'],
+ faith_blessings:['Choose Faith in Skills and review the Holy Water cost.',"Train Faith, then select one unlocked blessing per category. Changing a blessing replaces only that category's choice."],
+ gems_enhancements:['Open your Gem Pouch to review owned gems and their grades.','Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.','Combine gems of the required grade to try for a higher grade. The success chance decreases for higher tiers.','Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'],
  monster_mastery:['Fight monsters in Combat to build progress toward each species mastery.','Defeating monsters also improves their broader enemy type mastery, with longer-term milestones.','Review mastery rewards while planning hunts; mastery is progress earned through combat, not a separate action you need to start.'],
  guilds:['Reach Level 7 to browse or join a Guild; a persistent Party is a separate system.','Use Activities for weekly Quests and Muster. Open Progress for Projects and Guild Skills; use Guild Chat for announcements.','Your Hall contains Overview, Construction, Bank, Legacy and Shop. Guild Skills are in Progress and use earned skill points.','Use PvE for Weekly and Event bosses. The Guild Bank accepts construction donations only when an active project needs those resources.'],
  combat_companions:['Open your roster and select an owned companion to equip.','Review its Tank, Damage or Support role, affinity, and special abilities before equipping it.','Train levels with Essence and Gold, raise Ascension to increase the cap, and improve Housing for companion bonuses.','Expeditions use unequipped companions. Your active companion can help in eligible dungeon runs.'],
@@ -47,7 +47,7 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
 /** Read-only navigation actions for individual guide steps. Never start, buy, equip or claim. */
 export type GameGuideCompanionSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
 export type GameGuideGuildSection='Home'|'Activities/Quests'|'Progress/Projects'|'Hall'|'PvE';
-export type GameGuideAction={destination:GameGuideDestination;guildSection?:GameGuideGuildSection;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'};
+export type GameGuideAction={destination:GameGuideDestination;inventorySection?:'gem_pouch';guildSection?:GameGuideGuildSection;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'};
 const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefined)[]>>={
  guilds:[{destination:'Guild',guildSection:'Home'},{destination:'Guild',guildSection:'Activities/Quests'},{destination:'Guild',guildSection:'Hall'},{destination:'Guild',guildSection:'PvE'}],
  coop_dungeons:[{destination:'Coop'}],
@@ -57,7 +57,7 @@ const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefin
  combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},{destination:'Companions',companionSection:'Expeditions'}],
  companion_trials:[{destination:'Companions',companionSection:'Trials'}],
  faith_blessings:[{destination:'Skills',skillId:'faith'}],
- gems_enhancements:[{destination:'Inventory'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
+ gems_enhancements:[{destination:'Inventory',inventorySection:'gem_pouch'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
 };
 export function gameGuideStepAction(id:GameGuideId,index:number,canNavigate:boolean):GameGuideAction|undefined{
  if(!canNavigate||!Number.isInteger(index)||index<0||index>=GAME_GUIDE_STEPS[id].length)return undefined;

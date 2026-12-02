@@ -1,0 +1,71 @@
+name: Hidden Activity Loadout isolated integration
+on:
+  push:
+    branches:
+      - feature/gathering-v2-resource-families-20261129
+      - review/world-boss-v91-shared-engine-preview-20261126
+    paths:
+      - 'apps/mobile/src/core/activity-loadout-*.ts'
+      - 'apps/mobile/src/core/faith*.ts'
+      - 'apps/mobile/src/core/permanent-boosts.ts'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/src/core/character-loadouts.ts'
+      - 'backend/online/activity-loadout-reservation-review.ts'
+      - 'backend/online/gathering-speed-settlement-review.ts'
+      - 'apps/mobile/src/core/gathering-*-review.ts'
+      - 'apps/mobile/src/content/world-boss-gathering-catalog-review.ts'
+      - 'apps/mobile/src/components/GatheringBonusReviewPanel.tsx'
+      - 'apps/mobile/tests/activity-loadout-isolated-review.ts'
+      - 'apps/mobile/tests/gathering-frozen-settlement-matrix-review.ts'
+      - 'apps/mobile/tests/gathering-cumulative-tools-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-cumulative-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-rolls.ts'
+      - 'apps/mobile/src/content/gathering-tools.ts'
+      - 'apps/mobile/src/core/gathering-tools.ts'
+      - 'apps/mobile/src/content/skills.ts'
+      - '.github/workflows/activity-loadout-isolated-review.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/src/core/activity-loadout-*.ts'
+      - 'apps/mobile/src/core/faith*.ts'
+      - 'apps/mobile/src/core/permanent-boosts.ts'
+      - 'apps/mobile/src/core/game.ts'
+      - 'apps/mobile/src/core/character-loadouts.ts'
+      - 'backend/online/activity-loadout-reservation-review.ts'
+      - 'backend/online/gathering-speed-settlement-review.ts'
+      - 'apps/mobile/src/core/gathering-*-review.ts'
+      - 'apps/mobile/src/content/world-boss-gathering-catalog-review.ts'
+      - 'apps/mobile/src/components/GatheringBonusReviewPanel.tsx'
+      - 'apps/mobile/tests/activity-loadout-isolated-review.ts'
+      - 'apps/mobile/tests/gathering-frozen-settlement-matrix-review.ts'
+      - 'apps/mobile/tests/gathering-cumulative-tools-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-cumulative-review.ts'
+      - 'apps/mobile/src/core/gathering-tool-rolls.ts'
+      - 'apps/mobile/src/content/gathering-tools.ts'
+      - 'apps/mobile/src/core/gathering-tools.ts'
+      - 'apps/mobile/src/content/skills.ts'
+      - '.github/workflows/activity-loadout-isolated-review.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: node tools/run-mobile-tests.mjs activity-loadout-isolated-review gathering-frozen-settlement-matrix-review gathering-cumulative-tools-review
+      - name: No runtime activation
+        run: |
+          if git grep -n -E 'activity-loadout-(routing|unlocks|transition|editor|selections|reservation)-review|gathering-(speed-v2|loadout-catalog|activity-snapshot)-review|gathering-speed-settlement-review|gathering-tool-cumulative-review|GatheringBonusReviewPanel|ActivityLoadoutPreview' -- apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game.ts apps/mobile/src/core/game-commands.ts backend/online backend/supabase ':!backend/online/activity-loadout-reservation-review.ts' ':!backend/online/gathering-speed-settlement-review.ts'; then
+            exit 1
+          fi

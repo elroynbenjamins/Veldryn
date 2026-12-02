@@ -1,0 +1,69 @@
+/** Private combined build/tree store. Not mounted. The context resolver
+ * must read canonical inventory, slot entitlements and activity under the
+ * pinned transaction, and fence all competing writers before launch. */
+import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
+import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import {assertChoiceLoadoutStateV2,planChoiceLoadoutMutationV2,type ChoiceLoadoutContextV2,type ChoiceLoadoutStateV2,type ChoiceLoadoutMutationV2} from './choice-loadout-review';
+import type {CombatV2SqlPool,CombatV2RewardSqlTransaction} from './solo-reward-transactional-store';
+import {projectChoiceLoadoutsV2} from './choice-loadout-view-review';
+type Scope={accountId:string;characterId:string;classId:ClassIdV2;level:number};
+export interface ChoiceLoadoutSqlDepsV2{
+ pool:CombatV2SqlPool;
+ resolveContext:(tx:CombatV2RewardSqlTransaction,scope:Scope)=>Promise<{context:ChoiceLoadoutContextV2;activityVerified:true}>;
+ /** Explicit server-owned initialization only; must check previous build/tree
+  * records and require approved migration disposition. No implicit empty seed. */
+ resolveInitial:(tx:CombatV2RewardSqlTransaction,ctx:ChoiceLoadoutContextV2)=>Promise<ChoiceLoadoutStateV2>;
+}
+type Row={account_id:string;revision:string;state:ChoiceLoadoutStateV2};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const fail=(code:string):never=>{throw Error('choice_loadout_sql_'+code);};
+function revision(raw:string){const n=Number(raw);if(!/^[0-9]+$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>=Number.MAX_SAFE_INTEGER)fail('revision');return n;}
+export function transactionalChoiceLoadoutsV2(deps:ChoiceLoadoutSqlDepsV2){
+ if(!deps?.pool||typeof deps.resolveContext!=='function'||typeof deps.resolveInitial!=='function')fail('dependencies');
+ async function execute(accountId:string,characterId:string,command?:{requestId:string;request:ChoiceLoadoutMutationV2}){
+  if(!uuid.test(accountId)||!uuid.test(characterId))fail('scope');
+  if(command&&!/^[A-Za-z0-9_:-]{1,128}$/.test(command.requestId))fail('request_id');
+  // Snapshot before any asynchronous work. Exact canonical fingerprint includes slot and revision.
+  const mutation=command?structuredClone(command):undefined;
+  const fingerprint=mutation?enemyV2SnapshotDigest(mutation.request):null;
+  const tx=await deps.pool.connect();let open=false;
+  try{
+   await tx.query('BEGIN');open=true;
+   const owner=await tx.query<{class_id:string;level:number}>('select class_id,level from public.characters where id=$1::uuid and account_id=$2::uuid for update',[characterId,accountId]);
+   const c=owner.rows[0];if(owner.rows.length!==1||!c||!Object.hasOwn(CLASS_ROLES_V2,c.class_id)||!Number.isSafeInteger(c.level)||c.level<1||c.level>100)fail('ownership');
+   const game=await tx.query('select revision from public.online_game_states where account_id=$1::uuid for update',[accountId]);
+   if(game.rows.length!==1)fail('online_state');
+   const trusted=await deps.resolveContext(tx,{accountId,characterId,classId:c.class_id as ClassIdV2,level:c.level});
+   const ctx=trusted?.context;
+   if(trusted?.activityVerified!==true||!ctx||ctx.authenticatedAccountId!==accountId||ctx.authenticatedCharacterId!==characterId||ctx.verified.classId!==c.class_id||ctx.verified.level!==c.level)fail('context');
+   const saved=await tx.query<Row>('select account_id::text,revision::text,state from private.combat_v2_choice_loadouts_review_v1 where character_id=$1::uuid for update',[characterId]);
+   if(saved.rows.length>1)fail('duplicate');
+   const stored=saved.rows[0];
+   const state=stored?stored.state:await deps.resolveInitial(tx,ctx);
+   assertChoiceLoadoutStateV2(state,ctx);
+   if(stored&&(stored.account_id!==accountId||revision(stored.revision)!==state.builds.revision))fail('corrupt_state');
+   let current=state,receiptRevision:number|null=null;
+   if(mutation){
+    const previous=await tx.query<{revision:string;fingerprint:string}>('select revision::text,fingerprint from private.combat_v2_choice_loadout_receipts_review_v1 where character_id=$1::uuid and account_id=$2::uuid and request_id=$3',[characterId,accountId,mutation.requestId]);
+    if(previous.rows.length>1)fail('duplicate_receipt');
+    if(previous.rows.length){
+     const prior=previous.rows[0];receiptRevision=revision(prior.revision);
+     if(!stored||prior.fingerprint!==fingerprint||receiptRevision>state.builds.revision)fail('request_id_conflict');
+    }else{
+     current=planChoiceLoadoutMutationV2(state,ctx,mutation.request);
+     receiptRevision=current.builds.revision;
+     if(receiptRevision!==state.builds.revision+1||receiptRevision>=Number.MAX_SAFE_INTEGER)fail('write_revision');
+     const args=[characterId,accountId,receiptRevision,JSON.stringify(current)];
+     const write=stored?await tx.query('update private.combat_v2_choice_loadouts_review_v1 set revision=$3,state=$4::jsonb where character_id=$1::uuid and account_id=$2::uuid and revision=$5 returning revision',[...args,state.builds.revision]):await tx.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1::uuid,$2::uuid,$3,$4::jsonb) on conflict(character_id) do nothing returning revision',args);
+     if(write.rows.length!==1)fail('cas');
+     const receipt=await tx.query('insert into private.combat_v2_choice_loadout_receipts_review_v1(character_id,account_id,request_id,fingerprint,revision) values($1::uuid,$2::uuid,$3,$4,$5) returning request_id',[characterId,accountId,mutation.requestId,fingerprint,receiptRevision]);
+     if(receipt.rows.length!==1)fail('receipt');
+    }
+   }
+   const view=projectChoiceLoadoutsV2(current,ctx);
+   await tx.query('COMMIT');open=false;
+   return {state:structuredClone(current),view,receiptRevision};
+  }catch(e){if(open)try{await tx.query('ROLLBACK');}catch{/* preserve original */}throw e;}finally{tx.release();}
+ }
+ return {read:(accountId:string,characterId:string)=>execute(accountId,characterId),mutate:(accountId:string,characterId:string,requestId:string,request:ChoiceLoadoutMutationV2)=>execute(accountId,characterId,{requestId,request})};
+}

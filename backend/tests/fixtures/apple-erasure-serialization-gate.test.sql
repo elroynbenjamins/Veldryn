@@ -28,8 +28,10 @@ begin
   and (rolcanlogin or rolinherit or rolbypassrls or rolsuper)) or
   not exists(select 1 from pg_roles where rolname=role_name)
  then raise exception 'INVALID_WORKER_LOCK_ROLE';end if;
- if not has_table_privilege(role_name,
-  'private.account_erasure_serial_gate_candidate','SELECT')
+ if not has_column_privilege(role_name,
+  'private.account_erasure_serial_gate_candidate','account_id','SELECT')
+   or not has_column_privilege(role_name,
+  'private.account_erasure_serial_gate_candidate','lock_slot','SELECT')
    or has_table_privilege(role_name,
   'private.account_erasure_serial_gate_candidate','INSERT')
    or has_table_privilege(role_name,

@@ -5,7 +5,7 @@ import {ITEMS} from '../content/items';
 import {isReleasedEquipmentItemId} from '../content/equipment-release';
 import {auditCraftedGearOwnership} from './crafted-gear-ownership';
 import {characterLoadoutSlotCount,normalizeCharacterLoadouts} from './character-loadouts';
-import {applyActivityLoadoutSelectionsReview,type ActivityLoadoutSelections} from './activity-loadout-transition-review';
+import {validateActivityLoadoutSelectionsReview,type ActivityLoadoutSelections} from './activity-loadout-selections-review';
 export const ACTIVITY_LOADOUT_EDITOR_LIVE=false as const;
 export const ACTIVITY_LOADOUT_GEAR_SLOTS:readonly GearSlot[]=['helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring'];
 export type ActivityLoadoutDraft=ActivityLoadoutSelections&{
@@ -46,7 +46,7 @@ export function reviewSaveInactiveLoadout(state:GameState,index:number,draft:Act
  // Validate selections on a detached idle projection only. Never return its
  // modified HP, pet, faith, activity or inventory as a saved game result.
  const selectionProbe={...state,activity:null,character:{...character,classTraining:undefined}};
- applyActivityLoadoutSelectionsReview(selectionProbe,{petId:draft.petId,faithSelections:draft.faithSelections},nowMs);
+ validateActivityLoadoutSelectionsReview(selectionProbe,{petId:draft.petId,faithSelections:draft.faithSelections},nowMs);
  const stored=normalizeCharacterLoadouts(character.savedLoadouts,character.classId,5);
  const old=stored.find(row=>row.slotIndex===index);
  const preset:CharacterLoadoutPreset={...old,id:old?.id??'loadout-'+(index+1),slotIndex:index,

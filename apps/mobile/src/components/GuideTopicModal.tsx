@@ -63,7 +63,7 @@ export function GuideTopicModal({language:languageOverride,definition,visible,on
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  scroll:{flexShrink:1,minHeight:0},
  content:{gap:9,paddingTop:4,paddingBottom:spacing.md},
- pageCount:{...typography.caption,fontSize:10,fontWeight:'800',color:C.muted,textAlign:'right'},
+ pageCount:{...typography.caption,fontSize:11,lineHeight:16,fontWeight:'700',color:C.muted,textAlign:'right'},
  summaryCard:{backgroundColor:C.selection,borderWidth:1,borderColor:C.selectionLine,borderRadius:11,padding:10,gap:4},
  summary:{...typography.bodyStrong,color:C.text,lineHeight:22},
  sectionLabel:{fontSize:13,fontWeight:'800',color:C.accent},

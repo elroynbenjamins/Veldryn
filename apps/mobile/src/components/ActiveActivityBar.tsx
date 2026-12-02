@@ -1,7 +1,7 @@
 import {localizedCompactDuration} from '../i18n/duration-format';
 import {useGameplayText} from '../i18n/gameplay';
 import {useEffect,useMemo,useState} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
@@ -49,6 +49,7 @@ export function ActiveActivityBar(props:ActiveActivityBarProps){
 }
 function CombatActivityBar({state,onOpen,compact=false,fight,combatKills}:ActiveActivityBarProps&{fight:ReturnType<typeof useLiveHuntProjection>['fight'];combatKills?:number}){
  const {gt,gl}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const {fontScale}=useWindowDimensions(),largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25;
  const activity=state.activity;
  if(!activity||activity.kind!=='combat')return null;
  const monster=MONSTERS.find(entry=>entry.id===activity.targetId),name=gl(activityTargetLabel(activity));
@@ -62,8 +63,8 @@ function CombatActivityBar({state,onOpen,compact=false,fight,combatKills}:Active
  const progress=`${hpPct}%` as `${number}%`;
  const track=<View pointerEvents="none" style={s.combatTrack}><View style={[s.fill,s.combatFill,{width:progress}]}/></View>;
  const accessibilityLabel=name+' · '+meta;
- if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,s.compactCombat,pressed&&s.pressed]}>
-  <Text style={s.compactSymbol}>⚔</Text><Text numberOfLines={1} style={s.compactLabel}>{name}</Text><Text numberOfLines={1} style={s.compactMeta}>{gt('{count} kills',{count:kills})}</Text><Text style={s.compactArrow}>›</Text>{track}
+ if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,s.compactCombat,largeText&&s.compactAccessible,pressed&&s.pressed]}>
+  <Text style={s.compactSymbol}>⚔</Text><Text numberOfLines={largeText?undefined:1} style={s.compactLabel}>{name}</Text><Text numberOfLines={largeText?undefined:1} style={s.compactMeta}>{gt('{count} kills',{count:kills})}</Text><Text style={s.compactArrow}>›</Text>{track}
  </Pressable>;
  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.root,s.combat,pressed&&s.pressed]}>
   <View style={[s.art,s.combatArt]}>{monster?<MonsterPortraitFrame monster={monster} size={28} framed={false} reduceMotion={state.settings.reduceMotion}/>:<ActivityArtwork id="combat" size={28}/>}</View>
@@ -76,6 +77,7 @@ function RunningActivityBar({state,nowMs,onOpen,compact=false}:ActiveActivityBar
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [localNowMs,setLocalNowMs]=useState(()=>Date.now());
  useEffect(()=>{const id=setInterval(()=>setLocalNowMs(Date.now()),1_000);return()=>clearInterval(id)},[]);
+ const {fontScale}=useWindowDimensions(),largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25;
  const displayNowMs=Math.max(nowMs,localNowMs);
  const activity=state.activity;
  const gathering=activity?[...GATHERING,...HERB_NODES].find(entry=>entry.id===activity.targetId):undefined,crafting=activity&&(activity.kind==='processing'||activity.kind==='alchemy')?RECIPES.find(entry=>entry.id===activity.targetId):undefined;
@@ -97,8 +99,8 @@ function RunningActivityBar({state,nowMs,onOpen,compact=false}:ActiveActivityBar
  const progressPct=faithFinishing?100:Math.round((cycleProgressSeconds%cycleSeconds)/cycleSeconds*100),progress=`${progressPct}%` as `${number}%`;
  const progressKind=activity.kind==='alchemy'||activity.kind==='processing'?'crafting':activity.kind==='faith'?'faith':activity.kind==='training'?'training':activity.kind==='exploration'?'exploration':'gathering',phase=activityProgressFeedback(progressKind,progressPct/100),cycleRemaining=Math.max(1,Math.ceil(cycleSeconds-(cycleProgressSeconds%cycleSeconds)));
  const cycleCopy=faithFinishing?gl(phase).replace('…',''):`${gl(phase).replace('…','')} · ${localizedCompactDuration(language,`${cycleRemaining}s`)}`;
- if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,pressed&&s.pressed]}>
-   <Text style={s.compactSymbol}>◈</Text><Text numberOfLines={1} style={s.compactLabel}>{name}</Text><Text numberOfLines={1} style={[s.compactMeta,{flexShrink:1,maxWidth:'45%'}]}>{faithFinishing?cycleCopy:localizedCompactDuration(language,`${cycleRemaining}s`)}</Text><Text style={s.compactArrow}>›</Text>
+ if(compact)return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.compactRoot,largeText&&s.compactAccessible,pressed&&s.pressed]}>
+   <Text style={s.compactSymbol}>◈</Text><Text numberOfLines={largeText?undefined:1} style={s.compactLabel}>{name}</Text><Text numberOfLines={largeText?undefined:1} style={[s.compactMeta,{flexShrink:1,maxWidth:'45%'}]}>{faithFinishing?cycleCopy:localizedCompactDuration(language,`${cycleRemaining}s`)}</Text><Text style={s.compactArrow}>›</Text>
  </Pressable>;
  return <Pressable accessibilityRole="button" accessibilityLabel={gt('{kind} {name}, active for {duration}',{kind:gl(labels[activity.kind]),name,duration:localizedCompactDuration(language,elapsed(activity.startedAtMs,displayNowMs))})} accessibilityHint={gt("Opens the active activity")} onPress={onOpen} style={({pressed})=>[s.root,s.skilling,pressed&&s.pressed]}>
   <View style={s.art}><ActivityArtwork id={activityIconId(activity)} size={30}/></View>
@@ -108,12 +110,13 @@ function RunningActivityBar({state,nowMs,onOpen,compact=false}:ActiveActivityBar
 }
 function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({
  compactRoot:{minHeight:30,maxHeight:34,flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:14,paddingVertical:4,backgroundColor:C.panel,borderBottomWidth:1,borderBottomColor:C.line},
+ compactAccessible:{minHeight:44,maxHeight:undefined,paddingVertical:6},
  compactCombat:{position:'relative',borderBottomColor:C.bad,paddingBottom:6},
  compactSymbol:{fontSize:13,color:C.info,fontWeight:'900'},
  compactLabel:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text,flex:1,minWidth:0},
  compactMeta:{fontSize:10,lineHeight:14,color:C.muted,fontWeight:'700'},
  compactArrow:{fontSize:16,lineHeight:19,color:C.muted},
- recoverButton:{minHeight:38,minWidth:48,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.warning,borderRadius:8,backgroundColor:C.warningSurface},
+ recoverButton:{minHeight:44,minWidth:48,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.warning,borderRadius:8,backgroundColor:C.warningSurface},
  root:{minHeight:52,flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,paddingVertical:5,backgroundColor:C.panel,borderBottomWidth:1},
  combat:{minHeight:44,borderBottomColor:C.bad,position:'relative',paddingBottom:6},skilling:{borderBottomColor:C.info},pressed:{opacity:.78},
  art:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:C.stage},combatArt:{width:28,height:28,borderRadius:7},

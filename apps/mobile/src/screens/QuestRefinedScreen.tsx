@@ -86,9 +86,9 @@ function CompactQuestRow({title,subtitle,eyebrow,status,current,max,art,reward,r
   <View style={styles.rowBody}>
    <View style={styles.rowMeta}><Text numberOfLines={1} style={[styles.eyebrow,{color:C.accent}]}>{eyebrow}</Text><StatusPill label={statusText(status,language)} tone={statusTone(status)}/></View>
    <Text numberOfLines={2} style={[styles.rowTitle,{color:C.text}]}>{title}</Text>
-   <Text numberOfLines={1} style={[styles.rowSubtitle,{color:C.muted}]}>{subtitle}</Text>
+   <Text style={[styles.rowSubtitle,{color:C.muted}]}>{subtitle}</Text>
    {status!=='locked'?<ProgressLine current={current} max={max} C={C}/>:null}
-   {reward||rarity?<Text numberOfLines={1} style={[styles.rewardHint,{color:status==='ready'?C.good:C.accent}]}>{rarity?rarity.toLocaleUpperCase(language)+' · ':''}{reward??''}</Text>:null}
+   {reward||rarity?<Text style={[styles.rewardHint,{color:status==='ready'?C.good:C.accent}]}>{rarity?rarity.toLocaleUpperCase(language)+' · ':''}{reward??''}</Text>:null}
   </View>
   <Text accessible={false} style={[styles.chevron,{color:status==='ready'?C.good:C.accent}]}>{status==='ready'?(readyLabel??questJournalText(language,'Claim')):status==='processing'?'…':'›'}</Text>
  </Pressable>;
@@ -437,7 +437,7 @@ const styles=StyleSheet.create({
  eyebrow:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:.6},mini:{fontSize:11,lineHeight:16,fontWeight:'700'},
  hero:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},scenicHero:{position:'relative',overflow:'hidden',gap:6,padding:12},scenicShade:{...StyleSheet.absoluteFill},heroNext:{minHeight:44,padding:8,gap:4,borderWidth:1,borderRadius:8},heroTitle:{fontSize:16,lineHeight:21,fontWeight:'900'},
  featured:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderRadius:12},featuredTitle:{fontSize:16,lineHeight:22,fontWeight:'900'},
- rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:spacing.sm},
+ rowMeta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,minWidth:0},sectionHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,marginTop:spacing.sm},
  sectionTitle:{fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:.7},progressTrack:{height:5,width:'100%',borderRadius:99,overflow:'hidden'},progressFill:{height:'100%',borderRadius:99},
  rail:{flexDirection:'row',gap:6,paddingVertical:2,paddingRight:spacing.md},railChip:{minHeight:touchTargetMin,paddingHorizontal:14,justifyContent:'center',borderWidth:1,borderRadius:9},railText:{fontSize:12,lineHeight:16,fontWeight:'700'},
  questRow:{minHeight:76,paddingHorizontal:10,paddingVertical:10,gap:9,borderWidth:1,borderRadius:10,flexDirection:'row',alignItems:'center'},

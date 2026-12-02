@@ -249,6 +249,9 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
  const summary=summaries[mode];
  const scenicRegion=mode==='contracts'?'KINGS_ROAD':mode==='challenges'?'IRONWOOD':act.act===1?'GREENFIELDS':act.act===2?'IRONWOOD':'KINGS_ROAD';
  const completeChallengeCount=allChallenges.filter(q=>q.progress>=q.required).length;
+ const unifiedOrderCount=unifiedQuest&&contractsUnlocked?board.orders.length:0;
+ const unifiedCompleteCount=completeChallengeCount+(unifiedOrderCount?boardCompleted:0);
+ const unifiedTotal=allChallenges.length+unifiedOrderCount;
  const nextReward=challengeReady.find(q=>!unifiedQuest||challengePeriod==='all'||q.period===challengePeriod);
  const fallenKnight=state.defeatedBossIds.includes('FALLEN_KNIGHT')?fallenKnightWeeklyStatus(state,Date.now()):undefined;
  const selectedGoal=chosenStory?chosenStory.required:chosenOrder?chosenOrder.target:chosenChallenge?.required??1;
@@ -266,6 +269,36 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
     contractMeta={t('{current}/{total} complete',{current:boardCompleted,total:board.orders.length})}
     challengeMeta={challengeReady.length?t('{count} ready',{count:challengeReady.length}):t('{current}/{total} claimed',{current:currentChallengeClaimedCount,total:allChallenges.length})}
     storyAttention={storyReady} challengeAttention={challengeReady.length}/>:null;
+ const contractSection=(mode==='contracts'&&!unifiedQuest)||(unifiedQuest&&contractsUnlocked&&(challengePeriod==='all'||challengePeriod==='weekly'))?<>
+    {!unifiedQuest?<View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text><StatusPill label={p('WEEKLY')} tone="info"/></View>
+     <View style={styles.boardCount}><Text style={[styles.bigNumber,{color:C.text}]}>{boardCompleted}<Text style={[styles.counterTotal,{color:C.muted}]}>/{board.orders.length}</Text></Text><View style={styles.flex}><Text style={[styles.rowTitle,{color:C.text}]}>{p('Assignments complete')}</Text><Text style={[styles.subtitle,{color:C.muted}]}>{board.orders.length-boardCompleted} {p('still active')} · {p('Resets')} {new Date(board.endsAtMs).toISOString().slice(0,10)} UTC</Text></View></View>
+     <ProgressLine current={boardCompleted} max={board.orders.length} C={C}/>
+    {nextOrder?<Pressable accessibilityRole="button" onPress={()=>open('contract',nextOrder.id)} style={({pressed})=>[styles.heroNext,{backgroundColor:C.panel,borderColor:C.line},pressed&&styles.pressed]}>
+      <Text style={[styles.eyebrow,{color:C.info}]}>{p('RECOMMENDED NEXT')}</Text>
+      <View style={styles.rowMeta}><Text style={[styles.featuredTitle,{color:C.text,flex:1}]}>{weeklyOrderTitle(language,nextOrder)}</Text><Text style={[styles.openHint,{color:C.info}]}>{p('View job')} ›</Text></View>
+      <Text style={[styles.subtitle,{color:C.muted}]}>{nextOrder.progress}/{nextOrder.target} · {weeklyOrderDestinationLabel(language,nextOrder,'detail')}</Text>
+     </Pressable>:null}
+    </View>:null}
+    {modeTabs}
+    {focusedWeeklyOrderId&&!board.orders.some(q=>q.id===focusedWeeklyOrderId)?<ActionFeedback compact tone="info" message={p('Your focused weekly job expired. Showing the latest board.')} reduceMotion={state.settings.reduceMotion}/>:null}
+    <View style={styles.sectionHead}><Text style={[styles.sectionTitle,{color:C.accent}]}>{p('WEEKLY ASSIGNMENTS')}</Text><Text style={[styles.mini,{color:C.muted}]}>{unifiedQuest?boardCompleted+'/'+board.orders.length+' · '+p('Automatic rewards'):p('Automatic rewards')}</Text></View>
+    {unifiedQuest?<View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{p('Resets')} {new Date(board.endsAtMs).toISOString().slice(0,10)} UTC</Text><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text></View>:null}
+    {[...board.orders].sort((a,b)=>Number(b.id===focusedWeeklyOrderId)-Number(a.id===focusedWeeklyOrderId)||Number(a.progress>=a.target)-Number(b.progress>=b.target)||a.slot-b.slot).map(order=>{
+     const locked=weeklyOrderLockReason(state,order),status:Status=locked?'locked':order.claimed?'claimed':order.progress>=order.target?'processing':'active';
+     const zone=WORLD_ZONES.find(z=>z.id===order.regionId);
+     return <CompactQuestRow key={order.id} C={C} language={language} title={weeklyOrderTitle(language,order)} subtitle={p(zone?.name??order.source.label)} eyebrow={p(order.kind==='hunt'?'HUNT ORDER':order.kind==='regional'?'REGIONAL PROBLEM':'WORK ORDER')} status={status} current={Math.min(order.progress,order.target)} max={order.target} art={<OrderArt order={order}/>} reward={weeklyOrderReward(language,order)} onPress={()=>open('contract',order.id)}/>;
+    })}
+    <Text style={[styles.footnote,{color:C.muted}]}>{p('Finish every posting for the full weekly board completion reward. Contract rewards are processed automatically.')}</Text>
+    {fallenKnight?<View style={[styles.featured,{backgroundColor:C.panel,borderColor:C.line}]}>
+     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('WEEKLY BOSS')}</Text><StatusPill label={fallenKnight.bountyAwarded?p('COMPLETE'):p('ACTIVE')} tone={fallenKnight.bountyAwarded?'good':'info'}/></View>
+     <Text style={[styles.featuredTitle,{color:C.text}]}>{p('Break the Last Oath')}</Text>
+     <Text style={[styles.subtitle,{color:C.muted}]}>{p('Fallen Knight weekly bounty')} · {fallenKnight.rewardedClears}/{fallenKnight.bountyTarget}</Text>
+     <ProgressLine current={fallenKnight.rewardedClears} max={fallenKnight.bountyTarget} C={C}/>
+     <Text style={[styles.footnote,{color:C.muted}]}>{p('Up to three rewarded rematch victories per UTC week. Earn Oathglass and bonus boss materials.')}</Text>
+     <GameButton compact title={p('Open Fallen Knight')} tone="secondary" onPress={onOpenWeeklyBoss}/>
+    </View>:null}
+   </>:null;
  return <View style={styles.screen}>
   {journalSurface?<View style={[styles.journalNav,{borderBottomColor:C.line}]}>
    <Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{p('Journal')}</Text>
@@ -324,11 +357,11 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    </>:null}
    {mode==='challenges'||unifiedQuest?<>
     <View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{unifiedQuest?p('Quests'):summary.title}</Text>
-     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{daily.length} {p('daily')} · {weekly.length} {p('weekly')} · {monthly.length} {p('monthly')}</Text>{!unifiedQuest?<StatusPill label={p('CLASS')} tone="special"/>:null}</View>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{daily.length} {p('daily')} · {weekly.length+unifiedOrderCount} {p('weekly')} · {monthly.length} {p('monthly')}</Text>{!unifiedQuest?<StatusPill label={p('CLASS')} tone="special"/>:null}</View>
      <View style={styles.statRow}>
-      {[{label:p('READY'),value:challengeReady.length},{label:p('CLAIMED'),value:currentChallengeClaimedCount},{label:p('TOTAL'),value:allChallenges.length}].map(item=><View key={item.label} style={[styles.stat,{backgroundColor:C.panel2,borderColor:C.line}]}><Text style={[styles.statNumber,{color:item.label===p('READY')&&challengeReady.length?C.good:C.text}]}>{item.value}</Text><Text style={[styles.eyebrow,{color:C.muted}]}>{item.label}</Text></View>)}
+      {[{label:p('READY'),value:challengeReady.length},{label:unifiedQuest?p('COMPLETE'):p('CLAIMED'),value:unifiedQuest?unifiedCompleteCount:currentChallengeClaimedCount},{label:p('TOTAL'),value:unifiedTotal}].map(item=><View key={item.label} style={[styles.stat,{backgroundColor:C.panel2,borderColor:C.line}]}><Text style={[styles.statNumber,{color:item.label===p('READY')&&challengeReady.length?C.good:C.text}]}>{item.value}</Text><Text style={[styles.eyebrow,{color:C.muted}]}>{item.label}</Text></View>)}
      </View>
-     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{completeChallengeCount}/{allChallenges.length}</Text></View><ProgressLine current={completeChallengeCount} max={allChallenges.length} C={C}/>
+     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.text}]}>{p('Progress')}</Text><Text style={[styles.mini,{color:C.text}]}>{unifiedCompleteCount}/{unifiedTotal}</Text></View><ProgressLine current={unifiedCompleteCount} max={unifiedTotal} C={C}/>
     </View>
     {modeTabs}
     {unifiedQuest?<Rail C={C} selected={challengePeriod} onChange={setChallengePeriod} items={[{id:'all',label:p('All')},{id:'daily',label:p('Daily')},{id:'weekly',label:p('Weekly')},{id:'monthly',label:p('Monthly')}]}/>:null}
@@ -346,38 +379,11 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
      return <View key={period} style={styles.challengeGroup}>
       {challengePeriod==='all'?<Text style={[styles.eyebrow,{color:C.accent}]}>{p(period.toUpperCase())}</Text>:null}
       {rows.map(q=><CompactQuestRow key={q.id} C={C} language={language} title={seasonalChallengeName(language,q)} subtitle={seasonalChallengeDescription(language,q)} eyebrow={seasonalChallengeText(language,q.tag.toUpperCase())+' · '+p(period.toUpperCase())} status={claimingKey==='challenge:'+q.id?'processing':challengeClaimed.has(q.id)?'claimed':q.progress>=q.required?'ready':'active'} current={Math.min(q.progress,q.required)} max={q.required} art={<ChallengeArt quest={q}/>} rarity={seasonalChallengeText(language,QUEST_RARITIES[q.rarity].label)} reward={seasonalChallengeText(language,QUEST_RARITIES[q.rarity].cache)} readyLabel={q.rewardOptions.length>1?p('Choose'):p('Claim')} onPress={()=>!challengeClaimed.has(q.id)&&q.progress>=q.required&&q.rewardOptions.length===1?submitClaimFor('challenge',q.id):open('challenge',q.id)}/>)}
+      {unifiedQuest&&period==='weekly'?contractSection:null}
      </View>;
     })}
    </>:null}
-   {(mode==='contracts'&&!unifiedQuest)||(unifiedQuest&&contractsUnlocked&&(challengePeriod==='all'||challengePeriod==='weekly'))?<>
-    {!unifiedQuest?<View style={[styles.hero,styles.scenicHero,{backgroundColor:C.panelRaised,borderColor:C.lineStrong}]}><ZoneSceneArtwork regionId={scenicRegion}/><View pointerEvents="none" style={[styles.scenicShade,{backgroundColor:C.dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.92)'}]}/><Text accessibilityRole="header" style={[styles.headTitle,{color:C.text}]}>{summary.title}</Text>
-     <View style={styles.rowMeta}><Text style={[styles.mini,{color:C.muted}]}>{board.weekKey}</Text><StatusPill label={p('WEEKLY')} tone="info"/></View>
-     <View style={styles.boardCount}><Text style={[styles.bigNumber,{color:C.text}]}>{boardCompleted}<Text style={[styles.counterTotal,{color:C.muted}]}>/{board.orders.length}</Text></Text><View style={styles.flex}><Text style={[styles.rowTitle,{color:C.text}]}>{p('Assignments complete')}</Text><Text style={[styles.subtitle,{color:C.muted}]}>{board.orders.length-boardCompleted} {p('still active')} · {p('Resets')} {new Date(board.endsAtMs).toISOString().slice(0,10)} UTC</Text></View></View>
-     <ProgressLine current={boardCompleted} max={board.orders.length} C={C}/>
-    {nextOrder?<Pressable accessibilityRole="button" onPress={()=>open('contract',nextOrder.id)} style={({pressed})=>[styles.heroNext,{backgroundColor:C.panel,borderColor:C.line},pressed&&styles.pressed]}>
-      <Text style={[styles.eyebrow,{color:C.info}]}>{p('RECOMMENDED NEXT')}</Text>
-      <View style={styles.rowMeta}><Text style={[styles.featuredTitle,{color:C.text,flex:1}]}>{weeklyOrderTitle(language,nextOrder)}</Text><Text style={[styles.openHint,{color:C.info}]}>{p('View job')} ›</Text></View>
-      <Text style={[styles.subtitle,{color:C.muted}]}>{nextOrder.progress}/{nextOrder.target} · {weeklyOrderDestinationLabel(language,nextOrder,'detail')}</Text>
-     </Pressable>:null}
-    </View>:null}
-    {modeTabs}
-    {focusedWeeklyOrderId&&!board.orders.some(q=>q.id===focusedWeeklyOrderId)?<ActionFeedback compact tone="info" message={p('Your focused weekly job expired. Showing the latest board.')} reduceMotion={state.settings.reduceMotion}/>:null}
-    <View style={styles.sectionHead}><Text style={[styles.sectionTitle,{color:C.accent}]}>{p('WEEKLY ASSIGNMENTS')}</Text><Text style={[styles.mini,{color:C.muted}]}>{unifiedQuest?boardCompleted+'/'+board.orders.length+' · '+p('Automatic rewards'):p('Automatic rewards')}</Text></View>
-    {[...board.orders].sort((a,b)=>Number(b.id===focusedWeeklyOrderId)-Number(a.id===focusedWeeklyOrderId)||Number(a.progress>=a.target)-Number(b.progress>=b.target)||a.slot-b.slot).map(order=>{
-     const locked=weeklyOrderLockReason(state,order),status:Status=locked?'locked':order.claimed?'claimed':order.progress>=order.target?'processing':'active';
-     const zone=WORLD_ZONES.find(z=>z.id===order.regionId);
-     return <CompactQuestRow key={order.id} C={C} language={language} title={weeklyOrderTitle(language,order)} subtitle={p(zone?.name??order.source.label)} eyebrow={p(order.kind==='hunt'?'HUNT ORDER':order.kind==='regional'?'REGIONAL PROBLEM':'WORK ORDER')} status={status} current={Math.min(order.progress,order.target)} max={order.target} art={<OrderArt order={order}/>} reward={weeklyOrderReward(language,order)} onPress={()=>open('contract',order.id)}/>;
-    })}
-    <Text style={[styles.footnote,{color:C.muted}]}>{p('Finish every posting for the full weekly board completion reward. Contract rewards are processed automatically.')}</Text>
-    {fallenKnight?<View style={[styles.featured,{backgroundColor:C.panel,borderColor:C.line}]}>
-     <View style={styles.rowMeta}><Text style={[styles.eyebrow,{color:C.accent}]}>{p('WEEKLY BOSS')}</Text><StatusPill label={fallenKnight.bountyAwarded?p('COMPLETE'):p('ACTIVE')} tone={fallenKnight.bountyAwarded?'good':'info'}/></View>
-     <Text style={[styles.featuredTitle,{color:C.text}]}>{p('Break the Last Oath')}</Text>
-     <Text style={[styles.subtitle,{color:C.muted}]}>{p('Fallen Knight weekly bounty')} · {fallenKnight.rewardedClears}/{fallenKnight.bountyTarget}</Text>
-     <ProgressLine current={fallenKnight.rewardedClears} max={fallenKnight.bountyTarget} C={C}/>
-     <Text style={[styles.footnote,{color:C.muted}]}>{p('Up to three rewarded rematch victories per UTC week. Earn Oathglass and bonus boss materials.')}</Text>
-     <GameButton compact title={p('Open Fallen Knight')} tone="secondary" onPress={onOpenWeeklyBoss}/>
-    </View>:null}
-   </>:null}
+   {!unifiedQuest?contractSection:null}
   </ScrollView>}
    <GameModalSurface visible={sheetOpen} onClose={closeSheet} reduceMotion={state.settings.reduceMotion} surfaceStyle={styles.sheetSurface}>
    <GameModalHeader eyebrow={selected?.kind==='story'?p('STORY CHAPTER'):selected?.kind==='contract'?p('WEEKLY CONTRACT'):p(unifiedQuest?'PERSONAL QUEST':'CLASS CHALLENGE')} title={selectedTitle} onClose={closeSheet}/>

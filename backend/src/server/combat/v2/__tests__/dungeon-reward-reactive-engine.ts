@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import type {CombatInput,CombatantDefinition} from '../../types';
 import {
  DUNGEON_REWARD_V2_POLICY,compileDraftDungeonRewardCombatV2,

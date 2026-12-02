@@ -49,7 +49,18 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const [choice,setChoice]=useState<ProfilePreviewChoice|null>(null);
  const [notice,setNotice]=useState<ProfileEquipNotice|null>(null),[headerHeight,setHeaderHeight]=useState(0);
  const scrollRef=useRef<ScrollViewInstance>(null);
- const openTab=(next:Tab)=>{setTab(next);scrollRef.current?.scrollTo({y:0,animated:false});setExpanded(false)};
+ const positions=useRef<Record<string,number>>({});
+ const viewKey=tab==='Look'?tab+':'+chip:tab;
+ const restoreFrame=useRef<number|null>(null);
+ const restorePosition=(key:string)=>{
+  if(restoreFrame.current!==null)cancelAnimationFrame(restoreFrame.current);
+  restoreFrame.current=requestAnimationFrame(()=>{
+   scrollRef.current?.scrollTo({y:positions.current[key]??0,animated:false});restoreFrame.current=null;
+  });
+ };
+ useEffect(()=>()=>{if(restoreFrame.current!==null)cancelAnimationFrame(restoreFrame.current)},[]);
+ const openTab=(next:Tab)=>{if(next===tab)return;setTab(next);setExpanded(false);restorePosition(next==='Look'?next+':'+chip:next)};
+ const openCategory=(next:ChipKind)=>{if(next===chip)return;setChip(next);setChoice(null);restorePosition('Look:'+next)};
 
  const draft=useProfileExtensionDraft(state.character?.id);
  const identityDraft=useMemo(()=>draft.value?{...draft.value,bio:draft.bio}:null,[draft.value,draft.bio]);
@@ -77,11 +88,12 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const previewState=useMemo(()=>{const base=appearancePreview??state;
   return {...base,account:{...base.account,playerNameStyle:nameStyle}} as GameState},[appearancePreview,state,nameStyle]);
  const categories=useMemo(()=>profileWardrobe(state,WARDROBE_ASSETS),[state]);
+ useEffect(()=>{if(chip!=='badge'&&chip!=='set'&&!categories.some(row=>row.kind===chip)){setChip('icon');setChoice(null)}},[categories,chip]);
 
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(null),NOTICE_MS);return()=>clearTimeout(timer)},[notice]);
  const collapsed=!expanded;
 
- return <><ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} stickyHeaderIndices={[0]}
+ return <><ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} stickyHeaderIndices={[0]} scrollEventThrottle={32} onScroll={({nativeEvent:{contentOffset}})=>{if(restoreFrame.current===null)positions.current[viewKey]=Math.max(0,contentOffset.y)}}
    keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.header} onLayout={({nativeEvent:{layout}})=>setHeaderHeight(previous=>previous===layout.height?previous:layout.height)}>
    <View style={s.headRow}>
@@ -96,7 +108,7 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.tabText,tab===value&&s.tabTextOn]}>{profileText(language,value==='Look'?'Appearance':value)}</Text>
     </Pressable>)}
    </View>
-   {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={setChip} reduceMotion={state.settings.reduceMotion}/>:null}
+   {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={openCategory} reduceMotion={state.settings.reduceMotion}/>:null}
   </View>
 
   <View style={tab==='Look'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Look'?'auto':'none'}>
@@ -136,9 +148,6 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  header:{gap:5,paddingBottom:5,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
  headRow:{flexDirection:'row',alignItems:'center',gap:8},
  heading:{...typography.title,color:C.text,flex:1,minWidth:0},
- pill:{maxWidth:'62%',paddingHorizontal:8,paddingVertical:4,borderWidth:1,borderColor:C.info,borderRadius:99,backgroundColor:C.infoSurface},
- pillDirty:{borderColor:C.warning,backgroundColor:C.warningSurface},
- pillText:{fontSize:9,color:C.info,fontWeight:'900',letterSpacing:.6},
  pillTextDirty:{color:C.warning,fontSize:9,fontWeight:'700',maxWidth:'30%'},
  previewAction:{minHeight:44,justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
  tabs:{flexDirection:'row',gap:3,borderBottomWidth:1,borderBottomColor:C.line},

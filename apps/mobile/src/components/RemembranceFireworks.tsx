@@ -36,4 +36,4 @@ export function RemembranceFireworks({onComplete}:{onComplete:()=>void}){
    transform:[{translateX:progress.interpolate({inputRange:[0,1],outputRange:[0,p.x]})},{translateY:progress.interpolate({inputRange:[0,1],outputRange:[0,p.y+22]})}]}]}/>))}
  </View>;
 }
-const s=StyleSheet.create({overlay:{...StyleSheet.absoluteFillObject,overflow:'hidden',zIndex:5},spark:{position:'absolute'}});
+const s=StyleSheet.create({overlay:{position:'absolute',top:0,right:0,bottom:0,left:0,overflow:'hidden',zIndex:5},spark:{position:'absolute'}});

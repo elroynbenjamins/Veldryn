@@ -51,7 +51,6 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
 
   // World is only for regions, combat, gathering, and exploration.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <Text accessibilityRole="header" style={s.heading}>{p('World')}</Text>
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
@@ -80,7 +79,6 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
 function makeStyles(C:ThemeColors){
   return StyleSheet.create({
     root:{padding:spacing.md,gap:10,paddingBottom:spacing.xl},
-    heading:{...typography.hero,color:C.text},
     flex:{flex:1,minWidth:0},
     extraWrap:{borderWidth:1,borderColor:C.line,borderRadius:radii.md,overflow:'hidden',backgroundColor:C.panel},
     extraToggle:{flexDirection:'row',alignItems:'center',gap:8,padding:spacing.md,minHeight:50},

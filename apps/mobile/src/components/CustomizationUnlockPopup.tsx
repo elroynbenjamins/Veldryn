@@ -37,7 +37,7 @@ export function CustomizationUnlockPopup({entries,reduceMotion=false,onClose,onP
    </View>
   </>;
  return <GameModalSurface visible={entries.length>0} presentation="dialog" reduceMotion={reduceMotion} onClose={onClose} backdropLabel={profileT(language,"Close customization rewards")} surfaceStyle={s.card}>
-  {entries.length>0?<ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={true} showsHorizontalScrollIndicator={false}>{content}</ScrollView>:null}
+  {entries.length>0?<ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{content}</ScrollView>:null}
  </GameModalSurface>;
 }
 

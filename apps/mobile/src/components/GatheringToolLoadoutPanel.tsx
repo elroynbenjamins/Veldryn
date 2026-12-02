@@ -104,22 +104,29 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions(),small=width<360||fontScale>=1.3;
- const [inspected,setInspected]=useState<Tier|null>(null);
+ const tools=gatheringToolsFor(skillId);
+ const equipped=equippedGatheringTools(state,skillId);
+ // Active copies stack across tiers; the selector only changes what is inspected.
+ const defaultTool=[...tools].reverse().find(tool=>equipped.some(entry=>entry.tier===tool.tier))??tools[0];
+ const [inspected,setInspected]=useState<Tier|null>(()=>defaultTool?.tier??null);
  const [focusedTier,setFocusedTier]=useState<Tier|null>(null);
  const selector=useRef<ScrollView>(null);
  const initialScrollDone=useRef(false);
+ const contentMeasured=useRef(false);
+ const initialTierOffset=useRef<number|null>(null);
  const [tab,setTab]=useState<Tab>('saved');
  const [totalsOpen,setTotalsOpen]=useState(false);
- const tools=gatheringToolsFor(skillId);
  if(!tools.length)return null;
- const equipped=equippedGatheringTools(state,skillId);
  const effects=gatheringToolEffects(state,skillId),totals=gatheringToolTotalBreakdown(effects);
  const storedCount=tools.reduce((sum,tool)=>sum+(equipped.some(entry=>entry.tier===tool.tier)?1:0)+(reservedGatheringTool(state,skillId,tool.tier)?1:0),0);
  const dispatch=(type:string,args:Record<string,unknown>)=>onCommand({type,args});
- // Active copies stack across tiers; the selector only changes what is inspected.
- const defaultTool=[...tools].reverse().find(tool=>equipped.some(entry=>entry.tier===tool.tier))??tools[0];
  const selected=tools.find(tool=>tool.tier===inspected)??defaultTool;
  const selectTier=(tier:Tier)=>setInspected(tier);
+ const revealInitialTier=()=>{
+  if(initialScrollDone.current||!contentMeasured.current||initialTierOffset.current===null)return;
+  initialScrollDone.current=true;
+  selector.current?.scrollTo({x:initialTierOffset.current,animated:false});
+ };
  const active=selected?equipped.find(row=>row.tier===selected.tier):undefined;
  const activeCopy=selected?equippedGatheringToolRoll(state,skillId,selected.tier):undefined;
  const saved=selected?reservedGatheringTool(state,skillId,selected.tier):undefined;
@@ -160,7 +167,8 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
    <View style={s.metric}><Text style={s.eyebrow}>{gl(skillId)} XP</Text><Text style={s.totalNumber}>+{gatheringToolPercent(totals.skillXpRelativePercent)}%</Text></View>
   </View>
   <ScrollView ref={selector} horizontal nestedScrollEnabled showsHorizontalScrollIndicator
-    contentContainerStyle={s.tiers} keyboardShouldPersistTaps="handled">
+    contentContainerStyle={s.tiers} keyboardShouldPersistTaps="handled"
+    onContentSizeChange={()=>{contentMeasured.current=true;revealInitialTier();}}>
    {tools.map(tool=>{
     const isActive=equipped.some(entry=>entry.tier===tool.tier);
     const hasReserve=!!reservedGatheringTool(state,skillId,tool.tier);
@@ -173,8 +181,8 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
       onFocus={()=>setFocusedTier(tool.tier)} onBlur={()=>setFocusedTier(null)}
       onLayout={({nativeEvent:{layout}})=>{
        if(isSelected&&!initialScrollDone.current&&layout.width>0){
-        initialScrollDone.current=true;
-        selector.current?.scrollTo({x:layout.x,animated:false});
+        initialTierOffset.current=layout.x;
+        revealInitialTier();
        }
       }}
       onPress={()=>selectTier(tool.tier)}
@@ -235,12 +243,12 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
        <Text style={s.eyebrow}>{gt('AVAILABLE IN INVENTORY')}</Text>
        {held.map(({stack,copy},index)=><View key={stack.instanceId??'legacy-'+index} style={s.inventoryChoice}>
         <Text style={s.inventoryChoiceLabel}>{copyLabel(copy)}{stack.quantity>1?' · ×'+stack.quantity:''}</Text>
-        <View style={{minWidth:92}}><GameButton compact title={!active?gt('Equip'):gt('Save')} tone="secondary" disabled={!active&&!canEquip} onPress={()=>dispatch(active?'tool_vault_save':'equip_tool',{id:selected.id,...(stack.instanceId?{instanceId:stack.instanceId}:{})})}/></View>
+        <View style={{minWidth:72,maxWidth:'48%'}}><GameButton compact title={!active?gt('Equip'):gt('Save')} tone="secondary" disabled={!active&&!canEquip} onPress={()=>dispatch(active?'tool_vault_save':'equip_tool',{id:selected.id,...(stack.instanceId?{instanceId:stack.instanceId}:{})})}/></View>
        </View>)}
        {!held.length?<Text style={s.emptyHint}>{gt('No additional copy in Inventory. Craft one in Smithing or withdraw one from Bank.')}</Text>:null}
        {inBank&&onWithdrawTool?<GameButton title={gt('Withdraw from Bank')} tone="secondary" onPress={()=>onWithdrawTool(selected.id)}/>:null}
        {inBank&&!onWithdrawTool?<GameButton title={gt('Open Inventory')} tone="secondary" onPress={onInventory}/>:null}
-       <GameButton title={gt('Craft another tool')} tone="secondary" onPress={openSmithing}/>
+       <GameButton compact title={gt('Craft another tool')} tone={!held.length&&!inBank?'primary':'secondary'} onPress={openSmithing}/>
       </View>:null}
       <Text style={s.note}>{gt('Only the active tool contributes bonuses. The reserve stays outside Inventory until withdrawn.')}</Text>
      </View>:null}
@@ -253,7 +261,7 @@ function GatheringToolInspector({state,skillId,onCommand,onInventory,onWithdrawT
       <View style={s.row}><Text style={s.rowLabel}>{gt('Character level required')}</Text><Text style={s.rowValue}>{selected.requiredCharacterLevel}</Text></View>
       <Text style={s.note}>{gt('Tier speed bonuses add across equipped tiers. Speed rolls reduce the remaining time; rare-find and skill XP rolls apply only to this skill.')}</Text>
      </View>:null}
-    {tab==='recipe'?<ToolRecipeInlinePanel state={state} tool={selected} blueprintDestination={blueprintDestination}
+    {tab==='recipe'?<ToolRecipeInlinePanel state={state} tool={selected} key={selected.id} blueprintDestination={blueprintDestination}
       onNavigate={onNavigateCraftingSource} onOpenSmithing={openSmithing}/>:null}
    </View>:null}
     <Pressable accessibilityRole="button" accessibilityState={{expanded:totalsOpen}} onPress={()=>setTotalsOpen(v=>!v)} style={s.showTotals}>

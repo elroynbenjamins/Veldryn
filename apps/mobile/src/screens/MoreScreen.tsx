@@ -5,6 +5,7 @@ import {DiscordButton} from '../components/DiscordButton';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {navigationLinework} from '../components/NavigationLinework';
 import {accountText} from '../i18n/account';
+import {questJournalText} from '../i18n/quest-journal-ui';
 import {skillGuideUi} from '../i18n/skill-guide-ui';
 import {useMemo,useState} from 'react';
 import {UiIcon} from '../components/UiIcon';
@@ -23,9 +24,9 @@ import {FEATURE_HUB_QA_ENABLED,type FeatureHubPreviewRoute} from '../core/featur
 
 export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store';
 const sections:Array<{label:string;items:MoreDestination[]}>= [
-  {label:'PLAY & PROGRESSION',items:['Dungeon','Home','Quests','Companions','DailySupplies','RewardsInbox','Events','AccountBonuses']},
+  {label:'PLAY & PROGRESSION',items:['Dungeon','Home','AdventurersJournal','Quests','Companions','DailySupplies','RewardsInbox','Events','AccountBonuses']},
   {label:'SOCIAL & COMPETITION',items:['Party','Recruitment','Friends','Guild','Arena','Rankings']},
-  {label:'IDENTITY & ACCOUNT',items:['Activity','Profile','NewUnlocks','AdventurersJournal','MasteryHall','Bestiary','Collections','ResourceCodex','SkillGuide','Store','Settings']},
+  {label:'IDENTITY & ACCOUNT',items:['Activity','Profile','NewUnlocks','MasteryHall','Bestiary','Collections','ResourceCodex','SkillGuide','Store','Settings']},
 ];
 
 function iconForDestination(id:MoreDestination):QuickNavDestination{
@@ -37,7 +38,7 @@ function iconForDestination(id:MoreDestination):QuickNavDestination{
   if(id==='Collections'||id==='ResourceCodex')return 'Inventory';
   if(id==='Store')return 'Inventory';
   if(id==='MasteryHall'||id==='SkillGuide')return 'Skills';
-  if(id==='AdventurersJournal')return 'Quests';
+  if(id==='AdventurersJournal')return 'AdventurersJournal';
   if(id==='Bestiary'||id==='WorldMilestones')return 'World';
   return id;
 }
@@ -57,7 +58,7 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
     case 'DailySupplies':return {title:a("Daily Supplies"),description:a("28-claim track and +10% activity boosts")};
     case 'AccountBonuses':return {title:a("Account Bonuses"),description:a("Permanent and temporary modifiers")};
     case 'RewardsInbox':return {title:a("Rewards Inbox"),description:a("Unclaimed party, guild, dungeon and event rewards")};
-    case 'Quests':return {title:t(language,'more.quests'),description:t(language,'more.questsDescription')};
+    case 'Quests':return {title:t(language,'more.quests'),description:questJournalText(language,'Daily, weekly and monthly quests and contracts')};
     case 'Companions':return {title:a("Companions"),description:a("Train, equip and master your roster")};
     case 'Skills':return {title:t(language,'more.skills'),description:t(language,'more.skillsDescription')};
     case 'Events':return {title:a("Event hub"),description:a("Annual festival calendar and past event history")};
@@ -73,13 +74,13 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
     case 'Profile':return {title:a("Profile"),description:a("Identity, showcase and customization")};
     case 'NewUnlocks':return {title:a('New Unlocks'),description:a('Titles, pets, emotes and profile cosmetics you earned.')};
     case 'MasteryHall':return {title:a("Mastery Hall"),description:a("Account-wide R50 profession records and prestige")};
-    case 'AdventurersJournal':return {title:a("Adventurer's Journal"),description:a("Achievements, records and collection progress")};
+    case 'AdventurersJournal':return {title:questJournalText(language,'Journal'),description:questJournalText(language,'Story chapters, discoveries and records')};
     case 'Bestiary':return {title:a("Monster Codex"),description:a("Creatures, enemy types, drops and mastery")};
     case 'WorldMilestones':return {title:a("World Milestones"),description:a("Recent public achievements across Veldryn")};
   }
 }
 
-export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number}){
+export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25||(language==='de'&&width<=380);
@@ -90,6 +91,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
   const lockedReason=(id:MoreDestination)=>(lockedDestinations[id]?a(lockedDestinations[id]!):undefined)??(id==='Companions'&&!companionUnlocked?a("Complete Into Ironwood (Level 10)."):'');
   const attentionLabel=(id:MoreDestination)=>{
     if(lockedReason(id))return '';
+    if(id==='AdventurersJournal'&&journalRewardCount>0)return questJournalText(language,'{count} chapter rewards ready',{count:journalRewardCount});
     if(id==='Quests'&&questRewardCount>0)return a('{count} quest rewards ready',{count:questRewardCount});
     if(id==='Party'&&socialAttentionCount>0)return a('{count} Party updates',{count:socialAttentionCount});
     if(id==='Friends'&&friendRequestCount>0)return a('{count} incoming friend requests',{count:friendRequestCount});
@@ -101,6 +103,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
   };
   const attention=(id:MoreDestination)=>{
     if(lockedReason(id))return null;
+    if(id==='AdventurersJournal'&&journalRewardCount>0)return <AttentionCount count={journalRewardCount} label={questJournalText(language,'{count} chapter rewards ready',{count:journalRewardCount})}/>;
     if(id==='Quests'&&questRewardCount>0)return <AttentionCount count={questRewardCount} label={a('{count} quest rewards ready',{count:questRewardCount})}/>;
     if(id==='Party'&&socialAttentionCount>0)return <AttentionCount count={socialAttentionCount} label={a("Party updates")}/>;
     if(id==='Friends'&&friendRequestCount>0)return <AttentionCount count={friendRequestCount} label={a("Incoming friend requests")}/>;
@@ -110,11 +113,11 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
     if(id==='NewUnlocks'&&newUnlockCount>0)return <AttentionCount count={newUnlockCount} label={a('New Unlocks')}/>;
     return null;
   };
-  const attentionPriority:MoreDestination[]=['NewUnlocks','Quests','DailySupplies','Companions','Party','Friends','Guild'];
+  const attentionPriority:MoreDestination[]=['NewUnlocks','AdventurersJournal','Quests','DailySupplies','Companions','Party','Friends','Guild'];
   const lockedItems=EARLY_FEATURE_DESTINATION_ORDER.filter(id=>(id!=='Rankings'||RANKINGS_RELEASED)&&!!lockedReason(id)) as MoreDestination[];
   const upcomingLocked=lockedItems.slice(0,4);
   const attentionDestinations=attentionPriority.filter(id=>!!attentionLabel(id));
-  const attentionTotal=(lockedReason('Quests')?0:questRewardCount)+(lockedReason('Party')?0:socialAttentionCount)+(lockedReason('Friends')?0:friendRequestCount)+(lockedReason('Guild')?0:guildAttentionCount)+Number(!lockedReason('Companions')&&companionAttention)+Number(!lockedReason('DailySupplies')&&dailySuppliesAttention)+newUnlockCount;
+  const attentionTotal=(lockedReason('AdventurersJournal')?0:journalRewardCount)+(lockedReason('Quests')?0:questRewardCount)+(lockedReason('Party')?0:socialAttentionCount)+(lockedReason('Friends')?0:friendRequestCount)+(lockedReason('Guild')?0:guildAttentionCount)+Number(!lockedReason('Companions')&&companionAttention)+Number(!lockedReason('DailySupplies')&&dailySuppliesAttention)+newUnlockCount;
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <TutorialBeacon id="more-shortcuts"><View style={s.header}><Text accessibilityRole="header" style={s.heading}>{a("Account")}</Text>{attentionTotal>0?<View accessible accessibilityLabel={`${attentionTotal} ${a("NEEDS ATTENTION")}`} style={s.headerAttention}><Text style={s.headerAttentionValue}>{attentionTotal>99?'99+':attentionTotal}</Text></View>:null}</View></TutorialBeacon>
 

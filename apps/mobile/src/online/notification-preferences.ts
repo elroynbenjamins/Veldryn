@@ -92,11 +92,14 @@ export async function pendingAfkReminder(expectedAccountId:string):Promise<Pendi
  if(error)throw error;
  return parsePendingAfkReminder(data);
 }
-export async function acknowledgeAfkReminder(expectedAccountId:string,reminder:PendingAfkReminder):Promise<void>{
- if(!supabase)return;
- const {error}=await supabase.rpc('afk_reminder_ack_v2',{
+/** Only an explicit true claim receipt permits a popup. Ambiguous failures never grant display. */
+export async function claimAfkReminder(expectedAccountId:string,reminder:PendingAfkReminder):Promise<boolean>{
+ if(!supabase)return false;
+ const {data,error}=await supabase.rpc('afk_reminder_claim_v3',{
   p_expected_account_id:expectedAccountId,
   p_character_id:reminder.characterId,p_last_claim_at_ms:reminder.lastClaimAtMs,
  });
  if(error)throw error;
+ if(typeof data!=='boolean')throw new Error('Invalid AFK claim receipt.');
+ return data;
 }

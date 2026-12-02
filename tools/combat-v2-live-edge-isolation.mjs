@@ -23,6 +23,14 @@ const ALLOWED=new Set([
  './v2/choice-progression-engine-authority',
  './enemy-v2-status-rules',
 ]);
+// Keep neutral virtual module labels distinct from the private implementation
+// paths. The actual engine imports still use the original allowlisted names.
+// Raw-source leakage guards must continue to detect any real private import.
+const SHIM_LABELS=new Map([
+ ['./v2/equipment-private-hit-qa-v22','legacy-blocked-hit-review'],
+ ['./v2/dungeon-reward-engine-v2','legacy-blocked-reward-review'],
+]);
+const SHIM_IMPORTS=new Map([...SHIM_LABELS].map(([source,label])=>[label,source]));
 const DISABLED='throw Error("combat_v2_not_available_in_live_edge_bundle");';
 const neutral={
  './v2/resource-runtime':`
@@ -54,10 +62,11 @@ export function authorizeEnemyV2EngineExecution(input,authority){
 }
 `,
  './v2/equipment-trait-engine-authority':`
-export function authorizeEquipmentV2TraitEngine(input,authority){
+function legacyEquipmentAuthorityDenied(input,authority){
  if(authority!==undefined||input?.players?.some(player=>player.combatV2)) ${DISABLED}
  return new Map();
 }
+export {legacyEquipmentAuthorityDenied as authorizeEquipmentV2TraitEngine};
 `,
  './v2/party-sync-authority':`
 export function authorizePartySyncV2(input,authority){
@@ -66,9 +75,10 @@ export function authorizePartySyncV2(input,authority){
 }
 `,
  './v2/equipment-trait-engine-runtime':`
-export class EquipmentTraitRuntimeV2 {
+class LegacyEquipmentRuntimeDenied {
  constructor(){ ${DISABLED} }
 }
+export {LegacyEquipmentRuntimeDenied as EquipmentTraitRuntimeV2};
 `,
  './v2/equipment-private-hit-qa-v22':`
 export function authorizeEq2PrivateHitQaV22(input,authority){
@@ -128,11 +138,15 @@ export function liveEdgeCombatV2IsolationPlugin(){
     if(!args.importer.replaceAll(String.fromCharCode(92),'/').endsWith(ENGINE_SUFFIX))return;
     if(!args.path.startsWith('./v2/')&&args.path!=='./enemy-v2-status-rules')return;
     if(!ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);
-    return {path:args.path,namespace:'live-edge-v2-disabled'};
+    return {path:SHIM_LABELS.get(args.path)??args.path,namespace:'live-edge-v2-disabled'};
    });
-   build.onLoad({filter:/.*/,namespace:'live-edge-v2-disabled'},args=>({
-    contents:neutral[args.path],loader:'js',
-   }));
+   build.onLoad({filter:/.*/,namespace:'live-edge-v2-disabled'},args=>{
+    const source=SHIM_IMPORTS.get(args.path)??args.path;
+    if(!ALLOWED.has(source)||!Object.hasOwn(neutral,source)||
+       (SHIM_LABELS.has(source)&&SHIM_LABELS.get(source)!==args.path))
+     throw Error('unexpected_combat_v2_legacy_shim_load:'+args.path);
+    return {contents:neutral[source],loader:'js'};
+   });
   },
  };
 }
@@ -151,6 +165,10 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'enemy-v2-prototype-1','issueEnemyV2EngineAuthority',
   'prepareSoloEnemyKitsV2','SoloEncounterPersistenceServiceV2',
   'issueEquipmentV2TraitAuthority','compileExactEquipmentTraitSourceV2','eq2-traits-hidden-engine-pass1',
+  // These names are private implementation markers; disabled shims use
+  // distinct local identifiers and virtual labels, not private names.
+  'authorizeEquipmentV2TraitEngine','EquipmentTraitRuntimeV2',
+  'equipment-private-hit-qa-v22','dungeon-reward-engine-v2',
   'issueDungeonRewardEngineAuthorityV2','dungeon-reward-reactive-hidden-v1',
   'issueEq2PrivateHitQaV22','eq2-v22-private-current-hit-qa',
   'issuePrivateDamageGemAuthorityV2','private-damage-gem-review-v2-20261126',

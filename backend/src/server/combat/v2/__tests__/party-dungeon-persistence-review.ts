@@ -8,7 +8,7 @@ import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-check
 import {CLASS_NAMES_V2,} from '../skill-catalog';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
-import {reviewPartyV2RunBinding,partySyncScopeFromRunBindingV2} from '../party-dungeon-persistence-review';
+import {reviewPartyV2RunBinding,partySyncScopeFromRunBindingV2,PARTY_V2_FULL_RANGE_BALANCE_REVIEW} from '../party-dungeon-persistence-review';
 import {issuePartySyncAuthorityV2,authorizePartySyncV2} from '../party-sync-authority';
 import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {
@@ -212,7 +212,26 @@ async function reviewRecovery(){
  await assert.rejects(()=>loadPartyRecoverySnapshotV2({
   load:async()=>{throw Error('NOT_PARTICIPANT');},
  },identity,true),/NOT_PARTICIPANT/);
- console.log('PASS: private party recovery snapshot review and participant-authorized read contract');
+ // Versioned RNG recovery must use an independently obtained reservation pin.
+ const versioned=preparePartyRecoverySnapshotV2({...args,balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW});
+ const versionedRuntime={...runtime,privateState:{combatV2EncounterReview:versioned}};
+ const versionedRepo={load:async()=>versionedRuntime};
+ const pin={nodeId:args.nodeId,encounterRevision:args.encounterRevision,stateRevision:args.stateRevision,
+  balanceVersion:PARTY_V2_FULL_RANGE_BALANCE_REVIEW as string,snapshotDigest:versioned.snapshotDigest};
+ await assert.rejects(()=>loadPartyRecoverySnapshotV2(versionedRepo,identity,true),/versioned_reservation_pin_required/);
+ assert.deepEqual(await loadPartyRecoverySnapshotV2(versionedRepo,identity,true,pin),versioned);
+ for(const wrong of [{...pin,nodeId:'OTHER'},{...pin,encounterRevision:pin.encounterRevision+1},
+   {...pin,stateRevision:pin.stateRevision+1},{...pin,balanceVersion:'balance_v1'},
+   {...pin,snapshotDigest:'a'.repeat(64)}])
+  await assert.rejects(()=>loadPartyRecoverySnapshotV2(versionedRepo,identity,true,wrong),/reservation_pin_mismatch/);
+ await assert.rejects(()=>loadPartyRecoverySnapshotV2(versionedRepo,identity,true,{...pin,snapshotDigest:'invalid'}),/invalid_reservation_pin/);
+ // Entire replacement has internally consistent hashes, but cannot satisfy independent pin.
+ await assert.rejects(()=>loadPartyRecoverySnapshotV2(repository,identity,true,pin),/reservation_pin_mismatch/);
+ const mutablePin={...pin},mutableIdentity={...identity};
+ const pendingRecovery=loadPartyRecoverySnapshotV2(versionedRepo,mutableIdentity,true,mutablePin);
+ mutablePin.balanceVersion='balance_v1';mutableIdentity.accountId='OUTSIDER';
+ assert.deepEqual(await pendingRecovery,versioned);
+ console.log('PASS: private party recovery snapshot review and participant-authorized read contract; pinned versioned RNG recovery');
 }
 async function reviewReservation(){
  const snapshot=preparePartyRecoverySnapshotV2({...args,stateRevision:args.stateRevision+1});

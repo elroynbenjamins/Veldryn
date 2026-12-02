@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, dirname} from 'node:path';
+import {createRequire} from 'node:module';
 import {liveEdgeCombatV2IsolationPlugin,assertLegacyEdgeIsolation} from '../combat-v2-live-edge-isolation.mjs';
 
 // Test the real build plugin without connecting it to a production endpoint.
@@ -22,8 +26,10 @@ for(const path of [
 ]){
  const redirected=resolve({path,importer:engine});
  assert.equal(redirected?.namespace,'live-edge-v2-disabled');
- assert.equal(redirected?.path,path);
- const shim=load({path,namespace:redirected.namespace});
+ const expectedLabel=path==='./v2/equipment-private-hit-qa-v22'?'legacy-blocked-hit-review':
+  path==='./v2/dungeon-reward-engine-v2'?'legacy-blocked-reward-review':path;
+ assert.equal(redirected?.path,expectedLabel);
+ const shim=load({path:redirected.path,namespace:redirected.namespace});
  assert.equal(shim.loader,'js');
  const m=await import('data:text/javascript;base64,'+
    Buffer.from(shim.contents,'utf8').toString('base64'));
@@ -87,6 +93,9 @@ for(const path of [
  if(path==='./enemy-v2-status-rules')
   assert.throws(()=>m.applyEnemyV2Periodic(),/not_available_in_live/);
 }
+assert.throws(()=>load({path:'./v2/equipment-private-hit-qa-v22',namespace:'live-edge-v2-disabled'}),/unexpected_combat_v2_legacy_shim_load/);
+assert.throws(()=>load({path:'./v2/dungeon-reward-engine-v2',namespace:'live-edge-v2-disabled'}),/unexpected_combat_v2_legacy_shim_load/);
+assert.throws(()=>load({path:'__proto__',namespace:'live-edge-v2-disabled'}),/unexpected_combat_v2_legacy_shim_load/);
 const fake=(input,body='// only released engine')=>({
  metafile:{inputs:{[input]:{bytes:100}},outputs:{}},
  outputFiles:[{path:'/tmp/edge.ts',text:body,contents:Buffer.from(body)}],
@@ -115,10 +124,46 @@ for(const leak of ['issueEnemyV2EngineAuthority','combat_v2_solo_test',
  'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',
  'projectPartySynchronizationLobbyV2','previewPartySynchronizationCandidateV2',
  'eq2-traits-hidden-engine-pass1','issueDungeonRewardEngineAuthorityV2','dungeon-reward-reactive-hidden-v1',
+ 'authorizeEquipmentV2TraitEngine','EquipmentTraitRuntimeV2','equipment-private-hit-qa-v22','dungeon-reward-engine-v2',
  'issueEq2PrivateHitQaV22','eq2-v22-private-current-hit-qa',
  'issuePrivateDamageGemAuthorityV2','private-damage-gem-review-v2-20261126','private_damage_gem_review_token_mismatch','prepareChoiceEncounterV2','choice-progression-review-v1','choice-progression-review-v2-spiderweb','choice-progression-review-v3-class-webs','choice-progression-review-v4-tier-calibration','choice-progression-review-v5-elemental-polish','choice-progression-review-v6-equipment-elements','compileElementalGearV2','choice-elemental-equipment-v1','applyChoiceElementalVariantV2','choice_elemental_variant_identity']){
  assert.throws(()=>assertLegacyEdgeIsolation(fake('backend/online/edge.ts',leak),'gameplay'),
  /private_token_in_bundle/);
 }
 assert.throws(()=>assertLegacyEdgeIsolation({},'gameplay'),/missing_metafile/);
-console.log('PASS: legacy Edge isolation, fail-closed forged V2 hooks, private source and payload leakage guards');
+// Exercise actual esbuild output, not merely the resolve/load callbacks.
+// No real private files are needed, and no production entrypoint is invoked.
+const require=createRequire(new URL('../../backend/package.json',import.meta.url));
+const dir=await mkdtemp(join(tmpdir(),'veldryn-edge-shim-'));
+try{
+ const enginePath=join(dir,'backend/src/server/combat/engine.ts');
+ await mkdir(dirname(enginePath),{recursive:true});
+ await writeFile(enginePath,`
+  import {authorizeEquipmentV2TraitEngine} from './v2/equipment-trait-engine-authority';
+  import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
+  import {authorizeEq2PrivateHitQaV22} from './v2/equipment-private-hit-qa-v22';
+  import {authorizeDungeonRewardEngineV2} from './v2/dungeon-reward-engine-v2';
+  export function verifyLegacy(input,token){
+   return [authorizeEquipmentV2TraitEngine(input,token).size,
+    authorizeEq2PrivateHitQaV22(input,token),authorizeDungeonRewardEngineV2(input,token)];
+  }
+  export function forbiddenRuntime(){return new EquipmentTraitRuntimeV2(new Map());}
+ `);
+ const result=await require('esbuild').build({
+  absWorkingDir:dir,entryPoints:[enginePath],outfile:join(dir,'fixture.js'),
+  bundle:true,format:'esm',platform:'neutral',write:false,metafile:true,
+  plugins:[liveEdgeCombatV2IsolationPlugin()],
+ });
+ assertLegacyEdgeIsolation(result,'fixture');
+ const emitted=result.outputFiles[0].text;
+ for(const forbidden of ['authorizeEquipmentV2TraitEngine','EquipmentTraitRuntimeV2',
+  'equipment-private-hit-qa-v22','dungeon-reward-engine-v2'])
+  assert.ok(!emitted.includes(forbidden),'private marker in generated shim: '+forbidden);
+ const fixture=await import('data:text/javascript;base64,'+Buffer.from(emitted).toString('base64'));
+ assert.deepEqual(fixture.verifyLegacy({players:[{}]}),[0,undefined,undefined]);
+ for(const token of [{},null,false,0])
+  assert.throws(()=>fixture.verifyLegacy({players:[{}]},token),/not_available_in_live/);
+ assert.throws(()=>fixture.verifyLegacy({players:[{combatV2:{}}]}),/not_available_in_live/);
+ assert.throws(()=>fixture.forbiddenRuntime(),/not_available_in_live/);
+}finally{await rm(dir,{recursive:true,force:true});}
+console.log('PASS: legacy Edge isolation, fail-closed forged V2 hooks, private source and payload leakage guards, real esbuild output');

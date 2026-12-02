@@ -99,6 +99,8 @@ deepEqual(gameGuideStepAction('guilds',3,true),{destination:'Guild',guildSection
 equal(gameGuideStepAction('guilds',3,false),undefined,'Locked guild preview cannot navigate');
 deepEqual(gameGuideStepAction('coop_dungeons',0,true),{destination:'Coop'},'Dungeon guide opens finder');
 equal(gameGuideStepAction('coop_dungeons',0,false),undefined,'Locked dungeon preview cannot navigate');
-equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('not a requirement'),true,'Solo CP is advisory');
+equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('suggested for Solo and required for Live'),true,'Solo CP is advisory');
 equal(GAME_GUIDE_STEPS.guilds[1].includes('Open Progress for Projects and Guild Skills'),true,'Guild guide reflects current navigation');
 console.log('PASS dungeon and guild actionable help routes');
+
+equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('Sunscar requires Level 25 and defeating the Fallen Knight'),true,'Story gate applies to Sunscar rather than every Live dungeon');

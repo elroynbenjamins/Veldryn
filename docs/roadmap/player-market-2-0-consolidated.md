@@ -102,3 +102,9 @@ A synthetic pass cannot mark a real integration gate complete. If an authoritati
 - [Authenticated physical integration](player-market-auth-physical-integration-review.md)
 - [Original mint, atomic mirror and recovery](player-market-origin-atomic-recovery-review.md)
 - [Compact UI review](../design/PLAYER_MARKET_2_0_COMPACT_REVIEW.md)
+
+
+### 2 December — 37H.2 acquisition policy review
+- Added `tools/market-review/eq2-acquisition-policy-review.mjs` and wired it to the hidden source-review workflow. 10,650 synthetic assertions evaluated in an isolated JavaScript execution using pinned source crosswalk blob `601086e7ae6194027f6eaa86c18f822a1c103abd` (554 equipment and 29 material identities); exact-head Node CI remains outstanding.
+- Reuses owner-approved V16 T1–T4 floors 6/18/30/52 and rarity premiums 0/0/2/4/6/8 with `max(exactRequiredLevel, tierFloor) + rolledRarityPremium`. T5+ and unapproved materials remain blocked. Tests use fictional canonical class/level and copy fields, not actual authenticated player state or actual EQ2 mint proof. Matching requirements never authorize trading. Purchase must target active character; delivery/bank/equip recheck intended recipient to prevent low-level alternate bypasses.
+- No new balance approval, trading, public API, live state, migration or deployment. The exact branch previously used for pass 37H.1 could not be verified; this review is committed to canonical draft #1916, not claimed consolidated into the core 2.0 integration. Next: reconcile actual authenticated XP-derived level, class, exact mint and frozen policy with the shared transaction, then test paid receipt recovery and revocation without stranding deliveries.

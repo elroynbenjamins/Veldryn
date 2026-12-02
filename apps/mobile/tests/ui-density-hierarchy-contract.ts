@@ -458,4 +458,23 @@ ok(coopPolish.includes("import {useGameTheme} from '../theme/ThemeContext';"),'C
 ok(coopPolish.includes('const C=useGameTheme();'),'Co-op shell must resolve semantic colors from the selected theme');
 ok(!coopPolish.includes("import {C} from '../theme/theme';"),'Co-op shell must not regress to the static VELDRYN palette');
 
+
+const polishInspector=read('src/components/ItemQuickInspect.tsx');
+const polishFood=read('src/components/QuickFoodSheet.tsx');
+const polishQuest=read('src/screens/QuestRefinedScreen.tsx');
+const polishRecipe=read('src/components/RecipeCard.tsx');
+const polishFaith=read('src/components/FaithPanel.tsx');
+const polishDungeonHero=read('src/components/coop/DungeonPreparation.tsx');
+ok(runningActivityBar.includes('compactRoot:{minHeight:30,maxHeight:34')&&runningActivityBar.includes('compactAccessible:{minHeight:44,maxHeight:undefined')&&runningActivityBar.includes('largeText=Math.max(fontScale,state.settings.textScale??1)>=1.25'),'Normal activity rail stays compact while enlarged text has room to expand');
+ok(runningActivityBar.includes('recoverButton:{minHeight:44')&&runningActivityBar.includes('numberOfLines={largeText?undefined:1}'),'Recovery control and enlarged activity labels remain readable');
+ok(characterPolish.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&characterPolish.includes('stackItem=width<360||effectiveTextScale>=1.3'),'Character grid and action layout honor both text-scale settings');
+ok(compactInventory.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&compactInventory.includes('stackStorageActions=width<380||effectiveTextScale>=1.25')&&compactInventory.includes('stackInspectorActions=width<345||effectiveTextScale>=1.25'),'Storage actions adapt to both text-scale settings');
+ok(polishInspector.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&polishInspector.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25'),'Equipment inspection scrolls all controls on short, narrow or enlarged displays');
+ok(worldPolish.includes('stackZone=width<350||Math.max(fontScale,state.settings.textScale??1)>=1.25')&&worldPolish.includes('stackZone&&s.zoneHereActionsStack')&&worldPolish.includes("zoneActionsStack:{flexBasis:'100%'"),'World travel controls reflow without replacing the existing artwork');
+ok(polishQuest.includes('style={[styles.rowSubtitle,{color:C.muted}]}')&&!polishQuest.includes('numberOfLines={1} style={[styles.rewardHint'),'Quest requirements and rewards can wrap');
+ok(polishFood.includes('foodHead:{minHeight:44')&&polishFood.includes('safetyRow:{minHeight:44'),'Food selection and automatic-healing controls retain 44dp touch targets');
+ok(polishFaith.includes('waterLabel:{fontSize:11,lineHeight:16')&&polishFaith.includes('Holy Water is reserved when a practice starts.'),'Compact Faith balance remains readable without losing reservation guidance');
+ok(polishDungeonHero.includes('minHeight:compact?142:title?190:146')&&polishDungeonHero.includes('paddingTop:onBack?58:0')&&polishDungeonHero.includes('width:44,height:44'),'Dungeon scenic art retains baseline height while titles and Back controls can coexist');
+ok(polishRecipe.includes("output.type==='gear'?(['materials','rarity','rolls'] as const):(['materials','stats','progress'] as const)")&&polishRecipe.includes('masteryDetailsToggle:{minHeight:44')&&polishRecipe.includes('masteryLabel:{fontSize:11,lineHeight:16'),'Keep the new equipment tabs and accessible optional recipe mastery');
+
 console.log('PASS: UI hierarchy stays compact, theme-aware, safe-area aware, and free of redundant Home navigation');

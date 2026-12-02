@@ -80,7 +80,7 @@ const setup=read('components/coop/CoopCombatSetupPanel.tsx');
 const routeStrip=read('components/coop/RoutePathStrip.tsx');
 const preparation=read('components/coop/DungeonPreparation.tsx');
 assert(browser.indexOf('sortedEvents.map(event=>')<browser.indexOf('available.map(dungeon=>')&&browser.includes('s.eventCard,{borderColor:accent')&&!browser.includes('groupCoopDungeonsByRegion('),'Seasonal event cards come first, match their event color, and all available dungeons render without region filters');
-assert(browser.includes('<DungeonHero compact title={dungeon.name}')&&preparation.includes('height:compact?142:title?190:146'),'Normal dungeon preview saves vertical space while event art remains full height');
+assert(browser.includes('<DungeonHero compact title={dungeon.name}')&&preparation.includes('minHeight:compact?142:title?190:146'),'Normal dungeon preview saves vertical space while event art remains full height');
 assert(loadout.includes('compact onChooseCompanion=')&&setup.includes('compact&&s.compactTile'),'Preparation uses compact but touch-friendly companion and potion cards');
 assert(loadout.includes('partyRoleStrip')&&loadout.includes('selected?.selectable?<StateChip'),'Preflight shows authentic party role requirements and server-verified readiness');
 assert(loadout.includes('accessibilityState={{expanded:showMatchup}}'),'Optional companion strategy is keyboard/screen-reader expandable');
@@ -91,7 +91,7 @@ assert(routeStrip.includes('accessibilityRole="progressbar"')&&routeStrip.includ
 assert(run.includes('rewards.map(reward=>')&&run.includes('onClaim?.(reward.id)'),'The polished reward recap cannot skip authoritative per-receipt claims');
 console.log('PASS dungeon flows: navigation, Live voting, NPC clarity, cinematic combat and advanced disclosures');
 
-assert(browser.includes('facts={<View style={s.quickFacts}>')&&preparation.includes('facts?:ReactNode')&&preparation.includes('height:compact?142:title?190:146'),'Entry facts share the scenic panel without shrinking the hero artwork');
+assert(browser.includes('facts={<View style={s.quickFacts}>')&&preparation.includes('facts?:ReactNode')&&preparation.includes('minHeight:compact?142:title?190:146'),'Entry facts share the scenic panel without shrinking the hero artwork');
 assert(loadout.includes('style={s.selectedLoadout}')&&loadout.indexOf('{views.length>1&&views.map')<loadout.indexOf('<CoopCombatSetupPanel'),'Verified loadout selection appears before companion and consumable setup');
 assert(loadout.includes('companionMatchup={onEquipCompanion?')&&setup.includes('{companionMatchup}'),'Optional matchup guidance shares the combat setup panel');
 assert(run.includes('runCaption?:string')&&run.includes('runCaption?<Text style={s.rewardRunCaption}>')&&run.includes('runCaption={`${run.region?')&&!run.includes('<Text style={s.rewardRunCaption}>{run.region?'),'Run identity appears inside the victory presentation');

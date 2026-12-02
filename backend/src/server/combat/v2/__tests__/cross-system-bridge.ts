@@ -7,7 +7,7 @@ import {
 import {EQUIPMENT_PIECES_V33} from '../../../equipment/equipment-catalog-v33';
 import {compileEnemiesForCombatV2,ENEMY_ARCHETYPES_V2} from '../enemy-bridge';
 import type {CombatantDefinition} from '../../types';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {launchPlayer} from '../../content/launch-combat';
 import {simulateUnifiedCombatV2} from '../unified-encounter';
 

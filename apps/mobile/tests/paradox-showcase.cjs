@@ -13,7 +13,7 @@ assert.equal(phase.length,37);assert.equal(energy.length,37);assert.equal(phase[
 assert.equal(energy[0],0);assert.equal(energy.at(-1),0);assert.equal(Math.max(...energy),1);
 assert.equal(phase[energy.indexOf(1)],16/24);
 assert(phase.every((t,i)=>!i||t>phase[i-1]));assert(energy.every(t=>Number.isFinite(t)&&t>=0&&t<=1));
-assert(energy.some((v,i)=>phase[i]<=4/24&&v>=.4));
+assert(energy.some((v,i)=>phase[i]<=2/24&&v>=.6),'early rift awakening');
 assert.equal(O[0],O.at(-1));assert.equal(O[P.indexOf(.5)],0);assert(O.every(v=>v>=0&&v<=1));
 for(const track of T){
  assert.equal(track.length,P.length);assert.deepEqual(track[0],track.at(-1));
@@ -84,7 +84,7 @@ assert(ambient.length<=Q.ambientNodes);
 for(const points of ambient){
  assert.deepEqual(points[0],points.at(-1));
  for(let i=1;i<points.length;i++)for(let j=0;j<=10;j++){
-  const t=j/10,x=points[i-1][0]+t*(points[i][0]-points[i-1][0]),y=points[i-1][1]+t*(points[i][1]-points[i-1][1]),r=4;
+  const t=j/10,x=points[i-1][0]+t*(points[i][0]-points[i-1][0]),y=points[i-1][1]+t*(points[i][1]-points[i-1][1]),r=6;
   assert(x-r>=0&&x+r<=S.width&&y-r>=0&&y+r<=S.height);
   for(const b of [B.plate,B.guild,B.aura])assert(x+r<=b.x||x-r>=b.x+b.w||y+r<=b.y||y-r>=b.y+b.h);
  }

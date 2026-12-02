@@ -1,0 +1,46 @@
+name: Sakura and Stormforged pose candidate review
+on:
+  pull_request:
+    paths:
+      - 'tools/review-spirit_fox-motion.py'
+      - 'tools/review-direwolf-motion.py'
+      - '.github/workflows/terrestrial-pose-review.yml'
+      - 'apps/mobile/assets/ascendant/sakura/spirit_fox_idle_atlas.webp'
+      - 'apps/mobile/assets/ascendant/stormforged/direwolf_idle_atlas.webp'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pet: spirit_fox
+            theme: sakura
+          - pet: direwolf
+            theme: stormforged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/review-${{ matrix.pet }}-motion.py
+            apps/mobile/assets/ascendant/${{ matrix.theme }}/${{ matrix.pet }}_idle_atlas.webp
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned image tooling
+        run: python -m pip install Pillow==11.3.0
+      - name: Generate and verify review-only pose atlas
+        run: python tools/review-${{ matrix.pet }}-motion.py --out "${{ runner.temp }}/${{ matrix.pet }}-review"
+      - name: Retain candidate, native-scale animation comparison and metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.pet }}-pose-review
+          path: ${{ runner.temp }}/${{ matrix.pet }}-review/
+          if-no-files-found: warn
+          retention-days: 14

@@ -165,6 +165,25 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
    :onlineSection==='Progress'&&progressTab==='Projects'?'Projects'
    :onlineSection==='PvE'?'PvE'
    :onlineSection==='Hall'&&hallSection==='Overview'?'Hall':null;
+  const openGuildGuideSection=(destination:string)=>{
+   if(guildMembership!=='member')return;
+   switch(destination){
+    case 'Home':setOnlineSection('Home');break;
+    case 'Activities/Muster':setActivityView('Muster');setOnlineSection('Activities');break;
+    case 'Activities/Quests':setActivityView('Quests');setOnlineSection('Activities');break;
+    case 'Progress/Projects':setProgressTab('Projects');setOnlineSection('Progress');break;
+    case 'Progress/Skills':setProgressTab('Skills');setOnlineSection('Progress');break;
+    case 'PvE':setOnlineSection('PvE');break;
+    case 'Hall/Bank':setHallSection('Bank');setOnlineSection('Hall');break;
+    case 'Hall/Construction':setHallSection('Construction');setOnlineSection('Hall');break;
+    case 'Hall/Shop':setHallSection('Shop');setOnlineSection('Hall');break;
+    case 'Roster':setRosterSection('Members');setOnlineSection('Roster');break;
+    case 'Chat':if(onOpenChat)onOpenChat();else setOnlineSection('Chat');break;
+    case 'Manage':case 'Appearance':if(canCustomize)setOnlineSection(destination);break;
+    default:return;
+   }
+   guildScroll.current?.scrollTo({y:0,animated:false});
+  };
   const navigateGuildTutorial=(destination:GuildTutorialDestination)=>{
    if(destination==='Muster'){setActivityView('Muster');setOnlineSection('Activities')}
    else if(destination==='Projects'){setProgressTab('Projects');setOnlineSection('Progress')}
@@ -202,7 +221,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     {onlineSection==='Appearance'&&canCustomize?<View style={s.sectionStack}><GameButton compact title={st('Manage Guild')} tone="secondary" onPress={()=>setOnlineSection('Manage')}/><GuildSectionHeader label={st("IDENTITY")} title={st("Guild Appearance")} copy={st("Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.")} action={headerGuide}/>{onlineCustomize}</View>:null}
     {onlineSection==='Manage'?<View style={s.sectionStack}>{canCustomize?<><Panel><Text style={s.title}>{st('Identity & appearance')}</Text><Text style={s.sub}>{st('Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.')}</Text><GameButton title={st('Guild Appearance')} onPress={()=>setOnlineSection('Appearance')}/></Panel><Panel><Text style={s.title}>{st('Recruitment & members')}</Text><GameButton title={st('Requests')} tone="secondary" onPress={()=>{setRosterSection('Requests');setOnlineSection('Roster')}}/>{onRecruitment?<GameButton title={st('Guild recruitment')} tone="secondary" onPress={onRecruitment}/>:null}</Panel></>:null}<GameButton compact title={gl('Membership & leadership safety')} tone="secondary" onPress={()=>{setRosterSection('Safety');setOnlineSection('Roster')}}/><GameButton compact title={gl('Roadmap & future content')} tone="secondary" onPress={()=>setOnlineSection('Future')}/></View>:null}
     {onlineSection==='Future'?<GuildFutureContent/>:null}
-  </ScrollView><GuildGuideLibrary visible={guideLibraryOpen} onClose={()=>setGuideLibraryOpen(false)} role={guildRole}/></View>;
+  </ScrollView><GuildGuideLibrary visible={guideLibraryOpen} onClose={()=>setGuideLibraryOpen(false)} role={guildRole} onOpenSection={openGuildGuideSection}/></View>;
   const joined=state.account.guildMember,contribution=state.account.guildContribution??0,project=Math.max(state.account.guildProjectProgress??0,Math.min(1000,contribution)),bossHp=state.account.guildBossHp??100000;
   // Local QA represents the player as an Officer so the permissioned upgrade path can be exercised.
   const localPlayerRole='Officer' as LocalGuildMember['role'];

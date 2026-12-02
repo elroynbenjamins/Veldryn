@@ -58,3 +58,19 @@ async function preferenceChecks(){
 }
 void preferenceChecks().catch(error=>{throw error});
 
+
+import {firstSessionObjectiveReview as objective} from '../src/core/first-session-objective-review';
+const reviewCases:[string,()=>void][]=[
+ ['acknowledging the hunt hides the popup, not the goal',()=>{const v=objective(at(0),['first_hunt']);assert.equal(v?.objective.id,'first_hunt');assert.equal(v?.automaticPrompt,undefined)}],
+ ['claim guidance stays after acknowledgement',()=>{const s=at(0);s.quests[0].status='complete';const v=objective(s,['claim_qst001']);assert.equal(v?.objective.id,'claim_qst001');assert.equal(v?.questStatus,'complete');assert.equal(v?.automaticPrompt,undefined)}],
+ ['all completed legacy quests have no tutorial objective',()=>assert.equal(objective(at(5,10),['core_loop_complete']),undefined)],
+ ['food setup is preparation, not a replacement story goal',()=>{const s=at(0);s.character!.starterFoodTutorial=true;s.inventory={stacks:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:10}]};const v=objective(s);assert.equal(v?.objective.id,'first_hunt');assert.equal(v?.preparation?.id,'food_setup');assert.equal(objective(s,['food_setup'])?.preparation,undefined)}],
+ ['food depletion removes preparation without losing objective',()=>{const s=at(0);s.character!.starterFoodTutorial=true;s.inventory={stacks:[]};assert.equal(objective(s)?.preparation,undefined);assert.equal(objective(s)?.objective.id,'first_hunt')}],
+ ['settled quest progress is reflected without guessing completion',()=>{const s=at(0);s.quests[0].progress=5;const v=objective(s);assert.equal(v?.progress,5);assert.equal(v?.questStatus,'active')}],
+ ['actual running activity changes guidance even after earlier acknowledgement',()=>{const s=at(0);s.activity={kind:'combat',targetId:'MOSS_RAT'};assert.equal(objective(s,['first_hunt','first_hunt_collect'])?.objective.id,'first_hunt_collect')}],
+ ['missing and locked evidence remains quiet',()=>{assert.equal(objective({...at(0),quests:[]}),undefined);const s=at(0);s.quests[0].status='locked';assert.equal(objective(s),undefined)}],
+ ['no character has no objective',()=>assert.equal(objective({...at(0),character:null}),undefined)],
+ ['projection is read-only and returned step is a detached copy',()=>{const s=at(3);const before=JSON.stringify(s);const v=objective(s)!;v.objective.title='changed';assert.equal(JSON.stringify(s),before);assert.ok(objective(s)?.objective.title!=='changed')}],
+];
+for(const [name,run] of reviewCases){run();console.log('PASS objective review: '+name)}
+console.log('PASS '+reviewCases.length+' objective review scenarios');

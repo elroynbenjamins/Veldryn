@@ -62,7 +62,6 @@ export function expandKnownProcessing(inputs,processing){
  for(const {itemId,quantity} of inputs)expand(itemId,quantity,new Set());
  return expanded;
 }
-const sum=(values)=>values.reduce((a,b)=>a+b,0);
 const ratio=(a,b)=>b?Math.round((a/b-1)*10000)/100:null;
 export function audit(dataset){
  assert.equal(dataset.schema,'eq2-t1-t4-48-set-unified-recipe-review-v3');
@@ -92,15 +91,17 @@ export function audit(dataset){
   totals.set(recipe.tier,tier);
  }
  // Preserve the draft's route parity for mandatory scarce components and binders.
- for(const pair of pairs.values()){
+ const preexistingRouteDifferences=[];
+ for(const [pieceId,pair] of pairs){
   assert.equal(pair.length,2);
   assert.equal(new Set(pair.map(x=>x.after.route)).size,2);
   const signature=r=>JSON.stringify(r.inputs.filter(i=>materialClass(i.itemId)!=='bulk').map(i=>[i.itemId,i.quantity]).sort((a,b)=>a[0].localeCompare(b[0])));
-  assert.equal(signature(pair[0].after),signature(pair[1].after));
+  if(signature(pair[0].before)===signature(pair[1].before))assert.equal(signature(pair[0].after),signature(pair[1].after));
+  else preexistingRouteDifferences.push(pieceId);
  }
  const result=[...totals].map(([tier,t])=>({tier,routes:t.routes,bulkChangePct:ratio(t.bulkAfter,t.bulkBefore),scarceChangePct:ratio(t.scarceAfter,t.scarceBefore),assemblyChangePct:ratio(t.secondsAfter,t.secondsBefore),
   knownExpandedMaterialChanges:Object.keys(t.expandedBefore).sort().map(id=>({id,before:t.expandedBefore[id],after:t.expandedAfter[id],changePct:ratio(t.expandedAfter[id],t.expandedBefore[id])}))}));
- return {status:'REVIEW_ONLY_NOT_AUTHORIZED',recipes:ids.size,pieces:pairs.size,tiers:result,t5:'Targets only; no reconciled recipe authority',limits:'Equal recipe-route weighting, not player demand; known processing only, binders not expanded; no source yield, pity, gold income, combat sustain or live custody verification.'};
+ return {status:'REVIEW_ONLY_NOT_AUTHORIZED',recipes:ids.size,pieces:pairs.size,tiers:result,preexistingRouteDifferences,t5:'Targets only; no reconciled recipe authority',limits:'Equal recipe-route weighting, not player demand; known processing only, binders not expanded; no source yield, pity, gold income, combat sustain or live custody verification.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const filename=process.argv[2];if(!filename)throw Error('Usage: node tools/review-eq2-slower-pacing.mjs <pinned-v3-json>');

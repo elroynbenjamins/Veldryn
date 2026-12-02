@@ -54,8 +54,9 @@ function screening(raw){
   groups[s[0]]=(groups[s[0]]??0)+q/s[1];
  }
  const total=Object.values(groups).reduce((a,b)=>a+b,0);
+ const largest=Object.entries(groups).sort((a,b)=>b[1]-a[1])[0];
  const enemy=Object.entries(groups).filter(([id])=>!nonEnemy.has(id)).sort((a,b)=>b[1]-a[1]);
- return {unknown,totalProxyHours:round(total),enemyFamilies:enemy.length,dominantEnemy:enemy[0]?.[0]??null,dominantEnemyShare:total?round((enemy[0]?.[1]??0)/total*100):null};
+ return {unknown,totalProxyHours:round(total),enemyFamilies:enemy.length,dominantEnemy:enemy[0]?.[0]??null,dominantSource:largest?.[0]??null,dominantSourceShare:total?round((largest?.[1]??0)/total*100):null,dominantEnemyShare:total?round((enemy[0]?.[1]??0)/total*100):null};
 }
 export function review(dataset){
  assert.equal(dataset.schema,'eq2-t1-t4-48-set-unified-recipe-review-v3');
@@ -75,16 +76,17 @@ export function review(dataset){
   const old=expandKnownProcessing(proposal.inputs,base);
   const next=expandKnownProcessing(proposal.inputs,changed);
   const before=screening(old),after=screening(next);
-  const t=stats[recipe.tier]??={routes:0,over30Before:0,over30After:0,belowRawMinimum:0,aboveRawGuideline:0,unknown:0,effortBefore:0,effortAfter:0,maxHideBefore:0,maxHideAfter:0,maxDustBefore:0,maxDustAfter:0};
+  const t=stats[recipe.tier]??={routes:0,over30Before:0,over30After:0,anySourceOver30Before:0,anySourceOver30After:0,belowRawMinimum:0,aboveRawGuideline:0,unknown:0,effortBefore:0,effortAfter:0,maxHideBefore:0,maxHideAfter:0,maxDustBefore:0,maxDustAfter:0};
   t.routes++;
   t.over30Before+=Number(before.dominantEnemyShare>30);t.over30After+=Number(after.dominantEnemyShare>30);
+  t.anySourceOver30Before+=Number(before.dominantSourceShare>30);t.anySourceOver30After+=Number(after.dominantSourceShare>30);
   const count=Object.keys(next).length;
   t.belowRawMinimum+=Number(count<TIER_TARGETS[recipe.tier].raw[0]);t.aboveRawGuideline+=Number(count>TIER_TARGETS[recipe.tier].raw[1]);
   t.unknown+=Number(after.unknown.length>0);
   t.effortBefore+=before.totalProxyHours;t.effortAfter+=after.totalProxyHours;
   t.maxHideBefore=Math.max(t.maxHideBefore,old.EQ2_SUNSCAR_HIDE??0);t.maxHideAfter=Math.max(t.maxHideAfter,next.EQ2_SUNSCAR_HIDE??0);
   t.maxDustBefore=Math.max(t.maxDustBefore,old.EQ2_GLASSBOUND_DUST??0);t.maxDustAfter=Math.max(t.maxDustAfter,next.EQ2_GLASSBOUND_DUST??0);
-  rows.push({id:recipe.id,tier:recipe.tier,before,after,rawBefore:old,rawAfter:next,needsReview:after.unknown.length>0||after.dominantEnemyShare>30||count<TIER_TARGETS[recipe.tier].raw[0]});
+  rows.push({id:recipe.id,tier:recipe.tier,before,after,rawBefore:old,rawAfter:next,needsReview:after.unknown.length>0||after.dominantEnemyShare>30||after.dominantSourceShare>30||count<TIER_TARGETS[recipe.tier].raw[0]});
   assert.equal(proposal.craftable,false);assert.equal(proposal.mayMint,false);
  }
  for(const t of Object.values(stats)){t.effortChangePct=round((t.effortAfter/t.effortBefore-1)*100);t.effortBefore=round(t.effortBefore);t.effortAfter=round(t.effortAfter);}

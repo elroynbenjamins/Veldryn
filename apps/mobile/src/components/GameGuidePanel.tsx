@@ -3,6 +3,7 @@ import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native'
 import type {GameState} from '../core/types';
 import {GAME_GUIDE_CATEGORIES,normalizeOnboardingGuideState,unlockedGameGuide,type GameGuideId} from '../core/onboarding';
 import {browseGameGuides,type GameGuideFilter} from '../core/game-guide-browse';
+import {creationText} from '../i18n/creation';
 import {accountText} from '../i18n/account';
 import {guideHubText} from '../i18n/game-guide-hub';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -11,10 +12,11 @@ import {typography,type ThemeColors} from '../theme/theme';
 const categories:readonly GameGuideFilter[]=['all','basics','progress','social','adventures'];
 const categoryLabels:Record<GameGuideFilter,'All'|'Basics'|'Progress'|'Social'|'Adventures'>={all:'All',basics:'Basics',progress:'Progress',social:'Social',adventures:'Adventures'};
 
-export function GameGuidePanel({state,onOpen,onStartTour,seenGuideIds}:{
+export function GameGuidePanel({state,onOpen,onStartTour,onResumeTutorial,seenGuideIds}:{
  state:GameState;
  onOpen:(id:GameGuideId)=>void;
  onStartTour?:()=>void;
+ onResumeTutorial?:()=>void;
  seenGuideIds?:readonly GameGuideId[];
 }){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -45,6 +47,9 @@ export function GameGuidePanel({state,onOpen,onStartTour,seenGuideIds}:{
     {firstUnread?<Pressable accessibilityRole="button" onPress={()=>onOpen(firstUnread.id)} style={({pressed})=>[s.continueButton,pressed&&s.pressed]}>
      <Text numberOfLines={1} style={s.continueTitle}>{t('Continue reading')}</Text>
      <Text numberOfLines={1} style={s.continueDetail}>{a(firstUnread.title)}  ›</Text>
+    </Pressable>:null}
+    {onResumeTutorial?<Pressable accessibilityRole="button" testID="resume-first-session-tutorial" onPress={onResumeTutorial} style={({pressed})=>[s.continueButton,pressed&&s.pressed]}>
+     <Text style={s.continueTitle}>{creationText(language,'Continue tutorial')}  ›</Text>
     </Pressable>:null}
     {onStartTour?<Pressable accessibilityRole="button" onPress={onStartTour} style={({pressed})=>[s.tourButton,pressed&&s.pressed]}>
      <Text style={s.tourTitle}>{t('Start screen tour')}  ›</Text>

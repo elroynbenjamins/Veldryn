@@ -131,10 +131,17 @@ export function transactionalSoloRewardStoreV2(
   !Array.isArray(deps.approvedPolicyIds)||!deps.approvedPolicyIds.length||
   deps.approvedPolicyIds.some(value=>!identifier(value)))
   fail('missing_approved_transaction_dependencies');
+ // Snapshot server configuration before any asynchronous transaction work.
+ const approvedPolicyIds=new Set(deps.approvedPolicyIds);
+ const pool=deps.pool;
+ const applyGrant=deps.writers.applyGrant.bind(deps.writers);
+ const appendInbox=deps.writers.appendInbox.bind(deps.writers);
  return {
-  async load(scope){
+  async load(requestScope){
+   validateScope(requestScope);
+   const scope=clone(requestScope);
    validateScope(scope);
-   const tx=await deps.pool.connect();
+   const tx=await pool.connect();
    try{
     const r=await tx.query<LockedRewardRow>(SELECT_READ,[
      scope.encounterId,scope.accountId,scope.characterId]);
@@ -144,10 +151,14 @@ export function transactionalSoloRewardStoreV2(
     return clone(r.rows[0].receipt);
    }finally{tx.release();}
   },
-  async commitOnce(scope,receipt){
+  async commitOnce(requestScope,requestReceipt){
+   validateScope(requestScope);
+   validateReceipt(requestScope,requestReceipt);
+   // A mutable caller object must never change the validated plan during an await.
+   const scope=clone(requestScope),receipt=clone(requestReceipt);
    validateScope(scope);
    validateReceipt(scope,receipt);
-   const tx=await deps.pool.connect();
+   const tx=await pool.connect();
    let transactionStarted=false;
    try{
     await tx.query('BEGIN');
@@ -168,7 +179,7 @@ export function transactionalSoloRewardStoreV2(
      transactionStarted=false;
      return clone(saved); // preserve original policy after rotations/retries
     }
-    if(!deps.approvedPolicyIds.includes(receipt.policyId))
+    if(!approvedPolicyIds.has(receipt.policyId))
      fail('policy_not_approved');
     // Expose only a scoped query facade: grant writers cannot release the
     // pinned client or control transaction lifetime (BEGIN/COMMIT/ROLLBACK).
@@ -176,20 +187,20 @@ export function transactionalSoloRewardStoreV2(
      query:<Row=Record<string,unknown>>(sql:string,params?:readonly unknown[])=>{
        if(typeof sql!=='string'||!sql.trim()||
          /(?:;|--|\/\*|\*\/)/.test(sql)||
-         /^\s*(?:begin|commit|rollback|end|savepoint|release)\b/i.test(sql))
+         /^\s*(?:begin|commit|rollback|abort|end|savepoint|release|start\s+transaction|prepare\s+transaction|set\s+(?:local\s+|session\s+)?transaction)\b/i.test(sql))
        fail('writer_transaction_control_forbidden');
       return tx.query<Row>(sql,params);
      },
     };
     // Every grant + Inbox call MUST use the same pinned transaction.
     for(const grant of receipt.grants){
-     const proof=await deps.writers.applyGrant(grantTx,scope,clone(grant));
+     const proof=await applyGrant(grantTx,clone(scope),clone(grant));
      if(!proof||proof.grantSourceId!==grant.grantSourceId||
       proof.kind!==grant.kind||proof.resourceId!==grant.resourceId||
       proof.amount!==grant.amount)
       fail('grant_write_not_verified');
     }
-    const inboxProof=await deps.writers.appendInbox(grantTx,scope,clone(receipt));
+    const inboxProof=await appendInbox(grantTx,clone(scope),clone(receipt));
     if(!inboxProof||inboxProof.sourceKey!==receipt.sourceKey||
      inboxProof.accountId!==scope.accountId||
      inboxProof.characterId!==scope.characterId)

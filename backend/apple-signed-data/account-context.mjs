@@ -3,7 +3,7 @@
 // verifySession MUST verify JWT signature, issuer, audience, expiry and actual
 // server-owned account recovery status (not user_metadata).
 const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validUuid=x=>typeof x==='string'&&UUID.test(x);
 const tokenOk=x=>typeof x==='string'&&/^[A-Za-z0-9_.-]{1,16384}$/.test(x);
 const fail=()=>{throw Error('APPLE_SESSION_REQUIRED')};

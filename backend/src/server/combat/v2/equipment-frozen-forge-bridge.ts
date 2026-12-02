@@ -11,7 +11,7 @@
  * is NOT a production authorization and must never be exposed as a route.
  */
 import type {CombatInput,CombatantDefinition,CombatStats} from '../types';
-import {simulateCombat} from '../engine';
+import {simulateCombat} from '../engine-v2-review';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {compileEnemiesForCombatV2} from './enemy-bridge';
 import {issueClassOnlyActorV2,type ApprovedClassBaselinePolicyV2} from './class-baseline';

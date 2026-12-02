@@ -44,6 +44,42 @@ async function main(){
  assert.deepEqual(await storeLinks('android'),['market://details?id=com.elroybenjamins.veldryn']);
  assert.deepEqual(await storeLinks('android',1),['market://details?id=com.elroybenjamins.veldryn','https://play.google.com/store/apps/details?id=com.elroybenjamins.veldryn']);
  assert.deepEqual(await storeLinks('web'),[]);
+ // Model both deployed table shapes without changing the existing platform lane.
+ async function checkPolicySelection(responses,channel='staging'){
+  const queries=[],isolatedStore=new Map();
+  const gate=load('src/online/app-version-gate.ts',{...mocks,
+   'react-native':{Platform:{OS:'ios'},Linking:{}},
+   '../app-build':{APP_BUILD_INFO:{version:'0.9.5',releaseChannel:channel}},
+   '@react-native-async-storage/async-storage':{getItem:async key=>isolatedStore.get(key)??null,setItem:async(key,value)=>{isolatedStore.set(key,value);}},
+   './supabase':{supabasePublicEndpoint:'https://test.invalid',supabase:{from:()=>{const filters=[];const q={select:()=>q,eq:(key,value)=>{filters.push([key,value]);return q;},abortSignal:()=>q,maybeSingle:async()=>{queries.push(filters);const response=responses.shift();if(!response)throw Error('Unexpected policy read');return response;}};return q;}}},
+  });
+  const result=await gate.fetchAppVersionGate();
+  assert.equal(responses.length,0);
+  return {result,queries:JSON.parse(JSON.stringify(queries)),cache:isolatedStore};
+ }
+ const otherPolicy={...row,platform:'other',channel:'staging',minimum_version:'0.1.0'};
+ const duplicate={error:{code:'PGRST116'},data:null};
+ let selected=await checkPolicySelection([duplicate,{data:otherPolicy}]);
+ assert.deepEqual(selected.queries,[[['platform','other']],[['platform','other'],['channel','staging']]]);
+ assert.equal(selected.result.updateRequired,false);
+ assert.equal(selected.cache.size,1);
+ selected=await checkPolicySelection([duplicate,{data:null}]);
+ assert.equal(selected.result.verificationFailed,true,'Missing matching channel fails closed');
+ assert.equal(selected.cache.size,0);
+ selected=await checkPolicySelection([duplicate,duplicate]);
+ assert.equal(selected.result.verificationFailed,true,'Persistent ambiguity fails closed');
+ selected=await checkPolicySelection([{data:null}]);
+ assert.equal(selected.queries.length,1,'Missing modern platform row never falls back to another lane');
+ assert.equal(selected.result.verificationFailed,true);
+ selected=await checkPolicySelection([{error:{code:'503'},data:null}]);
+ assert.equal(selected.queries.length,1,'Network/service failure never changes selection');
+ assert.equal(selected.result.verificationFailed,true);
+ selected=await checkPolicySelection([{error:{code:'42703'},data:null},{data:row}]);
+ assert.deepEqual(selected.queries,[[['platform','other']],[['channel','staging']]]);
+ assert.equal(selected.result.updateRequired,true,'Legacy channel-only schema retains enforced minimum');
+ selected=await checkPolicySelection([{data:row}],'production');
+ assert.deepEqual(selected.queries,[[['platform','other']]]);
+ assert.equal(selected.result.updateRequired,true,'Production platform-only schema retains enforced minimum');
  let gate=load('src/online/app-version-gate.ts',mocks);
  assert.equal((await gate.fetchAppVersionGate()).updateRequired,true);
  assert.equal(store.size,1);

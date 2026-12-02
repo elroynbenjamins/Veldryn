@@ -71,7 +71,7 @@ test('signed expired, grace and revoked states do not fabricate lifetime Support
   {status:2,tx:{...tx,expiresDate:now-1000},renewal:{...renewal},disposition:'not_entitled'},
   {status:4,tx:{...tx,expiresDate:now-1000},
    renewal:{...renewal,gracePeriodExpiresDate:now+7200000,isInBillingRetryPeriod:true},disposition:'delivered'},
-  {status:5,tx:{...tx,revocationDate:now-10000},
+  {status:5,tx:{...tx,signedDate:now-5000,revocationDate:now-10000},
    renewal:{...renewal},disposition:'not_entitled'}
  ]){
   const x=fixture();

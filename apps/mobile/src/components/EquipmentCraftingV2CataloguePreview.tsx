@@ -50,7 +50,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const classScope=filters.classScope;
  const showMembership=mode==='items';
  return <View style={s.root}>
-  <FlatList data={rows} keyExtractor={row=>row.kind==='item'?row.piece.id:row.group.set.id}
+  <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} data={rows} keyExtractor={row=>row.kind==='item'?row.piece.id:row.group.set.id}
    initialNumToRender={10} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={s.list}
    ListHeaderComponent={<View style={s.header}><Text accessibilityRole="header" style={s.title}>{profession==='tailoring'?'Tailoring':profession==='smithing'?'Smithing':'Equipment'} 2.0</Text><Text style={s.note}>Internal preview · authored recipes only · no crafting enabled</Text>
    <TextInput value={filters.search} onChangeText={search=>setFilters(prev=>({...prev,search}))} accessibilityLabel="Search equipment" placeholder="Search equipment…" placeholderTextColor={C.muted} style={s.search}/>
@@ -69,7 +69,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
    </Pressable>:<View style={s.panel}><Text style={s.label}>{row.group.set.name} · T{row.group.set.tier}</Text><Text style={s.note}>{row.group.set.pieces.length} actual pieces · {row.group.matchingIds.length} matching</Text><View style={s.chips}>{row.group.members.map(({piece,entry})=><Pressable key={piece.id} disabled={!entry||!row.group.matchingIds.includes(piece.id)} accessibilityRole="button" accessibilityState={{selected:selected?.id===piece.id,disabled:!entry||!row.group.matchingIds.includes(piece.id)}} onPress={()=>selectItem(piece.id)} style={[s.member,selected?.id===piece.id&&s.active,!row.group.matchingIds.includes(piece.id)&&s.unmatched]}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></Pressable>)}</View></View>}
   />
   <GameModalSurface visible={inspectOpen&&!!selected} onClose={()=>setInspectOpen(false)} surfaceStyle={s.inspectSurface}>
-   {selected?<><GameModalHeader title={selected.name} onClose={()=>setInspectOpen(false)}/><ScrollView style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled"><View style={s.panel}>
+   {selected?<><GameModalHeader title={selected.name} onClose={()=>setInspectOpen(false)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled"><View style={s.panel}>
     <View style={s.item}>{artwork(selected.id,selected.slot,72)}<View style={s.copy}><Text style={s.label}>{slotNames[selected.slot]}</Text><Text style={s.note}>T{selected.tier} · {slotNames[selected.slot]} · {selected.role}</Text><Text style={s.note}>{equipmentBrowserClassV2(selected)?className(equipmentBrowserClassV2(selected)!):'Universal equipment'}</Text></View></View>
     {routes.length>1?<View style={s.chips}>{routes.map(r=>chip(className(r.route),route?.id===r.id,()=>setRecipeId(r.id),r.id))}</View>:null}
     {route?<View style={s.panel}><Text style={s.label}>Draft recipe · {className(route.profession)}</Text><Text style={s.note}>{route.gold} Gold · {route.xp} XP · {route.seconds}s · Lv {route.professionLevel} profession / Lv {route.characterLevel} character</Text>{route.inputs.map(input=><Text key={input.itemId} style={s.note}>{className(input.itemId)} × {input.quantity}</Text>)}</View>:null}

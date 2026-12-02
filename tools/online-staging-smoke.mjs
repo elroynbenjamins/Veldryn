@@ -21,6 +21,15 @@ if(configuredUrl.origin!==expectedStagingUrl.origin||configuredUrl.pathname!=='/
   throw new Error('Refusing live smoke: ONLINE_SMOKE_SUPABASE_URL must match the configured staging project origin.');
 }
 const base=configuredUrl.origin;
+const candidateSuffix=process.env.ONLINE_SMOKE_CANDIDATE_SUFFIX;
+if(candidateSuffix!==undefined&&(!/^[a-f0-9]{12}-[0-9]{1,15}-[0-9]{1,3}$/.test(candidateSuffix)||!process.env.ONLINE_SMOKE_ACCOUNT_ID))throw Error('Candidate smoke requires a valid isolated suffix and dedicated account ID.');
+if(candidateSuffix&&base!=='https://iqfmmpvwanvvmxcftfxw.supabase.co')throw Error('Candidate smoke requires the pinned staging origin.');
+function candidateEndpoint(endpoint){
+  if(!candidateSuffix)return endpoint;
+  if(endpoint==='gameplay'||endpoint.startsWith('gameplay?'))return `gameplay-qa-${candidateSuffix}${endpoint.slice('gameplay'.length)}`;
+  if(endpoint.startsWith('coop/'))return `coop-qa-${candidateSuffix}/${endpoint}`;
+  throw Error('Unsupported candidate route');
+}
 const anonKey=process.env.ONLINE_SMOKE_SUPABASE_ANON_KEY;
 const appConfig=JSON.parse(readFileSync(new URL('../apps/mobile/app.json',import.meta.url),'utf8'));
 const appVersion=(process.env.ONLINE_SMOKE_APP_VERSION??appConfig.expo.version).trim();
@@ -30,9 +39,11 @@ const response=await fetch(`${base}/auth/v1/token?grant_type=password`,{method:'
 const session=await response.json();
 if(!response.ok||typeof session.access_token!=='string'||typeof session.user?.id!=='string')throw new Error(`Staging authentication failed: ${session.error_description??session.message??response.status}`);
 
+if(candidateSuffix&&session.user.id!==process.env.ONLINE_SMOKE_ACCOUNT_ID)throw Error('Candidate smoke account identity mismatch.');
+
 const gameplayHeaders={...headers,Authorization:`Bearer ${session.access_token}`,'x-app-version':appVersion,'x-app-platform':'android'};
 async function edge(endpoint,method,body){
-  const result=await fetch(`${base}/functions/v1/${endpoint}`,{method,headers:gameplayHeaders,body:body?JSON.stringify(body):undefined});
+  const result=await fetch(`${base}/functions/v1/${candidateEndpoint(endpoint)}`,{method,headers:gameplayHeaders,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});
   let payload;
   try{payload=await result.json();}catch{throw new Error(`Staging ${endpoint} ${method} returned a non-JSON response (${result.status}).`);}
   if(!result.ok)throw new Error(`Staging ${endpoint} ${method} failed (${result.status}): ${payload.error??payload.message??'unknown error'}`);
@@ -40,6 +51,35 @@ async function edge(endpoint,method,body){
 }
 const gameplay=(method,body)=>edge('gameplay',method,body);
 
+
+// Optional pre-release private-route rehearsal. Dedicated authenticated staging
+// account only; never simulate dates or insert release attestations. No grants.
+const sealedRemembrance=process.env.ONLINE_SMOKE_REMEMBRANCE_SEALED==='true';
+async function checkSealedRemembrance(){
+  for(const view of ['remembrance','remembrance-archive']){
+    // A client-supplied account id must never select another identity.
+    const path='gameplay?view='+view+'&accountId=00000000-0000-4000-8000-000000000000';
+    const result=await fetch(`${base}/functions/v1/${candidateEndpoint(path)}`,{headers:gameplayHeaders,signal:AbortSignal.timeout(20000)});
+    if(!result.ok)throw Error('Sealed Remembrance '+view+' returned HTTP '+result.status);
+    if(!/no-store/i.test(result.headers.get('cache-control')??''))throw Error('Private Remembrance response must not be cached');
+    const payload=await result.json();
+    if(payload.accountId!==session.user.id||payload.view!==null)throw Error('Sealed Remembrance account scope or release gate failed: '+view);
+    const denied=await fetch(`${base}/functions/v1/${candidateEndpoint(path)}`,{method:'POST',headers:gameplayHeaders,body:'{}',signal:AbortSignal.timeout(20000)});
+    if(denied.status!==405)throw Error('Private Remembrance route accepted a write: '+view);
+  }
+  console.log('PASS: authenticated Remembrance routes sealed, account-scoped, no-store and GET-only');
+}
+if(sealedRemembrance)await checkSealedRemembrance();
+
+if(candidateSuffix){
+  // The aliases retain the canonical /coop/<route> suffix. The functions
+  // authenticate internally just like the current canonical deployment.
+  for(const endpoint of ['gameplay','coop/entry']){
+    const denied=await fetch(`${base}/functions/v1/${candidateEndpoint(endpoint)}`,{headers,signal:AbortSignal.timeout(20000)});
+    if(denied.status!==401)throw Error('Unauthenticated candidate route did not reject: '+endpoint);
+  }
+  console.log('PASS: isolated candidate routes reject unauthenticated access');
+}
 const before=await gameplay('GET');
 if(before.accountId!==session.user.id||!before.state||!Number.isSafeInteger(before.version))throw new Error('Gameplay read returned an invalid account-scoped snapshot.');
 if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check.');
@@ -51,4 +91,19 @@ if(committed.accountId!==session.user.id||committed.version!==before.version+1)t
 if(retried.version!==committed.version||JSON.stringify(retried)!==JSON.stringify(committed))throw new Error('Repeated gameplay receipt was not idempotent.');
 const entry=await edge('coop/entry','GET');
 if(!Number.isSafeInteger(entry.gameVersion)||!Number.isFinite(entry.serverNow)||!Array.isArray(entry.dungeons)||!Array.isArray(entry.loadouts))throw new Error('Co-op entry returned an invalid authenticated dungeon projection.');
+if(candidateSuffix){
+  const timings={canonical:[],candidate:[]};
+  // Interleave bounded reads on the same dedicated account. This is a
+  // descriptive gameplay GET comparison, not a Q-mode or load benchmark.
+  for(let i=0;i<6;i++)for(const target of i%2?['candidate','canonical']:['canonical','candidate']){
+    const endpoint=target==='candidate'?candidateEndpoint('gameplay'):'gameplay';
+    const start=performance.now();
+    const res=await fetch(`${base}/functions/v1/${endpoint}`,{headers:gameplayHeaders,signal:AbortSignal.timeout(20000)});
+    const data=await res.json();
+    if(!res.ok||data.accountId!==session.user.id||!Number.isSafeInteger(data.version))throw Error('Invalid latency sample: '+target);
+    timings[target].push(Math.round(performance.now()-start));
+  }
+  const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return (sorted[2]+sorted[3])/2;};
+  console.log(JSON.stringify({candidateSuffix,gameplayGetSamplesMs:timings,medianMs:{canonical:median(timings.canonical),candidate:median(timings.candidate)},scope:'six interleaved dedicated-account GET samples per target, not a Q-mode benchmark'}));
+}
 console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry','android_version_headers','staging_origin_guard']}));

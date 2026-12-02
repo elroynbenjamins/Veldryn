@@ -65,6 +65,7 @@
       },
       "env": {
         "EXPO_PUBLIC_RELEASE_CHANNEL": "staging",
+        "EXPO_PUBLIC_REMEMBRANCE_2026": "true",
         "EXPO_PUBLIC_ULTRA_LUXE_FULL_SET": "true",
         "EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW": "true",
         "EXPO_PUBLIC_SUPABASE_URL": "https://iqfmmpvwanvvmxcftfxw.supabase.co",

@@ -139,3 +139,31 @@ const handoffCases:[string,()=>void][]=[
 ];
 for(const [name,run] of handoffCases){run();console.log('PASS learning handoff: '+name)}
 console.log('PASS '+handoffCases.length+' learning handoff scenarios');
+
+import {RETURNING_TOUR_TOPICS,returningTourReview,normalizeReturningTourPreference,acknowledgeReturningTourTopic,dismissReturningTourOffer,type ReturningTourEvidence} from '../src/core/returning-tour-review';
+import {RETURNING_TOUR_COPY} from '../src/i18n/returning-tour-review';
+import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
+const tourScope={accountId:'returning-account',characterId:'returning-hero',revision:11};
+const tourEvidence:ReturningTourEvidence={...tourScope,migration:'committed',coordinatedReleaseReady:true,availableTopics:['equipment','progression','objectives']};
+const returningCases:[string,()=>void][]=[
+ ['committed returning player can opt in, never auto modal',()=>{const v=returningTourReview(tourScope,tourEvidence);assert.deepEqual(v?.topics,['progression','equipment','objectives']);assert.equal(v?.offerInHelp,true);assert.equal(v?.automaticModal,false)}],
+ ['fresh player does not get returning tour',()=>assert.equal(returningTourReview(tourScope,{...tourEvidence,migration:'not_applicable'}),null)],
+ ['pending migration cannot offer walkthrough',()=>assert.equal(returningTourReview(tourScope,{...tourEvidence,migration:'pending'}),null)],
+ ['release hold suppresses walkthrough',()=>assert.equal(returningTourReview(tourScope,{...tourEvidence,coordinatedReleaseReady:false}),null)],
+ ['no available topics means no offer',()=>assert.equal(returningTourReview(tourScope,{...tourEvidence,availableTopics:[]}),null)],
+ ['duplicate topic evidence rejected',()=>assert.equal(returningTourReview(tourScope,{...tourEvidence,availableTopics:['combat','combat']}),null)],
+ ['cross-account evidence rejected',()=>assert.equal(returningTourReview(tourScope,{...tourEvidence,accountId:'other'}),null)],
+ ['cross-character or stale evidence rejected',()=>{assert.equal(returningTourReview(tourScope,{...tourEvidence,characterId:'other'}),null);assert.equal(returningTourReview(tourScope,{...tourEvidence,revision:10}),null)}],
+ ['preference from other account cannot suppress offer',()=>assert.equal(returningTourReview(tourScope,tourEvidence,{version:2,accountId:'other',dismissed:true,read:['progression']})?.offerInHelp,true)],
+ ['invalid old preference is ignored',()=>assert.deepEqual(normalizeReturningTourPreference(tourScope.accountId,{version:1,accountId:tourScope.accountId,read:['combat']})?.read,[])],
+ ['preference normalization drops invalid and duplicate topics',()=>assert.deepEqual(normalizeReturningTourPreference(tourScope.accountId,{version:2,accountId:tourScope.accountId,read:['combat','combat','future']})?.read,['combat'])],
+ ['acknowledging a topic does not change underlying evidence',()=>{const before=JSON.stringify(tourEvidence);const p=acknowledgeReturningTourTopic(tourScope,tourEvidence,undefined,'equipment');assert.deepEqual(p?.read,['equipment']);assert.equal(JSON.stringify(tourEvidence),before);assert.equal(returningTourReview(tourScope,tourEvidence,p)?.grantsReward,false)}],
+ ['unavailable topic cannot be marked read',()=>assert.equal(acknowledgeReturningTourTopic(tourScope,tourEvidence,undefined,'scouting'),null)],
+ ['repeat acknowledgement is idempotent',()=>{const p=acknowledgeReturningTourTopic(tourScope,tourEvidence,undefined,'equipment');assert.deepEqual(acknowledgeReturningTourTopic(tourScope,tourEvidence,p,'equipment'),p)}],
+ ['dismissal preserves replay and read state',()=>{const p=acknowledgeReturningTourTopic(tourScope,tourEvidence,undefined,'progression');const d=dismissReturningTourOffer(tourScope,tourEvidence,p);const v=returningTourReview(tourScope,tourEvidence,d);assert.equal(v?.offerInHelp,false);assert.equal(v?.canReplay,true);assert.deepEqual(d?.read,['progression'])}],
+ ['account-scoped acknowledgements survive character switch with fresh evidence',()=>{const p=acknowledgeReturningTourTopic(tourScope,tourEvidence,undefined,'progression');const s={...tourScope,characterId:'alt',revision:12};const v=returningTourReview(s,{...tourEvidence,...s},p);assert.deepEqual(v?.unread,['equipment','objectives'])}],
+ ['all read topics remain replayable',()=>{const v=returningTourReview(tourScope,tourEvidence,{version:2,accountId:tourScope.accountId,dismissed:false,read:['progression','equipment','objectives']});assert.equal(v?.offerInHelp,false);assert.equal(v?.canReplay,true)}],
+ ...SUPPORTED_LANGUAGES.map(language=>['returning tour copy complete: '+language,()=>{const c=RETURNING_TOUR_COPY[language];assert.ok(c.title.trim()&&c.previous.trim()&&c.next.trim()&&c.close.trim());for(const t of RETURNING_TOUR_TOPICS){assert.ok(c.topics[t][0].trim());assert.ok(c.topics[t][1].trim())}}] as [string,()=>void]),
+];
+for(const [name,run] of returningCases){run();console.log('PASS returning tour: '+name)}
+console.log('PASS '+returningCases.length+' returning tour scenarios');

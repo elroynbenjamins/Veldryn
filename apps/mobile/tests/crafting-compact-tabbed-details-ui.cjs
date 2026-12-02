@@ -57,3 +57,8 @@ assert.match(recipe,/\[wantedQuantity,setWantedQuantity\]=useState\(1\)/);
 assert.match(recipe,/!detailsOnly\?<GameButton title=\{craftConfirmed/);
 for(const label of ['Stats','Progress','Materials & sources'])assert.ok(language.includes("'"+label+"'")||language.includes('"'+label+'"'),'Missing translation for '+label);
 console.log('PASS: compact tabbed crafting details preserve icons, quantities, sources and forge actions');
+
+assert.ok(equipment.includes('style={[s.professionHeader,')&&equipment.includes('style={[s.equipmentSelector,panel]}>{classScope}'),'Profession tier progression and class/set controls share compact containers');
+assert.ok(equipment.indexOf('void onCraft(recipe.id,craftCount)')<equipment.indexOf('<RecipeCard key={recipe.id}')&&equipment.indexOf('<RecipeCard key={recipe.id}')<equipment.indexOf("gl('Set bonuses')")&&equipment.includes('[bonusesOpen,setBonusesOpen]=useState(false)'),'Set bonuses follow the craft action and requirements, remain collapsed by default');
+assert.ok(equipment.includes('set.twoPiece,set.fourPiece,set.sixPiece,set.eightPiece,set.tenPiece')&&equipment.includes('size={artSize}')&&equipment.includes('size={Math.min(100,width*.25)}'),'Keep all set bonus thresholds and existing equipment artwork sizing');
+assert.ok(recipe.includes('style={s.productionControls}')&&recipe.includes('style={s.craftSummary}')&&recipe.includes('f(quantity*recipe.gold)')&&recipe.includes('quantity*effectiveXp'),'Quantity, exact costs and XP preview remain grouped');

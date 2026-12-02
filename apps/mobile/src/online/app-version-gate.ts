@@ -40,6 +40,13 @@ export function fetchAppVersionGate():Promise<VersionGateResult>{
   return pending;
 }
 export async function openStoreListing(){
+  if(Platform.OS==='ios'){
+    // App Store Connect app ID supplied by the owner; listing availability
+    // is a separate release gate. Never redirect iOS to Google Play.
+    try{await Linking.openURL('itms-apps://apps.apple.com/app/id6841435363');}
+    catch{try{await Linking.openURL('https://apps.apple.com/app/id6841435363');}catch{/* Keep the existing update screen available for another attempt. */}}
+    return;
+  }
   if(Platform.OS!=='android')return;
   const id='com.elroybenjamins.veldryn';
   try{await Linking.openURL(`market://details?id=${id}`);}catch{await Linking.openURL(`https://play.google.com/store/apps/details?id=${id}`);}

@@ -87,5 +87,9 @@
     "@types/react": "~19.3.0",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
+  },
+  "veldrynReleaseValidation": {
+    "candidate": "1.2.0",
+    "purpose": "CI-only exact-main native validation; do not merge"
   }
 }

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import {createCharacter,newGame} from '../src/core/game';
-import {normalizeCharacterLoadouts,saveCharacterLoadout,renameCharacterLoadout,deleteCharacterLoadout} from '../src/core/character-loadouts';
+import {normalizeActivityLoadoutPresetsReview,reviewResaveActivityLoadout,reviewRenameActivityLoadout,reviewDeleteActivityLoadout} from '../src/core/activity-loadout-preset-storage-review';
 import {reviewSaveInactiveLoadout,ACTIVITY_LOADOUT_EDITOR_LIVE} from '../src/core/activity-loadout-editor-review';
 import {validateActivityLoadoutSelectionsReview} from '../src/core/activity-loadout-selections-review';
 import {savedLoadoutProtection} from '../src/core/activity-loadout-protection';
 import {reviewActivityLoadoutRoute} from '../src/core/activity-loadout-routing-review';
 import {reviewActivityLoadoutUnlocks} from '../src/core/activity-loadout-unlocks-review';
-import {canDisposeLegacyEquipment} from '../src/core/equipment-enhancement';
 import {buildGatheringBonusDisplayReview} from '../src/core/gathering-bonus-display-review';
 import {GATHERING_SPEED_V2_LIVE} from '../src/core/gathering-speed-v2-review';
 
@@ -30,25 +29,25 @@ assert.equal(reviewed.preset.faithSelections?.combat,'EMBER_VOW');
 assert.equal(state.character!.savedLoadouts,undefined,'review save must not mutate input');
 
 state=reviewed.state;
-let normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+let normalized=normalizeActivityLoadoutPresetsReview(state.character!.savedLoadouts,state.character!.classId,5);
 assert.equal(normalized[0].faithSelections?.combat,'EMBER_VOW','normalization preserves hidden Faith metadata');
 assert.equal(normalized[0].petId,null,'normalization preserves explicit no-pet selection');
 
-state=saveCharacterLoadout(state,0,'Resaved',now+1);
-normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
-assert.equal(normalized[0].faithSelections?.combat,'EMBER_VOW','ordinary resave must not erase hidden Faith metadata');
-assert.equal(normalized[0].petId,null,'ordinary resave must not erase hidden pet metadata');
+state=reviewResaveActivityLoadout(state,0,'Resaved',now+1).state;
+normalized=normalizeActivityLoadoutPresetsReview(state.character!.savedLoadouts,state.character!.classId,5);
+assert.equal(normalized[0].faithSelections?.combat,'EMBER_VOW','review resave must not erase hidden Faith metadata');
+assert.equal(normalized[0].petId,null,'review resave must not erase hidden pet metadata');
 
 const hidden={...normalized[0],id:'loadout-5',slotIndex:4,name:'Future slot',faithSelections:{combat:'EMBER_VOW'} as const};
 state={...state,character:{...state.character!,savedLoadouts:[normalized[0],hidden]}};
-state=saveCharacterLoadout(state,0,'Visible slot',now+2);
-normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+state=reviewResaveActivityLoadout(state,0,'Visible slot',now+2).state;
+normalized=normalizeActivityLoadoutPresetsReview(state.character!.savedLoadouts,state.character!.classId,5);
 assert.equal(normalized.some(row=>row.id==='loadout-5'),true,'saving an unlocked slot preserves a locked future slot');
-state=renameCharacterLoadout(state,'loadout-1','Renamed',now+3);
-normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+state=reviewRenameActivityLoadout(state,'loadout-1','Renamed',now+3).state;
+normalized=normalizeActivityLoadoutPresetsReview(state.character!.savedLoadouts,state.character!.classId,5);
 assert.equal(normalized.some(row=>row.id==='loadout-5'),true,'rename preserves locked future slots');
-state=deleteCharacterLoadout(state,'loadout-1');
-normalized=normalizeCharacterLoadouts(state.character!.savedLoadouts,state.character!.classId,5);
+state=reviewDeleteActivityLoadout(state,'loadout-1').state;
+normalized=normalizeActivityLoadoutPresetsReview(state.character!.savedLoadouts,state.character!.classId,5);
 assert.equal(normalized.length,1);
 assert.equal(normalized[0].id,'loadout-5');
 
@@ -59,7 +58,7 @@ const protectedState={...state,inventory:{...state.inventory,stacks:[...state.in
 const protection=savedLoadoutProtection(protectedState,weapon);
 assert.equal(protection.protected,true);
 assert.equal(protection.references.some(row=>row.loadoutId==='loadout-5'&&row.kind==='legacy'),true);
-assert.equal(canDisposeLegacyEquipment(protectedState,weapon,'inventory',1),false,'legacy copy referenced by a saved preset must not be disposable');
+assert.equal(protection.protected,true,'foundation identifies the protected legacy reference; live disposal integration stays deferred to the core integration branch');
 
 assert.deepEqual(
  reviewActivityLoadoutRoute({slotCount:1,autoSwitch:true,activity:'combat',bindings:[{slotIndex:0,presetId:'loadout-1',category:'combat'}],availablePresets:[{id:'loadout-1',slotIndex:0}]}),

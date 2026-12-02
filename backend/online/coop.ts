@@ -224,8 +224,19 @@ export function coopHandler(services:GameplayServices){
      if(typeof row.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)||!Number.isSafeInteger(row.expectedVersion)||(row.expectedVersion as number)<1||typeof row.offerId!=='string'||!/^[A-Z0-9_]{1,100}:(boon|artifact|salve)$/.test(row.offerId))throw new GameplayError('invalid_merchant_request');
      return json(await runtime.purchaseMerchant(accountId,run[1],{requestId:row.requestId,expectedVersion:row.expectedVersion as number,offerId:row.offerId}));
     }
-   try{return json(run?.[2]==='vote'?await liveRuntime.vote(accountId,run![1],parseCoopDecisionCommand(body)):await liveRuntime.choose(accountId,run![1],parseCoopDecisionCommand(body)));}
-   catch(error){if(error instanceof GameplayError&&error.message==='not_live_run')return json(await runtime.choose(accountId,run![1],parseCoopDecisionCommand(body)));throw error;}
+   // A previous authorized Q-mode read established this immutable run mode.
+   // Skip only the redundant Live choice probe; the Q-mode handler still
+   // checks its own account-scoped receipt, membership, revision and settlement.
+   // Never use a client-supplied mode or this hint to change Live vote routing.
+   const decision=parseCoopDecisionCommand(body);
+   const decisionRunId=run![1];
+   const qmodeKey=accountId+':'+decisionRunId;
+   if(run?.[2]==='choose'&&knownQModeRuns.has(qmodeKey)){
+    const result=await runtime.choose(accountId,decisionRunId,decision);
+    rememberQMode(qmodeKey);return json(result);
+   }
+   try{return json(run?.[2]==='vote'?await liveRuntime.vote(accountId,decisionRunId,decision):await liveRuntime.choose(accountId,decisionRunId,decision));}
+   catch(error){if(error instanceof GameplayError&&error.message==='not_live_run')return json(await runtime.choose(accountId,decisionRunId,decision));throw error;}
   }catch(error){
    const message=error instanceof Error?error.message:'server_error',code=message.toLowerCase();
    const status=/^(stale_|idempotency_|social_echo_unavailable|node_resolving|potion_charges_exhausted|tonic_already_prepared|tonic_preparation_closed|insufficient_run_resources|merchant_offer_already_purchased|account_already_participating|rematch_closed|rematch_vote_locked|rematch_loadout_changed|echo_no_longer_eligible|ticket_not_queued|ready_check_closed|loadout_changed_since_queue|reservation_conflict|event_not_live|event_claim_closed|event_daily_clear_limit|dungeon_weekly_quest_expired|dungeon_weekly_quest_incomplete)/.test(code)?409:

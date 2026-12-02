@@ -13,11 +13,21 @@ async function checkQModeReadRouting(){
  const actor='account-one',runId='11111111-1111-4111-8111-111111111111';
  const seen:string[]=[];
  let allowed=true,revision=1;
+ const decision={requestId:'warm-choice-01',decisionId:'entry',decisionRevision:2,optionId:'room-1'};
+ // The parser adds no optional properties when omitted; hash the parsed command
+ // using the same domain request shape.
+ const decisionHash=createHash('sha256').update(JSON.stringify(decision)).digest('hex');
  const handler=coopHandler({
   authenticate:async token=>token==='one'?actor:token==='two'?'account-two':null,
   randomId:()=>{throw new Error('unexpected_random');},randomRoll:()=>0,
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    seen.push(name);
+   if(name==='read_online_coop_receipt_server_v1'){
+    assert.equal(args.p_resource_id,runId);
+    if(args.p_account_id!==actor||!allowed||args.p_operation!=='qmode_choose_v1')return null as T;
+    assert.equal(args.p_request_id,decision.requestId);
+    return {requestHash:decisionHash,response:{mode:'qmode',stateVersion:3}} as T;
+   }
    if(name!=='load_coop_runtime_server_v1'&&name!=='load_online_qmode_server_v1')throw new Error('unexpected_rpc:'+name);
    assert.equal(args.p_run_id,runId);
    if((args.p_actor_account_id??args.p_account_id)!==actor||!allowed)throw new GameplayError('NOT_PARTICIPANT',403);
@@ -33,10 +43,32 @@ async function checkQModeReadRouting(){
  assert.equal(response.status,200);
  assert.equal((await response.json()).stateVersion,2,'warm route still reads fresh state');
  assert.deepEqual(seen.slice(2),['load_online_qmode_server_v1'],'warm route skips the redundant Live probe');
+ const choose=(token='one',action='choose',body=decision)=>handler(new Request('https://test.invalid/coop/runs/'+runId+'/'+action,{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)}));
+ let offset=seen.length;
+ response=await choose();
+ assert.equal(response.status,200,'warm Q-mode choice replays the authoritative receipt');
+ assert.equal((await response.json()).stateVersion,3);
+ assert.deepEqual(seen.slice(offset),['read_online_coop_receipt_server_v1','load_online_qmode_server_v1'],'warm choose skips both the Live receipt and runtime reads');
+ offset=seen.length;
+ response=await choose('two');
+ assert.equal(response.status,403,'another account cannot use the warm mutation route');
+ assert.deepEqual(seen.slice(offset),['read_online_coop_receipt_server_v1','load_coop_runtime_server_v1']);
+ offset=seen.length;
+ response=await choose('one','choose',{...decision,optionId:'changed'});
+ assert.equal(response.status,409,'Q-mode receipt still rejects a changed request');
+ assert.deepEqual(seen.slice(offset),['read_online_coop_receipt_server_v1','load_online_qmode_server_v1']);
  response=await read('two');
  assert.equal(response.status,403,'another account cannot reuse the routing hint');
  assert.equal(seen.at(-1),'load_coop_runtime_server_v1');
  allowed=false;
+ offset=seen.length;
+ response=await choose();
+ assert.equal(response.status,403,'revoked Q-mode membership still rejects a fresh choice');
+ assert.deepEqual(seen.slice(offset),['read_online_coop_receipt_server_v1','load_online_qmode_server_v1']);
+ offset=seen.length;
+ response=await choose('invalid');
+ assert.equal(response.status,401);
+ assert.equal(seen.length,offset,'unauthenticated mutation performs no reads');
  response=await read();
  assert.equal(response.status,403,'warm routing must still enforce membership on every poll');
  assert.equal(seen.at(-1),'load_online_qmode_server_v1');

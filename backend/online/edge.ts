@@ -15,7 +15,11 @@ async function authenticatePlayer(token:string){
  const meta=user.app_metadata;
  return {accountId:user.id as string,adminQa:meta?.admin_qa===true||(Array.isArray(meta?.roles)&&meta.roles.includes('admin_qa'))};
 }
+// Opt-in only: bounded sampling, no account identifiers, tokens or payloads.
+const phaseProfiling=Deno.env.get('GAMEPLAY_PHASE_PROFILE')==='true';
 const services:GameplayServices={
+ sampleGameplayProfile:()=>phaseProfiling&&Math.random()<0.1,
+ reportGameplayProfile:sample=>console.log(JSON.stringify({event:'gameplay_phase_profile_v1',...sample})),
  // Both opt-in flags require the unified server schema and completed rendering QA.
  ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',
  ultraLuxeFullSetAuthority:Deno.env.get('ULTRA_LUXE_FULL_SET_AUTHORITY')==='true',

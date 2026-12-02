@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.core.json",
+  "include": [
+    "tests/equipment-browser-v2-preview.ts"
+  ],
+  "exclude": []
+}

@@ -21,7 +21,7 @@ import {useSocialText} from '../../i18n/social';
 import {useState,type ReactNode} from 'react';
 import {ActivityIndicator,Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {CoopDungeonView,CoopRoomType,CoopTier} from '../../core/coop-dungeon-browsing';
-import {coopTierEligibility,highestEligibleCoopTier} from '../../core/coop-dungeon-browsing';
+import {coopDungeonGuideTarget,coopTierEligibility,highestEligibleCoopTier} from '../../core/coop-dungeon-browsing';
 import type {CoopEventExpeditionPreview} from '../../core/coop-event-expeditions';
 import type {CoopMode,CoopRunView} from '../../core/coop-presentation';
 import {clt,coopPolicyText,ct,type CoopMessageKey,type Language} from '../../i18n';
@@ -53,7 +53,26 @@ export function CoopDungeonList({language,guideScope,currentLevel,currentPower,d
  const sortedEvents=[...eventExpeditions].sort((a,b)=>(a.status==='available'?0:1)-(b.status==='available'?0:1)||a.name.localeCompare(b.name));
  const hasUsableSnapshot=dungeons.length>0||eventExpeditions.length>0||!!activeRun;
  const showCatalog=(!loading&&!error)||hasUsableSnapshot;
- return <ExpeditionScreenShell compactHeader hideHeader eyebrow="" title={st("Dungeons")} banner={<View style={s.browseToolbar}><Pressable accessibilityRole="button" accessibilityLabel={a("Back")} onPress={onBack} style={({pressed})=>[s.toolbarBack,pressed&&s.pressed]}><Text style={s.toolbarBackText}>‹</Text></Pressable><Text numberOfLines={1} style={[s.toolbarTitle,s.flex]}>{st("Dungeons")}</Text><SectionGuide scope={guideScope} area="dungeon" section="home" placement="header" guide={DUNGEON_HOME_GUIDE} translate={value=>dungeonGuideText(language,value)} stepThrough/><Pressable accessibilityRole="button" accessibilityLabel={st("Open Expedition shop")} onPress={onShop} style={({pressed})=>[s.shopShortcut,pressed&&s.pressed]}><ExpeditionMarkIcon size={18}/><Text style={s.shopShortcutText}>{st("Shop")}</Text></Pressable>{onOpenChat?<Pressable accessibilityRole="button" accessibilityLabel={st("World Chat")} onPress={onOpenChat} style={({pressed})=>[s.toolbarChat,pressed&&s.pressed]}><Text style={s.toolbarChatText}>☏</Text></Pressable>:null}</View>}>
+ const guideTarget=!loading&&!error&&!activeRun?coopDungeonGuideTarget(dungeons,currentLevel,currentPower,mode,liveAvailable,expandedId):undefined;
+ const guideText=(value:string,params:Record<string,string|number>={})=>dungeonGuideText(language,value).replace(/\{(\w+)\}/g,(token,key)=>String(params[key]??token));
+ const readinessContext=(topic:string)=>{
+  if(topic!=='start'&&topic!=='bosses')return undefined;
+  const lines=[guideText('Your character: Lv. {level} · {power} CP',{level:currentLevel,power:Math.round(currentPower).toLocaleString(language)})];
+  if(mode==='live'&&!liveAvailable)lines.push(guideText('Live is locked. Choose Solo while you progress.'));
+  else if(activeRun)lines.push(ct(language,'browse.resumeTitle'));
+  else if(guideTarget){const {dungeon,tier,eligibility}=guideTarget;lines.push(guideText('{dungeon} · Tier {tier} · Lv. {level} required',{dungeon:dungeon.name,tier,level:eligibility.requiredLevel}));if(eligibility.requiredPower>0)lines.push(guideText(mode==='live'?'{power} CP required for Live':'{power} CP suggested for Solo',{power:Math.round(eligibility.requiredPower).toLocaleString(language)}));}
+  else if(!loading&&!error)lines.push(guideText('No eligible regional difficulty in this mode yet.'));
+  return lines.join('\n');
+ };
+ const handbookAction=(topic:string)=>{
+  if(topic==='rewards')return {label:st('Open Expedition shop'),onPress:onShop};
+  if(topic!=='start'&&topic!=='bosses')return undefined;
+  if(activeRun)return undefined;
+  if(mode==='live'&&!liveAvailable)return {label:guideText('Choose Solo'),onPress:()=>onMode('qmode')};
+  if(!guideTarget)return undefined;
+  return {label:guideText('Review suggested difficulty'),onPress:()=>{setExpandedId(guideTarget.dungeon.id);setQuickTier(guideTarget.tier);}};
+ };
+ return <ExpeditionScreenShell compactHeader hideHeader eyebrow="" title={st("Dungeons")} banner={<View style={s.browseToolbar}><Pressable accessibilityRole="button" accessibilityLabel={a("Back")} onPress={onBack} style={({pressed})=>[s.toolbarBack,pressed&&s.pressed]}><Text style={s.toolbarBackText}>‹</Text></Pressable><Text numberOfLines={1} style={[s.toolbarTitle,s.flex]}>{st("Dungeons")}</Text><SectionGuide scope={guideScope} area="dungeon" section="home" placement="header" guide={DUNGEON_HOME_GUIDE} translate={value=>dungeonGuideText(language,value)} topicContext={readinessContext} topicAction={handbookAction} stepThrough/><Pressable accessibilityRole="button" accessibilityLabel={st("Open Expedition shop")} onPress={onShop} style={({pressed})=>[s.shopShortcut,pressed&&s.pressed]}><ExpeditionMarkIcon size={18}/><Text style={s.shopShortcutText}>{st("Shop")}</Text></Pressable>{onOpenChat?<Pressable accessibilityRole="button" accessibilityLabel={st("World Chat")} onPress={onOpenChat} style={({pressed})=>[s.toolbarChat,pressed&&s.pressed]}><Text style={s.toolbarChatText}>☏</Text></Pressable>:null}</View>}>
    {notice?<FantasyPanel variant="danger"><Text accessibilityRole="alert" style={s.error}>{notice}</Text></FantasyPanel>:null}
    {activeRun?<FantasyPanel variant="selected"><View style={s.modeHead}><Text style={[s.cardTitle,s.flex]}>{ct(language,'browse.resumeTitle')}</Text><PrimaryAction label={ct(language,'browse.resume')} onPress={onResume}/></View></FantasyPanel>:null}
     {weeklyQuestPanel??null}

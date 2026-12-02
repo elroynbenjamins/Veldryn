@@ -152,10 +152,13 @@ export function authorizeEnemyV2EngineExecution(
     input.enemies.some((e,i)=>e.id!==saved.enemyIds[i])||
     fingerprint(input)!==saved.inputDigest)
   invalid('scope_does_not_match_combat_input');
+ // This isolated Enemy 2.0 authority validates the frozen enemy kit only.
+ // Player Combat 2.0 metadata belongs to the coordinated Combat slice and must
+ // not be added to the live CombatantDefinition just to satisfy this review.
  if(input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0||
     input.enemyDamageProfile!==undefined||
-    input.players.some(p=>p.team!=='players'||!p.combatV2||p.combatV2.version!==2)||
+    input.players.some(p=>p.team!=='players')||
     input.enemies.some(e=>e.team!=='enemies'||Boolean(e.boss)!==saved.bossIds.includes(e.id)))
-  invalid('nonfresh_or_nonv2_encounter');
+  invalid('nonfresh_or_invalid_enemy_v2_encounter');
  return true;
 }

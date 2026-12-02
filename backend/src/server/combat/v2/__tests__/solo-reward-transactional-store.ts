@@ -33,7 +33,7 @@ let balances:SoloRewardGrantV2[]=[];
 let inbox:SoloRewardReceiptV2[]=[];
 let failOnGrant=false,failOnInbox=false,failOnLedger=false,failAfterCommit=false;
 let forbiddenSql:string|null=null;
-let forgedGrantProof=false,forgedInboxProof=false;
+let forgedGrantProof=false,forgedInboxProof=false,mutateWriterScope=false;
 let lastWriterClient:CombatV2RewardSqlTransaction|null=null;
 let openConnections=0,commits=0,rollbacks=0,issued=0;
 let chain:Promise<void>=Promise.resolve();
@@ -109,10 +109,13 @@ const pool:CombatV2SqlPool={
 const writers={
  async applyGrant(tx:CombatV2RewardSqlTransaction,_scope:typeof scope,grant:SoloRewardGrantV2){
   if(forbiddenSql)await tx.query(forbiddenSql);
+  assert.deepEqual(_scope,scope,'writer always receives original identity');
+  if(mutateWriterScope)_scope.accountId='mutated-writer-scope';
   await tx.query('qa_grant',[grant]);
   return {...grant,grantSourceId:forgedGrantProof?'wrong-source':grant.grantSourceId};
  },
  async appendInbox(tx:CombatV2RewardSqlTransaction,requestScope:{accountId:string;characterId:string;encounterId:string},plan:SoloRewardReceiptV2){
+  assert.deepEqual(requestScope,scope,'Inbox must retain original identity');
   await tx.query('qa_inbox',[plan]);
   return {sourceKey:forgedInboxProof?'wrong-source':plan.sourceKey,
    accountId:requestScope.accountId,characterId:requestScope.characterId};
@@ -135,6 +138,7 @@ async function run(){
  for(const prohibited of [
   'COMMIT',' ROLLBACK','SAVEPOINT forged','SELECT 1; COMMIT',
   '-- forged comment\nCOMMIT','/* comment */ BEGIN',
+  'ABORT','START TRANSACTION','PREPARE TRANSACTION \'forged\'','SET TRANSACTION READ ONLY',
  ]){
   forbiddenSql=prohibited;
   await rejected(store.commitOnce(scope,receipt),/writer_transaction_control_forbidden/);
@@ -155,17 +159,30 @@ async function run(){
  await rejected(store.commitOnce(scope,receipt),/synthetic_ledger_failure/);
  failOnLedger=false;
  assert.equal(saved,null);assert.equal(balances.length,0);assert.equal(inbox.length,0);
- failAfterCommit=true;
- await rejected(store.commitOnce(scope,receipt),/synthetic_commit_ack_lost/);
+ // Mutate the caller's validated plan immediately after starting settlement.
+ // The pinned copy must remain the original, including nested grant values.
+ const mutableScope=clone(scope),mutableReceipt=clone(receipt);
+ failAfterCommit=true;mutateWriterScope=true;
+ const pending=store.commitOnce(mutableScope,mutableReceipt);
+ mutableScope.accountId='changed-after-validation';
+ (mutableReceipt.grants[0] as {amount:number}).amount=999;
+ await rejected(pending,/synthetic_commit_ack_lost/);
+ mutateWriterScope=false;
+ assert.deepEqual(balances,grants,'durable grants equal original validated plan');
+ assert.deepEqual(inbox,[receipt],'Inbox retains original validated receipt');
  assert.equal(issued,1);assert.equal(balances.length,4);assert.equal(inbox.length,1);
  assert.ok(lastWriterClient!==null);
- assert.deepEqual(await store.load(scope),receipt);
+ const readScope=clone(scope);
+ const readPending=store.load(readScope);
+ readScope.accountId='changed-after-read-start';
+ assert.deepEqual(await readPending,receipt,'load uses original validated identity');
  const repeat=await Promise.all(Array.from({length:16},()=>store.commitOnce(scope,receipt)));
  assert.ok(repeat.every(item=>item.receiptDigest===receipt.receiptDigest));
  assert.equal(issued,1,'16 transaction retries must not double-mint rewards');
  assert.equal(balances.length,4);assert.equal(inbox.length,1);
+ const policies=['different-new-policy'];
  const rotated=transactionalSoloRewardStoreV2({
-  pool,writers,approvedPolicyIds:['different-new-policy'],
+  pool,writers,approvedPolicyIds:policies,
  });
  assert.deepEqual(await rotated.commitOnce(scope,{...receipt,policyId:'different-new-policy',
   grantDigest:receipt.grantDigest,

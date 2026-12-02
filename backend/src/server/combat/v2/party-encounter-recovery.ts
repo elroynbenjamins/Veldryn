@@ -5,7 +5,8 @@
  */
 import type {CoopRuntimeState,SupabaseCoopRuntimeRepository} from '../../coop/repositories/supabase-runtime';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
-import {reviewPartyV2RunBinding,type PartyV2RunBindingReview} from './party-dungeon-persistence-review';
+import {PARTY_V2_FINAL_TICK_BALANCE_REVIEW} from './final-tick-outcome-review';
+import {reviewPartyV2RunBinding,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,type PartyV2RunBindingReview} from './party-dungeon-persistence-review';
 
 export const PARTY_ENCOUNTER_RECOVERY_SCHEMA_V2=1 as const;
 export type PartyEncounterReviewInputV2=Parameters<typeof reviewPartyV2RunBinding>[0];
@@ -20,6 +21,14 @@ export interface TrustedPartyRecoveryIdentityV2 {
  readonly runId:string;
  readonly accountId:string;
  readonly characterId:string;
+}
+/** Independently loaded committed server reservation; not reconstructed from the snapshot being checked. */
+export interface TrustedPartyRecoveryPinV2 {
+ readonly nodeId:string;
+ readonly encounterRevision:number;
+ readonly stateRevision:number;
+ readonly balanceVersion:string;
+ readonly snapshotDigest:string;
 }
 function fail(reason:string):never{throw Error('party_v2_recovery_'+reason);}
 const validId=(x:unknown):x is string=>typeof x==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(x);
@@ -75,10 +84,28 @@ export function reviewStoredPartyRecoveryV2(
 export async function loadPartyRecoverySnapshotV2(
  repository:Pick<SupabaseCoopRuntimeRepository,'load'>,
  identity:TrustedPartyRecoveryIdentityV2,serverEnabled=false,
+ pin?:TrustedPartyRecoveryPinV2,
 ):Promise<PartyEncounterRecoverySnapshotV2>{
  if(!serverEnabled)fail('disabled');
  if(!identity||!validId(identity.runId)||!validId(identity.accountId)||!validId(identity.characterId))
   fail('invalid_identity');
- const runtime=await repository.load(identity.runId,identity.accountId);
- return reviewStoredPartyRecoveryV2(runtime,identity);
+ // Detach trusted expectations before any asynchronous read.
+ const scope=Object.freeze({...identity});
+ const expected=pin===undefined?undefined:Object.freeze({...pin});
+ if(expected&&(!validId(expected.nodeId)||!validId(expected.balanceVersion)||
+   !Number.isSafeInteger(expected.encounterRevision)||expected.encounterRevision<1||
+   !Number.isSafeInteger(expected.stateRevision)||expected.stateRevision<1||
+   typeof expected.snapshotDigest!=='string'||!/^[0-9a-f]{64}$/.test(expected.snapshotDigest)))
+  fail('invalid_reservation_pin');
+ const runtime=await repository.load(scope.runId,scope.accountId);
+ const snapshot=reviewStoredPartyRecoveryV2(runtime,scope);
+ if(!expected&&(snapshot.binding.balanceVersion===PARTY_V2_FULL_RANGE_BALANCE_REVIEW||snapshot.binding.balanceVersion===PARTY_V2_FINAL_TICK_BALANCE_REVIEW))
+  fail('versioned_reservation_pin_required');
+ if(expected&&(snapshot.binding.nodeId!==expected.nodeId||
+   snapshot.binding.encounterRevision!==expected.encounterRevision||
+   snapshot.binding.stateRevision!==expected.stateRevision||
+   snapshot.binding.balanceVersion!==expected.balanceVersion||
+   snapshot.snapshotDigest!==expected.snapshotDigest))
+  fail('reservation_pin_mismatch');
+ return snapshot;
 }

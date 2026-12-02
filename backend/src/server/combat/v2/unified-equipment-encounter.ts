@@ -21,7 +21,7 @@ import {issueEquipmentV2TraitAuthority,issuePersistedPartyEquipmentV2TraitAuthor
  type VerifiedV2EquipmentEffectSource} from './equipment-trait-engine-authority';
 import {issuePartySyncAuthorityV2,type PartySyncScopeV2} from './party-sync-authority';
 import {planPartySynchronizationV2,type SyncPlanV2,type SyncModeV2} from './party-synchronization';
-import {reviewPartyV2RunBinding,partySyncScopeFromRunBindingV2,type PartyV2RunBindingResult} from './party-dungeon-persistence-review';
+import {reviewPartyV2RunBinding,partySyncScopeFromRunBindingV2,PARTY_V2_FULL_RANGE_BALANCE_REVIEW,type PartyV2RunBindingResult} from './party-dungeon-persistence-review';
 import type {FrozenLoadoutSnapshot} from '../../coop/loadout-snapshots';
 import type {ReadyCheckRecord} from '../../coop/ready-checks';
 import {
@@ -413,7 +413,7 @@ export function simulateUnifiedEquipmentCombatV2(
 /** Explicit private balance version; no existing run or live route opts in.
  * Frozen run verification must independently confirm this exact version.
  * The legacy review argument remains available for historical A/B evidence. */
-export const PARTY_V2_FULL_RANGE_BALANCE_REVIEW='balance_v2_action_stream_full_range_review_1' as const;
+export {PARTY_V2_FULL_RANGE_BALANCE_REVIEW} from './party-dungeon-persistence-review';
 
 export interface TrustedPersistedPartyExecutionV2{
  readonly runId:string;

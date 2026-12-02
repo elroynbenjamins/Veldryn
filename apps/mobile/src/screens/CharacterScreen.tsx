@@ -62,8 +62,9 @@ export function CharacterScreen({state,onEquip,onEquipInstance,onEquipPouch,onUn
   const [showSaved,setShowSaved]=useState(false),[showNovice,setShowNovice]=useState(false);
   const [enhancementTab,setEnhancementTab]=useState<'upgrade'|'gems'>('upgrade');
   const [gearWidth,setGearWidth]=useState(Math.max(260,width-64));
-  const columns=fontScale>1.45||gearWidth<224?2:fontScale>1.2||gearWidth<270?4:5,slotSize=Math.floor((gearWidth-(columns-1)*6)/columns);
-  const stackItem=width<360||fontScale>=1.3;
+  const effectiveTextScale=Math.max(fontScale,state.settings.textScale??1);
+  const columns=effectiveTextScale>1.45||gearWidth<224?2:effectiveTextScale>1.2||gearWidth<270?4:5,slotSize=Math.floor((gearWidth-(columns-1)*6)/columns);
+  const stackItem=width<360||effectiveTextScale>=1.3;
   const openEnhancement=(tab:'upgrade'|'gems',itemId=selected.item?.id)=>{if(!itemId)return;setEnhancementTab(tab);setEnhancingItemId(itemId);setEnhancing(true)};
   const [selectedLoadout,setSelectedLoadout]=useState<string|null>(null);
   const [showStats,setShowStats]=useState(false),[showPower,setShowPower]=useState(false);

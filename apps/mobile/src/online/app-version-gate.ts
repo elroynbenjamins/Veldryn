@@ -27,7 +27,14 @@ async function check():Promise<VersionGateResult>{
   try{
     if(!supabase)throw new Error('online_unavailable');
     let result=await supabase.from('app_release_policy').select('*').eq('platform',platform).abortSignal(controller.signal).maybeSingle();
-    if(result.error?.code==='42703')result=await supabase.from('app_release_policy').select('*').eq('channel',APP_BUILD_INFO.releaseChannel).abortSignal(controller.signal).maybeSingle();
+    // Legacy staging can have multiple rows for one platform, keyed by channel.
+    // Narrow only an explicit cardinality error; never retry a network failure,
+    // a missing modern-platform row, or select a different platform's policy.
+    if(result.error?.code==='PGRST116'){
+      result=await supabase.from('app_release_policy').select('*').eq('platform',platform).eq('channel',APP_BUILD_INFO.releaseChannel).abortSignal(controller.signal).maybeSingle();
+    }else if(result.error?.code==='42703'){
+      result=await supabase.from('app_release_policy').select('*').eq('channel',APP_BUILD_INFO.releaseChannel).abortSignal(controller.signal).maybeSingle();
+    }
     if(result.error||!result.data)throw new Error('release_policy_unavailable');
     // A server rejection arriving during this read is newer enforcement evidence.
     if(revision!==policyRevision)return evaluateAppPolicy(APP_BUILD_INFO.version,cachedPolicy);

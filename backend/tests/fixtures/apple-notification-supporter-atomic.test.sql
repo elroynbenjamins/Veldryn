@@ -78,6 +78,14 @@ declare
  active_expires bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint+3600000;
  v_badge private.supporter_badge_progress_v2%rowtype;
 begin
+ if has_function_privilege('veldryn_apple_settlement_lock_candidate',
+  'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
+  'EXECUTE') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+     'private.apple_subscription_requests_candidate','INSERT') or
+   has_table_privilege('veldryn_apple_settlement_lock_candidate',
+     'private.apple_notification_receipts_candidate','INSERT')
+ then raise exception 'LOCK_ROLE_IS_A_SUPPORTER_WRITER';end if;
  if has_function_privilege('authenticated',
   'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
   'EXECUTE') or has_function_privilege('service_role',

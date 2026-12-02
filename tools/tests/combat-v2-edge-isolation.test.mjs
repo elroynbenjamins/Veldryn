@@ -115,6 +115,7 @@ for(const secret of [
  'backend/src/server/combat/v2/effect-gem-private-damage-authority.ts',
  'backend/src/server/combat/v2/choice-progression-engine-authority.ts',
  'backend/src/server/combat/enemy-v2-status-rules.ts',
+ 'backend/src/server/combat/deterministic-rng-v2-review.ts',
 ]){
  assert.throws(()=>assertLegacyEdgeIsolation(fake(secret),'gameplay'),
   /private_runtime_in_bundle/);
@@ -125,6 +126,7 @@ for(const leak of ['issueEnemyV2EngineAuthority','combat_v2_solo_test',
  'issuePersistedPartyEquipmentV2TraitAuthority','party-v2-run-binding-review-1',
  'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',
  'projectPartySynchronizationLobbyV2','previewPartySynchronizationCandidateV2',
+ 'ActionStreamRngReview','action-stream-qa-v1','action-stream-qa-v2-full-range',
  'eq2-traits-hidden-engine-pass1','issueDungeonRewardEngineAuthorityV2','dungeon-reward-reactive-hidden-v1',
  'authorizeEquipmentV2TraitEngine','EquipmentTraitRuntimeV2','equipment-private-hit-qa-v22','dungeon-reward-engine-v2','choice-progression-engine-authority',
  'issueEq2PrivateHitQaV22','eq2-v22-private-current-hit-qa',

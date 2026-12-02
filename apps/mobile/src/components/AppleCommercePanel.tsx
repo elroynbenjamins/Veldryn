@@ -96,7 +96,7 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
     <Text style={s.copy}>{a('Owned and active benefits include redeemed codes.')}</Text>
     <GameButton compact title={a('Restore purchases')} tone="secondary" disabled={!port?.restoreAvailable||!accountId||busy||checking} onPress={restore}/>
     <GameButton compact title={a('Manage App Store subscriptions')} tone="secondary" onPress={manage}/>
-    <GameButton compact title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>void refresh()}/>
+    <GameButton compact title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>{if(accountId&&APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING)appRuntime.reconnect();void refresh();}}/>
    </View>
   </Panel>
  </View>;

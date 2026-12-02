@@ -104,3 +104,8 @@ equal(GAME_GUIDE_STEPS.guilds[1].includes('Open Progress for Projects and Guild 
 console.log('PASS dungeon and guild actionable help routes');
 
 equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('Sunscar requires Level 25 and defeating the Fallen Knight'),true,'Story gate applies to Sunscar rather than every Live dungeon');
+
+deepEqual(gameGuideStepAction('gems_enhancements',0,true),{destination:'Inventory',inventorySection:'gem_pouch'},'Gem guide opens the pouch directly');
+equal(gameGuideStepAction('gems_enhancements',0,false),undefined,'locked Gem guide cannot navigate');
+equal(GAME_GUIDE_STEPS.faith_blessings[1].includes('per category'),true,'Faith guide reflects category selections');
+equal(GAME_GUIDE_STEPS.gems_enhancements[3].includes('can fail'),true,'Gem guide explains merge risk');

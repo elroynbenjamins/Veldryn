@@ -14,6 +14,8 @@ on:
       - 'backend/apple-signed-data/notification-task-db.test.mjs'
       - 'backend/apple-signed-data/notification-reconcile-worker.mjs'
       - 'backend/apple-signed-data/notification-reconcile-worker.test.mjs'
+      - 'backend/apple-signed-data/notification-current-state.mjs'
+      - 'backend/apple-signed-data/notification-current-state.test.mjs'
       - 'docs/operations/apple-notification-worker-candidate.sql'
       - 'backend/tests/fixtures/apple-notification-worker-lease.test.sql'
       - 'backend/apple-signed-data/notification-worker.mjs'
@@ -32,7 +34,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate Apple signed notification, bounded HTTP and transaction ack contracts
-        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-worker.test.mjs
   postgres-inbox:
     runs-on: ubuntu-latest
     timeout-minutes: 10

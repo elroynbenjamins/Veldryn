@@ -1,0 +1,46 @@
+name: Temporary 1.2.0 Expo lock refresh
+on:
+  push:
+    branches:
+      - chore/release-1-2-0-expo-compat-20261202
+    paths:
+      - apps/mobile/package.json
+permissions:
+  contents: write
+jobs:
+  regenerate-mobile-lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/mobile
+            packages
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exactly the intended 1.2.0 dependency pins
+        run: |
+          node -e "const p=require('./package.json');if(p.version!=='1.2.0'||p.dependencies.expo!=='58.1.1'||p.dependencies['@expo/metro-runtime']!=='58.0.18')process.exit(1)"
+      - name: Regenerate the pnpm v9 lockfile using official registry metadata
+        run: pnpm install --lockfile-only --prefer-offline --prod=false
+      - name: Verify frozen dependency install and Expo patch compatibility
+        run: |
+          pnpm install --frozen-lockfile --prod=false
+          pnpm exec expo install --check
+      - name: Commit only the generated lockfile
+        run: |
+          git add apps/mobile/pnpm-lock.yaml
+          git diff --cached --stat
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh 1.2.0 Expo lockfile from registry"
+          git push origin HEAD:chore/release-1-2-0-expo-compat-20261202

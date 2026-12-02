@@ -42,15 +42,21 @@ export function notificationPreferencesMatch(expected:NotificationPreferences,ac
   expected.afkEnabled===actual.afkEnabled&&expected.afkLeadMinutes===actual.afkLeadMinutes&&
   expected.notificationsEnabled===actual.notificationsEnabled&&expected.quietEnabled===actual.quietEnabled;
 }
-export async function loadNotificationPreferences():Promise<NotificationPreferences>{
+export async function registerNotificationTimeZone(expectedAccountId:string,timeZone:string):Promise<void>{
+ if(!supabase||!expectedAccountId)throw new Error('Online account required.');
+ const {error}=await supabase.rpc('notification_reminder_register_v2',{p_expected_account_id:expectedAccountId,p_time_zone:timeZone});
+ if(error)throw error;
+}
+export async function loadNotificationPreferences(expectedAccountId:string):Promise<NotificationPreferences>{
  if(!supabase)throw new Error('Online account required.');
- const {data,error}=await supabase.rpc('notification_preferences_v1');
+ const {data,error}=await supabase.rpc('notification_preferences_v2',{p_expected_account_id:expectedAccountId});
  if(error)throw error;
  return parseNotificationPreferences(data);
 }
-export async function saveNotificationPreferences(value:NotificationPreferences):Promise<void>{
+export async function saveNotificationPreferences(expectedAccountId:string,value:NotificationPreferences):Promise<void>{
  if(!supabase)throw new Error('Online account required.');
- const {error}=await supabase.rpc('notification_preferences_set_v1',{
+ const {error}=await supabase.rpc('notification_preferences_set_v2',{
+  p_expected_account_id:expectedAccountId,
   p_dungeon_enabled:value.dungeonEnabled,
   p_weekday:value.dungeonWeekday,
   p_hour:value.dungeonHour,
@@ -62,9 +68,10 @@ export async function saveNotificationPreferences(value:NotificationPreferences)
  });
  if(error)throw error;
 }
-export async function registerAfkReminderCap(characterId:string,capHours:number):Promise<void>{
+export async function registerAfkReminderCap(expectedAccountId:string,characterId:string,capHours:number):Promise<void>{
  if(!supabase)return;
- const {error}=await supabase.rpc('afk_reminder_register_cap_v1',{
+ const {error}=await supabase.rpc('afk_reminder_register_cap_v2',{
+  p_expected_account_id:expectedAccountId,
   p_character_id:characterId,p_cap_hours:capHours,
  });
  if(error)throw error;
@@ -79,15 +86,16 @@ export function parsePendingAfkReminder(v:unknown):PendingAfkReminder|null{
  return {characterId:o.characterId,characterName:o.characterName,lastClaimAtMs:o.lastClaimAtMs,
   capHours:o.capHours,minutesLeft:o.minutesLeft,isFull:o.isFull};
 }
-export async function pendingAfkReminder():Promise<PendingAfkReminder|null>{
+export async function pendingAfkReminder(expectedAccountId:string):Promise<PendingAfkReminder|null>{
  if(!supabase)return null;
- const {data,error}=await supabase.rpc('afk_reminder_pending_v1');
+ const {data,error}=await supabase.rpc('afk_reminder_pending_v2',{p_expected_account_id:expectedAccountId});
  if(error)throw error;
  return parsePendingAfkReminder(data);
 }
-export async function acknowledgeAfkReminder(reminder:PendingAfkReminder):Promise<void>{
+export async function acknowledgeAfkReminder(expectedAccountId:string,reminder:PendingAfkReminder):Promise<void>{
  if(!supabase)return;
- const {error}=await supabase.rpc('afk_reminder_ack_v1',{
+ const {error}=await supabase.rpc('afk_reminder_ack_v2',{
+  p_expected_account_id:expectedAccountId,
   p_character_id:reminder.characterId,p_last_claim_at_ms:reminder.lastClaimAtMs,
  });
  if(error)throw error;

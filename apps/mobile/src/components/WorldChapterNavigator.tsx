@@ -1,5 +1,5 @@
 import {useMemo,type ReactNode} from 'react';
-import {StyleSheet,Text,View} from 'react-native';
+import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import {WORLD_ZONES,type WorldZoneDef} from '../content/world-map';
 import {WORLD_CHAPTER_GROUPS,worldChapterForRegionId,type WorldChapterGroup} from '../content/world-chapters';
@@ -75,6 +75,7 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+  const {width,fontScale}=useWindowDimensions(),stackZone=width<350||Math.max(fontScale,state.settings.textScale??1)>=1.25;
   const level=state.character?.level??1;
   const current=WORLD_ZONES.find(zone=>zone.id===currentRegionId)??WORLD_ZONES[0];
   const currentChapter=worldChapterForRegionId(current.id)??WORLD_CHAPTER_GROUPS[0];
@@ -135,23 +136,23 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
             <View style={s.zoneHereShade}/>
             <View style={s.zoneHereBody}>
               <Text style={s.zoneHereKicker}>{p('HERE')} · {t('Levels {min}–{max}',{min:zone.minLevel,max:zone.maxLevel})}</Text>
-              <Text numberOfLines={1} style={s.zoneHereName}>{p(zone.name)}</Text>
+              <Text numberOfLines={stackZone?undefined:1} style={s.zoneHereName}>{p(zone.name)}</Text>
               <Text numberOfLines={2} style={s.zoneHereSubtitle}>{subtitle}</Text>
-              <View style={s.zoneHereActions}>
+              <View style={[s.zoneHereActions,stackZone&&s.zoneHereActionsStack]}>
                 <View style={s.flex}><GameButton compact title={t('Combat')} onPress={()=>siblingRegion?onOpenCombat():onOpenCombat(zone.areaId)}/></View>
                 <View style={s.flex}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>siblingRegion?onOpenSkills():onOpenSkills(zone.areaId)}/></View>
               </View>
             </View>
           </View>;
-          return <View key={zone.id} style={[s.zone,!access&&s.zoneLocked,goalRegionId===zone.id&&s.destGoal]}>
+          return <View key={zone.id} style={[s.zone,stackZone&&s.zoneStack,!access&&s.zoneLocked,goalRegionId===zone.id&&s.destGoal]}>
             <View style={s.zoneArtwork}><ZoneSceneArtwork regionId={artId} muted={!access}/></View>
             <View style={s.flex}>
-              <Text numberOfLines={1} style={s.zoneName}>{p(zone.name)}</Text>
+              <Text numberOfLines={stackZone?undefined:1} style={s.zoneName}>{p(zone.name)}</Text>
               {goalRegionId===zone.id?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
               <Text style={s.zoneMeta}>{t('Levels {min}–{max}',{min:zone.minLevel,max:zone.maxLevel})}</Text>
-              <Text numberOfLines={2} style={[s.zoneSubtitle,!access&&s.zoneSubtitleLocked]}>{subtitle}</Text>
+              <Text numberOfLines={stackZone?undefined:2} style={[s.zoneSubtitle,!access&&s.zoneSubtitleLocked]}>{subtitle}</Text>
             </View>
-            <View style={s.zoneActions}>
+            <View style={[s.zoneActions,stackZone&&s.zoneActionsStack]}>
               {siblingRegion
                 ?<GameButton compact title={t('Travel')} disabled={!access} onPress={()=>onTravel(zone.id)}/>
                 :<>
@@ -239,7 +240,7 @@ function styles(C:ThemeColors){
     zoneHereKicker:{fontSize:9,fontWeight:'900',letterSpacing:1,color:C.info},
     zoneHereName:{fontSize:20,fontWeight:'900',color:C.text,marginTop:2},
     zoneHereSubtitle:{fontSize:11,lineHeight:15,color:C.muted,marginTop:2},
-    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},
+    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},
 
     /* Sibling zones stay compact one-row entries. */
     zone:{flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
@@ -249,7 +250,7 @@ function styles(C:ThemeColors){
     zoneMeta:{fontSize:10,color:C.muted,marginTop:1},
     zoneSubtitle:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'700',marginTop:2},
     zoneSubtitleLocked:{color:C.muted,fontWeight:'600'},
-    zoneActions:{flexDirection:'column',gap:5,alignItems:'stretch',minWidth:92},
+    zoneActions:{flexDirection:'column',gap:5,alignItems:'stretch',minWidth:92},zoneStack:{flexWrap:'wrap'},zoneActionsStack:{flexBasis:'100%',flexDirection:'column'},
 
     goalNotice:{borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.infoSurface,padding:9,borderRadius:6},
     goalText:{fontSize:11,fontWeight:'800',color:C.info},

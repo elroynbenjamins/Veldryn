@@ -13,6 +13,14 @@ begin
  j:=private.erasure_claim_candidate();v:=(j->>'revision')::bigint;t:=(j->>'token')::uuid;k:=j->>'operationKey';
  if j->>'step'<>'fence_writes' or private.erasure_claim_candidate() is not null then raise exception 'claim';end if;
  e:=jsonb_build_object('serverVerified',true,'revision',v,'operationKey',k);
+ -- A proof from another operation/revision, or a stale lease token, must not advance.
+ begin perform private.erasure_record_candidate(a,r,v,t,'verified',gen_random_uuid(),e||jsonb_build_object('allWriterPathsFenced',true,'operationKey',k||':other'));raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'EVIDENCE_BINDING' then raise;end if;end;
+ begin perform private.erasure_record_candidate(a,r,v,t,'verified',gen_random_uuid(),e||jsonb_build_object('allWriterPathsFenced',true,'revision',v+1));raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'EVIDENCE_BINDING' then raise;end if;end;
+ begin perform private.erasure_record_candidate(a,r,v,null,'verified',gen_random_uuid(),e||'{"allWriterPathsFenced":true}'::jsonb);raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'STALE_LEASE' then raise;end if;end;
+ if exists(select 1 from private.account_erasure_evidence_candidate where account_id=a and revision=v) then raise exception 'REJECTED_PROOF_PERSISTED';end if;
  begin perform private.erasure_record_candidate(a,r,v,t,'verified',gen_random_uuid(),e);raise exception 'unexpected success';
  exception when raise_exception then if sqlerrm<>'INCOMPLETE_PROOF' then raise;end if;end;
  perform private.erasure_record_candidate(a,r,v,t,'verified',gen_random_uuid(),e||'{"allWriterPathsFenced":true}'::jsonb);

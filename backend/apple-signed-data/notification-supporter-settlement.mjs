@@ -3,7 +3,7 @@
 // No public handler, credentials, migration or native purchase activation.
 import {reconcileAppleSupporter} from '../supabase/functions/_shared/apple-supporter-lifecycle.mjs';
 const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const HEX=/^[0-9a-f]{64}$/;
 const uuid=value=>typeof value==='string'&&UUID.test(value);

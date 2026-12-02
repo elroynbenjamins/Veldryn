@@ -172,17 +172,19 @@ import {composeTutorialReview,type TutorialReviewSnapshot} from '../src/core/tut
 import {createReturningTourPreferenceStore} from '../src/core/returning-tour-preferences-review';
 const hostScope={accountId:'host-account',characterId:'host-hero',revision:22};
 const bind=<T>(value:T)=>({...hostScope,value});
+const hostUpgradePathEvidence={recipeId:'CRAFT_NOVICE_IRONWARDEN_CHEST',outputItemId:'NOVICE_IRONWARDEN_CHEST',recipeAvailable:true,recipeAffordable:true,craftState:'idle' as const,inputs:[{itemId:'MOSS_FIBER',required:8,inventory:5,bank:0,sources:[{kind:'combat' as const,sourceId:'MOSS_RAT',released:true,accessible:true}]}]};
 const hostSnapshot:TutorialReviewSnapshot={...hostScope,mode:'v2',coordinatedReleaseReady:true,
  objective:bind({questId:'QST_003',status:'active',progress:0,required:1}),
- combat:bind(combatBase),upgrade:bind(upgradeBase),progression:bind(progressionEvidence),
+ combat:bind(combatBase),upgrade:bind(upgradeBase),upgradePath:bind(hostUpgradePathEvidence),progression:bind(progressionEvidence),
  travel:bind(travelEvidence),features:bind({features:[unlockedFeature('pets')]}),
  returning:{...hostScope,migration:'committed',coordinatedReleaseReady:true,availableTopics:['equipment']},
 };
 const hostCases:[string,()=>void][]=[
- ['coherent V2 review composes guidance without granting anything',()=>{const v=composeTutorialReview(hostScope,hostSnapshot);assert.equal(v?.mode,'v2');if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.objective?.questId,'QST_003');assert.equal(v.combat.id,'review_hunt');assert.equal(v.travel.id,'review_scout_dispatch');assert.equal(v.progression.id,'explain_progression');assert.equal(v.upgrade.id,'review_recipe');assert.equal(v.features.length,1);assert.equal(v.returning?.canReplay,true);assert.equal(v.mayMountLive,false);assert.equal(v.grantsReward,false)}],
+ ['coherent V2 review composes guidance without granting anything',()=>{const v=composeTutorialReview(hostScope,hostSnapshot);assert.equal(v?.mode,'v2');if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.objective?.questId,'QST_003');assert.equal(v.combat.id,'review_hunt');assert.equal(v.travel.id,'review_scout_dispatch');assert.equal(v.progression.id,'explain_progression');assert.equal(v.upgrade.id,'review_recipe');assert.equal(v.upgradePath.id,'collect_materials');assert.equal(v.features.length,1);assert.equal(v.returning?.canReplay,true);assert.equal(v.mayMountLive,false);assert.equal(v.grantsReward,false)}],
  ['release hold suppresses entire V2 review',()=>assert.equal(composeTutorialReview(hostScope,{...hostSnapshot,coordinatedReleaseReady:false}),null)],
  ['foreign account and stale revision reject entire snapshot',()=>{assert.equal(composeTutorialReview(hostScope,{...hostSnapshot,accountId:'other'}),null);assert.equal(composeTutorialReview(hostScope,{...hostSnapshot,revision:21}),null)}],
  ['foreign combat evidence cannot leak into same snapshot',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,combat:{...hostSnapshot.combat!,accountId:'other'}});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.combat.id,'review_pending')}],
+ ['foreign upgrade-path evidence cannot leak into same snapshot',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,upgradePath:{...hostSnapshot.upgradePath!,accountId:'other'}});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.upgradePath.id,'review_pending')}],
  ['missing V2 objective never falls back to legacy thresholds',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,objective:undefined,legacy:bind(at(2,7))});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.objective,undefined);assert.equal(v.travel.id,'travel_review_pending')}],
  ['foreign quest or mismatched status suppresses travel guidance',()=>{for(const t of [{...travelEvidence,questId:'QST_004'},{...travelEvidence,questStatus:'complete' as const}]){const v=composeTutorialReview(hostScope,{...hostSnapshot,travel:bind(t)});if(v?.mode!=='v2')throw Error('missing v2');assert.equal(v.travel.id,'travel_review_pending')}}],
  ['invalid objective counts fail quiet',()=>{const v=composeTutorialReview(hostScope,{...hostSnapshot,objective:bind({questId:'QST_003',status:'active',progress:2,required:1})});assert.equal(v?.objective,undefined)}],

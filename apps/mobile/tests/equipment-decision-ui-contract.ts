@@ -34,6 +34,18 @@ ok(character.includes("gl('Legacy baseline')")&&character.includes('quality!==un
 ok(character.includes('activeMilestones=selectedMilestones.filter')&&character.includes('isLiveSixPieceBonus(selectedSet)')&&character.includes('setShowSelectedSet(value=>!value)'),'Selected set details must distinguish live and pending milestones');
 
 
+const statHelp=read('src/components/StatHelpDisclosure.tsx');
+ok(character.includes('summary={<View style={s.baseGrid}>')&&character.includes('summaryLabel={')&&statHelp.includes('summary!=null&&s.compactTrigger'),'Base stats must share one inline accessible help trigger');
+ok(character.includes('inspectStats:{gap:5}')&&character.includes("baseCell:{flexDirection:'row'"),'Base stats must not return to a padded nested card or vertical stat column');
+ok(character.includes('selectedCopy?.equipmentBonusRollVersion')&&character.includes('selectedCopy?.weaponBonusRollVersion')&&character.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&character.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Roll ranges must use exact-copy mint version and rarity for both weapon and non-weapon gear');
+ok(character.includes('useState(false),[showRollRanges,setShowRollRanges]=useState(false)')&&character.includes('showRollRanges&&roll.range')&&character.includes('setShowRollRanges(false);setShowDetails(false)'),'Roll ranges start collapsed, require a recorded range, and reset on item change');
+ok(character.includes('rollCountLabel')&&character.includes('expectedRollCount>=bonusRows.length'),'Displayed roll capacity must be based on recorded version configuration');
+ok(character.includes('s.innateStrip')&&character.includes('borderLeftColor:C.special')&&character.includes('color:C.good,fontWeight:')&&character.includes('selected.item?.passive?.trim()'),'Innate traits and random bonus values must be visually distinct and conditional');
+ok(character.includes('stackSockets=gearWidth-18<270||effectiveTextScale>1.2')&&character.includes('s.socketGrid,stackSockets&&s.stackedActions')&&character.includes('stackSockets&&s.stackedAction'),'Sockets must share a row when space permits and stack on narrow or large-text layouts');
+ok(character.includes('minHeight:44')&&character.includes('accessibilityLabel={profileT(language,kind')&&character.includes('equippedGemLabel(id,kind)'),'Socket targets and full gem accessibility labels must be preserved');
+ok(character.includes('showSelectedSet?<View style={s.setTrack}')&&character.includes('activeMilestones.length'),'Set progress remains available without a permanent secondary progress bar');
+
+
 ok(preview.includes('useGameTheme'),'Equipment comparison must use the active theme');
 ok(preview.includes('GameModalSurface'),'Equipment comparison must use the shared modal surface');
 ok(!preview.includes("import {C,")&&!preview.includes('equipmentColors}'),'Equipment comparison must not use the legacy static palette');

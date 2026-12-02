@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
 import type {GameState,SkillId} from '../core/types';
 import {QUESTS,QUEST_ACTS,type QuestDef} from '../content/quests';
@@ -93,17 +93,17 @@ function CompactQuestRow({title,subtitle,eyebrow,status,current,max,art,reward,r
   <Text accessible={false} style={[styles.chevron,{color:status==='ready'?C.good:C.accent}]}>{status==='ready'?(readyLabel??questJournalText(language,'Claim')):status==='processing'?'…':'›'}</Text>
  </Pressable>;
 }
-function StoryArt({quest,size=42}:{quest:QuestDef;size?:number}){return <QuestObjectiveArtwork quest={quest} size={size}/>;}
-function OrderArt({order,size=42}:{order:WeeklyOrder;size?:number}){
+function StoryArt({quest}:{quest:QuestDef}){return <QuestObjectiveArtwork quest={quest} size={42}/>;}
+function OrderArt({order}:{order:WeeklyOrder}){
  const monster=order.kind==='hunt'?MONSTERS.find(row=>row.id===order.targetId):undefined;
- if(monster)return <MonsterPortraitFrame monster={monster} size={size-2} framed={false} reduceMotion/>;
- if(order.source.kind==='item')return <ItemArtwork itemId={order.source.id} size={size-4}/>;
- if(order.kind==='regional')return <View style={[styles.orderZone,{width:size,height:size}]}>{size>64&&order.regionId?<ZoneSceneArtwork regionId={order.regionId}/>:<ActivityArtwork id="exploration" size={size-4}/>}</View>;
+ if(monster)return <MonsterPortraitFrame monster={monster} size={40} framed={false} reduceMotion/>;
+ if(order.source.kind==='item')return <ItemArtwork itemId={order.source.id} size={38}/>;
+ if(order.kind==='regional')return <View style={styles.orderZone}><ActivityArtwork id="exploration" size={38}/></View>;
  const destination=weeklyOrderDestination(order);
- return <ActivityArtwork id={destination.kind==='skills'?destination.skillId??'exploration':'smithing'} size={size-4}/>;
+ return <ActivityArtwork id={destination.kind==='skills'?destination.skillId??'exploration':'smithing'} size={38}/>;
 }
-function ChallengeArt({quest,size=42}:{quest:SeasonalQuest;size?:number}){
- return <ActivityArtwork id={quest.tag==='boss'?'combat':quest.tag==='event'?'exploration':quest.tag==='equipment'||quest.tag==='crafting'?'smithing':quest.tag==='gathering'?'woodcutting':quest.tag} size={size-4}/>;
+function ChallengeArt({quest}:{quest:SeasonalQuest}){
+ return <ActivityArtwork id={quest.tag==='boss'?'combat':quest.tag==='event'?'exploration':quest.tag==='equipment'||quest.tag==='crafting'?'smithing':quest.tag==='gathering'?'woodcutting':quest.tag} size={38}/>;
 }
 function Rail({items,selected,onChange,C}:{items:{id:string;label:string}[];selected:string;onChange:(value:any)=>void;C:ThemeColors}){
  return <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.rail}>
@@ -242,8 +242,6 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
   }
   const summaries={story:{title:p('Quest Journal'),subtitle:p('Your next chapter, story progress and rewards.')},contracts:{title:p('Weekly Contracts'),subtitle:p('Weekly assignments and automatic reward processing.')},challenges:{title:p('Class Challenges'),subtitle:p('Your daily, weekly and monthly class objectives.')}};
  const summary=summaries[mode];
- const {width:screenWidth,fontScale}=useWindowDimensions();
- const detailArtSize=screenWidth>=700?136:screenWidth<350||Math.max(fontScale,state.settings.textScale??1)>=1.3?88:112;
  const scenicRegion=mode==='contracts'?'KINGS_ROAD':mode==='challenges'?'IRONWOOD':act.act===1?'GREENFIELDS':act.act===2?'IRONWOOD':'KINGS_ROAD';
  const completeChallengeCount=allChallenges.filter(q=>q.progress>=q.required).length;
  const nextReward=challengeReady[0];
@@ -376,7 +374,7 @@ export function QuestRefinedScreen({state,nowMs,mode,onModeChange,focusedWeeklyO
    <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
     <>
       <View style={[styles.detailIdentity,{backgroundColor:C.panelRaised,borderColor:C.line}]}>
-      <View style={[styles.detailArt,{width:detailArtSize,height:detailArtSize,backgroundColor:C.panel2,borderColor:C.line}]}>{chosenStory?<StoryArt quest={chosenStory} size={detailArtSize-8}/>:chosenOrder?<OrderArt order={chosenOrder} size={detailArtSize-8}/>:chosenChallenge?<ChallengeArt quest={chosenChallenge} size={detailArtSize-8}/>:null}</View>
+      <View style={[styles.detailArt,{backgroundColor:C.panel2,borderColor:C.line}]}>{chosenStory?<StoryArt quest={chosenStory}/>:chosenOrder?<OrderArt order={chosenOrder}/>:chosenChallenge?<ChallengeArt quest={chosenChallenge}/>:null}</View>
       <View style={styles.flex}><Text style={[styles.rowSubtitle,{color:C.muted}]}>{chosenStory?p(chosenStory.location):chosenOrder?p(chosenOrder.source.label):chosenChallenge?p(chosenChallenge.period.toUpperCase()):''}</Text><StatusPill label={statusText(selectedStatus,language)} tone={statusTone(selectedStatus)}/></View>
      </View>
      <View style={[styles.detailBlock,{backgroundColor:C.panel,borderColor:C.line}]}>
@@ -454,7 +452,7 @@ const styles=StyleSheet.create({
  empty:{gap:spacing.sm,paddingVertical:spacing.md},toastLayer:{position:'absolute',left:spacing.md,right:spacing.md,top:8,zIndex:10,elevation:5},
  sheetSurface:{paddingHorizontal:spacing.md},sheetScroll:{flexShrink:1,minHeight:0},sheetContent:{gap:spacing.md,paddingVertical:spacing.sm,paddingBottom:spacing.md},
  detailIdentity:{padding:spacing.sm,borderWidth:1,borderRadius:10,flexDirection:'row',flexWrap:'wrap',gap:10,alignItems:'center'},
- detailArt:{flexShrink:0,borderWidth:1,borderRadius:12,justifyContent:'center',alignItems:'center',overflow:'hidden'},
+ detailArt:{width:54,height:54,borderWidth:1,borderRadius:9,justifyContent:'center',alignItems:'center'},
  detailBlock:{padding:spacing.md,borderWidth:1,borderRadius:10,gap:spacing.sm},
  detailText:{fontSize:13,lineHeight:19},storyDisclosure:{gap:8},disclosure:{minHeight:touchTargetMin,borderBottomWidth:1,flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:spacing.sm},
  storyText:{padding:spacing.md,borderLeftWidth:3,borderRadius:8,gap:8},discoveryDetail:{gap:6,paddingTop:8,borderTopWidth:1,borderTopColor:'#46515b'},

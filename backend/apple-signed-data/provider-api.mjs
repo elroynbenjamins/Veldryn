@@ -24,6 +24,21 @@ export function createAppleProviderAdapter({config,client,verifier,allocateSeque
    // The settlement coordinator independently verifies and binds this JWS.
    return r.signedTransactionInfo;
   },
+  // Read-only, session-independent lookup for durable signed V2 notification
+  // tasks. The caller must independently verify each returned signed JWS
+  // against the server-owned existing account binding. Never grant from
+  // status integers or the API JSON envelope alone.
+  async getAllSubscriptionStatuses(originalTransactionId){
+   requireStage(config);if(!tid(originalTransactionId))fail('invalid_transaction_id');
+   const response=await call(()=>client.getAllSubscriptionStatuses(originalTransactionId));
+   if(response?.environment!=='Sandbox'||response.bundleId!==APPLE_BUNDLE_ID||
+    !Array.isArray(response.data)||response.data.length>100)fail('provider_response_binding');
+   for(const group of response.data){
+    if(!Array.isArray(group?.lastTransactions)||group.lastTransactions.length>100)
+     fail('provider_response_invalid');
+   }
+   return response;
+  },
   async getVerifiedSubscriptionEvidence(current,owner){
    requireStage(config);
    if(config.supporterConfirmed!==true)fail('supporter_not_ready');

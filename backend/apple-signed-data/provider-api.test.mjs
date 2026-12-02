@@ -54,3 +54,23 @@ test('no provider request before successful sequence or for fenced owner',async(
  await assert.rejects(unavailable.getVerifiedSubscriptionEvidence(tx,owner),/sequence_unavailable/);
  assert.equal(calls.length,0);
 });
+
+test('notification API reads current Sandbox subscription chains without requiring a live device session',async()=>{
+ const {d,calls,response}=setup();const provider=createAppleProviderAdapter(d);
+ await assert.rejects(provider.getAllSubscriptionStatuses('bad'),/invalid_transaction_id/);
+ const status=await provider.getAllSubscriptionStatuses('100');
+ assert.equal(status,response);assert.deepEqual(calls,[['statuses','100']]);
+ assert.equal(status.environment,'Sandbox');assert.equal(status.bundleId,APPLE_BUNDLE_ID);
+});
+test('notification status response rejects forged environment, bundle or unbounded groups',async()=>{
+ for(const patch of [
+  {environment:'Production'}, {bundleId:'invalid'}, {data:null},
+  {data:[{lastTransactions:null}]},
+  {data:Array.from({length:101},()=>({lastTransactions:[]}))}
+ ]){
+  const {d,response}=setup();
+  d.client.getAllSubscriptionStatuses=async()=>({...response,...patch});
+  await assert.rejects(createAppleProviderAdapter(d).getAllSubscriptionStatuses('100'),
+   /provider_response_binding|provider_response_invalid/);
+ }
+});

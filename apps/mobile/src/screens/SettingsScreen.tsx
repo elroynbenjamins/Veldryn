@@ -190,16 +190,17 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
   const restoreDefaults=async()=>{if(await update({autoEatThresholdPct:40,stopCombatWhenOutOfFood:true,autoTravelQueuedActivities:false})&&onQuickResourceTravelChange)await saveResourceTravel(false);};
   return <View style={navigationStyles.screen}>
     <ScrollView showsHorizontalScrollIndicator={false} key={pageKey} ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" onContentSizeChange={restoreScroll} onScroll={event=>{if(restoredPage.current===pageKey)scrollPositions.current[pageKey]=event.nativeEvent.contentOffset.y;}} scrollEventThrottle={16} contentContainerStyle={[s.root,{backgroundColor:theme.bg}]} showsVerticalScrollIndicator={false}>
-    <Text accessibilityRole="header" style={[s.h,{color:theme.text}]}>{t(language,'settings.title')}</Text>
+    <View style={navigationStyles.settingsHeader}>
+    <View style={navigationStyles.settingsHeadingRow}><Text accessibilityRole="header" style={navigationStyles.settingsTitle}>{t(language,'settings.title')}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={a('Help & Guide')} accessibilityState={{selected:section==='guide'}} onPress={()=>setSection('guide')} style={({pressed})=>[navigationStyles.shortcut,section==='guide'&&navigationStyles.shortcutSelected,pressed&&s.pressed]}>
+        <Text style={navigationStyles.shortcutText}>{a('Help & Guide')}</Text>
+      </Pressable>
+    </View>
     <View style={navigationStyles.categoryGrid}>
       {sections.map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={sectionLabel(value)} accessibilityHint={sectionDescription(value)} accessibilityState={{selected:section===value}} onPress={()=>setSection(value)} style={({pressed})=>[navigationStyles.categoryTile,germanSettingsWide&&navigationStyles.categoryTileWide,section===value&&navigationStyles.categorySelected,pressed&&s.pressed]}>
         <Text numberOfLines={language==='de'?undefined:1} style={[navigationStyles.categoryTileText,section===value&&navigationStyles.categorySelectedText]}>{sectionLabel(value)}</Text>
       </Pressable>)}
     </View>
-    <View style={navigationStyles.shortcutRow}>
-      <Pressable accessibilityRole="button" accessibilityLabel={a('Help & Guide')} accessibilityState={{selected:section==='guide'}} onPress={()=>setSection('guide')} style={({pressed})=>[navigationStyles.shortcut,section==='guide'&&navigationStyles.shortcutSelected,pressed&&s.pressed]}>
-        <Text style={navigationStyles.shortcutText}>{a('Help & Guide')}</Text>
-      </Pressable>
     </View>
     {savingSettings?<Text accessibilityLiveRegion="polite" style={{color:theme.muted}}>{a('Saving settings…')}</Text>:null}
     {settingsSaveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:theme.bad}}>{a('Settings save was not confirmed. Please try again.')}</Text>:null}
@@ -298,14 +299,14 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
 
 function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
   screen:{flex:1,minHeight:0,backgroundColor:C.bg},
-  categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:7},
-  categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:48,paddingHorizontal:7,paddingVertical:10,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+  settingsHeader:{gap:6,padding:8,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},settingsHeadingRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},settingsTitle:{...typography.title,color:C.text,flexShrink:1},categoryGrid:{flexDirection:'row',flexWrap:'wrap',gap:5},
+  categoryTile:{flexGrow:1,flexBasis:'30%' as const,minWidth:0,minHeight:44,paddingHorizontal:7,paddingVertical:7,alignItems:'center',justifyContent:'center',gap:4,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
   categoryTileWide:{flexBasis:'47%'},
   categorySelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   categoryTileText:{...typography.caption,fontWeight:'700',color:C.muted,textAlign:'center'},
   categorySelectedText:{color:C.text},
-  shortcutRow:{flexDirection:'row',gap:8},
-  shortcut:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:6,borderWidth:1,borderRadius:10,borderColor:C.lineStrong,backgroundColor:C.panel},
+  
+  shortcut:{flexShrink:1,minWidth:44,minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:6,borderWidth:1,borderRadius:10,borderColor:C.lineStrong,backgroundColor:C.panel},
   shortcutSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   shortcutText:{...typography.caption,fontWeight:'800',color:C.text,flexShrink:1},
 });}

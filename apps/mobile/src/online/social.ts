@@ -206,6 +206,13 @@ export async function guildRoster(guildId:string){
  if(result.error)throw result.error;
  return withGuildIdentities((result.data??[]) as GuildMember[]);
 }
+/** Header attention needs a count, not the applicant roster or account IDs. */
+export async function pendingGuildApplicationCount(guildId:string):Promise<number>{
+ const {count,error}=await requireClient().from('guild_applications').select('id',{count:'exact',head:true}).eq('guild_id',guildId).eq('status','pending');
+ if(error)throw error;
+ if(typeof count!=='number'||!Number.isSafeInteger(count)||count<0)throw new Error('Invalid guild application count.');
+ return count;
+}
 export async function guildApplications(guildId:string){const client=requireClient();const {data,error}=await client.from('guild_applications').select('id,account_id,created_at,status').eq('guild_id',guildId).eq('status','pending').order('created_at');if(error)throw error;return (data??[]) as GuildApplication[];}
 export async function reviewGuildApplication(applicationId:string,accept:boolean){const client=requireClient();const {data,error}=await client.rpc('review_guild_application',{p_application_id:applicationId,p_accept:accept});if(error)throw error;return data as 'accepted'|'declined';}
 type OwnGuildMembership={guild_id:string;role:'leader'|'officer'|'member';account_id:string};
@@ -335,6 +342,31 @@ export function guildChatCommandKey(){return `guild-chat-${Date.now()}-${Math.ra
 export async function guildChatState(limit=GUILD_CHAT_RECENT_MESSAGE_LIMIT){const client=requireClient();const {data,error}=await client.rpc('guild_chat_state_v1',{p_limit:limit});if(error)throw error;const state=data as GuildChatState;if(!state?.messages?.length)return state;return {...state,messages:await withChatIdentities(state.messages)};}
 export async function sendGuildChat(body:string,idempotencyKey:string){const client=requireClient();const {data,error}=await client.rpc('send_guild_chat_v1',{p_body:body,p_idempotency_key:idempotencyKey});if(error)throw error;return data as string;}
 export async function socialChatAttention(){const client=requireClient();const {data,error}=await client.rpc('social_chat_attention_state_v1');if(error)throw error;return data as SocialChatAttentionState;}
+/** Shell badge polling uses a single authenticated snapshot. Individual
+ * null sections mean unavailable, not zero. Older backends fall back only when
+ * PostgREST explicitly reports the new RPC is missing, never on a timeout. */
+export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promise<{incoming:number|undefined;invites:SocialInvitationState|null;chat:SocialChatAttentionState|null}>{
+ const unavailable={incoming:undefined,invites:null,chat:null};
+ if(!stillCurrent())return unavailable;
+ const client=requireClient();
+ const {data,error}=await client.rpc('social_notification_snapshot_v1');
+ if(!stillCurrent())return unavailable;
+ if(error){
+  if(error.code!=='PGRST202')return unavailable;
+  const [incoming,invites,chat]=await Promise.all([
+   incomingFriendRequestCount().catch(()=>undefined),
+   socialInvitations().catch(()=>null),
+   socialChatAttention().catch(()=>null),
+  ]);
+  return stillCurrent()?{incoming,invites,chat}:unavailable;
+ }
+ const row=data as {incoming?:unknown;invites?:SocialInvitationState|null;chat?:SocialChatAttentionState|null}|null;
+ return {
+  incoming:typeof row?.incoming==='number'&&Number.isSafeInteger(row.incoming)&&row.incoming>=0?row.incoming:undefined,
+  invites:row?.invites&&Array.isArray(row.invites.guild)&&Array.isArray(row.invites.party)?row.invites:null,
+  chat:row?.chat&&typeof row.chat==='object'&&row.chat.guild&&row.chat.party?row.chat:null,
+ };
+}
 export async function markSocialChatRead(channelType:'guild'|'party',channelId:string,messageId:string){const client=requireClient();const {data,error}=await client.rpc('mark_social_chat_read_v2',{p_channel_type:channelType,p_channel_id:channelId,p_message_id:messageId});if(error)throw error;return data as {channelType:'guild'|'party';channelId:string;readAt:string;readMessageId:string};}
 
 export async function guildNoticeBoardState():Promise<GuildNoticeBoardState|null>{const client=requireClient();const {data,error}=await client.rpc('guild_notice_board_state_v1');if(error)throw error;const row=(data?.[0]??null) as {guild_id:string;body:string;updated_at?:string|null;updated_by_account_id?:string|null;can_edit:boolean}|null;return row?{guildId:row.guild_id,body:row.body??'',updatedAt:row.updated_at??null,updatedByAccountId:row.updated_by_account_id??null,canEdit:row.can_edit===true}:null;}

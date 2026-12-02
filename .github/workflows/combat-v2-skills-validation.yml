@@ -1,0 +1,427 @@
+name: Combat 2.0 skills validation
+
+on:
+  push:
+    branches:
+      - feature/combat-v2-foundation-contract-20261118
+    paths:
+      - 'backend/src/server/combat/**'
+      - 'backend/src/server/coop/loadout-snapshots.ts'
+      - 'backend/src/server/coop/__tests__/frozen-loadout-digest-parity.ts'
+      - 'backend/supabase/migrations/20261118124500_combat_v2_build_persistence_hidden_v1.sql'
+      - 'backend/tests/combat-v2-build-sql-contract.cjs'
+      - 'backend/tests/combat-v2-solo-snapshot-sql-contract.cjs'
+      - 'backend/tests/combat-v2-pg17-disposable-concurrency.sh'
+      - 'backend/tests/combat-v2-pg17-disposable-reward-ledger.sh'
+      - 'backend/src/server/combat/v2/solo-reward-settlement.ts'
+      - 'backend/src/server/combat/v2/__tests__/solo-reward-settlement.ts'
+      - 'backend/supabase/migrations/20261118213000_combat_v2_solo_snapshot_hidden_v1.sql'
+      - 'backend/online/combat-v2-build-auth-boundary.ts'
+      - 'backend/online/tests/combat-v2-build-auth-boundary.ts'
+      - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
+      - 'apps/mobile/src/components/ClassResourceMeterV2.tsx'
+      - 'apps/mobile/src/components/EquipmentPowerBreakdownV2.tsx'
+      - 'apps/mobile/src/content/skills-v2-preview.ts'
+      - 'apps/mobile/src/content/skills-v2-preview-descriptions.ts'
+      - 'apps/mobile/tests/skills-v2-preview-ui.cjs'
+      - 'apps/mobile/tests/eq2-mobile-authority-graph.cjs'
+      - 'tools/build-online.mjs'
+      - 'tools/combat-v2-live-edge-isolation.mjs'
+      - 'tools/tests/combat-v2-edge-isolation.test.mjs'
+      - '.github/workflows/combat-v2-skills-validation.yml'
+  pull_request:
+    paths:
+      - 'backend/src/server/combat/**'
+      - 'backend/src/server/coop/loadout-snapshots.ts'
+      - 'backend/src/server/coop/__tests__/frozen-loadout-digest-parity.ts'
+      - 'backend/supabase/migrations/20261118124500_combat_v2_build_persistence_hidden_v1.sql'
+      - 'backend/tests/combat-v2-build-sql-contract.cjs'
+      - 'backend/tests/combat-v2-solo-snapshot-sql-contract.cjs'
+      - 'backend/tests/combat-v2-pg17-disposable-concurrency.sh'
+      - 'backend/tests/combat-v2-pg17-disposable-reward-ledger.sh'
+      - 'backend/src/server/combat/v2/solo-reward-settlement.ts'
+      - 'backend/src/server/combat/v2/__tests__/solo-reward-settlement.ts'
+      - 'backend/supabase/migrations/20261118213000_combat_v2_solo_snapshot_hidden_v1.sql'
+      - 'backend/online/combat-v2-build-auth-boundary.ts'
+      - 'backend/online/tests/combat-v2-build-auth-boundary.ts'
+      - 'apps/mobile/src/screens/SkillsV2PreviewScreen.tsx'
+      - 'apps/mobile/src/components/ClassResourceMeterV2.tsx'
+      - 'apps/mobile/src/components/EquipmentPowerBreakdownV2.tsx'
+      - 'apps/mobile/src/content/skills-v2-preview.ts'
+      - 'apps/mobile/src/content/skills-v2-preview-descriptions.ts'
+      - 'apps/mobile/tests/skills-v2-preview-ui.cjs'
+      - 'apps/mobile/tests/eq2-mobile-authority-graph.cjs'
+      - 'tools/build-online.mjs'
+      - 'tools/combat-v2-live-edge-isolation.mjs'
+      - 'tools/tests/combat-v2-edge-isolation.test.mjs'
+      - '.github/workflows/combat-v2-skills-validation.yml'
+  workflow_dispatch:
+
+jobs:
+  contract:
+    name: Server skills, variants and legacy combat parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Compile authoritative backend
+        run: pnpm --dir backend build
+      - name: Verify frozen loadout SHA-256 byte compatibility with Node
+        run: node backend/dist/server/coop/__tests__/frozen-loadout-digest-parity.js
+      - name: Validate Combat 2.0 build contract
+        run: node backend/dist/server/combat/v2/__tests__/build-contract.js
+      - name: Validate Combat 2.0 set catalogue
+        run: node backend/dist/server/combat/v2/__tests__/set-catalog.js
+      - name: Validate nine Combat 2.0 resource meters
+        run: node backend/dist/server/combat/v2/__tests__/resource-runtime.js
+      - name: Validate all 18 capstone trigger contracts
+        run: node backend/dist/server/combat/v2/__tests__/capstone-runtime.js
+      - name: Validate additional 25 passive-to-ability rules
+        run: node backend/dist/server/combat/v2/__tests__/passive-ability-rules.js
+      - name: Validate all 31 reactive passive triggers
+        run: node backend/dist/server/combat/v2/__tests__/reactive-passive-runtime.js
+      - name: Validate versioned build save and switch planner
+        run: node backend/dist/server/combat/v2/__tests__/build-mutations.js
+      - name: Validate authenticated build storage adapter
+        run: node backend/dist/server/combat/v2/__tests__/build-server-service.js
+      - name: Validate legacy gear and enemy integration
+        run: node backend/dist/server/combat/v2/__tests__/cross-system-bridge.js
+      - name: Validate server-token Enemy 2.0 engine co-existence and legacy replay parity
+        run: node backend/dist/server/combat/v2/__tests__/enemy-engine-coexistence.js
+      - name: Verify Enemy 2.0 authority is not mounted in public service routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -E 'issueEnemyV2EngineAuthority|prepareSoloEnemyKitsV2|verifyPersistedEnemyKitsV2|SoloEncounterPersistenceServiceV2|serviceRoleSoloSnapshotStorageV2|SoloRewardSettlementServiceV2|transactionalSoloRewardStoreV2|disposableQaSoloRewardWritersV2|analyzeSyntheticBalanceV2|issuePartySyncAuthorityV2|issuePersistedPartyEquipmentV2TraitAuthority|issuePersistedPartyEnemyV2EngineAuthority|reviewPartyV2RunBinding|preparePartyEnemyKitsV2|preparePartyRecoverySnapshotV2|reserveStagedPartyEncounterV2|simulateUnifiedEquipmentPersistedPartyCombatV2' backend/online backend/supabase/functions apps/mobile/src --include='*.ts' --include='*.tsx'; then
+            echo 'Unreleased Enemy 2.0 authority is referenced by a public runtime'
+            exit 1
+          fi
+      - name: Verify experimental action-stream RNG isolation and replay
+        run: node backend/dist/server/combat/v2/__tests__/action-stream-rng-review.js
+      - name: Verify named Synchronization authority and deterministic combat mechanics
+        run: node backend/dist/server/combat/v2/__tests__/party-sync-mechanics.js
+      - name: Validate source-owned affix ranges and typed combat modifiers
+        run: node backend/dist/server/combat/v2/__tests__/equipment-affixes.js
+      - name: Validate approved quality and rarity scaling policy
+        run: node backend/dist/server/combat/v2/__tests__/equipment-scaling-policy.js
+      - name: Validate six advanced affix combat effects and legacy isolation
+        run: node backend/dist/server/combat/v2/__tests__/advanced-affix-combat.js
+      - name: Reject legacy stat contamination in nine class-only baselines
+        run: node backend/dist/server/combat/v2/__tests__/class-baseline.js
+      - name: Validate deterministic Enemy/Boss 2.0 kit composition and six profiles
+        run: node backend/dist/server/combat/v2/__tests__/enemy-kit-composer.js
+      - name: Validate private solo V2 encounter reservation, RPC adapter and replay
+        run: node backend/dist/server/combat/v2/__tests__/solo-encounter-persistence.js
+      - name: Validate disabled-by-default solo reward settlement contract
+        run: node backend/dist/server/combat/v2/__tests__/solo-reward-settlement.js
+      - name: Validate pinned SQL reward transaction, rollback and 16 retries
+        run: node backend/dist/server/combat/v2/__tests__/solo-reward-transactional-store.js
+      - name: Verify private XP projection against canonical mobile source
+        run: node backend/tests/combat-v2-xp-projection-review.cjs
+      - name: Validate canonical Gold, Essence, parked material routing, mixed grants and claimed history SQL on disposable PGlite
+        run: node backend/tests/combat-v2-canonical-gold-review.cjs
+      - name: Validate QA reward grant writers and source uniqueness
+        run: node backend/dist/server/combat/v2/__tests__/solo-reward-disposable-qa-writers.js
+      - name: Validate full class, approved gear base, set and affix pipeline
+        run: node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
+      - name: Validate all nine class roles through the full gear pipeline
+        run: node backend/dist/server/combat/v2/__tests__/full-equipment-role-matrix.js
+      - name: Validate hidden database migration permissions
+        run: node backend/tests/combat-v2-build-sql-contract.cjs
+      - name: Validate hidden solo encounter persistence SQL, RLS and CAS isolation
+        run: node backend/tests/combat-v2-solo-snapshot-sql-contract.cjs
+      - name: Validate class identity, 18 styles and nine early resource loops
+        run: node backend/dist/server/combat/v2/__tests__/class-identity-v2.js
+      - name: Capture deterministic 18-spec balance baseline
+        run: node backend/dist/server/combat/v2/__tests__/specialization-matrix.js
+      - name: Verify source-scoped boss and four-player cleansing
+        run: |
+          node backend/dist/server/combat/v2/__tests__/counterplay-cleanse-boss.js
+          node backend/dist/server/combat/v2/__tests__/counterplay-four-player-cleanse.js
+      - name: Validate Combat 2.0 executable skills
+        run: node backend/dist/server/combat/v2/__tests__/skill-effects.js
+      - name: Validate committed party binding, recovery and staged reservation
+        run: node backend/dist/server/combat/v2/__tests__/party-dungeon-persistence-review.js
+      - name: Execute persisted four-player ten-slot traits and Synchronization rehearsal
+        run: node backend/dist/server/combat/v2/__tests__/persisted-party-ten-slot-execution.js
+      - name: Run 432 matched persisted-party Synchronization tuning pairs
+        id: persisted_sync_matrix
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js 2>&1 | tee /tmp/v2-sync-evidence/persisted-matrix.log
+      - name: Rehearse all 432 pairs with independent damage-roll streams
+        id: action_stream_matrix
+        if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --action-stream-review 2>&1 | tee /tmp/v2-sync-evidence/action-stream-matrix.log
+      - name: Compare three additional deterministic seed batches for both RNG policies
+        id: multiseed_rng_matrix
+        if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' || steps.action_stream_matrix.outcome == 'failure' }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          status=0
+          for batch in 1 2 3; do
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --seed-batch="$batch" 2>&1 | tee "/tmp/v2-sync-evidence/legacy-seed-$batch.log" || status=1
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --action-stream-review --seed-batch="$batch" 2>&1 | tee "/tmp/v2-sync-evidence/action-stream-seed-$batch.log" || status=1
+          done
+          exit "$status"
+      - name: Compare corrected probability range across four matched seed batches
+        id: full_range_matrix
+        if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' || steps.action_stream_matrix.outcome == 'failure' || steps.multiseed_rng_matrix.outcome == 'failure' }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          status=0
+          for batch in 0 1 2 3; do
+            args=(--full-range-review)
+            if [ "$batch" != 0 ]; then args+=(--seed-batch="$batch"); fi
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js "${args[@]}" 2>&1 | tee "/tmp/v2-sync-evidence/full-range-seed-$batch.log" || status=1
+          done
+          exit "$status"
+      - name: Exercise all 18 Synchronization pairs with ten-slot flexible parties
+        id: flexible_sync_pairs
+        if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' || steps.action_stream_matrix.outcome == 'failure' || steps.multiseed_rng_matrix.outcome == 'failure' || steps.full_range_matrix.outcome == 'failure' }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/party-sync-ten-slot-all-pairs.js 2>&1 | tee /tmp/v2-sync-evidence/flexible-pairs.log
+      - name: Run 432 ten-slot Skills Equipment party Synchronization integration cases
+        if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' || steps.flexible_sync_pairs.outcome == 'failure' || steps.action_stream_matrix.outcome == 'failure' || steps.multiseed_rng_matrix.outcome == 'failure' || steps.full_range_matrix.outcome == 'failure' }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/party-sync-ten-slot-matrix.js 2>&1 | tee /tmp/v2-sync-evidence/flexible-matrix.log
+      - name: Compare full boss completion tempo over 30 seconds (additional review)
+        if: ${{ always() && !cancelled() && (steps.full_range_matrix.outcome == 'success' || steps.full_range_matrix.outcome == 'failure') }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          status=0
+          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review 2>&1 | tee /tmp/v2-sync-evidence/legacy-long-window.log || status=1
+          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review --full-range-review 2>&1 | tee /tmp/v2-sync-evidence/full-range-long-window.log || status=1
+          for batch in 1 2 3; do
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review --full-range-review --seed-batch="$batch" 2>&1 | tee "/tmp/v2-sync-evidence/full-range-long-window-seed-$batch.log" || status=1
+          done
+          exit "$status"
+      - name: Compare matched Hexweaver sustained, control and detonation skill choices
+        if: ${{ always() && !cancelled() && (steps.full_range_matrix.outcome == 'success' || steps.full_range_matrix.outcome == 'failure') }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          status=0
+          for batch in 0 1 2 3; do
+            args=(--long-window-review --full-range-review --hex-build-review)
+            if [ "$batch" != 0 ]; then args+=(--seed-batch="$batch"); fi
+            node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js "${args[@]}" 2>&1 | tee "/tmp/v2-sync-evidence/hex-build-seed-$batch.log" || status=1
+          done
+          exit "$status"
+      - name: Retain complete private Synchronization evidence even when balance fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-sync-evidence-${{ github.sha }}
+          path: /tmp/v2-sync-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  mobile_preview:
+    name: Hidden Skills 2.0 preview typecheck and UX contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+        id: mobile_dependencies
+      - name: Install backend dependencies for cross-root shared combat imports
+        id: backend_dependencies
+        run: pnpm --dir backend install --frozen-lockfile
+      - name: Typecheck the React Native mobile app including the hidden Skills 2.0 screen
+        id: mobile_typecheck
+        run: pnpm --dir apps/mobile typecheck
+      - name: Verify preview catalogue, accessible interactions and isolation from production
+        run: node apps/mobile/tests/skills-v2-preview-ui.cjs
+      - name: Reject transitive mobile inclusion of server-only Forge authority
+        if: ${{ always() && steps.mobile_dependencies.outcome == 'success' && steps.backend_dependencies.outcome == 'success' }}
+        id: forge_graph
+        run: node apps/mobile/tests/eq2-mobile-authority-graph.cjs
+      - name: Capture compiler inclusion evidence on mobile boundary failure
+        if: ${{ always() && (steps.mobile_typecheck.outcome == 'failure' || steps.forge_graph.outcome == 'failure') }}
+        run: |
+          mkdir -p /tmp/mobile-forge-graph
+          status=0
+          pnpm --dir apps/mobile exec tsc --noEmit --explainFiles --pretty false > /tmp/mobile-forge-graph/explain-files.log 2>&1 || status=$?
+          grep -n -A 12 -B 2 'equipment-crafting-v2-rolls.ts\|equipment-crafting-v2-transaction.ts' /tmp/mobile-forge-graph/explain-files.log | head -n 150 || true
+          echo "Diagnostic compiler exit: $status"
+      - name: Retain compiler inclusion evidence
+        if: ${{ always() && (steps.mobile_typecheck.outcome == 'failure' || steps.forge_graph.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-forge-graph-${{ github.sha }}
+          path: /tmp/mobile-forge-graph/
+          if-no-files-found: error
+          retention-days: 7
+
+  build_api_boundary:
+    name: Hidden authenticated Combat 2.0 build transport
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Install mobile dependencies for shared UI theme types in online contracts
+        run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Compile isolated online contracts
+        run: pnpm --dir backend exec tsc -p tsconfig.online.json
+      - name: Reject build spoofing and verify disabled transport
+        run: node backend/dist/online/backend/online/tests/combat-v2-build-auth-boundary.js
+
+  legacy_edge_isolation:
+    name: Live Edge isolation and legacy combat parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Verify fail-closed V2 import shims and leaked-module rejection
+        run: node tools/tests/combat-v2-edge-isolation.test.mjs
+      - name: Compile production gameplay and co-op bundles WITHOUT experimental V2 runtime
+        run: node tools/build-online.mjs
+      - name: Compile real private engine and legacy combat fixtures
+        run: pnpm --dir backend build
+      - name: Verify deterministic pre-2.0 combat and party matrix
+        run: |
+          node backend/dist/server/combat/__tests__/combat-smoke.js
+          node backend/dist/server/combat/__tests__/party-matrix.js
+      - name: Verify unchanged live Q-Mode rules
+        run: node backend/dist/server/coop/__tests__/phase6-qmode.js
+      - name: Validate private enemy/class V2 rules and no-authority legacy replay
+        run: node backend/dist/server/combat/v2/__tests__/enemy-engine-coexistence.js
+
+  disposable_pg17:
+    name: PG17 actual migrations, concurrent CAS and service-only grants
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: combat_v2_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d combat_v2_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: combat_v2_test
+      COMBAT_V2_DISPOSABLE_DB: YES_TEST_DATABASE
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure psql client is available
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Exercise actual hidden migrations with 16 independent sessions
+        run: bash backend/tests/combat-v2-pg17-disposable-concurrency.sh
+      - name: Validate disposable reward ledger source uniqueness and rollback with 16 PG sessions
+        run: bash backend/tests/combat-v2-pg17-disposable-reward-ledger.sh
+
+  cross_system_balance_matrix:
+    name: Synthetic 9-class 18-spec T1-T5 and Enemy V2 matchup matrix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Compile private Equipment, Skills and Enemies 2.0 contracts
+        run: pnpm --dir backend build
+      - name: Validate deterministic role/tier outlier diagnostics
+        run: node backend/dist/server/combat/v2/__tests__/balance-diagnostics.js
+      - name: Run 540 synthetic class-spec-tier-gear-enemy fixtures
+        run: node backend/dist/server/combat/v2/__tests__/full-cross-tier-balance-matrix.js
+      - name: Observe all 18 specializations under fixed boss pressure without Synchronization
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js 2>&1 | tee /tmp/v2-role-pressure/role-pressure.log
+      - name: Compare single-character Hexweaver and tank loadout alternatives under matched pressure
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js --matched-loadouts 2>&1 | tee /tmp/v2-role-pressure/matched-role-loadouts.log
+      - name: Recheck role pressure using corrected probability range
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js --full-range-review 2>&1 | tee /tmp/v2-role-pressure/full-range-pressure.log
+      - name: Compare full-range matched role loadouts including role-preserving hybrids
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js --full-range-review --matched-loadouts --balanced-role-review 2>&1 | tee /tmp/v2-role-pressure/full-range-matched-loadouts.log
+      - name: Compare matched tank and support protection builds across severe bosses
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/role-pressure-calibration-matrix.js --full-range-review --protection-review 2>&1 | tee /tmp/v2-role-pressure/matched-protection.log
+      - name: Audit authored Forge rarity and quality across all canonical pieces
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/forge-rarity-quality-calibration.js 2>&1 | tee /tmp/v2-role-pressure/forge-rarity-quality.log
+      - name: Measure individual equipment source value under matched boss pressure
+        run: |
+          mkdir -p /tmp/v2-role-pressure
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/equipment-marginal-pressure-matrix.js 2>&1 | tee /tmp/v2-role-pressure/equipment-marginals.log
+      - name: Retain private role pressure calibration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-role-pressure-${{ github.sha }}
+          path: /tmp/v2-role-pressure/
+          if-no-files-found: ignore
+          retention-days: 14

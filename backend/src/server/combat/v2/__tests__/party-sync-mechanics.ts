@@ -1,0 +1,213 @@
+import {strict as assert} from 'node:assert';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
+const simulateCombat=(input:CombatInput,_enemy?:undefined,_trait?:undefined,partySync?:PartySyncAuthorityV2)=>
+ simulateCombatWithServerAuthoritiesV2(input,{partySync,aiPolicy:'tactical'});
+import type {AbilityDefinition,CombatInput,CombatantDefinition,CombatResult} from '../../types';
+import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
+import {CLASS_NAMES_V2} from '../skill-catalog';
+import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
+import {PARTY_SYNCHRONIZATION_RULESET_V2,listPartySynchronizationsV2,planPartySynchronizationV2,partySynchronizationCapBpsV2,partySynchronizationScalePercentV2,partySynchronizationEquivalentLinkBudgetV2,type SyncStatV2,type SyncModeV2} from '../party-synchronization';
+import {issuePartySyncAuthorityV2,type PartySyncAuthorityV2,type PartySyncModeV2,type PartySyncScopeV2} from '../party-sync-authority';
+
+const baseStats={maxHp:100000,attackPower:1000,healingPower:1000,defense:100,
+ accuracy:10000,evasion:0,critChance:0,critMultiplier:1.5,haste:0};
+function actor(classId:ClassIdV2,index:number,abilities:AbilityDefinition[]=[]):CombatantDefinition{
+ return {id:'P'+index+'_'+classId,name:CLASS_NAMES_V2[classId],classId:CLASS_NAMES_V2[classId],
+  team:'players',role:CLASS_ROLES_V2[classId],level:35,stats:{...baseStats},
+  basicAttackMs:100000,basicAttackCoeff:.1,abilities,
+  combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2[classId],specializationId:'QA'}};
+}
+function foe(abilities:AbilityDefinition[]=[]):CombatantDefinition{
+ return {id:'QA_ENEMY',name:'QA Enemy',team:'enemies',role:'enemy',level:35,
+  stats:{...baseStats,attackPower:800,accuracy:10000},basicAttackMs:100000,basicAttackCoeff:.1,abilities};
+}
+let scopeSeq=0;
+function tokenFor(input:CombatInput,classes:ClassIdV2[],mode:PartySyncModeV2='party_event'):PartySyncAuthorityV2{
+ const scope:PartySyncScopeV2={ruleset:PARTY_SYNCHRONIZATION_RULESET_V2,
+  encounterId:'QA_SYNC_'+(++scopeSeq),partyId:'QA_PARTY',revision:1,seed:input.seed,mode,
+  members:classes.map((classId,i)=>({actorId:input.players[i].id,characterId:'CHAR_'+scopeSeq+'_'+i,classId}))};
+ return issuePartySyncAuthorityV2(scope,input,()=>true);
+}
+const amount=(r:CombatResult,type:'dot_tick'|'shield',abilityId:string)=>
+ r.events.find(e=>e.type===type&&e.abilityId===abilityId)?.amount??0;
+
+// Mystic Harmony: +10% discrete resource generation. Ten legitimate gains
+// produce one extra stack via deterministic credit; there is no random proc.
+const spender:AbilityDefinition={id:'QA_RESONANCE_LOOP',name:'QA Resonance Loop',cooldownMs:100,
+ castTimeMs:0,target:'self',priority:100,combatV2:{spend:'all'},
+ effects:[{kind:'shield',coeff:.01}]};
+const resourceClasses:ClassIdV2[]=['DAWNKEEPER','STONECALLER'];
+const resourceInput:CombatInput={seed:'SYNC_RESOURCE',players:[
+ actor('DAWNKEEPER',0),actor('STONECALLER',1,[spender])],enemies:[foe()],maxDurationMs:1200,tickMs:100};
+const resourceToken=tokenFor(resourceInput,resourceClasses);
+const resourceBase=simulateCombat(resourceInput);
+const resourceSync=simulateCombat(resourceInput,undefined,undefined,resourceToken);
+assert.equal(resourceBase.events.filter(e=>e.detail==='party_sync_bonus').length,0);
+assert.ok(resourceSync.events.filter(e=>e.detail==='party_sync_bonus').length>=1);
+assert.deepEqual(resourceSync,simulateCombat(resourceInput,undefined,undefined,resourceToken));
+
+// A bonus due on the tenth eligible gain must be discarded when the
+// ordinary gain already filled the fifth stack. It cannot fire after a spend.
+const cappedSpender:AbilityDefinition={...spender,id:'QA_CAPPED_SPEND',cooldownMs:1000};
+const cappedShield:AbilityDefinition={...spender,id:'QA_CAPPED_SHIELD',priority:50,combatV2:undefined};
+const capInput:CombatInput={seed:'SYNC_RESOURCE_CAP',players:[
+ actor('DAWNKEEPER',0),actor('STONECALLER',1,[cappedSpender,cappedShield])],
+ enemies:[foe()],maxDurationMs:2100,tickMs:100};
+const capBase=simulateCombat(capInput);
+const capSync=simulateCombat(capInput,undefined,undefined,tokenFor(capInput,resourceClasses));
+assert.ok(capBase.events.filter(e=>e.type==='resource_gain'&&e.actorId===capInput.players[1].id).length>=10);
+assert.equal(capSync.events.filter(e=>e.detail==='party_sync_bonus').length,0);
+assert.ok((capSync.players[1].combatV2?.procCounters.party_sync_resource_credit_bps??0)<10000);
+assert.deepEqual(capSync.events.filter(e=>e.type==='resource_spend'),capBase.events.filter(e=>e.type==='resource_spend'));
+
+// A derived Renewal HoT snapshots actual healing; it receives the boost
+// from the original heal once, rather than again on each periodic tick.
+const heal:AbilityDefinition={id:'QA_RENEWAL_HEAL',name:'QA Renewal heal',cooldownMs:99999,
+ castTimeMs:0,target:'self',priority:100,aiCondition:'ally_below_80',
+ effects:[{kind:'heal',coeff:1}]};
+const wound:AbilityDefinition={id:'QA_WOUND',name:'QA Wound',cooldownMs:99999,castTimeMs:0,
+ target:'all_enemies',priority:100,effects:[{kind:'damage',flat:40000,damageType:'true'}]};
+const healer={...actor('DAWNKEEPER',0,[heal]),effectGems:[
+ {familyId:'effect_renewal',copies:1,resonance:1 as const,totalValue:.20},
+]};
+const renewalInput:CombatInput={seed:'SYNC_RENEWAL_ONCE',players:[
+ healer,actor('STONECALLER',1)],enemies:[foe([wound])],maxDurationMs:2500,tickMs:100};
+const renewalBase=simulateCombat(renewalInput);
+const renewalSync=simulateCombat(renewalInput,undefined,undefined,tokenFor(renewalInput,resourceClasses));
+const healed=(r:CombatResult,type:'heal'|'hot_tick',abilityId:string)=>
+ r.events.find(e=>e.type===type&&e.abilityId===abilityId)?.amount??0;
+assert.ok(healed(renewalBase,'heal','QA_RENEWAL_HEAL')>0);
+assert.ok(healed(renewalBase,'hot_tick','GEM_RENEWAL')>0);
+assert.ok(Math.abs(healed(renewalSync,'heal','QA_RENEWAL_HEAL')/
+ healed(renewalBase,'heal','QA_RENEWAL_HEAL')-1.05)<.001);
+assert.ok(Math.abs(healed(renewalSync,'hot_tick','GEM_RENEWAL')/
+ healed(renewalBase,'hot_tick','GEM_RENEWAL')-1.05)<.001,
+ 'derived healing must inherit the original multiplier exactly once');
+
+// Harmful-effect resistance reduces potency, not duration. This avoids a 5%
+// duration change accidentally deleting a whole 1-second DoT tick.
+const pressure:AbilityDefinition={id:'QA_HARM',name:'QA Harm',cooldownMs:99999,castTimeMs:0,
+ target:'all_enemies',priority:100,effects:[
+  {kind:'dot',tag:'qa_dot',coeff:.1,damageType:'shadow',durationMs:3000,tickMs:1000},
+  {kind:'debuff',tag:'damage_done',value:-.20,durationMs:3000},
+ ]};
+const harmInput:CombatInput={seed:'SYNC_HARM',players:[
+ actor('DAWNKEEPER',0),actor('STONECALLER',1)],enemies:[foe([pressure])],
+ maxDurationMs:1100,tickMs:100};
+const harmBase=simulateCombat(harmInput);
+const harmSync=simulateCombat(harmInput,undefined,undefined,tokenFor(harmInput,resourceClasses));
+assert.ok(amount(harmBase,'dot_tick','QA_HARM')>0);
+assert.ok(Math.abs(amount(harmSync,'dot_tick','QA_HARM')/amount(harmBase,'dot_tick','QA_HARM')-.95)<.002);
+const debuffBase=harmBase.players[0].modifiers.find(m=>m.tag==='damage_done')?.value;
+const debuffSync=harmSync.players[0].modifiers.find(m=>m.tag==='damage_done')?.value;
+assert.equal(debuffBase,-.20);
+assert.ok(Math.abs((debuffSync??0)-(-.19))<1e-9);
+assert.equal(harmSync.events.find(e=>e.type==='status_apply'&&e.statusTag==='qa_dot')?.expiresAtMs,
+ harmBase.events.find(e=>e.type==='status_apply'&&e.statusTag==='qa_dot')?.expiresAtMs);
+
+// Shattering Force uses interrupt recovery rather than inventing a new stagger
+// subsystem. A 3% bonus extends the interrupted ability's existing cooldown.
+const interrupt:AbilityDefinition={id:'QA_INTERRUPT',name:'QA Interrupt',cooldownMs:100,castTimeMs:0,
+ target:'interruptible_casting_enemy',priority:100,effects:[{kind:'interrupt'}]};
+const longCast:AbilityDefinition={id:'QA_LONG_CAST',name:'QA Long Cast',cooldownMs:10000,castTimeMs:1000,
+ target:'all_enemies',priority:100,interruptible:true,effects:[{kind:'damage',coeff:.2,damageType:'fire'}]};
+const interruptClasses:ClassIdV2[]=['RAVAGER','STONECALLER'];
+const interruptInput:CombatInput={seed:'SYNC_INTERRUPT',players:[
+ actor('RAVAGER',0,[interrupt]),actor('STONECALLER',1)],enemies:[foe([longCast])],
+ maxDurationMs:10400,tickMs:100};
+const interruptBase=simulateCombat(interruptInput);
+const interruptSync=simulateCombat(interruptInput,undefined,undefined,tokenFor(interruptInput,interruptClasses));
+const starts=(r:CombatResult)=>r.events.filter(e=>e.type==='cast_start'&&e.abilityId==='QA_LONG_CAST').map(e=>e.atMs);
+assert.deepEqual(starts(interruptBase).slice(0,2),[0,10000]);
+assert.deepEqual(starts(interruptSync).slice(0,2),[0,10300]);
+assert.equal(interruptSync.events.filter(e=>e.type==='interrupt').length>=1,true);
+
+// No token must preserve previous replay byte-for-byte for all three fixtures.
+assert.deepEqual(resourceBase,simulateCombat(resourceInput));
+assert.deepEqual(harmBase,simulateCombat(harmInput));
+assert.deepEqual(interruptBase,simulateCombat(interruptInput));
+console.log('PASS: resource generation, harmful resistance and interrupt recovery synchronization mechanics');
+
+// Named API rejects a token in the wrong channel and permits tactical review only explicitly.
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(resourceInput,{dungeonReward:resourceToken as never}),/dungeon_v2_engine_not_server_issued/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(resourceInput,{aiPolicy:'unknown' as never}),/unknown_ai_policy/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(resourceInput,{partySync:{} as never}),/party_sync_authority_/);
+
+// Full roster multiset coverage: duplicates may be legal in flexible modes,
+// but must never multiply a class-pair bonus. This exercises the pure plan,
+// not dungeon admission, DB ownership, or actual combat authorization.
+// Pin the CURRENT draft curve only; no coefficient or policy changes.
+const syncClasses=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
+const currentDraftScales=[0,100,100,80,65,55,50];
+assert.equal(syncClasses.length,9);
+assert.deepEqual(currentDraftScales.map((_,i)=>partySynchronizationScalePercentV2(i)),currentDraftScales);
+for(let i=1;i<currentDraftScales.length;i++)
+ assert.ok(partySynchronizationEquivalentLinkBudgetV2(i)>=partySynchronizationEquivalentLinkBudgetV2(i-1));
+const syncCatalogue=listPartySynchronizationsV2();
+assert.equal(syncCatalogue.length,18);
+assert.equal(new Set(syncCatalogue.map(p=>p.id)).size,18);
+assert.equal(new Set(syncCatalogue.map(p=>[...p.classes].sort().join('|'))).size,18);
+for(const c of syncClasses)assert.equal(syncCatalogue.filter(p=>p.classes.includes(c)).length,4);
+const rosterMultisets:ClassIdV2[][]=[];
+function collectSyncRosters(prefix:ClassIdV2[],start:number){
+ rosterMultisets.push(prefix);
+ if(prefix.length===4)return;
+ for(let i=start;i<syncClasses.length;i++)collectSyncRosters([...prefix,syncClasses[i]],i);
+}
+collectSyncRosters([],0);
+assert.equal(rosterMultisets.length,715);
+const partyModes:SyncModeV2[]=['dungeon','party_contract','party_event','guild_pve'];
+const linksSeen=new Set<string>();
+let checked=0,capped=0;
+for(const rosterClasses of rosterMultisets){
+ const roster=rosterClasses.map((classId,i)=>({classId,characterId:'QA_ROSTER_'+i}));
+ const uniqueClasses=new Set(rosterClasses);
+ const expected=syncCatalogue.filter(p=>p.classes.every(c=>uniqueClasses.has(c)));
+ const scale=currentDraftScales[expected.length];
+ assert.ok(Number.isInteger(scale));
+ const raw:Partial<Record<SyncStatV2,number>>={};
+ for(const p of expected)for(const [stat,bps] of p.bonuses)
+  raw[stat]=(raw[stat]??0)+Math.floor(bps*scale/100);
+ const totals:Partial<Record<SyncStatV2,number>>={};
+ for(const [stat,bps] of Object.entries(raw) as [SyncStatV2,number][])
+  totals[stat]=Math.min(bps,partySynchronizationCapBpsV2(stat));
+ for(const mode of partyModes){
+  const plan=planPartySynchronizationV2(mode,roster);
+  assert.deepEqual(plan,planPartySynchronizationV2(mode,[...roster].reverse()));
+  assert.deepEqual(plan.active.map(p=>p.id),expected.map(p=>p.id));
+  assert.equal(plan.scalePercent,scale);
+  assert.deepEqual(plan.totalsBps,totals);
+  assert.deepEqual(plan.recipientIds,expected.length?roster.map(r=>r.characterId).sort():[]);
+  assert.equal(plan.releaseEnabled,false);
+  assert.equal(plan.canAuthorizeCombat,false);
+  for(const p of plan.active)linksSeen.add(p.id);
+  const expectedCaps=(Object.entries(raw) as [SyncStatV2,number][]).filter(([stat,bps])=>bps>partySynchronizationCapBpsV2(stat))
+   .sort(([a],[b])=>a.localeCompare(b)).map(([stat,rawBps])=>({
+    stat,rawBps,cappedBps:partySynchronizationCapBpsV2(stat),discardedBps:rawBps-partySynchronizationCapBpsV2(stat),
+   }));
+  assert.deepEqual(plan.cappedStats,expectedCaps);
+  capped+=Number(expectedCaps.length>0);
+  checked++;
+ }
+ // Solo modes must never grant a party buff, even with repeated classes.
+ for(const mode of ['solo','individual_world_boss'] as const){
+  if(roster.length>1)assert.throws(()=>planPartySynchronizationV2(mode,roster),/party_sync_invalid_solo_roster/);
+  else{
+   const plan=planPartySynchronizationV2(mode,roster);
+   assert.equal(plan.active.length,0);
+   assert.deepEqual(plan.totalsBps,{});
+   assert.deepEqual(plan.recipientIds,[]);
+   assert.equal(plan.canAuthorizeCombat,false);
+  }
+ }
+}
+assert.equal(checked,2860);
+assert.equal(linksSeen.size,18);
+assert.ok(capped>0);
+assert.throws(()=>planPartySynchronizationV2('party_event',[
+ {classId:'BASTION',characterId:'QA_DUP'},{classId:'DAWNKEEPER',characterId:'QA_DUP'},
+]),/party_sync_invalid_participant/);
+console.log('PARTY_SYNC_ROSTER_MULTISET_EVIDENCE '+JSON.stringify({
+ rosterMultisets:rosterMultisets.length,partyModePlans:checked,soloModeChecks:rosterMultisets.length*2,
+ links:linksSeen.size,cappedPlans:capped,currentDraftScales,releaseApproved:false,
+}));

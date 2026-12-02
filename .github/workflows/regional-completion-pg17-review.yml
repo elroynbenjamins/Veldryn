@@ -1,0 +1,56 @@
+name: Regional completion 2.0 PostgreSQL review (private)
+on:
+  pull_request:
+    paths:
+      - 'tools/qa/regional-completion-pg17-*'
+      - '.github/workflows/regional-completion-pg17-review.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_review_only
+          POSTGRES_DB: regional_completion_review
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d regional_completion_review"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_review_only
+      PGDATABASE: regional_completion_review
+      REGIONAL_COMPLETION_DISPOSABLE_DB: YES_TEST_DATABASE
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assert disposable guards refuse unsafe connection settings
+        run: |
+          set -euo pipefail
+          reject() {
+            local pattern="$1"; shift
+            local output
+            if output=$("$@" 2>&1); then echo 'Unsafe fixture invocation unexpectedly succeeded'; exit 1; fi
+            grep -F "$pattern" <<< "$output"
+          }
+          reject 'Disposable DB opt-in required' env -u REGIONAL_COMPLETION_DISPOSABLE_DB bash tools/qa/regional-completion-pg17-review.sh
+          reject 'Unexpected DB name' env PGDATABASE=postgres bash tools/qa/regional-completion-pg17-review.sh
+          reject 'Refuse non-disposable connection settings' env PGHOST=invalid.example bash tools/qa/regional-completion-pg17-review.sh
+          reject 'Refuse non-disposable connection settings' env PGHOSTADDR=192.0.2.1 bash tools/qa/regional-completion-pg17-review.sh
+          reject 'Refuse non-disposable connection settings' env PGSERVICE=unsafe bash tools/qa/regional-completion-pg17-review.sh
+      - run: bash tools/qa/regional-completion-pg17-review.sh
+      - name: Reject a second run against the now-populated database
+        run: |
+          if output=$(bash tools/qa/regional-completion-pg17-review.sh 2>&1); then
+            echo 'Non-fresh database accepted'; exit 1
+          fi
+          grep -F 'Refuse non-fresh PG17 review database' <<< "$output"

@@ -1,0 +1,8 @@
+# Passes 106–115: curated material routing review (2026-12-02)
+HOLD. Hidden PR #2107 only. No staging, production, main or Frostfall writes.
+
+Predecessor 97fdb98 CI at inspection: six workflows successful, four running; Edge parity passed (46885992142). Combat job 46885992130 still in progress; canonical material/history step pending at inspection. No claim of passing new material tests yet.
+
+Added opt-in active-character material routing mode, distinct from existing inventory-only mode. Eight ordinary material IDs verified in items.ts at predecessor: GEM_DUST, COPPER_ORE, GREENWOOD_LOG, MOSS_FIBER, WOLF_PELT, IRONWOOD_LOG, DUNEWOOD, SUNSTONE_INGOT. Curated subset only, not a fully synchronized authoritative catalogue. No raw gems or special custody. 99,999 per bounded stack, first-stack routing matching game.ts, then shared Bank then overflow. Capacity uses private.commerce_entitlements_v1 (20261028000070 independent tiers) with +10/+10 inventory and +20/+30 Bank; no saved VIP cache trust. Existing over-capacity stock preserved. No new slot beyond capacity. Overflow expiry uses database clock and existing 72h rule, rejects expired nonempty overflow instead of reviving. Preserves unrelated stack metadata; does not coalesce unrelated historical overflow stacks. One revision CAS and same receipt/claimed history transaction. Unmounted; real concurrent entitlement changes, full custody/relational parity, parked material delivery, all catalogue IDs, XP and mixed grants remain unverified.
+
+Expanded disposable PGlite fixtures for bank, overflow, retry, expired stock, server VIP capacity, unknown item. Fresh CI required. RNG release gates unchanged. No merge or deployment.

@@ -44,6 +44,8 @@ const steps:Partial<Record<Language,readonly (readonly [string,string,string,str
  ],
 };
 const ui:Record<string,readonly string[]>={
+ 'Choose your first companion above. Any class can choose any role.':['Wähle oben deinen ersten Begleiter. Jede Klasse kann jede Rolle wählen.','Elige arriba tu primer compañero. Cualquier clase puede elegir cualquier rol.','Kies hierboven je eerste metgezel. Elke klasse kan elke rol kiezen.','Scegli sopra il tuo primo compagno. Ogni classe può scegliere qualsiasi ruolo.','Choisissez votre premier compagnon ci-dessus. Chaque classe peut choisir n’importe quel rôle.'],
+ 'Check the Codex for recruitment requirements and your next companion.':['Im Kodex findest du Rekrutierungsbedingungen und deinen nächsten Begleiter.','Consulta el códice para ver requisitos y tu próximo compañero.','Bekijk de codex voor wervingsvereisten en je volgende metgezel.','Consulta il codice per i requisiti e il tuo prossimo compagno.','Consultez le codex pour les conditions de recrutement et votre prochain compagnon.'],
  'Next: {area}':['Weiter: {area}','Siguiente: {area}','Volgende: {area}','Avanti: {area}','Suivant : {area}'],
  'Previous tip':['Voriger Tipp','Consejo anterior','Vorige tip','Consiglio precedente','Conseil précédent'],
  'Finish guide':['Guide beenden','Terminar guía','Gids afronden','Termina guida','Terminer le guide'],
@@ -74,6 +76,8 @@ const ui:Record<string,readonly string[]>={
 };
 // Explicit RU/TR text for the live context card and navigation actions.
 const liveGuideLocales:Record<string,readonly [string,string]>={
+ 'Choose your first companion above. Any class can choose any role.':['Выберите первого спутника выше. Любой класс может выбрать любую роль.','İlk yoldaşını yukarıdan seç. Her sınıf her rolü seçebilir.'],
+ 'Check the Codex for recruitment requirements and your next companion.':['Условия найма и следующего спутника ищите в справочнике.','Yeni yoldaş ve işe alım gereksinimleri için rehbere bak.'],
  "Open Roster":["Открыть список спутников","Kadroyu aç"],
  "Open Training":["Открыть тренировку","Eğitimi aç"],
  "Open Sanctuary":["Открыть святилище","Barınağı aç"],

@@ -4,7 +4,7 @@ import {offlineCapBreakdown} from '../core/game';
 import {gameAlert} from '../core/game-alerts';
 import {recentScreenText} from '../i18n/recent-screens';
 import type {GameState} from '../core/types';
-import {acknowledgeAfkReminder,pendingAfkReminder,registerAfkReminderCap} from './notification-preferences';
+import {claimAfkReminder,pendingAfkReminder,registerAfkReminderCap} from './notification-preferences';
 import {supabase} from './supabase';
 
 /** Online, opt-in AFK inbox consumer. Never schedules a speculative local timer. */
@@ -37,8 +37,9 @@ export function useAfkReminder(
     if(!current()||!reminder||reminder.characterId!==characterId||AppState.currentState!=='active')return;
     const key=accountId+':'+reminder.characterId+':'+reminder.lastClaimAtMs;
     if(shownRef.current.has(key))return;
-    // Acknowledge before showing so a restart/rapid refresh cannot double-prompt.
-    await acknowledgeAfkReminder(accountId,reminder);
+    // Only the winning device may present. A lost response fails closed.
+    const claimed=await claimAfkReminder(accountId,reminder);
+    if(!claimed)return;
     if(!current()||AppState.currentState!=='active')return;
     shownRef.current.add(key);
     if(shownRef.current.size>256)shownRef.current.delete(shownRef.current.values().next().value!);

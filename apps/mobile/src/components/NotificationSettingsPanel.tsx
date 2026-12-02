@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
 import {Panel} from './Panel';
@@ -6,7 +6,7 @@ import {SettingToggle} from './SettingToggle';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {registerDungeonReminderTimeZone} from '../online/dungeon-weekly-reminder';
 import {
- loadNotificationPreferences,saveNotificationPreferences,type NotificationPreferences,
+ loadNotificationPreferences,saveNotificationPreferences,notificationPreferencesMatch,type NotificationPreferences,
 } from '../online/notification-preferences';
 import {useGameTheme} from '../theme/ThemeContext';
 import {typography,type ThemeColors} from '../theme/theme';
@@ -32,7 +32,10 @@ export function NotificationSettingsPanel({online,language}:{online:boolean;lang
  const {session}=useAuthSession(),accountId=session?.user.id;
  const a=(v:string)=>recentScreenText(language,v);
  const [loaded,setLoaded]=useState<{accountId:string;current:NotificationPreferences;original:NotificationPreferences}|null>(null);
- const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
+ const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0);
+ const scope=online?accountId:undefined;
+ const liveScope=useRef(scope);liveScope.current=scope;
+ const requestRef=useRef<{accountId:string;busy:boolean}|null>(null);
  const [error,setError]=useState(''),[success,setSuccess]=useState(false);
  const data=loaded?.accountId===accountId?loaded:null,draft=data?.current;
  const disabled=!online||!accountId||!draft||busy||loading;
@@ -41,31 +44,41 @@ export function NotificationSettingsPanel({online,language}:{online:boolean;lang
   setSuccess(false);
  };
  useEffect(()=>{
-  if(!online||!accountId){setLoaded(null);return;}
-  let alive=true;
-  setLoaded(null);setError('');setLoading(true);setSuccess(false);
+  setLoaded(null);setError('');setSuccess(false);setBusy(false);setLoading(false);
+  if(!scope)return;
+  const request={accountId:scope,busy:false};requestRef.current=request;
+  const current=()=>requestRef.current===request&&liveScope.current===scope;
+  setLoading(true);
   void (async()=>{
    try{
-    await registerDungeonReminderTimeZone();
+    // Time-zone registration is optional; a failure must not mask a valid preference read.
+    await registerDungeonReminderTimeZone().catch(()=>{});
+    if(!current())return;
     const value=await loadNotificationPreferences();
-    if(alive)setLoaded({accountId,current:value,original:value});
+    if(current())setLoaded({accountId:scope,current:value,original:value});
    }catch{
-    if(alive)setError('Notification settings are unavailable. Try again after updating the app.');
-   }finally{if(alive)setLoading(false);}
+    if(current())setError('Notification settings are unavailable. Try again after updating the app.');
+   }finally{if(current())setLoading(false);}
   })();
-  return()=>{alive=false;};
- },[accountId,online]);
+  return()=>{if(requestRef.current===request)requestRef.current=null;};
+ },[scope,retry]);
  const save=async()=>{
-  if(disabled||!draft||!accountId)return;
-  setBusy(true);setError('');setSuccess(false);
+  const request=requestRef.current;
+  if(disabled||!draft||!scope||!request||request.accountId!==scope||request.busy||liveScope.current!==scope)return;
+  const current=()=>requestRef.current===request&&liveScope.current===scope;
+  request.busy=true;setBusy(true);setError('');setSuccess(false);
   try{
    await saveNotificationPreferences(draft);
+   if(!current())return;
    const latest=await loadNotificationPreferences();
-   setLoaded(prev=>prev?.accountId===accountId?{accountId,current:latest,original:latest}:prev);
+   if(!current())return;
+   if(!notificationPreferencesMatch(draft,latest))throw new Error('Notification preference readback mismatch.');
+   setLoaded(prev=>prev?.accountId===scope?{accountId:scope,current:latest,original:latest}:prev);
    setSuccess(true);
   }catch{
-   setError('Unable to save notification settings. Please try again.');
-  }finally{setBusy(false);}
+   // A write may have succeeded despite a lost response. Require a fresh read before another write.
+   if(current()){setLoaded(null);setError('Unable to save notification settings. Please try again.');}
+  }finally{request.busy=false;if(current())setBusy(false);}
  };
  const changed=Boolean(data&&JSON.stringify(data.current)!==JSON.stringify(data.original));
  return <Panel>
@@ -123,7 +136,8 @@ export function NotificationSettingsPanel({online,language}:{online:boolean;lang
     disabled={!changed||disabled} loading={busy}/>
    {success?<Text style={s.success}>{a('Notification settings saved.')}</Text>:null}
   </View>:null}
-  {error?<Text style={s.error}>{a(error)}</Text>:null}
+  {error?<Text accessibilityLiveRegion="polite" style={s.error}>{a(error)}</Text>:null}
+  {error&&!loading&&!busy&&scope?<GameButton compact title={a('Retry')} tone="secondary" onPress={()=>setRetry(value=>value+1)}/>:null}
  </Panel>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

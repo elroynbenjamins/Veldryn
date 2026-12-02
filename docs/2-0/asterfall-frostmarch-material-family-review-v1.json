@@ -706,6 +706,84 @@
             ],
             "note": "Rare intact fang; verify identity distinct from existing generic fang and use only for rare craft candidates."
           }
+        },
+        {
+          "id": "EQ2_FROSTFLAX",
+          "name": "Frostflax",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "unresolved_gather_candidate",
+            "level": 51,
+            "note": "Cold-hardy fibre; proposed independent herbalism/fibre node in first Frostmarch area; no verified grant."
+          }
+        },
+        {
+          "id": "EQ2_FROSTSALT",
+          "name": "Frostsalt",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "unresolved_gather_candidate",
+            "level": 51,
+            "note": "Mineral salt used in cold-resistant curing and metal finishing; proposed early mining deposit, distinct from rare Rimeglass."
+          }
+        },
+        {
+          "id": "EQ2_FROSTBOUND_INSIGNIA",
+          "name": "Frostbound Insignia",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_003",
+                "level": 50,
+                "hook": null
+              }
+            ],
+            "note": "Intact raider badge, unique armor reinforcement/engraving, new hook required."
+          }
+        },
+        {
+          "id": "EQ2_SNOWHORN_HORN",
+          "name": "Snowhorn Horn",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_001",
+                "level": 45,
+                "hook": null
+              }
+            ],
+            "note": "Intact horn for decorative inlay and reinforced grips; verify creature anatomy, new hook required."
+          }
+        },
+        {
+          "id": "EQ2_RIMECAP_HEART",
+          "name": "Rimecap Heart",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_006",
+                "level": 54,
+                "hook": null
+              }
+            ],
+            "note": "Concentrated spirit core for magical focus, distinct from ordinary Rime Essence; new hook required."
+          }
         }
       ],
       "components": [
@@ -893,6 +971,81 @@
           },
           "output": 1,
           "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_FROSTFLAX_WEAVE",
+          "name": "Frostflax Weave",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_FROSTFLAX": 3,
+            "EQ2_FROSTCLOTH": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_SALT_TEMPERED_PLATE",
+          "name": "Salt-Tempered Plate",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "FROSTIRON_INGOT": 2,
+            "EQ2_FROSTSALT": 1,
+            "EQ2_WINTER_OIL": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_SALT_CURED_LEATHER",
+          "name": "Salt-Cured Leather",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIMEWOLF_LEATHER": 2,
+            "EQ2_FROSTSALT": 1,
+            "EQ2_WINTER_OIL": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_INSIGNIA_SETTING",
+          "name": "Frostbound Insignia Setting",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_FROSTBOUND_INSIGNIA": 1,
+            "FROSTIRON_INGOT": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_HORN_INLAY",
+          "name": "Snowhorn Inlay",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_SNOWHORN_HORN": 1,
+            "EQ2_WHITEPINE_PLANK": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMECAP_FOCUS",
+          "name": "Rimecap Focus",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIMECAP_HEART": 1,
+            "EQ2_RIME_ESSENCE": 1,
+            "EQ2_FROSTFLAX_WEAVE": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
         }
       ],
       "bills": [
@@ -982,6 +1135,33 @@
             "EQ2_RIMEFANG_FOCUS": 1
           },
           "note": "Early rare trophy candidate; blueprint remains required, no boss reward or level-57+ material. Final bill should select one signature not both; example exercises component graph."
+        },
+        {
+          "id": "T5_COLD_RESISTANT_ARMOR_EXAMPLE",
+          "tier": 5,
+          "archetype": "plate armor",
+          "kind": "ordinary_entry",
+          "candidateLevel": 52,
+          "inputs": {
+            "EQ2_SALT_TEMPERED_PLATE": 6,
+            "EQ2_FROSTFLAX_WEAVE": 3,
+            "EQ2_SALT_CURED_LEATHER": 3,
+            "EQ2_INSULATED_LINING": 2
+          },
+          "note": "New fibre and salt nodes remain proposed, not available grants."
+        },
+        {
+          "id": "T5_SIGNATURE_COMPONENT_REVIEW",
+          "tier": 5,
+          "archetype": "signature components only",
+          "kind": "unique",
+          "candidateLevel": 56,
+          "inputs": {
+            "EQ2_INSIGNIA_SETTING": 1,
+            "EQ2_HORN_INLAY": 1,
+            "EQ2_RIMECAP_FOCUS": 1
+          },
+          "note": "Component graph coverage only, not a proposed combined equipment bill. Individual rare sets should use one distinct signature."
         }
       ]
     }

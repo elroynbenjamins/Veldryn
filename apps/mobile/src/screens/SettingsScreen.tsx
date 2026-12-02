@@ -34,7 +34,7 @@ import {acknowledgeGameGuide,guideDefinition,unlockedGameGuide} from '../core/on
 import {createGameGuideReadPreferenceStore} from '../core/game-guide-read-preferences';
 import {offlineCapBreakdown} from '../core/game';
 import {activityQueueCrossRegionAllowed} from '../core/activity-queue';
-import type {GameGuideId,GameGuideDestination} from '../core/onboarding';
+import type {GameGuideId,GameGuideDestination,GameGuideAction} from '../core/onboarding';
 
 type Props={
   remembranceArchive?:Extract<ChronicleView,{status:'ready'}>;
@@ -44,7 +44,7 @@ type Props={
   focusChatEmotes?:boolean;
   onChatEmotesFocusHandled?:()=>void;
   onSectionChange?:(section:SettingsSection|undefined)=>void;
-  onNavigateGuide?:(destination:GameGuideDestination)=>void;
+  onNavigateGuide?:(destination:GameGuideDestination,action?:GameGuideAction)=>void;
   onStartMainScreenTour?:()=>void;
   onResumeTutorial?:()=>void;
   onOpenUpdates?:()=>void;
@@ -295,7 +295,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       <Text selectable style={s.sub}>{appBuildText(language,'channel',{channel:APP_BUILD_INFO.releaseChannel})}</Text>
       {APP_BUILD_INFO.sourceCommit?<Text selectable style={s.sub}>{appBuildText(language,'source',{source:APP_BUILD_INFO.sourceCommit})}</Text>:null}
     </View>:null}
-  </ScrollView><GuideTopicModal onOpen={onNavigateGuide?destination=>{setGuideId(undefined);onNavigateGuide(destination)}:undefined} language={language} definition={guideId?guideDefinition(guideId):undefined} visible={!!guideId} canNavigate={guideId?guideDefinition(guideId).unlock(state):true} position={guideIndex>=0?{index:guideIndex+1,total:availableGuideIds.length}:undefined} onPrevious={guideIndex>0?()=>openGuide(availableGuideIds[guideIndex-1]):undefined} onNext={guideIndex>=0&&guideIndex<availableGuideIds.length-1?()=>openGuide(availableGuideIds[guideIndex+1]):undefined} onClose={()=>setGuideId(undefined)}/><ConfirmModal visible={confirmDefaults} title={a('Restore gameplay defaults?')} message={a('Combat safety and activity queue preferences will return to their defaults.')} confirmLabel={a('Restore defaults')} reduceMotion={state.settings.reduceMotion} onConfirm={()=>{setConfirmDefaults(false);restoreDefaults();}} onCancel={()=>setConfirmDefaults(false)}/><ConfirmModal visible={confirmDelete} title={a('Delete local save?')} message={a('This permanently removes local progress from this device. Online characters are not affected.')} confirmLabel={a('Delete local save')} danger reduceMotion={state.settings.reduceMotion} onConfirm={()=>{setConfirmDelete(false);onReset();}} onCancel={()=>setConfirmDelete(false)}/></View>;
+  </ScrollView><GuideTopicModal onOpen={onNavigateGuide?(destination,action)=>{setGuideId(undefined);onNavigateGuide(destination,action)}:undefined} language={language} definition={guideId?guideDefinition(guideId):undefined} visible={!!guideId} canNavigate={guideId?guideDefinition(guideId).unlock(state):true} position={guideIndex>=0?{index:guideIndex+1,total:availableGuideIds.length}:undefined} onPrevious={guideIndex>0?()=>openGuide(availableGuideIds[guideIndex-1]):undefined} onNext={guideIndex>=0&&guideIndex<availableGuideIds.length-1?()=>openGuide(availableGuideIds[guideIndex+1]):undefined} onClose={()=>setGuideId(undefined)}/><ConfirmModal visible={confirmDefaults} title={a('Restore gameplay defaults?')} message={a('Combat safety and activity queue preferences will return to their defaults.')} confirmLabel={a('Restore defaults')} reduceMotion={state.settings.reduceMotion} onConfirm={()=>{setConfirmDefaults(false);restoreDefaults();}} onCancel={()=>setConfirmDefaults(false)}/><ConfirmModal visible={confirmDelete} title={a('Delete local save?')} message={a('This permanently removes local progress from this device. Online characters are not affected.')} confirmLabel={a('Delete local save')} danger reduceMotion={state.settings.reduceMotion} onConfirm={()=>{setConfirmDelete(false);onReset();}} onCancel={()=>setConfirmDelete(false)}/></View>;
 }
 
 function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({

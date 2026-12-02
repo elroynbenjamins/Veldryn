@@ -19,7 +19,8 @@ function currentJob(job,lease,time){
   job.state==='leased'&&job.step==='revoke_provider'&&
   typeof job.leaseUntil==='string'&&Number.isFinite(Date.parse(job.leaseUntil))&&
   Date.parse(job.leaseUntil)>time&&
-  job.writeFenced===true&&job.sessionsAbsent===true&&job.staleJwtWritesDenied===true;
+  job.writeFenced===true&&job.sessionsAbsent===true&&job.staleJwtWritesDenied===true&&
+  job.identityInventoryVerified===true&&subjectOk(job.appleSubject);
 }
 function ackMatches(ack,lease,subject){
  return ack?.durable===true&&ack.accountId===lease.accountId&&
@@ -43,9 +44,9 @@ export function createAppleErasureRevocationStage({store,resolveKey,revoke,now=D
  if(!store||!['readJob','readGrant','reserveRevocation','writeAck','readAck','purgeGrant'].every(k=>typeof store[k]==='function')||
     typeof resolveKey!=='function'||typeof revoke!=='function'||typeof now!=='function')
   throw Error('ERASURE_STAGE_CONFIGURATION');
- const ready=async lease=>currentJob(await store.readJob(lease),lease,now());
- async function finish(lease,ack){
-  if(!ackMatches(ack,lease))return result('reconcile',lease.operationKey);
+ const ready=async lease=>{const job=await store.readJob(lease);return currentJob(job,lease,now())?job:null};
+ async function finish(lease,ack,subject){
+  if(!ackMatches(ack,lease,subject))return result('reconcile',lease.operationKey);
   try{
    await store.purgeGrant(lease,ack.receiptId);
    if(await store.readGrant(lease)!==null)return result('reconcile',lease.operationKey);
@@ -58,14 +59,16 @@ export function createAppleErasureRevocationStage({store,resolveKey,revoke,now=D
   async execute(lease){
    if(!validLease(lease))return result('blocked',null);
    try{
-    if(!await ready(lease))return result('blocked',lease.operationKey);
+    const job=await ready(lease);
+    if(!job)return result('blocked',lease.operationKey);
     const previous=await store.readAck(lease);
     if(previous!==null){
      // A committed acknowledgment survives crashes and must NEVER revoke again.
-     return finish(lease,previous);
+     return finish(lease,previous,job.appleSubject);
     }
     const row=await store.readGrant(lease);
-    if(!row||!subjectOk(row.subject)||!row.envelope)return result('authorization_required',lease.operationKey);
+    if(!row||!row.envelope)return result('authorization_required',lease.operationKey);
+    if(row.subject!==job.appleSubject)return result('blocked',lease.operationKey);
     let grant;
     try{grant=await openAppleErasureGrant({accountId:lease.accountId,requestId:lease.requestId,subject:row.subject},row.envelope,resolveKey)}
     catch{return result('blocked',lease.operationKey)}
@@ -75,7 +78,7 @@ export function createAppleErasureRevocationStage({store,resolveKey,revoke,now=D
     try{reserved=await store.reserveRevocation(lease,row.subject)}
     catch{return result('reconcile',lease.operationKey)}
     if(reserved?.reserved!==true||reserved.operationKey!==lease.operationKey)return result('reconcile',lease.operationKey);
-    try{if(!await ready(lease))return result('reconcile',lease.operationKey)}
+    try{const latest=await ready(lease);if(!latest||latest.appleSubject!==job.appleSubject)return result('reconcile',lease.operationKey)}
     catch{return result('reconcile',lease.operationKey)}
     try{
      const provider=await revoke(row.subject,grant);
@@ -85,7 +88,7 @@ export function createAppleErasureRevocationStage({store,resolveKey,revoke,now=D
      await store.writeAck(lease,{subject:row.subject,operationKey:lease.operationKey,disposition:'revoked'});
      const acknowledged=await store.readAck(lease);
      if(!ackMatches(acknowledged,lease,row.subject))return result('reconcile',lease.operationKey);
-     return finish(lease,acknowledged);
+     return finish(lease,acknowledged,job.appleSubject);
     }catch{return result('reconcile',lease.operationKey)}
    }catch{return result('blocked',lease.operationKey)}
   }

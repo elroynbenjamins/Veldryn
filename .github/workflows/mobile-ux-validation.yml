@@ -80,6 +80,8 @@ jobs:
           node .core-build/apps/mobile/tests/social-recruitment-ui-contract.js
       - name: Execute first-session tutorial and returning-player regression suite
         run: node .core-build/apps/mobile/tests/first-session-tutorial.js
+      - name: Rehearse all nine starter classes against current gameplay engine
+        run: node .core-build/apps/mobile/tests/starter-progression-rehearsal-review.js
       - name: Verify contextual travel UI (gathering availability is checked below)
         run: node tests/contextual-travel-ui-contract.cjs
       - name: Validate compact gathering tool rows and vault safety

@@ -23,6 +23,24 @@ create table private.apple_notification_inbox_candidate (
 alter table private.apple_notification_inbox_candidate enable row level security;
 revoke all on private.apple_notification_inbox_candidate from public,anon,authenticated,service_role;
 
+-- Every queued reconciliation has a durable, individually leased task.
+-- No replay after an uncertain worker result or expired lease.
+create table private.apple_notification_tasks_candidate (
+ notification_id uuid primary key references private.apple_notification_inbox_candidate(notification_id) on delete restrict,
+ state text not null default 'ready' check(state in ('ready','leased','reconcile','review','done')),
+ revision bigint not null default 0 check(revision>=0),
+ attempts integer not null default 0 check(attempts between 0 and 5),
+ lease_token uuid,
+ lease_until timestamptz,
+ next_attempt_at timestamptz not null default pg_catalog.clock_timestamp(),
+ last_error_code text check(last_error_code in ('provider_unavailable','database_unavailable','owner_mismatch','unprocessable_event','lease_expired')),
+ created_at timestamptz not null default pg_catalog.clock_timestamp(),
+ check ((state='leased' and lease_token is not null and lease_until is not null)
+   or (state<>'leased' and lease_token is null and lease_until is null))
+);
+alter table private.apple_notification_tasks_candidate enable row level security;
+revoke all on private.apple_notification_tasks_candidate from public,anon,authenticated,service_role;
+
 -- Atomic unique UUID + payload digest + work identity. A notification
 -- never grants entitlement: downstream must independently ask Apple for
 -- current signed transaction/subscription status and reconcile under lock.
@@ -50,7 +68,12 @@ begin
   account_id,original_transaction_id,transaction_id,state)
  values(p_id,p_digest,p_signed_ms,p_type,p_task,p_account,p_original,p_tx,next_state)
  on conflict(notification_id) do nothing;
- if found then return 'inserted';end if;
+ if found then
+  if p_task in ('reconcile_transaction','reconcile_subscription') then
+   insert into private.apple_notification_tasks_candidate(notification_id) values(p_id);
+  end if;
+  return 'inserted';
+ end if;
  select * into seen from private.apple_notification_inbox_candidate
  where notification_id=p_id for update;
  if not found or seen.payload_sha256 is distinct from p_digest

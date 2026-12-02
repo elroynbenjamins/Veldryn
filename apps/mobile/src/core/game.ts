@@ -304,11 +304,13 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  if(!state.character)throw new Error('Create a character first.');
  if(state.activity)throw new Error('Stop the current activity before starting the queue.');
  state=settleOutOfCombatRecovery(state,nowMs);
- const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state)),next=queue[index];
+ const settledCharacter=state.character;
+ if(!settledCharacter)throw new Error('Create a character first.');
+ const queue=normalizeActivityQueue(settledCharacter.activityQueue,activityQueueCapacity(state)),next=queue[index];
  if(!next)throw new Error('Action queue is empty.');
  try{
   const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
-  if(boundaryReview&&(prepared.activity||prepared.character?.id!==state.character.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
+  if(boundaryReview&&(prepared.activity||prepared.character?.id!==settledCharacter.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
   const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);
@@ -328,15 +330,15 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
       :next.kind==='processing'
        ?beginProcessingBatch(launch,next.targetId,nowMs)
      :startGathering(launch,next.targetId,nowMs);
-  if(next.kind==='combat'&&state.character!.activityQueueCombatRecovery){
+  if(next.kind==='combat'&&settledCharacter.activityQueueCombatRecovery){
    const firstCycle=combatRuntimeDetails(started,next.targetId).killCycleSeconds;
    if(simulateCombat(started,next.targetId,firstCycle).stoppedReason)throw new Error('Recover more health before resuming queued combat.');
   }
-  return {...started,activity:{...started.activity!,queueManaged:true,queueGoal:next.goal},character:{...started.character!,activityQueue:queue.filter((_,i)=>i!==index),activityQueuePausedReason:undefined,activityQueueCombatRecovery:next.kind==='combat'?undefined:state.character!.activityQueueCombatRecovery}};
+  return {...started,activity:{...started.activity!,queueManaged:true,queueGoal:next.goal},character:{...started.character!,activityQueue:queue.filter((_,i)=>i!==index),activityQueuePausedReason:undefined,activityQueueCombatRecovery:next.kind==='combat'?undefined:settledCharacter.activityQueueCombatRecovery}};
  }catch(error){
   const reason=error instanceof Error?error.message:'Queued action could not start.';
   if(throwOnFailure)throw new Error(reason);
-  return {...state,character:{...state.character!,activityQueue:queue,activityQueuePausedReason:reason}};
+  return {...state,character:{...settledCharacter,activityQueue:queue,activityQueuePausedReason:reason}};
  }
 }
 export function startNextQueuedActivity(state:GameState,nowMs:number,boundaryReview?:QueueBoundaryReview){

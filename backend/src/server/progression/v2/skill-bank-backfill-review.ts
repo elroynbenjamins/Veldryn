@@ -34,8 +34,8 @@ export async function backfillSkillBanksReviewV2(pool:CombatV2SqlPool,accountId:
    if(row.receipt_digest!==receipt.receiptDigest||row.source_revision!==String(expectedRevision))fail('receipt_conflict');
    // Retry never overwrites later earned XP; missing banks signal an incomplete
    // account lifecycle rather than silently recreating a deleted character.
-   const owned=await tx.query<{character_id:string}>(`select b.character_id::text from private.character_skill_banks_v2 b
-     join public.characters c on c.id=b.character_id where c.account_id=$1::uuid order by b.character_id`,[accountId]);
+   const owned=await tx.query<{character_id:string|null}>(`select b.character_id::text from public.characters c
+     left join private.character_skill_banks_v2 b on c.id=b.character_id where c.account_id=$1::uuid order by c.id`,[accountId]);
    const expected=receipt.projection.characters.map(c=>c.characterId).sort();
    if(digest(owned.rows.map(r=>r.character_id))!==digest(expected))fail('replay_roster_changed');
    await tx.query('COMMIT');started=false;return receipt;

@@ -28,3 +28,6 @@ export function projectCombinedClassMasteryUiV2(
  const current=xp-floor+fractionalXp,need=next-floor;
  return {level,current,need,ratio:level===100?1:Math.max(0,Math.min(1,current/need)),maxed:level===100};
 }
+
+/** A private authenticated transport must bind its principal outside this DTO. */
+export type CombinedMasteryReadV2=(characterId:string)=>Promise<CombinedClassMasteryEvidenceV2&{bankRevision:number}>;

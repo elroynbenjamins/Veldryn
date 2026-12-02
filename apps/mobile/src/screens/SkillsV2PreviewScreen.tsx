@@ -11,7 +11,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
 import {CombinedClassMasteryV2} from '../components/CombinedClassMasteryV2';
-import type {CombinedClassMasteryEvidenceV2} from '../core/combined-class-mastery-preview-v2';
+import type {CombinedClassMasteryEvidenceV2,CombinedMasteryReadV2} from '../core/combined-class-mastery-preview-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
 import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
@@ -95,8 +95,8 @@ function Chip({title,active,disabled=false,hint,onPress,C}:ChipProps){
 }
 
 export function SkillsV2PreviewScreen({
- classId,level,characterLabel,characterId,masteryEvidence,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
-}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
+ classId,level,characterLabel,characterId,masteryEvidence,masteryReader,onClose,passiveTree,onPassiveMutation,onPassiveRefresh,loadoutRepository,
+}:{classId:ClassId;level:number;characterLabel?:string;characterId?:string;masteryEvidence?:CombinedClassMasteryEvidenceV2;masteryReader?:CombinedMasteryReadV2;onClose?:()=>void;passiveTree?:PassiveTreeUiV2;onPassiveMutation?:(command:PassiveTreeCommandV2)=>Promise<void>;onPassiveRefresh?:()=>Promise<void>;loadoutRepository?:ChoiceLoadoutRepositoryV2}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compact=width<375||fontScale>=1.3;
@@ -315,7 +315,7 @@ export function SkillsV2PreviewScreen({
    <Text style={s.helper}>Build changes will be validated by the server, blocked during combat, and linked to character-specific presets. Your current gear/companion presets will not be erased or automatically converted.</Text>
   </Panel>
  </View>;
- if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence}/><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
+ if(loadoutRepository?.classId===classId)return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}><CombinedClassMasteryV2 classId={classId} characterId={loadoutRepository.characterId} evidence={masteryEvidence} reader={masteryReader}/><ChoiceLoadoutV2Preview repository={loadoutRepository} onClose={onClose??(()=>{})}/></ScrollView>;
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
@@ -324,7 +324,7 @@ export function SkillsV2PreviewScreen({
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <View style={s.previewNote}><Text style={s.previewText}>DEVELOPMENT PREVIEW · No live character changes</Text></View>
-  <CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence}/>
+  <CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence} reader={masteryReader}/>
   {scopedTree?<Panel style={s.panel}><View style={s.between}><Text style={s.skillName}>Passive stat tree</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} points</Text></View><Text style={s.helper}>Separate from ability talents. Choose your character stat growth.</Text><GameButton title="Open passive tree" onPress={()=>setShowPassiveTree(true)}/></Panel>:null}
   <Panel style={s.resource}>
    <ClassResourceMeterV2 value={{label:data.resource,current:0,max:data.cap}} preview/>

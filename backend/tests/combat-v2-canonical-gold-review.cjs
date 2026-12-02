@@ -251,6 +251,17 @@ async function run(){
   assert.deepEqual(await snapshot(),beforeMigration);
   assert.deepEqual(await backfillSkillBanksReviewV2(pool,accountId,revision,true),migration);
   assert.equal((await db.query('select count(*)::int as n from private.character_skill_bank_backfills_v2')).rows[0].n,1);
+  const {readMasteryReviewV2,handlePrivateMasteryReadV2}=require('../dist/server/progression/v2/skill-bank-read-review.js');
+  const principal='00000000-0000-4000-a000-000000000099';
+  const deps={pool,enabled:()=>true,authenticate:async token=>token==='fixture'?{accountId}:null,eligible:async()=>true};
+  await assert.rejects(readMasteryReviewV2(pool,accountId,characterId),/disabled/);
+  assert.equal(await readMasteryReviewV2(pool,principal,characterId,true),null);
+  const readInitial=await readMasteryReviewV2(pool,accountId,characterId,true);
+  assert.deepEqual(readInitial,{characterId,...migration.projection.characters[0].combinedClassSkill.combined,bankRevision:0});
+  assert.equal((await handlePrivateMasteryReadV2(deps,'Bearer fixture',{characterId})).status,200);
+  assert.equal((await handlePrivateMasteryReadV2(deps,'Bearer bad',{characterId})).status,401);
+  assert.equal((await handlePrivateMasteryReadV2(deps,'Bearer fixture',{characterId,accountId})).status,400);
+  assert.equal((await handlePrivateMasteryReadV2({...deps,eligible:async()=>false},'Bearer fixture',{characterId})).status,404);
   const xpStore=transactionalSoloRewardStoreV2({pool,writers,approvedPolicyIds:[policyId],canonicalMixedReviewOnly:true,canonicalClaimedHistoryReviewOnly:true,canonicalXpBanksReviewOnly:true,reviewProfessionTargets:['mining']});
   const banks=async()=>(await db.query('select character_id::text,mastery,profession_xp,bank_revision::text from private.character_skill_banks_v2 order by character_id')).rows;
   const initialBanks=await banks(),legacyBefore=await state();
@@ -260,6 +271,9 @@ async function run(){
   const xpAfter=await banks();
   assert.equal(xpAfter[0].mastery.xp,400);assert.equal(xpAfter[0].mastery.level,2);
   assert.equal(xpAfter[0].profession_xp.mining,210);assert.equal(xpAfter[0].bank_revision,'2');
+  const readAfter=await readMasteryReviewV2(pool,accountId,characterId,true);
+  assert.equal(readAfter.xp,400);assert.equal(readAfter.bankRevision,2);
+  assert.equal((await readMasteryReviewV2(pool,accountId,otherId,true)).xp,0);
   assert.deepEqual(xpAfter[1],initialBanks[1]);
   const goldAfter=await state();assert.equal(goldAfter.g,'125');assert.equal(goldAfter.rev,String(Number(legacyBefore.rev)+1));
   assert.deepEqual(goldAfter.parked,legacyBefore.parked);

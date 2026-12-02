@@ -65,7 +65,7 @@ export function ForgeOddsGuide({itemId,forgeLevel=1,alwaysOpen=false,textScale=1
   {alwaysOpen||open?<View style={[s.content,{borderTopColor:C.line},alwaysOpen&&s.directContent]}>
     <View style={s.sectionHead}>
      <Text style={[s.sectionTitle,{color:C.text}]}>{gt('Rarity')}</Text>
-     <Text style={[s.sectionItem,{color:C.muted}]} numberOfLines={1}>{item.name}</Text>
+     <Text style={[s.sectionItem,{color:C.muted}]}>{item.name}</Text>
     </View>
     <View style={s.chanceGrid}>
      {outcomes.map(row=>{
@@ -78,7 +78,7 @@ export function ForgeOddsGuide({itemId,forgeLevel=1,alwaysOpen=false,textScale=1
          },pressed&&s.pressed]}>
          <View style={s.tileHeading}>
           <View style={[s.rarityDot,{backgroundColor:meta.color}]}/>
-          <Text numberOfLines={1} style={[s.rarity,{color:C.dark?meta.color:meta.lightTextColor,flex:1}]}>{gt(translatedRarityName[meta.id])}</Text>
+          <Text style={[s.rarity,{color:C.dark?meta.color:meta.lightTextColor,flex:1}]}>{gt(translatedRarityName[meta.id])}</Text>
           {selected?<Text accessibilityElementsHidden style={{color:meta.color,fontSize:14,fontWeight:'800'}}>✓</Text>:null}
          </View>
          <View style={s.tileValues}>
@@ -176,13 +176,13 @@ const s=StyleSheet.create({
  summary:{fontSize:11,lineHeight:17,fontWeight:'700'},subtitle:{fontSize:11,lineHeight:16},
  chevron:{fontSize:19,fontWeight:'700'},
  content:{padding:12,gap:8,borderTopWidth:1},directContent:{borderTopWidth:0,padding:8},
- sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ sectionHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},
  sectionTitle:{fontSize:13,lineHeight:19,fontWeight:'800'},
  sectionItem:{fontSize:11,lineHeight:16,flexShrink:1,textAlign:'right'},
  chanceGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:7},
  chanceTile:{borderWidth:1.5,borderRadius:9,paddingHorizontal:9,paddingVertical:9,minHeight:68,justifyContent:'space-between',gap:6},
  tileHeading:{flexDirection:'row',alignItems:'center',gap:6,minWidth:0},
- tileValues:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
+ tileValues:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},
  tableLegend:{flexDirection:'row',justifyContent:'space-between',paddingHorizontal:10},
  rarityDot:{width:8,height:8,borderRadius:3,flexShrink:0},
  rarity:{fontSize:12,lineHeight:17,fontWeight:'800',flexShrink:1},
@@ -197,8 +197,8 @@ const s=StyleSheet.create({
  sliderTrack:{height:6,borderRadius:5,position:'relative',justifyContent:'center'},
  sliderFill:{height:6,borderRadius:5,position:'absolute',left:0},
  sliderThumb:{width:18,height:18,borderRadius:10,borderWidth:2,position:'absolute',marginLeft:-9},
- qualityRow:{flexDirection:'row',gap:6},
- qualityCell:{flex:1,minWidth:0,paddingVertical:8,paddingHorizontal:2,borderWidth:1,borderRadius:8,alignItems:'center',gap:2,minHeight:48},
+ qualityRow:{flexDirection:'row',flexWrap:'wrap',gap:6},
+ qualityCell:{flexGrow:1,flexBasis:60,minWidth:0,paddingVertical:8,paddingHorizontal:2,borderWidth:1,borderRadius:8,alignItems:'center',gap:2,minHeight:48},
  qualityAnchor:{fontSize:12,lineHeight:17,fontWeight:'800'},
  qualityEffect:{fontSize:11,lineHeight:15,fontWeight:'800'},
  preview:{padding:12,gap:5,borderWidth:1,borderRadius:10},

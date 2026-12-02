@@ -1,0 +1,57 @@
+name: Veldryn 2.0 foundations integration
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'backend/src/server/progression/v2/**'
+      - 'backend/src/server/equipment/**'
+      - 'backend/src/server/combat/v2/**'
+      - 'backend/src/server/combat/*-v2-*'
+      - 'backend/online/story-journal-*'
+      - 'tools/verify-v2-foundations-integration.mjs'
+      - '.github/workflows/v2-foundations-integration.yml'
+  workflow_dispatch:
+
+jobs:
+  integration-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            backend/pnpm-lock.yaml
+      - name: Verify coordinated hidden-release boundary
+        run: node tools/verify-v2-foundations-integration.mjs
+      - name: Install mobile
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck combined mobile foundations
+        working-directory: apps/mobile
+        run: pnpm typecheck
+      - name: Install backend
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Compile isolated Progression foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.progression-v2.json
+      - name: Compile isolated Equipment foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
+      - name: Compile isolated Enemies and Bosses foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.enemies-bosses-v2-review.json
+      - name: Compile isolated Combat RNG foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.combat-v2-rng-review.json
+      - name: Compile Scouting server foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.exploration-scouting.json

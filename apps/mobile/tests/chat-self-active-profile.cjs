@@ -4,7 +4,7 @@ const ts=require('typescript'),React=require('react'),{act,create}=require('reac
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const ctx=React.createContext(null),calls=[],powerCalls=[];
 let failNext=false,resolveManual;
-const row=(account,id)=>({accountId:account,displayName:account,character:{id,name:id},characterChoices:[{id:'main'},{id:'alt'}],achievementShowcaseIds:[],recordShowcaseIds:[],collectionShowcase:[],equippedGear:[]});
+const row=(account,id)=>({accountId:account,displayName:account,character:{id,name:id},characterChoices:[{id:'main'},{id:'alt'}],achievementShowcaseIds:[],recordShowcaseIds:[],collectionShowcase:[{kind:'profile_icon',id:'cosmetic:gloamward:portrait-seer'}],equippedGear:[]});
 const deps={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
  'react-native':{ActivityIndicator:'ActivityIndicator',Pressable:'Pressable',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x,hairlineWidth:1},useWindowDimensions:()=>({width:400,fontScale:1})},
@@ -22,7 +22,10 @@ const deps={
  '../online/coop-client':{coopClient:{profilePower:async account=>{powerCalls.push(account);return {combatPower:99};}}},
  '../online/social':{friendRelationshipState:async()=>({relationship:'none'}),socialInviteCapabilities:async()=>null},
  '../core/social-identity':{friendRelationshipActionPresentation:()=>({status:'none'})},
- '../core/profile-prestige':{profileRecordPrestige:()=>({})},
+ '../core/profile-prestige':{profileRecordPrestige:()=>({}),profileCollectionPrestige:()=>({})},
+ '../core/profile-cosmetic-access':{normalAnimatedCollectionVisible:ref=>!ref.id.startsWith('cosmetic:gloamward:')},
+ '../core/profile-presentation':{profileCollectionLabel:ref=>ref.id},
+ '../theme/profile-showcase-art':{profileShowcaseArt:()=>undefined},
  './GameModalSurface':{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'},
 };
 for(const name of ['ProfileShowcaseSection','ProfileEquippedGearShowcase','ProfileFavoriteHighlights','GameButton','CompactPlayerIdentity','PublicProfileScene','ProfileCharacterSelector'])deps['./'+name]={[name]:name};

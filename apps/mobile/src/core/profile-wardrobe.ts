@@ -123,7 +123,7 @@ function titleRows(state:GameState,nowMs:number):WardrobeRow[]{
 export function profileWardrobe(state:GameState,assets:WardrobeAssets,options?:{includeUnreleasedEffects?:boolean;nowMs?:number}):WardrobeCategory[]{
  const nowMs=options?.nowMs??Date.now();
  const byKind:Record<WardrobeKind,WardrobeRow[]>={icon:iconRows(state),scene:sceneRows(state,assets,nowMs),frame:frameRows(state,assets,nowMs),effect:effectRows(state,assets,options?.includeUnreleasedEffects),pet:petRows(state,assets),title:titleRows(state,nowMs)};
- const kinds=profileAnimatedEffectCategoryEnabled(state)||options?.includeUnreleasedEffects?WARDROBE_KINDS:WARDROBE_KINDS.filter(kind=>kind!=='effect');
+ const kinds=profileAnimatedEffectCategoryEnabled(state)?WARDROBE_KINDS:WARDROBE_KINDS.filter(kind=>kind!=='effect');
  return kinds.map(kind=>{const rows=byKind[kind],counted=rows.filter(row=>!row.clear);
   return {kind,label:WARDROBE_LABELS[kind],rows,owned:counted.filter(row=>row.unlocked).length,total:counted.length};});
 }

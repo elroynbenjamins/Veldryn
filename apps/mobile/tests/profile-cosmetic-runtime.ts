@@ -170,7 +170,7 @@ console.log('PASS: standard frames use dedicated artwork without replacing dunge
 
 ok(selfSource.includes('directBorder=newLuxeBorder(renderBorderId)??profileBorderSourceById.get(renderBorderId)')&&selfSource.includes('borderArt?.border??directBorder??'),'personal direct artwork takes priority');
 ok(publicSource.includes('profileBorderSourceById.get(renderBorderId)')&&publicSource.includes('borderArt?.border??directBorder??'),'public direct artwork takes priority');
-ok(stageSource.includes('directFrame=newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border')&&stageSource.includes('borderArt?.border??directFrame??'),'stage direct artwork takes priority');
+ok(stageSource.includes("directFrame=normalAnimatedOwnedVisible(state,'border',safe.border??'')?(newLuxeBorder(safe.border)??profileBorderSourceById.get(safe.border")&&stageSource.includes('borderArt?.border??directFrame??'),'stage direct artwork takes priority');
 
  // Presentation upgrade is deliberately separate from pinned authored art and parity manifests.
 for(const row of PROFILE_COSMETIC_RUNTIME){

@@ -4,7 +4,7 @@
  * metadata, not final class balance or proof of player-facing win rates.
  */
 import {strict as assert} from 'node:assert';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import type {CombatantDefinition,CombatInput} from '../../types';
 import {prepareAsterfallBossV2} from '../../boss-v2-asterfall-prototype';
 import {prepareRegionalBossV2} from '../../boss-v2-regional-prototype';

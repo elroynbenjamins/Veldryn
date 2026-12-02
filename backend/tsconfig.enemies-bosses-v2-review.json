@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": ".enemies-bosses-v2-review-build",
+    "noEmitOnError": true
+  },
+  "include": [
+    "src/server/combat/enemy-v2-prototype.ts",
+    "src/server/combat/boss-v2-asterfall-prototype.ts",
+    "src/server/combat/boss-v2-regional-prototype.ts",
+    "src/server/combat/v2/enemy-engine-authority.ts",
+    "src/server/combat/v2/enemy-kit-composer.ts",
+    "src/server/combat/v2/enemy-t1-intro-kit.ts",
+    "src/server/combat/v2/boss-counterplay-contract.ts",
+    "src/server/combat/v2/balance-diagnostics.ts",
+    "src/server/combat/v2/boss-pacing-diagnostics.ts",
+    "src/server/combat/v2/__tests__/balance-diagnostics.ts",
+    "src/server/combat/v2/__tests__/boss-counterplay-contract.ts",
+    "src/server/combat/v2/__tests__/boss-pacing-diagnostics.ts",
+    "src/server/combat/v2/__tests__/boss-trait-runtime.ts",
+    "src/server/combat/v2/__tests__/enemy-kit-composer.ts",
+    "src/server/combat/v2/__tests__/enemy-t1-intro-kit.ts"
+  ]
+}

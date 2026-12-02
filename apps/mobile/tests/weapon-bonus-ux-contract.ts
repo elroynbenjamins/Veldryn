@@ -8,9 +8,9 @@ const preview=read('src/components/EquipmentPreview.tsx');
 const bonusFormat=read('src/core/weapon-bonus-display.ts');
 const inspect=read('src/components/ItemQuickInspect.tsx');
 const recipeCard=read('src/components/RecipeCard.tsx');
-check(forge.includes('<RecipeCard key={recipe.id}')&&recipeCard.includes("detailTab==='stats'?<>"),
+check(forge.includes('<RecipeCard key={recipe.id}')&&recipeCard.includes("output.type==='gear'&&detailTab==='rolls'"),
   'Selected equipment must retain its own keyed Stats tab rather than sharing stale roll previews');
-check(recipeCard.includes('<WeaponBonusPool key={output.id} itemId={output.id}/>'),
+check(recipeCard.includes('<WeaponBonusPool key={output.id} itemId={output.id} alwaysOpen/>'),
   'The compact Stats tab must expose actual selected weapon and nonweapon bonus possibilities');
 check(pool.includes("weaponBonusConfig(itemId,'common')")&&pool.includes("equipmentBonusConfig(itemId,'common')")&&pool.includes('weaponBonusRange(base.tier,stat)')&&pool.includes('equipmentBonusRange(base.tier,stat,armor!.slot)'),
   'Possible rolls must use authoritative exact-tier and slot-aware ranges, not guessed UI values');

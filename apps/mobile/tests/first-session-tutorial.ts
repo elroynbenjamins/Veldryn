@@ -213,3 +213,63 @@ async function returningStorageChecks(){
  console.log('PASS returning tour storage: concurrent load/write, failure retry, restart, account isolation, stale evidence and detached preferences');
 }
 void returningStorageChecks().catch(error=>{throw error});
+
+
+import {starterUpgradePathReview} from '../src/core/starter-upgrade-path-review';
+const upgradePathScope={accountId:'upgrade-account',characterId:'upgrade-hero',revision:9};
+const noviceChestEvidence={
+ recipeId:'CRAFT_NOVICE_IRONWARDEN_CHEST',
+ outputItemId:'NOVICE_IRONWARDEN_CHEST',
+ recipeAvailable:true,
+ recipeAffordable:true,
+ craftState:'idle' as const,
+ inputs:[
+  {itemId:'COPPER_ORE',required:32,inventory:32,bank:0,sources:[{kind:'gathering' as const,sourceId:'GREENFIELDS_COPPER_OUTCROP',released:true,accessible:true}]},
+  {itemId:'GREENWOOD_LOG',required:32,inventory:32,bank:0,sources:[{kind:'gathering' as const,sourceId:'GREENWOOD_TREE',released:true,accessible:true}]},
+  {itemId:'MOSS_FIBER',required:8,inventory:5,bank:0,sources:[
+   {kind:'combat' as const,sourceId:'MOSS_RAT',released:true,accessible:true},
+   {kind:'quest' as const,sourceId:'QST_001',released:true,accessible:true},
+  ]},
+ ],
+};
+const upgradePathCases:[string,()=>void][]=[
+ ['novice chest reports the exact missing starter material and canonical sources',()=>{
+  const v=starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value:noviceChestEvidence});
+  assert.equal(v.id,'collect_materials');
+  if(!('missing' in v))throw Error('missing material projection');
+  assert.equal(v.missing.length,1);assert.equal(v.missing[0].itemId,'MOSS_FIBER');assert.equal(v.missing[0].needed,3);
+  assert.deepEqual(v.missing[0].sources.map(s=>s.sourceId),['MOSS_RAT','QST_001']);
+  assert.equal(v.authorizesAction,false);assert.equal(v.grantsReward,false);
+ }],
+ ['banked inputs count toward starter recipe readiness',()=>{
+  const value={...noviceChestEvidence,inputs:noviceChestEvidence.inputs.map(input=>input.itemId==='MOSS_FIBER'?{...input,inventory:5,bank:3}:input)};
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value}).id,'craft_ready');
+ }],
+ ['locked or unreleased material sources are never recommended',()=>{
+  const value={...noviceChestEvidence,inputs:noviceChestEvidence.inputs.map(input=>input.itemId==='MOSS_FIBER'?{...input,sources:input.sources.map(source=>({...source,accessible:false}))}:input)};
+  const v=starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value});
+  assert.equal(v.id,'missing_source');
+  if(!('missing' in v))throw Error('missing blocked material projection');
+  assert.equal(v.missing[0].sources.length,0);
+ }],
+ ['recipe lock and gold shortage stay distinct from material acquisition',()=>{
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value:{...noviceChestEvidence,recipeAvailable:false}}).id,'recipe_locked');
+  const held={...noviceChestEvidence,recipeAffordable:false,inputs:noviceChestEvidence.inputs.map(input=>({...input,inventory:input.required,bank:0}))};
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value:held}).id,'insufficient_gold');
+ }],
+ ['starter upgrade path rejects cross-account character and stale evidence',()=>{
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,accountId:'other',value:noviceChestEvidence}).id,'review_pending');
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,characterId:'other',value:noviceChestEvidence}).id,'review_pending');
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,revision:8,value:noviceChestEvidence}).id,'review_pending');
+ }],
+ ['duplicate material rows fail closed instead of double-counting holdings',()=>{
+  const value={...noviceChestEvidence,inputs:[...noviceChestEvidence.inputs,noviceChestEvidence.inputs[0]]};
+  assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value}).id,'review_pending');
+ }],
+ ['craft settlement states take precedence over new acquisition guidance',()=>{
+  for(const [state,id] of [['running','craft_running'],['claimable','claim_craft'],['pending','review_pending'],['failed','recover_craft']] as const)
+   assert.equal(starterUpgradePathReview(upgradePathScope,{...upgradePathScope,value:{...noviceChestEvidence,craftState:state}}).id,id);
+ }],
+];
+for(const [name,run] of upgradePathCases){run();console.log('PASS starter upgrade path: '+name)}
+console.log('PASS '+upgradePathCases.length+' starter upgrade path scenarios');

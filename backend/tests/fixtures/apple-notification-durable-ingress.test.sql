@@ -26,7 +26,6 @@ begin
  outcome:=private.apple_accept_notification_candidate(notification,digest,1800000000000,
   'DID_RENEW','reconcile_subscription',account,'1001','1002');
  if outcome<>'duplicate' then raise exception 'IDENTICAL_RETRY_NOT_DEDUPED';end if;
- for denied in select false loop end loop;
  denied:=false;
  begin perform private.apple_accept_notification_candidate(notification,repeat('b',64),1800000000000,
    'DID_RENEW','reconcile_subscription',account,'1001','1002');

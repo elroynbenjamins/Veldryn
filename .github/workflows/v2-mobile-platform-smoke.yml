@@ -4,6 +4,8 @@ on:
     paths:
       - 'apps/mobile/**'
       - '.github/workflows/v2-mobile-platform-smoke.yml'
+      - 'tools/audit-v2-mobile-export.mjs'
+      - 'tools/test-v2-mobile-layout-review.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,9 +31,13 @@ jobs:
         with:
           node-version: '22.16.0'
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - run: pnpm exec expo install --check
+      - run: node ../../tools/audit-v2-mobile-export.mjs --self-test
       - name: Validate narrow screen and large text layout policy
         run: node --experimental-strip-types ../../tools/test-v2-mobile-layout-review.mjs
       - run: pnpm typecheck
@@ -76,5 +82,12 @@ jobs:
       - name: Verify existing Android export budget
         if: matrix.platform == 'android'
         run: node ../../tools/validate-mobile-export-budget.mjs "$RUNNER_TEMP/mobile-android"
+      - name: Audit logical asset and bundle bytes, without deleting assets
+        run: node ../../tools/audit-v2-mobile-export.mjs "$RUNNER_TEMP/mobile-${{ matrix.platform }}" > "$RUNNER_TEMP/export-${{ matrix.platform }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-export-audit-${{ matrix.platform }}
+          path: ${{ runner.temp }}/export-${{ matrix.platform }}.json
+          retention-days: 7
       - name: Report export size (not installed-app size)
         run: du -sh "$RUNNER_TEMP/mobile-${{ matrix.platform }}"

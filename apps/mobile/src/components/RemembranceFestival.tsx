@@ -1,8 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
-import {AppState,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {AccessibilityInfo,AppState,Image,ImageBackground,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {RemembranceFestivalView,ChronicleView,ChronicleMetric} from '../content/remembrance-view';
 import {remembranceDisplayRows} from '../content/remembrance-display';
 import {REMEMBRANCE_VOUCHERS,type RemembranceKind} from '../content/remembrance-policy';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {remembranceHero,remembranceTickets} from '../theme/remembrance-visuals';
+import {RemembranceFireworks} from './RemembranceFireworks';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
 import {remembranceText,type RemembranceTextKey} from '../i18n/remembrance';
@@ -20,7 +23,7 @@ import {EVENT_COMPANIONS} from '../content/event-companions-v2';
 type Tab='year'|'shop';
 const kinds:RemembranceKind[]=['pet','companion','emote'];
 const chronicleGroups:readonly {label:RemembranceTextKey;icon:UiIconName;keys:readonly ChronicleMetric['key'][]}[]=[
- {label:'adventure',icon:'character',keys:['monstersDefeated','charactersCreated']},
+ {label:'adventure',icon:'character',keys:['monstersDefeated','foodEaten','charactersCreated']},
  {label:'gathering',icon:'skills',keys:['oreMined','woodCollected','fishCaught','herbsGathered']},
  {label:'professions',icon:'inventory',keys:['itemsCrafted','professionActions']},
  {label:'time',icon:'calendar',keys:['estimatedOnlineSeconds','activitySeconds']},
@@ -92,6 +95,25 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  const C=useGameTheme(),language=useGameLanguage(),t=(key:RemembranceTextKey)=>remembranceText(language,key),gl=(value:string)=>localizeGameplay(language,value);
  const [tab,setTab]=useState<Tab>('year'),[kind,setKind]=useState<RemembranceKind>('pet'),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false);
  const lock=useRef(false),mounted=useRef(true);
+ const [opened,setOpened]=useState(false),[seenLoaded,setSeenLoaded]=useState(false),[celebrate,setCelebrate]=useState(false),[systemReduceMotion,setSystemReduceMotion]=useState(true);
+ const revealKey='veldryn:remembrance:opened:'+view.accountId+':'+view.year;
+ useEffect(()=>{
+  let active=true;setSeenLoaded(false);setOpened(false);setCelebrate(false);
+  void AsyncStorage.getItem(revealKey).then(value=>{if(active)setOpened(value==='1')}).catch(()=>{}).finally(()=>{if(active)setSeenLoaded(true)});
+  return()=>{active=false};
+ },[revealKey]);
+ useEffect(()=>{
+  let active=true;void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(active)setSystemReduceMotion(value)}).catch(()=>{});
+  const subscription=AccessibilityInfo.addEventListener('reduceMotionChanged',setSystemReduceMotion);
+  return()=>{active=false;subscription.remove()};
+ },[]);
+ useEffect(()=>{if(reduceMotion||systemReduceMotion||tab!=='year'||view.chronicle.status!=='ready')setCelebrate(false)},[reduceMotion,systemReduceMotion,tab,view.chronicle.status]);
+ const openSummary=()=>{
+  if(!seenLoaded||opened||view.chronicle.status!=='ready'||stale)return;
+  setOpened(true);void AsyncStorage.setItem(revealKey,'1').catch(()=>{});
+  if(!reduceMotion&&!systemReduceMotion)setCelebrate(true);
+ };
+
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const {width,fontScale}=useWindowDimensions(),two=width>=360&&fontScale<1.3;
  const entries=remembranceDisplayRows(view),visible=entries.filter(row=>row.kind===kind);
@@ -117,18 +139,28 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
  const close=()=>{if(!busy)setSelected(null)};
  const pet=selection?.kind==='pet'?[...EVENT_PET_COLLECTIBLES,...FROSTFALL_PETS].find(row=>row.id===selection.reward.id):undefined;
  const companion=selection?.kind==='companion'?EVENT_COMPANIONS.find(row=>row.id===selection.reward.id):undefined;
- return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.page}>
-  <ImageBackground source={require('../../assets/card-backgrounds/cosmic_gate_wide_v2.webp')} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
+ return <View style={s.root}><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.page}>
+  <ImageBackground source={remembranceHero} resizeMode="cover" style={[s.hero,{borderColor:C.selectionLine}]} imageStyle={s.heroImage}>
    <View style={s.shade}/><View style={s.heroCopy}>
     <View style={s.heroKickerRow}><View style={s.heroRule}/><Text style={s.heroKicker}>2026 / 2027</Text><View style={s.heroRule}/></View><Text style={s.heroTitle}>{t('title')}</Text>
     <Text style={s.heroSubtitle}>{t('subtitle')}</Text>
    </View>
   </ImageBackground>
   <BoardTabs<Tab> label={t('title')} items={[{id:'year',label:t('year')},{id:'shop',label:t('shop')}]} value={tab} onChange={setTab}/>
-  {tab==='year'?<RemembranceChroniclePanel view={view.chronicle}/>:<View style={s.stack}>
+  {tab==='year'?<View style={s.stack}>
+   {view.chronicle.status==='ready'&&!opened?<Panel accentColor={C.selectionLine}>
+    <View style={s.detailRow}>{remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} style={s.chronicleTicket} resizeMode="contain"/>:<UiIcon name="calendar" size={44}/>}<View style={s.flex}><Text style={[s.heading,{color:C.text}]}>{t('chronicle')}</Text><Text style={[s.copy,{color:C.muted}]}>{t('summaryReady')}</Text></View></View>
+    <GameButton title={t('openSummary')} disabled={!seenLoaded||stale} onPress={openSummary}/>
+   </Panel>:<RemembranceChroniclePanel view={view.chronicle}/>}
+   <Panel><Text style={[s.eyebrow,{color:C.muted}]}>{t('vouchers')}</Text><View style={[s.vouchers,!two&&s.vouchersStack]}>{kinds.map(k=><Pressable key={k} accessibilityRole="button" accessibilityLabel={t(k)+' '+view.remaining[k]+'/'+REMEMBRANCE_VOUCHERS[k]} onPress={()=>{setKind(k);setTab('shop')}} style={[s.voucher,{backgroundColor:C.panel2,borderColor:C.line}]}>
+    {remembranceTickets[k]?<Image source={remembranceTickets[k]} style={s.ticket} resizeMode="contain"/>:null}
+    <Text style={[s.large,{color:C.accent}]}>{view.remaining[k]}/{REMEMBRANCE_VOUCHERS[k]}</Text><Text style={[s.meta,{color:C.text,textAlign:'center'}]}>{t(k)}</Text>
+   </Pressable>)}</View><GameButton compact tone="secondary" title={t('shop')} onPress={()=>setTab('shop')}/></Panel>
+  </View>:<View style={s.stack}>
    <Panel>
     <Text style={[s.eyebrow,{color:C.muted}]}>{t('vouchers')}</Text>
     <View style={[s.vouchers,!two&&s.vouchersStack]}>{kinds.map(k=><Pressable key={k} accessibilityRole="button" accessibilityState={{selected:kind===k}} accessibilityLabel={t(k)+' '+view.remaining[k]+'/'+REMEMBRANCE_VOUCHERS[k]} onPress={()=>{setKind(k);setSelected(null)}} style={[s.voucher,{backgroundColor:kind===k?C.selection:C.panel2,borderColor:kind===k?C.selectionLine:C.line}]}>
+     {remembranceTickets[k]?<Image source={remembranceTickets[k]} style={s.ticket} resizeMode="contain"/>:null}
      <Text style={[s.large,{color:C.accent}]}>{view.remaining[k]}/{REMEMBRANCE_VOUCHERS[k]}</Text><Text style={[s.meta,{color:C.text,textAlign:'center'}]}>{t(k)}</Text>
     </Pressable>)}</View>
     {view.phase==='claiming'?<Text style={[s.copy,{color:C.warning}]}>{t('claimPeriod')}</Text>:null}
@@ -162,9 +194,10 @@ export function RemembranceFestival({view,reduceMotion,stale=false,onRedeem,onRe
     </ScrollView>
    </View>:null}
   </GameModalSurface>
- </ScrollView>;
+ </ScrollView>{celebrate&&!reduceMotion&&!systemReduceMotion&&tab==='year'?<RemembranceFireworks onComplete={()=>setCelebrate(false)}/>:null}</View>;
 }
 const s=StyleSheet.create({
+ root:{flex:1,minHeight:0,position:'relative'},ticket:{width:'100%',height:50},chronicleTicket:{width:88,height:66},
  page:{padding:12,gap:12,paddingBottom:24},stack:{gap:10},flex:{flex:1,minWidth:0,gap:4},
  hero:{minHeight:152,justifyContent:'flex-end',overflow:'hidden',borderRadius:10,borderWidth:1},heroImage:{borderRadius:10},shade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'rgba(12,13,28,0.58)'},heroCopy:{padding:14,gap:4},
  heroKickerRow:{flexDirection:'row',alignItems:'center',gap:8},heroRule:{width:18,height:1,backgroundColor:'#e4bd80',opacity:.8},

@@ -6,6 +6,9 @@ import type {GameCommand} from '../core/game-commands';
 import {FAITH_TIERS,FAITH_BLESSINGS,FAITH_BLESSING_GROUPS,faithBlessingDef,faithBlessingEffectLabel} from '../content/faith';
 import {affordableFaithPracticeCount,blessingRows,faithLevel,faithPracticeAvailability,faithPracticeRefund,MAX_FAITH_PRACTICES,holyWaterAvailable,activeFaithPreferences} from '../core/faith';
 import {progressWithinLevel} from '../core/progression';
+import {formatGameNumber} from '../core/number-format';
+import {progressAnticipation} from '../core/progress-anticipation';
+import {ActivityArtwork} from './ActivityArtwork';
 import {Panel} from './Panel';
 import {GameButton} from './GameButton';
 import {spacing,typography,type ThemeColors} from '../theme/theme';
@@ -18,7 +21,9 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
  const [expandedGroups,setExpandedGroups]=useState<Record<string,boolean>>({});
  const pending=useRef(false);
  const c=state.character;if(!c)return null;
- const faith=activeFaithPreferences(state),level=faithLevel(state),water=holyWaterAvailable(state),progress=progressWithinLevel(Math.max(faith.xp,state.skills.find(row=>row.skillId==='faith')?.xp??0),level);
+ const faith=activeFaithPreferences(state),level=faithLevel(state),water=holyWaterAvailable(state),totalXp=Math.max(faith.xp,state.skills.find(row=>row.skillId==='faith')?.xp??0),progress=progressWithinLevel(totalXp,level);
+ const fmt=(value:number)=>formatGameNumber(value,state.settings.numberMode,state.settings.language);
+ const anticipation=level>=100?{band:'none' as const,remaining:0}:progressAnticipation(progress.current,progress.need,{nearAt:.88,urgentAt:.97});
  const progressRatio=level>=100?1:Math.min(1,progress.current/Math.max(1,progress.need));
  const reservation=state.activity?.kind==='faith'?state.activity.faithPractice:undefined;
  const activeTierId=faith.practice?.tierId??reservation?.tierId,activeRemaining=faith.practice?.remaining??reservation?.remainingPractices??0;
@@ -30,9 +35,10 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
  const run=async(command:GameCommand)=>{if(pending.current)return;pending.current=true;setBusy(true);setError('');try{await onCommand(command);}catch(e){setError(e instanceof Error?e.message:gt("Action failed."));}finally{pending.current=false;setBusy(false);}};
  return <>
   {!blessingsOnly?<><Panel accentColor={C.special}>
-   <View style={[s.heroRow,stackActions&&s.sectionHeadingStack]}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{gt("Faith")} · {gt("Devotion")}</Text></View><View style={s.waterBadge}><Text style={s.waterValue}>{water.toLocaleString()}</Text><Text style={s.waterLabel}>{gt("HOLY WATER")}</Text></View></View><Text style={s.practiceNote}>{gt("Holy Water is reserved when a practice starts. Unused Water is refunded when you stop or mastery ends the session.")}</Text>
-   <View style={s.progressMeta}><Text style={s.progressText}>{level>=100?gt("Faith mastered"):`${progress.current.toLocaleString()} / ${progress.need.toLocaleString()} XP to next level`}</Text><Text style={s.level}>Lv {level}</Text></View>
+   <View style={[s.heroRow,stackActions&&s.sectionHeadingStack]}><ActivityArtwork id="faith" size={40}/><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{gt("Faith")} · {gt("Devotion")}</Text><Text style={s.progressText}>{fmt(totalXp)} XP</Text></View><View style={s.waterBadge}><Text style={s.waterValue}>{water.toLocaleString()}</Text><Text style={s.waterLabel}>{gt("HOLY WATER")}</Text></View></View><Text style={s.practiceNote}>{gt("Holy Water is reserved when a practice starts. Unused Water is refunded when you stop or mastery ends the session.")}</Text>
+   <View style={s.progressMeta}><Text style={s.progressText}>{level>=100?gt("Faith mastered"):`${fmt(progress.current)} / ${fmt(progress.need)} XP · ${Math.min(99,Math.floor(progressRatio*100))}%`}</Text><Text style={s.level}>Lv {level}</Text></View>
    <View style={s.track}><View style={[s.fill,{width:`${Math.max(level>=100?100:3,progressRatio*100)}%`}]}/></View>
+   {anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={s.progressText}>{gt('{xp} XP to Level {level}',{xp:fmt(Math.ceil(anticipation.remaining)),level:level+1})}</Text>:null}
    {active&&activeTier?<View style={s.activeCard}><View style={s.between}><View style={s.flex}><Text style={s.activeLabel}>{gt("Practice in progress").toLocaleUpperCase(language)}</Text><Text style={s.activeName}>{activeTier.name}</Text><Text style={s.body}>{activeRemaining} remaining · {activeTier.water} Holy Water each · {activeTier.seconds}s each</Text></View><Text style={s.activeCount}>{activeRemaining}</Text></View><GameButton compact title={gt("Stop & refund unused")} tone="secondary" disabled={busy} onPress={()=>run({type:'stop'})}/></View>:null}
   </Panel>
   <View style={s.practiceList}>
@@ -44,7 +50,7 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
   <Panel>
    {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={s.error}>{error}</Text>:null}
    {busy?<ActivityIndicator accessibilityLabel={gt("Saving...")} color={C.accent} size="small"/>:null}
-   <View style={[s.sectionHeading,stackActions&&s.sectionHeadingStack]}><View style={s.flex}>{!blessingsOnly?<Text style={s.title}>{gt("ACTIVE BLESSINGS")}</Text>:null}<Text style={s.selectedBlessing}>{`${selectedCount}/${FAITH_BLESSING_GROUPS.length}`}</Text></View><View style={s.hideButton}><GameButton compact title={faith.hideWeakerBlessings?gt("Show all"):gt("Hide weaker")} tone="secondary" disabled={busy} onPress={()=>run({type:'faith_hide',args:{enabled:!faith.hideWeakerBlessings}})}/></View></View>
+   <View style={[s.sectionHeading,stackActions&&s.sectionHeadingStack]}><View style={s.flex}>{!blessingsOnly?<Text style={s.title}>{gt("ACTIVE BLESSINGS")}</Text>:null}<Text style={s.selectedBlessing}>{`${selectedCount}/${FAITH_BLESSING_GROUPS.length}`}</Text></View><View style={s.hideButton}><GameButton compact title={faith.hideWeakerBlessings?gt("Show all"):gt("Hide weaker")} tone="secondary" disabled={busy} onPress={()=>{if(faith.hideWeakerBlessings)setExpandedGroups(Object.fromEntries(FAITH_BLESSING_GROUPS.map(group=>[group.id,true])));else setExpandedGroups({});void run({type:'faith_hide',args:{enabled:!faith.hideWeakerBlessings}});}}/></View></View>
    <Text style={s.practiceNote}>{gt("Equip one blessing per category. Star useful alternatives to keep them visible.")}</Text>
    {FAITH_BLESSING_GROUPS.map(group=>{
     // Keep the equipped choice at the top, followed by available alternatives and locked goals.
@@ -52,7 +58,7 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
     const blessings=visibleBlessings.filter(row=>group.families.includes(row.family)).sort((a,b)=>
      Number(b.id===equippedId)-Number(a.id===equippedId)||Number(a.level>level)-Number(b.level>level)||b.level-a.level);
     if(!blessings.length)return null;
-    const expanded=expandedGroups[group.id]??false;
+    const expanded=expandedGroups[group.id]??!equippedId;
     const shown=expanded?blessings:blessings.filter(row=>row.id===equippedId||faith.favoriteBlessingIds.includes(row.id));
     const hasAlternatives=blessings.length>0&&blessings.some(row=>row.id!==equippedId&&!faith.favoriteBlessingIds.includes(row.id));
     return <View key={group.id} style={s.blessingGroup}>
@@ -72,7 +78,7 @@ export function FaithPanel({state,onCommand,blessingsOnly=false}:{state:GameStat
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  flex:{flex:1,minWidth:0},heroRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm},eyebrow:{...typography.caption,color:C.special,fontWeight:'900',letterSpacing:1},title:{...typography.title,color:C.text},body:{...typography.body,color:C.muted},waterBadge:{minWidth:74,alignItems:'center',paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:C.special,borderRadius:10,backgroundColor:C.specialSurface},waterValue:{...typography.title,color:C.special},waterLabel:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:.7},
- progressMeta:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},progressText:{...typography.caption,color:C.muted},level:{...typography.bodyStrong,color:C.accent},track:{height:8,borderRadius:5,backgroundColor:C.bg,overflow:'hidden'},fill:{height:'100%',borderRadius:5,backgroundColor:C.special},
+ progressMeta:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:6},progressText:{...typography.caption,color:C.muted},level:{...typography.bodyStrong,color:C.accent},track:{height:8,borderRadius:5,backgroundColor:C.bg,overflow:'hidden'},fill:{height:'100%',borderRadius:5,backgroundColor:C.special},
  activeCard:{gap:6,padding:spacing.sm,borderWidth:1,borderColor:C.special,borderRadius:10,backgroundColor:C.specialSurface},activeLabel:{...typography.caption,color:C.special,fontWeight:'900',letterSpacing:.8},activeName:{...typography.bodyStrong,color:C.text},activeCount:{...typography.title,color:C.special},
  sectionHeading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},sectionHeadingStack:{flexWrap:'wrap'},sectionLabel:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.9},pressed:{opacity:.72},
  practiceNote:{...typography.caption,color:C.muted,lineHeight:17},practiceList:{gap:6},practiceInstruction:{fontSize:13,lineHeight:19,color:C.muted,textAlign:'center',fontWeight:'600',paddingBottom:2},practiceCard:{minHeight:64,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},practiceCardActive:{borderColor:C.good,backgroundColor:C.goodSurface},practiceCardLocked:{opacity:.6},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},inline:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:6},practiceName:{...typography.bodyStrong,color:C.text},practiceMeta:{...typography.caption,color:C.muted},practiceActiveMeta:{...typography.caption,color:C.good,fontWeight:'800'},practiceXp:{...typography.caption,color:C.accentSoft,fontWeight:'900'},lockTag:{fontSize:9,color:C.warning,fontWeight:'900',letterSpacing:.7},activeTag:{fontSize:9,color:C.good,fontWeight:'900',letterSpacing:.7},

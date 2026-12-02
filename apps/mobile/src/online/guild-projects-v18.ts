@@ -3,15 +3,17 @@ import {myGuild} from './social';
 import {ShortLivedReadCache} from '../core/short-lived-read-cache';
 import type {GuildActivityView,GuildProjectFocus,GuildProjectKind} from '../core/guild-projects-v18';
 import {claimableGuildProjectRewardIds} from '../core/guild-project-reward-attention';
+import type {GuildProjectDailyEffort} from '../core/guild-project-daily-effort';
 
 type ProjectRow={
  id:string;guild_id:string;template_id:string;definition_snapshot:Record<string,unknown>|null;kind:GuildProjectKind;focus:GuildProjectFocus;slot_index:number;status:'active'|'completed'|'expired'|'cancelled';
- target_points:number|string;completion_points:number|string;combat_points:number|string;skilling_points:number|string;cycle_key?:string|null;meaningful_contributors:number;minimum_meaningful_contributors:number;meaningful_contributor_threshold:number;personal_reward_threshold:number;ends_at?:string|null;started_at:string;
+ target_points:number|string;completion_points:number|string;combat_points:number|string;skilling_points:number|string;single_account_completion_share_cap:number|string;cycle_key?:string|null;meaningful_contributors:number;minimum_meaningful_contributors:number;meaningful_contributor_threshold:number;personal_reward_threshold:number;ends_at?:string|null;started_at:string;
 };
 type ProgressRow={project_instance_id:string;account_id:string;raw_points:number|string;completion_points:number|string;combat_points:number|string;skilling_points:number|string};
 type ResourceRow={project_instance_id:string;resource_kind:'gold'|'item';resource_id:string;target_amount:number|string;contributed_amount:number|string};
 type ActivityRow={id:string;kind:string;title:string;body?:string|null;created_at:string};
 type EffortSourceRow={project_id:string;account_id:string;source:'combat'|'gathering'|'crafting'|'donation';points:number|string};
+type DailyEffortRow={project_id:string;earned_day:string;credited_ms:number|string;cap_ms:number|string};
 type RosterRow={account_id:string;display_name:string;role:string};
 type CandidateRow={id:string;cycleKey:string;templateId:string;name:string;description:string;focus:'combat'|'skilling'|'mixed';expiresAt:string;guildXp:number|string;goldReward:number|string;mode:string;voteCount:number;myVote:boolean;difficulty?:string;effortPerMember?:number|string};
 
@@ -20,10 +22,14 @@ export interface OnlineGuildProjectMemberContribution{
  accountId:string;displayName:string;role:string;points:number;combatPoints:number;gatheringPoints:number;craftingPoints:number;donationPoints?:number;meaningful:boolean;
 }
 export interface OnlineGuildProjectSupplyItem{itemId:string;name:string;category:'wood'|'fish'|'ore';value:number;available:number}
+/** Account-scoped snapshot: exact personal ceiling after this member's prior category donations. */
+export interface OnlineGuildProjectSupplyAllowance{
+ category:'wood'|'fish'|'ore';personalLimit:number;donated:number;remainingPersonal:number;remainingGoal:number;
+}
 export interface OnlineGuildProjectSummary{
  id:string;templateId:string;name:string;description:string;kind:GuildProjectKind;focus:GuildProjectFocus;slotIndex:number;status:'active'|'completed'|'expired'|'cancelled';
  targetPoints:number;completionPoints:number;combatPoints:number;skillingPoints:number;meaningfulContributors:number;minimumMeaningfulContributors:number;
- completionRewardClaimed?:boolean;launchWeekly?:boolean;rewardGold:number;rewardDestination:'character'|'guild_bank';guildXpReward?:number;hallProgress?:number;difficulty?:'easy'|'medium'|'hard';projectMode?:'effort'|'donation'|'hybrid';activityTotals:Record<'combat'|'gathering'|'crafting',number>&{donation?:number};personalPoints:number;personalRewardThreshold:number;endsAt?:string;startedAt:string;resourceGoals:OnlineGuildProjectResourceGoal[];memberContributions:OnlineGuildProjectMemberContribution[];
+ completionRewardClaimed?:boolean;launchWeekly?:boolean;rewardGold:number;rewardDestination:'character'|'guild_bank';guildXpReward?:number;hallProgress?:number;difficulty?:'easy'|'medium'|'hard';projectMode?:'effort'|'donation'|'hybrid';activityTotals:Record<'combat'|'gathering'|'crafting',number>&{donation?:number};personalPoints:number;personalRewardThreshold:number;dailyEffort?:GuildProjectDailyEffort;personalShareCap?:number;supplyAllowances?:OnlineGuildProjectSupplyAllowance[];endsAt?:string;startedAt:string;resourceGoals:OnlineGuildProjectResourceGoal[];memberContributions:OnlineGuildProjectMemberContribution[];
 }
 export interface OnlineGuildProjectCandidate{id:string;cycleKey:string;templateId:string;name:string;description:string;focus:'combat'|'skilling'|'mixed';expiresAt:string;voteCount:number;myVote:boolean;canStart:boolean;guildXpReward:number;rewardGold:number;mode:'effort'|'donation'|'hybrid';difficulty:'easy'|'medium'|'hard';effortPerMember:number}
 export interface OnlineGuildProjectsSnapshot{guildId:string;projects:OnlineGuildProjectSummary[];candidates:OnlineGuildProjectCandidate[];choiceAvailable:boolean;activity:GuildActivityView[];supplyInventory?:OnlineGuildProjectSupplyItem[]}
@@ -51,6 +57,14 @@ export async function claimableOnlineGuildProjectRewardCount(membership:Awaited<
  if(!membership){claimRewardReads.clear();return 0;}
  return claimRewardReads.read(membership.account_id+':'+membership.guild_id,async()=>{
   const db=client();
+  // One authenticated scalar read replaces project, progress and claim hydration.
+  // Only an explicitly missing RPC permits fallback during staged rollout.
+  const snapshot=await db.rpc('guild_project_reward_attention_v1',{p_guild_id:membership.guild_id});
+  if(!snapshot.error){
+   if(typeof snapshot.data!=='number'||!Number.isSafeInteger(snapshot.data)||snapshot.data<0)throw new Error('Invalid guild reward attention response.');
+   return snapshot.data;
+  }
+  if(snapshot.error.code!=='PGRST202')throw snapshot.error;
   const cutoff=new Date(Date.now()-7*86400000).toISOString();
   const result=await db.from('guild_project_instances')
    .select('id,template_id,slot_index,cycle_key,status,ends_at,personal_reward_threshold')
@@ -83,19 +97,21 @@ export async function claimableOnlineGuildProjectRewardCount(membership:Awaited<
 export async function loadOnlineGuildProjectsV18(force=false):Promise<OnlineGuildProjectsSnapshot|null>{
  // Check the current authoritative membership on every visit/read, including
  // cache hits. A stale guild projection must not outlive access revocation.
- const membership=await myGuild();if(!membership){projectReads.clear();return null;}
+ const membership=await myGuild(!force);if(!membership){projectReads.clear();return null;}
  return projectReads.read(membership.account_id+':'+membership.guild_id,()=>readGuildProjects(membership),force);
 }
 async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeof myGuild>>>):Promise<OnlineGuildProjectsSnapshot>{
  const db=client();
  const prepared=await db.rpc('prepare_guild_projects_v2');if(prepared.error)throw prepared.error;
- const [projectResult,candidateResult,rosterResult,supplyResult]=await Promise.all([
+ const [projectResult,candidateResult,rosterResult,supplyResult,dailyResult]=await Promise.all([
   db.from('guild_project_instances')
-   .select('id,guild_id,template_id,definition_snapshot,kind,focus,slot_index,cycle_key,status,target_points,completion_points,combat_points,skilling_points,meaningful_contributors,minimum_meaningful_contributors,meaningful_contributor_threshold,personal_reward_threshold,ends_at,started_at')
+   .select('id,guild_id,template_id,definition_snapshot,kind,focus,slot_index,cycle_key,status,target_points,completion_points,combat_points,skilling_points,meaningful_contributors,minimum_meaningful_contributors,meaningful_contributor_threshold,personal_reward_threshold,single_account_completion_share_cap,ends_at,started_at')
    .eq('guild_id',membership.guild_id).in('status',['active','completed']).order('started_at',{ascending:false}).limit(12),
   db.rpc('guild_project_choice_ballot_v1'),
   db.rpc('guild_roster',{p_guild_id:membership.guild_id}),
   db.rpc('guild_project_supply_inventory_v1'),
+  // Optional during staged releases; the RPC only returns this member's UTC day.
+  db.rpc('guild_project_my_daily_effort_v1'),
  ]);
  if(projectResult.error)throw projectResult.error;
  // During a staged rollout the main project must remain available until the
@@ -106,25 +122,69 @@ async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeo
  if(rosterResult.error)throw rosterResult.error;
  const projectData=projectResult.data,candidateData=candidateResult.error?[]:candidateResult.data;
  const rows=(projectData??[]) as ProjectRow[],ids=rows.map(row=>row.id),roster=(rosterResult.data??[]) as RosterRow[];
- let progress:ProgressRow[]=[],resources:ResourceRow[]=[],activitySources:EffortSourceRow[]=[];
- if(ids.length){
-  const [progressResult,resourceResult,sourceResult]=await Promise.all([
-   db.from('guild_project_member_progress').select('project_instance_id,account_id,raw_points,completion_points,combat_points,skilling_points').in('project_instance_id',ids),
-   db.from('guild_project_resource_progress').select('project_instance_id,resource_kind,resource_id,target_amount,contributed_amount').in('project_instance_id',ids),
-   db.from('guild_project_effort_sources_v1').select('project_id,account_id,source,points').in('project_id',ids),
-  ]);
-  if(progressResult.error)throw progressResult.error;if(resourceResult.error)throw resourceResult.error;
-  // The per-source effort breakdown is supplementary. Tolerate a backend that
-  // has not applied the effort-sources view yet so Projects still load with a
-  // zeroed activity breakdown instead of failing the whole board.
-  if(!sourceResult.error)activitySources=(sourceResult.data??[]) as EffortSourceRow[];
-  progress=(progressResult.data??[]) as ProgressRow[];resources=(resourceResult.data??[]) as ResourceRow[];
+ const allowancesByProject=new Map<string,OnlineGuildProjectSupplyAllowance[]>();
+ // Read only the viewer's own category totals for active supply projects.
+ // Missing RPCs are expected when an older backend is still serving this build:
+ // the existing conservative quantity cap remains usable during rollout.
+ const allowanceProjects=rows.filter(row=>row.status==='active'&&row.slot_index===2&&
+  (row.definition_snapshot?.mode==='donation'||row.definition_snapshot?.mode==='hybrid'));
+ if(allowanceProjects.length){
+  const reads=await Promise.all(allowanceProjects.map(async row=>({
+   id:row.id,result:await db.rpc('guild_project_supply_allowance_v1',{p_project:row.id}),
+  })));
+  for(const {id,result} of reads){
+   if(result.error){if(missingRpc(result.error))continue;throw result.error;}
+   if(!Array.isArray(result.data))continue;
+   const parsed:OnlineGuildProjectSupplyAllowance[]=[];
+   let valid=true;
+   for(const item of result.data as unknown[]){
+    if(!item||typeof item!=='object'){valid=false;break;}
+    const row=item as Record<string,unknown>;
+    if(row.category!=='wood'&&row.category!=='fish'&&row.category!=='ore'){valid=false;break;}
+    if(!['personalLimit','donated','remainingPersonal','remainingGoal'].every(key=>
+      Number.isSafeInteger(Number(row[key]))&&Number(row[key])>=0)){valid=false;break;}
+    if(parsed.some(entry=>entry.category===row.category)){valid=false;break;}
+    parsed.push({category:row.category,personalLimit:Number(row.personalLimit),
+     donated:Number(row.donated),remainingPersonal:Number(row.remainingPersonal),
+     remainingGoal:Number(row.remainingGoal)});
+   }
+   if(valid&&parsed.length)allowancesByProject.set(id,parsed);
+  }
  }
- const {data:activityData,error:activityError}=await db.from('guild_activity_feed').select('id,kind,title,body,created_at').eq('guild_id',membership.guild_id).order('created_at',{ascending:false}).limit(30);
- if(activityError)throw activityError;
- const claims=await db.from('guild_project_reward_claims').select('project_instance_id').eq('account_id',membership.account_id).eq('reward_key','completion');if(claims.error)throw claims.error;
- const claimed=new Set((claims.data??[]).map(row=>row.project_instance_id));
+ let progress:ProgressRow[]=[],resources:ResourceRow[]=[],activitySources:EffortSourceRow[]=[];
+ let activityData:ActivityRow[]=[],claimData:Array<{project_instance_id:string}>=[];
+ const details=await db.rpc('guild_project_board_details_v1',{p_guild_id:membership.guild_id,p_project_ids:ids});
+ if(!details.error){
+  const payload=details.data;
+  if(!payload||!['progress','resources','sources','activity','claims'].every(key=>Array.isArray(payload[key])))throw new Error('Invalid guild project details response.');
+  progress=payload.progress;resources=payload.resources;activitySources=payload.sources;activityData=payload.activity;claimData=payload.claims;
+ }else{
+  // Only a missing endpoint permits legacy reads. Never multiply a failed request.
+  if(details.error.code!=='PGRST202')throw details.error;
+  const [detailRows,activityResult,claims]=await Promise.all([
+   ids.length?Promise.all([
+    db.from('guild_project_member_progress').select('project_instance_id,account_id,raw_points,completion_points,combat_points,skilling_points').in('project_instance_id',ids),
+    db.from('guild_project_resource_progress').select('project_instance_id,resource_kind,resource_id,target_amount,contributed_amount').in('project_instance_id',ids),
+    db.from('guild_project_effort_sources_v1').select('project_id,account_id,source,points').in('project_id',ids),
+   ]):Promise.resolve(null),
+   db.from('guild_activity_feed').select('id,kind,title,body,created_at').eq('guild_id',membership.guild_id).order('created_at',{ascending:false}).limit(30),
+   db.from('guild_project_reward_claims').select('project_instance_id').eq('account_id',membership.account_id).eq('reward_key','completion'),
+  ]);
+  if(detailRows){
+   const [progressResult,resourceResult,sourceResult]=detailRows;
+   if(progressResult.error)throw progressResult.error;if(resourceResult.error)throw resourceResult.error;
+   progress=(progressResult.data??[]) as ProgressRow[];resources=(resourceResult.data??[]) as ResourceRow[];
+   if(!sourceResult.error)activitySources=(sourceResult.data??[]) as EffortSourceRow[];
+  }
+  if(activityResult.error)throw activityResult.error;if(claims.error)throw claims.error;
+  activityData=(activityResult.data??[]) as ActivityRow[];claimData=claims.data??[];
+ }
+ const claimed=new Set(claimData.map(row=>row.project_instance_id));
  const progressByProjectAndAccount=new Map(progress.map(row=>[row.project_instance_id+':'+row.account_id,row]));
+ // Optional read: an unavailable RPC must never block the Guild board or invent 0.
+ const dailyByProject=new Map<string,GuildProjectDailyEffort>((dailyResult.error?[]:(dailyResult.data??[]) as DailyEffortRow[]).map(row=>[
+  row.project_id,{earnedDay:row.earned_day,creditedMs:num(row.credited_ms),capMs:num(row.cap_ms)},
+ ]));
  const projects=rows.map(row=>{
   const activityTotals={combat:0,gathering:0,crafting:0,donation:0};
   for(const source of activitySources.filter(e=>e.project_id===row.id))activityTotals[source.source]+=num(source.points);
@@ -150,7 +210,9 @@ async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeo
    kind:row.kind,focus:row.focus,slotIndex:row.slot_index,status:row.status,
    targetPoints:num(row.target_points),completionPoints:num(row.completion_points),combatPoints:num(row.combat_points),skillingPoints:num(row.skilling_points),
    meaningfulContributors:Math.max(0,Math.floor(row.meaningful_contributors||0)),minimumMeaningfulContributors:Math.max(0,Math.floor(row.minimum_meaningful_contributors||0)),
-   personalPoints:num(personal?.raw_points),personalRewardThreshold:num(row.personal_reward_threshold),
+   personalPoints:num(personal?.raw_points),personalRewardThreshold:num(row.personal_reward_threshold),dailyEffort:dailyByProject.get(row.id),
+   personalShareCap:Math.min(1,num(row.single_account_completion_share_cap)),
+   supplyAllowances:allowancesByProject.get(row.id),
    endsAt:row.ends_at??undefined,startedAt:row.started_at,memberContributions,
    resourceGoals:resources.filter(goal=>goal.project_instance_id===row.id).map(goal=>({resourceKind:goal.resource_kind,resourceId:goal.resource_id,label:resourceLabel(snapshot,goal.resource_id,goal.resource_kind),target:num(goal.target_amount),current:num(goal.contributed_amount)})),
   } satisfies OnlineGuildProjectSummary;
@@ -174,7 +236,7 @@ async function readGuildProjects(membership:NonNullable<Awaited<ReturnType<typeo
 /** One lightweight, viewer-scoped ballot read for the Guild Home vote reminder.
  * It reuses the protected member-only ballot RPC; no new polling worker is needed. */
 export async function guildChoiceVoteReminder(force=false):Promise<boolean>{
- const membership=await myGuild();
+ const membership=await myGuild(!force);
  if(!membership){voteReminderReads.clear();return false;}
  return voteReminderReads.read(membership.account_id+':'+membership.guild_id,async()=>{
   const {data,error}=await client().rpc('guild_project_choice_ballot_v1');

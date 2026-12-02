@@ -13,7 +13,14 @@ const unlock=fs.readFileSync('src/components/profile/ProfileUnlockSheet.tsx','ut
 const identity=fs.readFileSync('src/components/profile/ProfileIdentityPanel.tsx','utf8');
 const showcase=fs.readFileSync('src/components/profile/ProfileShowcasePanel.tsx','utf8');
 const draft=fs.readFileSync('src/online/useProfileExtensionDraft.ts','utf8');
+const releaseFlags=fs.readFileSync('src/core/release-flags.ts','utf8');
+const socialClientGate=fs.readFileSync('src/online/social-identity-client-gate.ts','utf8');
 const preview=fs.readFileSync('src/components/ProfileAudiencePreviewModal.tsx','utf8');
+const cosmeticRuntime=fs.readFileSync('src/theme/profile-cosmetic-runtime-v1.ts','utf8');
+const cosmeticMotion=fs.readFileSync('src/components/ProfileCosmeticMotion.tsx','utf8');
+const appIndex=fs.readFileSync('index.js','utf8');
+const cosmeticsStore=fs.readFileSync('src/screens/StoreScreen.tsx','utf8');
+const cosmeticsCatalog=fs.readFileSync('src/content/profile-cosmetic-store.ts','utf8');
 
 ok(app.includes('profileCustomizeDirty'),'App must track profile customization dirty state');
 ok(app.includes('<ProfileDiscardChangesModal')&&discard.includes('Discard profile changes?')&&discard.includes('Keep editing')&&discard.includes('Discard changes'),'Leaving customization must require an explicit discard choice');
@@ -38,6 +45,17 @@ ok(look.includes('onDirtyChange?:(dirty:boolean)=>void')&&look.includes('onPrevi
 const chips=fs.readFileSync('src/components/profile/ProfileWardrobeChips.tsx','utf8');
 ok(look.includes('profileWardrobe(state,WARDROBE_ASSETS)')&&screen.includes('profileWardrobe(state,WARDROBE_ASSETS)'),'The wardrobe model must drive both the chips and the grid');
 ok(chips.includes('row.owned')&&chips.includes('row.total'),'Category chips must carry their owned/total unlock counts');
+const wardrobe=fs.readFileSync('src/core/profile-wardrobe.ts','utf8');
+ok(wardrobe.includes("['icon','scene','frame','effect','pet','title']")&&wardrobe.includes("effect:'Effects'"),'Effects must be a first-class wardrobe family between Frames and Pets');
+ok(releaseFlags.includes('PROFILE_ANIMATED_COSMETICS_RELEASED=false')&&wardrobe.includes("kind=>kind!=='effect'"),'Animated profile effects must remain hidden from the player wardrobe until the release gate is approved');
+ok(look.includes("chip==='effect'?live.effect")&&look.includes('cosmeticArtByEffect'),'Effect selection must use its own equipped slot and themed static artwork');
+ok(stage.includes('character.profileEffectId')&&(stage.includes('<ProfileSceneEffect')||stage.includes('<ProceduralProfileSceneEffect')),'The pinned stage must preview the selected showcase effect independently from the border');
+ok(cosmeticRuntime.includes("T('snowflake',")&&cosmeticRuntime.includes("T('leaf',")&&cosmeticRuntime.includes("T('ember',")&&cosmeticRuntime.includes("T('arcane',"),'Native cosmetics fallback must keep distinct themed particle silhouettes');
+ok(cosmeticMotion.includes('ProceduralProfileSceneEffect')&&cosmeticMotion.includes('ProceduralProfileBorderGlows'),'Native review must not depend on binary V3 imports');
+ok(appIndex.includes("EXPO_PUBLIC_VISUAL_QA_SCREEN==='profile-cosmetics-store'")&&appIndex.includes("require('./src/dev/ProfileCosmeticsStoreReview').default"),'Hidden Cosmetics catalog must have a developer-only native review route');
+ok(cosmeticsStore.includes("type StoreSection='Memberships'|'Cosmetics'")&&cosmeticsStore.includes('STORE_COSMETICS_VISIBLE=PROFILE_COSMETICS_STORE_RELEASED'),'The Store models Cosmetics as its second category but keeps it release-gated');
+const cosmeticStorePreview=fs.readFileSync('src/components/StoreCosmeticsCatalog.tsx','utf8');
+ok(cosmeticsCatalog.includes('checkoutEnabled:false as const')&&cosmeticsCatalog.includes("kind:'set' as const")&&cosmeticsCatalog.includes('...collection.set,collectionId:collection.id,checkoutEnabled:false as const')&&cosmeticStorePreview.includes('The Store does not sell any of the four set contents separately.')&&cosmeticStorePreview.includes('CHECKOUT OFF'),'Cosmetics catalog must define standard set-only products without an active checkout path');
 const pager=fs.readFileSync('src/components/OptionPager.tsx','utf8');
 ok(chips.includes('<OptionPager')&&chips.includes("{key:'badge'"),'Every cosmetic category, Badges included, must stay reachable from the pinned header');
 ok(pager.includes('onPanResponderRelease')&&pager.includes('accessibilityRole="adjustable"')&&pager.includes('s.dotTarget'),'A category must be reachable by arrow, by drag and by its own dot, and the control must announce itself as adjustable');
@@ -56,6 +74,7 @@ ok(stage.includes('ProfileFrameOverlay')&&!stage.includes('minCorner'),'The stag
 ok(stage.includes('!!frame&&s.identityFramed')&&stage.includes('!!frame&&s.surfaceFramed'),'A framed stage must tuck its art and identity inside the frame instead of being struck through by it');
 ok(showcase.includes('<PlayerBadges identity={badges.identity}')&&stage.includes('<PlayerBadges identity={badges.identity}'),'Earned badges must show beside the name on the profile, on the stage and on the showcase card');
 ok(preview.includes('playerBadges:badges.identity'),'The audience preview must hand its own badges to the public scene, which has no published identity to read offline');
+ok(preview.includes('effectId:character.profileEffectId??null'),'Audience preview must project the character-scoped effect choice');
 
 // The Character screen keeps its own inline editor, so its contract still holds.
 ok(appearance.includes("['All','Starter','Class','Combat','Event']")&&!appearance.includes("['All','Starter','Class','Companion','Combat','Event']"),'Profile icon filters must not expose the retired Companion tab');
@@ -63,8 +82,14 @@ ok(appearance.includes("const borderName=(id:string)=>profileRewardSource(state,
 ok(appearance.includes('style={s.petImage}')&&appearance.includes('petImage:{width:\'100%\',height:\'100%\'}'),'Pet cards must size visible art explicitly inside the gallery');
 
 // Identity and Showcase are two tabs over one stored row.
-ok(draft.includes('export function useProfileExtensionDraft')&&draft.includes('editableSnapshot'),'Identity and Showcase must share one profile-extension draft');
-ok(draft.includes('masteryShowcaseActionIds:value.masteryShowcaseActionIds'),'Mastery showcase selections must participate in dirty/save state');
+ok(draft.includes('export function useProfileExtensionDraft')&&screen.includes('const draft=useProfileExtensionDraft(')&&draft.includes('identitySnapshot(')&&draft.includes('showcaseSnapshot(')&&draft.includes('const dirty=identityDirty||showcaseDirty'),'Identity and Showcase must share one draft with independently tracked account and character changes');
+ok(draft.includes('masteryShowcaseActionIds:row.masteryShowcaseActionIds')&&draft.includes('showcaseSnapshot(value)')&&draft.includes('saveLegacyProfile(value,bio,fallbackCharacterId)'),'Mastery showcase selections must participate in dirty/save state');
+const staleSaveGuards=(draft.match(/if\(!mounted\.current\|\|version!==requestVersion\.current\)return;/g)??[]).length;
+const scopedBusyReleases=(draft.match(/if\(mounted\.current&&version===requestVersion\.current\)setBusy\(false\)/g)??[]).length;
+ok(staleSaveGuards>=4&&scopedBusyReleases>=5,'Async identity, showcase and featured-hero saves must never overwrite a newer account or selection after a stale completion');
+ok(draft.includes('current?.selectedCharacterId===characterId'),'Character showcase saves must not update another selected hero');
+ok(releaseFlags.includes('export const ACCOUNT_SOCIAL_IDENTITY_RELEASED=false')&&socialClientGate.includes("process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging'")&&socialClientGate.includes("process.env.EXPO_PUBLIC_SUPABASE_URL==='https://iqfmmpvwanvvmxcftfxw.supabase.co'")&&socialClientGate.includes("process.env.EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW==='true'")&&draft.includes('saveLegacyProfile(')&&draft.includes('ACCOUNT_SOCIAL_IDENTITY_RELEASED&&selected')&&identity.includes('active&&ACCOUNT_SOCIAL_IDENTITY_RELEASED')&&showcase.includes('ACCOUNT_SOCIAL_IDENTITY_RELEASED?<View style={s.featuredRow}')&&showcase.includes('disabled={guest||busy||characters.length<2}')&&draft.includes('if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED){'),'Social V2 is staging-only, production v43 writes survive, and the legacy featured-character picker remains available');
+ok(draft.includes('const revertIdentity=useCallback(')&&draft.includes('const revertShowcase=useCallback(')&&identity.includes('onPress={draft.revertIdentity}')&&showcase.includes('onPress={draft.revertShowcase}'),'Revert in either profile tab must preserve edits in the other');
 ok(identity.includes('accessibilityRole="radiogroup"')&&identity.includes("{id:'guild'")&&identity.includes("{id:'public'"),'Identity must expose the three profile audiences as a single-choice control');
 ok(identity.includes('<PlayerNameStyleEditor'),'Identity must host the player name-style editor');
 ok(identity.includes('draft.bio.length')&&identity.includes('/160'),'Biography must keep its visible character budget');

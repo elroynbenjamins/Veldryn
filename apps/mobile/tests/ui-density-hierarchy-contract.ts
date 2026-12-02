@@ -38,7 +38,7 @@ ok(home.includes('utilityDisclosure:{minHeight:54')&&home.includes('utilityDiscl
 
 const account=read('src/screens/MoreScreen.tsx');
 ok(account.includes("tile:{flexGrow:1,flexBasis:'47%',minWidth:138,minHeight:62"),'Account hub tiles must use the compact two-column layout');
-ok(account.includes('accessibilityHint={locked?reason:meta.description}')&&account.includes('numberOfLines={2} style={s.title}'),'Account tiles must keep readable titles while putting detailed descriptions in accessible hints');
+ok(account.includes('accessibilityHint={locked?reason:meta.description}')&&account.includes("numberOfLines={language==='de'?undefined:2} style={s.title}"),'Account tiles must keep readable titles while putting detailed descriptions in accessible hints');
 ok(account.includes('header:{minHeight:52')&&account.includes('heading:{...typography.hero'),'Account hub must retain a compact header and clear title');
 ok(account.includes('attentionPriority')&&account.includes('attentionDestinations.slice(0,3)'),'Account must surface at most three immediate attention destinations before the full navigation grid');
 ok(account.includes('tileAttention:{borderWidth:1,borderColor:C.selectionLine')&&account.includes('iconFrameAttention:'),'Account destinations needing attention must gain restrained theme-semantic emphasis without changing layout');
@@ -51,12 +51,12 @@ const craftingProfessionBrowser=read('src/components/CraftingRecipeBrowser.tsx')
 const skills=read('src/screens/SkillsScreen.tsx');
 ok(!skills.includes('this workshop has no trainable recipes available yet'),'Tailoring and Enchanting must not regress to placeholder-only skill screens');
 
-ok(skills.includes("minHeight:112"),'Skills hub cards must remain compact');
-ok(skills.includes('skillTop:'),'Skills hub cards must keep the compact icon/copy row');
+ok(skills.includes("navigatorRow:{width:'48%',minWidth:138,minHeight:122")&&skills.includes("cardGrid:{flexDirection:'row',flexWrap:'wrap'"),'Skills hub must restore compact responsive two-column cards');
+ok(skills.includes('navigatorTop:')&&skills.includes('navigatorLevelRow:')&&skills.includes('navigatorProgress:'),'Skills cards must keep icon, identity, level and progress visible together');
 ok(!skills.includes('Tap to open'),'Skills cards must not waste a line on redundant tap instructions');
-ok(skills.includes('TRAINING FOCUS · RECOMMENDED')&&skills.includes('skillTrainingFocus(state)'),'Skills hub must surface one deterministic recommended training target from authored milestones');
+ok(!skills.includes('TRAINING FOCUS · RECOMMENDED')&&!skills.includes('skillTrainingFocus(state)'),'Skills navigator must not force a training recommendation');
 ok(skills.includes("gt('NEXT LV {level} · {title}',{level:milestone.nextLevel,title:gl(milestone.next[0].title)})")&&skills.includes('skillMilestoneOverview(state,skillRow.skillId)'),"Skill cards must preview their next meaningful authored unlock instead of showing XP progress alone");
-ok(skills.includes('focusCard:{minHeight:82')&&skills.includes('backgroundColor:C.infoSurface'),'Skills training focus must remain compact and theme-semantic');
+ok(skills.includes('navigatorToolbar:')&&skills.includes('categoryPickerOpen')&&skills.includes('<SearchField style={hubStyles.navigatorSearch}'),'Skills navigator must use a single-row category picker and search');
 
 ok(!skills.includes('<SkillMilestoneStrip'),'Skill detail screens must stay focused without milestone panels');
 
@@ -87,7 +87,7 @@ ok(masteryCore.includes("{rank:10,kind:'xp'")&&masteryCore.includes("{rank:20,ki
 const gatheringSkills=read('src/components/GatheringActivityList.tsx');
 ok(gatheringSkills.includes('Ready resources appear first. Travel to other unlocked regions for more.')&&gatheringSkills.includes('if(readyHere){onGather(activity.id);return;}'),'Gathering should describe location readiness and immediately start a tapped available resource');
 ok(gatheringSkills.includes('accessibilityRole="button"')&&gatheringSkills.includes('onPress={start}'),'Each gathering resource must begin directly from its row');
-ok(gatheringSkills.includes("gt('Have: {count} {resource} · {seconds}s'")&&gatheringSkills.includes('formatGameNumber(available')&&gatheringSkills.includes('Math.ceil(view.cycleSeconds)'),'Gathering rows must show stored resource count and an easy-to-scan rounded action duration');
+ok(gatheringSkills.includes("gt('Have: {count} {resource} · {seconds}s'")&&gatheringSkills.includes('count:formatGameNumber(stock(activity.itemId),state.settings.numberMode,language)')&&gatheringSkills.includes('seconds:cycleSeconds')&&gatheringSkills.includes('cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0')&&gatheringSkills.includes('[state,skillId,skillLevel,currentRegionOnly,region.id,areaId,preferredActionId]'),'Gathering rows must show stored resource count and an easy-to-scan rounded action duration');
 ok(gatheringSkills.includes('gatheringProgressionAction'),'Locked gathering rows must still route to the useful training destination');
 ok(gatheringSkills.includes('gatheringBalanceProjection'),'Gathering duration must continue using the shared rate projection');
 const balanceProjection=read('src/core/balance-projection.ts');
@@ -99,15 +99,15 @@ ok(craftingBrowser.includes('label:gt("READY NOW"),tone:\'ready\'')&&craftingBro
 ok(craftingBrowser.includes("filterToggle:{minHeight:44"),'Crafting filters must use a compact accessible dropdown control');
 ok(craftingBrowser.includes('alchemyAvailability')&&craftingBrowser.includes('processingAvailability(state,recipe.id,undefined,true)'),'Timed skill recipes must remain startable while another activity is settled and replaced');
 ok(craftingBrowser.includes('preferredRecipeId'),'Crafting lists must preserve exact deep-linked recipe selection');
-ok(craftingBrowser.includes('initialExpanded={recipe.id===preferredRecipeId}')||craftingBrowser.includes('initialExpanded={recipeGroup.rows.some(row=>row.recipe.id===preferredRecipeId)}'),'Deep-linked crafting targets must arrive already expanded, including the selected route of a grouped material recipe');
+ok(craftingBrowser.includes('const initialExpandedKey=variantGroups.find(group=>group.recipes.some(recipe=>recipe.id===preferredRecipeId))?.key??null')&&craftingBrowser.includes('controlledExpanded={openRecipeKey===recipeGroup.key}'),'Deep-linked crafting targets must arrive already expanded, including the selected route of a grouped material recipe');
 ok(craftingBrowser.includes('processingAvailability')&&craftingBrowser.includes('onProcessingStart'),'Repeatable stackable recipes must route through reserved timed processing');
 ok(craftingBrowser.includes('equipmentCraftAvailability')&&craftingBrowser.includes('timedEquipmentRecipe'),'Crafting groups must use real forge-start semantics for timed equipment');
 
 const recipeCard=read('src/components/RecipeCard.tsx');
-ok(recipeCard.includes("processing?gl('Process available resources')")&&recipeCard.includes("gl('Runs until materials, Gold, or your AFK time runs out.')")&&recipeCard.includes('outputPerHour'),'Processing cards must expose its continuous offline rule and material throughput');
+ok(recipeCard.includes("processing?gt('Process')+' '+f(quantity)")&&recipeCard.includes('CraftQuantitySelector')&&recipeCard.includes('outputPerHour'),'Processing cards must expose selected batch quantity, resource-aware controls and material throughput');
 ok(recipeCard.includes("head:{minHeight:96"),'Recipe rows must remain compact');
-ok(recipeCard.includes("statusText=starting?")&&recipeCard.includes("gt(\"Forge + backlog full\")")&&recipeCard.includes('craftText(effectiveStatus.reason)'),'Collapsed recipe cards must expose starting and blocking states');
-ok(recipeCard.includes("alchemy?ct('Brew · {time}'")&&recipeCard.includes('instantStart=craftReady&&(alchemy||processing)')&&recipeCard.includes('startInstant')&&recipeCard.includes('expandToggle'),'Alchemy recipe cards must immediately start a continuous brew while retaining a separate details control');
+ok(recipeCard.includes("matchingCraftFeedback?.phase==='error'")&&recipeCard.includes("starting?gt('Starting…')")&&recipeCard.includes("gt(\"Forge + backlog full\")")&&recipeCard.includes('craftText(effectiveStatus.reason)'),'Collapsed recipe cards must expose starting and blocking states');
+ok(recipeCard.includes("alchemy?gt('Brew')+' '+f(quantity)")&&recipeCard.includes('onAlchemyStart(recipe.id,quantity)')&&recipeCard.includes('expandToggle'),'Alchemy recipe cards must first expose quantity controls and start the explicitly selected number of brews');
 ok(skills.includes("type:'alchemy_start'"),'Skills must route Alchemy through the authoritative alchemy_start command');
 ok(recipeCard.includes('recipeProgressionSources')&&recipeCard.includes('MISSING SOURCES'),'All recipe types must expose actionable material/prerequisite sources');
 ok(recipeCard.includes('Other sources ·')&&recipeCard.includes('sourceTypeLabel')&&recipeCard.includes('accessibilityState={{expanded:!!openSources[row.key]}}'),'Recipe material sources must keep one primary route compact and disclose typed alternatives on demand');
@@ -204,8 +204,11 @@ for(const path of [
 }
 
 const activeActivityBar=read('src/components/ActiveActivityBar.tsx');
-ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','').toLocaleUpperCase(language)")&&activeActivityBar.includes('cycleRemaining'),"Collapsed active-activity strip must show the same real cycle phase and next-action countdown as Home");
-ok(activeActivityBar.includes("activity.kind==='exploration'?explorationRoute(activity.targetId)")&&activeActivityBar.includes('route?.seconds??faithTier?.seconds')&&activityTargetNames.includes('EXPLORATION_ROUTES.find'),'Active Exploration must render its authored route name and cycle duration instead of a frozen one-second fallback');
+ok(activeActivityBar.includes('activityProgressFeedback')&&activeActivityBar.includes("gl(phase).replace('…','')")&&!activeActivityBar.includes('.toLocaleUpperCase(language)')&&activeActivityBar.includes('cycleRemaining'),"Timed-activity strip must show the localized sentence-case cycle phase and next-action countdown");
+ok(!activeActivityBar.includes('{gl(labels[activity.kind])}')&&!activeActivityBar.includes('{gl(labels[activity.kind])} ·'),'Activity strip must not repeat skill categories visually');
+const friendlyActivityFocus=read('src/components/HomeActivityFocus.tsx');
+ok(friendlyActivityFocus.includes("{gl('Rewards since last collection')}")&&!friendlyActivityFocus.includes('kindNames[kind]'),'Home activity card must not repeat the activity category beside its target');
+ok(activeActivityBar.includes("activity?.kind==='exploration'?explorationRoute(activity.targetId)")&&activeActivityBar.includes('route?.seconds??faithTier?.seconds')&&activityTargetNames.includes('EXPLORATION_ROUTES.find'),'Active Exploration must render its authored route name and cycle duration instead of a frozen one-second fallback');
 
 const encounterLockCards=read('src/components/RegionEncounterList.tsx');
 ok(encounterLockCards.includes('encounterLockRequirement(state,monster)')&&encounterLockCards.includes("lock?.kind==='exploration'?t(\"SCOUT\")+' '+lock.routeName"),'Locked encounter cards must show their actual scouting requirement after the level requirement is met');
@@ -275,10 +278,10 @@ const character=read('src/screens/CharacterScreen.tsx');
 ok(character.includes('disclosure:{minHeight:54'),'Character secondary disclosures must remain compact');
 ok(character.includes('identityKicker')&&character.includes('characterName')&&character.includes('classMeta'),'Character must use one consolidated identity hero instead of separate page and class headers');
 ok(!character.includes('pageHeading')&&!character.includes('headingCopy'),'Character must not regress to the duplicate heading stack');
-ok(character.includes("profileT(language,'NEXT ACTION')")&&character.includes('equipmentFocusModel(selectedDecision)')&&character.includes('s.itemFocus')&&character.includes('setEquipmentTool(equipmentFocus.kind)'),"Character equipment preview must have a purpose-specific title");
+ok(!character.includes("profileT(language,'NEXT ACTION')")&&character.includes('s.itemFocus')&&character.includes('s.rarityLabel')&&character.includes('selected.item?localizedItemName'),"Character equipment must show the selected item directly without redundant next-action guidance");
 ok(!character.includes('>Lv. {character.level}<')&&character.includes('selectedDecision.stats'),"Character preview must not repeat the character level beside readiness");
-ok(character.includes("keyStat:{flex:1,alignItems:'center',gap:2,paddingVertical:6")&&character.includes('backgroundColor:C.panel2'),'Character key stats must use compact HUD-style cells');
-ok(character.includes('primaryAction:{flexGrow:2,flexBasis:180}')&&character.includes('secondaryAction:{flexGrow:1,flexBasis:110'),'Character global actions must preserve one obvious primary equipment action');
+ok(character.includes('baseCell:{flex:1,minWidth:60,alignItems:')&&character.includes('s.baseGrid')&&character.includes('visibleBaseStats.map'),'Character equipment stats must use compact responsive cells');
+ok(character.includes('s.focusButtons')&&character.includes("tone={selectedDecision?'secondary':'primary'}")&&character.includes("onPress={()=>openEnhancement('upgrade')}"),'Character equipment must keep a clear primary action and secondary swap');
 ok(!character.includes("title={showLoadouts?'Hide guides':'Build guides'}"),'Build Guides disclosure must not be duplicated by a second global button');
 ok(character.includes('disclosureOpen:{borderColor:C.info,backgroundColor:C.infoSurface}'),'Character secondary disclosures must show a clean selected/open state');
 ok(character.includes('<GameButton compact title={profileT(language,\'Equip set\')}')&&character.includes('<GameButton compact title={profileT(language,"Craft missing gear")}')&&character.includes('onPress={()=>setConfirming(true)}'),"Novice-set utility actions must stay compact");
@@ -324,7 +327,7 @@ const activityOverview=read('src/screens/ActivityOverviewScreen.tsx');
 ok(activityOverview.includes('combatTone:{color:C.bad}'),'Character Activity combat emphasis must use the active theme');
 ok(activityOverview.includes('faithTone:{color:C.special}'),'Character Activity Faith emphasis must use the active theme');
 
-ok(activityOverview.includes('stackRows=width<380||fontScale>=1.2')&&activityOverview.includes('s.actionsStack'),'Character roster actions must remain accessible with larger text');
+ok(activityOverview.includes('stackRows=width<390||fontScale>=1.25||state.settings.textScale>=1.25')&&activityOverview.includes('s.actionsStack')&&activityOverview.includes('s.activityRowStack'),'Character roster actions must remain accessible with larger text');
 ok(activityOverview.includes('characterDeleteBlockReason(state,target.character.id)')&&activityOverview.includes('characterDeleteConfirmation(target.character.name)')&&activityOverview.includes('onDelete(target.character.id,confirmation)'),'Character management must preserve permanent deletion validation and server action');
 const unlockHistory=read('src/screens/NewUnlocksScreen.tsx');
 ok(unlockHistory.includes("filter==='title'?row.kind==='title'")&&unlockHistory.includes('entries.slice')===false&&unlockHistory.includes('filtered.slice(0,20)'),'Unlock categories must filter owned entries before bounded rendering');
@@ -337,7 +340,7 @@ ok(milestoneFeed.includes("row.display_name")&&milestoneFeed.includes("row.occur
 const dailySupplies=read('src/screens/DailySuppliesScreen.tsx');
 // Supply Journey 2.0 shows the 28 days as four seven-day chapters.
 ok(dailySupplies.includes('Array.from({length:7}')&&dailySupplies.includes("days:{flexDirection:'row',gap:4}")&&dailySupplies.includes('day:{flex:1,minWidth:0,height:51'),"Daily Supplies track must fit seven compact columns on narrow phones");
-ok(dailySupplies.includes('choice:{minHeight:44'),'Daily Supplies Blessing rows must remain compact');
+ok(/choice:\{[^\n]*minHeight:44/.test(dailySupplies),'Daily Supplies Blessing rows must remain compact');
 ok(dailySupplies.includes('accessibilityState={{expanded:showRules}}')&&dailySupplies.includes('HOW SUPPLY BUFFS WORK'),'Daily Supplies reference rules must stay collapsed until requested instead of lengthening the main claim/boost workflow');
 
 const accountBonuses=read('src/screens/AccountBonusesScreen.tsx');
@@ -380,7 +383,7 @@ const event=read('src/screens/EventScreen.tsx');
 const eventOverview=read('src/components/EventOverview.tsx');
 ok(event.includes('backgroundColor:C.accentSurface')&&eventOverview.includes('accentSurface={C.goodSurface}'),'Event currency and daily-reward emphasis must use semantic theme surfaces');
 const eventTrail=read('src/components/EventRewardTrail.tsx');
-ok(event.includes('<EventRewardTrail')&&eventTrail.includes('<GameButton compact title={pending?')&&eventTrail.includes('{ready?<GameButton'),"Event trail must show compact full-width claim actions only for earned, unclaimed rewards");
+ok(event.includes('<EventRewardTrail')&&eventTrail.includes('<GameButton compact title={pending?')&&eventTrail.includes('{ready&&!frostfall?<GameButton')&&eventTrail.includes("trail.rows.filter(row=>row.status==='ready')")&&eventTrail.includes('readyRows.map(row=>'),"Event trail must show compact full-width claim actions only for earned, unclaimed rewards");
 ok(event.includes("(['Overview','Activities','Shop','Rewards'] as Tab[])")&&event.includes('tab===\'Activities\'')&&event.includes('tab===\'Shop\'')&&event.includes('tab===\'Rewards\''),'Event navigation must split overview, activities, shop and rewards into separate mobile workloads');
 
 const quests=read('src/screens/QuestRefinedScreen.tsx');
@@ -394,7 +397,7 @@ ok(quests.includes('Your focused weekly job expired. Showing the latest board.')
 ok(quests.includes("challengePeriod==='all'||challengePeriod===period")&&quests.includes("id:'daily'")&&quests.includes("id:'weekly'")&&quests.includes("id:'monthly'"),'Class Challenges must support compact daily/weekly/monthly filtering');
 ok(quests.includes('Number(b.progress>=b.required)-Number(a.progress>=a.required)'),'Claimable Class Challenges must sort ahead of incomplete rows');
 ok(quests.includes('weeklyOrderLockReason(state,chosenOrder)')&&quests.includes('onQueueWeeklyOrder(chosenOrder)')&&quests.includes('onStopWeeklyOrder(chosenOrder)'),'Contract Board action sheet must retain safe queue, stop and unlock behavior');
-ok(quests.includes('GameModalSurface')&&quests.includes("sheetStage==='claiming'")&&quests.includes("sheetStage==='success'")&&!quests.includes("sheetStage==='confirm'"),'Quest detail sheet must claim once and celebrate server-verified rewards without a duplicate confirmation');
+ok(quests.includes('GameModalSurface')&&quests.includes("if(pendingClaim.current)return")&&quests.includes("newlyConfirmedIds(prior.story,next.story)")&&quests.includes("newlyConfirmedIds(prior.challenges,next.challenges)")&&quests.includes("questRewardReceipt(moment,language)")&&quests.includes("setTimeout(()=>setMoment(null),4500)")&&!quests.includes("sheetStage==='confirm'")&&!quests.includes("sheetStage==='success'"),'Quest claims remain single-flight and celebrate confirmed state using a non-blocking receipt rather than duplicate modals');
 
 const questApp=read('App.tsx');
 ok(questApp.includes("const [questMode,setQuestMode]=useState<QuestMode>('story')")&&questApp.includes("openQuestMode('contracts'"),'App routing must preserve explicit Story/Contract destinations');
@@ -414,10 +417,17 @@ ok(friends.includes('<GameButton compact title={st("Accept")}'),"Friend-request 
 ok(friends.includes('<GameButton compact title={st("Decline")} tone="secondary"'),"Friend-request decline must remain compact");
 
 const characterPolish=read('src/screens/CharacterScreen.tsx');
-ok(characterPolish.includes('<GameButton compact title={selectedDecision.upgrade.canAfford?')&&characterPolish.includes('selectedDecision.upgrade.successChance')&&characterPolish.includes("openEnhancement('upgrade')"),"Selected equipment actions must remain compact even when the enhancement chance is surfaced");
+ok(characterPolish.includes('<GameButton compact title={profileT(language,selectedDecision.upgrade.maxed?')&&characterPolish.includes('selectedDecision.upgrade.successChance')&&characterPolish.includes("openEnhancement('upgrade')")&&characterPolish.includes('stackItem&&s.stackedActions'),"Selected equipment actions must remain compact, with live chance and narrow-screen fallback");
 
 const worldPolish=read('src/components/WorldChapterNavigator.tsx');
-ok(worldPolish.includes('currentArtwork:{width:82')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes('backgroundColor:C.panel'),'World current-location artwork must remain separate from theme-safe text content');
+ok(worldPolish.includes('currentShade:{...StyleSheet.absoluteFill')&&worldPolish.includes('currentHero:{flexDirection')&&worldPolish.includes("C.dark?'rgba(0,0,0,.62)':'rgba(255,255,255,.86)'")&&worldPolish.includes('style={s.worldHeading}'),'World region panorama must integrate the page title with theme-safe text contrast');
+ok(!world.includes('style={s.heading}'), 'World must not repeat the standalone page heading');
+const compactSkillDetails=read('src/screens/SkillsScreen.tsx');
+ok(compactSkillDetails.includes("region={mode==='gathering'?region:undefined}")&&compactSkillDetails.includes('style={s.skillRegionShade}')&&compactSkillDetails.includes('region&&s.skillHeroScenic'),'Individual gathering pages integrate the regional panorama into the XP hero');
+const compactCharacterHero=read('src/components/CharacterIdentityHero.tsx');
+ok(characterPolish.includes('compact combatPower={<Pressable')&&characterPolish.includes('accessibilityState={{expanded:showPower}}')&&compactCharacterHero.includes('&&s.identityStack'),'Combat Power remains an accessible disclosure with narrow-header reflow');
+const compactInventory=read('src/screens/InventoryScreen.tsx');
+ok(compactInventory.split('style={s.storageHeader}').length===4&&compactInventory.includes('storageHeadingRow:{flexDirection')&&compactInventory.includes('style={s.storageRow}'),'All storage views integrate title, scope and capacity tabs in a compact header');
 ok(worldPolish.includes('destGoal:{borderColor:C.info,borderWidth:2}')&&worldPolish.includes('destMetaLocked:{color:C.muted'),'World locked-region states must remain theme-safe');
 
 const encounterList=read('src/components/RegionEncounterList.tsx');

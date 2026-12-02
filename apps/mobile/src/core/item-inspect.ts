@@ -13,13 +13,16 @@ import {canonicalGemMetaV1,formatGemValueV1} from './gem-progression-v1';
 import {gemRolledValueV1,mobileGemFamilyV1} from '../content/gems-v1';
 import {gemPouchBonusDisplayV1} from './gem-pouch-bonus-display';
 import {effectiveStats} from './game';
+import {combatPowerRating} from './combat-power';
 import {previewEquipment} from './equipment-preview';
 import {rarityMeta} from './item-rarity';
 import {craftedGearDisplayQuality,craftedGearInstances,craftedInstancesForItem,effectiveOwnedGearRarity} from './crafted-gear-instances';
 import {acquisitionEstimateLabel,acquisitionProjectionForDestination} from './balance-projection';
 import {displayStat} from './stat-display';
 import {materialAcquisitionPlanForDestination,materialAcquisitionPlanSummary} from './material-acquisition-plan';
+import {equipmentBonusLine} from './equipment-bonus-rolls';
 import {weaponBonusLine} from './weapon-bonus-rolls';
+import {validateGatheringToolRoll,gatheringToolBonusLabel} from './gathering-tool-rolls';
 
 export type ItemInspectSourceKind='gathering'|'crafting'|'combat'|'dungeon'|'dismantling'|'starting';
 export interface ItemInspectSource{kind:ItemInspectSourceKind;typeLabel?:string;title:string;detail:string;navigation?:WorkingTowardDestination;availability?:WorkingTowardDestinationAvailability;estimatedSeconds?:number;estimateLabel?:string;chainLabel?:string;chainBlockedReason?:string;}
@@ -27,6 +30,7 @@ export interface ItemRecipeUse{recipeId:string;name:string;outputItemId:string;o
 export interface ItemGearDecision{
  compatible:boolean;previewAvailable:boolean;alreadyEquipped:boolean;replaces?:{itemId:string;name:string;rank:number};
  loadoutBefore:{attack:number;defense:number;hp:number;power:number};loadoutAfter:{attack:number;defense:number;hp:number;power:number};loadoutDelta:{attack:number;defense:number;hp:number;power:number};
+ combatPower:{before:number;after:number;delta:number;maxGain:number};
  maxRank:number;maxItemStats:{attack:number;defense:number;hp:number};maxLoadoutGain:{attack:number;defense:number;hp:number;power:number};
  gems:Array<{id:string;name:string;kind:'stat'|'effect';detail:string;stat?:string;percent?:number}>;
  set?:{name:string;tier:string;currentPieces:number;previewPieces:number;required:number;reached?:{pieces:number;bonus:string};next?:{pieces:number;bonus:string};active:readonly {pieces:number;bonus:string;runtime:'live'|'trigger-hook-pending'}[]};
@@ -36,9 +40,13 @@ const pct=(value:number)=>value>=.1?`${Math.round(value*100)}%`:`${(value*100).t
 
 export function itemInspectModel(state:GameState,itemId:string,instanceId?:string|null,source:'inventory'|'bank'|'equipment_pouch'='inventory'){
   const item=itemDef(itemId);
-  const selectedCopy=instanceId?craftedGearInstances(state).find(copy=>copy.id===instanceId&&copy.itemId===itemId):undefined;
-  if(instanceId&&!selectedCopy)throw new Error('Unknown selected equipment copy');
-  const rarityId=selectedCopy?.rarity??(item.type==='gear'?effectiveOwnedGearRarity(state,itemId):item.rarity??'common'),rarity=rarityMeta(rarityId);
+  // Tool receipts and equipment receipts are separate immutable collections.
+  // A tool must never be validated as a crafted gear instance on inspection.
+  const selectedCopy=item.type==='gear'&&instanceId?craftedGearInstances(state).find(copy=>copy.id===instanceId&&copy.itemId===itemId):undefined;
+  const selectedToolCopy=item.type==='tool'&&instanceId
+    ?validateGatheringToolRoll(state.account.craftedGatheringToolInstances?.find(copy=>copy.id===instanceId),itemId):undefined;
+  if(instanceId&&!selectedCopy&&item.type==='gear')throw new Error('Unknown selected equipment copy');
+  const rarityId=selectedToolCopy?.rarity??selectedCopy?.rarity??(item.type==='gear'?effectiveOwnedGearRarity(state,itemId):item.rarity??'common'),rarity=rarityMeta(rarityId);
   const sources:ItemInspectSource[]=[];
 
   for(const node of [...GATHERING,...HERB_NODES]){
@@ -93,8 +101,10 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     }));
   });
 
-  const inventoryQuantity=state.inventory.stacks.find(stack=>stack.itemId===itemId)?.quantity??0;
-  const bankQuantity=state.bank.stacks.find(stack=>stack.itemId===itemId)?.quantity??0;
+  // Individual rolled copies each occupy their own stack. Sum all copies so
+  // the inspector never reports '1 owned' when multiple tools are present.
+  const inventoryQuantity=state.inventory.stacks.reduce((total,stack)=>total+(stack.itemId===itemId?stack.quantity:0),0);
+  const bankQuantity=state.bank.stacks.reduce((total,stack)=>total+(stack.itemId===itemId?stack.quantity:0),0);
   const pouchQuantity=isGemPouchItemId(itemId)?gemPouch(state).stacks.find(stack=>stack.itemId===itemId)?.quantity??0:0;
   const effectLines:string[]=[];
   if(itemId==='ASTERFALL_MINERAL_ESSENCE')effectLines.push('Rare Mining find · improves T1/T2 equipment (+1 to +4). Verdant Binding Resin remains a Forge material.');
@@ -143,17 +153,18 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
          return {id,name:gem.name,kind,detail,stat:kind==='stat'?family?.name??title(gem.gemStat??'stat'):'Effect',percent:value};
        });
       let after=before,maxAfter=before;
+      const beforeCP=combatPowerRating(state).total;let afterCP=beforeCP,maxCP=beforeCP;
       let maxItemStats=enhancedGearStatsAtRank(previewState,itemId,MAX_UPGRADE_RANK,selectedCopy?.id);
       if(previewAvailable){
         try{
-          after=effectiveStats(previewState);
+          after=effectiveStats(previewState);afterCP=combatPowerRating(previewState).total;maxCP=afterCP;
           // Project the real selected Forge copy, rather than a legacy itemId
           // enhancement which has no effect on that instance.
           const instance=equippedCraftedInstance(previewState,itemId);
           const maxState:GameState=instance
             ?{...previewState,account:{...previewState.account,craftedGearInstances:craftedGearInstances(previewState).map(copy=>copy.id===instance.id?{...copy,enhancement:{...copy.enhancement,rank:MAX_UPGRADE_RANK}}:copy)}}
             :{...previewState,character:{...previewState.character!,gearEnhancements:{...(previewState.character!.gearEnhancements??{}),[itemId]:{...gearEnhancement(previewState,itemId),rank:MAX_UPGRADE_RANK}}}};
-          maxAfter=effectiveStats(maxState);
+          maxAfter=effectiveStats(maxState);maxCP=combatPowerRating(maxState).total;
           maxItemStats=enhancedGearStatsAtRank(previewState,itemId,MAX_UPGRADE_RANK);
         }catch{
           // An item-ID-only inspector must not pretend an unspecified unique
@@ -168,12 +179,16 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
         setDecision={name:set.name,tier:set.tier,currentPieces,previewPieces,required:10,reached:[...milestones].reverse().find(row=>row.pieces<=previewPieces),next:milestones.find(row=>row.pieces>previewPieces),active:milestones.filter(row=>row.pieces<=previewPieces).map(row=>({...row,runtime:row.pieces===6&&!isLiveSixPieceBonus(set)?'trigger-hook-pending':'live'} as const))};
       }
       gearDecision={compatible,previewAvailable,alreadyEquipped:equippedSame&&previewAvailable,replaces:currentItem?{itemId:currentItem.id,name:currentItem.name,rank:currentRank}:undefined,
+        combatPower:{before:beforeCP,after:afterCP,delta:afterCP-beforeCP,maxGain:maxCP-afterCP},
         loadoutBefore:{attack:before.attack,defense:before.defense,hp:before.hp,power:before.power},loadoutAfter:{attack:after.attack,defense:after.defense,hp:after.hp,power:after.power},
         loadoutDelta:{attack:after.attack-before.attack,defense:after.defense-before.defense,hp:after.hp-before.hp,power:after.power-before.power},maxRank:MAX_UPGRADE_RANK,maxItemStats,
         maxLoadoutGain:{attack:maxAfter.attack-after.attack,defense:maxAfter.defense-after.defense,hp:maxAfter.hp-after.hp,power:maxAfter.power-after.power},gems,set:setDecision};
     }
     if(item.requiredLevel&&item.requiredLevel>1)effectLines.push(`Requires character Lv ${item.requiredLevel}`);
     if(item.readiness)effectLines.push(`Readiness +${item.readiness}`);
+    if(selectedCopy?.equipmentBonuses?.length){
+      for(const bonus of selectedCopy.equipmentBonuses)effectLines.push(`Equipment roll · ${equipmentBonusLine(itemId,selectedCopy.rarity,bonus,selectedCopy.equipmentBonusRollVersion)}`);
+    }
     if(selectedCopy?.weaponBonuses?.length){
       for(const bonus of selectedCopy.weaponBonuses)effectLines.push(`Weapon roll · ${weaponBonusLine(itemId,selectedCopy.rarity,bonus,selectedCopy.weaponBonusRollVersion)}`);
     }
@@ -185,6 +200,8 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     effectLines.push(`${title(item.toolSkillId??'gathering')} tool · Tier ${item.toolTier??1}`);
     const speed=Math.round((1-(item.actionTimeMultiplier??1))*100);
     effectLines.push(speed>0?`${speed}% shorter base action time`:'Baseline action time');
+    if(selectedToolCopy)effectLines.push(`${selectedToolCopy.rarity} · Q${selectedToolCopy.quality} · ${gatheringToolBonusLabel(selectedToolCopy)}`);
+    else if(instanceId)effectLines.push('Tool roll record unavailable · baseline stats only');
   }else if(item.type==='gem'){
     const kind=gemSocketKind(item.id),bonus=gemPouchBonusDisplayV1(item.id);
     effectLines.push((kind==='stat'?'Stat Gem · ':'Effect Gem · ')+bonus.bonus);
@@ -204,5 +221,5 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
       :workingTowardDestinationAvailability(state,recipe.navigation)};
   });
   const craftedInstances=item.type==='gear'?craftedInstancesForItem(state,itemId):[];
-  return {item,rarityId,rarity,selectedQuality:selectedCopy?craftedGearDisplayQuality(selectedCopy):undefined,inventoryQuantity,bankQuantity,pouchQuantity,totalQuantity:inventoryQuantity+bankQuantity+pouchQuantity,craftedCopies:craftedInstances.length,craftedRarities:[...new Set(craftedInstances.map(row=>row.rarity))],effectLines,stats,upgrade,sockets,gearDecision,sources:actionableSources,usedIn:actionableUses};
+  return {item,rarityId,rarity,selectedQuality:selectedToolCopy?.quality??(selectedCopy?craftedGearDisplayQuality(selectedCopy):undefined),inventoryQuantity,bankQuantity,pouchQuantity,totalQuantity:inventoryQuantity+bankQuantity+pouchQuantity,craftedCopies:craftedInstances.length,craftedRarities:[...new Set(craftedInstances.map(row=>row.rarity))],effectLines,stats,upgrade,sockets,gearDecision,sources:actionableSources,usedIn:actionableUses};
 }

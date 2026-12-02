@@ -1,5 +1,5 @@
 import {skillAffinityModifiers} from '../src/core/class-skill-affinities';
-import {EQUIPMENT_FORGE_GOLD_MULTIPLIER,EQUIPMENT_PRIMARY_MATERIAL_REDUCTION,T2_T4_EQUIPMENT_CRAFT_XP_MULTIPLIER,T2_ADDITIONAL_EQUIPMENT_CRAFT_XP_MULTIPLIER,T3_T4_ADDITIONAL_EQUIPMENT_CRAFT_XP_MULTIPLIER,T3_T4_DUNEWOOD_REDUCTION_FACTOR,T3_SMITHING_DUNEWOOD_FINAL_FACTOR,T2_ALT_IRONWOOD_FANG_FACTOR,T2_ALT_TROLL_HIDE_FACTOR,EQUIPMENT_CRAFT_SKILL_BY_CLASS,TIER_CHARACTER_LEVEL_FLOOR,TIER_CRAFTING_LEVEL_FLOOR,V33_EQUIPMENT_RECIPES,v33EquipmentRecipeForItem} from '../src/content/equipment-recipes-v33';
+import {EQUIPMENT_FORGE_GOLD_MULTIPLIER,EQUIPMENT_PRIMARY_MATERIAL_REDUCTION,T1_PRIMARY_MATERIAL_FACTOR,T2_T4_EQUIPMENT_CRAFT_XP_MULTIPLIER,T2_ADDITIONAL_EQUIPMENT_CRAFT_XP_MULTIPLIER,T3_T4_ADDITIONAL_EQUIPMENT_CRAFT_XP_MULTIPLIER,T3_T4_DUNEWOOD_REDUCTION_FACTOR,T3_SMITHING_DUNEWOOD_FINAL_FACTOR,T2_ALT_IRONWOOD_FANG_FACTOR,T2_ALT_TROLL_HIDE_FACTOR,EQUIPMENT_CRAFT_SKILL_BY_CLASS,TIER_CHARACTER_LEVEL_FLOOR,TIER_CRAFTING_LEVEL_FLOOR,V33_EQUIPMENT_RECIPES,v33EquipmentRecipeForItem} from '../src/content/equipment-recipes-v33';
 import {GATHERING,RECIPES} from '../src/content/skills';
 import {NOVICE_RECIPES,NOVICE_STAGE} from '../src/content/novice-sets';
 import {recipeAvailability} from '../src/core/playability';
@@ -14,7 +14,7 @@ import {HERB_NODES} from '../src/content/herbalism';
 import {combatBaselineProjection,dropExpectation,gatheringBalanceProjection} from '../src/core/balance-projection';
 import {isV33EquipmentCraftingMaterial,v33EquipmentMaterialUse} from '../src/core/equipment-loot-v33';
 import {ALCHEMY_EQUIPMENT_INFUSIONS} from '../src/content/alchemy';
-import {increasedCraftingGoldCost,roundEquipmentCraftingGoldCost} from '../src/content/crafting-gold-cost';
+import {increasedCraftingGoldCost,roundEquipmentCraftingGoldCost,reducedEquipmentCraftingGoldCost,balancedEquipmentCraftingGoldCost,EQUIPMENT_CRAFT_GOLD_REDUCTION} from '../src/content/crafting-gold-cost';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel,totalXpAtLevel} from '../src/core/progression';
 import {nextEquipmentTierGoal} from '../src/core/equipment-tier-progression';
 
@@ -29,11 +29,24 @@ ok(roundEquipmentCraftingGoldCost(1286)===1300,'1286 Gold must round up to 1300'
 ok(roundEquipmentCraftingGoldCost(1249)===1200,'1249 Gold must round down to 1200');
 ok(roundEquipmentCraftingGoldCost(1250)===1300,'Halfway Gold amounts must round up');
 ok(roundEquipmentCraftingGoldCost(49)===100,'Positive gear crafts must not become free');
+ok(EQUIPMENT_CRAFT_GOLD_REDUCTION===400,'Each equipment craft must apply the cumulative 400-Gold adjustment');
+ok(T1_PRIMARY_MATERIAL_FACTOR===0.9,'T1 primary materials must receive a further 10% reduction');
+ok(reducedEquipmentCraftingGoldCost(1300)===900,'Equipment craft must be reduced by exactly 400 Gold');
+ok(reducedEquipmentCraftingGoldCost(500)===100,'Equipment craft must preserve the 100-Gold minimum');
+ok(reducedEquipmentCraftingGoldCost(200)===100,'Cheap equipment must never have negative Gold cost');
+ok(reducedEquipmentCraftingGoldCost(0)===0,'Truly free crafts must stay free');
 // Preserve T5's broader tier baseline (6000 Gold, 1200 XP) independently of the retired
 // slot-specific affix surcharges; every other tier keeps its existing baseline.
 const originalTierGold:Record<string,number>={T1:120,T2:420,T3:900,T4:1800,T5:6000,T6:10000,T7:18000,T8:30000,T9:50000};
 const originalTierXp:Record<string,number>={T1:165,T2:290,T3:450,T4:700,T5:1200,T6:1600,T7:2200,T8:2900,T9:3800};
 const originalSlotGold:Record<string,number>={helmet:.85,chest:1.2,gloves:.7,legs:1,boots:.75,weapon:1.35,offhand:1.15,cape:.85,amulet:.65,ring:.55};
+// Independent exact price expectations for every early-tier slot, both professions and paths.
+const earlyGoldBySlot:Record<string,number[]>={ring:[300,400,2400,4400],amulet:[300,500,2900,5200],gloves:[300,600,3100,5700],boots:[300,600,3400,6000],cape:[300,800,3800,6900],helmet:[300,800,3800,6900],legs:[500,1000,4600,8200],offhand:[500,1200,5300,9400],chest:[500,1300,5600,9900],weapon:[500,1400,6200,11100]};
+ok(balancedEquipmentCraftingGoldCost(0,'T1','weapon')===0,'Free recipes remain free');
+ok(balancedEquipmentCraftingGoldCost(200,'T1','ring')===300,'T1 small-piece floor');
+ok(balancedEquipmentCraftingGoldCost(200,'T1','weapon')===500,'T1 large-piece floor');
+ok(balancedEquipmentCraftingGoldCost(2000,'T1','weapon')===1600,'T1 floors must not cap higher prices');
+ok(balancedEquipmentCraftingGoldCost(100,'T2','chest')===600,'T2 larger-piece floor');
 // Verify the primary-material reduction across all 1,620 standard equipment recipes.
  // Path materials, other ingredients and alchemy binders must not receive the discount.
 const primaryByTier:Record<string,{smithing:string;tailoring:string}>={
@@ -64,10 +77,18 @@ for(const recipe of V33_EQUIPMENT_RECIPES){
   const undiscountedQuantity=tier==='T3'&&skill==='smithing'
     ?Math.max(1,Math.round(basicQuantity*3*T3_SMITHING_DUNEWOOD_FINAL_FACTOR))
     :tier==='T9'&&skill==='tailoring'?Math.max(23,basicQuantity):basicQuantity;
-  const expectedQuantity=Math.max(1,undiscountedQuantity-EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+  const priorQuantity=Math.max(1,undiscountedQuantity-EQUIPMENT_PRIMARY_MATERIAL_REDUCTION);
+  const expectedQuantity=tier==='T1'?Math.max(1,Math.round(priorQuantity*0.9)):priorQuantity;
   ok(recipe.inputs.find(input=>input.itemId===primaryId)?.quantity===expectedQuantity,
-    recipe.id+' must reduce only its scaled primary material by two');
+    recipe.id+' must preserve its flat primary discount plus the T1-only 10% cut');
   ok(recipe.inputs.every(input=>input.quantity>=1),recipe.id+' ingredients must remain positive');
+  if(tier==='T1'){
+    const secondaryId=skill==='smithing'?(recipe.v33Path==='Alternate'?'BOAR_HIDE':'MOSS_FIBER'):(recipe.v33Path==='Alternate'?'WISP_DUST':'BOAR_HIDE');
+    ok(recipe.inputs.find(input=>input.itemId===secondaryId)?.quantity===Math.max(1,Math.round((skill==='smithing'?8:7)*scale)),recipe.id+' T1 path material must remain unchanged');
+    const component=skill==='smithing'?'CLOTH_BINDINGS':'METAL_CLASPS';
+    ok(recipe.inputs.find(input=>input.itemId===component)?.quantity===1,recipe.id+' T1 assembly component must remain unchanged');
+    ok(recipe.inputs.find(input=>input.itemId==='VERDANT_BINDING_RESIN')?.quantity===1,recipe.id+' T1 resin must remain unchanged');
+  }
   if(tier==='T2'){
     const secondaryId=skill==='smithing'
       ?(recipe.v33Path==='Alternate'?'IRONWOOD_FANG':'WOLF_PELT')
@@ -84,7 +105,11 @@ for(const recipe of V33_EQUIPMENT_RECIPES){
   const slot=itemDef(recipe.output.itemId).slot!;
   const previousPrice=Math.max(1,Math.round(originalTierGold[recipe.v33EquipmentTier]*originalSlotGold[slot]));
   const highSunscar=recipe.v33EquipmentTier==='T3'||recipe.v33EquipmentTier==='T4';
-  ok(recipe.gold===roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(previousPrice*3)*(highSunscar?2:1)),recipe.id+' must round its final forge Gold amount to the nearest 100');
+  const tierNumber=Number(recipe.v33EquipmentTier.slice(1));
+  const discounted=reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(previousPrice*3)*(highSunscar?2:1)));
+  const expectedGold=tierNumber<=4?earlyGoldBySlot[slot][tierNumber-1]:discounted;
+  ok(recipe.gold===expectedGold,recipe.id+' must match the revised tier/slot Gold curve');
+  if(tierNumber>=2&&tierNumber<=4)ok(recipe.gold<=discounted,recipe.id+' T2–T4 price must not increase versus the prior reduction');
   ok(recipe.gold>0&&recipe.gold%100===0,recipe.id+' must have a positive 100-Gold-multiple price');
   const baselineXp=Math.max(1,Math.round(originalTierXp[recipe.v33EquipmentTier]*originalSlotGold[slot]));
   const previousXp=baselineXp+(highSunscar?20:0);
@@ -99,7 +124,7 @@ for(const recipe of V33_EQUIPMENT_RECIPES){
 for(const recipe of NOVICE_RECIPES){
   const slot=itemDef(recipe.output.itemId).slot!,stage=NOVICE_STAGE[slot]??4;
   const previousPrice=(slot==='weapon'||slot==='amulet'||slot==='ring'?20:stage===4?15:10)*2;
-  ok(recipe.gold===roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(previousPrice*3)),recipe.id+' novice equipment must round its adjusted forge price to the nearest 100');
+  ok(recipe.gold===reducedEquipmentCraftingGoldCost(roundEquipmentCraftingGoldCost(increasedCraftingGoldCost(previousPrice*3))),recipe.id+' novice equipment must respect the same reduction and 100-Gold floor');
   ok(recipe.gold>0&&recipe.gold%100===0,recipe.id+' novice craft must have a positive 100-Gold-multiple price');
   ok(RECIPES.find(row=>row.id===recipe.id)?.gold===recipe.gold,recipe.id+' novice recipe price must match the shared catalog');
 }
@@ -169,6 +194,7 @@ function fullSetGold(tier:string,skillId:'smithing'|'tailoring'){
   return V33_EQUIPMENT_RECIPES.filter(row=>row.v33EquipmentTier===tier&&row.skillId===skillId&&row.v33Path==='Foundation').slice(0,10).reduce((sum,row)=>sum+row.gold,0);
 }
 for(const skillId of ['smithing','tailoring'] as const){
+  for(let tier=1;tier<=3;tier++)ok(fullSetGold('T'+tier,skillId)<fullSetGold('T'+(tier+1),skillId),skillId+' full-set Gold must increase between early tiers');
   ok(fullSetGold('T4',skillId)<fullSetGold('T5',skillId),skillId+' full-set Gold must increase from T4 to T5');
   ok(fullSetGold('T5',skillId)<fullSetGold('T6',skillId),skillId+' full-set Gold must increase from T5 to T6');
 }
@@ -212,7 +238,7 @@ for(const recipe of V33_EQUIPMENT_RECIPES){
 
 const oathbound=V33_EQUIPMENT_RECIPES.filter(row=>row.v33SetId==='T1_001');
 const bySlot=(slot:string)=>oathbound.find(row=>itemDef(row.output.itemId).slot===slot as any)!;
-ok(bySlot('ring').gold<bySlot('chest').gold&&bySlot('chest').gold<bySlot('weapon').gold,'Slot cost multipliers should keep Ring < Chest < Weapon');
+ok(bySlot('ring').gold===300&&bySlot('chest').gold===500&&bySlot('weapon').gold===500,'T1 small and large slots must match the new floors');
 ok(bySlot('ring').seconds<bySlot('chest').seconds&&bySlot('chest').seconds<=bySlot('weapon').seconds,'Slot timers should preserve meaningful size differences');
 
 const t1=v33EquipmentRecipeForItem('T1P_001')!;
@@ -341,4 +367,4 @@ ok(readyPath.canCraftNow&&readyPath.blockers.length===0,'Recipe planner should b
 const crafted=craftRecipe(state,t1.id,1000);
 ok(crafted.inventory.stacks.some(row=>row.itemId==='T1P_001'&&row.quantity===1),'Authoritative craft path must actually create the V33 equipment piece');
 
-console.log('PASS: V33 equipment T2–T4 grants 25% more crafting XP; other tiers and existing Gold/material balance remain unchanged');
+console.log('PASS: V33 equipment tier/slot Gold curve, T1 primary material discounts, tier XP, and unchanged secondary materials');

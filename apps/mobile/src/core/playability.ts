@@ -1,8 +1,11 @@
 import {recipeDef} from '../content/skills';
 import {ActiveActivity,CombatTacticId,GameState,RewardBundle} from './types';
 import type {HuntGoalId} from './hunt-goals';
-import {claimActivity,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
+import {claimActivity,settleOutOfCombatRecovery,craftRecipe,startCombat,startGathering,startHerbalism,stopActivity} from './game';
 import {gatheringToolDef} from '../content/gathering-tools';
+import {equipmentCraftAvailability} from './equipment-crafting-queue';
+import {processingAvailability} from './processing';
+import {isWinterHearthLightRecipe} from './winter-hearth-2026';
 
 /** Settle earned rewards before replacing or stopping an activity. Pure and atomic. */
 export function transitionActivity(state:GameState,nowMs:number,next?:{kind:'combat'|'gathering';id:string;tacticId?:CombatTacticId;goalId?:HuntGoalId}){
@@ -25,11 +28,12 @@ export function settleStartupActivity(state:GameState,nowMs:number):{state:GameS
   const activity=state.activity,claimed=claimActivity(state,nowMs);
   if(!activity&&!state.character.classTraining)return {state:claimed.state,reward:null,activity:null};
   if(state.character.classTraining)return {state:claimed.state,reward:rewardHasProgress(claimed.reward)?claimed.reward:null,activity:null};
-  return rewardHasProgress(claimed.reward)?{state:claimed.state,reward:claimed.reward,activity}:{state,reward:null,activity:null};
+  return rewardHasProgress(claimed.reward)?{state:claimed.state,reward:claimed.reward,activity}:{state:settleOutOfCombatRecovery(state,nowMs),reward:null,activity:null};
 }
 
 /** Reuse the pure craft operation so UI checks include bank use and output capacity. */
 export function recipeAvailability(state:GameState,recipeId:string){
+  if(isWinterHearthLightRecipe(recipeId))return processingAvailability(state,recipeId,1,true);
   const recipe=recipeDef(recipeId);
   if(!recipe)return {ready:false,reason:'Unknown recipe',inputs:[]};
   const learned=!recipe.requiredKnowledgeId||(state.account.unlockedKnowledgeIds??[]).includes(recipe.requiredKnowledgeId);
@@ -43,6 +47,9 @@ export function recipeAvailability(state:GameState,recipeId:string){
     const skill=state.skills.find(row=>row.skillId===tool.skillId);
     if((skill?.level??0)<tool.unlockLevel)return {ready:false,reason:`Requires ${tool.skillId} level ${tool.unlockLevel}`,inputs};
   }
+  // Timed tools reserve materials at the Forge; a full Inventory at start is
+  // not a blocker when the finished physical copy can be claimed later.
+  if(tool){const availability=equipmentCraftAvailability(state,recipeId);return {...availability,inputs};}
   try{craftRecipe(state,recipeId);return {ready:true,reason:'Ready to craft',inputs}}
   catch(error){return {ready:false,reason:error instanceof Error?error.message:'Cannot craft yet',inputs}}
 }

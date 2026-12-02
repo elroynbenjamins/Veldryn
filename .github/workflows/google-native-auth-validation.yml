@@ -1,5 +1,10 @@
 name: Google native authentication validation
 
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   pull_request:
     paths:
@@ -30,12 +35,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Install pinned mobile dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Verify Google nonce, existing-user ownership and sign-in UI
         run: pnpm test:google-native-auth
       - name: Install shared backend type dependencies
-        run: pnpm --dir ../../backend install --frozen-lockfile
+        run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - name: Typecheck mobile auth integration
         run: pnpm typecheck

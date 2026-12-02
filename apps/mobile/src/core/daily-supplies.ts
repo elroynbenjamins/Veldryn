@@ -252,20 +252,26 @@ export function dailySupplySpeedMultiplier(state:GameState,type:'gathering_speed
 }
 /** Timed crafting simulates work, but settlement and bonus charges use real elapsed time. */
 export function dailySupplyCraftWorkSeconds(state:GameState,elapsed:number){return elapsed+dailySupplyCoverage(state,'crafting_speed',elapsed).weightedBonusSeconds;}
-export function dailySupplyAdjustTimedCraftReward(state:GameState,reward:RewardBundle,realElapsed:number):RewardBundle{
+/** Map a simulated work timestamp back onto the real clock, using the same
+ * active and queued speed charges that produced that work. */
+export function dailySupplyCraftCompletionClock(state:GameState):(workAtMs:number)=>number{
  const start=state.activity?.lastClaimAtMs??0,active=activeDailySupplyBoosts(state).crafting_speed;
- if(!active)return {...reward,elapsedSeconds:realElapsed};
+ if(!active)return at=>at;
  const queue=[...(dailySupplyQueued(state).crafting_speed??[])].sort((a,b)=>b.bonus-a.bonus||b.remainingSeconds-a.remainingSeconds);
- const workToReal=(rawWork:number)=>{
-  let pending=Math.max(0,rawWork),real=0;
+ return when=>{
+  let pending=Math.max(0,(when-start)/1000),real=0;
   for(const entry of [active,...queue]){
    const capacity=entry.remainingSeconds*(1+entry.bonus);
-   if(pending<=capacity)return real+pending/(1+entry.bonus);
+   if(pending<=capacity)return Math.round(start+(real+pending/(1+entry.bonus))*1000);
    real+=entry.remainingSeconds;pending-=capacity;
   }
-  return real+pending;
+  return Math.round(start+(real+pending)*1000);
  };
- const times=(reward.craftingCompletedAtMs??[]).map(when=>Math.round(start+workToReal((when-start)/1000)*1000));
+}
+export function dailySupplyAdjustTimedCraftReward(state:GameState,reward:RewardBundle,realElapsed:number):RewardBundle{
+ const start=state.activity?.lastClaimAtMs??0;
+ if(!activeDailySupplyBoosts(state).crafting_speed)return {...reward,elapsedSeconds:realElapsed};
+ const times=(reward.craftingCompletedAtMs??[]).map(dailySupplyCraftCompletionClock(state));
  const stillWorking=!!reward.nextBrewRemaining||!!reward.nextProcessingRemaining;
  const end=times.length?Math.max(0,(times[times.length-1]-start)/1000):0;
  return {...reward,elapsedSeconds:realElapsed,qualifyingActivitySeconds:stillWorking?realElapsed:Math.min(realElapsed,end),craftingCompletedAtMs:times};

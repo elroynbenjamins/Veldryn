@@ -33,7 +33,7 @@ export function upgradeGoldCost(itemId:string,targetRank:number,rarity:ItemRarit
 }
 
 function safeGem(id:unknown){
-  if(typeof id!=='string'||!id)return undefined;
+  if(typeof id!=='string'||!id||id==='RENEWAL_SIGIL')return undefined;
   try{const item=itemDef(id);return item.type==='gem'?item:undefined}catch{return undefined}
 }
 export function gemSocketKind(gemId:string):GemSocketKind{
@@ -216,7 +216,7 @@ export function enhancedGearStats(state:GameState,itemId:string){
  * from the three legacy Stat Gem types handled by equippedGemBonuses.
  */
 export const CANONICAL_STAT_GEM_KEYS_V1={
-  stat_might:'power',stat_vitality:'maxHp',stat_iron:'armor',stat_ward:'ward',
+  stat_might:'attack',stat_vitality:'maxHp',stat_iron:'armor',stat_ward:'ward',
   stat_precision:'accuracy',stat_keen:'critRate',stat_savage:'critDamage',
   stat_piercing:'penetration',stat_swift:'haste',stat_potent:'potency',
   stat_elusive:'evasion',stat_resolute:'tenacity',
@@ -256,7 +256,7 @@ export function equippedGemBonuses(state:GameState):Record<GemStat,number>{const
 
 export type EquippedEffectGemBonuses=Record<GemEffectId,number>;
 export function equippedEffectGemBonuses(state:GameState):EquippedEffectGemBonuses{
-  const result:EquippedEffectGemBonuses={combat_speed:0,boss_power:0,damage_reduction:0,recovery:0};
+  const result:EquippedEffectGemBonuses={combat_speed:0,boss_power:0,damage_reduction:0};
   if(!state.character)return result;
   for(const itemId of Object.values(state.character.equipment)){
     if(!itemId)continue;
@@ -267,7 +267,6 @@ export function equippedEffectGemBonuses(state:GameState):EquippedEffectGemBonus
   result.combat_speed=Math.min(.10,result.combat_speed);
   result.boss_power=Math.min(.15,result.boss_power);
   result.damage_reduction=Math.min(.10,result.damage_reduction);
-  result.recovery=Math.min(.50,result.recovery);
   return result;
 }
 export function gemEffectDescription(gemId:string,rollPercent?:number){
@@ -279,6 +278,5 @@ export function gemEffectDescription(gemId:string,rollPercent?:number){
     case 'combat_speed':return `+${pct}% combat speed`;
     case 'boss_power':return `+${pct}% combat power against bosses`;
     case 'damage_reduction':return `-${pct}% incoming combat damage`;
-    case 'recovery':return `+${pct}% out-of-combat recovery`;
   }
 }

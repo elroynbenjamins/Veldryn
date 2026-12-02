@@ -5,6 +5,9 @@ import {COOP_MESSAGE_COUNT,SUPPORTED_LANGUAGES,coopPolicyText,translatedCoopMess
 function equal(actual:unknown,expected:unknown,message:string){if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(`${message}: ${JSON.stringify(actual)}`)}
 const rootbound=presentCoopDungeon({id:'EXP_001',name:'Rootbound Vault',minLevel:10,recommendedLevel:25,syncLevel:25,available:true,tierMinLevels:{1:10,2:10,3:10},tierMinPower:{1:2500,2:3750,3:5000},enabledRoomTypes:['battle','elite','camp','boss'],difficulties:[1,2,3,4,5],preBossRoomMin:5,preBossRoomMax:5});
 validateCoopDungeonView(rootbound);
+const endurance=presentCoopDungeon({id:'EXP_001',name:'Rootbound Vault',minLevel:10,syncLevel:25,available:true,difficulties:[1],preBossRoomMin:7,preBossRoomMax:7,estimatedMinutes:{min:8,max:12}});
+validateCoopDungeonView(endurance);
+equal(endurance.preBossRoomMin,7,'New shared Endurance route must advertise the first checkpoint after seven rooms');
 equal(rootbound.difficulties,[1,2,3],'new dungeon selection must contain three tiers only');
 equal(rootbound.itemDropRates,[],'no fictional item drop odds are shown without server data');
 equal([rootbound.id,rootbound.name,rootbound.minLevel,rootbound.recommendedLevel],['EXP_001','Rootbound Vault',10,25],'canonical EXP_001 changed');
@@ -23,7 +26,9 @@ let eventFailure='';try{validateCoopEventExpeditionPreview({id:'EVENT_BAD',event
 equal(seasonalEventHasExpedition('EVT_ANNUAL_006_2026'),true,'Suncrest should expose its seasonal expedition');
 equal(seasonalEventHasExpedition('EVT_ANNUAL_012_2026'),true,'Frostfall should expose its seasonal expedition');
 equal(seasonalEventHasExpedition('EVT_ANNUAL_009_2026'),false,'Harvestwake should not invent an event dungeon');
-equal(seasonalEventExpeditionInfo('EVT_ANNUAL_001_2026')?.name,'The Chronicle Vault','Turning should present Chronicle Vault');
+equal(seasonalEventExpeditionInfo('EVT_ANNUAL_001_2026'),undefined,'Remembrance must not present the retired Chronicle Vault');
+equal(seasonalEventHasExpedition('EVT_ANNUAL_001_2026'),false,'Remembrance must not expose an expedition');
+equal(seasonalEventHasExpedition('EVT_ANNUAL_001_2027'),false,'Future Remembrance editions remain dungeonless');
 equal(seasonalEventExpeditionInfo('EVT_ANNUAL_002_2026')?.finalBoss,'The Severed Vow','Heartbond should present its final boss');
 equal(seasonalEventExpeditionInfo('EVT_ANNUAL_003_2026')?.routeHighlights,['Overgrown Shrine','Pollen Hollow','Rootbound Grove'],'Bloomwake route identity changed');
 equal(seasonalEventExpeditionInfo('EVT_ANNUAL_006_2026')?.name,'The Shattered Isles','Suncrest route identity changed');

@@ -1,4 +1,5 @@
 import {normalizeSkillAffinitySnapshot} from './class-skill-affinities';
+import {frostfallChristmasTimer,FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS} from '../content/frostfall-christmas-sale';
 import {QUESTS} from '../content/quests';
 import {GameState} from './types';
 import {CLASSES} from '../content/classes';
@@ -8,7 +9,7 @@ import {isSupportedLanguage} from '../i18n/languages';
 import {normalizeQuickNavDestinations} from './quick-navigation';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {rebaseCombatGameState,rebaseCombatCharacter} from './progression';
-import {ITEMS} from '../content/items';
+import {ITEMS,RETIRED_PASSIVE_RECOVERY_GEM_ID} from '../content/items';
 import {migrateLegacyCombatCompanionAccount,reconcileCombatCompanionUnlocks} from './combat-companions';
 import {normalizeCompanionRuntimeSave} from './companion-save';
 import {normalizeMonsterMastery} from './monster-mastery';
@@ -18,6 +19,7 @@ import {normalizeFaith} from './faith';
 import {normalizeAlchemyBatch} from './alchemy';
 import {potionDef} from '../content/alchemy';
 import {normalizeProcessingBatch} from './processing';
+import {normalizeWinterHearthCraftLedger} from './winter-hearth-2026';
 import {normalizeMealBuff} from './meal-buffs';
 import {normalizeCollectionPreferences} from './collection-preferences';
 import {normalizeCharacterLoadouts} from './character-loadouts';
@@ -33,11 +35,28 @@ import {normalizeChatEmoteTrayIds} from './chat-emotes';
 import {normalizeEquipmentCraftingQueue} from './equipment-crafting-queue';
 import {normalizeEnhancementGemSlots} from './equipment-enhancement';
 import {normalizeCraftedGearInstances} from './crafted-gear-instances';
+import {validateGatheringToolRoll} from './gathering-tool-rolls';
+import {gatheringToolDef} from '../content/gathering-tools';
 import {normalizeSeasonalProgress} from './seasonal-quests';
 import {normalizeMonthlyQuestMilestones} from './monthly-quest-milestones';
 import {ensurePersonalSeasonalState,normalizePersonalSeasonalClaimLedger} from './personal-seasonal-state';
 import {normalizeLegacySeasonalGrantSnapshot} from './legacy-seasonal-claim';
 import {migrateGemPouch,normalizeGemPouch} from './gem-pouch';
+
+/** Keep a save's original rolled tools. Reject malformed or duplicate records
+ * instead of fabricating stronger bonuses for old catalog-only tool stacks. */
+function normalizeCraftedGatheringToolInstances(raw:unknown){
+  if(!Array.isArray(raw))return [];
+  const seen=new Set<string>();
+  return raw.slice(0,2048).flatMap(value=>{
+    const itemId=value?.itemId;
+    if(typeof itemId!=='string'||!gatheringToolDef(itemId))return [];
+    const copy=validateGatheringToolRoll(value,itemId);
+    if(!copy||seen.has(copy.id))return [];
+    seen.add(copy.id);
+    return [copy];
+  });
+}
 
 function normalizeGearEnhancements(raw:unknown){
   const gearIds=new Set(ITEMS.filter(item=>item.type==='gear').map(item=>item.id));
@@ -63,10 +82,40 @@ function displacedLegacyGemIds(raw:unknown){
   }
   return result;
 }
+/** Named slots are authoritative; legacy arrays are physical copies only when
+ * a named effect slot is absent. Never refund a named slot's compatibility mirror twice. */
+function retiredRecoverySocketCount(raw:any):number{
+  if(!raw||typeof raw!=='object')return 0;
+  if(raw.effectGemId)return Number(raw.effectGemId===RETIRED_PASSIVE_RECOVERY_GEM_ID);
+  return Array.isArray(raw.gemIds)?raw.gemIds.filter((id:unknown)=>id===RETIRED_PASSIVE_RECOVERY_GEM_ID).length:0;
+}
+function retiredRecoveryCharacterSockets(raw:unknown):number{
+  const gearIds=new Set(ITEMS.filter(item=>item.type==='gear').map(item=>item.id));
+  return Object.entries(raw&&typeof raw==='object'?raw:{}).reduce((sum,[id,enhancement])=>sum+(gearIds.has(id)?retiredRecoverySocketCount(enhancement):0),0);
+}
 function addRefundsToStacks(stacks:any[],ids:string[]){
   const next=(Array.isArray(stacks)?stacks:[]).map(stack=>({...stack}));
   for(const itemId of ids){const found=next.find(stack=>stack.itemId===itemId);if(found)found.quantity=Math.max(0,Number(found.quantity)||0)+1;else next.push({itemId,quantity:1});}
   return next;
+}
+
+/** Preserve the account-wide redemption ledger across save migration.
+ * Invalid data is represented by a blocking marker rather than resetting vouchers.
+ * The server independently validates all receipts; this is not grant authority.
+ */
+function normalizeRemembranceRedemptions(raw:unknown):GameState['account']['remembranceRedemptionsByYear']{
+ if(raw===undefined)return undefined;
+ const invalid=[{rewardId:'invalid_receipt',redeemedAtMs:0}];
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return {'2026':invalid};
+ const result:NonNullable<GameState['account']['remembranceRedemptionsByYear']>={};
+ for(const [year,rows] of Object.entries(raw)){
+  if(!/^20[0-9]{2}$/.test(year))continue;
+  if(!Array.isArray(rows)||rows.length>4||rows.some(row=>!row||typeof row!=='object'||typeof row.rewardId!=='string'||row.rewardId.length>100||!Number.isSafeInteger(row.redeemedAtMs))){
+   result[year]=invalid;continue;
+  }
+  result[year]=rows.map(row=>({rewardId:row.rewardId,redeemedAtMs:row.redeemedAtMs}));
+ }
+ return result;
 }
 
 export function normalizeSave(input:any):GameState{
@@ -107,7 +156,7 @@ export function normalizeSave(input:any):GameState{
       :normalizeEnemyFamilyMastery(savedCharacter.familyMasteryPoints),
     masteryMaterialRemainders:Object.fromEntries(Object.entries(savedCharacter.masteryMaterialRemainders??{}).filter(([id,v])=>ITEMS.some(i=>i.id===id&&i.type==='material')&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<1)),
     classSkills:normalizeClassSkills(savedCharacter.classId,savedCharacter.classSkills),
-    faith:normalizeFaith(savedCharacter.faith),
+    faith:normalizeFaith({...savedCharacter.faith,xp:Math.max(savedCharacter.faith?.xp??0,Array.isArray(input.skills)?input.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
     trainingFocus:normalizeTrainingFocus(savedCharacter.trainingFocus),
     herbalismMethodId:['balanced','quick','careful','bountiful'].includes(savedCharacter.herbalismMethodId)?savedCharacter.herbalismMethodId:'balanced',
     classTraining:input.activity?undefined:normalizeClassDrills(savedCharacter.classTraining),
@@ -118,6 +167,7 @@ export function normalizeSave(input:any):GameState{
     ownedBoostIds:legacyPetOwnership?undefined:Array.isArray(input.character.ownedBoostIds)?[...new Set(input.character.ownedBoostIds.filter((id:unknown)=>typeof id==='string'))]:[],
     gearEnhancements,
     currentHp:Math.max(1,Number(input.character.currentHp ?? input.character.hp ?? classDef?.hp ?? 100)),
+    starterFoodTutorial:input.character.starterFoodTutorial===true||undefined,
     equippedFoodId:input.character.equippedFoodId,
     foodQueueIds:normalizeFoodQueueIds(input.character.foodQueueIds,input.character.equippedFoodId),
     equippedHealingPotionId:potionDef(input.character.equippedHealingPotionId)?.effect.kind==='healing'?input.character.equippedHealingPotionId:undefined
@@ -137,7 +187,7 @@ export function normalizeSave(input:any):GameState{
     ,activeDailySupplyBoost:normalizeActiveDailySupplyBoost(input.character.activeDailySupplyBoost)
     ,activeMealBuff:normalizeMealBuff(input.character.activeMealBuff)
     ,activeDailySupplyBoosts:activeDailySupplyBoosts(input.character)
-    ,activeEventCandy:(input.character.activeEventCandy&&typeof input.character.activeEventCandy==='object'&&typeof input.character.activeEventCandy.eventId==='string'&&typeof input.character.activeEventCandy.itemId==='string'&&Number.isFinite(Number(input.character.activeEventCandy.remainingSeconds))&&Number(input.character.activeEventCandy.remainingSeconds)>0?{eventId:input.character.activeEventCandy.eventId,itemId:input.character.activeEventCandy.itemId,remainingSeconds:Math.min(36000,Math.max(1,Math.floor(Number(input.character.activeEventCandy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(input.character.activeEventCandy.lastUpdatedAtMs??0)))}:undefined)
+    ,activeEventCandy:(input.character.activeEventCandy&&typeof input.character.activeEventCandy==='object'&&typeof input.character.activeEventCandy.eventId==='string'&&typeof input.character.activeEventCandy.itemId==='string'&&Number.isFinite(Number(input.character.activeEventCandy.remainingSeconds))&&Number(input.character.activeEventCandy.remainingSeconds)>0?{eventId:input.character.activeEventCandy.eventId,itemId:input.character.activeEventCandy.itemId,remainingSeconds:Math.min(frostfallChristmasTimer(input.character.activeEventCandy.eventId,input.character.activeEventCandy.itemId,'skill',Number(input.character.activeEventCandy.lastUpdatedAtMs))?FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS:36000,Math.max(1,Math.floor(Number(input.character.activeEventCandy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(input.character.activeEventCandy.lastUpdatedAtMs??0)))}:undefined)
     ,activeEventCandies:input.character.activeEventCandies
   };})():null;
   const seasonIds=['spring','summer','autumn','winter'],weatherIds=['clear','rain','mist','storm','bloomwind','heatwave','harvest_wind','snow','frost'];
@@ -170,7 +220,7 @@ export function normalizeSave(input:any):GameState{
       ?[...WORLD_ZONES].reverse().find(zone=>!worldZoneInDevelopment(zone)&&zone.minLevel<savedZone.minLevel&&combatLevel>=zone.minLevel)?.id??'GREENFIELDS'
       :'GREENFIELDS';
   const rawLiveEvent=input.account?.liveEvent;
-  const skillIds=['mining','woodcutting','fishing','smithing','cooking','herbalism','alchemy','exploration','tailoring','enchanting','faith'];
+  const skillIds=['mining','woodcutting','fishing','smithing','cooking','herbalism','alchemy','exploration','tailoring','enchanting','faith','forge'];
   const skills=skillIds.map(skillId=>{const raw=(input.skills??[]).find((entry:any)=>entry?.skillId===skillId);const xp=Number.isFinite(Number(raw?.xp))?Math.max(0,Math.floor(Number(raw.xp))):0;return {skillId,xp,level:Math.max(1,Math.min(100,Number.isFinite(Number(raw?.level))?Math.floor(Number(raw.level)):1))};});
   const liveEvent=rawLiveEvent&&typeof rawLiveEvent.eventId==='string'&&typeof rawLiveEvent.enabled==='boolean'&&Number.isFinite(rawLiveEvent.startsAtMs)&&Number.isFinite(rawLiveEvent.endsAtMs)&&rawLiveEvent.endsAtMs>rawLiveEvent.startsAtMs?{eventId:rawLiveEvent.eventId,enabled:rawLiveEvent.enabled,startsAtMs:Number(rawLiveEvent.startsAtMs),endsAtMs:Number(rawLiveEvent.endsAtMs),...(Number.isFinite(rawLiveEvent.graceEndsAtMs)&&Number(rawLiveEvent.graceEndsAtMs)>=Number(rawLiveEvent.endsAtMs)?{graceEndsAtMs:Number(rawLiveEvent.graceEndsAtMs)}:{}),...(Number.isFinite(rawLiveEvent.priority)?{priority:Math.floor(Number(rawLiveEvent.priority))}:{}),...(Array.isArray(rawLiveEvent.modules)?{modules:[...new Set(rawLiveEvent.modules.filter((value:unknown)=>typeof value==='string'))].slice(0,12) as string[]}:{})}:undefined;
   const stringList=(value:unknown,limit=160)=>Array.isArray(value)?[...new Set(value.filter((id:unknown)=>typeof id==='string'))].slice(-limit):[];
@@ -202,6 +252,18 @@ export function normalizeSave(input:any):GameState{
     ...displacedLegacyGemIds(input.character?.gearEnhancements),
     ...(Array.isArray(input.otherCharacters)?input.otherCharacters.flatMap((entry:any)=>displacedLegacyGemIds(entry?.character?.gearEnhancements)):[]),
   ];
+  // Retire passive-recovery sockets while retaining their sale value. The
+  // normalized save clears the old references, so subsequent loads cannot refund twice.
+  const craftedGearInstances=normalizeCraftedGearInstances(input.account?.craftedGearInstances);
+  let retiredRecoveryCount=retiredRecoveryCharacterSockets(input.character?.gearEnhancements)
+    +(Array.isArray(input.otherCharacters)?input.otherCharacters.reduce((sum:number,entry:any)=>sum+retiredRecoveryCharacterSockets(entry?.character?.gearEnhancements),0):0);
+  const retiredRecoveryCrafted=craftedGearInstances.map(copy=>{
+    const enhancement=copy.enhancement;
+    retiredRecoveryCount+=retiredRecoverySocketCount(enhancement);
+    if(enhancement.effectGemId!==RETIRED_PASSIVE_RECOVERY_GEM_ID&&!enhancement.gemIds.includes(RETIRED_PASSIVE_RECOVERY_GEM_ID))return copy;
+    return {...copy,enhancement:{...enhancement,...normalizeEnhancementGemSlots(enhancement)}};
+  });
+  const retiredRecoveryRefunds=Array.from({length:retiredRecoveryCount},()=>RETIRED_PASSIVE_RECOVERY_GEM_ID);
   const normalized={
     ...input,
     version:6,
@@ -211,13 +273,13 @@ export function normalizeSave(input:any):GameState{
     currentRegionId,
     regionalProgressById,
     inventory:{stacks:Array.isArray(input.inventory?.stacks)?input.inventory.stacks:[],capacity:Number(input.inventory?.capacity ?? 30)},
-    bank:{stacks:addRefundsToStacks(input.bank?.stacks,displacedLegacyGems),capacity:Number(input.bank?.capacity ?? 120)},
+    bank:{stacks:addRefundsToStacks(input.bank?.stacks,[...displacedLegacyGems,...retiredRecoveryRefunds]),capacity:Number(input.bank?.capacity ?? 120)},
     overflow:{stacks:Array.isArray(input.overflow?.stacks)?input.overflow.stacks:[],expiresAtMs:input.overflow?.expiresAtMs ?? null},
     quests,
     unlockedMonsterIds:Array.isArray(input.unlockedMonsterIds)?input.unlockedMonsterIds:['MOSS_RAT'],
     exploredRouteIds:Array.isArray(input.exploredRouteIds)?[...new Set(input.exploredRouteIds.filter((id:unknown)=>typeof id==='string'))].slice(-32) as string[]:[],
     defeatedBossIds:Array.isArray(input.defeatedBossIds)?input.defeatedBossIds:[],
-    account:{gemPouch:normalizeGemPouch(input.account?.gemPouch),gemPouchMigrationDone:input.account?.gemPouchMigrationDone===true&&displacedLegacyGems.length===0,createdCharacterCount:Math.max(1,Number(input.account?.createdCharacterCount??1)),entitlements:booleanRecord(input.account?.entitlements),equipmentCraftingQueue:normalizeEquipmentCraftingQueue(input.account?.equipmentCraftingQueue),craftedGearInstances:normalizeCraftedGearInstances(input.account?.craftedGearInstances),craftedGearAutoSellMode:input.account?.craftedGearAutoSellMode==='keep_best_seven'?'keep_best_seven':'off',forgeMastery1050Earned:input.account?.forgeMastery1050Earned===true||Number(input.account?.unlockedCharacterSlots??0)>=4,earnedAfkRegionIds:stringList(input.account?.earnedAfkRegionIds,3).filter((id):id is 'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'=>id==='SUNSCAR'||id==='FROSTMARCH'||id==='ASHLANDS'),premiumCurrencyBalance:Math.max(0,Math.floor(Number(input.account?.premiumCurrencyBalance??0))),guildMember:!!input.account?.guildMember,patronTier:['bloom','crown'].includes(input.account?.patronTier)?input.account.patronTier:'none',guildBackgroundId:normalizeGuildBackgroundId(input.account?.guildBackgroundId),guildBannerId:normalizeGuildBannerId(input.account?.guildBannerId),guildProfileFrameId:normalizeGuildFrameId(input.account?.guildProfileFrameId),guildNameplateId:normalizeGuildNameplateId(input.account?.guildNameplateId),guildMotto:normalizeGuildMotto(input.account?.guildMotto),professionMasteryByAction,weeklyOrders,weeklyOrderPendingRewards,crossSkillState,collectionSetState,rareDiscoveryState,journalState,longTermMetrics,dailySupplies,unlockedKnowledgeIds:stringList(input.account?.unlockedKnowledgeIds,160),unlockedCollectionRewardIds:stringList(input.account?.unlockedCollectionRewardIds,160),guildContribution:Math.max(0,Number(input.account?.guildContribution??0)),guildProjectProgress:Math.max(0,Number(input.account?.guildProjectProgress??0)),guildBossHp:Math.max(0,Number(input.account?.guildBossHp??100000)),guildProjectClaimed:!!input.account?.guildProjectClaimed,guildJoinPolicy:['open','apply','invite'].includes(input.account?.guildJoinPolicy)?input.account.guildJoinPolicy:'open',guildMinimumLevel:Math.max(1,Number(input.account?.guildMinimumLevel??7)),guildApplicationStatus:['pending','accepted','declined'].includes(input.account?.guildApplicationStatus)?input.account.guildApplicationStatus:'none',seasonalContractClaimIds:stringList(input.account?.seasonalContractClaimIds,120),seasonalContractRewardChoices:stringRecord(input.account?.seasonalContractRewardChoices,120),personalSeasonalClaimLedger:input.account?.personalSeasonalClaimLedger?normalizePersonalSeasonalClaimLedger(input.account.personalSeasonalClaimLedger):undefined,legacySeasonalGrantSnapshot:normalizeLegacySeasonalGrantSnapshot(input.account?.legacySeasonalGrantSnapshot),liveEvent,eventProgressById,eventCurrencyBalanceById,eventPrestigeBalanceById:numberRecord(input.account?.eventPrestigeBalanceById,12),eventRepeatCacheClaimsById:numberRecord(input.account?.eventRepeatCacheClaimsById,12),eventActivityById,eventPeriodActivityById,eventAcceptedContractIds:stringList(input.account?.eventAcceptedContractIds,240),eventContractBaselines:numberRecord(input.account?.eventContractBaselines,240),eventObjectiveClaimIds:stringList(input.account?.eventObjectiveClaimIds,240),eventWeeklyClaimIds:stringList(input.account?.eventWeeklyClaimIds,160),eventDailyGiftClaimIds:stringList(input.account?.eventDailyGiftClaimIds,180),eventCommunityClaimIds:stringList(input.account?.eventCommunityClaimIds,80),eventDiscoveryCounts:numberRecord(input.account?.eventDiscoveryCounts,120),eventDiscoveryClaimIds:stringList(input.account?.eventDiscoveryClaimIds,120),eventShopPurchaseCounts:numberRecord(input.account?.eventShopPurchaseCounts),eventChoiceById:stringRecord(input.account?.eventChoiceById),eventContributionById:numberRecord(input.account?.eventContributionById,12),eventRewardClaimIds:stringList(input.account?.eventRewardClaimIds),unlockedProfileIconIds:legacyPetOwnership?[]:stringList(input.account?.unlockedProfileIconIds),unlockedCosmeticPetIds:legacyCosmeticPets,ownedBoostIds:legacyOwnedBoostIds,unlockedProfileBackgroundIds:stringList(input.account?.unlockedProfileBackgroundIds),unlockedProfileBorderIds:stringList(input.account?.unlockedProfileBorderIds),unlockedEmoteIds:stringList(input.account?.unlockedEmoteIds),unlockedTitleIds:stringList(input.account?.unlockedTitleIds)},
+    account:{winterHearthCraftedBatchesByWeek:normalizeWinterHearthCraftLedger(input.account?.winterHearthCraftedBatchesByWeek),profileIconId:typeof input.account?.profileIconId==='string'&&input.account.profileIconId.length<=80?input.account.profileIconId:undefined,gemPouch:normalizeGemPouch(input.account?.gemPouch),gemPouchMigrationDone:input.account?.gemPouchMigrationDone===true&&displacedLegacyGems.length===0,createdCharacterCount:Math.max(1,Number(input.account?.createdCharacterCount??1)),entitlements:booleanRecord(input.account?.entitlements),equipmentCraftingQueue:normalizeEquipmentCraftingQueue(input.account?.equipmentCraftingQueue),craftedGearInstances:retiredRecoveryCrafted,craftedGatheringToolInstances:normalizeCraftedGatheringToolInstances(input.account?.craftedGatheringToolInstances),craftedGearAutoSellMode:input.account?.craftedGearAutoSellMode==='keep_best_seven'?'keep_best_seven':'off',forgeMastery1050Earned:input.account?.forgeMastery1050Earned===true||Number(input.account?.unlockedCharacterSlots??0)>=4,earnedAfkRegionIds:stringList(input.account?.earnedAfkRegionIds,3).filter((id):id is 'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'=>id==='SUNSCAR'||id==='FROSTMARCH'||id==='ASHLANDS'),premiumCurrencyBalance:Math.max(0,Math.floor(Number(input.account?.premiumCurrencyBalance??0))),guildMember:!!input.account?.guildMember,patronTier:['bloom','crown'].includes(input.account?.patronTier)?input.account.patronTier:'none',guildBackgroundId:normalizeGuildBackgroundId(input.account?.guildBackgroundId),guildBannerId:normalizeGuildBannerId(input.account?.guildBannerId),guildProfileFrameId:normalizeGuildFrameId(input.account?.guildProfileFrameId),guildNameplateId:normalizeGuildNameplateId(input.account?.guildNameplateId),guildMotto:normalizeGuildMotto(input.account?.guildMotto),professionMasteryByAction,weeklyOrders,weeklyOrderPendingRewards,crossSkillState,collectionSetState,rareDiscoveryState,journalState,longTermMetrics,dailySupplies,unlockedKnowledgeIds:stringList(input.account?.unlockedKnowledgeIds,160),unlockedCollectionRewardIds:stringList(input.account?.unlockedCollectionRewardIds,160),guildContribution:Math.max(0,Number(input.account?.guildContribution??0)),guildProjectProgress:Math.max(0,Number(input.account?.guildProjectProgress??0)),guildBossHp:Math.max(0,Number(input.account?.guildBossHp??100000)),guildProjectClaimed:!!input.account?.guildProjectClaimed,guildJoinPolicy:['open','apply','invite'].includes(input.account?.guildJoinPolicy)?input.account.guildJoinPolicy:'open',guildMinimumLevel:Math.max(1,Number(input.account?.guildMinimumLevel??7)),guildApplicationStatus:['pending','accepted','declined'].includes(input.account?.guildApplicationStatus)?input.account.guildApplicationStatus:'none',seasonalContractClaimIds:stringList(input.account?.seasonalContractClaimIds,120),seasonalContractRewardChoices:stringRecord(input.account?.seasonalContractRewardChoices,120),personalSeasonalClaimLedger:input.account?.personalSeasonalClaimLedger?normalizePersonalSeasonalClaimLedger(input.account.personalSeasonalClaimLedger):undefined,legacySeasonalGrantSnapshot:normalizeLegacySeasonalGrantSnapshot(input.account?.legacySeasonalGrantSnapshot),liveEvent,eventProgressById,eventCurrencyBalanceById,eventPrestigeBalanceById:numberRecord(input.account?.eventPrestigeBalanceById,12),eventRepeatCacheClaimsById:numberRecord(input.account?.eventRepeatCacheClaimsById,12),eventActivityById,eventPeriodActivityById,eventAcceptedContractIds:stringList(input.account?.eventAcceptedContractIds,240),eventContractBaselines:numberRecord(input.account?.eventContractBaselines,240),eventObjectiveClaimIds:stringList(input.account?.eventObjectiveClaimIds,240),eventWeeklyClaimIds:stringList(input.account?.eventWeeklyClaimIds,160),eventDailyGiftClaimIds:stringList(input.account?.eventDailyGiftClaimIds,180),eventCommunityClaimIds:stringList(input.account?.eventCommunityClaimIds,80),eventDiscoveryCounts:numberRecord(input.account?.eventDiscoveryCounts,120),eventDiscoveryClaimIds:stringList(input.account?.eventDiscoveryClaimIds,120),eventShopPurchaseCounts:numberRecord(input.account?.eventShopPurchaseCounts),eventChoiceById:stringRecord(input.account?.eventChoiceById),eventContributionById:numberRecord(input.account?.eventContributionById,12),eventRewardClaimIds:stringList(input.account?.eventRewardClaimIds),remembranceRedemptionsByYear:normalizeRemembranceRedemptions(input.account?.remembranceRedemptionsByYear),unlockedProfileIconIds:legacyPetOwnership?[]:stringList(input.account?.unlockedProfileIconIds),unlockedCosmeticPetIds:legacyCosmeticPets,ownedBoostIds:legacyOwnedBoostIds,unlockedProfileBackgroundIds:stringList(input.account?.unlockedProfileBackgroundIds),unlockedProfileBorderIds:stringList(input.account?.unlockedProfileBorderIds),unlockedEmoteIds:stringList(input.account?.unlockedEmoteIds),unlockedTitleIds:stringList(input.account?.unlockedTitleIds)},
     settings:{
       language:isSupportedLanguage(input.settings?.language)?input.settings.language:'en',
       uiTheme:input.settings?.uiTheme==='ivory'?'ivory':input.settings?.uiTheme==='ember'?'ember':'obsidian',
@@ -251,11 +313,12 @@ export function normalizeSave(input:any):GameState{
   if(input.otherCharacters!==undefined&&!Array.isArray(input.otherCharacters))throw new Error('Invalid account roster.');
   if(Array.isArray(input.otherCharacters)&&input.otherCharacters.length>4)throw new Error('Account roster exceeds the five-character limit.');
   const rosterIds=new Set<string>();
-  const roster=Array.isArray(input.otherCharacters)?input.otherCharacters.filter((entry:any)=>entry?.character?.id).map((entry:any)=>{const id=String(entry.character.id);if(rosterIds.has(id))throw new Error('Duplicate account character.');rosterIds.add(id);const candy=entry.character.activeEventCandy;return {...entry,character:{...entry.character,
+  const roster=Array.isArray(input.otherCharacters)?input.otherCharacters.filter((entry:any)=>entry?.character?.id).map((entry:any)=>{const id=String(entry.character.id);if(rosterIds.has(id))throw new Error('Duplicate account character.');rosterIds.add(id);const candy=entry.character.activeEventCandy;return {...entry,skills:Array.isArray(entry.skills)?(entry.skills.some((row:any)=>row?.skillId==='forge')?entry.skills:[...entry.skills,{skillId:'forge',xp:0,level:1}]):[{skillId:'forge',xp:0,level:1}],character:{...entry.character,
+ faith:normalizeFaith({...entry.character.faith,xp:Math.max(entry.character.faith?.xp??0,Array.isArray(entry.skills)?entry.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
  familyMasteryPoints:entry.character.familyMasteryPoints===undefined
   ?backfillEnemyFamilyMastery(entry.character.monsterMasteryPoints)
   :normalizeEnemyFamilyMastery(entry.character.familyMasteryPoints),
- gearEnhancements:normalizeGearEnhancements(entry.character.gearEnhancements),foodQueueIds:normalizeFoodQueueIds(entry.character.foodQueueIds,entry.character.equippedFoodId),dailySupplyBoostBank:normalizeDailySupplyBank(entry.character.dailySupplyBoostBank),activeDailySupplyBoost:normalizeActiveDailySupplyBoost(entry.character.activeDailySupplyBoost),activeDailySupplyBoosts:activeDailySupplyBoosts(entry.character),activeEventCandy:candy&&typeof candy.eventId==='string'&&typeof candy.itemId==='string'&&Number.isFinite(Number(candy.remainingSeconds))&&Number(candy.remainingSeconds)>0?{eventId:candy.eventId,itemId:candy.itemId,remainingSeconds:Math.min(36000,Math.max(1,Math.floor(Number(candy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(candy.lastUpdatedAtMs??0)))}:undefined,activeEventCandies:entry.character.activeEventCandies}};}):[];
+ gearEnhancements:normalizeGearEnhancements(entry.character.gearEnhancements),foodQueueIds:normalizeFoodQueueIds(entry.character.foodQueueIds,entry.character.equippedFoodId),dailySupplyBoostBank:normalizeDailySupplyBank(entry.character.dailySupplyBoostBank),activeDailySupplyBoost:normalizeActiveDailySupplyBoost(entry.character.activeDailySupplyBoost),activeDailySupplyBoosts:activeDailySupplyBoosts(entry.character),activeEventCandy:candy&&typeof candy.eventId==='string'&&typeof candy.itemId==='string'&&Number.isFinite(Number(candy.remainingSeconds))&&Number(candy.remainingSeconds)>0?{eventId:candy.eventId,itemId:candy.itemId,remainingSeconds:Math.min(frostfallChristmasTimer(candy.eventId,candy.itemId,'skill',Number(candy.lastUpdatedAtMs))?FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS:36000,Math.max(1,Math.floor(Number(candy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(candy.lastUpdatedAtMs??0)))}:undefined,activeEventCandies:entry.character.activeEventCandies}};}):[];
   if(character?.id&&rosterIds.has(character.id))throw new Error('Duplicate active account character.');
   normalized.otherCharacters=roster as GameState['otherCharacters'];
   normalized.account.unlockedCharacterSlots=Math.max(1,Math.min(5,Number(input.account?.unlockedCharacterSlots??1)));

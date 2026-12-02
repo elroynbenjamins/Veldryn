@@ -1,6 +1,6 @@
 import {createCharacter,newGame,claimActivity,claimQuest,startCombat,previewActivityReward} from '../src/core/game';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
-import {unlockCombatCompanion,equipCombatCompanion,companionCombatContribution,companionLevelCost,companionRemainingLevelCost,companionAscensionCost,applyCompanionBondXp,claimSanctuaryTraining,claimSanctuaryEssence,companionSanctuaryUpgradeCost} from '../src/core/combat-companions';
+import {combatCompanionUiModel,combatCompanionUiModels,unlockCombatCompanion,equipCombatCompanion,companionCombatContribution,companionLevelCost,companionRemainingLevelCost,companionAscensionCost,applyCompanionBondXp,claimSanctuaryTraining,claimSanctuaryEssence,companionSanctuaryUpgradeCost} from '../src/core/combat-companions';
 import {companionAvailability,refreshCompanions,companionOwned,companionCombatExecutor,recordCompanionActivity,companionView,companionUnlockFacts,recommendedCompanionMissionTeam,recommendedCompanionTrialTeam} from '../src/core/companion-runtime';
 import {companionAttentionSummary,companionAttentionLabels} from '../src/core/companion-attention';
 import {buildNavigationBadges,buildQuickNavigationBadges} from '../src/core/navigation-notifications';
@@ -12,7 +12,7 @@ import {migrateSave} from '../src/core/save-migrations';
 import {createSaveBackup,parseSaveBackup} from '../src/core/save-transfer';
 import {characterPermanentMultipliers} from '../src/core/permanent-boosts';
 import {PET_PERMANENT_BOOSTS} from '../src/content/permanent-boosts';
-import {ALL_COMBAT_COMPANIONS,COMBAT_COMPANIONS,COMPANION_BOND_CONFIG} from '../src/content/combat-companions';
+import {ALL_COMBAT_COMPANIONS,COMBAT_COMPANIONS,COMPANION_BOND_CONFIG,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,COMPANION_SANCTUARY_WEEKLY_ESSENCE} from '../src/content/combat-companions';
 import {FROSTFALL_REWARDS_RELEASED} from '../src/core/release-flags';
 import {companionBondProgress} from '../src/core/companion-bond-progress';
 import {companionAssignmentStatusLabel,companionMaterialSources,companionNextMasteryTargets,companionNextUnlockTargets,companionRewardLabel} from '../src/core/companion-presentation';
@@ -37,6 +37,15 @@ ok(bondDisplay.current===270&&bondDisplay.required===630&&bondDisplay.remaining=
 ok(companionBondProgress(10,7560).maxed&&companionBondProgress(10,7560).percent===100,'max Bond progress is complete');
 
 function fixture(){let s=createCharacter(newGame(now),'IRONWARDEN','Companion Test');s.quests=s.quests.map(q=>q.questId==='QST_005'?{...q,status:'claimed'}:q);for(const id of ids)s=unlockCombatCompanion(s,id,now);s.account.companionHousingTiers=Object.fromEntries(ids.map(id=>[id,3]));s.character!.gold=100000;s.account.companionEssence=10000;s.account.bondstones=100;s.account.companionMaterials={IRONWOOD_FANG:100,RUNEBOUND_CORE:100,WISP_DUST:100,ASTER_IRON_INGOT:100,ECHO_QUARTZ:100,OATHGLASS_SHARD:100,OATHGLASS_FRAGMENT:100};return refreshCompanions(s,now);}
+// Batch projection must match individual UI reads, including legacy/missing data
+// and the input order; no ownership, progress or material mutation is allowed.
+for(const batchState of [fixture(),createCharacter(newGame(now),'IRONWARDEN','Empty Roster')]){
+ const requested=['UNIT_003','UNKNOWN_COMPANION','UNIT_001','UNIT_001','UNIT_002'];
+ const before=JSON.stringify(batchState);
+ ok(JSON.stringify(combatCompanionUiModels(batchState,requested))===JSON.stringify(requested.map(id=>combatCompanionUiModel(batchState,id))),'batched companion UI models preserve single-model semantics and request order');
+ ok(JSON.stringify(combatCompanionUiModels(batchState,[]))==='[]','empty projection has no models');
+ ok(JSON.stringify(batchState)===before,'companion batch is read-only');
+}
 const command=(s:GameState,type:string,args?:Record<string,unknown>,time=now)=>{
   // Match the current food healing and mission duration instead of hardcoding ration quantities.
  const mission=type==='companion_assignment_start'?companionMission(String(args?.id??'')):undefined;
@@ -59,6 +68,23 @@ ok(xpBankApplied.ascensionTier===1&&xpBankApplied.level>10,'successful ascension
 ok((xpBankApplied.bankedXp??0)===0,'stored XP does not get applied twice after ascension');
 const xpBankUnchanged=command(xpBankAfter,'companion_equip',{id:'UNIT_001'});
 ok(xpBankUnchanged.account.combatCompanionProgress!.UNIT_001.level===xpBankApplied.level,'unrelated commands do not replay banked XP');
+ok(JSON.stringify(COMPANION_SANCTUARY_TRAINING_XP_PER_DAY)==='[0,100,150,200]','Training Grounds have the increased tier 1–3 daily XP rewards');
+ok(JSON.stringify(COMPANION_SANCTUARY_WEEKLY_ESSENCE)==='[0,20,48,80]','Weekly Essence reward amounts remain unchanged');
+for(const level of [1,2,3] as const){
+ const before=fixture();
+ before.account.companionHousingTiers=Object.fromEntries(ids.map(id=>[id,0]));
+ before.account.companionSanctuary={...before.account.companionSanctuary!,trainingGroundLevel:level,lastTrainingClaimAtMs:now-86400000};
+ const after=command(before,'companion_training');
+ const claim=sanctuaryClaimReceipt(before,after,'companion_training');
+ ok(claim?.status==='claimed'&&claim.companionCount===ids.length&&claim.companions.every(row=>row.xp===COMPANION_SANCTUARY_TRAINING_XP_PER_DAY[level]),'Every eligible companion receives the configured XP at Training Grounds level '+level);
+}
+const sevenDayTraining=fixture();
+sevenDayTraining.account.companionHousingTiers=Object.fromEntries(ids.map(id=>[id,0]));
+sevenDayTraining.account.companionSanctuary={...sevenDayTraining.account.companionSanctuary!,trainingGroundLevel:3,lastTrainingClaimAtMs:now-10*86400000};
+const sevenDayTrainingAfter=command(sevenDayTraining,'companion_training');
+const sevenDayReceipt=sanctuaryClaimReceipt(sevenDayTraining,sevenDayTrainingAfter,'companion_training');
+ok(sevenDayReceipt?.companionCount===ids.length&&sevenDayReceipt.companions.every(row=>row.xp===1400),'Training catch-up awards at most seven days of level 3 XP per companion');
+ok(sanctuaryClaimReceipt(sevenDayTrainingAfter,command(sevenDayTrainingAfter,'companion_training'),'companion_training')===undefined,'Training catch-up cannot be claimed again immediately');
 let receiptDailyBefore=fixture();
 receiptDailyBefore.account.companionSanctuary={...receiptDailyBefore.account.companionSanctuary!,trainingGroundLevel:1,lastTrainingClaimAtMs:now-86400000};
 const receiptDailyAfter=command(receiptDailyBefore,'companion_training');
@@ -85,17 +111,17 @@ let expeditionGuide=fixture();for(const id of ids)expeditionGuide.account.combat
  const permanentCompanions=ALL_COMBAT_COMPANIONS.filter(def=>def.origin.type!=='event'),regionalCompanions=permanentCompanions.filter(def=>def.id.startsWith('UNIT_')),guildCompanions=permanentCompanions.filter(def=>def.id.startsWith('GUILD_UNIT_')),eventCompanions=ALL_COMBAT_COMPANIONS.filter(def=>def.origin.type==='event');
 // Veilbreak now carries two milestone companions plus Lanternwing in the event shop.
 const expectedPermanentIds=Array.from({length:24},(_,index)=>`UNIT_${String(index+1).padStart(3,'0')}`);
-const expectedEventIds=Array.from({length:11},(_,index)=>`EVT_UNIT_${String(index+1).padStart(3,'0')}`);
- ok(ALL_COMBAT_COMPANIONS.length===38,'authored roster contains 27 permanent and 11 event companions');
+const expectedEventIds=Array.from({length:13},(_,index)=>`EVT_UNIT_${String(index+1).padStart(3,'0')}`);
+ ok(ALL_COMBAT_COMPANIONS.length===40,'authored roster contains 27 permanent and 13 event companions');
  ok(permanentCompanions.length===27,'permanent companion count includes three Guild Token Shop companions');
  ok(regionalCompanions.map(def=>def.id).sort().join(',')===expectedPermanentIds.join(','),'regional companion ids remain UNIT_001 through UNIT_024');
  ok(guildCompanions.map(def=>def.id).sort().join(',')==='GUILD_UNIT_001,GUILD_UNIT_002,GUILD_UNIT_003','Guild Token Shop companion IDs remain stable');
-ok(eventCompanions.length===11,'event roster contains the 11 authored companion rewards');
- const expectedActiveEventIds=['EVT_UNIT_007','EVT_UNIT_008','EVT_UNIT_011',...(FROSTFALL_REWARDS_RELEASED?['EVT_UNIT_009']:[])].sort();
+ok(eventCompanions.length===13,'event roster contains the 13 authored companion rewards');
+ const expectedActiveEventIds=['EVT_UNIT_007','EVT_UNIT_008','EVT_UNIT_011',...(FROSTFALL_REWARDS_RELEASED?['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013']:[])].sort();
  ok(COMBAT_COMPANIONS.length===permanentCompanions.length+expectedActiveEventIds.length,'active roster contains permanent and only released event companions');
- ok(COMBAT_COMPANIONS.filter(def=>def.origin.type==='event').map(def=>def.id).sort().join(',')===expectedActiveEventIds.join(','),'Frostfall Herald remains hidden until the release flag is enabled');
+ ok(COMBAT_COMPANIONS.filter(def=>def.origin.type==='event').map(def=>def.id).sort().join(',')===expectedActiveEventIds.join(','),'All three Frostfall companions remain hidden until the release flag is enabled');
 ok(new Set(ALL_COMBAT_COMPANIONS.map(def=>def.id)).size===ALL_COMBAT_COMPANIONS.length,'permanent and event companion ids are unique');
-ok(eventCompanions.map(def=>def.id).sort().join(',')===expectedEventIds.join(','),'event companion ids cover EVT_UNIT_001 through EVT_UNIT_011');
+ok(eventCompanions.map(def=>def.id).sort().join(',')===expectedEventIds.join(','),'event companion ids cover EVT_UNIT_001 through EVT_UNIT_013');
 const mobileIds=new Set(ALL_COMBAT_COMPANIONS.map(def=>def.id));
 ok(COMPANION_SERVER_DEFINITIONS.filter(def=>!mobileIds.has(def.id)).length===0,'backend companion definitions match the authored mobile roster');
 ok(companionRewardLabel('COMPANION_PORTRAIT_UNIT_001').includes('Ironwood Hound'),'companion portrait entitlement has readable Codex copy');ok(companionRewardLabel('PROFILE_BORDER_MASTER_HANDLER').includes('Profile border'),'profile reward entitlement has readable Codex copy');ok(companionView(fixture(),now).codex.milestones[0].reward.companionEssence===120,'Codex projection exposes milestone reward details');
@@ -215,7 +241,13 @@ let missionState=fixture();missionState.account.combatCompanionProgress!.UNIT_00
 missionState=command(missionState,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});let assignment=missionState.account.companionAssignments![0];ok(companionAvailability(missionState,'UNIT_001').status==='expedition','assigned companion reports expedition status');ok(companionAssignmentStatusLabel(assignment,now).includes('remaining'),'active Expedition shows remaining time');ok(companionAssignmentStatusLabel(assignment,Date.parse(assignment.endsAt))==='Ready to claim','finished Expedition shows ready-to-claim state');const unavailableSuggestion=recommendedCompanionTrialTeam(missionState);ok(!unavailableSuggestion.ready&&unavailableSuggestion.missingRoles.includes('damage'),'Trial guidance reports a busy missing role');
 rejects(()=>command(missionState,'companion_equip',{id:'UNIT_001'}),'assigned companion cannot equip');rejects(()=>command(missionState,'companion_assignment_claim',{id:assignment.assignmentId}),'early claim rejected');
 missionState=parseSaveBackup(createSaveBackup(missionState));ok(missionState.account.companionAssignments![0].seed===assignment.seed,'mission seed retained');
-const finish=Date.parse(assignment.endsAt);missionState=command(missionState,'companion_assignment_claim',{id:assignment.assignmentId},finish);ok(missionState.account.companionAssignments![0].status==='claimed','completed assignment paid');ok(companionAssignmentStatusLabel(missionState.account.companionAssignments![0],finish).startsWith('Claimed · Grade'),'claimed Expedition exposes its final grade');ok(missionState.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001']===1,'Sanctuary claim records regional companion unlock progress');ok(missionState.account.longTermMetrics?.['companions.expedition.MISSION_SCOUT_2H.starts']===1,'Expedition start telemetry recorded');ok(missionState.account.longTermMetrics?.['companions.expedition.MISSION_SCOUT_2H.claims']===1,'Expedition claim telemetry recorded');ok(Object.keys(missionState.account.longTermMetrics??{}).some(key=>key.startsWith('companions.expedition.MISSION_SCOUT_2H.grade.')),'Expedition grade telemetry recorded');
+const finish=Date.parse(assignment.endsAt);
+const copperStored=(state:typeof missionState)=>[...state.inventory.stacks,...state.bank.stacks,...state.overflow.stacks].filter(row=>row.itemId==='COPPER_ORE').reduce((n,row)=>n+row.quantity,0);
+const beforeCopper=copperStored(missionState),beforeCompanionCopper=missionState.account.companionMaterials?.COPPER_ORE??0;
+missionState=command(missionState,'companion_assignment_claim',{id:assignment.assignmentId},finish);
+const earnedCopper=missionState.account.companionAssignments![0].rewardSnapshot?.materials.COPPER_ORE??0;
+ok(earnedCopper>=20&&copperStored(missionState)-beforeCopper===earnedCopper,'Expedition gathering rewards reach normal storage exactly once');
+ok((missionState.account.companionMaterials?.COPPER_ORE??0)===beforeCompanionCopper,'Gathering rewards must not enter companion-only ledger');ok(missionState.account.companionAssignments![0].status==='claimed','completed assignment paid');ok(companionAssignmentStatusLabel(missionState.account.companionAssignments![0],finish).startsWith('Claimed · Grade'),'claimed Expedition exposes its final grade');ok(missionState.account.companionUnlockProgress?.['COMPANION_MISSIONS:REG_001']===1,'Sanctuary claim records regional companion unlock progress');ok(missionState.account.longTermMetrics?.['companions.expedition.MISSION_SCOUT_2H.starts']===1,'Expedition start telemetry recorded');ok(missionState.account.longTermMetrics?.['companions.expedition.MISSION_SCOUT_2H.claims']===1,'Expedition claim telemetry recorded');ok(Object.keys(missionState.account.longTermMetrics??{}).some(key=>key.startsWith('companions.expedition.MISSION_SCOUT_2H.grade.')),'Expedition grade telemetry recorded');
 rejects(()=>command(missionState,'companion_assignment_claim',{id:assignment.assignmentId},finish),'duplicate assignment claim rejected');
 let sGradeState=fixture();for(const id of ids)sGradeState.account.combatCompanionProgress![id]={...sGradeState.account.combatCompanionProgress![id],level:20,ascensionTier:2,bondLevel:6,bondXp:840};sGradeState.account.companionSanctuary!.expeditionPensLevel=1;const sGradeSuggestion=recommendedCompanionMissionTeam(sGradeState,'MISSION_SCOUT_2H',now);ok(sGradeSuggestion.ready&&sGradeSuggestion.grade==='S','high-investment regional expedition can reach S grade');sGradeState=command(sGradeState,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:sGradeSuggestion.ids});const sGradeAssignment=sGradeState.account.companionAssignments!.find(row=>row.status==='active')!;sGradeState=command(sGradeState,'companion_assignment_claim',{id:sGradeAssignment.assignmentId},Date.parse(sGradeAssignment.endsAt));ok(sGradeState.account.companionUnlockProgress?.['COMPANION_S_GRADE:REG_001']===1,'S-grade Sanctuary claim records regional grade progression');
 for(const payload of [{type:'companion_level',args:{id:'UNIT_001',gold:0}},{type:'companion_trial_floor',args:{id:'x',floor:1,victory:true}},{type:'companion_unlock',args:{id:'UNIT_024'}}])rejects(()=>validateGameCommand(payload),'forged reward authority blocked');

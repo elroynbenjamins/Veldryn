@@ -207,6 +207,15 @@ export const SEASONAL_BOSS_MOVE_ROWS={
 } as const;
 /** English-only source matches; dynamically generated new/changed summaries remain verbatim. */
 export const SEASONAL_BOSS_SUMMARY_ROWS={
+  "\"3:00 combat limit. Defeat the boss before time expires; surviving alone is not enough.\"": [
+    "Zeitlimit: 3:00. Besiege den Boss vor Ablauf der Zeit. Bloßes Überleben reicht nicht.",
+    "Límite de combate: 3:00. Derrota al jefe a tiempo; sobrevivir no basta.",
+    "Gevechtslimiet: 3:00. Versla de baas op tijd; overleven alleen is niet genoeg.",
+    "Limite di combattimento: 3:00. Sconfiggi il boss in tempo; sopravvivere non basta.",
+    "Limite du combat : 3:00. Bats le boss à temps ; survivre ne suffit pas.",
+    "Лимит боя — 3:00. Победи босса вовремя: одного выживания недостаточно.",
+    "Savaş sınırı: 3:00. Bossu zamanında yen; yalnızca hayatta kalmak yetmez."
+  ],
   "All Chronicle Fractures are sealed; The Last Hour loses its additional timeline eruptions.": [
     "Alle Chronikbrüche sind versiegelt; Die Letzte Stunde verliert ihre zusätzlichen Zeitausbrüche.",
     "Todas las fracturas de la crónica están selladas; La Última Hora pierde sus erupciones temporales adicionales.",
@@ -226,7 +235,7 @@ export const SEASONAL_BOSS_SUMMARY_ROWS={
     "Tüm yeminler yenilendi: Kopmuş Yemin, festivalin tamamını etkileyen Nova'sını kullanamaz."
   ],
   "All Heartroot knots are bound, suppressing the Thornheart Ancient’s extra regrowth enrages.": [
-    "Alle Herzwurzelknoten sind gebunden; das zusätzliche Nachwachsen des Dornherz-Uralten wird unterdrückt.",
+    "Alle Herzwurzelknoten sind gebunden. Die zusätzlichen Rasereiphasen durch Regeneration des Dornherz-Uralten werden unterdrückt.",
     "Todos los nudos de raíz del corazón están vinculados, lo que evita los enfurecimientos adicionales por rebrote del Ancestro Corazón de Espinas.",
     "Alle hartwortelknopen zijn gebonden, waardoor de extra hergroeiwoede van de Oude Doornhart wordt onderdrukt.",
     "Tutti i nodi della radice del cuore sono legati, sopprimendo le furie aggiuntive di ricrescita dell'Antico Cuorspina.",
@@ -235,7 +244,7 @@ export const SEASONAL_BOSS_SUMMARY_ROWS={
     "Tüm Kalp Kökü düğümleri bağlandı; Dikenyürek Kadim'in ek yeniden büyüme öfkesi engellendi."
   ],
   "Aureon recognizes a complete Laurel set and fights an honorable duel without Solar Nova.": [
-    "Aureon erkennt den vollständigen Lorbeerkranz an und kämpft ein ehrenhaftes Duell ohne Sonnen-Nova.",
+    "Aureon erkennt den vollständigen Lorbeersatz an und stellt sich einem ehrenhaften Duell ohne Sonnen-Nova.",
     "Aureon reconoce el conjunto completo de laureles y lucha en un duelo honorable sin Nova solar.",
     "Aureon erkent de volledige lauwerkrans en vecht een eervol duel zonder Zonnenova.",
     "Aureon riconosce il set completo di allori e affronta un duello onorevole senza Nova solare.",
@@ -280,7 +289,7 @@ export const SEASONAL_BOSS_SUMMARY_ROWS={
     "Korunan yük kalmadı: Kaptanın yağmalayacak şeyi yok ve Kervan Kırıcı yeteneğini kaybeder, ancak yük ödülü de yok olur."
   ],
   "All Festival Hearths are lit: no extra Deep Freeze phases and Aurora Shatter is reduced by 24%.": [
-    "Alle Festherde brennen: keine zusätzlichen Tieffrostphasen und Aurorabruch wird um 24 % abgeschwächt.",
+    "Alle Festherde brennen. Es gibt keine zusätzlichen Tieffrostphasen, und Aurorabruch wird um 24 % abgeschwächt.",
     "Todos los hogares del festival están encendidos: no habrá fases adicionales de congelación profunda y Fragmentación de la Aurora se reduce un 24 %.",
     "Alle feesthaarden branden: geen extra diepe-vorstfasen en Aurorabreuk wordt met 24% verminderd.",
     "Tutti i focolari festivi sono accesi: nessuna fase aggiuntiva di gelo profondo e Frattura dell'Aurora ridotta del 24%.",
@@ -289,7 +298,7 @@ export const SEASONAL_BOSS_SUMMARY_ROWS={
     "Tüm Festival Ocakları yanıyor: ek Derin Don aşamaları yok ve Kutup Işığı Parçalanması %24 azalır."
   ],
   "No additional seasonal boss mechanic is active.": [
-    "Keine zusätzliche saisonale Bossmechanik ist aktiv.",
+    "Es ist keine zusätzliche saisonale Bossmechanik aktiv.",
     "No hay ninguna mecánica adicional de jefe de temporada activa.",
     "Er is geen extra seizoensbaasmechaniek actief.",
     "Non sono attive meccaniche aggiuntive del boss stagionale.",
@@ -302,7 +311,7 @@ export const SEASONAL_BOSS_SUMMARY_ROWS={
 export const SEASONAL_BOSS_DYNAMIC_ROWS={
   "turning": {
     "one": [
-      "{count} unversiegelter Chronikbruch bricht während der Letzten Stunde aus",
+      "{count} unversiegelter Chronikbruch löst während der Letzten Stunde einen Ausbruch aus",
       "{count} fractura de la crónica sin sellar entrará en erupción durante La Última Hora",
       "{count} onverzegelde kroniekbreuk barst uit tijdens Het Laatste Uur",
       "{count} frattura della cronaca non sigillata esploderà durante L'Ultima Ora",
@@ -311,7 +320,7 @@ export const SEASONAL_BOSS_DYNAMIC_ROWS={
       "Son Saat sırasında {count} mühürlenmemiş kronik çatlağı patlayacak"
     ],
     "many": [
-      "{count} unversiegelte Chronikbrüche brechen während der Letzten Stunde aus",
+      "{count} unversiegelte Chronikbrüche lösen während der Letzten Stunde Ausbrüche aus",
       "{count} fracturas de la crónica sin sellar entrarán en erupción durante La Última Hora",
       "{count} onverzegelde kroniekbreuken barsten uit tijdens Het Laatste Uur",
       "{count} fratture della cronaca non sigillate esploderanno durante L'Ultima Ora",
@@ -369,7 +378,7 @@ export const SEASONAL_BOSS_DYNAMIC_ROWS={
       "{count} bağlanmamış Kalp Kökü düğümü, savaş sırasında Dikenyürek Kadim'i öfkelendirir"
     ],
     "extra": [
-      "; kritische Hainbalance aktiviert zudem Wilder Dornenausbruch.",
+      "; bei kritischem Gleichgewicht des Hains kommt zusätzlich „Wilder Dornenausbruch“ zum Einsatz.",
       "; además, el equilibrio crítico del bosque activa Estallido de espinas salvajes.",
       "; een kritieke bosbalans activeert ook Wilde doornenuitbarsting.",
       "; inoltre, l'equilibrio critico del bosco attiva Esplosione di spine ferali.",
@@ -487,7 +496,7 @@ export const SEASONAL_BOSS_DYNAMIC_ROWS={
       "{count} yanmamış ocak ek Derin Don aşamalarına yol açar. Yanan ocaklar Kutup Işığı Parçalanmasını %{pct} azaltır"
     ],
     "extra": [
-      "; kritische Wärme aktiviert zudem Absoluter Nullpunkt.",
+      "; bei kritischem Wärmestand kommt zusätzlich „Absoluter Nullpunkt“ zum Einsatz.",
       "; además, el calor crítico activa Cero absoluto.",
       "; kritieke warmte activeert ook Absoluut nulpunt.",
       "; inoltre, il calore critico attiva Zero assoluto.",

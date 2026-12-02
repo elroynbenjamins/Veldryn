@@ -1,11 +1,12 @@
 import {LIVE_EVENT_CATALOG,liveEventDef,eventCandy,eventCandies,eventPrestigeSupplyOffers,eventDailyFestivalBlessing as defineDailyFestivalBlessing,type EventActivitySource,type EventCandyKind,type EventMilestone,type EventObjectiveDef,type EventReward} from '../content/live-events';
 import {random01} from './rng';
+import {frostfallChristmasTime,frostfallChristmasTimedKind,frostfallChristmasOffer,frostfallChristmasTimer,FROSTFALL_CHRISTMAS_CANDY_STOCK,FROSTFALL_CHRISTMAS_CANDY_DISCOUNT} from '../content/frostfall-christmas-sale';
 import type {GameState,LiveEventRuntime,RewardBundle} from './types';
 import {unlockCombatCompanion} from './combat-companions';
 import {awardCompanionCandyXp} from './companion-runtime';
-import {eventCurrencyPromotionBps} from '../content/event-currency-promotion';
-import {selectedFaithBlessing} from './faith';
+import {eventCurrencyBaseBps,eventCurrencyPromotionBps} from '../content/event-currency-promotion';
 import {EVENT_COMMUNITY_ENABLED} from './release-flags';
+import {FROSTFALL_2026_EVENT_ID,frostfallRewardsDiscoverable} from './frostfall-reward-visibility';
 import {equipmentShopTierUnlocked,equipmentShopTierLockReason,grantMainEquipmentShopResource} from './equipment-shop-tier-unlock';
 
 export type EventPhase='upcoming'|'active'|'claiming';
@@ -22,23 +23,53 @@ export function eventCurrencyBonusBps(state:GameState,eventId:string,earnedAtMs=
  const runtime=state.account.liveEvent;
  return runtime?.enabled&&runtime.eventId===eventId&&earnedAtMs>=runtime.startsAtMs&&earnedAtMs<runtime.endsAtMs?eventCurrencyPromotionBps(eventId,earnedAtMs):0;
 }
-function promotedCommonReward(state:GameState,eventId:string,quantity:number,earnedAtMs:number){return Math.floor(quantity*(10000+eventCurrencyBonusBps(state,eventId,earnedAtMs))/10000);}
+function promotedCommonReward(state:GameState,eventId:string,quantity:number,earnedAtMs:number){
+ const runtime=state.account.liveEvent;
+ const bps=runtime?.enabled&&runtime.eventId===eventId&&earnedAtMs>=runtime.startsAtMs&&earnedAtMs<runtime.endsAtMs?eventCurrencyBaseBps(eventId,earnedAtMs):0;
+ return Math.floor(quantity*(10000+bps)/10000);
+}
 export const EVENT_COMMUNITY_MIN_CONTRIBUTION=100;
 /** Prestige is reserved for optional/high-difficulty event work. */
 export function eventPrestigeReward(source:EventActivitySource,reward:number){return source==='boss'?Math.max(0,Math.floor(reward)):0;}
 /** The earned interval is retained after expiry so offline settlement can split it. */
 export function eventCandyWindow(state:GameState,kind:EventCandyKind='skill'){
- const runtime=state.account.liveEvent,definition=runtime?.enabled?liveEventDef(runtime.eventId):undefined;
- const candy=definition?eventCandies(definition).find(entry=>entry.kind===kind):undefined;
+ const runtime=state.account.liveEvent;
  const raw=state.character?.activeEventCandies?.[kind]??(kind==='skill'?state.character?.activeEventCandy:undefined);
- if(!runtime||!definition||!candy||!raw||raw.eventId!==definition.id||raw.itemId!==candy.id||!Number.isFinite(raw.remainingSeconds)||!Number.isFinite(raw.lastUpdatedAtMs))return undefined;
- const startsAtMs=Math.max(runtime.startsAtMs,raw.lastUpdatedAtMs),endsAtMs=Math.min(runtime.endsAtMs,raw.lastUpdatedAtMs+Math.max(0,Math.min(candy.maxSeconds,raw.remainingSeconds))*1000);
+ if(!raw||!Number.isSafeInteger(raw.lastUpdatedAtMs)||!Number.isFinite(raw.remainingSeconds)||raw.remainingSeconds<=0)return undefined;
+ // A Christmas activation retains its earned interval even after the authoritative
+ // festival row expires or rolls over. Other candies still use the event fence.
+ const carryover=frostfallChristmasTimer(raw.eventId,raw.itemId,kind,raw.lastUpdatedAtMs);
+ const definition=carryover?liveEventDef(raw.eventId):runtime?.enabled?liveEventDef(runtime.eventId):undefined;
+ const candy=definition?eventCandies(definition,raw.lastUpdatedAtMs).find(entry=>entry.kind===kind):undefined;
+ if(!definition||!candy||raw.eventId!==definition.id||raw.itemId!==candy.id)return undefined;
+ if(!carryover&&(!runtime||runtime.eventId!==definition.id))return undefined;
+ const startsAtMs=carryover?raw.lastUpdatedAtMs:Math.max(runtime!.startsAtMs,raw.lastUpdatedAtMs);
+ const finish=raw.lastUpdatedAtMs+Math.max(0,Math.min(candy.maxSeconds,raw.remainingSeconds))*1000;
+ const endsAtMs=carryover?finish:Math.min(runtime!.endsAtMs,finish);
  return endsAtMs>startsAtMs?{startsAtMs,endsAtMs,candy}:undefined;
 }
 export function eventCandyStatus(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill'){
  const window=eventCandyWindow(state,kind),remaining=window&&nowMs>=window.startsAtMs?Math.max(0,(window.endsAtMs-nowMs)/1000):0;
- const active=activeLiveEvent(state,nowMs),candy=window?.candy??(active?eventCandies(active.definition).find(row=>row.kind===kind):undefined);
+ const event=claimableLiveEvent(state,nowMs);
+ const candy=remaining>0?window?.candy:event?eventCandies(event.definition,nowMs).find(row=>row.kind===kind):window?.candy;
  return {active:remaining>0,remainingSeconds:remaining,candy};
+}
+export function eventCandyCanActivate(state:GameState,kind:EventCandyKind,nowMs:number){
+ const event=claimableLiveEvent(state,nowMs);
+ if(!event||!state.character)return false;
+ const christmas=frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(event.definition.id,nowMs);
+ if(event.phase!=='active'&&!christmas)return false;
+ const current=eventCandyStatus(state,nowMs,kind);
+ return !current.active||current.candy?.id===event.definition.id+':candy:'+kind;
+}
+/** Full two-hour units only for the Christmas bulk action, avoiding wasted charges. */
+export function frostfallCandyActivationMaximum(state:GameState,kind:EventCandyKind,nowMs:number){
+ const event=claimableLiveEvent(state,nowMs);
+ if(!event||!frostfallChristmasTimedKind(kind)||!frostfallChristmasTime(event.definition.id,nowMs)||!eventCandyCanActivate(state,kind,nowMs))return 0;
+ const candy=eventCandies(event.definition,nowMs).find(row=>row.kind===kind)!;
+ const owned=state.account.eventCandyChargesById?.[candy.id]??0;
+ if(!Number.isSafeInteger(owned)||owned<1)return 0;
+ return Math.max(0,Math.min(owned,Math.floor((candy.maxSeconds-eventCandyStatus(state,nowMs,kind).remainingSeconds)/candy.secondsPerUse)));
 }
 export function eventCandyUtilityMultiplier(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill'){return eventCandyStatus(state,nowMs,kind).active?(kind==='pet'?2:1.1):1;}
 /** Each owned companion can earn five event Bondbloom materials. Candy XP stays uncapped. */
@@ -48,11 +79,15 @@ export function eventBondCandyMaterialUses(state:GameState,eventId:string,compan
   const count=state.account.eventShopPurchaseCounts?.[key]??0;
   return Number.isFinite(count)?Math.max(0,Math.min(EVENT_BOND_CANDY_MATERIAL_CAP,Math.floor(count))):0;
 }
-export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill',companionId?:string):GameState{
-  const active=activeLiveEvent(state,nowMs);if(!active||!state.character)throw new Error('This event is not active.');
-  const candy=eventCandies(active.definition).find(entry=>entry.kind===kind);if(!candy)throw new Error('Unknown event candy.');
-  const charges=state.account.eventCandyChargesById?.[candy.id]??0;if(charges<1)throw new Error('Earn candy from festival gifts or the event guild boss first.');
-  state={...state,account:{...state.account,eventCandyChargesById:{...(state.account.eventCandyChargesById??{}),[candy.id]:charges-1}}};
+export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill',companionId?:string,quantity=1):GameState{
+  const active=claimableLiveEvent(state,nowMs);if(!active||!state.character||(active.phase!=='active'&&!(frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(active.definition.id,nowMs))))throw new Error('This event is not active.');
+  if(!eventCandyCanActivate(state,kind,nowMs))throw new Error('Another seasonal boost is active.');
+  const candy=eventCandies(active.definition,nowMs).find(entry=>entry.kind===kind);if(!candy)throw new Error('Unknown event candy.');
+  const christmas=frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(active.definition.id,nowMs);
+  if(!Number.isSafeInteger(quantity)||quantity<1||(!christmas&&quantity!==1))throw new Error('Invalid candy quantity.');
+  const charges=state.account.eventCandyChargesById?.[candy.id]??0;if(charges<quantity)throw new Error('Earn candy from festival gifts or the event guild boss first.');
+  if(christmas&&quantity>frostfallCandyActivationMaximum(state,kind,nowMs))throw new Error('Not enough room for the full candy duration.');
+  state={...state,account:{...state.account,eventCandyChargesById:{...(state.account.eventCandyChargesById??{}),[candy.id]:charges-quantity}}};
   if(!state.character)throw new Error('Character required.');
   if(kind==='companion'){
     const targetId=companionId??state.character.equippedCombatCompanionId;if(!targetId||(state.account.unlockedCombatCompanionIds??[]).includes(targetId)===false)throw new Error('Select a companion you own.');
@@ -66,7 +101,7 @@ export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCan
     return {...awarded,account:{...awarded.account,companionMaterials:materials,eventShopPurchaseCounts:{...(awarded.account.eventShopPurchaseCounts??{}),[materialKey]:materialUses+1}}};
   }
   const current=eventCandyStatus(state,nowMs,kind);if(current.active&&current.remainingSeconds>=candy.maxSeconds)throw new Error('Event candy duration is already full.');
-  const next=Math.min(candy.maxSeconds,current.remainingSeconds+candy.secondsPerUse);
+  const next=Math.min(candy.maxSeconds,current.remainingSeconds+candy.secondsPerUse*quantity);
   const timers={...(state.character.activeEventCandies??{}),[kind]:{eventId:active.definition.id,itemId:candy.id,remainingSeconds:next,lastUpdatedAtMs:nowMs}};
   return {...state,character:{...state.character,activeEventCandies:timers,...(kind==='skill'?{activeEventCandy:timers.skill}: {})}};
 }
@@ -117,9 +152,7 @@ export function eventDailyFestivalBlessing(state:GameState,nowMs=Date.now()){con
 export function eventEffectiveDropRate(state:GameState,eventId:string,source:EventActivitySource,nowMs=Date.now()){
  const event=liveEventDef(eventId);if(!event)return 0;
  const blessing=eventDailyFestivalBlessing(state,nowMs),blessingMultiplier=blessing?.source===source?1+blessing.bonusBps/10000:1;
- const active=activeLiveEvent(state,nowMs),faith=active?.definition.id===eventId?selectedFaithBlessing(state):undefined;
- const faithMultiplier=faith?.family==='eventCurrency'?1+faith.bonus:1;
- return event.dropRates[source]*(eventProjectChoice(state,eventId)?.dropMultipliers?.[source]??1)*blessingMultiplier*(1+eventCurrencyBonusBps(state,eventId,nowMs)/10000)*faithMultiplier;
+ return event.dropRates[source]*(eventProjectChoice(state,eventId)?.dropMultipliers?.[source]??1)*blessingMultiplier*(1+eventCurrencyBonusBps(state,eventId,nowMs)/10000);
 }
 export function eventContributionValue(state:GameState,eventId:string,spent:number){const multiplier=eventProjectChoice(state,eventId)?.contributionMultiplier??1;return Math.max(0,Math.floor(spent*multiplier));}
 function eventDropQuantity(state:GameState,source:EventActivitySource,units:number,nowMs:number){const event=activeLiveEvent(state,nowMs);if(!event||units<=0)return 0;const expected=units*eventEffectiveDropRate(state,event.definition.id,source,nowMs),whole=Math.floor(expected),fraction=expected-whole;return whole+(random01(`${state.character?.id}:${event.definition.id}:${source}:${nowMs}`,0)<fraction?1:0);}
@@ -204,16 +237,17 @@ function addReward(state:GameState,reward:EventReward,nowMs=Date.now()):GameStat
 }
 function grantEventCurrencies(state:GameState,eventId:string,common:number,prestige:number){return {...state,account:{...state.account,eventProgressById:{...(state.account.eventProgressById??{}),[eventId]:eventProgress(state,eventId)+common},eventCurrencyBalanceById:{...(state.account.eventCurrencyBalanceById??{}),[eventId]:eventCurrencyBalance(state,eventId)+common},eventPrestigeBalanceById:{...(state.account.eventPrestigeBalanceById??{}),[eventId]:eventPrestigeBalance(state,eventId)+prestige}}};}
 export function eventRewardOwned(state:GameState,reward:EventReward){if(reward.kind==='candy'||reward.kind==='gold'||reward.kind==='companion_essence'||reward.kind==='bondstones'||reward.kind==='crafting_material')return false;const ids=reward.kind==='companion'?state.account.unlockedCombatCompanionIds:reward.kind==='profile_icon'?state.account.unlockedProfileIconIds:reward.kind==='pet'?state.account.unlockedCosmeticPetIds:reward.kind==='background'?state.account.unlockedProfileBackgroundIds:reward.kind==='border'?state.account.unlockedProfileBorderIds:reward.kind==='emote'?state.account.unlockedEmoteIds:reward.kind==='guild_name_color'||reward.kind==='guild_frame'||reward.kind==='guild_banner'?state.account.unlockedGuildCosmeticIds:state.account.unlockedTitleIds;return ids?.includes(reward.id)??false;}
-export function eventCollectionJournal(state:GameState,nowMs=Date.now()){const event=claimableLiveEvent(state,nowMs);if(!event||!state.character)return [];const community=EVENT_COMMUNITY_ENABLED&&event.definition.communityEnabled===true?event.definition.communityMilestones.filter(entry=>entry.reward).map(entry=>({source:`Community ${entry.percent}%`,reward:entry.reward!})):[];const entries=[...event.definition.milestones(state.character.classId).map(entry=>({source:`${entry.points.toLocaleString()} reputation`,reward:entry.reward})),...event.definition.shop.map(entry=>({source:entry.currency==='common'?'Event Shop':'Prestige Shop',reward:entry.reward})),...community,...event.definition.discoveries.map(entry=>({source:`${entry.name} discovery`,reward:entry.reward}))].filter(entry=>!['candy','gold','companion_essence','bondstones','crafting_material'].includes(entry.reward.kind));return entries.map(entry=>({...entry,owned:eventRewardOwned(state,entry.reward)}));}
-export function eventInboxRewards(state:GameState){
+export function eventCollectionJournal(state:GameState,nowMs=Date.now()){const event=claimableLiveEvent(state,nowMs);if(!event||!state.character)return [];const community=EVENT_COMMUNITY_ENABLED&&event.definition.communityEnabled===true?event.definition.communityMilestones.filter(entry=>entry.reward).map(entry=>({source:`Community ${entry.percent}%`,reward:entry.reward!})):[];const entries=[...event.definition.milestones(state.character.classId).map(entry=>({source:`${entry.points.toLocaleString()} reputation`,reward:entry.reward})),...event.definition.shop.map(entry=>({source:entry.currency==='common'?'Event Shop':'Prestige Shop',reward:entry.reward})),...community,...event.definition.discoveries.map(entry=>({source:`${entry.name} discovery`,reward:entry.reward}))].filter(entry=>!['candy','gold','companion_essence','bondstones','crafting_material'].includes(entry.reward.kind));const unique=new Map<string,typeof entries[number]>();for(const entry of entries){const key=`${entry.reward.kind}:${entry.reward.id}`,previous=unique.get(key);unique.set(key,previous?{...previous,source:`${previous.source} / ${entry.source}`} : entry);}return [...unique.values()].map(entry=>({...entry,owned:eventRewardOwned(state,entry.reward)}));}
+export function eventInboxRewards(state:GameState,nowMs=Date.now()){
  if(!state.character)return [];
  const classId=state.character.classId;
  return Object.keys(state.account.eventProgressById??{}).flatMap(eventId=>{
+  if(eventId===FROSTFALL_2026_EVENT_ID&&!frostfallRewardsDiscoverable(state.account,nowMs))return [];
   const definition=liveEventDef(eventId);if(!definition)return [];
   return definition.milestones(classId).filter(m=>m.points<=eventProgress(state,eventId)).map(m=>({eventId,eventName:definition.name,reward:m.reward,claimed:eventRewardClaimed(state,eventId,m.reward.id)}));
  });
 }
-export function claimEventReward(state:GameState,rewardId:string,nowMs=Date.now()):GameState{const earned=eventInboxRewards(state).find(row=>row.reward.id===rewardId);if(!earned)throw new Error('This milestone is not complete.');if(earned.claimed)throw new Error('This reward was already claimed.');const rewarded=addReward(state,earned.reward,nowMs),claimId=`${earned.eventId}:${rewardId}`;return {...rewarded,account:{...rewarded.account,eventRewardClaimIds:[...(rewarded.account.eventRewardClaimIds??[]),claimId]}};}
+export function claimEventReward(state:GameState,rewardId:string,nowMs=Date.now()):GameState{const earned=eventInboxRewards(state,nowMs).find(row=>row.reward.id===rewardId);if(!earned)throw new Error('This milestone is not complete.');if(earned.claimed)throw new Error('This reward was already claimed.');const rewarded=addReward(state,earned.reward,nowMs),claimId=`${earned.eventId}:${rewardId}`;return {...rewarded,account:{...rewarded.account,eventRewardClaimIds:[...(rewarded.account.eventRewardClaimIds??[]),claimId]}};}
 export function claimAllEventMilestones(state:GameState,nowMs=Date.now()):GameState{const event=claimableLiveEvent(state,nowMs);if(!event||!state.character)throw new Error('Event rewards are no longer available.');const available=event.definition.milestones(state.character.classId).filter(entry=>entry.points<=eventProgress(state,event.definition.id)&&!eventRewardClaimed(state,event.definition.id,entry.reward.id));if(!available.length)throw new Error('No milestone rewards are ready.');return available.reduce((next,entry)=>claimEventReward(next,entry.reward.id,nowMs),state);}
 
 export function availableEventRepeatCaches(state:GameState,eventId:string){const event=liveEventDef(eventId);if(!event)return 0;const earned=Math.floor(Math.max(0,eventProgress(state,eventId)-event.maxProgress)/1000),claimed=state.account.eventRepeatCacheClaimsById?.[eventId]??0;return Math.max(0,earned-claimed);}
@@ -248,22 +282,26 @@ function eventOfferOwnPurchaseCount(state:GameState,eventId:string,offerId:strin
 export function eventOfferPurchaseCount(state:GameState,eventId:string,offerId:string,nowMs=Date.now()){
  const definition=liveEventDef(eventId),offers=definition?[...definition.shop,...eventPrestigeSupplyOffers(definition)]:[];
  const offer=offers.find(row=>row.id===offerId);
+ // Frostfall emotes can also be earned via milestones/discoveries. Never charge twice for the same permanent unlock.
+ if(offer?.reward.kind==='emote'&&definition?.visualKey==='frostfall'&&eventRewardOwned(state,offer.reward))return offer.limit;
  if(offer?.perUtcWeek)return Math.max(0,Math.floor(state.account.eventShopPurchaseCounts?.[`${eventId}:${offerId}:week:${utcWeekKey(nowMs)}`]??0));
  if(offer?.reward.kind==='candy')return offers.filter(row=>row.currency===offer.currency&&row.reward.kind==='candy'&&row.reward.id===offer.reward.id).reduce((total,row)=>total+eventOfferOwnPurchaseCount(state,eventId,row.id),0);
  return eventOfferOwnPurchaseCount(state,eventId,offerId);
 }
 export function eventShopOffers(state:GameState,nowMs=Date.now()){
  const event=claimableLiveEvent(state,nowMs);if(!event)return [];
- const offers=[...event.definition.shop,...eventPrestigeSupplyOffers(event.definition)];
- // The claim window still permits permanent and immediately usable rewards, but not event-only candy.
- return event.phase==='active'?offers:offers.filter(offer=>offer.reward.kind!=='candy');
+ const offers=[...event.definition.shop,...eventPrestigeSupplyOffers(event.definition)].map(offer=>
+  offer.currency==='common'&&frostfallChristmasOffer(event.definition.id,offer.id,nowMs)
+   ?{...offer,cost:offer.cost-FROSTFALL_CHRISTMAS_CANDY_DISCOUNT,limit:FROSTFALL_CHRISTMAS_CANDY_STOCK}:offer);
+ // Only the two Christmas common-currency candies remain purchasable in grace.
+ return event.phase==='active'?offers:offers.filter(offer=>offer.reward.kind!=='candy'||(offer.currency==='common'&&frostfallChristmasOffer(event.definition.id,offer.id,nowMs)));
 }
 /** @deprecated Compatibility alias for older tests/callers. Player-facing UI uses Event Shop; this is not the retired player Market. */
 export const eventMarketOffers=eventShopOffers;
-export function purchaseEventOffer(state:GameState,offerId:string,nowMs=Date.now()):GameState{
-  const event=claimableLiveEvent(state,nowMs);if(!event)throw new Error('The event shop is closed.');const offer=[...event.definition.shop,...eventPrestigeSupplyOffers(event.definition)].find(entry=>entry.id===offerId);if(!offer)throw new Error('Unknown event-shop offer.');if(offer.reward.kind==='candy'&&event.phase!=='active')throw new Error('Event candy purchases close when the event ends.');if((state.character?.level??0)<(offer.minLevel??1))throw new Error(`Reach level ${offer.minLevel} to purchase this offer.`);if(offer.reward.kind==='crafting_material'&&(!offer.reward.tier||!equipmentShopTierUnlocked(state,offer.reward.tier)))throw new Error(equipmentShopTierLockReason(offer.reward.tier??1));const count=eventOfferPurchaseCount(state,event.definition.id,offerId,nowMs);if(count>=(offer.perUtcWeek??offer.limit))throw new Error(offer.perUtcWeek?'Weekly resource purchase limit reached.':'Purchase limit reached.');
-  const common={...(state.account.eventCurrencyBalanceById??{})},prestige={...(state.account.eventPrestigeBalanceById??{})},balance=offer.currency==='common'?(common[event.definition.id]??0):(prestige[event.definition.id]??0);if(balance<offer.cost)throw new Error(`Requires ${offer.cost} ${offer.currency==='common'?event.definition.currencyName:event.definition.prestigeCurrencyName}.`);if(offer.currency==='common')common[event.definition.id]=balance-offer.cost;else prestige[event.definition.id]=balance-offer.cost;
-  const rewarded=addReward(state,offer.reward,nowMs),key=`${event.definition.id}:${offer.id}`;return {...rewarded,account:{...rewarded.account,eventCurrencyBalanceById:common,eventPrestigeBalanceById:prestige,eventShopPurchaseCounts:{...(rewarded.account.eventShopPurchaseCounts??{}),[key]:eventOfferOwnPurchaseCount(state,event.definition.id,offerId)+1,...(offer.perUtcWeek?{[`${key}:week:${utcWeekKey(nowMs)}`]:count+1}:{})}}};
+export function purchaseEventOffer(state:GameState,offerId:string,nowMs=Date.now(),quantity=1):GameState{
+  const event=claimableLiveEvent(state,nowMs);if(!event)throw new Error('The event shop is closed.');const baseOffer=[...event.definition.shop,...eventPrestigeSupplyOffers(event.definition)].find(entry=>entry.id===offerId);if(!baseOffer)throw new Error('Unknown event-shop offer.');const offer=eventShopOffers(state,nowMs).find(entry=>entry.id===offerId);if(!offer)throw new Error('Event candy purchases close when the event ends.');const christmas=offer.currency==='common'&&frostfallChristmasOffer(event.definition.id,offer.id,nowMs);if(!Number.isSafeInteger(quantity)||quantity<1||quantity>(christmas?FROSTFALL_CHRISTMAS_CANDY_STOCK:1))throw new Error('Invalid purchase quantity.');if((state.character?.level??0)<(offer.minLevel??1))throw new Error(`Reach level ${offer.minLevel} to purchase this offer.`);if(offer.reward.kind==='crafting_material'&&(!offer.reward.tier||!equipmentShopTierUnlocked(state,offer.reward.tier)))throw new Error(equipmentShopTierLockReason(offer.reward.tier??1));const count=eventOfferPurchaseCount(state,event.definition.id,offerId,nowMs);if(count+quantity>(offer.perUtcWeek??offer.limit))throw new Error(offer.perUtcWeek?'Weekly resource purchase limit reached.':'Purchase limit reached.');
+  const common={...(state.account.eventCurrencyBalanceById??{})},prestige={...(state.account.eventPrestigeBalanceById??{})},balance=offer.currency==='common'?(common[event.definition.id]??0):(prestige[event.definition.id]??0);const cost=offer.cost*quantity;if(balance<cost)throw new Error(`Requires ${cost} ${offer.currency==='common'?event.definition.currencyName:event.definition.prestigeCurrencyName}.`);if(offer.currency==='common')common[event.definition.id]=balance-cost;else prestige[event.definition.id]=balance-cost;
+  const rewarded=addReward(state,christmas?{...offer.reward,quantity:(offer.reward.quantity??1)*quantity}:offer.reward,nowMs),key=`${event.definition.id}:${offer.id}`;return {...rewarded,account:{...rewarded.account,eventCurrencyBalanceById:common,eventPrestigeBalanceById:prestige,eventShopPurchaseCounts:{...(rewarded.account.eventShopPurchaseCounts??{}),[key]:eventOfferOwnPurchaseCount(state,event.definition.id,offerId)+quantity,...(offer.perUtcWeek?{[`${key}:week:${utcWeekKey(nowMs)}`]:count+1}:{})}}};
 }
 
 export function chooseEventProject(state:GameState,choiceId:string,nowMs=Date.now()):GameState{const event=activeLiveEvent(state,nowMs);if(!event)throw new Error('This event is not active.');if(!event.definition.choices.some(choice=>choice.id===choiceId))throw new Error('Unknown event project.');const existing=state.account.eventChoiceById?.[event.definition.id];if(existing&&existing!==choiceId)throw new Error('Your event project is already locked for this event.');return {...state,account:{...state.account,eventChoiceById:{...(state.account.eventChoiceById??{}),[event.definition.id]:choiceId}}};}

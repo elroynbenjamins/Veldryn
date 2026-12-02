@@ -3,7 +3,7 @@ import {awardCompanionMasteryXp,companionMasteryAward,companionMasteryCompanionX
 import type {OwnedCompanionProgress,CompanionSanctuaryState,CompanionPhase2ProfileState,CompanionAvailabilityStatus,CombatCompanionRole} from './combat-companion-types';
 import {defaultCompanionSanctuary,reconcileCombatCompanionUnlocks,sanitizeCombatCompanionState,classCompanionRole} from './combat-companions';
 import {companionHousingStatMultiplier,companionHousingTier,companionHousingTrainingXpMultiplier} from './companion-housing';
-import {COMBAT_COMPANIONS,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
+import {visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
 import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {GATHERING,RECIPES} from '../content/skills';
@@ -23,6 +23,7 @@ import {COMPANION_SPECIAL_CHALLENGES,COMPANION_WEEKLY_CHALLENGES,companionMissio
 import {resolveSpecialCompanionChallenge} from '../../../../backend/src/server/companions/special-challenges';
 import {COMPANION_STAMINA_HP_PER_POINT,companionExpeditionStaminaCost,companionFoodHealingHp} from './companion-provisions';
 import {itemDef} from '../content/items';
+import {routeRewards} from './game';
 import {earlyFeatureUnlocked} from './feature-unlocks';
 import type {CompanionAssignment,CompanionTrialProgress,CompanionProvingGroundState,CompanionOverflowState,OwnedCompanionSnapshot,CompanionEconomyState,CompanionCombatExecutor,CompanionCombatResult,CompanionUnlockFacts,CompanionProvingGroundEvent} from '../../../../backend/src/server/companions/domain';
 import type {CombatEvent,CombatResult} from '../../../../backend/src/server/combat/types';
@@ -214,7 +215,9 @@ export function refreshCompanions(state:GameState,now:number):GameState {
 }
 export function companionView(state:GameState,now:number){
   const owned=companionOwned(state),profile=state.account.companionPhase2Profile??{showcaseCompanionIds:[],showcaseSlotsUnlocked:1};
-  return {owned,trial:projectCompanionTrial(state.account.companionTrialProgress,now),codex:projectCompanionCodex(owned,profile),weekly:activeCompanionProvingGroundChallenges(now),proving:projectCompanionProvingGrounds(state.account.companionProvingGround,now),assignments:rolloverCompanionAssignmentStatuses(state.account.companionAssignments??[],now)};
+  const codex=projectCompanionCodex(owned,profile),visible=new Set(visibleCombatCompanions(state.account,now).map(def=>def.id));
+  const hiddenFrostfall=new Set(['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013'].filter(id=>!visible.has(id)));
+  return {owned,trial:projectCompanionTrial(state.account.companionTrialProgress,now),codex:{...codex,entries:codex.entries.filter(entry=>!hiddenFrostfall.has(entry.companionId))},weekly:activeCompanionProvingGroundChallenges(now),proving:projectCompanionProvingGrounds(state.account.companionProvingGround,now),assignments:rolloverCompanionAssignmentStatuses(state.account.companionAssignments??[],now)};
 }
 export function companionAvailability(state:GameState,id:string):{status:CompanionAvailabilityStatus;label:string}{
   if(!(state.account.unlockedCombatCompanionIds??[]).includes(id))return {status:'locked',label:'Locked'};
@@ -398,7 +401,12 @@ export function executeCompanionActivity(input:GameState,type:string,a:Record<st
     case 'companion_assignment_claim':{
       const assignment=assignments.find(x=>x.assignmentId===stringArg(a,'id'));if(!assignment)throw new Error('Assignment not found.');
       const week=companionTrialWeekKey(now),used=state.account.companionAssignmentBondstoneWeek===week?state.account.companionAssignmentBondstones??0:0;
-      const r=claimCompanionAssignment({assignment,owned,serverNowMs:now,bondstonesClaimedThisWeek:used});state=reward(state,r.reward);
+      const r=claimCompanionAssignment({assignment,owned,serverNowMs:now,bondstonesClaimedThisWeek:used});
+      // Ordinary gathered loot belongs in usable storage, not the companion-only material ledger.
+      const gatheringIds=new Set(GATHERING.map(row=>row.itemId)),gatheringLoot=Object.entries(r.reward.materials).filter(([id])=>gatheringIds.has(id)).map(([itemId,quantity])=>({itemId,quantity}));
+      const companionLoot=Object.fromEntries(Object.entries(r.reward.materials).filter(([id])=>!gatheringIds.has(id)));
+      state=reward(state,{...r.reward,materials:companionLoot});
+      if(gatheringLoot.length)state={...state,...routeRewards(state,gatheringLoot,now)};
       for(const id of assignment.companionIds)state=awardUse(state,[id],r.reward.companionXpById?.[id]??0,r.reward.bondXpById?.[id]??0,now);
       const missionDef=companionMission(assignment.missionId),unlockProgress={...(state.account.companionUnlockProgress??{})};
       if(missionDef?.originId){const missionKey=`COMPANION_MISSIONS:${missionDef.originId}`;unlockProgress[missionKey]=(unlockProgress[missionKey]??0)+1;if(r.assignment.performanceGrade==='S'){const gradeKey=`COMPANION_S_GRADE:${missionDef.originId}`;unlockProgress[gradeKey]=(unlockProgress[gradeKey]??0)+1;}}

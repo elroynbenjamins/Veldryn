@@ -1,4 +1,9 @@
 name: Guild Shop validation
+
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 on:
   push:
     branches: [main]
@@ -9,7 +14,15 @@ on:
       - '.github/workflows/guild-shop-validation.yml'
   pull_request:
     paths:
-      - 'apps/mobile/src/**'
+      # Guild-specific UI, identity and bank changes; unrelated social/gear UI
+      # is already covered by the general mobile core and UX workflows.
+      - 'apps/mobile/src/components/OnlineGuild*.tsx'
+      - 'apps/mobile/src/components/Guild*.tsx'
+      - 'apps/mobile/src/components/profile/*Guild*.tsx'
+      - 'apps/mobile/src/screens/Guild*.tsx'
+      - 'apps/mobile/src/core/guild-*.ts'
+      - 'apps/mobile/src/online/guild*.ts'
+      - 'apps/mobile/src/content/guild*.ts'
       - 'backend/online/**'
       - 'backend/supabase/migrations/20261018*_guild*.sql'
       - 'backend/test-guild-shop-migrations.mjs'
@@ -38,15 +51,17 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Supply pnpm 9 workspace root (CI only)
         run: printf '\npackages:\n  - "."\n' >> backend/pnpm-workspace.yaml
       - name: Install pinned backend dependencies
-        run: pnpm --dir backend install --frozen-lockfile
+        run: pnpm --dir backend install --frozen-lockfile --prefer-offline
       - name: Install mobile cross-package type dependencies
         run: |
           printf '\npackages:\n  - "."\n' >> apps/mobile/pnpm-workspace.yaml
-          pnpm --dir apps/mobile install --frozen-lockfile --ignore-scripts
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline --ignore-scripts
       - name: Typecheck online backend and run focused Guild Shop tests
         run: |
           pnpm --dir backend exec tsc -p tsconfig.online.json
@@ -71,15 +86,17 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Supply pnpm 9 workspace root (CI only)
         run: printf '\npackages:\n  - "."\n' >> apps/mobile/pnpm-workspace.yaml
       - name: Install pinned mobile dependencies
-        run: pnpm --dir apps/mobile install --frozen-lockfile --ignore-scripts
+        run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline --ignore-scripts
       - name: Install backend cross-package type dependencies
         run: |
           printf '\npackages:\n  - "."\n' >> backend/pnpm-workspace.yaml
-          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
       - name: Typecheck mobile
         run: pnpm --dir apps/mobile exec tsc --noEmit -p tsconfig.json
       - name: Validate shipped Guild Shop pet art and portrait assets

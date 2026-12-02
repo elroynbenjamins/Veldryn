@@ -8,13 +8,25 @@ const header=src('components/HomeAdventureHeader.tsx');
 const focus=src('components/HomeActivityFocus.tsx');
 const queue=src('components/HomeQueueSummary.tsx');
 const ready=src('components/HomeSessionOverview.tsx');
-const files=[home,header,focus,queue,ready];
+const composer=src('components/HomeQueueComposer.tsx');
+const files=[home,header,focus,queue,ready,composer];
 for(const [i,source] of files.entries()){
- const d=ts.transpileModule(source,{fileName:['HomeScreen.tsx','HomeAdventureHeader.tsx','HomeActivityFocus.tsx','HomeQueueSummary.tsx','HomeSessionOverview.tsx'][i],reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
+ const d=ts.transpileModule(source,{fileName:['HomeScreen.tsx','HomeAdventureHeader.tsx','HomeActivityFocus.tsx','HomeQueueSummary.tsx','HomeSessionOverview.tsx','HomeQueueComposer.tsx'][i],reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).diagnostics??[];
  assert.equal(d.filter(x=>x.category===ts.DiagnosticCategory.Error).length,0,'Home React TSX must parse cleanly');
 }
 assert.ok(home.includes('<HomeAdventureHeader state={state} compactHome/>'),'Compact Home must retain real character/region art');
 assert.ok(header.includes('ZoneSceneArtwork')&&header.includes('CharacterPortrait')&&header.includes('compactHome&&s.heroCompact'),'Compact header must keep real assets');
+assert.ok(header.includes('{!compactHome&&<View style={s.screenHeading}>'),'Standalone heading must be limited to non-compact usage');
+const heroStart=header.indexOf('<View style={[s.hero,compactHome&&s.heroCompact]}>');
+const identityStart=header.indexOf('<View style={s.identityHeading}>');
+const bannerStart=header.indexOf('{compactHome&&<View style={s.bannerHeading}>');
+const xpStart=header.indexOf('<View style={s.xpHead}>');
+assert.ok(heroStart>=0&&heroStart<identityStart&&identityStart<bannerStart&&bannerStart<xpStart,'Compact heading shares the identity row, above full-width XP');
+const banner=header.slice(bannerStart,xpStart);
+assert.ok(banner.includes("a('Home')")&&banner.includes('a(region.name)')&&banner.includes('accessibilityRole="header"'),'Integrated heading must retain localization, region and accessibility');
+assert.match(header,/identityHeading:\{[^}]*flexDirection:'row'/,'Name and location share a row');
+assert.match(header,/bannerHeading:\{[^}]*alignItems:'flex-end'[^}]*flexShrink:1/,'Home and region are right-aligned, stacked and shrinkable');
+assert.match(header,/heroCompact:\{paddingHorizontal:12,paddingVertical:11,borderRadius:12\}/,'Keep original compact banner padding');
 assert.ok(home.includes('<HomeActivityFocus title={activityName}')&&home.includes('kind={state.activity.kind}')&&home.includes('preview={preview}'),'Home focus must use real live activity projections');
 assert.ok(focus.includes('<ActivityCard {...props}')&&focus.includes('detailOpen?<GameModalSurface visible')&&focus.includes('GameModalHeader'),'Detailed activity remains available in shared native sheet');
 assert.ok(focus.includes("const requestStop=()=>{setStopFor(activityKey);setStopOpen(true)}")&&focus.includes('presentation="dialog"')&&focus.includes("title={gl('Keep running')}")&&focus.includes("if(stopFor!==activityKey)")&&focus.includes("props.onStop()"),'Collect & stop must require confirmation and protect against stale activity');
@@ -23,6 +35,11 @@ assert.ok(focus.includes('props.onClaim()')&&!focus.includes('setReward('),'Rewa
 assert.ok(ready.includes('homeSessionSummary(state,summaryMs)')&&ready.includes("readyRows.slice(0,3)")&&ready.includes("summary.storyRewards")&&ready.includes("summary.forgeReady")&&ready.includes("summary.dailyReady")&&ready.includes("summary.eventRewards")&&ready.includes("summary.companionAttention"),'Ready Now must reflect canonical status projections, with bounded visible rows');
 assert.ok(home.indexOf('<HomeActivityFocus')<home.indexOf('<HomeSessionOverview')&&home.indexOf('<HomeSessionOverview')<home.indexOf('<HomeQueueSummary')&&home.indexOf('<HomeQueueSummary')<home.indexOf('<HomeCommandDeck'),'Home priority sections must follow approved hierarchy');
 assert.ok(home.includes('queueComposerOpen')&&home.includes('GameModalSurface visible={queueSheetOpen}')&&home.includes('<ActionQueuePanel state={state}')&&home.includes('onRemove={onQueueRemove}')&&home.includes('onMove={onQueueMove}')&&home.includes('onClear={onQueueClear}')&&home.includes('onStartNext={onQueueStart}'),'Existing queue mutations must remain wired inside the management sheet');
+assert.ok(home.includes('<HomeQueueComposer visible={queueComposerOpen}'),'Home must use the reviewed queue composer');
+assert.match(composer,/type Category='combat'\|'gathering'\|'faith'\|'crafting';/,'Only the four supported queue picker categories are available');
+assert.ok(composer.includes("[['combat','Combat'],['gathering','Gathering'],['faith','Faith'],['crafting','Crafting']]"),'Keep all remaining choices visible and in order');
+assert.doesNotMatch(composer,/explor/i,'Exploration must not be offered or built as a new queue candidate');
+assert.ok(composer.includes('if(await onAdd(entry,handoff))onClose()'),'Remaining choices must retain the existing queue submission and handoff');
 assert.ok(queue.includes('normalizeActivityQueue(state.character?.activityQueue,capacity)')&&queue.includes('queuedActivityReadiness(state,next)')&&queue.includes('activityQueueHandoffStatus(state)'),'Queue summary must honour real readiness');
 assert.ok(home.includes('showProgress&&<View style={s.expanded}>')&&home.includes('showLedger&&<View style={s.expanded}>')&&home.includes('onSetCurrentHandoff={onSetCurrentHandoff}'),'Secondary and handoff features must remain');
 assert.ok(home.includes('GuildDashboardCard')&&home.includes('HomeCommandDeck'),'Guild and quick actions retained');
@@ -32,4 +49,27 @@ assert.equal(huntingDiagnostics.filter(x=>x.category===ts.DiagnosticCategory.Err
 assert.ok(focus.includes('kind===\'combat\'&&monster&&props.gameState?<HuntingPreview')&&focus.includes('sceneOnly/>'),'Active combat must use the same scene position as gathering');
 assert.ok(home.includes('gameState={state}')&&!home.includes('showEncounter'),'Home must pass live combat state without a duplicate battle preview');
 assert.ok(hunting.includes('sceneOnly=false')&&hunting.includes('!sceneOnly&&fight')&&hunting.includes('!sceneOnly&&!monster.boss'),'Compact combat must retain animation while hiding the large details and baseline rewards');
+const faithPanel=src('components/FaithPanel.tsx');
+const app=fs.readFileSync(path.join(__dirname,'../App.tsx'),'utf8');
+assert.ok(app.includes('<HomeScreen onQuickCommand={runCompanionCommand}')&&home.includes('onQuickCommand={onQuickCommand}'),'Quick selectors must use the existing gameplay command path');
+const activityHeader=focus.slice(focus.indexOf('<View style={[s.top,compactHeader&&s.topCompact]}>'),focus.indexOf('{isGatheringSceneKind(kind)?'));
+assert.ok(activityHeader.includes("testID={'current-activity-'+activity.targetId}")&&activityHeader.includes("gl('Rewards since last collection')")&&activityHeader.includes('s.quickActions')&&activityHeader.includes('s.status,{'),'Activity identity and controls must share the header above the scene');
+assert.ok(activityHeader.includes('onPress={()=>setDetailOpen(true)}')&&activityHeader.includes("gl('Activity rates and details')"),'Header identity must retain accessible details action');
+assert.equal(focus.split("testID={'current-activity-'+activity.targetId}").length,2,'Render activity identity only once');
+assert.ok(!activityHeader.includes("gl('CURRENT ACTIVITY')")&&!focus.includes('s.infoText'),'Remove redundant heading and standalone search button');
+assert.ok(focus.includes('<FaithPanel state={state} onCommand={runQuick} blessingsOnly/>')&&faithPanel.includes('{!blessingsOnly?<><Panel')&&faithPanel.includes('</View></>:null}'),'Quick Faith must omit practice and stop controls');
+assert.ok(focus.includes("earlyFeatureUnlocked(state,'pets')")&&focus.includes("row.kind==='pet'&&row.owned")&&focus.includes("type:'profile',args:{selectedCosmeticPetId:id??null}"),'Pet selection must remain owned-only and use the validated profile command');
+assert.ok(focus.includes('quickPending.current=true')&&focus.includes('finally{quickPending.current=false;setQuickBusy(false);}')&&focus.includes('closeDisabled={quickBusy}')&&focus.includes('dismissOnBackdrop={!quickBusy}'),'Quick commands are single-flight with guarded dismissal and recovery');
+assert.ok(focus.includes('loading={quickBusy&&pendingPet===null}')&&focus.includes('quickBusy&&pendingPet===row.id?<ActivityIndicator'),'Both clearing and selecting a pet must display pending feedback');
+assert.ok(focus.includes('quickButton:{width:44,height:44')&&focus.includes('identity:{flex:1,minWidth:0,minHeight:44')&&focus.includes('compactHeader&&s.identityStack')&&focus.includes('stackHeaderControls&&s.headerControlsStack'),'Keep independent touch targets, flexible title and narrow/large-text reflow');
+const gameplay=src('i18n/gameplay.ts');
+assert.ok(faithPanel.includes('stackActions&&s.blessingRowStack')&&faithPanel.includes("blessingActionStack:{width:'100%'"),'Narrow Faith sheets must move the action onto its own row rather than squeezing the text');
+assert.ok(faithPanel.includes('gl(faithBlessingEffectLabel(blessing))')&&focus.includes('gl(faithBlessingEffectLabel(blessing))'),'Faith effects must use shared localization in both selectors and accessibility labels');
+for(const key of ['CURRENT ACTIVITY','AFK FULL','+{percent}% Damage','{percent}% Damage reduction','+{percent}% Maximum HP','+{percent}% Combat speed','+{percent}% Gathering speed','+{percent}% Production speed','+{percent}% Combat & skill XP','Favorite {name}','Remove {name} from favorites']){
+ const matches=gameplay.split('\n').filter(line=>line.trimStart().startsWith(JSON.stringify(key)+':'));
+ assert.equal(matches.length,2,key+' must have the six-language row and the Russian/Turkish row');
+ const translated=matches.map(line=>JSON.parse(line.slice(line.indexOf(':')+1).replace(/,\s*$/,'')));
+ assert.equal(translated[0].length,6);assert.equal(translated[1].length,2);
+ for(const value of translated.flat())for(const placeholder of key.match(/\{\w+\}/g)??[])assert.ok(value.includes(placeholder),key+' must preserve '+placeholder);
+}
 console.log('PASS: Home approved hierarchy, server-backed rewards, confirmation, queue safety and native sheets');

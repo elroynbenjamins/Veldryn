@@ -39,7 +39,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Tehlikeli Deniz Rotasına Gir"
   ],
   "Recover the Champion Laurels": [
-    "Birg die Lorbeeren des Champions",
+    "Hole die Lorbeeren des Champions zurück",
     "Recupera los laureles del campeón",
     "Vind de lauwerkrans van de kampioen",
     "Recupera gli allori del campione",
@@ -66,7 +66,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Meteor Yırtığını Sabitle"
   ],
   "Cross the Meteor Surge": [
-    "Durchquere den Meteorschwall",
+    "Durchquere den Meteorstrom",
     "Cruza la oleada meteórica",
     "Doorkruis de meteorengolf",
     "Attraversa l'ondata meteoritica",
@@ -102,7 +102,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Küçük Bir Yarığı Mühürle"
   ],
   "Cross the Void Bridge": [
-    "Überquere die Leerenbrücke",
+    "Überquere die Brücke der Leere",
     "Cruza el puente del vacío",
     "Steek de leegtebrug over",
     "Attraversa il ponte del vuoto",
@@ -120,7 +120,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Gözlemevinde Dinlen"
   ],
   "Destroy the Meteoric Sentinel": [
-    "Vernichte den Meteorschildwächter",
+    "Vernichte den Meteorwächter",
     "Destruye al centinela meteórico",
     "Vernietig de meteoorwachter",
     "Distruggi la sentinella meteoritica",
@@ -165,7 +165,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Kasvet Kestirmesine Gir"
   ],
   "Consecrate the Hollow Chapel": [
-    "Weihe die Leere Kapelle",
+    "Weihe die leere Kapelle",
     "Consagra la capilla hueca",
     "Wijd de holle kapel in",
     "Consacra la cappella cava",
@@ -183,7 +183,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Fener Yiyenlerin Yuvasını Temizle"
   ],
   "Restore the Street Lantern Chain": [
-    "Stelle die Straßenlaternenkette wieder her",
+    "Setze die Straßenlaternen wieder instand",
     "Restaura la cadena de faroles",
     "Herstel de reeks straatlantaarns",
     "Ripristina la catena di lanterne stradali",
@@ -237,7 +237,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Lonca İkmal Arabasında Dur"
   ],
   "Form a Caravan Escort": [
-    "Stelle einen Karawanengeleitschutz auf",
+    "Stelle eine Eskorte für die Karawane zusammen",
     "Forma una escolta para la caravana",
     "Stel een karavaanescorte samen",
     "Forma una scorta per la carovana",
@@ -246,7 +246,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Kervan Eskortu Oluştur"
   ],
   "Take the Unsafe Toll Road": [
-    "Nimm die unsichere Zollstraße",
+    "Nimm die gefährliche Mautstraße",
     "Toma el camino de peaje peligroso",
     "Neem de onveilige tolweg",
     "Prendi la strada a pedaggio pericolosa",
@@ -264,7 +264,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Muhafız Kampını Güçlendir"
   ],
   "Break the Iron Tollkeeper Ambush": [
-    "Zerschlage den Hinterhalt des Eisenzöllners",
+    "Vereitle den Hinterhalt des Eisenzöllners",
     "Desbarata la emboscada del cobrador de hierro",
     "Verijdel de hinderlaag van de ijzeren tolwachter",
     "Sventa l'imboscata dell'esattore di ferro",
@@ -309,7 +309,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Donmuş Kestirmeyi Aş"
   ],
   "Build a Snowbreak Shelter": [
-    "Errichte einen Schneeschutz",
+    "Baue einen Schutz vor dem Schneesturm",
     "Construye un refugio contra la nieve",
     "Bouw een schuilplaats tegen de sneeuw",
     "Costruisci un riparo dalla neve",
@@ -327,7 +327,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Çan Ayazı Ruhlarını Kov"
   ],
   "Kindle the Aurora Brazier": [
-    "Entzünde das Aurorafeuerbecken",
+    "Entzünde das Aurora-Feuerbecken",
     "Enciende el brasero de la aurora",
     "Ontsteek de aurora-vuurkorf",
     "Accendi il braciere dell'aurora",
@@ -354,7 +354,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Sıcak Festival Yemeği Hazırla"
   ],
   "Ring the Warming Bells": [
-    "Läute die wärmenden Glocken",
+    "Läute die Wärmeglocken",
     "Haz sonar las campanas cálidas",
     "Luid de verwarmende klokken",
     "Suona le campane del calore",
@@ -543,7 +543,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Diken Tünelinden Geç"
   ],
   "Rescue the Sacred Seed Cache": [
-    "Rette den heiligen Samenvorrat",
+    "Rette den Vorrat heiliger Samen",
     "Rescata el alijo de semillas sagradas",
     "Red de heilige zaadvoorraad",
     "Salva la scorta di semi sacri",

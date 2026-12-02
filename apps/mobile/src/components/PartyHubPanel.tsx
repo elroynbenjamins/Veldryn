@@ -5,6 +5,7 @@ import {CompactPlayerIdentity} from './CompactPlayerIdentity';
 import {RecruitmentListing} from './RecruitmentListing';
 import {GameButton} from './GameButton';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
+import {GameTextInput} from './GameTextInput';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import React from 'react';
@@ -41,6 +42,7 @@ export interface PartyHubPanelProps {
   nowMs: number;
   onCreateParty?: () => void;
   onEditPreferences?: () => void;
+  onRenameParty?: (shortName:string)=>Promise<void>;
   onLeaveParty?: () => void;
   onDisbandParty?: () => void;
   onOpenMemberProfile?: (member:PersistentPartySummary['members'][number]) => void;
@@ -84,10 +86,14 @@ export function PartyHubPanel(props: PartyHubPanelProps){
  const [localFilters,setLocalFilters]=React.useState<RecruitmentClientFilters>(EMPTY_RECRUITMENT_FILTERS);
  const [section,setSection]=React.useState<'party'|'find'>(props.party?'party':'find');
  const [showSettings,setShowSettings]=React.useState(false);
+ const [showRename,setShowRename]=React.useState(false);
+ const [nameDraft,setNameDraft]=React.useState('');
+ const [nameBusy,setNameBusy]=React.useState(false);
+ const [nameError,setNameError]=React.useState('');
  const [selectedMember,setSelectedMember]=React.useState<PersistentPartySummary['members'][number]|null>(null);
  const [expandedContracts,setExpandedContracts]=React.useState<string[]>([]);
  const [browseMode,setBrowseMode]=React.useState<'parties'|'players'>(props.recruitmentMode==='looking_for_party'?'players':'parties');
- React.useEffect(()=>{setSection(props.party?'party':'find');setShowSettings(false);setSelectedMember(null);setExpandedContracts([]);},[props.party?.id,props.accountId]);
+ React.useEffect(()=>{setSection(props.party?'party':'find');setShowSettings(false);setShowRename(false);setNameDraft('');setNameError('');setSelectedMember(null);setExpandedContracts([]);},[props.party?.id,props.accountId]);
  React.useEffect(()=>{if(selectedMember&&!props.party?.members.some(member=>member.accountId===selectedMember.accountId))setSelectedMember(null);},[props.party?.members,selectedMember]);
  const filters=props.filters??localFilters;
  const setFilters=(next:React.SetStateAction<RecruitmentClientFilters>)=>{
@@ -102,6 +108,23 @@ export function PartyHubPanel(props: PartyHubPanelProps){
  const permissions=focusedMember?partyMemberManagement(canManageParty,props.accountId,focusedMember.accountId):null;
  const title=props.party?st('My Party'):st('Find or Create a Party');
  const preferences=normalizedPartyPreferences(props.party),languageLabel=PARTY_LANGUAGES.find(row=>row.id===preferences.language)?.label??st('Any language');
+ const namedParty=props.party?.shortName??null;
+ const nextNameChangeMs=props.party?.nameNextChangeAt?Date.parse(props.party.nameNextChangeAt):0;
+ const nameCanChange=!props.party?.nameChangedAt||(!Number.isNaN(nextNameChangeMs)&&props.nowMs>=nextNameChangeMs);
+ const nextNameChangeLabel=nextNameChangeMs?new Date(nextNameChangeMs).toLocaleDateString(language,{day:'numeric',month:'long',year:'numeric'}):'';
+ const validName=/^[A-Z]{3,5}$/.test(nameDraft)&&!['ADMIN','STAFF','OWNER'].includes(nameDraft);
+ const submitName=async()=>{
+  if(!props.onRenameParty||!validName||!nameCanChange||nameBusy||nameDraft===namedParty)return;
+  setNameBusy(true);setNameError('');
+  try{await props.onRenameParty(nameDraft);setShowRename(false);}
+  catch(error){
+   const message=error instanceof Error?error.message:'';
+   setNameError(message.includes('party_name_taken')?st('That Party name is already taken.'):
+    message.includes('party_name_cooldown')?st('This Party name cannot be changed yet.'):
+    message.includes('party_name_invalid')?st('Use 3–5 letters and choose a different name.'):
+    message||st('Please try again.'));
+  }finally{setNameBusy(false);}
+ };
  if(!inParty&&props.partyUnlocked===false)return <View style={s.content}><PartyLockedNotice level={props.partyUnlockLevel}/></View>;
  return <View style={s.content}>
   <View style={s.heading}>
@@ -117,7 +140,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
      {title:'Find or create a Party',body:'Create or find a Party.',detail:'Create a Party or post in Recruitment.'}} header={inParty&&!props.dedicated?<View accessibilityRole="tablist" style={s.browseTabs}><BrowseChip label={st('My Party')} selected={section==='party'} onPress={()=>setSection('party')}/><BrowseChip label={st('Recruitment')} selected={section==='find'} onPress={()=>setSection('find')}/></View>:undefined} showReplay={false}/>
   {inParty&&section==='party'?<>
    {(!props.dedicated||props.activeView!=='Contracts')?<View style={s.summaryCard}>
-    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{st('ACTIVE PARTY')}</Text><Text style={s.sectionTitle}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} {st('Party')}</Text></View>
+    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{st('ACTIVE PARTY')}</Text><Text style={s.sectionTitle}>{namedParty??(socialLabel(language,partyActivityLabel(preferences.activityLevel))+' '+st('Party'))}</Text>{!namedParty&&canManageParty?<Text style={s.muted}>{st('Choose a unique Party name in Party options.')}</Text>:null}</View>
       <Text style={[s.statusPill,openSpots===0?s.fullPill:s.openPill]}>{openSpots>0?st('{count} open spots',{count:openSpots}):st('Full')}</Text></View>
     <View style={[s.actions,narrow&&s.actionsStack]}>{canManageParty&&openSpots>0?<View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton compact title={st('Find members')} onPress={()=>props.dedicated?props.onOpenRecruitment?.():(setBrowseMode('players'),setSection('find'))}/></View>:null}
       <View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton compact tone="secondary" title={props.invitationCount?st('Party options · {count}',{count:props.invitationCount}):st('Party options')} onPress={()=>setShowSettings(true)}/></View></View>
@@ -128,10 +151,10 @@ export function PartyHubPanel(props: PartyHubPanelProps){
      const manage=partyMemberManagement(canManageParty,props.accountId,member.accountId);
      const canOpenManagement=manage.canTransfer&&!!props.onTransferLeadership||manage.canRemove&&!!props.onRemoveMember;
      return <View key={member.accountId} style={s.memberRow}>
-      <Pressable accessibilityRole="button" accessibilityLabel={st('Open {name} profile',{name:member.characterName})} disabled={!props.onOpenMemberProfile} onPress={()=>props.onOpenMemberProfile?.(member)} style={({pressed})=>[s.memberIdentity,pressed&&s.pressed]}>
-       <CompactPlayerIdentity accountId={member.accountId} badges={member.playerBadges} name={member.characterName} className={member.className} status={member.isLeader?st('PARTY LEADER'):socialLabel(language,member.role).toLocaleUpperCase(language)} statusTone={member.isLeader?'accent':'info'} hint={props.onOpenMemberProfile?st('VIEW PROFILE ›'):undefined}/>
+      <Pressable accessibilityRole="button" accessibilityLabel={st('Open {name} profile',{name:member.socialName??member.characterName})} disabled={!props.onOpenMemberProfile} onPress={()=>props.onOpenMemberProfile?.(member)} style={({pressed})=>[s.memberIdentity,pressed&&s.pressed]}>
+       <CompactPlayerIdentity accountId={member.accountId} badges={member.playerBadges} name={member.socialName??member.characterName} className={member.className} status={member.isLeader?st('PARTY LEADER'):socialLabel(language,member.role).toLocaleUpperCase(language)} statusTone={member.isLeader?'accent':'info'} hint={props.onOpenMemberProfile?st('VIEW PROFILE ›'):undefined}/>
       </Pressable>
-      {canOpenManagement?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage {name}',{name:member.characterName})} onPress={()=>setSelectedMember(member)} style={({pressed})=>[s.iconAction,pressed&&s.pressed]}><Text style={s.iconActionText}>•••</Text></Pressable>:null}
+      {canOpenManagement?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage {name}',{name:member.socialName??member.characterName})} onPress={()=>setSelectedMember(member)} style={({pressed})=>[s.iconAction,pressed&&s.pressed]}><Text style={s.iconActionText}>•••</Text></Pressable>:null}
      </View>;
     })}</View>
     {openSpots>0?<Pressable accessibilityRole="button" accessibilityLabel={st('Find members')} onPress={()=>{if(props.dedicated){props.onOpenRecruitment?.();}else{setBrowseMode('players');setSection('find');}}} style={({pressed})=>[s.emptySlots,pressed&&s.pressed]}>
@@ -176,10 +199,11 @@ export function PartyHubPanel(props: PartyHubPanelProps){
   <GameModalSurface visible={showSettings&&inParty} presentation="sheet" onClose={()=>setShowSettings(false)} surfaceStyle={{maxHeight:windowHeight*.90}}>
    <GameModalHeader eyebrow={st('ACTIVE PARTY')} title={st('Party options')} onClose={()=>setShowSettings(false)}/>
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody}>
-    <View style={s.optionSummary}><Text style={s.sectionTitle}>{socialLabel(language,props.party?.focus??'mixed')} {st('Party')}</Text><Text style={s.muted}>{props.party?.members.length??0}/4 {st('Members')} · {openSpots} {st('open spots')}</Text><Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
+    <View style={s.optionSummary}><Text style={s.sectionTitle}>{namedParty??(socialLabel(language,props.party?.focus??'mixed')+' '+st('Party'))}</Text><Text style={s.muted}>{props.party?.members.length??0}/4 {st('Members')} · {openSpots} {st('open spots')}</Text><Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
     {(props.invitationCount??0)>0?props.partyInvitations:<Text style={s.muted}>{st('No pending invitations.')}</Text>}
     {canManageParty&&openSpots>0?<GameButton compact tone="secondary" title={st('Find members')} onPress={()=>{setShowSettings(false);if(props.dedicated)props.onOpenRecruitment?.();else{setBrowseMode('players');setSection('find');}}}/>:null}
 
+    {canManageParty&&props.onRenameParty?<GameButton compact tone="secondary" title={namedParty?st('Party name'):st('Choose Party name')} onPress={()=>{setShowSettings(false);setNameDraft(namedParty??'');setNameError('');setShowRename(true);}}/>:null}
     {canManageParty&&props.onEditPreferences?<GameButton compact tone="secondary" title={germanPartySurfaceText(language,"Edit Party preferences")} onPress={()=>{setShowSettings(false);props.onEditPreferences?.()}}/>:null}
     <View style={s.divider}/><Text style={s.eyebrow}>{st('PARTY MANAGEMENT')}</Text>
     <GameButton tone="secondary" title={st('Leave Party')} disabled={!props.onLeaveParty} onPress={()=>{setShowSettings(false);props.onLeaveParty?.();}}/>
@@ -187,10 +211,23 @@ export function PartyHubPanel(props: PartyHubPanelProps){
     <Text style={s.muted}>{st('Leaving or disbanding requires confirmation.')}</Text>
    </ScrollView>
   </GameModalSurface>
+  <GameModalSurface visible={showRename&&inParty} presentation="sheet" onClose={()=>{if(!nameBusy)setShowRename(false)}} dismissOnBackdrop={!nameBusy}>
+   <GameModalHeader eyebrow={st('PARTY IDENTITY')} title={namedParty?st('Party name'):st('Choose Party name')} onClose={()=>setShowRename(false)} closeDisabled={nameBusy}/>
+   <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody} style={{maxHeight:windowHeight*.74}}>
+    <Text style={s.muted}>{st('Choose 3–5 letters (A–Z). Names must be unique across active Parties. Your Party keeps the same members and ranking history.')}</Text>
+    <GameTextInput accessibilityLabel={st('Party name')} value={nameDraft} onChangeText={value=>{setNameDraft(value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,5));setNameError('')}} maxLength={5} autoCapitalize="characters" autoCorrect={false} editable={!nameBusy&&nameCanChange} placeholder="FROST"/>
+    <Text style={s.muted}>{nameDraft.length}/5 · {st('Letters only')}</Text>
+    {namedParty?<Text style={s.warning}>{st('After saving, this name is locked for six months.')}</Text>:<Text style={s.muted}>{st('Existing Parties can claim their first name now. It is then locked for six months.')}</Text>}
+    {!nameCanChange?<Text style={s.warning}>{st('Next name change:')} {nextNameChangeLabel}</Text>:null}
+    {nameError?<Text accessibilityRole="alert" style={s.warning}>{nameError}</Text>:null}
+    <GameButton title={namedParty?st('Save new name'):st('Claim Party name')} loading={nameBusy} disabled={!validName||!nameCanChange||nameBusy||nameDraft===namedParty} onPress={()=>void submitName()}/>
+    <GameButton compact tone="secondary" title={st('Cancel')} disabled={nameBusy} onPress={()=>setShowRename(false)}/>
+   </ScrollView>
+  </GameModalSurface>
   <GameModalSurface visible={!!focusedMember&&inParty} presentation="dialog" onClose={()=>setSelectedMember(null)}>
    <GameModalHeader eyebrow={st('PARTY MEMBERS')} title={st('Manage member')} onClose={()=>setSelectedMember(null)}/>
    {focusedMember?<View style={s.modalBody}>
-     <CompactPlayerIdentity accountId={focusedMember.accountId} badges={focusedMember.playerBadges} name={focusedMember.characterName} className={focusedMember.className} status={socialLabel(language,focusedMember.role).toLocaleUpperCase(language)} statusTone="info"/>
+     <CompactPlayerIdentity accountId={focusedMember.accountId} badges={focusedMember.playerBadges} name={focusedMember.socialName??focusedMember.characterName} className={focusedMember.className} status={socialLabel(language,focusedMember.role).toLocaleUpperCase(language)} statusTone="info"/>
      <View style={s.divider}/>
      {permissions?.canTransfer?<GameButton tone="secondary" title={st('Transfer leadership')} disabled={!props.onTransferLeadership} onPress={()=>{setSelectedMember(null);props.onTransferLeadership?.(focusedMember);}}/>:null}
      {permissions?.canRemove?<GameButton tone="danger" title={st('Remove member')} disabled={!props.onRemoveMember} onPress={()=>{setSelectedMember(null);props.onRemoveMember?.(focusedMember);}}/>:null}

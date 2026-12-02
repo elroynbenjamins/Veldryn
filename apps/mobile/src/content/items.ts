@@ -48,7 +48,6 @@ const BASE_ITEMS:ItemDef[]=[
 {id:'SWIFT_SIGIL',name:'Swift Sigil',type:'gem',gemKind:'effect',gemEffect:'combat_speed',gemEffectValue:.02,gemTier:1,value:520,rarity:'rare',passive:'+2% combat speed while equipped'},
 {id:'BOSSBANE_SIGIL',name:'Bossbane Sigil',type:'gem',gemKind:'effect',gemEffect:'boss_power',gemEffectValue:.03,gemTier:1,value:620,rarity:'rare',passive:'+3% combat power against bosses'},
 {id:'BULWARK_SIGIL',name:'Bulwark Sigil',type:'gem',gemKind:'effect',gemEffect:'damage_reduction',gemEffectValue:.02,gemTier:1,value:620,rarity:'rare',passive:'-2% incoming combat damage'},
-{id:'RENEWAL_SIGIL',name:'Renewal Sigil',type:'gem',gemKind:'effect',gemEffect:'recovery',gemEffectValue:.10,gemTier:1,value:560,rarity:'rare',passive:'+10% between-kill recovery'},
 // Runtime pack weapon identities; numeric budgets retained from the prior primary weapons.
 {id:'basic_sword',name:'Basic Sword',type:'gear',slot:'weapon',attack:4,readiness:1,value:10},
 {id:'basic_tower_shield',name:'Basic Tower Shield',type:'gear',slot:'weapon',attack:3,defense:1,readiness:1,value:10},
@@ -66,6 +65,7 @@ const BASE_ITEMS:ItemDef[]=[
 {id:'ROASTED_ROOTSTREAM_TROUT',name:'Roasted Rootstream Trout',type:'food',heal:34,readiness:4,value:25},
 {id:'SEARED_RIVER_EEL',name:'Seared River Eel',type:'food',heal:44,readiness:5,value:34},
 {id:'IRONWOOD_STEW',name:'Ironwood Hunter Stew',type:'food',heal:77,readiness:7,value:62},
+{id:'SUNSCAR_SPICED_PLATTER',name:'Sunscar Spiced Platter',type:'food',heal:123,readiness:11,value:175,rarity:'uncommon'},
 
 {id:'COPPER_ORE',name:'Copper Ore',type:'material',value:5},
 
@@ -152,10 +152,17 @@ const BASE_ITEMS:ItemDef[]=[
 // Retired item ID: retain this catalog entry only so historical saves that
 // already contain OATHGLASS_CAPE remain readable. No quest or loot grants it.
 {id:'OATHGLASS_CAPE',name:'Oathglass Cape',type:'gear',slot:'cape',attack:2,defense:6,hp:18,readiness:5,rarity:'rare',requiredLevel:25,value:240},
+// Retired quest item: preserve only to read historical saved inventories safely; never drop or grant.
 {id:'FALLEN_KNIGHT_SIGIL',name:'Fallen Knight Sigil',type:'quest',value:0},
 
 ];
-export const ITEMS:ItemDef[]=[...BASE_ITEMS.map(item=>item.requiredLevel===undefined?item:{...item,requiredLevel:rebaseLevel(item.requiredLevel)}),...GUILD_COMPONENT_ITEMS,...CROSS_PROFESSION_COMPONENT_ITEMS,...EQUIPMENT_ITEMS_V33];
+export const ITEMS:ItemDef[]=[...BASE_ITEMS.map(item=>item.requiredLevel===undefined?item:{...item,requiredLevel:rebaseLevel(item.requiredLevel)}),...GUILD_COMPONENT_ITEMS,...CROSS_PROFESSION_COMPONENT_ITEMS,...EQUIPMENT_ITEMS_V33,
+ // Keep the seasonal item definition available for save/settlement compatibility; presentation and writes are server-window gated.
+ {id:'FROSTFALL_CHRISTMAS_LIGHTS_2026',name:'Christmas Lights',type:'material',value:0,rarity:'rare',passive:'Seasonal lights for your guild Winter Hearth Christmas Market. Redeem surplus at the Winter Hearth Exchange in Events.'},
+];
 const itemsById=new Map(ITEMS.map(item=>[item.id,item]));
 if(itemsById.size!==ITEMS.length)throw new Error('Duplicate item IDs in the item catalog');
-export function itemDef(id:string){const x=itemsById.get(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}
+// Historical ownership remains sellable at its original value, but is no longer in the active item catalog.
+export const RETIRED_PASSIVE_RECOVERY_GEM_ID='RENEWAL_SIGIL';
+const RETIRED_RECOVERY_SIGIL:ItemDef={id:RETIRED_PASSIVE_RECOVERY_GEM_ID,name:'Renewal Sigil',type:'gem',gemTier:1,value:560,rarity:'rare',passive:'Retired. Sell for Gold.'};
+export function itemDef(id:string){const x=id===RETIRED_PASSIVE_RECOVERY_GEM_ID?RETIRED_RECOVERY_SIGIL:itemsById.get(id); if(!x) throw new Error(`Unknown item ${id}`); return x;}

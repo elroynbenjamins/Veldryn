@@ -3,7 +3,7 @@
     "name": "VELDRYN",
     "slug": "veldryn",
     "scheme": "veldryn",
-    "version": "1.0.10",
+    "version": "1.0.14",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/app-icon-v1/icon-1024.png",
@@ -16,7 +16,8 @@
       }
     },
     "ios": {
-      "bundleIdentifier": "com.elroybenjamins.veldryn"
+      "bundleIdentifier": "com.elroybenjamins.veldryn",
+      "usesAppleSignIn": true
     },
     "extra": {
       "eas": {
@@ -45,7 +46,8 @@
         }
       ],
       "expo-secure-store",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-apple-authentication"
     ]
   }
 }

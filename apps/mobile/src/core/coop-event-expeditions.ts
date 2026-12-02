@@ -20,6 +20,12 @@ export interface CoopEventExpeditionPreview{
   levelScaling?:{minLevel:number;maxLevel:number};
   rewardMarks:number;
   routeNodeCount?:number;
+  /** Only new Frostfall runs; older saved routes remain as frozen snapshots. */
+  endurance?:{checkpointInterval:number;maxNormalRooms:number};
+  /** Server-projected paid clears still available this UTC day; 0 means practice. */
+  rewardedClearsRemaining?:number;
+  /** Only a server-authorized pre-launch rehearsal. Never a paid clear. */
+  prelaunchPractice?:true;
   mechanic?:{id:string;label:string;description:string;startValue:number;maxValue:number;lowThreshold:number;highThreshold:number};
   objective?:{id:string;label:string;description:string;startCount:number;maxCount:number;effect:'boss_attack_down'|'boss_hp_down'|'boss_defense_down'|'reward_bonus'|'preboss_heal';perPoint:number};
   lockedReason?:string;
@@ -36,6 +42,9 @@ export interface CoopEventRunServerProjection{
   dungeonName:string;
   phase:string;
   stateVersion:number;
+  endurance?:{normalRoomsCleared:number;maxNormalRooms:number};
+  practiceOnly?:boolean;
+  prelaunchPractice?:true;
   decisionId?:string;
   decisionRevision?:number;
   team:Array<{memberId:string;displayName:string;role:CoopRole;classId:string;bodyPresentation?:'male'|'female';companionId?:string;kind:'controller'|'echo';effectiveLevel:number;currentHp?:number;maximumHp?:number;downed?:boolean}>;
@@ -77,14 +86,14 @@ const EVENT_EXPEDITION_IDENTITIES:Readonly<Record<string,SeasonalEventExpedition
 
 function eventSeriesId(liveEventId:string){return liveEventId.match(/^(EVT_ANNUAL_\d{3})(?:_|$)/)?.[1];}
 export function seasonalEventExpeditionInfo(liveEventId:string):SeasonalEventExpeditionIdentity|undefined{
-  const series=eventSeriesId(liveEventId);return series?EVENT_EXPEDITION_IDENTITIES[series]:undefined;
+  const series=eventSeriesId(liveEventId);return series&&series!=='EVT_ANNUAL_001'?EVENT_EXPEDITION_IDENTITIES[series]:undefined;
 }
 
 const EVENT_EXPEDITION_SERIES=new Set(Object.keys(EVENT_EXPEDITION_IDENTITIES));
 
 export function seasonalEventHasExpedition(liveEventId:string):boolean{
   const series=eventSeriesId(liveEventId);
-  return Boolean(series&&EVENT_EXPEDITION_SERIES.has(series));
+  return Boolean(series&&series!=='EVT_ANNUAL_001'&&EVENT_EXPEDITION_SERIES.has(series));
 }
 
 export function validateCoopEventExpeditionPreview(value:CoopEventExpeditionPreview):void{
@@ -93,9 +102,12 @@ export function validateCoopEventExpeditionPreview(value:CoopEventExpeditionPrev
   if(value.tiers&&(!Array.isArray(value.tierMinLevels)||!Array.isArray(value.tierRewardMarks)||value.tiers.length!==value.tierMinLevels.length||value.tiers.length!==value.tierRewardMarks.length||value.tiers.some((tier,index)=>!Number.isInteger(tier)||tier!==index+1||!Number.isInteger(value.tierMinLevels![index])||value.tierMinLevels![index]<1||!Number.isInteger(value.tierRewardMarks![index])||value.tierRewardMarks![index]<1)))throw new Error('invalid_event_tier_catalog');
   if(!Number.isInteger(value.minLevel)||value.minLevel<1||!Number.isInteger(value.rewardMarks)||value.rewardMarks<0)throw new Error('invalid_event_expedition_requirements');
   if(value.levelScaling&&(!Number.isInteger(value.levelScaling.minLevel)||!Number.isInteger(value.levelScaling.maxLevel)||value.levelScaling.minLevel<value.minLevel||value.levelScaling.maxLevel<value.levelScaling.minLevel))throw new Error('invalid_event_level_scaling');
+  if(value.prelaunchPractice!==undefined&&(value.prelaunchPractice!==true||value.id!=='EVENT_FROSTFALL_AURORA_HOLLOW'||value.liveEventId!=='EVT_ANNUAL_012_2026'||value.rewardedClearsRemaining!==undefined))throw new Error('invalid_event_practice_state');
   if(value.status==='available'&&!value.liveEventId?.trim())throw new Error('available_event_requires_live_event');
   if(value.routeHighlights.length<3||new Set(value.routeHighlights.map(item=>item.trim().toLocaleLowerCase())).size!==value.routeHighlights.length||value.routeHighlights.some(item=>!item.trim()))throw new Error('invalid_event_route_highlights');
   if(value.routeNodeCount!==undefined&&(!Number.isInteger(value.routeNodeCount)||value.routeNodeCount<5||value.routeNodeCount>7))throw new Error('invalid_event_route_length');
+  if(value.endurance&&(!Number.isInteger(value.endurance.checkpointInterval)||value.endurance.checkpointInterval!==7||value.endurance.maxNormalRooms!==42))throw new Error('invalid_event_endurance_bounds');
+  if(value.rewardedClearsRemaining!==undefined&&(!Number.isInteger(value.rewardedClearsRemaining)||value.rewardedClearsRemaining<0||value.rewardedClearsRemaining>2))throw new Error('invalid_event_daily_budget');
   if(value.mechanic&&(!value.mechanic.id.trim()||!value.mechanic.label.trim()||!value.mechanic.description.trim()||!Number.isFinite(value.mechanic.startValue)||!Number.isFinite(value.mechanic.maxValue)||value.mechanic.maxValue<=0||value.mechanic.startValue<0||value.mechanic.startValue>value.mechanic.maxValue||value.mechanic.lowThreshold>=value.mechanic.highThreshold))throw new Error('invalid_event_mechanic');
   if(value.objective&&(!value.objective.id.trim()||!value.objective.label.trim()||!value.objective.description.trim()||!Number.isInteger(value.objective.startCount)||!Number.isInteger(value.objective.maxCount)||value.objective.maxCount<1||value.objective.startCount<0||value.objective.startCount>value.objective.maxCount||!Number.isFinite(value.objective.perPoint)||value.objective.perPoint<=0))throw new Error('invalid_event_objective');
 }
@@ -103,6 +115,10 @@ export function validateCoopEventExpeditionPreview(value:CoopEventExpeditionPrev
 export function presentEventExpeditionRun(projection:CoopEventRunServerProjection):CoopRunView{
   if(!projection.runId.trim()||!projection.eventExpeditionId.trim()||!projection.liveEventId.trim()||!projection.eventName.trim()||!projection.dungeonName.trim())throw new Error('invalid_event_run_projection');
   if(!Number.isInteger(projection.stateVersion)||projection.stateVersion<1||projection.team.length!==4)throw new Error('invalid_event_run_projection');
+  if(projection.endurance&&(projection.eventExpeditionId!=='EVENT_FROSTFALL_AURORA_HOLLOW'||projection.endurance.maxNormalRooms!==42||!Number.isInteger(projection.endurance.normalRoomsCleared)||projection.endurance.normalRoomsCleared<0||projection.endurance.normalRoomsCleared>42))throw new Error('invalid_event_endurance_progress');
+  if(projection.practiceOnly!==undefined&&(typeof projection.practiceOnly!=='boolean'||projection.eventExpeditionId!=='EVENT_FROSTFALL_AURORA_HOLLOW'))throw new Error('invalid_event_practice_state');
+  if(projection.prelaunchPractice!==undefined&&(projection.prelaunchPractice!==true||projection.practiceOnly!==true||projection.eventExpeditionId!=='EVENT_FROSTFALL_AURORA_HOLLOW'||projection.liveEventId!=='EVT_ANNUAL_012_2026'))throw new Error('invalid_event_practice_state');
+  if(projection.practiceOnly&&(projection.settlement.rewardMarks??0)!==0)throw new Error('invalid_event_practice_reward');
   const options=projection.options.map(option=>{
     if(!option.nodeId.trim()||!option.kind.trim()||!Number.isFinite(option.risk)||!option.rewardTag.trim())throw new Error('invalid_event_route_option');
     const title=option.title?.trim()||(option.kind==='boss'?'Final boss':option.kind.charAt(0).toUpperCase()+option.kind.slice(1));
@@ -115,6 +131,7 @@ export function presentEventExpeditionRun(projection:CoopEventRunServerProjectio
   const marks=projection.settlement.rewardMarks??0;
   const run:CoopRunView={
     runId:projection.runId,
+    expeditionId:projection.eventExpeditionId,
     mode:'qmode',
     modeLabel:projection.dungeonName,
     phase:projection.phase,
@@ -130,7 +147,7 @@ export function presentEventExpeditionRun(projection:CoopEventRunServerProjectio
     stateVersion:projection.stateVersion,
     decisionId:projection.decisionId,
     decisionRevision:projection.decisionRevision,
-    rewardText:projection.phase==='completed'?(projection.settlement.status==='claimed'?`${marks} event currency collected.`:`${marks} event currency ready to collect.`):undefined,
+    rewardText:projection.phase==='completed'?(marks===0&&projection.settlement.status==='claimed'?(projection.prelaunchPractice?'Practice clear — no currency payout.':'Practice clear — both daily currency rewards already used.'):projection.settlement.status==='claimed'?`${marks} event currency collected.`:`${marks} event currency ready to collect.`):undefined,
   };
   validateCoopRunView(run);
   return run;

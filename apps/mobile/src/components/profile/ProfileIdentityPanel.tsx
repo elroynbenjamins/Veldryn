@@ -1,6 +1,6 @@
 import {profileT,profileText} from '../../i18n/profile';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
-import {useMemo} from 'react';
+import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Switch,Text,View} from 'react-native';
 import type {GameState} from '../../core/types';
 import type {ProfileVisibilityV43} from '../../online/profile-extension-v43';
@@ -12,7 +12,9 @@ import {useGameTheme} from '../../theme/ThemeContext';
 import {GameButton} from '../GameButton';
 import {GameTextInput} from '../GameTextInput';
 import {Panel} from '../Panel';
-import {PlayerNameStyleEditor} from '../PlayerNameStyleEditor';
+import {SocialNameEditor} from '../SocialNameEditor';
+import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from '../../online/social-identity-client-gate';
+import {PlayerNameStyleEditor,type PrestigeNamePicker} from '../PlayerNameStyleEditor';
 
 const visibilityLabel:Record<ProfileVisibilityV43,string>={public:'Public',guild:'Guild only',private:'Private'};
 const AUDIENCES=[
@@ -23,15 +25,16 @@ const AUDIENCES=[
 
 /** Identity is the typed half of the profile: who may read it, what it says, and how the
  * player's name is drawn. Unlike the Look tab these commit through an explicit save. */
-export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,onSaveNameStyle,onNameInputDirtyChange,nameResetVersion=0,active=true}:{
+export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,onSaveNameStyle,onNameInputDirtyChange,nameResetVersion=0,active=true,prestige}:{
  state:GameState;draft:ProfileExtensionDraft;nameStyle:PlayerNameStylePreference;onNameStyleChange:(style:PlayerNameStylePreference)=>void;
- onSaveNameStyle:SavePlayerNameStyle;onNameInputDirtyChange?:(dirty:boolean)=>void;nameResetVersion?:number;active?:boolean;
+ onSaveNameStyle:SavePlayerNameStyle;onNameInputDirtyChange?:(dirty:boolean)=>void;nameResetVersion?:number;active?:boolean;prestige?:PrestigeNamePicker;
 }){
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const {value,busy,guest,dirty,error,notice}=draft;
- const nameStyleCard=<Panel style={s.card}><PlayerNameStyleEditor state={state} draft={nameStyle} onDraftChange={onNameStyleChange}
-  onSaveNameStyle={onSaveNameStyle} onInputDirtyChange={onNameInputDirtyChange} resetVersion={nameResetVersion} active={active}/></Panel>;
+ const {value,busy,guest,identityDirty:dirty,error,notice}=draft;
+ const [socialName,setSocialName]=useState('');
+ const nameStyleCard=<Panel style={s.card}><PlayerNameStyleEditor state={state} previewName={socialName} draft={nameStyle} onDraftChange={onNameStyleChange}
+  onSaveNameStyle={onSaveNameStyle} onInputDirtyChange={onNameInputDirtyChange} resetVersion={nameResetVersion} active={active} prestige={prestige}/></Panel>;
 
  if(!draft.online)return <View style={s.root}>
   <Panel><Text style={s.eyebrow}>{profileT(language,"SOCIAL PROFILE")}</Text><Text style={s.title}>{profileT(language,"Identity")}</Text>
@@ -46,6 +49,7 @@ export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,on
  </View>;
 
  return <View style={s.root}>
+  {active&&ACCOUNT_SOCIAL_IDENTITY_RELEASED?<SocialNameEditor onNameChange={setSocialName}/>:null}
   {guest?<View style={s.warning}><Text style={s.warningTitle}>{profileT(language,"Secure this guest account first")}</Text>
    <Text style={s.copy}>{profileT(language,"Guest progress can continue normally, but public social-profile publishing is held until the account is linked.")}</Text></View>:null}
 
@@ -79,8 +83,8 @@ export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,on
   </Panel>
 
   <View style={s.saveBar}>
-   <View style={s.revert}><GameButton compact title={profileT(language,"Revert")} tone="secondary" disabled={!dirty||busy} onPress={draft.revert}/></View>
-   <View style={s.flex}><GameButton title={busy?profileT(language,"Saving…"):dirty?profileT(language,"Save profile"):profileT(language,"Profile saved")} loading={busy} disabled={guest||busy||!dirty} onPress={()=>void draft.save()}/></View>
+   <View style={s.revert}><GameButton compact title={profileT(language,"Revert")} tone="secondary" disabled={!dirty||busy} onPress={draft.revertIdentity}/></View>
+   <View style={s.flex}><GameButton title={busy?profileT(language,"Saving…"):dirty?profileT(language,"Save profile"):profileT(language,"Profile saved")} loading={busy} disabled={guest||busy||!dirty} onPress={()=>void draft.saveIdentity()}/></View>
   </View>
   {notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{profileText(language,notice)}</Text>:null}
   {error?<Text accessibilityRole="alert" style={s.error}>{profileText(language,error)}</Text>:null}

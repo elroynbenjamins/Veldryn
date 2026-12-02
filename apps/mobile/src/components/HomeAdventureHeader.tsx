@@ -19,8 +19,9 @@ export function HomeAdventureHeader({state,compactHome=false}:{state:GameState;c
  const accent=classCreationPresentation[c.classId].accent,className=CLASSES.find(row=>row.id===c.classId)?.name??c.classId;
  const xp=characterProgressWithinLevel(c.xp,c.level),ratio=xp.need>0?Math.max(0,Math.min(1,xp.current/xp.need)):1;
  const compact=width<360||fontScale>=1.3;
- return <><View style={[s.screenHeading,compactHome&&s.screenHeadingCompact]}><Text accessibilityRole="header" style={[s.screenTitle,compactHome&&s.screenTitleCompact]}>{compactHome?a('Home'):a('Your adventure')}</Text><Text style={[s.screenLocation,compactHome&&s.screenLocationCompact]} numberOfLines={1}>{a(region.name)}</Text></View><View style={[s.hero,compactHome&&s.heroCompact]}>
+ return <>{!compactHome&&<View style={s.screenHeading}><Text accessibilityRole="header" style={s.screenTitle}>{a('Your adventure')}</Text><Text style={s.screenLocation} numberOfLines={1}>{a(region.name)}</Text></View>}<View style={[s.hero,compactHome&&s.heroCompact]}>
   <ZoneSceneArtwork regionId={region.id}/><View pointerEvents="none" style={s.shade}/>
+  {compactHome&&<View style={s.bannerHeading}><Text accessibilityRole="header" style={s.bannerTitle}>{a('Home')}</Text><Text style={s.bannerLocation}>{a(region.name)}</Text></View>}
   <View style={[s.identity,compact&&s.identityCompact,compactHome&&s.identityHome]}>
    <View style={[s.portraitFrame,{borderColor:accent},compactHome&&s.portraitFrameCompact]}><CharacterPortrait compact state={state} style={[s.portrait,compactHome&&s.portraitCompact]}/></View>
    <View style={s.copy}><Text accessibilityRole="header" style={[s.name,compactHome&&s.nameCompact]}>{c.name}</Text><View style={s.classRow}><Text style={[s.className,{color:accent}]}>{a(className)}</Text><Text style={s.level}>{a('LV {level}',{level:c.level})}</Text></View>
@@ -32,8 +33,9 @@ export function HomeAdventureHeader({state,compactHome=false}:{state:GameState;c
 }
 
 function makeStyles(C:ReturnType<typeof useGameTheme>){return StyleSheet.create({
- screenHeading:{gap:4,paddingVertical:4},screenHeadingCompact:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingVertical:2},screenTitle:{fontSize:27,lineHeight:34,fontWeight:'800',color:C.text},screenTitleCompact:{fontSize:23,lineHeight:29},screenLocation:{fontSize:14,lineHeight:20,color:C.muted},screenLocationCompact:{fontSize:11,lineHeight:16,flexShrink:1},
- hero:{position:'relative',overflow:'hidden',borderWidth:1,borderColor:C.line,borderRadius:14,padding:16,gap:14,backgroundColor:C.panelRaised},heroCompact:{paddingHorizontal:12,paddingVertical:11,borderRadius:12},
+ screenHeading:{gap:4,paddingVertical:4},screenTitle:{fontSize:27,lineHeight:34,fontWeight:'800',color:C.text},screenLocation:{fontSize:14,lineHeight:20,color:C.muted},
+ bannerHeading:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},bannerTitle:{fontSize:12,lineHeight:16,fontWeight:'800',color:C.text,flexShrink:1},bannerLocation:{fontSize:11,lineHeight:16,fontWeight:'600',color:C.text,flexShrink:1,textAlign:'right',marginLeft:'auto'},
+ hero:{position:'relative',overflow:'hidden',borderWidth:1,borderColor:C.line,borderRadius:14,padding:16,gap:14,backgroundColor:C.panelRaised},heroCompact:{paddingHorizontal:12,paddingVertical:9,borderRadius:12,gap:6},
  shade:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(5,12,20,.62)':'rgba(255,255,255,.88)'},
  topline:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8},eyebrow:{fontSize:9,fontWeight:'900',letterSpacing:1.6,color:C.muted},
  location:{paddingHorizontal:9,paddingVertical:5,borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel},locationText:{fontSize:10,fontWeight:'800',color:C.text},

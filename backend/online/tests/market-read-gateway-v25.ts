@@ -172,6 +172,42 @@ async function main(){
   inboxOverride=validInbox;
   assert.equal((await run(request('action=inbox&history=true'))).status,200);
   inboxOverride=undefined;
+  assert.equal((await run(request('action=my_offers'))).status,404);
+  const listing={offerId:'fixture-ore',assetKind:'resource',itemId:'ORE',initialQuantity:100,
+    remainingQuantity:70,unitGold:2,expiresAt:604900,status:'active',canCancel:true,marketAuthorized:false};
+  const page={entries:[listing],activeCount:1,total:1,offset:0,marketAuthorized:false};
+  let listingPage:unknown=page;
+  const listingServices:MarketReadServices={...services,
+    allowRead:async(actor,kind)=>actor===stranger&&kind==='my_offers',
+    readMyOffers:async(actor,history,offset)=>{
+      assert.equal(actor,stranger);assert.equal(offset,0);assert.equal(history,false);
+      return listingPage;
+    },
+  };
+  const offers=()=>executeAuthenticatedMarketReadV25(request('action=my_offers','stranger-token'),listingServices);
+  const offerResponse=await offers();
+  assert.equal(offerResponse.status,200);
+  const offerBody=await offerResponse.json();
+  assert.equal(offerBody.entries[0].remainingQuantity,70);
+  assert.equal(offerBody.entries[0].canCancel,false,'review must not authorize cancellation');
+  assert.equal(offerBody.marketAuthorized,false);
+  for(const bad of [
+    {...page,marketAuthorized:true},
+    {...page,activeCount:2},
+    {...page,offset:1},
+    {...page,entries:[{...listing,remainingQuantity:101}]},
+    {...page,entries:[{...listing,status:'sold'}]},
+    {...page,entries:[{...listing,marketAuthorized:true}]},
+    {...page,entries:[listing,listing],total:2,activeCount:2},
+  ]){
+    listingPage=bad;
+    assert.equal((await offers()).status,503);
+  }
+  listingPage={...page,entries:[{...listing,status:'expiry_pending',canCancel:false,ownerAccountId:owner}]};
+  const expiry=await offers();
+  assert.equal(expiry.status,200);
+  assert.equal((await expiry.json()).entries[0].ownerAccountId,undefined);
+  assert.equal((await executeAuthenticatedMarketReadV25(request('action=my_offers'),listingServices)).status,429);
   unavailable=true;
   const failed=await run(request('action=browse'));
   assert.equal(failed.status,503);

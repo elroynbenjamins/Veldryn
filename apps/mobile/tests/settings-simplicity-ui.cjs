@@ -12,7 +12,8 @@ const chat=segment("{section==='chat'&&","{section==='display'&&<>");
 const display=segment("{section==='display'&&<>","{section==='data'&&");
 const data=segment("{section==='data'&&","{section==='developer'&&");
 assert(src.includes("['account','gameplay','chat','display','sound','data']"),'Six settings categories are visible with Account first');
-assert(src.includes('CUSTOM_REMINDERS_RELEASED:boolean=false'),'Custom reminders remain disabled');
+const releaseFlags=fs.readFileSync(path.join(root,'src/core/release-flags.ts'),'utf8');
+assert(releaseFlags.includes('CUSTOM_REMINDERS_RELEASED:boolean=false'),'Custom reminders remain disabled');
 assert(src.includes("CUSTOM_REMINDERS_RELEASED?['account','gameplay','notifications','chat','display','sound','data']:['account','gameplay','chat','display','sound','data']"),'Review-only category preserves existing release navigation');
 assert(src.includes("CUSTOM_REMINDERS_RELEASED&&section==='notifications'&&<NotificationSettingsPanel"),'Custom settings panel cannot mount when disabled');
 assert(src.includes("value==='notifications'&&!CUSTOM_REMINDERS_RELEASED?'gameplay'"),'Hidden notification deep links return to Gameplay');
@@ -71,3 +72,10 @@ const notificationTransport=fs.readFileSync(path.join(root,'src/online/notificat
 for(const method of ['notification_preferences','notification_preferences_set','notification_reminder_register','afk_reminder_register_cap','afk_reminder_pending','afk_reminder_ack'])assert(notificationTransport.includes("rpc('"+method+"_v2'"),'Custom reminder transport uses account-bound '+method);
 assert.equal((notificationTransport.match(/p_expected_account_id:expectedAccountId/g)||[]).length,6,'Every custom RPC includes the expected identity');
 assert(notificationsPanel.includes('registerNotificationTimeZone(accountId,deviceTimeZone())'),'Custom timezone write is account-bound');
+
+const afkConsumer=fs.readFileSync(path.join(root,'src/online/useAfkReminder.ts'),'utf8');
+assert(app.includes('useAfkReminder(CUSTOM_REMINDERS_RELEASED&&loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined'),'AFK consumer cannot run with disabled release gate');
+for(const call of ['registerAfkReminderCap(accountId,characterId,capHours)','pendingAfkReminder(accountId)','acknowledgeAfkReminder(accountId,reminder)'])assert(afkConsumer.includes(call),'AFK operation bound to current account: '+call);
+assert(afkConsumer.includes('reminder.characterId!==characterId'),'Consumer does not acknowledge another active character reminder');
+assert(afkConsumer.includes('onPress:()=>{if(current())openRef.current();}'),'Stale popup action cannot navigate a replacement scope');
+assert(afkConsumer.includes("AppState.currentState!=='active'"),'AFK reminder processing requires foreground');

@@ -67,3 +67,12 @@ for(const name of ['hero','pet','companion','emote','chronicle']){
  assert.equal(gitSha,expected[name],'exact uploaded artwork '+name);
 }
 console.log('PASS: nine measured fireworks origins, immersive event shell, exact uploaded pixel-art assets');
+
+assert.match(festival,/compact=width<360\|\|fontScale>=1\.2/,'typical mobile widths display two stat cards, accessibility fonts use one');
+assert.match(festival,/!two&&s\.voucherRow/,'narrow voucher rows do not stack oversized artwork');
+assert.match(festival,/!two&&s\.ticketCompact/,'compact ticket artwork');
+assert.match(festival,/scrollRef\.current\?\.scrollTo\(\{y:0,animated:false\}\)/,'tab switches reset scroll');
+assert.match(festival,/if\(status!=='active'\)setCelebrate\(false\)/,'background immediately cancels fireworks');
+assert.match(festival,/celebrate&&!reduceMotion&&!systemReduceMotion&&foreground&&tab==='year'/,'fireworks mount only in foreground year view');
+assert.ok(festival.indexOf("title={t('replayCelebration')}")<festival.indexOf("view.chronicle.status==='ready'&&!opened?<Panel"),'replay is accessible before long summary');
+console.log('PASS: compact voucher layout, responsive Chronicle, tab navigation and foreground animation lifecycle');

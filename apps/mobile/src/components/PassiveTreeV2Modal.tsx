@@ -72,11 +72,11 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  useEffect(()=>{setConfirmation(null);},[tree.revision,focus,mode]);
  useEffect(()=>{if(awaitingRevision!==null&&tree.revision>awaitingRevision)setAwaitingRevision(null);},[tree.revision,awaitingRevision]);
  const node=tree.nodes.find(n=>n.id===focus);
- const routes=useMemo(()=>buildPassiveRoutesV2(tree.nodes,tree.edges),[tree.nodes,tree.edges]);
+ const routes=useMemo(()=>visible?buildPassiveRoutesV2(tree.nodes,tree.edges):buildPassiveRoutesV2([],[]),[visible,tree.nodes,tree.edges]);
  const destination=tree.nodes.find(n=>n.id===routeTarget)??node;
  const shortest=destination?routes.get(destination.id):undefined;
  const showRoute=routeTarget!==null;
- const options=useMemo(()=>showRoute&&destination&&shortest?alternativePassiveRoutesV2(tree.nodes,tree.edges,destination.id,shortest,2,routeOptionId?.split('|')??[]):[],[tree.nodes,tree.edges,showRoute,destination,shortest,routeOptionId]);
+ const options=useMemo(()=>visible&&showRoute&&destination&&shortest?alternativePassiveRoutesV2(tree.nodes,tree.edges,destination.id,shortest,2,routeOptionId?.split('|')??[]):[],[visible,tree.nodes,tree.edges,showRoute,destination,shortest,routeOptionId]);
  const activeOption=options.find(o=>o.id===routeOptionId)??(routeOptionId?options.find(o=>o.kind==='continued'):undefined)??options[0];
  const route=activeOption??shortest;
  useEffect(()=>{setRouteOptionId(null);},[scope,routeTarget]);
@@ -84,7 +84,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  useEffect(()=>{if(routeTarget&&!tree.nodes.some(n=>n.id===routeTarget&&!n.allocated))setRouteTarget(null);},[tree.nodes,routeTarget]);
  const routeNodes=useMemo(()=>{const by=new Map(tree.nodes.map(n=>[n.id,n]));return (route?.steps??[]).map(id=>by.get(id)).filter((n):n is PassiveTreeNodeUiV2=>!!n);},[tree.nodes,route]);
  const nextStep=routeNodes[0];
- const plan=useMemo(()=>route?previewPassiveRouteV2(tree.nodes,tree.edges,route.steps,tree.pointsAvailable):null,[tree.nodes,tree.edges,tree.pointsAvailable,route]);
+ const plan=useMemo(()=>visible&&route?previewPassiveRouteV2(tree.nodes,tree.edges,route.steps,tree.pointsAvailable):null,[visible,tree.nodes,tree.edges,tree.pointsAvailable,route]);
  const comparisons=useMemo(()=>options.map(o=>({option:o,preview:previewPassiveRouteV2(tree.nodes,tree.edges,o.steps,tree.pointsAvailable)})),[options,tree.nodes,tree.edges,tree.pointsAvailable]);
  const totalEffect=node?tree.effects.find(e=>e.stat===node.stat)?.value??0:0;
  const localTouches=(e:GestureResponderEvent,origin:TreePoint)=>e.nativeEvent.touches.map(t=>({x:t.pageX-origin.x,y:t.pageY-origin.y}));
@@ -130,8 +130,8 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const selectNode=(n:PassiveTreeNodeUiV2)=>{setFocus(n.id);if(mode!=='map'){deferredFocus.current=n;setMode('map');}else changeCamera(focusTree(n,Math.max(3,cameraRef.current.zoom),size));};
  const radius=treeRadius(size);
  const neighbors=useMemo(()=>new Set(tree.edges.flatMap(e=>e.from===focus?[e.to]:e.to===focus?[e.from]:[])),[tree.edges,focus]);
- const labels=useMemo(()=>dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[dragging,tree.nodes,neighbors,focus,camera,size]);
- const list=useMemo(()=>searchPassiveNodesV2(tree.nodes,routes,search,filter,notablesOnly),[tree.nodes,routes,search,filter,notablesOnly]);
+ const labels=useMemo(()=>!visible||mode!=='map'||dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[visible,mode,dragging,tree.nodes,neighbors,focus,camera,size]);
+ const list=useMemo(()=>visible&&mode==='list'?searchPassiveNodesV2(tree.nodes,routes,search,filter,notablesOnly):[],[visible,mode,tree.nodes,routes,search,filter,notablesOnly]);
  const disabled=pending||tree.busy||!onMutate||!!error||awaitingRevision!==null;
  return <Modal visible={visible} presentationStyle="fullScreen" allowSwipeDismissal={false} animationType="none"
   onRequestClose={()=>{/* Native Android back and edge gestures must not dismiss this map. Use Back. */}}>

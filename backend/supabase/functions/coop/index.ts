@@ -44580,7 +44580,7 @@ var LegacyEquipmentRuntimeDenied = class {
   }
 };
 
-// live-edge-v2-disabled:./v2/choice-progression-engine-authority
+// live-edge-v2-disabled:legacy-blocked-choice-review
 function authorizeChoiceEngineV2(input, authority) {
   if (authority !== void 0 || input?.players?.some((player2) => player2.combatV2)) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return /* @__PURE__ */ new Map();

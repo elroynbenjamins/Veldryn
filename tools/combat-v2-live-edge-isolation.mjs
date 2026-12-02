@@ -27,6 +27,7 @@ const ALLOWED=new Set([
 // paths. The actual engine imports still use the original allowlisted names.
 // Raw-source leakage guards must continue to detect any real private import.
 const SHIM_LABELS=new Map([
+ ['./v2/choice-progression-engine-authority','legacy-blocked-choice-review'],
  ['./v2/equipment-private-hit-qa-v22','legacy-blocked-hit-review'],
  ['./v2/dungeon-reward-engine-v2','legacy-blocked-reward-review'],
 ]);
@@ -168,7 +169,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   // These names are private implementation markers; disabled shims use
   // distinct local identifiers and virtual labels, not private names.
   'authorizeEquipmentV2TraitEngine','EquipmentTraitRuntimeV2',
-  'equipment-private-hit-qa-v22','dungeon-reward-engine-v2',
+  'equipment-private-hit-qa-v22','dungeon-reward-engine-v2','choice-progression-engine-authority',
   'issueDungeonRewardEngineAuthorityV2','dungeon-reward-reactive-hidden-v1',
   'issueEq2PrivateHitQaV22','eq2-v22-private-current-hit-qa',
   'issuePrivateDamageGemAuthorityV2','private-damage-gem-review-v2-20261126',

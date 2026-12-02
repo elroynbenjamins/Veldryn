@@ -14,7 +14,9 @@ assert.match(source,/activeId,preferredId:preferred\?\.id/,'An already-brewing r
 
 assert.match(potionRows,/onPress=\{\(\)=>setDetailId\(current=>current===detailKey\(recipe\)\?null:detailKey\(recipe\)\)\} style=\{\(\{pressed\}\)=>\[s\.potionRowMain/,'Tapping a potion opens quantity and recipe details before reserving resources');
 assert.match(source,/disabled=\{busy\|\|activeId===recipe\.id\|\|count\(recipe\)<1\}/,'The explicit Brew action remains disabled when a quantity cannot be funded');
-assert.match(potionRows,/onPress=\{\(\)=>setDetailId\(current=>current===detailKey\(recipe\)\?null:detailKey\(recipe\)\)\}/,'The lower information strip remains expanded when the auto-selected variant changes');
+assert.equal((potionRows.match(/<Pressable\b/g)||[]).length,1,'One accessible recipe row opens details, including locked or active recipes; no duplicate information strip');
+assert.match(potionRows,/accessibilityState=\{\{expanded:isExpanded\}\}/,'The recipe row reports its expanded state');
+assert.match(potionRows,/onPress=\{\(\)=>setDetailId\(current=>current===detailKey\(recipe\)\?null:detailKey\(recipe\)\)\}/,'The output-keyed disclosure remains expanded when the auto-selected variant changes');
 assert.match(potionRows,/\{isExpanded\?renderInlineDetails\(recipe\):null\}/,'Potion details should expand under the recipe');
 assert.match(source,/skillId==='alchemy'&&detailId===recipe\.id\?renderInlineDetails\(recipe\):null/,'Alchemy infusions should also expand details inline');
 assert.match(source,/GameModalSurface visible=\{skillId==='cooking'&&!!detail\}/,'Only cooking should use the old details modal');

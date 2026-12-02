@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert';
-import {ActionStreamRngReview,CombatRng,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ActionStreamRngReview,CombatRng,ACTION_STREAM_RNG_QA_V2,COMBAT_V2_RNG_RELEASE_CANDIDATE_V1} from '../../deterministic-rng';
+assert.equal(COMBAT_V2_RNG_RELEASE_CANDIDATE_V1,ACTION_STREAM_RNG_QA_V2,'2.0 candidate must retain the four-seed full-range policy');
 const sample=(r:ActionStreamRngReview,source:string,target:string,ability:string,kind:'damage'|'dot_tick'='damage')=>{
  const roll=r.begin(source,target,ability,kind);
  return [roll('hit'),roll('crit'),roll('var')];

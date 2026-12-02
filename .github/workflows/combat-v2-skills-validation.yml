@@ -152,21 +152,24 @@ jobs:
         run: node backend/dist/server/combat/v2/__tests__/party-dungeon-persistence-review.js
       - name: Execute persisted four-player ten-slot traits and Synchronization rehearsal
         run: node backend/dist/server/combat/v2/__tests__/persisted-party-ten-slot-execution.js
-      - name: Run 432 matched persisted-party Synchronization tuning pairs
+      - name: Run legacy-cursor Synchronization diagnostic (non-gating)
         id: persisted_sync_matrix
+        continue-on-error: true
         run: |
           mkdir -p /tmp/v2-sync-evidence
           set -o pipefail
           node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js 2>&1 | tee /tmp/v2-sync-evidence/persisted-matrix.log
-      - name: Rehearse all 432 pairs with independent damage-roll streams
+      - name: Run action-stream v1 Synchronization diagnostic (non-gating)
         id: action_stream_matrix
+        continue-on-error: true
         if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' }}
         run: |
           mkdir -p /tmp/v2-sync-evidence
           set -o pipefail
           node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --action-stream-review 2>&1 | tee /tmp/v2-sync-evidence/action-stream-matrix.log
-      - name: Compare three additional deterministic seed batches for both RNG policies
+      - name: Compare extra legacy and action-stream v1 seed batches (non-gating)
         id: multiseed_rng_matrix
+        continue-on-error: true
         if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' || steps.action_stream_matrix.outcome == 'failure' }}
         run: |
           mkdir -p /tmp/v2-sync-evidence
@@ -177,7 +180,7 @@ jobs:
             node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --action-stream-review --seed-batch="$batch" 2>&1 | tee "/tmp/v2-sync-evidence/action-stream-seed-$batch.log" || status=1
           done
           exit "$status"
-      - name: Compare corrected probability range across four matched seed batches
+      - name: Gate Combat 2.0 RNG candidate across four matched seed batches
         id: full_range_matrix
         if: ${{ success() || steps.persisted_sync_matrix.outcome == 'failure' || steps.action_stream_matrix.outcome == 'failure' || steps.multiseed_rng_matrix.outcome == 'failure' }}
         run: |
@@ -203,13 +206,19 @@ jobs:
           mkdir -p /tmp/v2-sync-evidence
           set -o pipefail
           node backend/dist/server/combat/v2/__tests__/party-sync-ten-slot-matrix.js 2>&1 | tee /tmp/v2-sync-evidence/flexible-matrix.log
-      - name: Compare full boss completion tempo over 30 seconds (additional review)
+      - name: Compare legacy-cursor 30-second tempo (diagnostic only)
+        continue-on-error: true
+        if: ${{ always() && !cancelled() && (steps.full_range_matrix.outcome == 'success' || steps.full_range_matrix.outcome == 'failure') }}
+        run: |
+          mkdir -p /tmp/v2-sync-evidence
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review 2>&1 | tee /tmp/v2-sync-evidence/legacy-long-window.log
+      - name: Gate Combat 2.0 RNG candidate over 30-second boss tempo
         if: ${{ always() && !cancelled() && (steps.full_range_matrix.outcome == 'success' || steps.full_range_matrix.outcome == 'failure') }}
         run: |
           mkdir -p /tmp/v2-sync-evidence
           set -o pipefail
           status=0
-          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review 2>&1 | tee /tmp/v2-sync-evidence/legacy-long-window.log || status=1
           node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review --full-range-review 2>&1 | tee /tmp/v2-sync-evidence/full-range-long-window.log || status=1
           for batch in 1 2 3; do
             node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --long-window-review --full-range-review --seed-batch="$batch" 2>&1 | tee "/tmp/v2-sync-evidence/full-range-long-window-seed-$batch.log" || status=1

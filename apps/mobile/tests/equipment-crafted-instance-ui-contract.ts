@@ -53,6 +53,9 @@ ok(craftButton>collection.indexOf('style={s.itemHero}')&&detailsAt>craftButton&&
  'Selected gear must offer a craft action before compact details');
 ok(recipeCard.includes("<ForgeOddsGuide key={output.id} itemId={output.id} forgeLevel={state.skills.find(row=>row.skillId==='forge')?.level??1} alwaysOpen textScale={state.settings.textScale??1}/>")&&recipeCard.includes("detailTab==='rarity'")&&oddsGuide.includes("alwaysOpen||open")&&!collection.includes('<ForgeOddsGuide'),
  'Rarity odds guide must be inside equipment Stats tab without duplicate queue contents');
+const rarityTab=recipeCard.slice(recipeCard.indexOf("output.type==='gear'&&detailTab==='rarity'"),recipeCard.indexOf("output.type==='gear'&&detailTab==='rolls'"));
+ok(rarityTab.includes("gt('Equipment base stats')")&&rarityTab.includes('displayStat(output.attack??0)')&&rarityTab.includes('displayStat(output.defense??0)')&&rarityTab.includes('displayStat(output.hp??0)')&&rarityTab.includes('recipe.v33EquipmentTier')&&rarityTab.includes('recipe.v33Region')&&rarityTab.includes('recipe.v33Path'),
+ 'Moving the odds out of Stats must keep base stats and recipe provenance visible');
 ok(collection.includes("type EquipmentCraftingSkill='smithing'|'tailoring'")&&read('src/screens/SkillsScreen.tsx').includes("initialSkill==='smithing'||initialSkill==='tailoring'"),
  'Smithing and Tailoring must use the same odds-bearing equipment crafting collection');
 ok(oddsGuide.includes('craftedGearRarityOutcomes(item.id,forgeRarityBonusPercent(forgeLevel))')&&oddsGuide.includes('outcomes.filter('),

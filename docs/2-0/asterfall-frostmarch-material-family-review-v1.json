@@ -688,6 +688,24 @@
             "level": 70,
             "note": "Reserved for optional late prestige or separately approved boss/relic sink. Never a required entry crafting material."
           }
+        },
+        {
+          "id": "EQ2_RIME_FANG",
+          "name": "Rime Fang",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_002",
+                "level": 47,
+                "hook": "fang"
+              }
+            ],
+            "note": "Rare intact fang; verify identity distinct from existing generic fang and use only for rare craft candidates."
+          }
         }
       ],
       "components": [
@@ -850,6 +868,31 @@
           },
           "output": 1,
           "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMEFANG_CLASP",
+          "name": "Rimefang Clasp",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_RIME_FANG": 1,
+            "FROSTIRON_INGOT": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMEFANG_FOCUS",
+          "name": "Rimefang Focus",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIME_FANG": 1,
+            "EQ2_RIME_ESSENCE": 1,
+            "EQ2_FROSTCLOTH": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
         }
       ],
       "bills": [
@@ -925,6 +968,20 @@
             "FROZEN_HEART": 1
           },
           "note": "Conditional concept only; preserve boss-only/exclusive rules and confirm this is an allowed craft reward before authoring."
+        },
+        {
+          "id": "T5_RIMEFANG_BLUEPRINT_EXAMPLE",
+          "tier": 5,
+          "archetype": "rare blueprint armor",
+          "kind": "unique",
+          "candidateLevel": 56,
+          "inputs": {
+            "EQ2_RIMEWOLF_LEATHER": 6,
+            "EQ2_INSULATED_LINING": 3,
+            "EQ2_RIMEFANG_CLASP": 1,
+            "EQ2_RIMEFANG_FOCUS": 1
+          },
+          "note": "Early rare trophy candidate; blueprint remains required, no boss reward or level-57+ material. Final bill should select one signature not both; example exercises component graph."
         }
       ]
     }

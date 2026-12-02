@@ -296,7 +296,9 @@ const t8=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier==='T8'&&row.skillI
 ok(t8.inputs.some(row=>row.itemId==='FROSTIRON_INGOT')&&t8.inputs.some(row=>row.itemId==='CHOIR_BLOOM'),'T8 must use processed Frostmarch materials');
 
 const materialSourceMonster:Record<string,string>={
-  SUNSTONE_ORE:'GLASSBOUND_SENTINEL',AMBERGLASS:'GLASSBOUND_SENTINEL',ASTRAL_SCRIPT:'GLASSBOUND_SENTINEL',
+  // Sunscar now has distinct specialists. These source choices are reachable before the V33 T5/T6 wear floors.
+  // Retain the existing grind bands; do not pretend Sentinel is still the primary Amberglass/Script hunt.
+  SUNSTONE_ORE:'GLASS_DUNE_STRIDER',AMBERGLASS:'DUNE_ORACLE',ASTRAL_SCRIPT:'OBSERVATORY_KEEPER',
   FROSTIRON:'CHOIR_HUNTER',RIMEGLASS:'CHOIR_HUNTER',CHOIR_BLOOM:'CHOIR_HUNTER',
 };
 function materialFarmHours(state:ReturnType<typeof createCharacter>,itemId:string,quantity:number,depth=0):number{

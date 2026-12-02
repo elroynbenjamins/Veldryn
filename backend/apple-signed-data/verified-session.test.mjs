@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVerifiedAppleBillingSession} from './verified-session.mjs';
+import {createVerifiedAppleBillingSession,createAppleSandboxBillingAccountAdapters} from './verified-session.mjs';
 
 const stage='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const accountId='00000000-0000-4000-8000-000000000001';
@@ -67,4 +67,24 @@ test('fail closed when wrong project, SDK methods or disabled config are used',(
  assert.throws(()=>createVerifiedAppleBillingSession({...args,config:{enabled:true,supabaseUrl:'https://example.invalid'}}),/DISABLED/);
  assert.throws(()=>createVerifiedAppleBillingSession({...args,config:{enabled:false,supabaseUrl:stage}}),/DISABLED/);
  assert.throws(()=>createVerifiedAppleBillingSession({...args,auth:{},config:{enabled:true,supabaseUrl:stage}}),/DISABLED/);
+});
+
+test('verified Auth composes with the private account-context reader, without client-owned IDs',async()=>{
+ const f=fixture(),calls=[];
+ const db={query:async(sql,args)=>{
+  calls.push({sql,args});
+  return {rows:[{app_account_token:'00000000-0000-4000-8000-000000000003',vip:false,vip_plus:true,supporter:false}]};
+ }};
+ const ctx=createAppleSandboxBillingAccountAdapters({
+  config:{enabled:true,supabaseUrl:stage,checkoutReleased:false,restoreReleased:false},
+  auth:f.auth,db,now:()=>now
+ });
+ const owner=await ctx.sessions.resolve('header.payload.signature');
+ assert.equal(owner.accountId,accountId);
+ assert.equal(owner.sessionId,sessionId);
+ assert.equal(owner.expectedAppAccountToken,'00000000-0000-4000-8000-000000000003');
+ const status=await ctx.readContext(owner,'vipplus');
+ assert.equal(status.vipPlus,true);assert.equal(status.checkoutAvailable,false);
+ assert.equal(status.restoreAvailable,false);
+ assert.deepEqual(calls.map(x=>x.args),[[accountId,sessionId],[accountId,sessionId]]);
 });

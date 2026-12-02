@@ -67,7 +67,7 @@ import {simulateOriginalForgeAuthoredBossReviewV2}
  from '../equipment-original-forge-authored-boss';
 import {prepareSoloEnemyKitsV2,verifyPersistedEnemyKitsV2} from '../enemy-kit-composer';
 import {issueEnemyV2EngineAuthority,enemyV2SnapshotDigest} from '../enemy-engine-authority';
-import {simulateCombat} from '../../engine';
+import {simulateCombat} from '../../engine-v2-review';
 import {issueEq2PrivateHitQaV22,type Eq2PrivateHitIdV22} from '../equipment-private-hit-qa-v22';
 import {runPrivateConditionalBoundaries,runPrivateSupportBoundaries} from './equipment-private-conditional-boundaries';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';

@@ -381,3 +381,13 @@ assert.ok(combinedChannels.candidateReward.xp>speedOnly.candidateReward.xp);
 assert.equal(combinedChannels.preview.xp,combinedChannels.candidateReward.xp);
 assert.equal(combinedChannels.channels?.xpMultiplier,1.48);
 console.log('GATHERING_CHANNELS: same-speed XP bonus, no extra primary yield, verified frozen snapshot');
+
+// Restore original #1925 set-channel boundary coverage: no gear yield grant.
+for(let pieces=0;pieces<=10;pieces++){
+ const channels=reviewGatheringRewardChannelsV2({matchingSetPieces:pieces});
+ assert.equal(channels.setXpBps,(pieces>=2?300:0)+(pieces>=4?400:0)+(pieces>=10?800:0));
+ assert.equal(Object.prototype.hasOwnProperty.call(channels,'yieldMultiplier'),false);
+ assert.equal(channels.setRareBps,pieces>=6?1000:0);
+}
+assert.throws(()=>reviewGatheringRewardChannelsV2({matchingSetPieces:0,skillXpAffixBps:1}));
+assert.throws(()=>reviewGatheringRewardChannelsV2({matchingSetPieces:10,rareChanceAffixBps:8251}));

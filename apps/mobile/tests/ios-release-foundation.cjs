@@ -25,7 +25,9 @@ assert.match(account, /if\(Platform\?\.OS==='ios'\)return;[\s\S]*?inspectPlayGam
 assert.match(account, /Platform\?\.OS!=='ios'&&<View style=\{s\.servicesSection\}>/);
 const billing = read('src/components/GooglePlayCommercePanel.tsx');
 assert.match(billing, /if\(Platform\.OS!=='android'\)return <NonAndroidCommercePanel/);
-assert.match(billing, /if\(Platform\.OS==='ios'\)return <Panel>/);
+assert.match(billing, /if\(Platform\.OS==='ios'\)return <AppleCommercePanel\b/);
+assert.match(read('src/online/apple-native-purchase.ts'), /export const APPLE_NATIVE_PURCHASES_RELEASED=false;/);
+assert.match(read('src/components/AppleCommercePanel.tsx'), /const port=APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING/);
 console.log('iOS foundation: identifiers, staging isolation, unsigned build profile and Android service fences passed');
 
 const ts = require('typescript');

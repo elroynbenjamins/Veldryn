@@ -1,0 +1,36 @@
+name: Apple permanent settlement integration
+on:
+  pull_request:
+    paths:
+      - 'docs/operations/apple-permanent-settlement-candidate.sql'
+      - 'docs/operations/apple-commerce-reader-candidate.sql'
+      - 'backend/tests/fixtures/apple-permanent-settlement-test.sql'
+      - '.github/workflows/apple-permanent-settlement.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_apple_settlement_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_apple_settlement_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_apple_settlement_ci
+    steps:
+      - uses: actions/checkout@v5
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-permanent-settlement-test.sql

@@ -1,0 +1,67 @@
+// Server-only Apple API adapter. No route registration or credentials in source.
+import {AppStoreServerAPIClient,Environment} from '@apple/app-store-server-library';
+import {APPLE_BUNDLE_ID} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
+import {reconcileAppleSupporter} from '../supabase/functions/_shared/apple-supporter-lifecycle.mjs';
+const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+const tid=x=>typeof x==='string'&&/^[0-9]{1,32}$/.test(x);
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
+const signed=x=>typeof x==='string'&&x.length<=65536&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(x);
+const validTime=x=>Number.isSafeInteger(x)&&x>0;
+const fail=code=>{throw Error(code)};
+const requireStage=c=>{if(c?.enabled!==true||c.supabaseUrl!==STAGE)fail('disabled')};
+const ownerValid=o=>uuid(o?.accountId)&&uuid(o.sessionId)&&uuid(o.expectedAppAccountToken)&&o.live===true&&o.writeFenced===false;
+async function call(fn){try{return await fn()}catch{fail('apple_provider_unavailable')}}
+/** Separate testable response validation from real SDK construction.
+ * All dependencies are server-owned. Sequence allocation must commit before HTTP.
+ * This module is not a ledger and cannot confer entitlement by itself. */
+export function createAppleProviderAdapter({config,client,verifier,allocateSequence,now=Date.now}){
+ requireStage(config);
+ return Object.freeze({
+  async getTransactionInfo(id){
+   requireStage(config);if(!tid(id))fail('invalid_transaction_id');
+   const r=await call(()=>client.getTransactionInfo(id));
+   if(!signed(r?.signedTransactionInfo))fail('provider_evidence_missing');
+   // The settlement coordinator independently verifies and binds this JWS.
+   return r.signedTransactionInfo;
+  },
+  async getVerifiedSubscriptionEvidence(current,owner){
+   requireStage(config);
+   if(config.supporterConfirmed!==true)fail('supporter_not_ready');
+   if(!ownerValid(owner)||current?.store!=='apple'||current.environment!=='Sandbox'||current.productId!=='Supporter'||current.canonicalId!=='supporter_monthly'||!tid(current.transactionId)||!tid(current.originalTransactionId)||current.appAccountToken!==owner.expectedAppAccountToken.toLowerCase())fail('subscription_binding');
+   const binding=Object.freeze({accountId:owner.accountId.toLowerCase(),sessionId:owner.sessionId.toLowerCase(),appAccountToken:owner.expectedAppAccountToken.toLowerCase(),originalTransactionId:current.originalTransactionId});
+   const requestSequence=await allocateSequence(binding);
+   if(!Number.isSafeInteger(requestSequence)||requestSequence<=0)fail('sequence_unavailable');
+   const requestedAt=now();if(!validTime(requestedAt))fail('invalid_clock');
+   // No status filter: expired, retry and revoked evidence must not disappear.
+   const r=await call(()=>client.getAllSubscriptionStatuses(binding.originalTransactionId));
+   const observedAt=now();
+   if(!validTime(observedAt)||observedAt<requestedAt||observedAt-requestedAt>300000)fail('provider_evidence_stale');
+   if(r?.environment!=='Sandbox'||r.bundleId!==APPLE_BUNDLE_ID||!Array.isArray(r.data)||r.data.length>100)fail('provider_response_binding');
+   const matches=[];
+   for(const group of r.data){
+    if(!Array.isArray(group?.lastTransactions)||group.lastTransactions.length>100)fail('provider_response_invalid');
+    for(const entry of group.lastTransactions){if(entry?.originalTransactionId===binding.originalTransactionId)matches.push(entry);}
+   }
+   if(matches.length!==1)fail('subscription_chain_ambiguous');
+   const e=matches[0];
+   if(!signed(e.signedTransactionInfo)||!signed(e.signedRenewalInfo)||![1,2,3,4,5].includes(e.status))fail('subscription_evidence_missing');
+   const transaction=await verifier.transaction(e.signedTransactionInfo,owner);
+   const renewal=await verifier.renewal(e.signedRenewalInfo);
+   const checkedAt=now();
+   const evidence={transaction,renewal,status:e.status,requestSequence,observedAt};
+   // Validate against the same policy as the durable adapter. Previous
+   // snapshot comparison still MUST be done within its DB transaction.
+   reconcileAppleSupporter(null,evidence,{enabled:true,supabaseUrl:STAGE,accountId:binding.accountId,appAccountToken:binding.appAccountToken,originalTransactionId:binding.originalTransactionId,now:checkedAt});
+   return evidence;
+  }
+ });
+}
+export function createAppleSandboxProvider(config,ports){
+ requireStage(config);
+ const {signingKey,keyId,issuerId}=config;
+ if(typeof signingKey!=='string'||signingKey.length>16384||!signingKey.includes('-----BEGIN PRIVATE KEY-----')||typeof keyId!=='string'||! /^[A-Z0-9]{10}$/.test(keyId)||!uuid(issuerId))fail('apple_provider_configuration');
+ let client;
+ try{client=new AppStoreServerAPIClient(signingKey,keyId,issuerId,APPLE_BUNDLE_ID,Environment.SANDBOX)}
+ catch{fail('apple_provider_configuration')}
+ return createAppleProviderAdapter({...ports,config,client});
+}

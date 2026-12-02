@@ -3,6 +3,8 @@ import {interpolateTranslation} from './translator';
 
 // Fixed authored commerce presentation only. Prices, product IDs and entitlement state stay unchanged.
 export const germanCommerceRows:Readonly<Record<string,string>>={
+  "This product is not currently available from the App Store.": "Dieses Produkt ist derzeit nicht im App Store verfügbar.",
+  "Payment and final price are confirmed in the App Store. Purchases are verified against your signed-in VELDRYN account.": "Zahlung und endgültiger Preis werden im App Store bestätigt. Käufe werden für dein angemeldetes VELDRYN-Konto geprüft.",
   "YOUR ACCOUNT BENEFITS": "DEINE KONTOVORTEILE",
   "Secure your account to buy": "Sichere dein Konto für Käufe",
   "Checking verified ownership…": "Käufe werden geprüft…",

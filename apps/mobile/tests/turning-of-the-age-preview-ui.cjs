@@ -50,7 +50,7 @@ const shell=source('src/core/feature-hub-routes.ts');
 assert.match(shell,/route==='Events'/,'entire Events route is immersive');
 assert.match(shell,/hideActivityBar:immersive/);
 assert.match(shell,/hideGlobalChatDock:immersive/);
-assert.match(app,/showActivityBar=\{tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'/);
+assert.match(app,/showActivityBar=\{tab!=='PatchNotes'&&tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'/);
 assert.match(app,/hideDock=\{tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell.hideGlobalChatDock/);
 assert.match(app,/visible=\{showChatOverlay&&tab!=='Events'\}/,'no carry-over chat modal on event screen');
 assert.match(app,/if\(tab==='Events'\)setShowChatOverlay\(false\)/);

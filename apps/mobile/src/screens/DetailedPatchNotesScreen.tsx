@@ -73,7 +73,7 @@ export function DetailedPatchNotesScreen({
   const selectedNote=releases.find(note=>note.version===selectedVersion)??releases[0];
   const selectedIsUpcoming=!!selectedNote&&compareReleaseVersions(selectedNote.version,currentVersion)>0;
 
-  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false}>
+  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.topRow}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back to Account" onPress={onBack} style={({pressed})=>[s.backButton,pressed&&s.pressed]}>
         <Text style={s.backIcon}>‹</Text><Text style={s.backText}>Account</Text>

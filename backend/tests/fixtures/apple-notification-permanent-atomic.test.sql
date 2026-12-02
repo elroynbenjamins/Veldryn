@@ -11,6 +11,7 @@ create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
 create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null);
+\i docs/operations/apple-erasure-serialization-gate-candidate.sql
 create table private.apple_commerce_projection_candidate(
  account_id uuid primary key references auth.users(id) on delete restrict,
  vip boolean not null default false,vip_plus boolean not null default false,
@@ -29,6 +30,8 @@ insert into auth.users values
 insert into private.account_erasure_write_fence_candidate values
  ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',false);
+insert into private.account_erasure_serial_gate_candidate(account_id)
+ values('00000000-0000-4000-8000-000000000001');
 insert into private.apple_account_bindings_candidate values
  ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 insert into private.account_commerce_entitlements_v1 values
@@ -153,6 +156,7 @@ begin
   'reconcile_transaction',a,'2001','2002');
  claim:=private.apple_notification_claim_kind_candidate('reconcile_transaction');
  if claim->>'notificationId' is distinct from blocked_id::text then raise exception 'BLOCKED_CLAIM';end if;
+ perform private.account_erasure_serial_gate_begin_candidate(a);
  update private.account_erasure_write_fence_candidate set fenced=true where account_id=a;
  denied:=false;
  begin

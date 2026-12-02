@@ -318,6 +318,45 @@ async function run(){
   await db.query("insert into private.reward_inbox_v1(account_id,source_key,source_kind,source_id,title,body,attachments) values ($1::uuid,$2,'gift',gen_random_uuid(),'existing','existing','[]'::jsonb)",[accountId,xcp.sourceKey]);
   await assert.rejects(xpStore.commitOnce(xpCollision,xcp),/duplicate key/i);
   assert.deepEqual(await banks(),parkedXp);assert.deepEqual(await state(),goldAfter);
+  // Transaction-local original gameplay commit plus Overall XP batch.
+  await db.exec("create table public.server_action_receipts(account_id uuid,action text,idempotency_key text,response jsonb,primary key(account_id,action,idempotency_key))");
+  const {settleOnlineCareerBatchSqlReviewV2}=require('../dist/server/progression/v2/online-career-batch-sql-review.js');
+  const claimSegments=[
+   {activity:{kind:'mining',targetId:'COPPER_VEIN',lastClaimAtMs:1000},reward:{xp:20,kills:0,elapsedSeconds:30}},
+   {activity:{kind:'combat',targetId:'IRONWOOD_WOLF',lastClaimAtMs:31000},reward:{xp:150,kills:2,elapsedSeconds:45,combatEffort:{startsAtMs:31000,endsAtMs:70000}}}
+  ];
+  const originalBatch={originalClaimSegments:claimSegments,completedInstantCraft:null};
+  const commandFor=(requestId,rev)=>{
+   const base={accountId,requestId,requestHash:'a'.repeat(64),commandType:'claim',expectedGameRevision:rev,adminQa:false,beforeCharacterId:characterId,afterCharacterId:characterId};
+   return {...base,gathering:{...base,expectedVersion:rev-1,segments:claimSegments,nodeCatalogue:[{nodeId:'COPPER_VEIN',skillId:'mining',unlockLevel:1}],ownerSkillLevels:{mining:2}},
+     combat:{...base,originalCharacterId:characterId,committedCharacterId:characterId,combatLevel:10,monsters:[{id:'IRONWOOD_WOLF',level:7}],segments:claimSegments}};
+  };
+  let commitCalls=0;
+  const commitPort=(command,wrongHash=false)=>async tx=>{
+   commitCalls++;
+   const current=await tx.query('update public.online_game_states set revision=revision+1 where account_id=$1::uuid returning state,revision::text',[accountId]);
+   const result={accountId,state:current.rows[0].state,version:Number(current.rows[0].revision)};
+   await tx.query("insert into public.server_action_receipts values ($1::uuid,'online_game_v1',$2,$3::jsonb)",[accountId,command.requestId,JSON.stringify({requestHash:wrongHash?'b'.repeat(64):command.requestHash,result})]);
+  };
+  const overallBefore=await overallRows(),batchBefore=await snapshot(),batchBanks=await banks();
+  const cmd=commandFor('careerbatch001',Number(batchBefore.revision)+1);
+  await assert.rejects(settleOnlineCareerBatchSqlReviewV2(pool,cmd,originalBatch,commitPort(cmd)),/disabled/);
+  const applied=await settleOnlineCareerBatchSqlReviewV2(pool,cmd,originalBatch,commitPort(cmd),true);
+  assert.deepEqual(applied,{status:'applied',overallXpAwarded:34,sourceCount:2});
+  const overallAfter=await overallRows();assert.equal(Number(overallAfter[0].xp),Number(overallBefore[0].xp)+34);
+  assert.deepEqual(overallAfter[1],overallBefore[1]);assert.deepEqual(await banks(),batchBanks);
+  for(let i=0;i<16;i++)assert.deepEqual(await settleOnlineCareerBatchSqlReviewV2(pool,cmd,originalBatch,commitPort(cmd),true),{...applied,status:'replayed'});
+  assert.equal(commitCalls,1);assert.deepEqual(await overallRows(),overallAfter);
+  const batchAfter=await snapshot();
+  const corrupt=commandFor('careerbatch002',Number(batchAfter.revision)+1);
+  await assert.rejects(settleOnlineCareerBatchSqlReviewV2(pool,corrupt,originalBatch,commitPort(corrupt,true),true),/game_receipt_mismatch/);
+  assert.deepEqual(await snapshot(),batchAfter);assert.deepEqual(await overallRows(),overallAfter);
+  assert.equal((await db.query('select count(*)::int as n from public.server_action_receipts')).rows[0].n,1);
+  assert.equal((await db.query('select count(*)::int as n from private.online_career_reward_sources_v2')).rows[0].n,2);
+  assert.equal((await db.query("select count(*)::int as n from private.character_career_awards_v2 where source_kind<>'migration_backfill' and profession_xp_delta=0")).rows[0].n,2);
+  await db.query("delete from private.character_career_awards_v2 where source_kind='combat_reward'");
+  await assert.rejects(settleOnlineCareerBatchSqlReviewV2(pool,cmd,originalBatch,commitPort(cmd),true),/award_readback_mismatch/);
+  assert.deepEqual(await overallRows(),overallAfter);
   await db.query('update public.character_wallets set gold=99 where character_id=$1::uuid',[characterId]);
   await assert.rejects(store.commitOnce(mixed,receipt(mixed)),/gold_projection_mismatch/);
   assert.equal((await state()).w,'99');

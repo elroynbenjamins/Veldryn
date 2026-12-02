@@ -7,7 +7,7 @@
  * legacy Edge entrypoints. No client or caller can enable V2 via request JSON.
  */
 const ENGINE_SUFFIX='/backend/src/server/combat/engine.ts';
-const experimentalSource=input=>{const clean=input.replaceAll(String.fromCharCode(92),'/');return clean.includes('src/server/combat/v2/')||clean.endsWith('src/server/combat/enemy-v2-status-rules.ts');};
+const experimentalSource=input=>{const clean=input.replaceAll(String.fromCharCode(92),'/');return clean.includes('src/server/combat/v2/')||clean.endsWith('src/server/combat/enemy-v2-status-rules.ts')||clean.endsWith('src/server/combat/deterministic-rng-v2-review.ts');};
 const ALLOWED=new Set([
  './v2/resource-runtime',
  './v2/capstone-runtime',
@@ -179,6 +179,7 @@ export function assertLegacyEdgeIsolation(result,outputName){
   'issuePersistedPartyEquipmentV2TraitAuthority','party-v2-run-binding-review-1',
   'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',
   'projectPartySynchronizationLobbyV2','previewPartySynchronizationCandidateV2',
+  'ActionStreamRngReview','action-stream-qa-v1','action-stream-qa-v2-full-range',
  ]){
   if(js.includes(forbidden))
    throw Error('combat_v2_edge_private_token_in_bundle:'+outputName+':'+forbidden);

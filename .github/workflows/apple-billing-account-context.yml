@@ -4,6 +4,8 @@ on:
     paths:
       - 'backend/apple-signed-data/account-context.mjs'
       - 'backend/apple-signed-data/account-context.test.mjs'
+      - 'backend/apple-signed-data/verified-session.mjs'
+      - 'backend/apple-signed-data/verified-session.test.mjs'
       - 'backend/apple-signed-data/billing-handler.mjs'
       - 'docs/operations/apple-server-context-candidate.sql'
       - 'backend/tests/fixtures/apple-billing-account-context.test.sql'
@@ -19,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --test backend/apple-signed-data/account-context.test.mjs backend/apple-signed-data/billing-handler.test.mjs
+      - run: node --test backend/apple-signed-data/account-context.test.mjs backend/apple-signed-data/verified-session.test.mjs backend/apple-signed-data/billing-handler.test.mjs
   postgres-context:
     runs-on: ubuntu-latest
     timeout-minutes: 10

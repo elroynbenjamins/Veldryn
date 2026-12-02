@@ -27,3 +27,7 @@ The next required development work is an **atomic trusted settlement+receipt**: 
 Apple API references:
 - [Get Transaction Info](https://developer.apple.com/documentation/appstoreserverapi/get-transaction-info)
 - [Get All Subscription Statuses](https://developer.apple.com/documentation/appstoreserverapi/get-all-subscription-statuses)
+
+## Session-independent account identity reader
+
+The existing `notification-owner-lookup.mjs` now exports `createAppleNotificationAccountReader`, a private parameterized **account UUID -> existing immutable App Store token** reader for an already-leased queue task. It joins the stored Apple binding with `auth.users` and the account-erasure write-fence registry, returning a trusted owner object only for a linked, non-anonymous, unfenced account. Unknown or fenced accounts do not qualify; malformed or inaccessible private data fails closed. This avoids incorrectly requiring an active mobile session for asynchronous Apple notifications and supplies the exact owner structure consumed by `notification-current-state.mjs`. Four new regression tests were executed along with the four existing owner lookup tests (eight passed). The ledger settlement must independently recheck the account fence under lock before every write.

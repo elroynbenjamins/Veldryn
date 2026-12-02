@@ -2,6 +2,7 @@ import {useEffect,useRef} from 'react';
 import {AppState} from 'react-native';
 import {gameAlert} from '../core/game-alerts';
 import {supabase} from './supabase';
+import {claimDungeonReminder,registerNotificationTimeZone} from './notification-preferences';
 
 export interface PendingDungeonReminder {
   weekKey:string;
@@ -59,29 +60,38 @@ export async function acknowledgeDungeonReminder(weekKey:string):Promise<void> {
  * The server enqueues the weekly eligible reminder on Saturday at 10 local;
  * the app shows it once when next opened, until the Monday UTC reset.
  */
-export function useDungeonWeeklyReminder(accountId:string|undefined,onOpenDungeons:()=>void):void {
+export function useDungeonWeeklyReminder(accountId:string|undefined,onOpenDungeons:()=>void,customEnabled=false):void {
   const openRef=useRef(onOpenDungeons);
   openRef.current=onOpenDungeons;
+  const scope=accountId?accountId+':'+String(customEnabled):undefined;
+  const scopeRef=useRef(scope);scopeRef.current=scope;
   useEffect(()=>{
     if(!accountId||!supabase)return;
     let cancelled=false,inFlight=false,registered=false;
+    const current=()=>!cancelled&&scopeRef.current===scope;
     const shown=new Set<string>();
     const poll=async()=>{
-      if(cancelled||inFlight||AppState.currentState!=='active')return;
+      if(!current()||inFlight||AppState.currentState!=='active')return;
       inFlight=true;
       try{
-        if(!registered){await registerDungeonReminderTimeZone();registered=true;}
-        const reminder=await pendingDungeonReminder();
-        if(cancelled||!reminder||shown.has(reminder.weekKey))return;
+        if(!registered){
+          if(customEnabled)await registerNotificationTimeZone(accountId,deviceTimeZone());
+          else await registerDungeonReminderTimeZone();
+          registered=true;
+        }
+        if(!current()||AppState.currentState!=='active')return;
+        // The custom lane never falls back to the legacy read/void-ack path.
+        const reminder=customEnabled?await claimDungeonReminder(accountId):await pendingDungeonReminder();
+        if(!current()||AppState.currentState!=='active'||!reminder||shown.has(reminder.weekKey))return;
         shown.add(reminder.weekKey);
-        // Acknowledging on presentation prevents duplicate prompts after restart.
-        void acknowledgeDungeonReminder(reminder.weekKey).catch(()=>{});
+        // Preserve the deployed legacy acknowledgment behavior only while custom is off.
+        if(!customEnabled)void acknowledgeDungeonReminder(reminder.weekKey).catch(()=>{});
         const chargeText=reminder.charges===1?'charge':'charges';
         const rewardText=reminder.weeklyRemaining===1?'enhanced reward':'enhanced rewards';
         gameAlert.alert(
           'Dungeon rewards available',
           `You have ${reminder.charges} dungeon ${chargeText} and ${reminder.weeklyRemaining} weekly ${rewardText} available. The weekly enhanced-reward limit resets Monday at 00:00 UTC.`,
-          [{text:'Later',style:'cancel'},{text:'Open Dungeons',onPress:()=>openRef.current()}],
+          [{text:'Later',style:'cancel'},{text:'Open Dungeons',onPress:()=>{if(current())openRef.current();}}],
           {cancelable:true},
         );
       }catch{
@@ -94,5 +104,5 @@ export function useDungeonWeeklyReminder(accountId:string|undefined,onOpenDungeo
       if(status==='active')void poll();
     });
     return()=>{cancelled=true;clearInterval(timer);subscription.remove();};
-  },[accountId]);
+  },[accountId,customEnabled,scope]);
 }

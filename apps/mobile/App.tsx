@@ -167,8 +167,9 @@ import {weeklyOrderQuickStartPlan} from './src/core/weekly-order-quick-start';
 import type {WeeklyOrder} from './src/core/weekly-orders-v41';
 import {useSocialNotificationCounts} from './src/online/useSocialNotificationCounts';
 import {useDungeonWeeklyReminder} from './src/online/dungeon-weekly-reminder';
+import {useAfkReminder} from './src/online/useAfkReminder';
 import {fetchActiveEventRuntime} from './src/online/live-events';
-import {EVENTS_RELEASED,RANKINGS_RELEASED} from './src/core/release-flags';
+import {EVENTS_RELEASED,RANKINGS_RELEASED,CUSTOM_REMINDERS_RELEASED} from './src/core/release-flags';
 import {onlineConfigured} from './src/online/supabase';
 import {newlyUnlockedProfileRewards} from './src/core/profile-customization';
 import {clearProfileAttentionKeys,loadProfileAttentionKeys} from './src/storage/profile-attention';
@@ -403,7 +404,8 @@ function VeldrynApp(){
   const socialPollingReady=loadOptionalContent&&ready&&!auth.recovering&&!!state?.character&&(!serverGameplayEnabled||online.snapshot?.accountId===auth.session?.user.id);
   const {counts:notificationCounts,refresh:refreshSocialNotifications}=useSocialNotificationCounts(socialPollingReady);
   // Optional reminder registration must not compete with startup gameplay/auth reads.
-  useDungeonWeeklyReminder(loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,()=>setCurrentTab('Coop'));
+  useDungeonWeeklyReminder(loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,()=>setCurrentTab('Coop'),CUSTOM_REMINDERS_RELEASED);
+  useAfkReminder(CUSTOM_REMINDERS_RELEASED&&loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,state,()=>setCurrentTab('Character'));
   useEffect(()=>{
     if(!loadOptionalContent&&!showWhatsNew)return;
     return runWhileForeground(isCurrent=>{

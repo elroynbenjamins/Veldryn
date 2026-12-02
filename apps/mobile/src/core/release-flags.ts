@@ -43,3 +43,6 @@ export const PROFILE_ANIMATED_COSMETICS_RELEASED=false;
 
 /** Cosmetics catalog is authored but checkout/tab exposure stays hidden until commerce products, server grants, migration and native QA are approved. */
 export const PROFILE_COSMETICS_STORE_RELEASED=false;
+
+/** Custom reminder RPCs and client consumers remain dormant pending staged release approval. */
+export const CUSTOM_REMINDERS_RELEASED:boolean=false;

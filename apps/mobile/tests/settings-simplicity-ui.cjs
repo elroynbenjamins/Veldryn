@@ -12,6 +12,12 @@ const chat=segment("{section==='chat'&&","{section==='display'&&<>");
 const display=segment("{section==='display'&&<>","{section==='data'&&");
 const data=segment("{section==='data'&&","{section==='developer'&&");
 assert(src.includes("['account','gameplay','chat','display','sound','data']"),'Six settings categories are visible with Account first');
+const releaseFlags=fs.readFileSync(path.join(root,'src/core/release-flags.ts'),'utf8');
+assert(releaseFlags.includes('CUSTOM_REMINDERS_RELEASED:boolean=false'),'Custom reminders remain disabled');
+assert(src.includes("CUSTOM_REMINDERS_RELEASED?['account','gameplay','notifications','chat','display','sound','data']:['account','gameplay','chat','display','sound','data']"),'Review-only category preserves existing release navigation');
+assert(src.includes("CUSTOM_REMINDERS_RELEASED&&section==='notifications'&&<NotificationSettingsPanel"),'Custom settings panel cannot mount when disabled');
+assert(src.includes("value==='notifications'&&!CUSTOM_REMINDERS_RELEASED?'gameplay'"),'Hidden notification deep links return to Gameplay');
+assert(src.includes('if(!reminderScope||CUSTOM_REMINDERS_RELEASED)return;'),'Legacy preference reads do not overlap enabled custom panel');
 assert(src.includes('style={navigationStyles.settingsHeader}')&&src.includes('style={navigationStyles.settingsHeadingRow}')&&src.includes("onPress={()=>setSection('guide')}")&&src.includes('style={navigationStyles.categoryGrid}'),'Settings title, help and six categories share a responsive header');
 assert(src.includes("value??'account'"),'Settings opens on Account by default');
 assert(!src.includes('<UiIcon '),'Settings navigation and disclosures remain text-only');
@@ -55,3 +61,27 @@ assert(!soundPanel.includes('<ScrollView')&&!soundPanel.includes('setTab('),'Sou
 assert(soundPanel.includes("musicContexts:{}}"),'Area reset preserves the independent master volume levels');
 assert(soundPanel.includes("playMusicPreview(track??id)")&&soundPanel.includes("stopMusicPreview()"),'Inline track preview plays the selected theme and restores the scene');
 console.log('PASS six Settings categories, scrollable audio customization, Account Store route, Display and safe flows');
+
+const notificationsPanel=fs.readFileSync(path.join(root,'src/components/NotificationSettingsPanel.tsx'),'utf8');
+assert(notificationsPanel.includes('key={JSON.stringify([accountId,online])}'),'Account/online scope remounts notification settings');
+assert(notificationsPanel.includes('||saving.current)return;'),'Duplicate saves are serialized synchronously');
+assert(notificationsPanel.includes('await saveNotificationPreferences(accountId,draft);\n   if(!alive())return;\n   const latest=await loadNotificationPreferences(accountId);\n   if(!alive())return;'),'Retired saves cannot start readback or update the UI after readback');
+assert(notificationsPanel.includes('return()=>{lifetime.current++;};'),'Unmount retires pending work');
+
+const notificationTransport=fs.readFileSync(path.join(root,'src/online/notification-preferences.ts'),'utf8');
+for(const method of ['notification_preferences','notification_preferences_set','notification_reminder_register','afk_reminder_register_cap','afk_reminder_pending'])assert(notificationTransport.includes("rpc('"+method+"_v2'"),'Custom reminder transport uses account-bound '+method);
+assert.equal((notificationTransport.match(/p_expected_account_id:expectedAccountId/g)||[]).length,7,'Every custom RPC includes the expected identity');
+assert(notificationsPanel.includes('registerNotificationTimeZone(accountId,deviceTimeZone())'),'Custom timezone write is account-bound');
+
+const afkConsumer=fs.readFileSync(path.join(root,'src/online/useAfkReminder.ts'),'utf8');
+assert(app.includes('useAfkReminder(CUSTOM_REMINDERS_RELEASED&&loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined'),'AFK consumer cannot run with disabled release gate');
+for(const call of ['registerAfkReminderCap(accountId,characterId,capHours)','pendingAfkReminder(accountId)','claimAfkReminder(accountId,reminder)'])assert(afkConsumer.includes(call),'AFK operation bound to current account: '+call);
+assert(afkConsumer.includes('reminder.characterId!==characterId'),'Consumer does not acknowledge another active character reminder');
+assert(afkConsumer.includes('onPress:()=>{if(current())openRef.current();}'),'Stale popup action cannot navigate a replacement scope');
+assert(afkConsumer.includes("AppState.currentState!=='active'"),'AFK reminder processing requires foreground');
+
+assert(notificationTransport.includes("rpc('afk_reminder_claim_v3'"),'AFK consumer uses atomic claim RPC');
+assert(notificationTransport.includes("if(typeof data!=='boolean')throw new Error('Invalid AFK claim receipt.')"),'Malformed receipt must fail closed');
+assert(afkConsumer.includes('if(!claimed)return;'),'Only first claimant may display reminder');
+
+assert(app.includes("useDungeonWeeklyReminder(loadOptionalContent&&ready&&!auth.recovering?auth.session?.user.id:undefined,()=>setCurrentTab('Coop'),CUSTOM_REMINDERS_RELEASED)"),'Custom dungeon claim lane shares the disabled release flag');

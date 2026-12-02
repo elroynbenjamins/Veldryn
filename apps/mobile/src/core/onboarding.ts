@@ -44,6 +44,21 @@ export const GAME_GUIDE_STEPS:Record<GameGuideId,readonly string[]>={
  live_events:['Overview shows your journey, daily gift and event progress.','Activities shows what to do; Rewards shows unlocks and collection progress.','Use Shop to spend event currency before the event ends.'],
  additional_characters:['Open Characters from Account and review your account skill total and available slots.','New accounts may create up to three characters. Each character must fill a different role: Tank, Damage or Support.','The second and third slots unlock through account skill milestones. Equipment and personal progression stay character-specific; eligible cosmetics and other account bonuses are shared.'],
 };
+/** Read-only navigation actions for individual guide steps. Never start, buy, equip or claim. */
+export type GameGuideCompanionSection='Collection'|'Training'|'Sanctuary'|'Trials'|'Expeditions'|'Codex';
+export type GameGuideAction={destination:GameGuideDestination;companionSection?:GameGuideCompanionSection;skillId?:'faith'|'smithing'|'enchanting'};
+const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefined)[]>>={
+ equipment_inventory:[{destination:'Character'},{destination:'Inventory'}],
+ gathering_crafting:[{destination:'Skills'},{destination:'Home'},{destination:'Skills',skillId:'smithing'}],
+ combat_companions:[{destination:'Companions',companionSection:'Collection'},undefined,{destination:'Companions',companionSection:'Training'},{destination:'Companions',companionSection:'Expeditions'}],
+ companion_trials:[{destination:'Companions',companionSection:'Trials'}],
+ faith_blessings:[{destination:'Skills',skillId:'faith'}],
+ gems_enhancements:[{destination:'Inventory'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
+};
+export function gameGuideStepAction(id:GameGuideId,index:number,canNavigate:boolean):GameGuideAction|undefined{
+ if(!canNavigate||!Number.isInteger(index)||index<0||index>=GAME_GUIDE_STEPS[id].length)return undefined;
+ return GUIDE_ACTIONS[id]?.[index];
+}
 const ids=new Set<GameGuideId>(GAME_GUIDE.map(item=>item.id));
 export const DEFAULT_ONBOARDING_GUIDE_STATE:OnboardingGuideState={seenGuideIds:[],acknowledgedGuideIds:[]};
 export function normalizeOnboardingGuideState(value:unknown):OnboardingGuideState{const raw=value&&typeof value==='object'?value as Partial<OnboardingGuideState>:{};const clean=(input:unknown)=>Array.isArray(input)?[...new Set(input.filter((id):id is GameGuideId=>typeof id==='string'&&ids.has(id as GameGuideId)))]:[];return{seenGuideIds:clean(raw.seenGuideIds),acknowledgedGuideIds:clean(raw.acknowledgedGuideIds)};}

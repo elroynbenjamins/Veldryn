@@ -5,7 +5,7 @@ import {HERB_NODES} from '../src/content/herbalism';
 import {EXPLORATION_ROUTES} from '../src/content/exploration';
 import {activityTargetLabel} from '../src/core/activity-target-label';
 import {activityQueueLabel} from '../src/core/activity-queue';
-import {createCharacter,newGame,claimActivity,previewActivityReward,stopActivity,sellItem,startCombat,effectiveStats} from '../src/core/game';
+import {createCharacter,newGame,claimActivity,previewActivityReward,stopActivity,sellItem,startCombat,effectiveStats,recoverOrphanedFaithPractice,startNextQueuedActivity} from '../src/core/game';
 import {faithPracticeAvailability,startFaithPractice,normalizeFaith,selectedFaithBlessing,selectedFaithBlessings} from '../src/core/faith';
 import {blessingRows,faithLevel,selectFaithBlessing,setFaithFavorite,setFaithHideWeaker} from '../src/core/faith-effects';
 import {accountSkillLevel} from '../src/core/account-roster';
@@ -295,4 +295,27 @@ test('Faith preferences are character-local across roster switches and save norm
  const back=switchAccountCharacter(switched,a.character!.id,T);
  equal(selectedFaithBlessing(back,'gathering')?.id,'HARVESTS_GRACE','first character gathering restored');
  equal(selectedFaithBlessing(back,'experience')?.id,'ETERNAL_ENLIGHTENMENT','first character experience restored');
+});
+
+
+test('orphaned legacy Faith escrow refunds once without disturbing another activity or earned XP',()=>{
+ const s=faithAt(water(fresh(),100),33);
+ const running=startFaithPractice(s,'FAITH_LITANY',10,T);
+ const claimed=claimActivity(running,T+30_000).state;
+ const mining={kind:'mining' as const,targetId:'COPPER_VEIN',startedAtMs:T+30_000,lastClaimAtMs:T+30_000};
+ const orphan={...claimed,activity:mining};
+ const before=qty(orphan,HOLY_WATER_ID),xp=orphan.character!.faith!.xp,remaining=orphan.character!.faith!.practice!.remaining;
+ equal(recoverOrphanedFaithPractice(claimed,T+30_000),claimed,'live Faith is never refunded');
+ const repaired=recoverOrphanedFaithPractice(orphan,T+30_000);
+ equal(repaired.activity,mining,'current mining preserved');
+ equal(repaired.character!.faith!.xp,xp,'no retroactive Faith XP');
+ equal(repaired.character!.faith!.practice,undefined,'orphan removed');
+ equal(qty(repaired,HOLY_WATER_ID),before+remaining*4,'unused escrow returned');
+ equal(recoverOrphanedFaithPractice(repaired,T+30_000),repaired,'second recovery is a no-op');
+ const throughClaim=claimActivity(orphan,T+30_000).state;
+ equal(qty(throughClaim,HOLY_WATER_ID),before+remaining*4,'ordinary claim heals saved orphan');
+ const idle={...orphan,activity:null,character:{...orphan.character!,activityQueue:[{kind:'faith' as const,targetId:'FAITH_LITANY',faithPracticeCount:2}]}};
+ const queued=startNextQueuedActivity(idle,T+30_000);
+ equal(queued.activity?.kind,'faith','queued Faith can start after recovery');
+ equal(qty(queued,HOLY_WATER_ID),before+remaining*4-8,'refund and new reservation accounted for once');
 });

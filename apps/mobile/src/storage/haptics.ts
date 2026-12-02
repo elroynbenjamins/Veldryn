@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {useEffect,useState} from 'react';
+import {gameAlert} from '../core/game-alerts';
 
 /**
  * Device-local haptic feedback for big combat moments.
@@ -13,6 +14,7 @@ export type HapticMoment='impact'|'heavy'|'success'|'warning';
 
 const KEY='veldryn.device.haptics.v1';
 let enabled=true,loaded=false;
+let saveQueue:Promise<void>=Promise.resolve(),saveRevision=0;
 const listeners=new Set<(value:boolean)=>void>();
 
 type HapticsModule=typeof import('expo-haptics');
@@ -25,7 +27,7 @@ function hapticsModule():HapticsModule|null{
 
 export async function loadHapticsPreference():Promise<boolean>{
  if(loaded)return enabled;
- try{const raw=await AsyncStorage.getItem(KEY);if(raw==='off')enabled=false;}catch{/* default on */}
+ try{const raw=await AsyncStorage.getItem(KEY);if(!loaded&&raw==='off')enabled=false;}catch{/* default on */}
  loaded=true;
  for(const listener of listeners)listener(enabled);
  return enabled;
@@ -34,7 +36,12 @@ export async function loadHapticsPreference():Promise<boolean>{
 export async function setHapticsPreference(value:boolean):Promise<void>{
  enabled=value;loaded=true;
  for(const listener of listeners)listener(enabled);
- try{await AsyncStorage.setItem(KEY,value?'on':'off');}catch{/* preference still applies this session */}
+ const revision=++saveRevision;
+ const write=saveQueue.catch(()=>{}).then(()=>AsyncStorage.setItem(KEY,value?'on':'off'));
+ saveQueue=write;
+ try{await write;}catch{
+  if(revision===saveRevision)gameAlert.alert('Setting not saved','Haptic feedback changed for this session, but could not be saved to your device. Please try again.');
+ }
 }
 
 export function hapticsEnabled():boolean{return enabled;}

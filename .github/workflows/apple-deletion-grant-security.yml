@@ -1,0 +1,20 @@
+name: Apple deletion grant security
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/functions/_shared/apple-deletion-grant.mjs'
+      - 'backend/tests/apple-deletion-grant.test.mjs'
+      - '.github/workflows/apple-deletion-grant-security.yml'
+permissions:
+  contents: read
+jobs:
+  apple-grant-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Test synthetic Apple credentials and mocked provider responses
+        run: node --test backend/tests/apple-deletion-grant.test.mjs

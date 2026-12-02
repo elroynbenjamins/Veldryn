@@ -25,7 +25,7 @@ const context={
  require:name=>name==='react'?React:name==='./supabase'?{supabase:fakeClient}:
   name==='./coop-client'?{coopErrorMessage:reason=>reason instanceof Error?reason.message:String(reason)}:
   name==='../core/coop-sync-policy'?{
-    coopSyncIntervalMs:(mode,urgency,connected)=>urgency==='decision'?(connected?3500:2000):urgency==='combat'?(connected?6000:2500):connected?(mode==='live'?12000:20000):mode==='live'?4000:6000,
+    coopSyncIntervalMs:(mode,urgency,connected)=>urgency==='decision'?(mode==='qmode'?(connected?8000:5000):(connected?3500:2000)):urgency==='combat'?(mode==='qmode'?1000:(connected?6000:2500)):connected?(mode==='live'?12000:20000):mode==='live'?4000:6000,
   }:(()=>{throw Error('Unexpected dependency: '+name)})(),
 };
 vm.runInNewContext(js,context,{filename:'useCoopRunSync.js'});
@@ -92,6 +92,24 @@ async function run(){
  assert.equal(pending.length,6,'stale channel notifications are ignored after cleanup');
  await act(async()=>{renderer.unmount();});
  assert.deepEqual(errors,['','','','timeout','',''],'successful updates clear the sync error');
+ // A slower solo choice watchdog must not become faster when requests fail.
+ await act(async()=>{renderer=create(React.createElement(Harness,{...props,runId:'solo-run',mode:'qmode',urgency:'decision'}));});
+ assert.equal(pending.length,7);
+ await act(async()=>{statuses[1]('SUBSCRIBED');pending[6].resolve();await Promise.resolve();});
+ assert.deepEqual(delays(),[8000],'solo decision has no timed Live vote deadline');
+ await act(async()=>{notifications[1]();});
+ assert.equal(pending.length,8);
+ await act(async()=>{pending[7].reject(new Error('timeout'));await Promise.resolve();});
+ assert.deepEqual(delays(),[15000],'solo decision failure backs off instead of reverting to 4s Live retry cap');
+ await act(async()=>{notifications[1]();});
+ assert.equal(pending.length,8,'realtime cannot bypass solo retry pacing');
+ const [soloRetryId,soloRetry]=timers.entries().next().value;
+ timers.delete(soloRetryId);
+ await act(async()=>{soloRetry.callback();});
+ await act(async()=>{pending[8].resolve();await Promise.resolve();});
+ assert.deepEqual(delays(),[8000],'successful solo retry restores normal watchdog');
+ await act(async()=>{renderer.unmount();});
+ assert.deepEqual(delays(),[]);
  console.log('PASS dungeon single-flight, realtime coalescing, watchdog and background cleanup');
 }
 void run().catch(error=>{console.error(error);process.exitCode=1;});

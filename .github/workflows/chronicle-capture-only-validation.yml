@@ -1,0 +1,68 @@
+name: Chronicle capture-only SQL validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/chronicle-2026-storage-candidate.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-storage-candidate-tests.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-capture-only-ci.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-concurrency-ci.sh'
+      - '.github/workflows/chronicle-capture-only-validation.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    if: (github.event.pull_request.head.ref == 'chatgpt/chronicle-capture-only' || github.event.pull_request.head.ref == 'chatgpt/chronicle-capture-deployment') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-capture-only-ci.sql
+      - run: bash docs/roadmap/remembrance/chronicle-2026-concurrency-ci.sh
+      - name: Install pinned Supabase CLI for migration preparation
+        if: github.event.pull_request.head.ref == 'chatgpt/chronicle-capture-deployment'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Generate the exact validated install-only migration locally
+        if: github.event.pull_request.head.ref == 'chatgpt/chronicle-capture-deployment'
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          supabase migration new remembrance_2026_private_capture
+          mapfile -t generated < <(git ls-files --others --exclude-standard -- 'supabase/migrations/*_remembrance_2026_private_capture.sql')
+          test "${#generated[@]}" -eq 1
+          cp ../docs/roadmap/remembrance/chronicle-2026-storage-candidate.sql "${generated[0]}"
+          cmp -s ../docs/roadmap/remembrance/chronicle-2026-storage-candidate.sql "${generated[0]}"
+          printf 'Prepared migration: %s\n' "${generated[0]}"
+          mkdir -p "${RUNNER_TEMP}/chronicle-migration"
+          cp "${generated[0]}" "${RUNNER_TEMP}/chronicle-migration/"
+      - name: Retain migration artifact for manual review
+        if: github.event.pull_request.head.ref == 'chatgpt/chronicle-capture-deployment'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronicle-2026-reviewed-migration-candidate
+          path: ${{ runner.temp }}/chronicle-migration/*.sql
+          if-no-files-found: error
+          retention-days: 7

@@ -9,9 +9,7 @@ import {annualEventSeriesId} from '../content/live-events';
 import {localizeGameplay} from '../i18n/gameplay';
 import {Panel} from './Panel';
 import {FrostfallPreview} from './FrostfallPreview';
-import {TurningOfTheAgePreview} from './TurningOfTheAgePreview';
 import {frostfallPreviewPhase} from '../content/frostfall-preview';
-import {turningPreviewPhase} from '../content/turning-of-the-age-preview';
 import {EventIdentityBadge} from './EventIdentityBadge';
 import {DisclosureMark} from './DisclosureControl';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -25,7 +23,7 @@ const hasExactSchedule=(schedule:PublicEventSchedule|undefined):schedule is Publ
 const displayEnd=(startsAtMs:number,endsAtMs:number)=>{const end=new Date(endsAtMs);return endsAtMs>startsAtMs&&end.getUTCHours()===0&&end.getUTCMinutes()===0&&end.getUTCSeconds()===0?endsAtMs-1:endsAtMs;};
 
 
-export function AnnualEventCalendarPanel({state,highlightEventId,highlightLabel,showFrostfallPreview=true,showTurningPreview=true,nowMs=Date.now()}:{state:GameState;highlightEventId?:string;highlightLabel?:string;showFrostfallPreview?:boolean;showTurningPreview?:boolean;nowMs?:number}){
+export function AnnualEventCalendarPanel({state,highlightEventId,highlightLabel,showFrostfallPreview=true,nowMs=Date.now()}:{state:GameState;highlightEventId?:string;highlightLabel?:string;showFrostfallPreview?:boolean;nowMs?:number}){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);
@@ -66,11 +64,9 @@ export function AnnualEventCalendarPanel({state,highlightEventId,highlightLabel,
   const featured=previewFestival?{row:selected,year:detailEventYear(selected,selectedDate.year)}:!highlightEventId?upcoming[0]:undefined;
   // Published server dates are the source of truth. A calendar planning label alone never opens the teaser.
   const frostfallWindow=showFrostfallPreview?schedule.find(item=>annualEventSeriesId(item.eventId)==='EVT_ANNUAL_012'&&frostfallPreviewPhase(item.startsAtMs,previewNow)!==null):undefined;
-  const turningWindow=showTurningPreview?schedule.find(item=>annualEventSeriesId(item.eventId)==='EVT_ANNUAL_001'&&turningPreviewPhase(item.startsAtMs,previewNow)!==null):undefined;
-  const distinctFeatured=featured?.row&&(!frostfallWindow||annualEventSeriesId(featured.row.eventId)!=='EVT_ANNUAL_012')&&(!turningWindow||annualEventSeriesId(featured.row.eventId)!=='EVT_ANNUAL_001');
+  const distinctFeatured=featured?.row&&(!frostfallWindow||annualEventSeriesId(featured.row.eventId)!=='EVT_ANNUAL_012')&&annualEventSeriesId(featured.row.eventId)!=='EVT_ANNUAL_001';
   return <View style={s.hub}>
     {frostfallWindow?.startsAtMs!==undefined?<FrostfallPreview startsAtMs={frostfallWindow.startsAtMs} nowMs={previewNow}/>:null}
-    {turningWindow?.startsAtMs!==undefined?<TurningOfTheAgePreview startsAtMs={turningWindow.startsAtMs} nowMs={previewNow}/>:null}
     {distinctFeatured&&<ImageBackground source={FESTIVAL_ART[featured.row.definition.visualKey]} resizeMode="cover" style={s.featureHero} imageStyle={s.featureImage}><View style={s.featureShade}/><View style={s.featureContent}><Text style={s.kicker}>{p(previewFestival?'FESTIVAL PREVIEW':'NEXT FESTIVAL')}</Text><EventIdentityBadge event={featured.row.name} visualKey={featured.row.definition.visualKey} accent={featured.row.definition.accent} size={76}/><Text style={s.heroName}>{gl(featured.row.name)}</Text><Text style={[s.featureDate,{color:featured.row.definition.accent}]}>{scheduleLabel(scheduleFor(featured.row.eventId,featured.year),featured.row.windowLabel)} · {seasonLabel(featured.row,featured.year)}</Text><Text style={s.heroSummary}>{gl(featured.row.definition.summary)}</Text><Text style={s.note}>{p(hasExactSchedule(scheduleFor(featured.row.eventId,featured.year))?'Dates set':'Planned window · dates subject to change')}</Text></View></ImageBackground>}
     <Panel>
     <Text style={s.kicker}>{p('COMING EVENTS')}</Text>
@@ -93,9 +89,9 @@ export function AnnualEventCalendarPanel({state,highlightEventId,highlightLabel,
     </ScrollView>
 
     {selected?<View style={[s.feature,{borderColor:selected.definition.accent}]}>
-      <View style={s.featureTop}><EventIdentityBadge event={selected.name} visualKey={selected.definition.visualKey} accent={selected.definition.accent} size={46}/><View style={s.flex}><View style={s.row}><Text style={s.featureName}>{gl(selected.name)}</Text>{selected.eventId===highlightEventId||!!highlightSeries&&annualEventSeriesId(selected.eventId)===highlightSeries?<Text style={s.badge}>{highlightLabel??t("CURRENT")}</Text>:null}</View><Text style={[s.signature,{color:selected.definition.accent}]}>{gl(selected.definition.signature.title)}</Text></View></View>
+      <View style={s.featureTop}><EventIdentityBadge event={selected.name} visualKey={selected.definition.visualKey} accent={selected.definition.accent} size={46}/><View style={s.flex}><View style={s.row}><Text style={s.featureName}>{gl(selected.name)}</Text>{selected.eventId===highlightEventId||!!highlightSeries&&annualEventSeriesId(selected.eventId)===highlightSeries?<Text style={s.badge}>{highlightLabel??t("CURRENT")}</Text>:null}</View><Text style={[s.signature,{color:selected.definition.accent}]}>{gl(selected.definition.visualKey==='turning_of_the_age'?'Remembrance Shop and Adventurer’s Chronicle':selected.definition.signature.title)}</Text></View></View>
       <View style={s.scheduleRow}><Text style={[s.window,{color:selected.definition.accent}]}>{scheduleLabel(scheduleFor(selected.eventId,detailEventYear(selected,selectedDate.year)),selected.windowLabel)}</Text>{hasExactSchedule(scheduleFor(selected.eventId,detailEventYear(selected,selectedDate.year)))?<Text style={s.scheduled}>{t("DATES SET")}</Text>:null}</View>
-      <Text style={s.meta}>{selected.hasHistory?t("Previously attended · {percent}% collection complete",{percent:selected.collectionPercent}):t("Annual festival · Not attended yet")}</Text>
+      <Text style={s.meta}>{selected.definition.visualKey==='turning_of_the_age'?gl('Revisit past festivals and celebrate your year.'):selected.hasHistory?t("Previously attended · {percent}% collection complete",{percent:selected.collectionPercent}):t("Annual festival · Not attended yet")} </Text>
     </View>:null}
 
   </Panel>}

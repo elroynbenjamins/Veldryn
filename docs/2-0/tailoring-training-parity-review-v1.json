@@ -14,7 +14,10 @@
       "gatheringIdentity": "MOSS_FIBER",
       "inputQuantity": 4,
       "outputQuantity": 1,
-      "professionLevel": 1
+      "professionLevel": 1,
+      "xp": 90,
+      "seconds": 32,
+      "baseGold": 27
     },
     {
       "tier": 2,
@@ -25,7 +28,10 @@
       "gatheringIdentity": "EQ2_THORN_FIBRE",
       "inputQuantity": 4,
       "outputQuantity": 1,
-      "professionLevel": 8
+      "professionLevel": 8,
+      "xp": 165,
+      "seconds": 42,
+      "baseGold": 50
     },
     {
       "tier": 3,
@@ -36,7 +42,10 @@
       "gatheringIdentity": "EQ2_DUNE_FIBRE",
       "inputQuantity": 4,
       "outputQuantity": 1,
-      "professionLevel": 26
+      "professionLevel": 26,
+      "xp": 250,
+      "seconds": 86,
+      "baseGold": 134
     },
     {
       "tier": 4,
@@ -47,7 +56,10 @@
       "gatheringIdentity": "EQ2_SOUL_FIBRE",
       "inputQuantity": 5,
       "outputQuantity": 1,
-      "professionLevel": 34
+      "professionLevel": 34,
+      "xp": 404,
+      "seconds": 140,
+      "baseGold": 218
     },
     {
       "tier": 5,
@@ -58,7 +70,10 @@
       "gatheringIdentity": "EQ2_T5_FROSTFLAX",
       "inputQuantity": 3,
       "outputQuantity": 1,
-      "professionLevel": 46
+      "professionLevel": 46,
+      "xp": 432,
+      "seconds": 185,
+      "baseGold": 318
     }
   ],
   "nonEquipmentUse": {
@@ -100,5 +115,14 @@
       }
     ],
     "rule": "Replace appropriate raw ingredients in the one existing or future canonical tool bill; do not stack a universal cloth tax on every tool, add alternative recipes, or add combat-gated mandatory training. Final tool bills and recurring non-equipment demand still require authoring."
+  },
+  "calibration": {
+    "smithingSourceBaseline": "existing_node_definitions",
+    "fibreYieldExpected": 1.5,
+    "relativeTolerance": 0.05,
+    "includesAcquisitionTime": true,
+    "stockedProcessingParity": true,
+    "materialSourcing": "same account, no Market",
+    "note": "The current hidden Dune Fibre QA pilot uses 1 unit/action and its 42-second processing fixture is intentionally not the final launch recipe. Recalibrate against measured authorized source throughput; never silently reprice an accepted job or reuse its receipt policy."
   }
 }

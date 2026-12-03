@@ -9,6 +9,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {coreDigest,loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveCoreAssemblyQA,claimCoreAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-sql.js');
+const {CORE_COMBAT_MATERIAL_IDS,applyCoreCombatMaterialGrantQA}=require(build+'equipment/equipment-crafting-v2-core-combat-materials.js');
 const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
 const {TRAINING_RECIPES,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,REGIONAL_COMPONENT_PROCESSING,processingRecipe}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
@@ -83,7 +84,8 @@ async function verifyAsterfallChains(db){
     // Exact legacy loot identities only; these are synthetic pre-awarded
     // combat stocks, not another loot roll or production grant.
     assert(['WISP_DUST','WOLF_PELT','IRONWOOD_FANG'].includes(item),'Unknown Asterfall raw dependency '+item);
-    await db.query('insert into eq2_starter_qa.balances values($1,$2,$3)',[owner.characterId,item,q]);
+    const encounterId='asterfall-fixture:'+serial++;
+    await db.transaction(tx=>applyCoreCombatMaterialGrantQA(tx,{...owner,encounterId},{kind:'material',resourceId:item,amount:q,grantSourceId:'combat-v2:solo:'+encounterId+':0'},clock++));
    }
   }
   const pending=new Map(Object.entries(b.batches));
@@ -117,7 +119,7 @@ async function verifyAsterfallChains(db){
   for(const i of t.inputs)assert.equal(await balance(i.itemId),before[i.itemId]-i.quantity);
   clock++;
  }
- console.log('PASS: '+selected.size+' actual Asterfall assembly chains, all five new components, starter pelt and Thorn Fibre; legacy combat stock remains fixture-only');
+ console.log('PASS: '+selected.size+' actual Asterfall assembly chains, all five new components, starter pelt and Thorn Fibre; legacy combat grants remain fixture-only');
 }
 async function main(){
  const db=new PGlite(dir);
@@ -141,6 +143,7 @@ async function main(){
     row.acquisition={status:process?'QA_TIMED_PROCESSING':'QA_HISTORICAL_RECEIPT',id:p.id};
    }else if(source)row.acquisition={status:'QA_TIMED_GATHERING',id:source.nodeId};
    else if(['EQ2_MOSS_RAT_PELT','EQ2_SUNSCAR_HIDE'].includes(row.id))row.acquisition={status:'QA_PERSISTED_VICTORY_RECEIPT',id:row.definition.source.enemy??row.definition.source.enemies?.[0]?.id};
+   else if(CORE_COMBAT_MATERIAL_IDS.includes(row.id))row.acquisition={status:'QA_COMBAT_GRANT_SINK_POLICY_REQUIRED',authoredSource:row.definition.source};
    else row.acquisition={status:'SOURCE_WRITER_REQUIRED',authoredSource:row.definition.source};
   }
   const blocked=stage.recipes.filter(r=>r.terms.inputs.some(i=>!pilot.has(i.itemId)));
@@ -151,6 +154,9 @@ async function main(){
   assert.equal(rows.length,80,'Launch material graph scope changed');
   assert.equal(rows.filter(r=>r.kind==='raw').length,41);
   assert.equal(rows.filter(r=>r.kind==='component').length,39);
+  assert.equal(rows.filter(r=>r.acquisition.status==='SOURCE_WRITER_REQUIRED').length,0);
+  assert.equal(rows.filter(r=>r.acquisition.status==='QA_COMBAT_GRANT_SINK_POLICY_REQUIRED').length,18);
+  assert.equal(rows.filter(r=>r.acquisition.status==='QA_TIMED_GATHERING').length,21);
   report.sourceCoverage=Object.fromEntries([...new Set(rows.map(r=>r.acquisition.status))].map(s=>[s,rows.filter(r=>r.acquisition.status===s).length]));
   report.visualPriority=rows.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART'||r.iconStatus==='SHARED_ART_REVIEW').map(r=>({id:r.id,tier:r.tier,iconStatus:r.iconStatus,dependentRecipes:r.dependentRecipes})).sort((a,b)=>b.dependentRecipes-a.dependentRecipes||a.id.localeCompare(b.id));
   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');

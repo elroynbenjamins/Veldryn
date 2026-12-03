@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {SkillEffectPreviewV2} from './SkillEffectPreviewV2';
+import {BossCastTellV2} from './ElementPixelEffectV2';
+import {ELEMENT_VISUAL_LABELS_V2,type ElementVisualIdV2} from '../content/elemental-effects-v2';
 import {type StatusVisualIdV2} from '../content/skill-effects-v2';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {CombatCastSlotV2,CombatEffectsSlotV2,type CombatHudEffectV2} from './CombatHudStableV2';
@@ -31,6 +33,7 @@ function Meter({label,value,max,color}:{label:string;value:number;max:number;col
 export function CombatUiV2Review({onClose}:{onClose:()=>void}){
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('encounter'),[frame,setFrame]=useState(0),[classIndex,setClassIndex]=useState(0),[bossId,setBossId]=useState('BOSS_EXP_ROOT'),[expanded,setExpanded]=useState<string|null>(null),[showUnavailable,setShowUnavailable]=useState(false);
  const [statusSample,setStatusSample]=useState<StatusVisualIdV2>('burn');
+ const [elementSample,setElementSample]=useState<ElementVisualIdV2>('fire');
  const f=frames[frame],resource=CLASS_RESOURCE_REFERENCE_V2[classIndex],accent=gameplayAccentV2(C,'combat');
  const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?accent:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:active?accent:C.text}]}>{title}</Text></Pressable>;
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
@@ -47,6 +50,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>
    <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/><Text style={[typography.caption,{color:C.muted}]}>Illustrative effect samples, not active encounter statuses.</Text><View style={s.wrap}>{(Object.keys(statusSamples) as StatusVisualIdV2[]).map(id=>chip(statusSamples[id],statusSample===id,()=>setStatusSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={statusSamples[statusSample]} status={statusSample}/></SectionV2>
+   <SectionV2 title="Elemental effects" domain="magic"><Text style={[typography.caption,{color:C.muted}]}>Art samples only, not ability damage types.</Text><View style={s.wrap}>{(Object.keys(ELEMENT_VISUAL_LABELS_V2) as ElementVisualIdV2[]).map(id=>chip(ELEMENT_VISUAL_LABELS_V2[id],elementSample===id,()=>setElementSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={ELEMENT_VISUAL_LABELS_V2[elementSample]} element={elementSample}/></SectionV2>
    <SectionV2 title="Class resource reference" domain="magic"><View style={s.wrap}>{CLASS_RESOURCE_REFERENCE_V2.map((c,i)=>chip(names[c.id],i===classIndex,()=>setClassIndex(i)))}</View><StatStripV2 domain="magic" items={[{label:'Resource',value:resource.resource},{label:'Upstream draft cap',value:String(resource.cap)}]}/><Text style={[typography.caption,{color:C.muted}]}>Ability availability and cooldowns require the actual authenticated combat projection. No invented ability buttons or readiness values.</Text></SectionV2>
   </>:tab==='traits'?<>
    <StatStripV2 domain="combat" items={[{label:'Draft trait catalogue',value:String(COMBAT_TRAIT_REFERENCE_V2.length)},{label:'Implemented upstream',value:String(COMBAT_TRAIT_REFERENCE_V2.filter(t=>t.implemented).length)}]}/>
@@ -55,7 +59,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
   </>:<SectionV2 title="Regional boss mechanics" domain="dungeons">
    <View style={s.wrap}>{Object.keys(bosses).map(id=>chip(bosses[id],id===bossId,()=>{setBossId(id);setExpanded(null)}))}</View>
    <Text style={[typography.title,{color:gameplayAccentV2(C,'dungeons')}]}>{bosses[bossId]}</Text>
-   {BOSS_V2_PRESENTATION_IDS[bossId].casts.map(id=>{const words=bossV2LocalizedCast(id,'en'),cast=BOSS_CAST_REFERENCE_V2.find(c=>c.id===id);if(!words||!cast)return null;return <DisclosureV2 key={id} title={words.name} summary={(cast.interruptible?'Interruptible':'Cannot interrupt')+' · '+cast.durationMs/1000+'s draft cast'} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><Text style={[typography.body,{color:C.text}]}>{words.tell}</Text><Text style={[typography.bodyStrong,{color:C.warning}]}>{words.counter}</Text><Text style={[typography.caption,{color:C.muted}]}>{words.fallback}</Text></DisclosureV2>})}
+   {BOSS_V2_PRESENTATION_IDS[bossId].casts.map(id=>{const words=bossV2LocalizedCast(id,'en'),cast=BOSS_CAST_REFERENCE_V2.find(c=>c.id===id);if(!words||!cast)return null;return <DisclosureV2 key={id} title={words.name} summary={(cast.interruptible?'Interruptible':'Cannot interrupt')+' · '+cast.durationMs/1000+'s draft cast'} expanded={expanded===id} onToggle={()=>setExpanded(old=>old===id?null:id)}><BossCastTellV2 sampleId={id}/><Text style={[typography.body,{color:C.text}]}>{words.tell}</Text><Text style={[typography.bodyStrong,{color:C.warning}]}>{words.counter}</Text><Text style={[typography.caption,{color:C.muted}]}>{words.fallback}</Text></DisclosureV2>})}
    <StatStripV2 domain="dungeons" items={[{label:'First phase threshold',value:'70% HP'},{label:'Second phase threshold',value:'35% HP'}]}/>
    <Text style={[typography.caption,{color:C.muted}]}>Authored private replay contract, not verified live boss balance. Existing attacks and phases still apply.</Text>
   </SectionV2>}

@@ -223,5 +223,14 @@ create table eq2_starter_qa.core_assembly_results (
 alter table eq2_starter_qa.core_learned_blueprints enable row level security;
 alter table eq2_starter_qa.core_assembly_jobs enable row level security;
 alter table eq2_starter_qa.core_assembly_results enable row level security;
+-- Exclusive source ledger for pre-authorized Combat 2.0 material grants.
+create table eq2_starter_qa.core_combat_material_sources (
+ grant_source_id text primary key,
+ account_id text not null, character_id text not null, encounter_id text not null,
+ material_id text not null references eq2_starter_qa.materials(id),
+ quantity bigint not null check(quantity between 1 and 9007199254740991),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
+);
+alter table eq2_starter_qa.core_combat_material_sources enable row level security;
 revoke all on all tables in schema eq2_starter_qa from public;
 commit;

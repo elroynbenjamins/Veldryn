@@ -5,7 +5,7 @@ const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
-const {processingRecipe,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,TRAINING_POLICY,MULTI_TRAINING_POLICY}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
+const {processingRecipe,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,REGIONAL_COMPONENT_PROCESSING,TRAINING_POLICY,MULTI_TRAINING_POLICY}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot,cancelTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
 const {enqueueTrainingActivity,advanceTrainingQueue}=require(build+'equipment/equipment-crafting-v2-training-queue.js');
 const {beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
@@ -113,10 +113,13 @@ async function run(){
    clock=next.job.finishesAtMs+1000;
   }
   // Match exact authored graph, including separate Woodcutting/Alchemy banks.
-  const region=JSON.parse(readFileSync(join(__dirname,'../../docs/2-0/asterfall-frostmarch-material-family-review-v1.json'),'utf8')).regions.find(r=>r.region==='Asterfall');
+  const regions=JSON.parse(readFileSync(join(__dirname,'../../docs/2-0/asterfall-frostmarch-material-family-review-v1.json'),'utf8')).regions;
+  const sun=JSON.parse(readFileSync(join(__dirname,'../../docs/2-0/sunscar-material-family-review-v1.json'),'utf8'));
+  const components=[...regions.flatMap(r=>r.components),...sun.components];
+  await db.exec("update eq2_starter_qa.training_wallets set gold=1000000 where character_id='qa-hero'");
   const fullWallet=async()=>Object.fromEntries(Object.entries((await db.query("select gold::text,smithing_xp::text,tailoring_xp::text,woodcutting_xp::text,alchemy_xp::text,overall_xp::text from eq2_starter_qa.training_wallets where character_id='qa-hero'")).rows[0]).map(([k,v])=>[k,Number(v)]));
-  for(const component of ASTERFALL_COMPONENT_PROCESSING){
-   const authored=region.components.find(c=>c.id===component.output);assert(authored);
+  for(const component of [...ASTERFALL_COMPONENT_PROCESSING,...REGIONAL_COMPONENT_PROCESSING]){
+   const authored=components.find(c=>c.id===component.output);assert(authored);
    assert.equal(component.profession,authored.skill);
    assert.deepEqual(Object.fromEntries(component.inputs.map(i=>[i.id,i.quantity])),authored.inputs);
    assert.equal(component.outputQuantity,authored.output);
@@ -140,7 +143,7 @@ async function run(){
    for(const i of component.inputs)assert.equal(await bal(i.id),0);
    clock=end.job.finishesAtMs+1000;
   }
-  console.log('PASS: five Asterfall component bills, exact Woodcutting/Alchemy/Smithing/Tailoring XP and partial refunds');
+  console.log('PASS: 29 Asterfall/Sunscar/Frostmarch component bills, exact Woodcutting/Alchemy/Smithing/Tailoring XP and partial refunds');
   console.log('PASS: all five smelting definitions, exact legacy inputs/outputs/XP/time/Gold, complete and partial multi-output batches');
   console.log('PASS: multi-input reservations, second-input rollback, exact refunds, separate profession XP, legacy fibre compatibility and duration queue');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}

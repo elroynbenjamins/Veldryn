@@ -28,7 +28,6 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const [expandedFilter,setExpandedFilter]=useState<FilterKey|null>(null);
  const [selectedId,setSelectedId]=useState<string>();
  const [inspectOpen,setInspectOpen]=useState(false);
- const [recipeId,setRecipeId]=useState<string>();
  const [setBonusesOpen,setSetBonusesOpen]=useState(false);
  const scoped=useMemo(()=>({...filters,profession:profession??'all',membership:mode==='sets'?'set':filters.membership} as EquipmentBrowserFiltersV2),[filters,profession,mode]);
  const items=useMemo(()=>equipmentBrowserItemsV2(scoped,activeClass),[scoped,activeClass]);
@@ -36,13 +35,13 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const selected=equipmentBrowserSelectedV2(items,selectedId);
  const selectedSet=selected?.setId?sets.find(g=>g.set.id===selected.setId):undefined;
  const routes=useMemo(()=>selected?equipmentBrowserRecipesV2(selected.id,scoped.profession):[],[selected,scoped.profession]);
- const route=routes.find(r=>r.id===recipeId)??routes[0];
+ const route=routes[0];
  const tiers=useMemo(()=>equipmentBrowserTiersV2(),[]);
  const rows=useMemo<Row[]>(()=>mode==='sets'?sets.map(group=>({kind:'set',group})):items.map(piece=>({kind:'item',piece})),[mode,sets,items]);
- const selectItem=(id:string)=>{setSelectedId(id);setInspectOpen(true);setRecipeId(undefined);setSetBonusesOpen(false);};
- const reset=()=>{setFilters(defaultEquipmentBrowserFiltersV2);setMode('items');setFiltersOpen(false);setExpandedFilter(null);setSelectedId(undefined);setInspectOpen(false);setRecipeId(undefined);setSetBonusesOpen(false);};
+ const selectItem=(id:string)=>{setSelectedId(id);setInspectOpen(true);setSetBonusesOpen(false);};
+ const reset=()=>{setFilters(defaultEquipmentBrowserFiltersV2);setMode('items');setFiltersOpen(false);setExpandedFilter(null);setSelectedId(undefined);setInspectOpen(false);setSetBonusesOpen(false);};
  const change=<K extends FilterKey>(key:K,value:EquipmentBrowserFiltersV2[K])=>{
-  setFilters(prev=>({...prev,[key]:value}));setExpandedFilter(null);setRecipeId(undefined);setSetBonusesOpen(false);
+  setFilters(prev=>({...prev,[key]:value}));setExpandedFilter(null);setSetBonusesOpen(false);
  };
  const chip=(label:string,active:boolean,onPress:()=>void,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,active&&s.active]}><Text style={s.label}>{label}</Text></Pressable>;
  const field=(key:FilterKey,label:string,value:string,choices:ReactNode)=><View key={key} style={[s.field,stacked&&s.fullField]}>
@@ -75,7 +74,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
   <GameModalSurface visible={inspectOpen&&!!selected} onClose={()=>setInspectOpen(false)} presentation={layout.short||layout.largeText?'fullscreen':'sheet'} surfaceStyle={layout.short||layout.largeText?undefined:s.inspectSurface}>
    {selected?<><GameModalHeader title={selected.name} onClose={()=>setInspectOpen(false)}/><ScrollView style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled"><View style={s.panel}>
     <View style={s.item}>{artwork(selected.id,selected.slot,layout.compact?56:72)}<View style={s.copy}><Text style={s.label}>{slotNames[selected.slot]}</Text><Text style={s.note}>T{selected.tier} · {slotNames[selected.slot]} · {selected.role}</Text><Text style={s.note}>{equipmentBrowserClassV2(selected)?className(equipmentBrowserClassV2(selected)!):'Universal equipment'}</Text></View></View>
-    {routes.length>1?<View style={s.chips}>{routes.map(r=>chip(className(r.route),route?.id===r.id,()=>setRecipeId(r.id),r.id))}</View>:null}
+
     {route?<View style={s.panel}><Text style={s.label}>Draft recipe · {className(route.profession)}</Text><Text style={s.note}>{route.gold} Gold · {route.xp} XP · {route.seconds}s · Lv {route.professionLevel} profession / Lv {route.characterLevel} character</Text>{route.inputs.map(input=><Text key={input.itemId} style={s.note}>{className(input.itemId)} × {input.quantity}</Text>)}</View>:null}
     {selectedSet?<View style={s.panel}><Text style={s.label}>{selectedSet.set.name} · {selectedSet.set.pieces.length} pieces</Text><View style={s.chips}>{selectedSet.members.map(({piece})=><View key={piece.id} style={s.member}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></View>)}</View><Pressable accessibilityRole="button" accessibilityState={{expanded:setBonusesOpen}} onPress={()=>setSetBonusesOpen(v=>!v)} style={s.fieldButton}><Text style={s.label}>Set bonuses {setBonusesOpen?'−':'+'}</Text></Pressable>{setBonusesOpen?selectedSet.set.bonuses.map((b,i)=><Text key={i} style={s.note}>{b.pieces} pieces · +{b.percent}% {b.affix}</Text>):null}</View>:null}
     {onInspect?<Pressable accessibilityRole="button" onPress={()=>{setInspectOpen(false);onInspect(selected.id);}} style={s.chip}><Text style={s.label}>Inspect draft item ›</Text></Pressable>:null}

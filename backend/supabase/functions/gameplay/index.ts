@@ -44845,14 +44845,14 @@ var MONSTERS_RAW = [
   { id: "BANNER_SHADE", name: "Banner Shade", level: 23, hp: 435, attack: 39, defense: 22, xp: 258, gold: 15, secondsPerKill: 26, unlockLevel: 23, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.22, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.28, min: 1, max: 1 }, { itemId: "BANNER_ASH", chance: 0.28, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.1, min: 1, max: 1 }, { itemId: "GLOAM_DUST", chance: 0.18, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.28, min: 1, max: 1 }, { itemId: "THORN_SAP", chance: 0.24, min: 1, max: 1 }] },
   { id: "FALLEN_SENTINEL", name: "Fallen Sentinel", level: 24, hp: 475, attack: 42, defense: 25, xp: 282, gold: 17, secondsPerKill: 28, unlockLevel: 24, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.28, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.12, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.32, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.28, min: 1, max: 2 }, { itemId: "RUNEBOUND_CORE", chance: 0.12, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.2, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_PICKAXE", chance: 0.013, min: 1, max: 1 }] },
   { id: "OATHGLASS_REVENANT", name: "Oathglass Revenant", level: 25, hp: 540, attack: 45, defense: 28, xp: 315, gold: 18, secondsPerKill: 30, unlockLevel: 25, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.34, min: 1, max: 2 }, { itemId: "OATHGLASS_FRAGMENT", chance: 0.2, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.15, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.18, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.35, min: 1, max: 2 }, { itemId: "WOLF_PELT", chance: 0.25, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.16, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_HATCHET", chance: 0.012, min: 1, max: 1 }] },
-  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Sunscar", areaId: "ZONE_006", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.42, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.36, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.06, min: 1, max: 1 }] },
-  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_007", drops: [{ itemId: "DUNEWOOD", chance: 0.28, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.3, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
-  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_008", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.5, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }, { itemId: "GLASSBOUND_CORE", chance: 0.38, min: 1, max: 1 }] },
-  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.42, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.2, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.08, min: 1, max: 1 }] },
-  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.45, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.05, min: 1, max: 1 }] },
-  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.34, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }] },
-  { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.18, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
-  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.45, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.3, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
+  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Sunscar", areaId: "ZONE_006", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.14, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.09, min: 1, max: 1 }] },
+  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_007", drops: [{ itemId: "AMBERGLASS", chance: 0.48, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.37, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.1, min: 1, max: 1 }, { itemId: "DUNEWOOD", chance: 0.1, min: 1, max: 2 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
+  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_008", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.49, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
+  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.52, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.13, min: 1, max: 1 }] },
+  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.12, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
+  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.21, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.06, min: 1, max: 1 }] },
+  { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "ASTRAL_SCRIPT", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
+  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }] },
   { id: "FROSTWOLF", name: "Frostwolf", level: 48, hp: 1220, attack: 88, defense: 55, xp: 710, gold: 43, secondsPerKill: 44, unlockLevel: 46, zone: "Frostmarch", areaId: "ZONE_011", drops: [{ itemId: "FROSTIRON", chance: 0.42, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.06, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_HATCHET", chance: 8e-3, min: 1, max: 1 }] },
   { id: "BELLWRAITH", name: "Bellwraith", level: 56, hp: 1580, attack: 106, defense: 68, xp: 920, gold: 55, secondsPerKill: 50, unlockLevel: 53, zone: "Frostmarch", areaId: "ZONE_012", drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.1, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_PICKAXE", chance: 9e-3, min: 1, max: 1 }] },
   { id: "CHOIR_HUNTER", name: "Choir Hunter", level: 66, hp: 2050, attack: 132, defense: 82, xp: 1180, gold: 70, secondsPerKill: 58, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_015", drops: [{ itemId: "FROSTIRON", chance: 0.5, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }, { itemId: "BULWARK_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
@@ -44864,10 +44864,10 @@ var MONSTERS_RAW = [
   { id: "BLACKGLASS_MIRELING", name: "Blackglass Mireling", level: 72, hp: 2480, attack: 154, defense: 96, xp: 1450, gold: 86, secondsPerKill: 63, unlockLevel: 71, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.42, min: 1, max: 2 }, { itemId: "BLACKGLASS_CORE", chance: 0.08, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.12, min: 1, max: 1 }] },
   { id: "CINDER_TITAN", name: "Cinder Titan", level: 80, hp: 3200, attack: 185, defense: 118, xp: 1840, gold: 108, secondsPerKill: 72, unlockLevel: 78, zone: "Ashlands", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.08, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "BOSSBANE_SIGIL", chance: 25e-4, min: 1, max: 1 }] },
   { id: "ASHEN_REVENANT", name: "Ashen Revenant", level: 88, hp: 4100, attack: 224, defense: 142, xp: 2320, gold: 136, secondsPerKill: 82, unlockLevel: 86, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.55, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.1, min: 1, max: 1 }, { itemId: "REGENT_SIGIL", chance: 0.04, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.28, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.22, min: 1, max: 1 }] },
-  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.32, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
-  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.23, min: 1, max: 1 }, { itemId: "GLASSBOUND_CORE", chance: 0.12, min: 1, max: 1 }] },
-  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.34, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.16, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.2, min: 1, max: 1 }] },
-  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.32, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.36, min: 1, max: 1 }] },
+  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.3, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.48, min: 1, max: 1 }] },
+  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.56, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.23, min: 1, max: 1 }] },
+  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.46, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.09, min: 1, max: 1 }] },
+  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }] },
   { id: "RIME_BERSERKER", name: "Rime Berserker", level: 57, hp: 1700, attack: 120, defense: 66, xp: 1160, gold: 63, secondsPerKill: 49, unlockLevel: 56, zone: "Frostmarch", areaId: "ZONE_011", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.48, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.18, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.1, min: 1, max: 1 }] },
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
@@ -50927,15 +50927,14 @@ var MAX_ACTIVITY_QUEUE = 3;
 function normalizeActivityQueueGoal(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
   const row = value;
-  if (!["duration_seconds", "item_quantity", "skill_level", "session_kills", "character_level", "next_cycle"].includes(String(row.kind)) || !Number.isSafeInteger(row.value) || Number(row.value) < 1) return void 0;
-  const kind = row.kind, maximum = kind === "next_cycle" ? 1 : kind === "skill_level" || kind === "character_level" ? 100 : kind === "duration_seconds" ? 30 * 3600 : 1e6;
+  if (!["duration_seconds", "item_quantity", "skill_level", "session_kills"].includes(String(row.kind)) || !Number.isSafeInteger(row.value) || Number(row.value) < 1) return void 0;
+  const kind = row.kind, maximum = kind === "skill_level" ? 100 : kind === "duration_seconds" ? 30 * 3600 : 1e6;
   return Number(row.value) <= maximum ? { kind, value: Number(row.value) } : void 0;
 }
 function activityQueueGoalLabel(goal) {
-  return goal.kind === "next_cycle" ? "After current action" : goal.kind === "character_level" ? `Character level ${goal.value}` : goal.kind === "duration_seconds" ? `${goal.value / 60} min` : goal.kind === "skill_level" ? `Level ${goal.value}` : goal.kind === "session_kills" ? `${goal.value.toLocaleString()} defeats` : `${goal.value.toLocaleString()} in storage`;
+  return goal.kind === "duration_seconds" ? `${goal.value / 60} min` : goal.kind === "skill_level" ? `Level ${goal.value}` : goal.kind === "session_kills" ? `${goal.value.toLocaleString()} defeats` : `${goal.value.toLocaleString()} in storage`;
 }
 function activityQueueGoalCurrentValue(state, activity) {
-  if (activity.kind === "combat" && activity.goal?.kind === "character_level") return state.character?.level ?? 1;
   if (activity.kind !== "gathering") return void 0;
   const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
   if (!node) return void 0;
@@ -50945,7 +50944,6 @@ function activityQueueGoalCurrentValue(state, activity) {
 }
 function activityQueueGoalIssue(state, activity) {
   const goal = activity.goal;
-  if (activity.kind === "combat" && goal?.kind === "character_level" && goal.value <= (state.character?.level ?? 1)) return "Choose a character level above the current level.";
   if (!goal || activity.kind !== "gathering" || goal.kind !== "skill_level" && goal.kind !== "item_quantity") return void 0;
   const current = activityQueueGoalCurrentValue(state, activity);
   if (current === void 0 || goal.value > current) return void 0;
@@ -51010,8 +51008,8 @@ function currentActivityHandoffGoalIssue(state, targetId, goal) {
   if (activity.queueGoalCompletedAtMs !== void 0) return "The current activity has already reached its goal. Collect results before choosing a new handoff.";
   if (!["combat", "mining", "woodcutting", "fishing", "herbalism"].includes(activity.kind)) return "This activity does not support a custom queue handoff. Wait for it to finish or stop it manually.";
   if (activity.kind === "combat") {
-    if (!["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind)) return "Combat handoffs require a time or defeat target.";
-  } else if (!["duration_seconds", "item_quantity", "skill_level", "next_cycle"].includes(goal.kind)) return "Gathering handoffs require a time, inventory or skill target.";
+    if (goal.kind !== "duration_seconds" && goal.kind !== "session_kills") return "Combat handoffs require a time or defeat target.";
+  } else if (!["duration_seconds", "item_quantity", "skill_level"].includes(goal.kind)) return "Gathering handoffs require a time, inventory or skill target.";
   if (!normalizeActivityQueueGoal(goal)) return "Choose a valid handoff target.";
   return activityQueueGoalIssue(state, { kind: activity.kind === "combat" ? "combat" : "gathering", targetId, goal });
 }
@@ -51031,7 +51029,7 @@ function normalizeQueuedActivity(value) {
   const row = value, kind = row.kind, targetId = typeof row.targetId === "string" ? row.targetId.trim() : "";
   if (kind !== "combat" && kind !== "gathering" && kind !== "faith" && kind !== "exploration" && kind !== "alchemy" && kind !== "processing" || !targetId || targetId.length > 100) return void 0;
   const goal = normalizeActivityQueueGoal(row.goal);
-  if (row.goal !== void 0 && (!goal || kind === "combat" && !["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind) || kind === "gathering" && ["session_kills", "character_level"].includes(goal.kind) || (kind === "faith" || kind === "alchemy" || kind === "processing") || kind === "exploration" && goal.kind !== "duration_seconds")) return void 0;
+  if (row.goal !== void 0 && (!goal || kind === "combat" && !["duration_seconds", "session_kills"].includes(goal.kind) || kind === "gathering" && goal.kind === "session_kills" || (kind === "faith" || kind === "alchemy" || kind === "processing") || kind === "exploration" && goal.kind !== "duration_seconds")) return void 0;
   if (kind === "gathering") return { kind, targetId, ...goal ? { goal } : {} };
   if (kind === "exploration") return { kind, targetId, ...goal ? { goal } : {} };
   if (kind === "faith") {
@@ -51040,11 +51038,8 @@ function normalizeQueuedActivity(value) {
     if (!Number.isSafeInteger(faithPracticeCount) || Number(faithPracticeCount) < 1 || Number(faithPracticeCount) > 1e3) return void 0;
     return { kind, targetId, faithPracticeCount: Number(faithPracticeCount) };
   }
-  if (kind === "alchemy" || kind === "processing") {
-    const count = row.craftBatchCount;
-    if (count !== void 0 && (!Number.isSafeInteger(count) || Number(count) < 1 || Number(count) > 1e4)) return void 0;
-    return { kind, targetId, ...count !== void 0 ? { craftBatchCount: Number(count) } : {} };
-  }
+  if (kind === "alchemy") return { kind, targetId };
+  if (kind === "processing") return { kind, targetId };
   const combatTacticId = COMBAT_TACTIC_IDS.includes(row.combatTacticId) ? row.combatTacticId : void 0;
   const huntGoalId = HUNT_GOAL_IDS.includes(row.huntGoalId) ? row.huntGoalId : void 0;
   return { kind, targetId, ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...goal ? { goal } : {} };
@@ -51097,7 +51092,8 @@ function activityQueueLabel(activity) {
     return [tier?.name ?? activity.targetId, activity.faithPracticeCount === "all" ? "Use all resources" : activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
   }
   if (activity.kind === "exploration") return [EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
-  if (activity.kind === "alchemy" || activity.kind === "processing") return [(activity.kind === "alchemy" ? alchemyRecipeDef(activity.targetId) : processingRecipeDef(activity.targetId))?.name ?? activity.targetId, activity.craftBatchCount !== void 0 ? `${activity.craftBatchCount.toLocaleString()} batches` : "Use available materials"].join(" \xB7 ");
+  if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId)?.name ?? activity.targetId;
+  if (activity.kind === "processing") return processingRecipeDef(activity.targetId)?.name ?? activity.targetId;
   return [[...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
 }
 function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
@@ -51140,11 +51136,11 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
     return { ready: true, blocker: void 0 };
   }
   if (activity.kind === "alchemy") {
-    const availability = alchemyAvailability(state, activity.targetId, activity.craftBatchCount ?? 1);
+    const availability = alchemyAvailability(state, activity.targetId);
     return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
   }
   if (activity.kind === "processing") {
-    const availability = processingAvailability(state, activity.targetId, activity.craftBatchCount ?? 1, true);
+    const availability = processingAvailability(state, activity.targetId, 1, true);
     return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
   }
   const gather = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
@@ -51199,7 +51195,7 @@ function activityQueueHandoffStatus(state) {
   const completed = activity?.queueGoalCompletedAtMs !== void 0;
   const huntGoal = !completed && activity?.kind === "combat" ? activity.huntGoal : void 0;
   const queueGoal = !completed ? activity?.queueGoal : void 0;
-  const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith" || activity?.kind === "processing";
+  const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith";
   const sources = [queueGoal ? activityQueueGoalLabel(queueGoal) : void 0, huntGoal?.label, finiteReservation ? "Reserved work complete" : void 0, !completed && nonSafetyApplicable ? rule?.name : void 0].filter(Boolean);
   const safetyEnabled = !!rule && (rule.stopIfOutOfFood || rule.stopIfRewardsWouldOverflow || rule.conditions.some((condition) => condition.enabled && (condition.kind === "food_below" || condition.kind === "free_slots_below")));
   const readiness = queuedActivityReadiness(state, next);
@@ -55292,7 +55288,7 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     if (!readiness.ready) throw new Error(readiness.blocker);
     const destination = activityQueueRegion(next);
     const launch = allowAutoTravel && destination && destination.id !== state.currentRegionId ? { ...state, currentRegionId: destination.id } : state;
-    const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open") : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs, next.craftBatchCount) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs, next.craftBatchCount) : startGathering(launch, next.targetId, nowMs);
+    const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open") : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs) : startGathering(launch, next.targetId, nowMs);
     if (next.kind === "combat" && state.character.activityQueueCombatRecovery) {
       const firstCycle = combatRuntimeDetails(started, next.targetId).killCycleSeconds;
       if (simulateCombat2(started, next.targetId, firstCycle).stoppedReason) throw new Error("Recover more health before resuming queued combat.");
@@ -55888,7 +55884,6 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     const skill2 = state.skills.find((row) => row.skillId === "exploration");
     if (skill2) skillLevels.exploration = levelFromXp(skill2.xp + reward3.xp);
   }
-  if (activity.kind === "combat") skillLevels.__character_level = characterLevelFromXp((state.character?.xp ?? 0) + reward3.xp);
   const monsterKills = { ...state.character?.monsterMasteryPoints ?? {} };
   if (activity.kind === "combat") monsterKills[activity.targetId] = (monsterKills[activity.targetId] ?? 0) + reward3.kills;
   const weeklyOrderProgress = {}, activityRegionId = zoneIdForTarget(activity.targetId);
@@ -55906,7 +55901,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     itemQuantities: projectedStoredQuantities(state, reward3),
     skillLevels,
     monsterKills,
-    sessionKills: activity.queueGoal?.kind === "next_cycle" ? reward3.kills : (activity.sessionKills ?? 0) + (activity.kind === "combat" ? reward3.kills : 0),
+    sessionKills: (activity.sessionKills ?? 0) + (activity.kind === "combat" ? reward3.kills : 0),
     championDefeats: (activity.sessionChampions ?? 0) + (activity.kind === "combat" ? reward3.championEncounters?.count ?? 0 : 0),
     weeklyOrderProgress,
     foodRemaining,
@@ -55919,7 +55914,7 @@ function idleRuleSettlementWindow(state, nowMs) {
   const rule = activeIdleRuleForState(state), activity = state.activity;
   if (!activity || !state.character) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId), queueGoal = activity.queueGoal;
-  const condition = queueGoal ? { id: "queue-goal", kind: queueGoal.kind === "next_cycle" ? "session_kills" : queueGoal.kind === "character_level" ? "skill_level" : queueGoal.kind, targetId: queueGoal.kind === "character_level" ? "__character_level" : queueGoal.kind === "item_quantity" ? node?.itemId : queueGoal.kind === "skill_level" ? node?.skillId : void 0, value: queueGoal.value, enabled: true } : activity.kind === "combat" && activity.huntGoal ? { id: "hunt-goal-condition", kind: activity.huntGoal.kind, targetId: activity.targetId, value: activity.huntGoal.value, enabled: true } : void 0;
+  const condition = queueGoal ? { id: "queue-goal", kind: queueGoal.kind, targetId: queueGoal.kind === "item_quantity" ? node?.itemId : queueGoal.kind === "skill_level" ? node?.skillId : void 0, value: queueGoal.value, enabled: true } : activity.kind === "combat" && activity.huntGoal ? { id: "hunt-goal-condition", kind: activity.huntGoal.kind, targetId: activity.targetId, value: activity.huntGoal.value, enabled: true } : void 0;
   const goalRule = condition && activity.queueGoalCompletedAtMs === void 0 ? { id: "activity-goal", characterId: state.character.id, name: "Activity goal", conditions: [condition], stopIfOutOfFood: false, stopIfRewardsWouldOverflow: false, finishCurrentCycle: true } : void 0;
   if (!rule && !goalRule && !activity.queueManaged && !state.character.activityQueue?.length) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const capAtMs = activity.lastClaimAtMs + offlineCapSeconds(state) * 1e3, upper = Math.max(activity.lastClaimAtMs, Math.min(nowMs, capAtMs));
@@ -60710,11 +60705,10 @@ function validateGameCommand(value) {
     if (kind !== "combat" && (start.tacticId !== void 0 || start.goalId !== void 0)) throw new Error("invalid_combat_activity_option");
     if (row.type === "queue_add") {
       if (kind === "faith" && start.count !== "all") integer(start, "count", 1, 1e3);
-      if ((kind === "alchemy" || kind === "processing") && start.count !== void 0) integer(start, "count", 1, 1e4);
-      else if (kind !== "faith" && start.count !== void 0) throw new Error("invalid_count");
+      if (kind !== "faith" && start.count !== void 0) throw new Error("invalid_count");
       const goal = start.goal === void 0 ? void 0 : normalizeActivityQueueGoal(start.goal);
       if (start.goal !== void 0 && !goal) throw new Error("invalid_queue_goal");
-      if (goal && (kind === "faith" || kind === "alchemy" || kind === "processing" || kind === "combat" && !["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind) || kind === "gathering" && ["session_kills", "character_level"].includes(goal.kind) || kind === "exploration" && goal.kind !== "duration_seconds")) throw new Error("invalid_queue_goal");
+      if (goal && (kind === "faith" || kind === "alchemy" || kind === "processing" || kind === "combat" && !["duration_seconds", "session_kills"].includes(goal.kind) || kind === "gathering" && goal.kind === "session_kills" || kind === "exploration" && goal.kind !== "duration_seconds")) throw new Error("invalid_queue_goal");
     }
   }
   if (row.type === "bulk_transfer") {
@@ -61064,7 +61058,7 @@ function executeGameCommand(previous, value, now, options = {}) {
         const issue = currentActivityHandoffGoalIssue(state, targetId, handoffGoal);
         if (issue) throw new Error(issue);
       }
-      const queued = enqueueActivity(state, { kind, targetId: text(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...(kind === "alchemy" || kind === "processing") && a.count !== void 0 ? { craftBatchCount: integer(a, "count", 1, 1e4) } : {}, ...goal ? { goal } : {} });
+      const queued = enqueueActivity(state, { kind, targetId: text(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...goal ? { goal } : {} });
       const source = queued.activity;
       if (handoffGoal && !source) throw new Error("Current activity ended before setting its handoff.");
       state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } } : queued;

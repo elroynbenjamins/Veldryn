@@ -7,8 +7,8 @@ export const ZONE_BOSS_REVIEW_RULESET = 'solo-zone-boss-character-v2-review' as 
 export type ZoneBossId = 'FALLEN_KNIGHT' | 'BOSS_002' | 'BOSS_003';
 export const ZONE_BOSS_REVIEW_PROFILES = {
  FALLEN_KNIGHT: { level:25, period:'week', cap:3, cooldownMs:0, tier:2 },
- BOSS_002: { level:45, period:'day', cap:3, cooldownMs:300_000, tier:4 },
- BOSS_003: { level:60, period:'day', cap:3, cooldownMs:300_000, tier:5 },
+ BOSS_002: { level:45, period:'week', cap:3, cooldownMs:300_000, tier:4 },
+ BOSS_003: { level:60, period:'week', cap:3, cooldownMs:300_000, tier:5 },
 } as const;
 export type BossScope = {accountId:string; characterId:string; bossId:ZoneBossId};
 export type BossReceipt = BossScope & {

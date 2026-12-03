@@ -35,7 +35,7 @@ type Kind='normal'|'elite'|'boss';
 const kinds:readonly Kind[]=launchMode?['boss']:['normal','elite','boss'];
 type Arm='unallocated'|PathKind;
 const arms:readonly Arm[]=['unallocated',...PATHS];
-type Row={classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
+type Row={rarity:'common'|'rare';classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
 const rows:Row[]=[];
 const round=(v:number)=>Math.round(v*100)/100;
 const gain=(a:number,b:number)=>round((a/b-1)*100);
@@ -76,7 +76,8 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
    const selectedSkills=skills.map(s=>({skillId:s.id,variantId:candidate&&s.name===candidate.skill?variantIdV2(candidate.classId,candidate.skill,candidate.variant):s.variants[0].id}));
    assert.ok(skills.length>0&&skills.length<=3);
    const characterId='QA_CHAR_'+classId;
-   for(const quality of [25,75]){
+   const gearProfiles:readonly {quality:number;rarity:'common'|'rare'}[]=launchMode?[{quality:25,rarity:'common'},{quality:75,rarity:'common'},{quality:75,rarity:'rare'}]:[{quality:25,rarity:'common'},{quality:75,rarity:'common'}];
+   for(const {quality,rarity} of gearProfiles){
     const equipment:Partial<Record<GearSlotV2,string>>={},ownedItemsById:Record<string,EquipmentInstanceV2>={};
     const instancesById:Record<string,StoredEquipmentInstanceV2>={},definitionsByItemId:Record<string,EquipmentBaseDefinitionV2>={},affixesByInstanceId:Record<string,TrustedEquipmentItemAffixesV2>={};
     const sourceLoadout=sourceMode?candidateLoadoutV2(sourcePieces,classId,tier):[];
@@ -85,9 +86,11 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const source=sourceLoadout.find(x=>x.piece.slot===slot);
      const id='QA_'+classId+'_'+tier+'_'+slot,itemId=source?.piece.id??'QA_DEF_'+classId+'_'+tier+'_'+slot;
      equipment[slot]=id;ownedItemsById[id]={instanceId:id,slot,tier:gearTier,eligibleRoles:[role],requiredLevel:1};
-     instancesById[id]={id,itemId,tier:gearTier,ownerCharacterId:characterId,rarity:'common',quality};
+     instancesById[id]={id,itemId,tier:gearTier,ownerCharacterId:characterId,rarity,quality};
      definitionsByItemId[itemId]=source?.definition??{itemId,tier:gearTier,slot,primaryStats:itemStats(slot,role,m)};
-     affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity:'common',quality,affixes:[]};
+     // One modest, slot-valid 3% candidate affix per rare piece. No perfect rolls, mythic or next-tier gear.
+     const affixId=slot==='weapon'||slot==='gloves'||slot==='amulet'||slot==='ring'?'attack_pct':slot==='cape'?'max_hp_pct':'defense_pct';
+     affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity,quality,affixes:rarity==='rare'?[{id:affixId,value:.03}]:[]};
     }
     const build:VerifiedSkillBuildV2={actor,verified:{classId,level,ownedInstanceIds:new Set(Object.values(equipment).filter((id):id is string=>typeof id==='string'))},selected:{
      specializationId:spec.id,equipment,activeSkills:selectedSkills,
@@ -99,7 +102,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      basePolicy:{rarityMultipliers:{common:1,rare:1.05},qualityMultiplier:equipmentQualityMultiplierV2,ceilings},
      rarityPolicy:{version:'fixture-rarity',order:['common','rare'],multipliers:{common:1,rare:1.05}},
      setsPolicy:{effectsByThreshold:{},ceilings},
-     affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
+     affixPolicy:{limits:affixLimits,countsByTierRarity:{[`${gearTier}:common`]:0,[`${gearTier}:rare`]:1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10}};
     for(const kind of kinds){
      const region=tier<=2?'asterfall':tier<=4?'sunscar':'frostmarch';
      const elementalProfile=candidateEnemyElementsV2(region,tier,kind);
@@ -137,7 +140,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       if(tier===(sandMode?4:5)&&quality===75&&kind==='boss'&&arm==='utility'){
        assert.deepEqual(run(choice!.ids),result);repeatChecks++;
       }
-      rows.push({classId,spec:spec.id,role,tier,level,quality,kind,arm,spent:choice?.ids.length??0,wasted:choice?.spentWithoutEffect??0,
+      rows.push({rarity,classId,spec:spec.id,role,tier,level,quality,kind,arm,spent:choice?.ids.length??0,wasted:choice?.spentWithoutEffect??0,
        partial:choice?.partialCapNodes??0,unusedElement:choice?.unusedElementNodes??0,
        attackGainPct:gain(after.attackPower,base.attackPower),hpGainPct:gain(after.maxHp,base.maxHp),
        defenseGainPct:gain(after.defense,base.defense),healGainPct:gain(after.healingPower,base.healingPower),
@@ -153,16 +156,16 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   }
  }
 }
-assert.equal(comparisons,launchMode?36:540);assert.equal(rows.length,launchMode?144:2160);assert.equal(repeatChecks,18);
+assert.equal(comparisons,launchMode?54:540);assert.equal(rows.length,launchMode?216:2160);assert.equal(repeatChecks,launchMode?36:18);
 if(launchMode){
  assert.ok(rows.every(r=>r.level===(sandMode?45:60)&&r.tier===(sandMode?4:5)&&r.kind==='boss'&&r.spent<r.level));
- const optimized=rows.filter(r=>r.quality===75&&r.arm!=='unallocated');
+ const optimized=rows.filter(r=>r.quality===75&&r.rarity==='rare'&&r.arm!=='unallocated');
  const bySpec=Object.keys(CLASS_ROLES_V2).flatMap(classId=>SPECIALIZATIONS_V2.filter(s=>s.classId===classId).map(s=>{
   const group=optimized.filter(r=>r.classId===classId&&r.spec===s.id);
   return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct}))};
  }));
  const classesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!optimized.some(r=>r.classId===c&&r.victory));
- console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
+ console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,profiles:['Q25 common','Q75 common','Q75 rare + one 3% affix per slot'].map((profile,i)=>{const group=rows.filter(r=>r.quality===(i===0?25:75)&&r.rarity===(i===2?'rare':'common'));return {profile,cases:group.length,wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,unallocatedWins:group.filter(r=>r.victory&&r.arm==='unallocated').length,medianVictoryMs:group.filter(r=>r.victory).map(r=>r.durationMs).sort((a,b)=>a-b)[Math.floor(group.filter(r=>r.victory).length/2)]??null};}),optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
 }
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));
 const summary=tiers.flatMap(tier=>arms.map(arm=>{
@@ -180,7 +183,7 @@ const byClass=Object.keys(CLASS_ROLES_V2).flatMap(classId=>arms.map(arm=>{
 }));
 // Match each allocated arm against the exact no-point loadout, not another
 // class, tier, enemy, quality or spec. Distinguish timeout from wipe.
-const matchKey=(r:Row)=>[r.classId,r.spec,r.tier,r.quality,r.kind].join('|');
+const matchKey=(r:Row)=>[r.classId,r.spec,r.tier,r.quality,r.rarity,r.kind].join('|');
 const bases=new Map(rows.filter(r=>r.arm==='unallocated').map(r=>[matchKey(r),r]));
 const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATHS.map(arm=>{
  const g=rows.filter(r=>r.tier===tier&&r.role===role&&r.arm===arm);
@@ -202,4 +205,4 @@ const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATH
   unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
 })));
 console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:sourceMode?'SOURCE_LINKED_BASE_BUDGET_CANDIDATE_SYNTHETIC_FOES':'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass,matched}));
-console.log('PASS: '+rows.length+' matched real-engine encounters; '+(sourceMode?'source-linked candidate 9/10 slots':'10 synthetic slots')+', 9 classes, 18 specs, '+tiers.length+' tiers, 2 qualities, '+kinds.length+' enemy probes, 4 allocation arms.');
+console.log('PASS: '+rows.length+' matched real-engine encounters; '+(sourceMode?'source-linked candidate 9/10 slots':'10 synthetic slots')+', 9 classes, 18 specs, '+tiers.length+' tiers, quality/rarity profiles, '+kinds.length+' enemy probes, 4 allocation arms.');

@@ -4,8 +4,9 @@
 import type {CombatStats} from '../../types';
 import {FINAL_STORY_BOSS_V2,SUNSCAR_STORY_BOSS_V2} from '../../../progression/v2/combat-launch-scope';
 import {createCompletionBossReviewV2} from './regional-completion-boss-review';
+/** Round 2: reduce incoming burst first, preserve boss health and mechanics. */
 export const FROST_WYRM_BALANCE_BASE_V2=Object.freeze({
- maxHp:5500,attackPower:110,defense:180,healingPower:0,accuracy:450,evasion:200,
+ maxHp:5500,attackPower:45,defense:130,healingPower:0,accuracy:450,evasion:200,
  critChance:0,critMultiplier:1.5,haste:0,
 } satisfies CombatStats);
 export function frostWyrmLaunchCandidateV2(pressureBps:number){
@@ -22,7 +23,7 @@ export function frostWyrmLaunchCandidateV2(pressureBps:number){
 }
 
 /** Independent T4 / level45 predecessor, no T5 dependency. */
-export const SAND_TYRANT_BALANCE_BASE_V2=Object.freeze({maxHp:4000,attackPower:85,defense:140,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0} satisfies CombatStats);
+export const SAND_TYRANT_BALANCE_BASE_V2=Object.freeze({maxHp:4000,attackPower:36,defense:100,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0} satisfies CombatStats);
 export function sandTyrantLaunchCandidateV2(pressureBps:number){
  if(![8000,10000,12000].includes(pressureBps))throw Error('invalid_sand_tyrant_pressure');
  const f=pressureBps/10000,b=SAND_TYRANT_BALANCE_BASE_V2;

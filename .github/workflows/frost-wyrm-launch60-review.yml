@@ -10,6 +10,9 @@ on:
       - 'docs/2-0/choice-equipment-*.json'
       - '.github/workflows/frost-wyrm-launch60-review.yml'
   workflow_dispatch:
+concurrency:
+  group: regional-launch-review-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,32 @@
+name: Apple native purchase bridge validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/online/apple-*-purchase*.ts'
+      - 'apps/mobile/src/online/apple-billing-transport.ts'
+      - 'backend/apple-signed-data/billing-handler*.mjs'
+      - 'backend/apple-signed-data/purchase-settlement*.mjs'
+      - 'apps/mobile/tests/apple-purchase-bridge.test.mjs'
+      - 'apps/mobile/tests/apple-commerce-ui.test.mjs'
+      - 'apps/mobile/src/components/AppleCommercePanel.tsx'
+      - 'apps/mobile/src/online/ApplePurchaseProvider.tsx'
+      - 'apps/mobile/App.tsx'
+      - 'apps/mobile/src/components/CommerceCatalog.tsx'
+      - 'apps/mobile/src/components/GooglePlayCommercePanel.tsx'
+      - '.github/workflows/apple-native-purchase-bridge.yml'
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --test apps/mobile/tests/apple-purchase-bridge.test.mjs
+
+      - run: node --test backend/apple-signed-data/billing-handler.test.mjs backend/apple-signed-data/purchase-settlement.test.mjs
+
+      - run: node --test apps/mobile/tests/apple-commerce-ui.test.mjs

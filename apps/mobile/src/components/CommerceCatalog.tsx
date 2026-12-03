@@ -14,8 +14,9 @@ import {premiumProductRows} from '../core/commerce-presentation';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,type ThemeColors} from '../theme/theme';
 
-export function CommerceCatalog({language:languageOverride,owned,checking=false,ready,signedIn=true,reduceMotion=false,price,available,onBuy}:{language?:Language;
+export function CommerceCatalog({language:languageOverride,owned,checking=false,ready,signedIn=true,reduceMotion=false,billingStore='google',price,available,onBuy}:{language?:Language;
  owned:ServerCommerceEntitlements|undefined;checking?:boolean;ready:boolean;signedIn?:boolean;reduceMotion?:boolean;
+ billingStore?:'google'|'apple';
  price:(id:CommerceProductId)=>string;
  available:(id:CommerceProductId)=>boolean;
  onBuy:(id:CommerceProductId)=>void;
@@ -37,7 +38,7 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
  const disabled=!current||!ready||!current.confirmed||current.owned||!available(current.id);
  const reason=!signedIn?'Secure your account or sign in before purchasing.'
    :!owned?'Ownership must be checked before checkout.'
-   :!available(current?.id??'vip')?'This product is not currently available from Google Play.'
+   :!available(current?.id??'vip')?(billingStore==='apple'?'This product is not currently available from the App Store.':'This product is not currently available from Google Play.')
    :!ready?'Checkout is unavailable while purchases are being checked.'
    :null;
  const rowPrice=(row:typeof rows[number])=>row.owned?(row.id==='supporter_monthly'?supporterExpiry(owned?.supporterExpiresAt,language):a('Permanent access')):a(price(row.id));
@@ -71,12 +72,12 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
      <Text style={s.copy}>{a(bonuses.note)}</Text>
     </ScrollView>
     <View style={[s.modalFooter,{borderColor:C.line}]}>
-     <View style={s.between}><Text style={s.copy}>Google Play</Text><Text style={s.modalPrice}>{rowPrice(current)}</Text></View>
+     <View style={s.between}><Text style={s.copy}>{billingStore==='apple'?'App Store':'Google Play'}</Text><Text style={s.modalPrice}>{rowPrice(current)}</Text></View>
      {current.owned?<Text style={[s.availability,{color:C.good}]}>{de(current.id==='supporter_monthly'?'Supporter benefits are currently active.':'This purchase is permanently owned by your account.')}</Text>:reason?<Text style={[s.availability,{color:C.warning}]}>{de(reason)}</Text>:null}
      <GameButton title={current.owned?(current.id==='supporter_monthly'?a('Active'):a('Owned')):!current.confirmed?a('Checking…'):current.id==='supporter_monthly'?a('Subscribe'):a(current.action)}
       disabled={disabled} onPress={confirm}/>
      <GameButton compact title={a('Close')} tone="secondary" onPress={()=>setSelected(null)}/>
-     <Text style={s.disclaimer}>{de('Payment and final price are confirmed in Google Play. Purchases are verified against your signed-in VELDRYN account.')}</Text>
+     <Text style={s.disclaimer}>{de(billingStore==='apple'?'Payment and final price are confirmed in the App Store. Purchases are verified against your signed-in VELDRYN account.':'Payment and final price are confirmed in Google Play. Purchases are verified against your signed-in VELDRYN account.')}</Text>
     </View>
    </View>:null}
   </GameModalSurface>

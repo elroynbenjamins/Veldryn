@@ -15,6 +15,7 @@ import {
 } from 'expo-iap';
 import {GameButton} from './GameButton';
 import {CommerceCatalog} from './CommerceCatalog';
+import {AppleCommercePanel} from './AppleCommercePanel';
 import {Panel} from './Panel';
 import type {GameState} from '../core/types';
 import {commerceEntitlementsMatchState,currentCommerceEntitlements,purchaseEligibilityError,type CommerceEntitlementSnapshot} from '../core/commerce-presentation';
@@ -57,6 +58,7 @@ function subscriptionPrice(product:ProductSubscription|undefined,offer:Subscript
 
 export function GooglePlayCommercePanel(props:Props){
   const auth=useAuthSession();
+  if(Platform.OS==='ios')return <AppleCommercePanel key={auth.session?.user.id??'guest'} {...props}/>;
   if(Platform.OS!=='android')return <NonAndroidCommercePanel language={props.state.settings.language}/>;
   return <AndroidGooglePlayCommercePanel key={auth.session?.user.id??'guest'} {...props}/>;
 }
@@ -66,7 +68,6 @@ function NonAndroidCommercePanel({language:languageOverride}:{language:Language}
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
-  if(Platform.OS==='ios')return <Panel><Text style={s.title}>{a("Memberships")}</Text><Text style={s.body}>{a("New purchases are not available in this iOS test build. Your existing account benefits remain active.")}</Text></Panel>;
   return <Panel><Text style={s.title}>{a("Google Play purchases")}</Text><Text style={s.body}>{a("VIP, VIP+ and Supporter purchases are available in the Android Google Play build.")}</Text></Panel>;
 }
 

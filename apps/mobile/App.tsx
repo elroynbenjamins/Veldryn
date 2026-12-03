@@ -140,6 +140,7 @@ import {BestiaryScreen} from './src/screens/BestiaryScreen';
 import {WorldMilestoneFeedScreen} from './src/screens/WorldMilestoneFeedScreen';
 import {PartySocialProvider,usePartySocial} from './src/online/PartySocialProvider';
 import {AuthSessionProvider,useAuthSession} from './src/online/AuthSessionProvider';
+import {ApplePurchaseProvider,useApplePurchaseRuntime} from './src/online/ApplePurchaseProvider';
 import {PlayerBadgeProvider} from './src/online/PlayerBadgeProvider';
 import {useOnlineGame} from './src/online/useOnlineGame';
 import {useRemembrance} from './src/online/useRemembrance';
@@ -213,9 +214,16 @@ const MAIN_TAB_GUIDANCE:Record<string,{title:string;body:string;detail:string}>=
  More:{title:'Your Account',body:'Find character slots, preferences, your Game Guide and account-wide systems here.',detail:'The Help & Game Guide lets you revisit any unlocked topic whenever you want.'},
 };
 
-export default function App(){return <SafeAreaProvider><AuthSessionProvider><PlayerBadgeProvider><PartySocialProvider><VeldrynApp/></PartySocialProvider></PlayerBadgeProvider></AuthSessionProvider><GameAlertHost/></SafeAreaProvider>;}
+export default function App(){return <SafeAreaProvider><AuthSessionProvider><ApplePurchaseProvider><PlayerBadgeProvider><PartySocialProvider><VeldrynApp/></PartySocialProvider></PlayerBadgeProvider></ApplePurchaseProvider></AuthSessionProvider><GameAlertHost/></SafeAreaProvider>;}
 function VeldrynApp(){
   const auth=useAuthSession(),online=useOnlineGame(),partySocial=usePartySocial();
+  const appleDelivery=useApplePurchaseRuntime().delivery;
+  const appliedAppleDelivery=useRef(0);
+  useEffect(()=>{
+   if(!appleDelivery||appleDelivery.accountId!==auth.session?.user.id||online.snapshot?.accountId!==appleDelivery.accountId||online.busy||online.pending||appliedAppleDelivery.current===appleDelivery.revision)return;
+   appliedAppleDelivery.current=appleDelivery.revision;
+   void online.refreshCommerce(appleDelivery.accountId).catch(()=>{/* Existing foreground refresh remains the recovery path. */});
+  },[appleDelivery,auth.session?.user.id,online.snapshot?.accountId,online.busy,online.pending,online.refreshCommerce]);
   const hasBlockingAlert=useSyncExternalStore(gameAlerts.subscribe,gameAlerts.getSnapshot,gameAlerts.getSnapshot).queue.length>0;
   const {width:viewportWidth}=useWindowDimensions();
   const adminQa=auth.session?.user.app_metadata?.admin_qa===true||(Array.isArray(auth.session?.user.app_metadata?.roles)&&auth.session!.user.app_metadata.roles.includes('admin_qa'));

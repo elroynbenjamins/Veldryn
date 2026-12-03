@@ -1,0 +1,145 @@
+name: Apple durable notification ingress
+on:
+  pull_request:
+    paths:
+      - 'backend/apple-signed-data/notification-http.mjs'
+      - 'backend/apple-signed-data/notification-http.test.mjs'
+      - 'backend/apple-signed-data/notification-inbox-db.mjs'
+      - 'backend/apple-signed-data/notification-inbox-db.test.mjs'
+      - 'backend/apple-signed-data/notification-owner-lookup.mjs'
+      - 'backend/apple-signed-data/notification-owner-lookup.test.mjs'
+      - 'backend/apple-signed-data/notification-runtime.mjs'
+      - 'backend/apple-signed-data/notification-runtime.test.mjs'
+      - 'backend/apple-signed-data/notification-task-db.mjs'
+      - 'backend/apple-signed-data/notification-task-db.test.mjs'
+      - 'backend/apple-signed-data/notification-reconcile-worker.mjs'
+      - 'backend/apple-signed-data/notification-reconcile-worker.test.mjs'
+      - 'backend/apple-signed-data/notification-current-state.mjs'
+      - 'backend/apple-signed-data/notification-current-state.test.mjs'
+      - 'backend/apple-signed-data/notification-permanent-runtime.mjs'
+      - 'backend/apple-signed-data/notification-permanent-runtime.test.mjs'
+      - 'backend/apple-signed-data/notification-supporter-settlement.mjs'
+      - 'backend/apple-signed-data/notification-supporter-settlement.test.mjs'
+      - 'backend/apple-signed-data/notification-supporter-runtime.mjs'
+      - 'backend/apple-signed-data/notification-supporter-runtime.test.mjs'
+      - 'backend/apple-signed-data/notification-receipt-recovery.mjs'
+      - 'backend/apple-signed-data/notification-receipt-recovery.test.mjs'
+      - 'docs/operations/apple-notification-receipt-recovery-candidate.sql'
+      - 'docs/operations/apple-notification-recovery-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-recovery-grants.test.sql'
+      - 'backend/tests/fixtures/apple-notification-receipt-recovery.test.sql'
+      - 'backend/tests/fixtures/apple-notification-concurrency-setup.sql'
+      - 'docs/operations/apple-notification-executor-preflight-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-executor-preflight.test.sql'
+      - 'backend/apple-signed-data/notification-executor-preflight.mjs'
+      - 'backend/apple-signed-data/notification-executor-preflight.test.mjs'
+      - 'backend/apple-signed-data/notification-preflight-tasks.mjs'
+      - 'docs/operations/apple-notification-executor-preflight-integration.md'
+      - 'backend/tests/apple-notification-concurrency.sh'
+      - 'docs/operations/apple-notification-observer-role-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'
+      - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
+      - 'docs/operations/account-erasure-begin-candidate.sql'
+      - 'docs/operations/apple-interactive-writer-grants-candidate.sql'
+      - 'backend/apple-signed-data/settlement-db.mjs'
+      - 'backend/apple-signed-data/settlement-db.test.mjs'
+      - 'backend/tests/fixtures/apple-erasure-serialization-gate.test.sql'
+      - 'backend/tests/fixtures/apple-erasure-serialization-race-setup.sql'
+      - 'backend/tests/apple-erasure-serialization-race.sh'
+      - 'docs/operations/apple-notification-supporter-atomic-candidate.sql'
+      - 'docs/operations/apple-notification-supporter-writer-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-supporter-writer-grants.test.sql'
+      - 'backend/tests/fixtures/apple-notification-supporter-atomic.test.sql'
+      - 'backend/tests/fixtures/apple-supporter-badge-functions-only.sql'
+      - 'backend/apple-signed-data/notification-permanent-settlement.mjs'
+      - 'backend/apple-signed-data/notification-permanent-settlement.test.mjs'
+      - 'docs/operations/apple-notification-permanent-atomic-candidate.sql'
+      - 'docs/operations/apple-notification-permanent-writer-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-permanent-writer-grants.test.sql'
+      - 'backend/tests/fixtures/apple-notification-permanent-atomic.test.sql'
+      - 'backend/apple-signed-data/provider-api.mjs'
+      - 'backend/apple-signed-data/provider-api.test.mjs'
+      - 'docs/operations/apple-notification-worker-candidate.sql'
+      - 'docs/operations/apple-notification-queue-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-queue-grants.test.sql'
+      - 'backend/tests/fixtures/apple-notification-worker-lease.test.sql'
+      - 'backend/apple-signed-data/notification-worker.mjs'
+      - 'docs/operations/apple-notification-inbox-candidate.sql'
+      - 'docs/operations/apple-notification-ingress-reader-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-ingress-reader-grants.test.sql'
+      - 'backend/tests/fixtures/apple-notification-durable-ingress.test.sql'
+      - '.github/workflows/apple-notification-durable-ingress.yml'
+permissions:
+  contents: read
+jobs:
+  signed-http-inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install pinned Apple Server API verifier library
+        run: npm ci --prefix backend/apple-signed-data --ignore-scripts
+      - name: Validate Apple signed notification, writer identity, bounded HTTP and transaction ack contracts
+        run: node --test backend/apple-signed-data/settlement-db.test.mjs backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/notification-receipt-recovery.test.mjs backend/apple-signed-data/notification-executor-preflight.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+  postgres-inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_apple_notify_ingress_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_apple_notify_ingress_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_apple_notify_ingress_ci
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate private Apple inbox persistence and permission denials
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-durable-ingress.test.sql
+      - name: Validate function-only notification ingress and live lease owner reader
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-ingress-reader-grants.test.sql
+      - name: Validate worker lease, durable proof, replay and quarantine
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-worker-lease.test.sql
+      - name: Validate restricted notification queue claim, finish and quarantine
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-queue-grants.test.sql
+      - name: Validate atomic VIP and VIP+ purchase/refund settlement and receipt
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-atomic.test.sql
+      - name: Validate permanent writer role privileges, RLS and function-only purchase/refund
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-writer-grants.test.sql
+      - name: Validate atomic Supporter renewals, grace, refunds and badge progress
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-atomic.test.sql
+      - name: Validate combined Apple roles, Supporter badge and trusted erasure boundary
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-writer-grants.test.sql
+      - name: Validate committed-only notification receipt recovery without replay
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-receipt-recovery.test.sql
+      - name: Validate restricted receipt recovery role, cursor and read-only evidence
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-recovery-grants.test.sql
+      - name: Test real concurrent claims, recovery and account-erasure fencing
+        env:
+          PGOPTIONS: "-c statement_timeout=15000 -c lock_timeout=10000"
+        run: bash backend/tests/apple-notification-concurrency.sh
+      - name: Verify private NOLOGIN notification observer and RLS limitations
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-observer-role.test.sql
+      - name: Verify task-scoped restricted Apple executor preflight without ledger privileges
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-executor-preflight.test.sql
+      - name: Validate isolated low-privilege Apple account serialization role and RLS
+        run: |
+          createdb veldryn_apple_gate_roles_ci
+          PGDATABASE=veldryn_apple_gate_roles_ci psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-erasure-serialization-gate.test.sql
+          dropdb veldryn_apple_gate_roles_ci
+      - name: Validate genuine Apple worker versus account deletion serial gate races
+        run: bash backend/tests/apple-erasure-serialization-race.sh

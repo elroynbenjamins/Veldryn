@@ -2,6 +2,7 @@ name: Hidden 2.0 mobile platform smoke
 on:
   pull_request:
     paths:
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'apps/mobile/**'
       - '.github/workflows/v2-mobile-platform-smoke.yml'
       - 'tools/audit-v2-mobile-export.mjs'
@@ -14,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   source-validation:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'review/v2-core-current-main-rebuild-')
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'review/v2-core-current-main-rebuild-') || startsWith(github.head_ref, 'fix/v2-release-compile-contracts-'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -44,7 +45,7 @@ jobs:
       - name: Verify server Forge authority is not included in the mobile type graph
         run: node tests/eq2-mobile-authority-graph.cjs
   platform-export:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'review/v2-core-current-main-rebuild-')
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'review/v2-core-current-main-rebuild-') || startsWith(github.head_ref, 'fix/v2-release-compile-contracts-'))
     strategy:
       fail-fast: false
       matrix:

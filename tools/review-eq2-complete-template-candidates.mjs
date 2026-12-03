@@ -90,14 +90,26 @@ const templates=[...candidates].map(([id,c])=>{
  const baseStats={attack:round(points*attack),defense:round(points*defense),hp:round(points*hp*4)};
  assert(Object.values(baseStats).filter(n=>n>0).length>=1&&Object.values(baseStats).filter(n=>n>0).length<=2);
  assert(Math.abs(baseStats.attack+baseStats.defense+baseStats.hp/4-points)<.012);
- const innate=c.innate.map(v=>{
+ // Exact reauthoring proposals for the five incompatible source stats.
+ // Keep original values in the artifact; no global alias or save rewrite.
+ const replacements={
+  EQ2_RARE_T5_CITADEL_LEGS:{old:'tenacity_pp',oldValue:3,stat:'max_hp_pct',unit:'relative_percent',value:3},
+  EQ2_RARE_T5_SHARDRUNNER_CAPE:{old:'haste_pct',oldValue:2.5,stat:'haste_pp',unit:'percentage_points',value:2},
+  EQ2_RARE_T5_DAWNSPIRE_BOOTS:{old:'haste_pct',oldValue:2.5,stat:'haste_pp',unit:'percentage_points',value:2},
+  EQ2_RARE_T5_DAWNSPIRE_GLOVES:{old:'healing_power_pct',oldValue:3,stat:'forge_healing_power_pct',unit:'relative_percent',value:3},
+  EQ2_RARE_T5_DAWNSPIRE_RING:{old:'healing_power_pct',oldValue:3,stat:'forge_healing_power_pct',unit:'relative_percent',value:3},
+ };
+ const innate=c.innate.map(original=>{
+  const replacement=replacements[id];
+  if(replacement){assert.equal(original.stat,replacement.old);assert.equal(original.value,replacement.oldValue);}
+  const v=replacement?{stat:replacement.stat,unit:replacement.unit,value:replacement.value}:original;
   assert(v.stat&&Number.isFinite(v.value)&&v.value>0&&['relative_percent','percentage_points'].includes(v.unit));
   const def=affixDefinitions.get(v.stat);
   const blockers=[];
   if(v.stat==='tenacity_pp'||v.stat==='resolute_pp')blockers.push('removed_stat_requires_explicit_reauthoring');
   if(!def)blockers.push('unknown_combat_stat');
   else {if(def.unit!==v.unit)blockers.push('unit_mismatch');if(def.runtime!=='supported')blockers.push('runtime_unimplemented');if(!def.slots.includes(p.slot))blockers.push('authored_innate_slot_policy_required');}
-  return {...v,scaleWithRarityOrQuality:false,blockers};
+  return {...v,originalAuthored:original,reauthored:Boolean(replacement),scaleWithRarityOrQuality:false,blockers};
  });
  const body={...c,browserRole:r.role,innate,baseStats,baseBudgetPolicy:p.tier===5?'PROPOSED_T5_EXTRAPOLATION_FROM_EXISTING_SLOT_BUDGET':'EXISTING_SLOT_BUDGET_AT_UNSCALED_MULTIPLIER_1',recipeTermsDigest:s.termsDigest,blueprintId:s.terms.blueprintId,wearLevelCandidate:s.terms.wearLevelCandidate,mayRegister:false,mayMint:false,mayEquip:false,combatReady:false};
  return {...body,templateDigest:digest(body)};
@@ -106,7 +118,14 @@ assert.equal(templates.filter(t=>t.template.tier===5).length,96);
 assert.equal(templates.filter(t=>t.blueprintId).length,20);
 assert.equal(templates.filter(t=>t.template.tier===5&&['weapon','offhand'].includes(t.template.slot)).length,13);
 assert(templates.every(t=>!stage.dungeonExclusiveIds.includes(t.template.id)));
-const body={version:'eq2-complete-template-candidates-v1',status:'STAGED_DISABLED_NOT_AUTHORIZED',recipeCandidateDigest:candidateDigest,releaseEnabled:false,templates,dungeonExclusiveIds:stage.dungeonExclusiveIds};
+assert.equal(templates.flatMap(t=>t.innate).filter(i=>i.reauthored).length,5);
+assert(templates.flatMap(t=>t.innate).every(i=>!['tenacity_pp','resolute_pp','haste_pct','healing_power_pct'].includes(i.stat)));
+const setEffectReauthoring=[
+ {setId:'eq2_combo_t5_frostclasp_aegis',effectId:'frostclasp_aegis_2p',original:t5.twoPieceComboSets.find(s=>s.setId==='eq2_combo_t5_frostclasp_aegis').bonus,proposed:{trigger:'successful_hostile_debuff_application',stat:'ward_pp',value:3,unit:'percentage_points',durationSeconds:6,internalCooldownSeconds:20,retainOriginalExclusions:true},mayActivate:false},
+ {setId:'eq2_dungeon_t5_shiverlake_bellwake',effectId:'bellward',original:t5.dungeonExclusiveSets.find(s=>s.setId==='eq2_dungeon_t5_shiverlake_bellwake').setBonuses.find(b=>b.id==='bellward'),proposed:{bonusStats:[{stat:'max_hp_pct',unit:'relative_percent',value:2},{stat:'ward_pp',unit:'percentage_points',value:2}]},mayActivate:false},
+];
+assert(setEffectReauthoring.every(x=>x.original&&JSON.stringify(x.original).match(/tenacity/i)));
+const body={version:'eq2-complete-template-candidates-v1',setEffectReauthoring,rollPolicy:'eq2-core-roll-candidate-v1',status:'STAGED_DISABLED_NOT_AUTHORIZED',recipeCandidateDigest:candidateDigest,releaseEnabled:false,templates,dungeonExclusiveIds:stage.dungeonExclusiveIds};
 const summary={count:templates.length,bySource:Object.fromEntries([...new Set(templates.map(t=>t.source))].map(k=>[k,templates.filter(t=>t.source===k).length])),innatePieces:templates.filter(t=>t.innate.length).length,innateBlockers:templates.flatMap(t=>t.innate.filter(i=>i.blockers.length).map(i=>({id:t.template.id,stat:i.stat,blockers:i.blockers}))),releaseEnabled:false};
 writeFileSync(outputPath,JSON.stringify({...body,templateCatalogueDigest:digest(body)},null,2)+'\n');
 console.log(JSON.stringify(summary,null,2));

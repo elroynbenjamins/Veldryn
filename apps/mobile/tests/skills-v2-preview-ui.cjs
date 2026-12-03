@@ -100,3 +100,23 @@ assert.match(effect,/overflow:'hidden'/);
 assert.doesNotMatch(effect,/setInterval|\bfetch\(|\bAsyncStorage\b|supabase\./);
 assert.doesNotMatch(app,/SkillEffectPreviewV2/);
 console.log('PASS: base skill effect coverage, bounded quality, preview isolation and lifecycle contracts');
+
+
+const variants=JSON.parse(visuals.match(/SKILL_VARIANT_ACCENTS_V2=(.+) as const;/)[1]);
+const capstones=JSON.parse(visuals.match(/CAPSTONE_EFFECTS_V2=(.+) as const;/)[1]);
+assert.deepEqual(Object.keys(variants).sort(),names.sort());
+for(const cls of classes)for(const skill of cls.a){
+ assert.deepEqual(Object.keys(variants[skill[0]]).sort(),[...skill[2]].sort());
+ assert.equal(new Set(Object.values(variants[skill[0]])).size,3);
+}
+assert.equal(Object.values(variants).reduce((n,v)=>n+Object.keys(v).length,0),162);
+assert.deepEqual(Object.keys(capstones).sort(),classes.flatMap(cls=>cls.s.map(spec=>spec[1])).sort());
+assert.match(screen,/variant=\{unlocked\?skill.variants\[variantIndex\]:undefined\}/);
+assert.match(screen,/name=\{specialization.capstone\} capstone/);
+assert.match(effect,/View base effect/);
+assert.match(effect,/statusVisualV2\(status\)/);
+assert.match(effect,/status,showVariant,quality,progress/);
+const combatReview=fs.readFileSync(path.join(root,'src/components/CombatUiV2Review.tsx'),'utf8');
+assert.match(combatReview,/Illustrative effect samples, not active encounter statuses/);
+assert.match(combatReview,/status=\{statusSample\}/);
+console.log('PASS: variant, capstone and status preview coverage');

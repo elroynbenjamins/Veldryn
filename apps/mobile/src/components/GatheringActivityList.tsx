@@ -116,11 +116,12 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
-     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(activity.id):onQueue(activity.id)}/>:null}
+     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Cancel'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>
-    {expanded?<View style={s.dropDetails}>
+    {queueTarget===activity.id&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
+    {expanded&&queueTarget!==activity.id?<View style={s.dropDetails}>
      {drops.map(drop=><GatheringDropLine key={drop.id} drop={drop} gl={gl} language={language} s={s}
       suffix={drop.kind==='yield'?gt('per action'):drop.kind==='essence'?gt('base chance'):drop.kind==='event_discovery'?gt('per event minute'):drop.kind==='event_currency'?gt('Event'):''}
       petLabel={gt('Pet')} ownedLabel={gt('Owned')}/>)}
@@ -138,7 +139,6 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    </View>;
   })}
   {doableOnly&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
-  {queueTarget&&onQueueCommand?<QueueActivitySheet key={queueTarget} state={state} entry={{kind:'gathering',targetId:queueTarget}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
   {!entries.length&&<Text style={s.empty}>{gt('No {skill} resources are configured.',{skill:gl(skillId)})}</Text>}
  </View>;
 }

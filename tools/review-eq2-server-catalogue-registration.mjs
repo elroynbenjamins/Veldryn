@@ -1,12 +1,12 @@
 // Exact launch-design vs current server manifest reconciliation. No grants.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>readFileSync(path.join(root,p),'utf8');
-const [designPath,crosswalkPath]=process.argv.slice(2);
+const [designPath,crosswalkPath,stagedOutputPath]=process.argv.slice(2);
 assert(designPath&&crosswalkPath,'Pass individual recipe and catalogue reports');
 const design=JSON.parse(readFileSync(designPath,'utf8')),catalogue=JSON.parse(readFileSync(crosswalkPath,'utf8'));
 assert.equal(design.status,'REVIEW_ONLY_NOT_AUTHORIZED');
@@ -56,12 +56,37 @@ const rows=design.recipes.map(r=>{
   proposedBillDigest:createHash('sha256').update(JSON.stringify(sortedBill(r.inputs))).digest('hex'),
   mayCraft:false,mayRegister:false,mayMint:false};
 });
-const dungeon=catalogue.rows.filter(c=>c.acquisition==='dungeon_drop_candidate');
+// Build a deterministic, versioned staging payload for future registration.
+ // This is intentionally NOT the V2ServerRecipe interface: blueprint, wear
+ // gates and full template authority cannot be represented by that old shape.
+ const stageVersion='eq2-core-assembly-candidate-v1';
+ const stagedRecipes=design.recipes.map(r=>{
+  const c=cross.get(r.pieceId),existing=serverPieces.get(r.pieceId);
+  assert(['smithing','tailoring'].includes(r.profession));
+  assert(['gold','xp','seconds','professionLevel'].every(k=>Number.isSafeInteger(r[k])&&r[k]>0));
+  assert(Number.isSafeInteger(r.wearLevelCandidate)&&r.wearLevelCandidate>0);
+  assert(Object.keys(r.inputs).length&&Object.entries(r.inputs).every(([id,q])=>/^[A-Z0-9_]+$/.test(id)&&Number.isSafeInteger(q)&&q>0));
+  const terms={recipeId:r.id,pieceId:r.pieceId,tier:r.tier,route:'foundation',profession:r.profession,professionLevel:r.professionLevel,craftCombatLevelRequired:0,wearLevelCandidate:r.wearLevelCandidate,gold:r.gold,xp:r.xp,seconds:r.seconds,inputs:Object.entries(sortedBill(r.inputs)).map(([itemId,quantity])=>({itemId,quantity})),blueprintRequired:r.blueprintRequired,rareSignatureIds:[...r.rareIds].sort()};
+  return {version:stageVersion,terms,termsDigest:createHash('sha256').update(JSON.stringify(terms)).digest('hex'),
+   pieceCandidate:{id:r.pieceId,slot:c.slot,role:c.role,material:c.material,setId:c.setId,classRestriction:c.classRestriction,existingTemplate:existing??null},
+   prerequisites:{exactBlueprintIdRequired:r.blueprintRequired,authoritativeTemplateRequired:true,authoritativeMaterialCustodyRequired:true,authoritativeRollAndSetRulesRequired:true},
+   state:'STAGED_DISABLED',mayRegister:false,mayStart:false,mayClaim:false,mayMint:false};
+ }).sort((a,b)=>a.terms.recipeId.localeCompare(b.terms.recipeId));
+ assert.equal(stagedRecipes.length,469);assert.equal(new Set(stagedRecipes.map(r=>r.terms.pieceId)).size,469);
+ assert.equal(stagedRecipes.filter(r=>r.terms.blueprintRequired).length,20);
+ // Preserve both old foundation and retired alternate definitions. Claims
+ // must resolve the version accepted at start, never silently reprice.
+ const historical={version:'eq2-hidden-draft-20261119-d',pieces:[...pieces].sort((a,b)=>a.id.localeCompare(b.id)),recipes:[...recipes].sort((a,b)=>a.id.localeCompare(b.id))};
+ const dungeon=catalogue.rows.filter(c=>c.acquisition==='dungeon_drop_candidate');
 assert.equal(dungeon.length,29);
+ const dungeonIds=dungeon.map(c=>c.id).sort();
+ const staged={schema:stageVersion,status:'STAGED_DISABLED_NOT_AUTHORIZED',releaseEnabled:false,mayRegister:false,mayMint:false,recipes:stagedRecipes,dungeonExclusiveIds:dungeonIds,historicalManifestDigest:createHash('sha256').update(JSON.stringify(historical)).digest('hex')};
+ const candidateDigest=createHash('sha256').update(JSON.stringify(staged)).digest('hex');
+ if(stagedOutputPath)writeFileSync(stagedOutputPath,JSON.stringify({...staged,candidateDigest},null,2)+'\n');
 for(const c of dungeon)assert(!designPieces.has(c.id),'Dungeon exclusive in launch recipe list');
 const extraServer=[...foundations.values()].filter(r=>!designPieces.has(r.pieceId)).map(r=>({id:r.id,pieceId:r.pieceId,tier:r.tier,dungeonConflict:dungeon.some(c=>c.id===r.pieceId)}));
 const tiers=[1,2,3,4,5].map(t=>{
  const group=rows.filter(r=>r.tier===t);
  return {tier:t,designs:group.length,serverFoundations:[...foundations.values()].filter(r=>r.tier===t).length,exactMatched:group.filter(r=>r.exactRecipeId).length,missingFoundation:group.filter(r=>r.blockers.includes('missing_server_foundation')).length,billDiffers:group.filter(r=>r.blockers.includes('ingredient_bill_differs')).length,missingEconomics:group.filter(r=>r.missingEconomics.length).length,blueprints:group.filter(r=>r.blockers.includes('blueprint_authority_required')).length};
 });
-console.log(JSON.stringify({status:'BLOCKED_PENDING_AUTHORITATIVE_REGISTRATION',releaseEnabled:false,mayRegister:false,designCount:rows.length,serverPieceCount:pieces.length,serverFoundationCount:foundations.size,serverHistoricalAlternates:recipes.length-foundations.size,exactRecipeCount:rows.filter(r=>r.exactRecipeId).length,missingFoundationCount:rows.filter(r=>r.blockers.includes('missing_server_foundation')).length,dungeonExclusiveCount:dungeon.length,extraServer,tiers,rows,limits:['Exact identity and bill comparisons only. Existing server presence is not approval for the revised bill.','Do not bulk-register missing pieces, mint gear, or retire historical receipts. T5 economics and source/blueprint authority must be completed first.']},null,2));
+console.log(JSON.stringify({status:'BLOCKED_PENDING_AUTHORITATIVE_REGISTRATION',releaseEnabled:false,mayRegister:false,staging:{version:stageVersion,recipes:stagedRecipes.length,candidateDigest,historicalManifestDigest:staged.historicalManifestDigest,completeEconomics:stagedRecipes.length,missingExistingTemplate:stagedRecipes.filter(r=>!r.pieceCandidate.existingTemplate).length,releaseEnabled:false},designCount:rows.length,serverPieceCount:pieces.length,serverFoundationCount:foundations.size,serverHistoricalAlternates:recipes.length-foundations.size,exactRecipeCount:rows.filter(r=>r.exactRecipeId).length,missingFoundationCount:rows.filter(r=>r.blockers.includes('missing_server_foundation')).length,dungeonExclusiveCount:dungeon.length,extraServer,tiers,rows,limits:['Exact identity and bill comparisons only. Existing server presence is not approval for the revised bill.','Do not bulk-register missing pieces, mint gear, or retire historical receipts. T5 economics and source/blueprint authority must be completed first.']},null,2));

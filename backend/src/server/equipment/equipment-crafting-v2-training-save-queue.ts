@@ -344,7 +344,7 @@ function swapSwitchSnapshot(state:Record<string,unknown>,target:string){
  if(index<0)return fail('switch_invalid_snapshot');
  const incoming=switchSnapshot(state.otherCharacters[index],true);
  const account=switchSeasonalProjection(switchObject(state.account),outgoing,incoming,state.otherCharacters.filter((_,i)=>i!==index).map(e=>switchObject(e)));
- const next={...state,account};
+ const next:Record<string,unknown>={...state,account};
  for(const k of switchFields)delete next[k];
  Object.assign(next,incoming);
  const rest=state.otherCharacters.slice();rest[index]=outgoing;

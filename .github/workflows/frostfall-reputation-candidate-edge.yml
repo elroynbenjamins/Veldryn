@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/frostfall-reputation-candidate-edge.yml'
       - 'apps/mobile/src/**'
+      - 'apps/mobile/tests/live-events.ts'
       - 'backend/online/**'
       - 'backend/src/**'
       - 'backend/package.json'
@@ -74,7 +75,7 @@ jobs:
             echo 'Candidate canonical Edge bundles already match source.'
             exit 0
           fi
-          git commit -m 'build(edge): sync activity queue candidate gameplay and co-op bundles'
+          git commit -m 'build(edge): sync Frostfall reputation candidate gameplay and co-op bundles'
           git fetch origin "$branch"
           if [ "$(git rev-parse HEAD^)" != "$(git rev-parse "origin/$branch")" ]; then
             echo 'Candidate branch moved; refusing to push stale generated bundles.'

@@ -248,3 +248,7 @@ ok(cross.length===2&&cross[0].quantity===0&&cross[0].units===1&&cross[1].quantit
 ok(frostfallCraftReputationUnitsRemaining(noExtra,frostId,balanceNext)===100,'UTC midnight resets allowance');
 const next=applyEventDrops(noExtra,cross);
 ok(eventProgress(next,frostId)===capProgress+cross[1].quantity,'Offline reward settlement and progress match');
+
+// Verify the cap is shared by the same account even when the active character changes.
+const otherCharacter={...noExtra,character:{...noExtra.character!,id:'frostfall-other-character'}};
+ok(eventProgress(grantEventActivity(otherCharacter,'crafting',balanceAt+3,20),frostId)===capProgress,'Switching characters cannot reset the account-wide allowance');

@@ -1,0 +1,338 @@
+{
+  "schemaVersion": "eq2-ashlands-t6-tools-review-v2",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "993d4b937580f4f918fff159031815fc16268d2e",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    },
+    {
+      "path": "apps/mobile/src/content/world-boss-gathering-catalog-review.ts",
+      "ref": "9970b094d2ff7057b423f020801c2c797857b4f1",
+      "blob": "3c870ec7188d6dbc8de9740fab935bcbe1655895"
+    },
+    {
+      "path": "apps/mobile/src/core/gathering-speed-v2-review.ts",
+      "ref": "9970b094d2ff7057b423f020801c2c797857b4f1",
+      "blob": "37f91c130df8579dfc36413a4ecb2c7a703dc52c"
+    },
+    {
+      "path": "apps/mobile/src/core/gathering-tool-rolls.ts",
+      "ref": "1a3a8282d5e59e60fb50c65f29f7d5dede36fff3",
+      "blob": "9f8aaa0ab8c61754e5d8ee5283882c89b5ac5139"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "worldBossNotRequiredForInitial2Release": true,
+    "gearChestOnlyPreserved": true,
+    "gearNoCombatStats": true,
+    "toolIndependentSmithingCraft": true,
+    "toolMatchingSkillEquip": true,
+    "toolOneActiveOneReservePerSkillTier": true,
+    "toolXpCapBps": 6000,
+    "toolTimeReductionCapBps": 8000,
+    "rareChanceStackCapPending": true,
+    "gearRateCurveUnchanged": true,
+    "existingInstancesUnchanged": true,
+    "t5ToolCatalogueNotYetReconciled": true,
+    "herbalismToolRequiresEngineExtension": true,
+    "gearAcquisitionAndNoncombatAccessPending": true,
+    "allCostsProvisional": true,
+    "toolSpeedMeaning": "relative reduction of remaining action duration, not action rate",
+    "gearTierPolicy": "universal_untiered_world_boss_only",
+    "gearTier": null,
+    "gearTierScaling": false,
+    "gearReplacementPerRegion": false,
+    "gearExistingWorldBossIdentitiesPreserved": true,
+    "gearNewSetRegistrationAllowed": false
+  },
+  "sets": [],
+  "pieces": [],
+  "tools": [
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_MINING",
+      "name": "Blackglass Pickaxe",
+      "skill": "mining",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_MINING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_MINING",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_WOODCUTTING",
+      "name": "Cinderwood Hewing Axe",
+      "skill": "woodcutting",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_WOODCUTTING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_WOODCUTTING",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_FISHING",
+      "name": "Emberfin Rod",
+      "skill": "fishing",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_FISHING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_FISHING",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_HERBALISM",
+      "name": "Ashbloom Sickle",
+      "skill": "herbalism",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_HERBALISM",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_HERBALISM",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    }
+  ],
+  "summary": {
+    "gatheringSets": 0,
+    "gatheringGearPieces": 0,
+    "tools": 4,
+    "combatCatalogueUnchanged": 149,
+    "totalAshlandsEquipmentAndTools": 153
+  },
+  "retiredDraftGatheringGear": {
+    "reason": "Owner confirmed universal non-tiered World Boss gathering equipment only; never register these T6 drafts.",
+    "setIds": [
+      "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM"
+    ],
+    "pieceIds": [
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_HELMET",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_CHEST",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_GLOVES",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_LEGS",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_BOOTS",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_WEAPON",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_OFFHAND",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_CAPE",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_AMULET",
+      "EQ2_REVIEW_T6_GATHER_SET_MINING_RING",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_HELMET",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_CHEST",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_GLOVES",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_LEGS",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_BOOTS",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_WEAPON",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_OFFHAND",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_CAPE",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_AMULET",
+      "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_RING",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_HELMET",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_CHEST",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_GLOVES",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_LEGS",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_BOOTS",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_WEAPON",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_OFFHAND",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_CAPE",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_AMULET",
+      "EQ2_REVIEW_T6_GATHER_SET_FISHING_RING",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_HELMET",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_CHEST",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_GLOVES",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_LEGS",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_BOOTS",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_WEAPON",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_OFFHAND",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_CAPE",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_AMULET",
+      "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_RING"
+    ],
+    "registrationAllowed": false
+  }
+}

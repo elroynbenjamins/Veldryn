@@ -1,0 +1,1853 @@
+{
+  "schemaVersion": "eq2-ashlands-t6-specialized-variants-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "0c76ea694419e8d1a3ed6f8684cf29fefb96354e",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-economy-review-v1.json",
+      "ref": "0c76ea694419e8d1a3ed6f8684cf29fefb96354e",
+      "blob": "fcc9c371b23205260b3b2622678949781940b2fd"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-stat-review-v1.json",
+      "ref": "0c76ea694419e8d1a3ed6f8684cf29fefb96354e",
+      "blob": "bcc0fe0c59e35e0f8474fb7be9f0f00a733d3a60"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "engineCurrentlyRejectsT6": true,
+    "standardReferenceIndex": 118,
+    "standaloneBudgetIndex": 112,
+    "comboMemberBudgetIndex": 110,
+    "innateUnscaled": true,
+    "extraRandomRolls": false,
+    "blueprintTradeCandidate": true,
+    "rareMaterialTradeCandidate": true,
+    "marketEnabled": false,
+    "sourceRegistration": false,
+    "noCombatCraftGate": true,
+    "noDamageConversion": true,
+    "noAutoElementGrant": true,
+    "sidegradeIntentNotProven": true,
+    "finalT5BaselinePending": true,
+    "gripRule": "Inherit T5 review weapon family and hand occupancy; no offhand for two/dual grips.",
+    "blueprintScope": "One blueprint per standalone item or complete two-piece combination; acquisition and exact entitlement pending."
+  },
+  "items": [
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+      "name": "Blackglass Oathbreaker",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "weapon",
+      "classRestriction": "IRONWARDEN",
+      "setId": "EQ2_REVIEW_T6_VARIANT_SET_OATHBOUND_EMBERS",
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_OATHBOUND_EMBERS",
+      "focus": "counterguard",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 110,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "sword",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "one",
+        "offhandAllowed": true,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_IRONWARDEN",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+      "name": "Caldera Gateblade",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "weapon",
+      "classRestriction": "BASTION",
+      "setId": null,
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_WEAPON_BASTION",
+      "focus": "fortress",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 300,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "shieldblade",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "one",
+        "offhandAllowed": true,
+        "exception": "Shieldblade visual identity pending"
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_BASTION",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+      "name": "Furnace Chain",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "weapon",
+      "classRestriction": "DREADGUARD",
+      "setId": null,
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_WEAPON_DREADGUARD",
+      "focus": "bruiser",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "attack_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "chained_scourge",
+        "weights": {
+          "blunt": 70,
+          "slashing": 30
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "two",
+        "offhandAllowed": false,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_DREADGUARD",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_WAYFINDER",
+      "name": "Ashveil Recurve",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "weapon",
+      "classRestriction": "WAYFINDER",
+      "setId": null,
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_WEAPON_WAYFINDER",
+      "focus": "precision",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "accuracy_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "bow",
+        "weights": {
+          "piercing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "two",
+        "offhandAllowed": false,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_WAYFINDER",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_WAYFINDER",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_RAVAGER",
+      "name": "Faultline Cleaver",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "weapon",
+      "classRestriction": "RAVAGER",
+      "setId": null,
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_WEAPON_RAVAGER",
+      "focus": "armor breaker",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "penetration_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "greatblade",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "two",
+        "offhandAllowed": false,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_RAVAGER",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_RAVAGER",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
+      "name": "Cinderglass Wand",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "weapon",
+      "classRestriction": "HEXWEAVER",
+      "setId": "EQ2_REVIEW_T6_VARIANT_SET_CINDERGLASS_RESONANCE",
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_CINDERGLASS_RESONANCE",
+      "focus": "spell damage",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 110,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": {
+        "channel": "fire",
+        "kind": "compatible_existing_spell_variant_only",
+        "conversion": false,
+        "extraAffix": false
+      },
+      "physicalProfile": {
+        "family": "wand",
+        "weights": null,
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "one",
+        "offhandAllowed": true,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_HEXWEAVER",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+      "name": "Sootstep Twinblades",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "weapon",
+      "classRestriction": "KNIFE_DANCER",
+      "setId": null,
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_WEAPON_KNIFE_DANCER",
+      "focus": "evasive duelist",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "evasion_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "paired_blades",
+        "weights": {
+          "piercing": 60,
+          "slashing": 40
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "dual",
+        "offhandAllowed": false,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_KNIFE_DANCER",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+      "name": "Emberheart Benediction",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "weapon",
+      "classRestriction": "DAWNKEEPER",
+      "setId": "EQ2_REVIEW_T6_VARIANT_SET_HEARTHBOUND_GRACE",
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_HEARTHBOUND_GRACE",
+      "focus": "direct healing",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 110,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": {
+        "family": "mace",
+        "weights": {
+          "blunt": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "one",
+        "offhandAllowed": true,
+        "exception": null
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_DAWNKEEPER",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_STONECALLER",
+      "name": "Basaltroot Staff",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "weapon",
+      "classRestriction": "STONECALLER",
+      "setId": null,
+      "category": "rare_weapon",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_WEAPON_STONECALLER",
+      "focus": "durable support",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+      "baseProfile": [
+        "healingPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": {
+        "channel": "nature",
+        "kind": "compatible_existing_spell_variant_only",
+        "conversion": false,
+        "extraAffix": false
+      },
+      "physicalProfile": {
+        "family": "staff",
+        "weights": {
+          "blunt": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true,
+        "grip": "two",
+        "offhandAllowed": false,
+        "exception": "Blunt only for authored staff melee, never spells"
+      },
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_WEAPON_STONECALLER",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_WEAPON_STONECALLER",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 12
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 2
+          }
+        ],
+        "gold": 33400,
+        "xp": 2475,
+        "seconds": 1688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_BASALT_CROWN",
+      "name": "Basalt Crown",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "helmet",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_BASALT_CROWN",
+      "focus": "max_hp_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_BASALT_CROWN",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_BASALT_CROWN",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 8
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 21000,
+        "xp": 1558,
+        "seconds": 1063,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_FURNACE_WALKERS",
+      "name": "Furnace Walkers",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "boots",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_FURNACE_WALKERS",
+      "focus": "elemental_ward_pp",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "elemental_ward_pp",
+        "bps": 125,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": {
+        "channel": "fire",
+        "kind": "thematic_only_no_extra_resistance",
+        "conversion": false,
+        "extraAffix": false
+      },
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_FURNACE_WALKERS",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_FURNACE_WALKERS",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 7
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 18600,
+        "xp": 1375,
+        "seconds": 938,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CRUCIBLE_MANTLE",
+      "name": "Crucible Mantle",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "cape",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_CRUCIBLE_MANTLE",
+      "focus": "defense_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_CRUCIBLE_MANTLE",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_CRUCIBLE_MANTLE",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 8
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 21000,
+        "xp": 1558,
+        "seconds": 1063,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OBSIDIAN_HEART",
+      "name": "Obsidian Heart",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "amulet",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_OBSIDIAN_HEART",
+      "focus": "elemental_ward_pp",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+      "baseProfile": [
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "elemental_ward_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_OBSIDIAN_HEART",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_OBSIDIAN_HEART",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 16100,
+        "xp": 1192,
+        "seconds": 813,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+      "name": "Emberstrike Gloves",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "gloves",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_EMBERSTRIKE_GLOVES",
+      "focus": "crit_rate_pp",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "crit_rate_pp",
+        "bps": 125,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_EMBERSTRIKE_GLOVES",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 17300,
+        "xp": 1283,
+        "seconds": 875,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SOOTRUNNER_BOOTS",
+      "name": "Sootrunner Boots",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "boots",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_SOOTRUNNER_BOOTS",
+      "focus": "evasion_pp",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "evasion_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_SOOTRUNNER_BOOTS",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_SOOTRUNNER_BOOTS",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 7
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 18600,
+        "xp": 1375,
+        "seconds": 938,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+      "name": "Caldera Edge Ring",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "ring",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_CALDERA_EDGE_RING",
+      "focus": "crit_damage_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "crit_damage_pct",
+        "bps": 300,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_CALDERA_EDGE_RING",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 5
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 13600,
+        "xp": 1008,
+        "seconds": 688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+      "name": "Ashen Focus Pendant",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "amulet",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_ASHEN_FOCUS",
+      "focus": "ability_damage_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_ASHEN_FOCUS",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 16100,
+        "xp": 1192,
+        "seconds": 813,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_PHOENIX_VEIL",
+      "name": "Phoenix Veil",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "helmet",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_PHOENIX_VEIL",
+      "focus": "healing_power_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_PHOENIX_VEIL",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_PHOENIX_VEIL",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 8
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 21000,
+        "xp": 1558,
+        "seconds": 1063,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_MYRRHBOUND_VEST",
+      "name": "Myrrhbound Vest",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "chest",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_MYRRHBOUND_VEST",
+      "focus": "elemental_ward_pp",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+      "baseProfile": [
+        "healingPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "elemental_ward_pp",
+        "bps": 125,
+        "unit": "percentage_points"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_MYRRHBOUND_VEST",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_MYRRHBOUND_VEST",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 11
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 5
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 2
+          }
+        ],
+        "gold": 29700,
+        "xp": 2200,
+        "seconds": 1500,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
+      "name": "Cinderbloom Mantle",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "cape",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_CINDERROOT_MANTLE",
+      "focus": "haste_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "haste_pct",
+        "bps": 200,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_CINDERROOT_MANTLE",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 8
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 21000,
+        "xp": 1558,
+        "seconds": 1063,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHSTONE_RING",
+      "name": "Hearthstone Ring",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "ring",
+      "classRestriction": null,
+      "setId": null,
+      "category": "rare_standalone",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_HEARTHSTONE_RING",
+      "focus": "healing_power_pct",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CINDERROOT_RING",
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 112,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 225,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_HEARTHSTONE_RING",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_HEARTHSTONE_RING",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 5
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 13600,
+        "xp": 1008,
+        "seconds": 688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY",
+      "name": "Oathkeeper's Cinder",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "tank",
+      "slot": "ring",
+      "classRestriction": "IRONWARDEN",
+      "setId": "EQ2_REVIEW_T6_VARIANT_SET_OATHBOUND_EMBERS",
+      "category": "rare_combo_accessory",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_OATHBOUND_EMBERS",
+      "focus": "Oathbound Embers",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING",
+      "baseProfile": [
+        "defense"
+      ],
+      "baseBudgetIndex": 110,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 200,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_OATHBOUND_EMBERS_ACCESSORY",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 5
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 13600,
+        "xp": 1008,
+        "seconds": 688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY",
+      "name": "Cinderglass Prism",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "damage",
+      "slot": "amulet",
+      "classRestriction": "HEXWEAVER",
+      "setId": "EQ2_REVIEW_T6_VARIANT_SET_CINDERGLASS_RESONANCE",
+      "category": "rare_combo_accessory",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_CINDERGLASS_RESONANCE",
+      "focus": "Cinderglass Resonance",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 110,
+      "baseValues": null,
+      "innate": {
+        "stat": "haste_pct",
+        "bps": 200,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_CINDERGLASS_RESONANCE_ACCESSORY",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY",
+        "outputQuantity": 1,
+        "profession": "tailoring",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 6
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+            "quantity": 1
+          }
+        ],
+        "gold": 16100,
+        "xp": 1192,
+        "seconds": 813,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY",
+      "name": "Hearthkeeper's Seal",
+      "tier": 6,
+      "region": "ASHLANDS",
+      "role": "support",
+      "slot": "ring",
+      "classRestriction": "DAWNKEEPER",
+      "setId": "EQ2_REVIEW_T6_VARIANT_SET_HEARTHBOUND_GRACE",
+      "category": "rare_combo_accessory",
+      "acquisition": "rare_blueprint_craft_candidate",
+      "blueprintId": "T6_REVIEW_BP_HEARTHBOUND_GRACE",
+      "focus": "Hearthbound Grace",
+      "referenceStandardT6Id": "EQ2_REVIEW_T6_CINDERROOT_RING",
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 110,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 200,
+        "unit": "relative_percent"
+      },
+      "elementSynergy": null,
+      "physicalProfile": null,
+      "randomAffixCount": null,
+      "recipe": {
+        "id": "T6_REVIEW_VARIANT_RECIPE_HEARTHBOUND_GRACE_ACCESSORY",
+        "outputId": "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY",
+        "outputQuantity": 1,
+        "profession": "smithing",
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 5
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+            "quantity": 1
+          }
+        ],
+        "gold": 13600,
+        "xp": 1008,
+        "seconds": 688,
+        "professionLevel": null,
+        "combatLevelRequiredForCraft": null,
+        "registered": false
+      },
+      "wearLevel": null,
+      "sourceId": null,
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "releaseApproved": false
+    }
+  ],
+  "sets": [
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_OATHBOUND_EMBERS",
+      "name": "Oathbound Embers",
+      "role": "tank",
+      "classRestriction": "IRONWARDEN",
+      "pieceIds": [
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+        "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY"
+      ],
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 150,
+            "unit": "relative_percent"
+          }
+        }
+      ],
+      "blueprintId": "T6_REVIEW_BP_OATHBOUND_EMBERS",
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_CINDERGLASS_RESONANCE",
+      "name": "Cinderglass Resonance",
+      "role": "damage",
+      "classRestriction": "HEXWEAVER",
+      "pieceIds": [
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
+        "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY"
+      ],
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "ability_damage_pct",
+            "bps": 150,
+            "unit": "relative_percent"
+          }
+        }
+      ],
+      "blueprintId": "T6_REVIEW_BP_CINDERGLASS_RESONANCE",
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_HEARTHBOUND_GRACE",
+      "name": "Hearthbound Grace",
+      "role": "support",
+      "classRestriction": "DAWNKEEPER",
+      "pieceIds": [
+        "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+        "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY"
+      ],
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "healing_power_pct",
+            "bps": 150,
+            "unit": "relative_percent"
+          }
+        }
+      ],
+      "blueprintId": "T6_REVIEW_BP_HEARTHBOUND_GRACE",
+      "releaseApproved": false
+    }
+  ],
+  "summary": {
+    "addedItems": 24,
+    "addedWeapons": 9,
+    "standaloneArmorJewelry": 12,
+    "comboAccessories": 3,
+    "addedSets": 3,
+    "baseItems": 125,
+    "combinedItems": 149,
+    "combinedSets": 29,
+    "combinedCraftCandidates": 120,
+    "combinedDungeonOnly": 29,
+    "distinctBlueprints": 21
+  }
+}

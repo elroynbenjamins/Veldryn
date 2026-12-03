@@ -8,13 +8,19 @@ const now=1800000000000;
 function fixture(){
  const calls=[];
  const state={dbError:false,known:true,commit:'COMMIT',notification:'DID_RENEW'};
- const config={enabled:true,supabaseUrl:stage,ingressReleased:true,verifierReady:true,inboxReady:true};
- const db={query:async(sql,args)=>{calls.push(['ownerLookup',args]);
+ const config={enabled:true,supabaseUrl:stage,ingressReleased:true,verifierReady:true,inboxReady:true,ingressIdentityVerified:true,readerIdentityVerified:true};
+ const db={connect:async()=>({query:async(sql,args)=>{
+  if(sql.includes('current_user::text'))return {rows:[{role_name:'veldryn_apple_notification_reader_candidate',login_name:'veldryn_apple_notification_reader_login'}]};
+  if(sql==='COMMIT')return {command:'COMMIT'};
+  if(!sql.includes('private.apple_notification_owner_'))return {command:sql};
+  calls.push(['ownerLookup',args]);
   if(state.dbError)throw Error('SECRET_POSTGRES_ERR');
   return {rows:state.known?[{account_id:accountId,app_account_token:token,
-   fenced:false,is_anonymous:false}]:[]}}};
+   fenced:false,is_anonymous:false}]:[]};
+ },release(){}})};
  const pool={connect:async()=>({query:async(sql,args)=>{
   calls.push([sql,args]);
+  if(sql.includes('current_user::text'))return {rows:[{role_name:'veldryn_apple_notification_ingress_candidate',login_name:'veldryn_apple_notification_ingress_login'}]};
   if(sql==='COMMIT')return {command:state.commit};
   if(sql.includes('apple_accept_notification_candidate'))return {rows:[{outcome:'inserted'}]};
   return {command:sql};
@@ -70,7 +76,7 @@ test('missing private DB identity or uncertain COMMIT cannot acknowledge',async(
 });
 test('unverified release flags or incomplete trusted verifier refuse runtime construction',()=>{
  const x=fixture();
- for(const patch of [{ingressReleased:false},{verifierReady:false},{inboxReady:false},{enabled:false}]){
+ for(const patch of [{ingressReleased:false},{verifierReady:false},{inboxReady:false},{ingressIdentityVerified:false},{readerIdentityVerified:false},{enabled:false}]){
   assert.throws(()=>createAppleSandboxNotificationRuntime({config:{...x.config,...patch},
    db:x.db,pool:x.pool,verifier:x.verifier}),/DISABLED/);
  }

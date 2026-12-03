@@ -1,0 +1,7 @@
+# App Store Connect Supporter mapping confirmed — 2 December 2026
+
+Owner-supplied App Store Connect subscription table screenshot confirms reference name Supporter, product ID `Supporter` (capital S), level 1, duration 1 month, Prepare for Submission. This supersedes provisional lowercase SKU references in historical pass reports. No Apple account access was used or required.
+
+The three Apple store IDs are `vip`, `vipplus`, `Supporter`; the canonical account entitlement and Android product remain `supporter_monthly`. The boolean effective entitlement field remains `supporter`. Do not lowercase Apple IDs, add a lowercase alias, or change Google Play identifiers. Correct native catalog/checkout/transport, server policy, receipt and renewal validation, notification tests, persistent fixture constraints and settlement candidates in one commit. No live Apple ledger migration is required because the affected SQL is review-only and previously rehearsed with rollback.
+
+The legacy config name supporterConfirmed remains an explicit runtime readiness flag; screenshot confirmation alone must not enable an unhosted/unverified endpoint. All three memberships remain behind the existing hard-false client release gate pending actual signed Sandbox payment/restore/renewal validation, provider availability, live server adapters and App Store review readiness. No deployment, payment or persistent database change. Re-run all affected CI and exact-case negative tests.

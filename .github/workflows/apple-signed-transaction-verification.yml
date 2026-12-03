@@ -1,0 +1,29 @@
+name: Apple signed transaction verification
+on:
+  pull_request:
+    paths:
+      - 'backend/apple-signed-data/**'
+      - 'backend/supabase/functions/_shared/apple-commerce-policy.mjs'
+      - '.github/workflows/apple-signed-transaction-verification.yml'
+permissions:
+  contents: read
+jobs:
+  signed-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Fetch public Apple trust root and verify published SHA-256
+        run: |
+          curl --fail --silent --show-error --proto '=https' --max-time 30 https://www.apple.com/certificateauthority/AppleRootCA-G3.cer -o "$RUNNER_TEMP/AppleRootCA-G3.cer"
+          echo "63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179  $RUNNER_TEMP/AppleRootCA-G3.cer" | sha256sum --check
+          echo "VELDRYN_APPLE_ROOT_G3=$RUNNER_TEMP/AppleRootCA-G3.cer" >> "$GITHUB_ENV"
+      - name: Install locked Apple verifier dependencies
+        working-directory: backend/apple-signed-data
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test real Apple verifier in supported Node runtime
+        working-directory: backend/apple-signed-data
+        run: npm test

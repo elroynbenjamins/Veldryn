@@ -25,7 +25,17 @@ assert.match(account, /if\(Platform\?\.OS==='ios'\)return;[\s\S]*?inspectPlayGam
 assert.match(account, /Platform\?\.OS!=='ios'&&<View style=\{s\.servicesSection\}>/);
 const billing = read('src/components/GooglePlayCommercePanel.tsx');
 assert.match(billing, /if\(Platform\.OS!=='android'\)return <NonAndroidCommercePanel/);
-assert.match(billing, /if\(Platform\.OS==='ios'\)return <Panel>/);
+// iOS now has its own commerce panel; never fall through to Google Play.
+// The native runtime and panel must independently keep checkout fenced.
+assert.match(billing, /if\(Platform\.OS==='ios'\)return <AppleCommercePanel\b/);
+assert.ok(billing.indexOf("if(Platform.OS==='ios')return <AppleCommercePanel") <
+  billing.indexOf("if(Platform.OS!=='android')return <NonAndroidCommercePanel"));
+const appleBilling = read('src/components/AppleCommercePanel.tsx');
+const appleNative = read('src/online/apple-native-purchase.ts');
+assert.match(appleBilling, /const port=APPLE_NATIVE_PURCHASES_RELEASED&&supabasePublicEndpoint===STAGING&&runtime\?\.accountId===accountId\?runtime:undefined/);
+assert.match(appleNative, /export const APPLE_NATIVE_PURCHASES_RELEASED=false;/);
+assert.match(appleNative, /APPLE_NATIVE_PURCHASES_RELEASED&&Platform\.OS==='ios'&&supabasePublicEndpoint===STAGING/);
+assert.match(appleBilling, /disabled=\{!port\?\.restoreAvailable\|\|!accountId\|\|busy\|\|checking\}/);
 console.log('iOS foundation: identifiers, staging isolation, unsigned build profile and Android service fences passed');
 
 const ts = require('typescript');

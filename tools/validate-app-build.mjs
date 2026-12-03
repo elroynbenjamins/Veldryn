@@ -48,6 +48,7 @@ function gate(info,{platform='android',row=null,legacyRow=null,connected=true}={
     '../app-build':{APP_BUILD_INFO:info},
     '@react-native-async-storage/async-storage':{getItem:async()=>null,setItem:async()=>{}},
     '../core/app-release-policy':load('apps/mobile/src/core/app-release-policy.ts',{}),
+    './release-policy-platform':{releasePolicyPlatform:platform==='android'?'android':'other'},
   }),reads};
 }
 

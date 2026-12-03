@@ -1,0 +1,43 @@
+name: Account erasure social preflight validation
+on:
+  pull_request:
+    paths:
+      - 'backend/online/account-erasure-social-preflight.sql'
+      - 'backend/tests/fixtures/account-erasure-social-preflight*.sql'
+      - '.github/workflows/account-erasure-social-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_social_erasure_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_social_erasure_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_social_erasure_ci
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate read-only query on synthetic shared-party and run data
+        run: |
+          {
+            cat backend/tests/fixtures/account-erasure-social-preflight-setup.sql
+            printf '\n%s\n' 'create function pg_temp.social_preflight(uuid) returns jsonb language sql stable as $query$'
+            cat backend/online/account-erasure-social-preflight.sql
+            printf '\n%s\n' '$query$;'
+            cat backend/tests/fixtures/account-erasure-social-preflight-test.sql
+          } | psql -X -v ON_ERROR_STOP=1

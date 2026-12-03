@@ -1,0 +1,36 @@
+name: Account deletion intake SQL validation
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/migrations/20261119183000_online_account_deletion_requests_v1.sql'
+      - 'backend/tests/fixtures/account-deletion-intake-test.sql'
+      - '.github/workflows/account-deletion-intake.yml'
+permissions:
+  contents: read
+jobs:
+  postgres-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_deletion_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_deletion_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_deletion_ci
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate request-only migration against disposable synthetic Auth schema
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-deletion-intake-test.sql

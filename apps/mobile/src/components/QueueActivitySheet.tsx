@@ -8,6 +8,8 @@ import {combatSustainProjection,offlineCapSeconds} from '../core/game';
 import {professionActionPace} from '../core/profession-action-pace';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
+import {FAITH_TIERS} from '../content/faith';
+import {mealSpeedFactor} from '../core/meal-buffs';
 import {alchemyRecipeDef} from '../content/alchemy';
 import {processingRecipeDef} from '../core/processing';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -17,18 +19,20 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
 
-type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand:(command:GameCommand)=>Promise<void>};
+type HandoffPlan={targetId:string;goal?:ActivityQueueGoal;keepCurrentRunning?:true};
+type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand?:(command:GameCommand)=>Promise<void>;onSubmit?:(entry:QueuedActivity,handoff?:HandoffPlan)=>Promise<void>;onComplete?:()=>void;onBusyChange?:(busy:boolean)=>void};
 /** Inline editor: the enclosing activity row owns expansion and scrolling. */
-export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
+export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onComplete,onBusyChange}:Props){
  const {gt,gl,language}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat';
- const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):'60');
+ const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat',faith=entry.kind==='faith';
+ const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):faith?'100':'60');
+ const [allFaith,setAllFaith]=useState(false);
  const [handoff,setHandoff]=useState<'15'|'30'|'60'|'120'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state);
  const canSet=!!current&&['combat','mining','woodcutting','fishing','herbalism'].includes(current.kind);
  const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet&&handoff&&handoff!=='manual'?{kind:'duration_seconds',value:Number(handoff)*60}:undefined;
- const count=Number(amount),goal=craft?undefined:normalizeActivityQueueGoal({kind:'duration_seconds',value:count*60});
- const job:QueuedActivity={...entry,...(craft?{craftBatchCount:count}:{goal}),...(combat?{huntGoalId:'open'}:{})};
+ const count=Number(amount),goal=craft||faith?undefined:normalizeActivityQueueGoal({kind:'duration_seconds',value:count*60});
+ const job:QueuedActivity={...entry,...(craft?{craftBatchCount:count}:faith?{faithPracticeCount:allFaith?'all':count}:{goal}),...(combat?{huntGoalId:'open'}:{})};
  const currentIssue=currentGoal&&current?currentActivityHandoffGoalIssue(state,current.targetId,currentGoal):undefined;
  const ready=queuedActivityPlanningReadiness(state,job),runtime=queuedActivityReadiness(state,job),full=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
  const recipe=entry.kind==='alchemy'?alchemyRecipeDef(entry.targetId):entry.kind==='processing'?processingRecipeDef(entry.targetId):undefined;
@@ -36,24 +40,27 @@ export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
  const node=[...GATHERING,...HERB_NODES].find(row=>row.id===entry.targetId);
  const gathering=useMemo(()=>node&&entry.kind==='gathering'?gatheringBalanceProjection(state,node,0):undefined,[state,node,entry.kind]);
  const hunt=useMemo(()=>combat?combatSustainProjection(state,entry.targetId,1,{tacticId:entry.combatTacticId}):undefined,[state,combat,entry.targetId,entry.combatTacticId]);
- const max=craft?Math.min(10000,craftPace?Math.floor(offlineCapSeconds(state)/craftPace.cycleSeconds):0):1800;
- const valid=amount.trim()!==''&&Number.isSafeInteger(count)&&count>=1&&count<=max&&(craft?!!recipe:!!goal);
+ const tier=faith?FAITH_TIERS.find(row=>row.id===entry.targetId):undefined;
+ const max=faith?1000:craft?Math.min(10000,craftPace?Math.floor(offlineCapSeconds(state)/craftPace.cycleSeconds):0):1800;
+ const valid=faith&&allFaith?!!tier:amount.trim()!==''&&Number.isSafeInteger(count)&&count>=1&&count<=max&&(craft?!!recipe:faith?!!tier:!!goal);
  const waiting=needsHandoff&&(!canSet||handoff==='manual');
- const canSave=valid&&!busy&&!full&&ready.ready&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
+ const canSave=!!(onSubmit||onCommand)&&valid&&!busy&&!full&&ready.ready&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
  const f=(n:number)=>formatGameNumber(Math.max(0,Math.floor(n)),state.settings.numberMode,language);
  const h=count/60;
- const preview=valid?(recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
+ const preview=valid?(tier&&!allFaith?[`~${formatBalanceDuration(count*tier.seconds/mealSpeedFactor(state.character,'noncombat'))}`,`${f(count*tier.water)} ${gl('Holy Water')}`]:recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
  const save=async()=>{
-  if(!canSave)return;setBusy(true);setError('');
+  if(!canSave)return;setBusy(true);onBusyChange?.(true);setError('');
   try{
-   await onCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(combat?{goalId:'open'}:{}),...(craft?{count}:{goal}),...(needsHandoff&&current?(waiting?{keepCurrentRunning:true}:{handoffTargetId:current.targetId,handoffGoal:currentGoal}):{})}});
-   onClose();
-  }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{setBusy(false);}
+   const handoffPlan:HandoffPlan|undefined=needsHandoff&&current?{targetId:current.targetId,...(waiting?{keepCurrentRunning:true}:{goal:currentGoal})}:undefined;
+   if(onSubmit)await onSubmit(job,handoffPlan);
+   else if(onCommand)await onCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(combat?{goalId:'open'}:{}),...(craft?{count}:faith?{count:job.faithPracticeCount}:{goal}),...(handoffPlan?.keepCurrentRunning?{keepCurrentRunning:true}:handoffPlan?.goal?{handoffTargetId:handoffPlan.targetId,handoffGoal:handoffPlan.goal}:{})}});
+   (onComplete??onClose)();
+  }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{setBusy(false);onBusyChange?.(false);}
  };
  const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text style={s.chipText}>{selected?'✓ ':''}{label}</Text></Pressable>;
  return <View style={s.body} testID={'queue-inline-'+entry.targetId}>
-  <View style={s.amountRow}><Text style={[s.label,s.flex]}>{craft?gt('Batches to craft'):gt('Duration')}</Text><TextInput accessibilityLabel={craft?gt('Batches to craft'):gt('Minutes')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):gt('Minutes')}</Text></View>
-  <View style={s.chips}>{(craft?[10,50,100,200]:[15,30,60,120]).map(n=>chip(String(n),craft?String(n):formatBalanceDuration(n*60),count===n,()=>setAmount(String(n)),n>max))}</View>
+  <View style={s.amountRow}><Text style={[s.label,s.flex]}>{craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Duration')}</Text><TextInput accessibilityLabel={craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Minutes')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy&&!allFaith} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):faith?gl('Practices'):gt('Minutes')}</Text></View>
+  <View style={s.chips}>{(craft?[10,50,100,200]:faith?[100,500]:[15,30,60,120]).map(n=>chip(String(n),craft||faith?String(n):formatBalanceDuration(n*60),!allFaith&&count===n,()=>{setAllFaith(false);setAmount(String(n))},n>max))}{faith?chip('all',gl('Use all resources'),allFaith,()=>setAllFaith(true)):null}</View>
   {preview.length?<Text style={s.preview}>{preview.join(' · ')}</Text>:null}
   {valid&&recipe?<Text style={s.meta}>{recipe.inputs.map(input=>f(input.quantity*count)+' '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}
   {valid&&hunt?<Text style={s.meta}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}
@@ -61,8 +68,9 @@ export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
     {canSet?<View style={s.chips}>{(['15','30','60','120'] as const).map(n=>chip(n,formatBalanceDuration(Number(n)*60),handoff===n,()=>setHandoff(n)))}{chip('manual',gt('Manual stop'),handoff==='manual',()=>setHandoff('manual'))}</View>:null}
     <Text style={waiting?s.warning:s.meta}>{waiting?gt('The queue waits until the current activity stops.'):handoff?gt('The stop timer begins when you confirm.'):gt('Choose a stop condition.')}</Text>
   </View>:null}
+  {faith&&allFaith&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gl(runtime.blocker)}</Text>:null}
   {craft&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gt('Materials and Gold are checked at start. Missing inputs pause the queue.')}</Text>:null}
-  {!valid?<Text style={s.warning}>{gl(craft?'Batches':'Minutes')}: 1–{max}</Text>:null}
+  {!valid?<Text style={s.warning}>{gl(craft?'Batches':faith?'Practices':'Minutes')}: 1–{max}</Text>:null}
   {full||currentIssue||!ready.ready||error?<Text accessibilityRole="alert" style={s.warning}>{gl(error||currentIssue||(full?'Queue full':ready.blocker))}</Text>:null}
   <View style={s.amountRow}><GameButton compact title={gt('Cancel')} tone="secondary" disabled={busy} onPress={onClose}/><View style={s.flex}><GameButton compact title={gt('Add to queue')} onPress={save} loading={busy} disabled={!canSave}/></View></View>
  </View>;

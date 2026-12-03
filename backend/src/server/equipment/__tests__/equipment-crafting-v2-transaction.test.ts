@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {v2ServerRecipeAndPiece,V2_SERVER_PIECES,V2_SERVER_RECIPES,V2_SERVER_LAUNCH_RECIPES,v2ServerLaunchRecipeAllowed} from '../equipment-crafting-v2-manifest';
-import {V2_SERVER_MANIFEST_VERSION} from '../equipment-crafting-v2-manifest';
+import {V2_SERVER_MANIFEST_VERSION,V2_ARCHIVED_MANIFEST_VERSION,v2ServerArchivedRecipeAndPiece} from '../equipment-crafting-v2-manifest';
 import {v2ServerWeightedBaseBudget,V2_SERVER_SLOT_BUDGET} from '../equipment-crafting-v2-instances';
 import {assertEquipmentCraftingV2Released} from '../equipment-crafting-v2-gate';
 import {resolveEquipmentV2DraftCommand,runEquipmentV2Command,V2DraftCraftError,
@@ -254,3 +254,25 @@ assert.ok(continued.next.jobs[1].slotIndex<3,
  'New jobs use current capacity but old high-slot jobs must not be erased');
 
 console.log('PASS: hidden V2 craft canonical recipes, Gold/material reservations, capacity, idempotency, replay and exact one-time claims');
+
+// Historical alternate jobs are claimable, not startable. Archive lookup
+// never accepts a staged version or the latest candidate bill by accident.
+const archived=v2ServerArchivedRecipeAndPiece(V2_ARCHIVED_MANIFEST_VERSION,retired.id);
+assert.ok(archived);assert.equal(archived.recipe,retired);
+assert.ok(Object.isFrozen(archived.recipe)&&Object.isFrozen(archived.recipe.inputs)&&Object.isFrozen(archived.recipe.inputs[0])&&Object.isFrozen(archived.piece));
+assert.equal(v2ServerArchivedRecipeAndPiece('eq2-core-assembly-candidate-v1',retired.id),undefined);
+const legacyJob=structuredClone(start.next);
+const oldJob=legacyJob.jobs[0];
+oldJob.recipeId=retired.id;oldJob.pieceId=retired.pieceId;
+oldJob.goldReserved=retired.gold;oldJob.finishesAtMs=oldJob.startedAtMs+retired.seconds*1000;
+oldJob.materialsReserved=retired.inputs.map(i=>({...i,fromInventory:i.quantity,fromBank:0}));
+oldJob.craftContract={manifestVersion:V2_ARCHIVED_MANIFEST_VERSION,rulesVersion:oldJob.craftContract.rulesVersion,recipeId:retired.id,piece:structuredClone(archived.piece),profession:retired.profession,assemblyGold:retired.gold,xpAwarded:retired.xp,craftSeconds:retired.seconds};
+const accepted=resolveEquipmentV2DraftCommand(legacyJob,{kind:'claim',requestId:'legacy-claim-001',expectedVersion:11,jobId:oldJob.id},makeContext(oldJob.finishesAtMs));
+assert.equal(accepted.response.kind,'claimed');
+assert.equal(accepted.next.skillAwards[0].xp,retired.xp);
+assert.equal(accepted.next.equipment[0].exactItem.manifestVersion,V2_ARCHIVED_MANIFEST_VERSION);
+assert.equal(accepted.next.equipment[0].ownerCharacterId,oldJob.ownerCharacterId);
+const unknownVersion=structuredClone(legacyJob);
+Object.assign(unknownVersion.jobs[0].craftContract,{manifestVersion:'eq2-core-assembly-candidate-v1'});
+assert.throws(()=>resolveEquipmentV2DraftCommand(unknownVersion,{kind:'claim',requestId:'legacy-claim-002',expectedVersion:11,jobId:oldJob.id},makeContext(oldJob.finishesAtMs)),/v2_queued_contract_version_mismatch/);
+console.log('PASS: immutable historical archive, retired alternate claim and staged-version rejection');

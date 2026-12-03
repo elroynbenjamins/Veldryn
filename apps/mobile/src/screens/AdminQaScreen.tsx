@@ -1,6 +1,6 @@
 import {gameAlert} from '../core/game-alerts';
 import {useMemo,useState} from 'react';
-import {ScrollView,StyleSheet,Text,View} from 'react-native';
+import {ScrollView,Share,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -47,6 +47,8 @@ export function AdminQaScreen({state,onChange,onApplyQa,onRefillQa,onClose,onOpe
       <Text style={s.body}>Optional QA capture. Counts actual Supabase HTTP calls by screen and RPC, without player identifiers, URLs or payloads. Realtime socket frames and other services are excluded.</Text>
       <Text style={s.body}>Capture: {captureActive?'ON':'OFF'} · Started: {requestMetrics.started} · Completed: {requestMetrics.count} · Pending: {requestMetrics.pending} · Failures: {requestMetrics.failures}</Text>
       <View style={s.grid}><View style={s.cell}><GameButton title={captureActive?'Pause capture':'Start capture'} tone="secondary" onPress={()=>{enableNetworkRequestMetrics(!captureActive);setCaptureActive(!captureActive);setRequestMetrics(networkRequestSnapshot());}}/></View><View style={s.cell}><GameButton title="Update counts" tone="secondary" onPress={()=>setRequestMetrics(networkRequestSnapshot())}/></View><View style={s.cell}><GameButton title="Reset counts" tone="secondary" onPress={()=>{resetNetworkRequestMetrics();setRequestMetrics(networkRequestSnapshot());}}/></View></View>
+      <GameButton compact title="Share sanitized capture" tone="secondary" disabled={captureActive} onPress={()=>run(async()=>{const snapshot=networkRequestSnapshot();await Share.share({message:JSON.stringify({schema:'veldryn-network-capture-v1',snapshot})});})}/>
+      {requestMetrics.abandoned||requestMetrics.discontinuities?<Text style={s.body}>Interrupted capture. Reset counts and repeat before acceptance testing.</Text>:null}
       <Text style={s.body}>Reported response size: {(requestMetrics.reportedResponseBytes/1024).toFixed(1)} KiB · {requestMetrics.responsesWithLength}/{requestMetrics.count} requests had a length header. Unknown sizes excluded.</Text>
       {requestMetrics.rows.slice(0,16).map((row:NetworkRequestSummary)=><Text key={row.route+':'+row.operation} style={s.body}>{row.route} · {row.operation} · {row.count} req · {row.count?Math.round(row.totalMs/row.count):0}ms avg{row.failures?' · '+row.failures+' failed':''}{row.responsesWithLength?' · '+(row.reportedResponseBytes/1024).toFixed(1)+' KiB ('+row.responsesWithLength+'/'+row.count+')':''}</Text>)}
       {requestMetrics.evictedGroups>0?<Text style={s.body}>Some older groups were evicted. Global totals retained; per-route budgets cannot be verified from this capture.</Text>:null}

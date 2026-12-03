@@ -32,7 +32,8 @@ export function advancedApplicabilityQA(channel:AdvancedChannelQA,actor:Combatan
 const metrics=['victory','partyAlive','partyHp','enemyHp','dps','healing','hpFraction','absorbed'] as const satisfies readonly (keyof RatingOutcomeQA)[];
 type Trial={classId:ClassIdV2;spec:number;boss:string;arm:string;before:RatingOutcomeQA;after:RatingOutcomeQA;beforeEffects?:Readonly<CombatV2EquipmentEffects>;afterEffects?:Readonly<CombatV2EquipmentEffects>;actor:CombatantDefinition;enemies:readonly CombatantDefinition[]};
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
-const round=(x:number)=>Math.round(x*1e6)/1e6;
+// Forward/reverse probes represent the same zero response; do not retain signed zero.
+const round=(x:number)=>{const rounded=Math.round(x*1e6)/1e6;return rounded===0?0:rounded;};
 const fail=(s:string):never=>{throw Error('eq2_advanced_calibration_'+s);};
 export function observeAdvancedChannelQA(t:Trial){
  if(!CLASS_ROLES_V2[t.classId]||t.actor.role!==CLASS_ROLES_V2[t.classId]||![0,1].includes(t.spec)||!t.boss||!t.arm)return fail('identity');

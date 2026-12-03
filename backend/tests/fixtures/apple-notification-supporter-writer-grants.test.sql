@@ -196,6 +196,7 @@ declare
  observed_ms bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint-2000;
  active_expires bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint+3600000;
  v_badge private.supporter_badge_progress_v2%rowtype;
+ pre_erasure_commerce jsonb;
 begin
  if has_function_privilege('veldryn_apple_settlement_lock_candidate',
   'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
@@ -484,7 +485,6 @@ begin
   approval uuid:='00000000-0000-4000-8000-000000000032';
   sess uuid:='00000000-0000-4000-8000-000000000012';
   result jsonb;
-  saved jsonb;
  begin
   insert into auth.sessions values(sess,a,null);
   insert into private.online_account_deletion_requests_v1(account_id,request_id,status)
@@ -497,7 +497,7 @@ begin
    (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
    (select count(*) from private.apple_transactions_candidate),
    (select count(*) from private.apple_notification_receipts_candidate))
-   into saved;
+   into pre_erasure_commerce;
   begin
    perform private.begin_account_erasure_candidate(a,req,'00000000-0000-4000-8000-000000000099');
    raise exception 'INVALID_APPROVAL_ACCEPTED';
@@ -515,7 +515,7 @@ begin
    or (select count(*) from private.account_erasure_jobs_candidate where account_id=a)<>1
    or (select fenced from private.account_erasure_write_fence_candidate where account_id=a) is distinct from true
   then raise exception 'ERASURE_BEGIN_REPLAY_OR_FENCE_FAILED';end if;
-  if saved is distinct from jsonb_build_array(
+  if pre_erasure_commerce is distinct from jsonb_build_array(
    (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
    (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
    (select count(*) from private.apple_transactions_candidate),
@@ -582,6 +582,13 @@ begin
    or exists(select 1 from private.apple_notification_receipts_candidate where notification_id=permanent_id)
   then raise exception 'POST_ERASURE_PERMANENT_EFFECT';end if;
  end;
+ if pre_erasure_commerce is distinct from jsonb_build_array(
+  (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
+  (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
+  (select count(*) from private.apple_transactions_candidate),
+  (select count(*) from private.apple_notification_receipts_candidate))
+ or exists(select 1 from private.apple_subscription_requests_candidate where notification_id=fenced_id)
+ then raise exception 'POST_ERASURE_COMMERCE_OR_BADGE_MUTATED';end if;
  if (select count(*) from private.apple_notification_receipts_candidate)<>4
  then raise exception 'UNEXPECTED_SUPPORTER_RECEIPT_COUNT';end if;
 end $checks$;

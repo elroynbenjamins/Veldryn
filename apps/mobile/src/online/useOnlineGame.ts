@@ -43,15 +43,17 @@ export function useOnlineGame(){
  useEffect(()=>{
   const client=supabase;
   if(!serverGameplayEnabled||!accountId||!client)return;
-  let foreground=AppState.currentState==='active',lastPresenceAt=0;
+  let foreground=AppState.currentState==='active'||AppState.currentState===null,lastPresenceAt=0;
+  let timer:ReturnType<typeof setInterval>|undefined;
   // Best-effort presence while foregrounded. Keep older-client compatibility
   // with the existing 5-minute presence buckets, but refresh more frequently.
   const heartbeat=()=>{if(!foreground)return;const now=Date.now();if(now-lastPresenceAt<60_000)return;lastPresenceAt=now;void client.rpc('record_player_presence_v1').then(()=>{},()=>{});};
   // Do not leave newly signed-in players invisible until their first timer tick.
-  heartbeat();
-  const timer=setInterval(heartbeat,2*60_000);
-  const sub=AppState.addEventListener('change',next=>{foreground=next==='active';if(foreground)heartbeat();});
-  return()=>{clearInterval(timer);sub.remove();};
+  const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
+  const start=()=>{if(timer!==undefined)return;heartbeat();timer=setInterval(heartbeat,2*60_000);};
+  if(foreground)start();
+  const sub=AppState.addEventListener('change',next=>{foreground=next==='active';if(foreground)start();else stop();});
+  return()=>{foreground=false;stop();sub.remove();};
  },[accountId]);
  // Poll the lightweight public event window only while foregrounded. Refresh the
  // authoritative account snapshot when its schedule or lifecycle changes;

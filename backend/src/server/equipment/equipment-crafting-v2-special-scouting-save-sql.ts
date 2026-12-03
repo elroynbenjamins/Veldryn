@@ -2,7 +2,7 @@
  * an already paid, server-authorized dispatch, not a client request.
  * The dispatch pilot below uses fixture-only access and companion custody.
  * Real legacy companion writers and production save integration remain absent. Never use as a second reward lane. */
-import {SPECIAL_SCOUTING_MISSIONS,type LandmarkEvidence} from '../exploration/scouting-special-missions-review';
+import {SPECIAL_SCOUTING_MISSIONS,specialScoutingMilestones,type LandmarkEvidence} from '../exploration/scouting-special-missions-review';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot,queueAccess,assertNoSaveAssembly,credit,take,write} from './equipment-crafting-v2-training-save-sql';
 import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
@@ -90,6 +90,32 @@ export async function settleSaveSpecialScoutingQA(db:StarterSqlDatabase,p:Starte
   const stored=await sql.query<{receipt:Receipt}>('insert into eq2_save_qa.special_scout_receipts(completion_id,account_id,character_id,mission_id,landmark_id,receipt) values($1,$2,$3,$4,$5,$6::jsonb) returning receipt',[completionId,p.accountId,p.characterId,m.id,m.landmark.id,JSON.stringify(receipt)]);
   if(stored.rows.length!==1)return fail('receipt_write');
   await sql.query('delete from eq2_save_qa.special_scout_companion_leases where account_id=$1 and completion_id=$2',[p.accountId,completionId]);
+  return {replayed:false,...stored.rows[0].receipt};
+ });
+}
+
+/** Account-owned cosmetic title receipt, QA only. No stat effects, no live
+ * profile/title registry mount; derives eligibility from committed SQL rows. */
+type TitleReceipt={milestoneId:string;title:string;accountId:string;claimedByCharacterId:string;claimedAtMs:number;cosmeticOnly:true};
+export async function claimSaveLandmarkTitleQA(db:StarterSqlDatabase,p:StarterPrincipal,milestoneId:string,nowMs:number){
+ if(!id(p.accountId)||!id(p.characterId)||typeof milestoneId!=='string'||!/^scouting2:landmarks:(asterfall|sunscar|frostmarch|realm):v1$/.test(milestoneId)||!Number.isSafeInteger(nowMs)||nowMs<0)return fail('invalid_title_request');
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const old=(await sql.query<{receipt:TitleReceipt}>('select receipt from eq2_save_qa.special_scout_titles where account_id=$1 and milestone_id=$2 for update',[p.accountId,milestoneId])).rows;
+  if(old.length===1)return {replayed:true,...old[0].receipt};
+  if(old.length)return fail('duplicate_title');
+  const facts=(await sql.query<{completion_id:string;character_id:string;mission_id:string;landmark_id:string;receipt:Receipt}>('select completion_id,character_id,mission_id,landmark_id,receipt from eq2_save_qa.special_scout_receipts where account_id=$1 order by completion_id',[p.accountId])).rows;
+  const evidence:LandmarkEvidence[]=facts.map(f=>{
+   const e=f.receipt.landmark;
+   if(!e||e.accountId!==p.accountId||e.characterId!==f.character_id||e.completionId!==f.completion_id||e.missionId!==f.mission_id||e.landmarkId!==f.landmark_id||e.settled!==true||e.discovered!==true)return fail('invalid_landmark_evidence');
+   return e;
+  });
+  const progress=specialScoutingMilestones(p.accountId,evidence);
+  const m=[...progress.region,progress.realm].find(m=>m.id===milestoneId);
+  if(!m||!m.eligible)return fail('title_not_earned');
+  const receipt:TitleReceipt={milestoneId,title:m.title,accountId:p.accountId,claimedByCharacterId:p.characterId,claimedAtMs:nowMs,cosmeticOnly:true};
+  const stored=await sql.query<{receipt:TitleReceipt}>('insert into eq2_save_qa.special_scout_titles(account_id,milestone_id,character_id,receipt) values($1,$2,$3,$4::jsonb) returning receipt',[p.accountId,milestoneId,p.characterId,JSON.stringify(receipt)]);
+  if(stored.rows.length!==1)return fail('title_write');
   return {replayed:false,...stored.rows[0].receipt};
  });
 }

@@ -142,3 +142,9 @@ alter table eq2_save_qa.special_scout_companion_leases enable row level security
 alter table eq2_save_qa.special_scout_dispatches enable row level security;
 revoke all on eq2_save_qa.special_scout_access,eq2_save_qa.special_scout_companions,eq2_save_qa.special_scout_companion_leases,eq2_save_qa.special_scout_dispatches from public;
 create trigger immutable_special_scout_dispatch before update or delete on eq2_save_qa.special_scout_dispatches for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+
+-- Account-wide cosmetic milestone receipt. No live title entitlement.
+create table eq2_save_qa.special_scout_titles(account_id text not null,milestone_id text not null,character_id text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,milestone_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+alter table eq2_save_qa.special_scout_titles enable row level security;
+revoke all on eq2_save_qa.special_scout_titles from public;
+create trigger immutable_special_scout_title before update or delete on eq2_save_qa.special_scout_titles for each row execute function eq2_save_qa.guard_scouting_elite_immutable();

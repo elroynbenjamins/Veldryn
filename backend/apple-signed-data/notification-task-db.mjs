@@ -1,11 +1,11 @@
-// Server-only owner connection for the Apple notification reconciliation queue.
+// Server-only restricted queue connection for the Apple notification reconciliation queue.
 // The SQL procedures remain a review candidate, not an installed migration.
 const STAGING='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TX=/^[0-9]{1,32}$/;
 const uuid=value=>typeof value==='string'&&UUID.test(value);
 const fail=()=>{throw Error('APPLE_NOTIFICATION_QUEUE_UNAVAILABLE')};
-const outcome=new Set(['done','retry','review']);
+const outcome=new Set(['done','review']);
 const errorCode=new Set(['provider_unavailable','database_unavailable','owner_mismatch','unprocessable_event']);
 
 function validateTask(task){
@@ -22,6 +22,10 @@ async function committed(pool,query,args,read){
  try{
   client=await pool.connect();
   await client.query('BEGIN');began=true;
+  const identity=await client.query('select current_user::text as role_name, session_user::text as login_name');
+  if(identity?.rows?.length!==1||
+   identity.rows[0]?.role_name!=='veldryn_apple_notification_queue_candidate'||
+   identity.rows[0]?.login_name!=='veldryn_apple_notification_queue_login')fail();
   await client.query("SET LOCAL statement_timeout = '10s'");
   await client.query("SET LOCAL lock_timeout = '3s'");
   const raw=await client.query(query,args);
@@ -39,36 +43,30 @@ async function committed(pool,query,args,read){
  }finally{if(client){try{client.release(discard)}catch{/* best effort cleanup */}}}
 }
 export function createAppleNotificationTaskStore({config,pool}){
- if(config?.enabled!==true||config.supabaseUrl!==STAGING||config.workerReleased!==true||
+ if(config?.enabled!==true||config.supabaseUrl!==STAGING||config.workerReleased!==true||config.queueIdentityVerified!==true||
   typeof pool?.connect!=='function')throw Error('APPLE_NOTIFICATION_WORKER_DISABLED');
  return Object.freeze({
   async claimNext(kind){
-   if(kind!==undefined&&
-    !['reconcile_transaction','reconcile_subscription'].includes(kind))fail();
-   const query=kind===undefined
-    ?'select private.apple_notification_claim_candidate() as claim'
-    :'select private.apple_notification_claim_kind_candidate($1::text) as claim';
-   const args=kind===undefined?[]:[kind];
+   if(!['reconcile_transaction','reconcile_subscription'].includes(kind))fail();
+   const query='select private.apple_notification_queue_claim_candidate($1::text) as claim';
+   const args=[kind];
    return committed(pool,query,args,row=>{
     if(row.claim===null)return null;
     const task=validateTask(row.claim);
-    if(kind!==undefined&&task.action!==kind)fail();
+    if(task.action!==kind)fail();
     return task;
    });
   },
   async finish(task,{decision,receiptId=null,verifiedNoEffect=false,error=null}={}){
    validateTask(task);
    if(!outcome.has(decision)||(error!==null&&!errorCode.has(error))||
-    (decision==='done'&&(!uuid(receiptId)||error!==null||verifiedNoEffect!==false))||
-    (decision==='retry'&&(receiptId!==null||verifiedNoEffect!==true))||
+    verifiedNoEffect!==false||
+    (decision==='done'&&(!uuid(receiptId)||error!==null))||
     (decision==='review'&&receiptId!==null))fail();
-   const query='select private.apple_notification_finish_candidate($1::uuid,$2::bigint,$3::uuid,$4::text,$5::uuid,$6::boolean,$7::text) as state';
+   const query='select private.apple_notification_queue_finish_candidate($1::uuid,$2::bigint,$3::uuid,$4::text,$5::uuid,$6::boolean,$7::text) as state';
    const args=[task.notificationId,task.revision,task.leaseToken,decision,receiptId,verifiedNoEffect,error];
    return committed(pool,query,args,row=>{
-    if(!['done','ready','review'].includes(row.state)||
-      (decision==='done'&&row.state!=='done')||
-      (decision==='review'&&row.state!=='review')||
-      (decision==='retry'&&!['ready','review'].includes(row.state)))fail();
+    if(row.state!==decision)fail();
     return row.state;
    });
   }

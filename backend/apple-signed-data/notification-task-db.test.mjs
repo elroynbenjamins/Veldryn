@@ -14,44 +14,44 @@ function setup(){
  const client={
   async query(sql,args){
    calls.push([sql,args]);
+   if(sql.includes('current_user::text'))return {rows:state.identity??[{role_name:'veldryn_apple_notification_queue_candidate',login_name:'veldryn_apple_notification_queue_login'}]};
    if(sql==='COMMIT'){if(state.failed)throw Error('SECRET_COMMIT_FAILURE');return {command:state.commit}}
-   if(sql.includes('apple_notification_claim_kind_candidate'))return {rows:state.multiple?[{claim:state.claim},{claim:state.claim}]:[{claim:state.claim}]};
-   if(sql.includes('apple_notification_claim_candidate'))return {rows:state.multiple?[{claim:state.claim},{claim:state.claim}]:[{claim:state.claim}]};
-   if(sql.includes('apple_notification_finish_candidate'))return {rows:[{state:state.finish}]};
+   if(sql.includes('apple_notification_queue_claim_candidate'))return {rows:state.multiple?[{claim:state.claim},{claim:state.claim}]:[{claim:state.claim}]};
+   if(sql.includes('apple_notification_queue_finish_candidate'))return {rows:[{state:state.finish}]};
    return {command:sql};
   },
   release:discard=>calls.push(['release',discard]),
  };
  const pool={connect:async()=>client};
- const store=createAppleNotificationTaskStore({config:{enabled:true,supabaseUrl:stage,workerReleased:true},pool});
+ const store=createAppleNotificationTaskStore({config:{enabled:true,supabaseUrl:stage,workerReleased:true,queueIdentityVerified:true},pool});
  return {calls,state,pool,store};
 }
 test('claim is returned only after durable COMMIT with exact leased work identity',async()=>{
  const x=setup();
- assert.deepEqual(await x.store.claimNext(),task);
+ assert.deepEqual(await x.store.claimNext('reconcile_subscription'),task);
  assert.deepEqual(x.calls[0],['BEGIN',undefined]);
- assert.ok(x.calls.some(c=>c[0].includes('apple_notification_claim_candidate')));
+ assert.ok(x.calls.some(c=>c[0].includes('apple_notification_queue_claim_candidate')));
  assert.deepEqual(x.calls.at(-2),['COMMIT',undefined]);
  assert.deepEqual(x.calls.at(-1),['release',false]);
 });
 test('no pending tasks is a committed idle result, not a synthetic lease',async()=>{
  const x=setup();x.state.claim=null;
- assert.equal(await x.store.claimNext(),null);
+ assert.equal(await x.store.claimNext('reconcile_subscription'),null);
  assert.deepEqual(x.calls.at(-1),['release',false]);
 });
 test('verified receipt is bound to the exact lease when marking work done',async()=>{
  const x=setup();
  assert.equal(await x.store.finish(task,{decision:'done',receiptId}),'done');
- const call=x.calls.find(c=>c[0].includes('apple_notification_finish_candidate'));
+ const call=x.calls.find(c=>c[0].includes('apple_notification_queue_finish_candidate'));
  assert.deepEqual(call[1],[task.notificationId,1,task.leaseToken,'done',receiptId,false,null]);
  assert.deepEqual(x.calls.at(-2),['COMMIT',undefined]);
 });
-test('no-effect retry must be explicit, bounded by SQL attempts and fail closed',async()=>{
- const x=setup();x.state.finish='ready';
- assert.equal(await x.store.finish(task,{decision:'retry',verifiedNoEffect:true,error:'provider_unavailable'}),'ready');
- x.calls.length=0;
+test('restricted queue cannot assert no-effect retry and invalid finishes fail closed',async()=>{
+ const x=setup();
  for(const instruction of [
+  {decision:'retry',verifiedNoEffect:true,error:'provider_unavailable'},
   {decision:'retry',verifiedNoEffect:false,error:'provider_unavailable'},
+  {decision:'review',verifiedNoEffect:true},
   {decision:'done',receiptId:'wrong'},
   {decision:'done',receiptId,error:'owner_mismatch'},
   {decision:'review',receiptId},
@@ -63,7 +63,7 @@ test('no-effect retry must be explicit, bounded by SQL attempts and fail closed'
 test('unknown commit, DB failure or invalid SQL receipt never acknowledges success',async()=>{
  for(const patch of [{failed:true},{commit:'ROLLBACK'},{multiple:true}]){
   const x=setup();Object.assign(x.state,patch);
-  await assert.rejects(x.store.claimNext(),/QUEUE_UNAVAILABLE/);
+  await assert.rejects(x.store.claimNext('reconcile_subscription'),/QUEUE_UNAVAILABLE/);
   assert.deepEqual(x.calls.at(-1),['release',true]);
  }
  const x=setup();x.state.finish='ready';
@@ -82,9 +82,9 @@ test('stale, invalid or cross-account task cannot initiate a database transactio
 });
 test('stage and release gates are mandatory; no production task worker',()=>{
  const x=setup();
- for(const config of [{enabled:false,supabaseUrl:stage,workerReleased:true},
+ for(const config of [{enabled:false,supabaseUrl:stage,workerReleased:true,queueIdentityVerified:true},
   {enabled:true,supabaseUrl:stage,workerReleased:false},
-  {enabled:true,supabaseUrl:'https://example.invalid',workerReleased:true}]){
+  {enabled:true,supabaseUrl:'https://example.invalid',workerReleased:true,queueIdentityVerified:true}]){
   assert.throws(()=>createAppleNotificationTaskStore({config,pool:x.pool}),/WORKER_DISABLED/);
  }
 });
@@ -93,7 +93,7 @@ test('permanent-only worker only claims transaction tasks and never Supporter',a
  const x=setup();
  const result=await x.store.claimNext('reconcile_subscription');
  assert.equal(result.action,'reconcile_subscription');
- const claim=x.calls.find(row=>String(row[0]).includes('apple_notification_claim_kind_candidate'));
+ const claim=x.calls.find(row=>String(row[0]).includes('apple_notification_queue_claim_candidate'));
  assert.deepEqual(claim[1],['reconcile_subscription']);
  x.calls.length=0;
  x.state.claim={...task,action:'reconcile_subscription'};
@@ -102,4 +102,21 @@ test('permanent-only worker only claims transaction tasks and never Supporter',a
  x.calls.length=0;
  await assert.rejects(x.store.claimNext('unknown'),/QUEUE_UNAVAILABLE/);
  assert.equal(x.calls.length,0);
+});
+
+test('untyped claims and unverified queue identity cannot touch the queue',async()=>{
+ const x=setup();
+ await assert.rejects(x.store.claimNext(),/QUEUE_UNAVAILABLE/);
+ assert.equal(x.calls.length,0);
+ for(const identity of [[],[{role_name:'postgres',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_notification_queue_candidate',login_name:'postgres'}],
+  [{role_name:'postgres',login_name:'veldryn_apple_notification_queue_login'}],
+  [{role_name:'veldryn_apple_permanent_writer_candidate',login_name:'veldryn_apple_permanent_writer_login'}]]){
+  const y=setup();y.state.identity=identity;
+  await assert.rejects(y.store.claimNext('reconcile_subscription'),/QUEUE_UNAVAILABLE/);
+  await assert.rejects(y.store.finish(task,{decision:'review'}),/QUEUE_UNAVAILABLE/);
+  assert.ok(!y.calls.some(c=>String(c[0]).includes('apple_notification_queue_')));
+  assert.ok(!y.calls.some(c=>c[0]==='COMMIT'));
+  assert.ok(y.calls.some(c=>c[0]==='ROLLBACK'));
+ }
 });

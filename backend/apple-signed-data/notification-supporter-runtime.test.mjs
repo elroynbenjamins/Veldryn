@@ -26,7 +26,7 @@ function fixture(){
  const state={task:{...task},ownerKnown:true,ownerFenced:false,
   current:{...tx},event:{...event},renewal:{...renewal},
   providerFailure:false,commit:'COMMIT',preflightFailure:false};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,writerIdentityVerified:true,
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,writerIdentityVerified:true,queueIdentityVerified:true,
   providerVerified:true,verifierReady:true,supporterConfirmed:true,
   subscriptionSettlementVerified:true};
  const db={query:async(sql,args)=>{calls.push(['ownerRead',args]);
@@ -34,7 +34,8 @@ function fixture(){
    app_account_token:token,fenced:state.ownerFenced,is_anonymous:false}]:[]}}};
  const pool={connect:async()=>{let kind='';return {
   async query(sql,args){
-   if(sql.includes('apple_notification_claim_kind_candidate')){
+   if(sql.includes('current_user::text'))return {rows:state.queueIdentity??[{role_name:'veldryn_apple_notification_queue_candidate',login_name:'veldryn_apple_notification_queue_login'}]};
+   if(sql.includes('apple_notification_queue_claim_candidate')){
     kind='claim';calls.push(['claim',args]);return {rows:[{claim:state.task}]};
    }
    if(sql.includes('apple_notification_commit_supporter_candidate')){
@@ -43,7 +44,7 @@ function fixture(){
      transactionId:'1002',currentTransactionId:'1005',
      originalTransactionId:'1001',productId:'Supporter',disposition:'delivered'}}]};
    }
-   if(sql.includes('apple_notification_finish_candidate')){
+   if(sql.includes('apple_notification_queue_finish_candidate')){
     kind='finish';calls.push(['finish',args]);
     return {rows:[{state:args[3]==='done'?'done':'review'}]};
    }
@@ -162,7 +163,7 @@ test('missing source, verifier or Supporter release attestation disables compose
  const x=fixture();
  for(const patch of [{workerReleased:false},{providerVerified:false},
   {verifierReady:false},{supporterConfirmed:false},
-  {subscriptionSettlementVerified:false},{preflightVerified:false},{writerIdentityVerified:false},{supabaseUrl:'https://example.invalid'}]){
+  {subscriptionSettlementVerified:false},{preflightVerified:false},{writerIdentityVerified:false},{queueIdentityVerified:false},{supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleSandboxSupporterNotificationWorker({
    config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,settlementPool:x.settlementPool,provider:x.provider,
    verifier:x.verifier,now:()=>now}),/DISABLED/);
@@ -184,4 +185,10 @@ test('a privileged or wrong writer identity cannot settle or finish as done',asy
  assert.deepEqual(await x.create().runOnce(),{status:'review'});
  assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
  assert.equal(x.calls.find(c=>c[0]==='finish')[1][3],'review');
+});
+
+test('incorrect queue identity fails before claim, owner lookup or settlement',async()=>{
+ const x=fixture();x.state.queueIdentity=[{role_name:'postgres',login_name:'postgres'}];
+ await assert.rejects(x.create().runOnce(),/QUEUE_UNAVAILABLE/);
+ assert.ok(!x.calls.some(c=>['claim','ownerRead','settlement','finish'].includes(c[0])));
 });

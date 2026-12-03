@@ -19,6 +19,7 @@ on:
       - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
       - 'backend/tests/eq2-training-sql-disposable.cjs'
       - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
+      - 'backend/tests/eq2-training-progression-simulation.cjs'
       - 'tools/gathering-v2-settlement-review.mjs'
       - 'tools/gathering-v2-yield-review.mjs'
       - 'tools/gathering-v2-modifier-review.mjs'
@@ -95,6 +96,16 @@ jobs:
       - name: Validate duration queue handoff and offline settlement
         working-directory: backend
         run: node tests/eq2-training-queue-sql-disposable.cjs
+      - name: Simulate independent T1-T5 gathering and Tailoring progression
+        working-directory: backend
+        run: |
+          node tests/eq2-training-progression-simulation.cjs > "$RUNNER_TEMP/eq2-training-progression.json"
+          cat "$RUNNER_TEMP/eq2-training-progression.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eq2-training-progression-${{ github.sha }}
+          path: ${{ runner.temp }}/eq2-training-progression.json
+          retention-days: 14
       - name: Validate concrete non-equipment fabric consumer bills
         working-directory: backend
         run: |

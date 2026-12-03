@@ -21,8 +21,8 @@ export async function runCompletionTransactionReviewV2(){
      async lockOwnedCharacter(i){return owned.has(key(i));},
      async loadLedger(i){const v=nextLedgers.get(key(i));if(!v)throw Error('missing_ledger');return v;},
      async loadTerminalVictory(id){const e=receipts.get(id);return e?structuredClone(e):undefined;},
-     async reserveReceiptIdentity(id,i,boss,input,event){
-      const fingerprint=JSON.stringify([i.accountId,i.characterId,boss,input,event]),prior=nextUsed.get(id);
+     async reserveReceiptIdentity(id,i,boss,input,event,ruleset,quest,questReceipt){
+      const fingerprint=JSON.stringify([i.accountId,i.characterId,boss,input,event,ruleset,quest,questReceipt]),prior=nextUsed.get(id);
       if(prior!==undefined)return prior===fingerprint?'same':'conflict';
       nextUsed.set(id,fingerprint);return 'inserted';
      },

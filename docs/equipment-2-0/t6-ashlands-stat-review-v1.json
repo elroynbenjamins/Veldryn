@@ -1,0 +1,3273 @@
+{
+  "schemaVersion": "eq2-ashlands-t6-stat-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "source": {
+    "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+    "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+  },
+  "sourceReferences": [
+    {
+      "path": "docs/equipment-2-0/t5-catalogue-expansion-review-v4.json",
+      "ref": "087be0d98978c7fdf4889f9a1c4f74c13cafb233",
+      "blob": "38defcd1b31b348e0a27d38b83b5421f1b4e5e52"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-base-stats.ts",
+      "ref": "f2cff0a965e2f047f45ff82745b06e88206fb171"
+    },
+    {
+      "path": "backend/src/server/combat/v2/choice-elemental-equipment.ts",
+      "ref": "f2cff0a965e2f047f45ff82745b06e88206fb171"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "t5SameSlotRoleProfileReferenceIndex": 100,
+    "standardT6Index": 118,
+    "specializedT6Index": 115,
+    "normalizedIndicesNotRawStats": true,
+    "finalT5BaselinePending": true,
+    "maxBaseStats": 2,
+    "innatesNotRarityOrQualityScaled": true,
+    "elementalRollCandidateBps": [
+      350,
+      450
+    ],
+    "elementalRollReplacesExistingRoll": true,
+    "elementalRollCount": null,
+    "existingGearElementCapBps": 1200,
+    "existingCombinedDamageCapBps": 2500,
+    "existingCombinedResistanceCapBps": 2000,
+    "elementalCapsUnchanged": true,
+    "elementalWardChannelRequiresReconciliation": true,
+    "engineCurrentlyRejectsT6": true,
+    "noTenacityOrResolute": true,
+    "conditionalEffectsRequireEngineSupport": true
+  },
+  "sets": [
+    {
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "defense_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 16,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "max_hp_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "max_hp_shield_pct",
+            "bps": 600,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        },
+        {
+          "pieces": 6,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 200,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "profile": "attack_defense",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "successful_block",
+            "stat": "attack_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 18,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "elemental_ward_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "profile": "attack_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "crit_rate_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "profile": "attack_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "accuracy_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "haste_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 5,
+            "internalCooldownSeconds": 18,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "profile": "attack_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "evasion_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "successful_evade",
+            "stat": "attack_pct",
+            "bps": 500,
+            "unit": "relative_percent",
+            "durationSeconds": 5,
+            "internalCooldownSeconds": 18,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "profile": "attack_defense",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "penetration_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "penetration_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 18,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        },
+        {
+          "pieces": 6,
+          "effect": {
+            "kind": "static_review",
+            "stat": "attack_pct",
+            "bps": 200,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "profile": "healing_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "healing_power_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "effective_direct_heal",
+            "stat": "healing_power_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 5,
+            "internalCooldownSeconds": 18,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "profile": "healing_attack",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "haste_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "profile": "healing_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "max_hp_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "effective_direct_heal",
+            "stat": "defense_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "healed_target",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        },
+        {
+          "pieces": 6,
+          "effect": {
+            "kind": "static_review",
+            "stat": "healing_power_pct",
+            "bps": 200,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "profile": "healing_defense",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "elemental_ward_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "effective_direct_heal",
+            "stat": "elemental_ward_pp",
+            "bps": 200,
+            "unit": "percentage_points",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "healed_target",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "profile": "attack_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "evasion_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "successful_evade",
+            "stat": "ability_damage_pct",
+            "bps": 600,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 18,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "profile": "healing_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "healing_power_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "effective_direct_heal",
+            "stat": "max_hp_shield_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "healed_target",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        },
+        {
+          "pieces": 6,
+          "effect": {
+            "kind": "static_review",
+            "stat": "haste_pct",
+            "bps": 200,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "max_hp_shield_pct",
+            "bps": 600,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        },
+        {
+          "pieces": 6,
+          "effect": {
+            "kind": "static_review",
+            "stat": "max_hp_pct",
+            "bps": 200,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "profile": "attack_defense",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "max_hp_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "successful_block",
+            "stat": "attack_pct",
+            "bps": 500,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "max_hp_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "defense_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERCLASP_AEGIS",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "elemental_ward_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_BASALT_FRAME",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDER_TALONS",
+      "profile": "attack_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "crit_rate_pp",
+            "bps": 150,
+            "unit": "percentage_points"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD",
+      "profile": "attack_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "ability_damage_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN",
+      "profile": "healing_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "healing_power_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_LINK",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "max_hp_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "profile": "defense_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "defense_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_hit",
+            "stat": "max_hp_shield_pct",
+            "bps": 500,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "profile": "attack_defense",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "penetration_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "eligible_direct_critical",
+            "stat": "ability_damage_pct",
+            "bps": 600,
+            "unit": "relative_percent",
+            "durationSeconds": 5,
+            "internalCooldownSeconds": 20,
+            "recipient": "wearer",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "profile": "healing_health",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effect": {
+            "kind": "static_review",
+            "stat": "healing_power_pct",
+            "bps": 300,
+            "unit": "relative_percent"
+          }
+        },
+        {
+          "pieces": 4,
+          "effect": {
+            "kind": "conditional_review",
+            "trigger": "effective_direct_heal",
+            "stat": "max_hp_shield_pct",
+            "bps": 400,
+            "unit": "relative_percent",
+            "durationSeconds": 6,
+            "internalCooldownSeconds": 20,
+            "recipient": "healed_target",
+            "refresh": "no_stack_no_refresh",
+            "excluded": [
+              "periodic",
+              "self_damage",
+              "true_damage",
+              "duplicate_event",
+              "proc_generated_event"
+            ],
+            "implementationApproved": false
+          }
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_OATHPLATE_HELMET",
+      "slot": "helmet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_OATHPLATE_CHEST",
+      "slot": "chest",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_OATHPLATE_LEGS",
+      "slot": "legs",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_OATHPLATE_CAPE",
+      "slot": "cape",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEWATCH_HELMET",
+      "slot": "helmet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEWATCH_CHEST",
+      "slot": "chest",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEWATCH_LEGS",
+      "slot": "legs",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
+      "slot": "boots",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEWATCH_CAPE",
+      "slot": "cape",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEWATCH_RING",
+      "slot": "ring",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEBRAND_GLOVES",
+      "slot": "gloves",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEBRAND_BOOTS",
+      "slot": "boots",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
+      "slot": "amulet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_RIMEBRAND_RING",
+      "slot": "ring",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_SNOWVEIL_HELMET",
+      "slot": "helmet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_SNOWVEIL_GLOVES",
+      "slot": "gloves",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_SNOWVEIL_BOOTS",
+      "slot": "boots",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
+      "slot": "gloves",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
+      "slot": "boots",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WHITEFANG_CAPE",
+      "slot": "cape",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_FARWIND_HELMET",
+      "slot": "helmet",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_FARWIND_GLOVES",
+      "slot": "gloves",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "slot": "amulet",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_FARWIND_RING",
+      "slot": "ring",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_NIGHTGLASS_CHEST",
+      "slot": "chest",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_LEGS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_NIGHTGLASS_LEGS",
+      "slot": "legs",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS",
+      "slot": "boots",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CAPE",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_NIGHTGLASS_CAPE",
+      "slot": "cape",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_AVALANCHE_HELMET",
+      "slot": "helmet",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_AVALANCHE_CHEST",
+      "slot": "chest",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_AVALANCHE_LEGS",
+      "slot": "legs",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_AVALANCHE_BOOTS",
+      "slot": "boots",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_AVALANCHE_AMULET",
+      "slot": "amulet",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_AVALANCHE_RING",
+      "slot": "ring",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
+      "slot": "chest",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES",
+      "slot": "gloves",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
+      "slot": "cape",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_AMULET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_DAWNWEAVE_AMULET",
+      "slot": "amulet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
+      "slot": "helmet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_STORMTHREAD_GLOVES",
+      "slot": "gloves",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_STORMTHREAD_BOOTS",
+      "slot": "boots",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WINTERROOT_HELMET",
+      "slot": "helmet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CHEST",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WINTERROOT_CHEST",
+      "slot": "chest",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_LEGS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WINTERROOT_LEGS",
+      "slot": "legs",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WINTERROOT_BOOTS",
+      "slot": "boots",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CAPE",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WINTERROOT_CAPE",
+      "slot": "cape",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_RING",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_WINTERROOT_RING",
+      "slot": "ring",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_ECHOHIDE_HELMET",
+      "slot": "helmet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_ECHOHIDE_LEGS",
+      "slot": "legs",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_ECHOHIDE_BOOTS",
+      "slot": "boots",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+      "t5ReferenceId": "EQ2_LAUNCH_T5_ECHOHIDE_RING",
+      "slot": "ring",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+      "t5ReferenceId": "EQ2_RARE_T5_SHARDRUNNER_GLOVES",
+      "slot": "gloves",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "evasion_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+      "t5ReferenceId": "EQ2_RARE_T5_SHARDRUNNER_BOOTS",
+      "slot": "boots",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "evasion_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+      "t5ReferenceId": "EQ2_RARE_T5_SHARDRUNNER_CAPE",
+      "slot": "cape",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "evasion_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+      "t5ReferenceId": "EQ2_RARE_T5_SHARDRUNNER_AMULET",
+      "slot": "amulet",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "evasion_pp",
+        "bps": 150,
+        "unit": "percentage_points"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
+      "t5ReferenceId": "EQ2_RARE_T5_DAWNSPIRE_HELMET",
+      "slot": "helmet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+      "t5ReferenceId": "EQ2_RARE_T5_DAWNSPIRE_CHEST",
+      "slot": "chest",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+      "t5ReferenceId": "EQ2_RARE_T5_DAWNSPIRE_GLOVES",
+      "slot": "gloves",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+      "t5ReferenceId": "EQ2_RARE_T5_DAWNSPIRE_BOOTS",
+      "slot": "boots",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+      "t5ReferenceId": "EQ2_RARE_T5_DAWNSPIRE_CAPE",
+      "slot": "cape",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
+      "t5ReferenceId": "EQ2_RARE_T5_DAWNSPIRE_RING",
+      "slot": "ring",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+      "t5ReferenceId": "EQ2_RARE_T5_CITADEL_HELMET",
+      "slot": "helmet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+      "t5ReferenceId": "EQ2_RARE_T5_CITADEL_CHEST",
+      "slot": "chest",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+      "t5ReferenceId": "EQ2_RARE_T5_CITADEL_LEGS",
+      "slot": "legs",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+      "t5ReferenceId": "EQ2_RARE_T5_CITADEL_BOOTS",
+      "slot": "boots",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+      "t5ReferenceId": "EQ2_RARE_T5_CITADEL_CAPE",
+      "slot": "cape",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+      "t5ReferenceId": "EQ2_RARE_T5_CITADEL_RING",
+      "slot": "ring",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+      "t5ReferenceId": "EQ2_RARE_T5_BLOODSTEEL_GLOVES",
+      "slot": "gloves",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+      "t5ReferenceId": "EQ2_RARE_T5_BLOODSTEEL_BOOTS",
+      "slot": "boots",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+      "t5ReferenceId": "EQ2_RARE_T5_BLOODSTEEL_AMULET",
+      "slot": "amulet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
+      "t5ReferenceId": "EQ2_RARE_T5_BLOODSTEEL_RING",
+      "slot": "ring",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
+      "t5ReferenceId": "EQ2_WEAPON_T5_IRONWARDEN",
+      "slot": "weapon",
+      "role": "tank",
+      "classRestriction": "IRONWARDEN",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "sword",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
+      "t5ReferenceId": "EQ2_WEAPON_T5_BASTION",
+      "slot": "weapon",
+      "role": "tank",
+      "classRestriction": "BASTION",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "shieldblade",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
+      "t5ReferenceId": "EQ2_WEAPON_T5_DREADGUARD",
+      "slot": "weapon",
+      "role": "tank",
+      "classRestriction": "DREADGUARD",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "chained_scourge",
+        "weights": {
+          "blunt": 70,
+          "slashing": 30
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+      "t5ReferenceId": "EQ2_WEAPON_T5_WAYFINDER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "WAYFINDER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "bow",
+        "weights": {
+          "piercing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+      "t5ReferenceId": "EQ2_WEAPON_T5_RAVAGER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "RAVAGER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "greatblade",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
+      "t5ReferenceId": "EQ2_WEAPON_T5_HEXWEAVER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "HEXWEAVER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "wand",
+        "weights": null,
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
+      "t5ReferenceId": "EQ2_WEAPON_T5_KNIFE_DANCER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "KNIFE_DANCER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "paired_blades",
+        "weights": {
+          "piercing": 60,
+          "slashing": 40
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+      "t5ReferenceId": "EQ2_WEAPON_T5_DAWNKEEPER",
+      "slot": "weapon",
+      "role": "support",
+      "classRestriction": "DAWNKEEPER",
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "mace",
+        "weights": {
+          "blunt": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+      "t5ReferenceId": "EQ2_WEAPON_T5_STONECALLER",
+      "slot": "weapon",
+      "role": "support",
+      "classRestriction": "STONECALLER",
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "staff",
+        "weights": {
+          "blunt": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_IRONWARDEN",
+      "t5ReferenceId": "EQ2_OFFHAND_T5_IRONWARDEN",
+      "slot": "offhand",
+      "role": "tank",
+      "classRestriction": "IRONWARDEN",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
+      "t5ReferenceId": "EQ2_OFFHAND_T5_BASTION",
+      "slot": "offhand",
+      "role": "tank",
+      "classRestriction": "BASTION",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_HEXWEAVER",
+      "t5ReferenceId": "EQ2_OFFHAND_T5_HEXWEAVER",
+      "slot": "offhand",
+      "role": "damage",
+      "classRestriction": "HEXWEAVER",
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER",
+      "t5ReferenceId": "EQ2_OFFHAND_T5_DAWNKEEPER",
+      "slot": "offhand",
+      "role": "support",
+      "classRestriction": "DAWNKEEPER",
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+      "t5ReferenceId": "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET",
+      "slot": "helmet",
+      "role": "all",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
+      "t5ReferenceId": "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING",
+      "slot": "ring",
+      "role": "all",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+      "t5ReferenceId": "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST",
+      "slot": "chest",
+      "role": "all",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
+      "t5ReferenceId": "EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE",
+      "slot": "cape",
+      "role": "all",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "max_hp_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
+      "t5ReferenceId": "EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET",
+      "slot": "helmet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE",
+      "t5ReferenceId": "EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE",
+      "slot": "cape",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+      "t5ReferenceId": "EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST",
+      "slot": "chest",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+      "t5ReferenceId": "EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS",
+      "slot": "legs",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
+      "t5ReferenceId": "EQ2_COMBO_T5_GLACIER_TALONS_GLOVES",
+      "slot": "gloves",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS",
+      "t5ReferenceId": "EQ2_COMBO_T5_GLACIER_TALONS_BOOTS",
+      "slot": "boots",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
+      "t5ReferenceId": "EQ2_COMBO_T5_ASTRAL_RIME_CAPE",
+      "slot": "cape",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+      "t5ReferenceId": "EQ2_COMBO_T5_ASTRAL_RIME_RING",
+      "slot": "ring",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
+      "t5ReferenceId": "EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS",
+      "slot": "legs",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+      "t5ReferenceId": "EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET",
+      "slot": "amulet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
+      "t5ReferenceId": "EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES",
+      "slot": "gloves",
+      "role": "all",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
+      "t5ReferenceId": "EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET",
+      "slot": "amulet",
+      "role": "all",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense"
+      ],
+      "baseBudgetIndex": 118,
+      "baseValues": null,
+      "innate": null,
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_HELMET",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET",
+      "slot": "helmet",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_CHEST",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST",
+      "slot": "chest",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_LEGS",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS",
+      "slot": "legs",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_RING",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING",
+      "slot": "ring",
+      "role": "tank",
+      "classRestriction": null,
+      "baseProfile": [
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_GLOVES",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES",
+      "slot": "gloves",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "penetration_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_BOOTS",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS",
+      "slot": "boots",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "penetration_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_CAPE",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE",
+      "slot": "cape",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "penetration_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_AMULET",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET",
+      "slot": "amulet",
+      "role": "damage",
+      "classRestriction": null,
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "penetration_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_HELMET",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET",
+      "slot": "helmet",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CHEST",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST",
+      "slot": "chest",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CAPE",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE",
+      "slot": "cape",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_RING",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING",
+      "slot": "ring",
+      "role": "support",
+      "classRestriction": null,
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_IRONWARDEN",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN",
+      "slot": "weapon",
+      "role": "tank",
+      "classRestriction": "IRONWARDEN",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "sword",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_BASTION",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_BASTION",
+      "slot": "weapon",
+      "role": "tank",
+      "classRestriction": "BASTION",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "shieldblade",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_DREADGUARD",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DREADGUARD",
+      "slot": "weapon",
+      "role": "tank",
+      "classRestriction": "DREADGUARD",
+      "baseProfile": [
+        "attackPower",
+        "defense"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "chained_scourge",
+        "weights": {
+          "blunt": 70,
+          "slashing": 30
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_WAYFINDER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_WAYFINDER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "WAYFINDER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "bow",
+        "weights": {
+          "piercing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_RAVAGER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "RAVAGER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "greatblade",
+        "weights": {
+          "slashing": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_HEXWEAVER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_HEXWEAVER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "HEXWEAVER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "wand",
+        "weights": null,
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_KNIFE_DANCER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_KNIFE_DANCER",
+      "slot": "weapon",
+      "role": "damage",
+      "classRestriction": "KNIFE_DANCER",
+      "baseProfile": [
+        "attackPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "paired_blades",
+        "weights": {
+          "piercing": 60,
+          "slashing": 40
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_DAWNKEEPER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DAWNKEEPER",
+      "slot": "weapon",
+      "role": "support",
+      "classRestriction": "DAWNKEEPER",
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "mace",
+        "weights": {
+          "blunt": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_STONECALLER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_STONECALLER",
+      "slot": "weapon",
+      "role": "support",
+      "classRestriction": "STONECALLER",
+      "baseProfile": [
+        "healingPower"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": {
+        "family": "staff",
+        "weights": {
+          "blunt": 100
+        },
+        "scope": "authored_direct_physical_hits_only",
+        "spellDamageUnchanged": true
+      },
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_IRONWARDEN",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN",
+      "slot": "offhand",
+      "role": "tank",
+      "classRestriction": "IRONWARDEN",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_BASTION",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION",
+      "slot": "offhand",
+      "role": "tank",
+      "classRestriction": "BASTION",
+      "baseProfile": [
+        "defense",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "defense_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_HEXWEAVER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER",
+      "slot": "offhand",
+      "role": "damage",
+      "classRestriction": "HEXWEAVER",
+      "baseProfile": [
+        "attackPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "ability_damage_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_DAWNKEEPER",
+      "t5ReferenceId": "EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER",
+      "slot": "offhand",
+      "role": "support",
+      "classRestriction": "DAWNKEEPER",
+      "baseProfile": [
+        "healingPower",
+        "maxHp"
+      ],
+      "baseBudgetIndex": 115,
+      "baseValues": null,
+      "innate": {
+        "stat": "healing_power_pct",
+        "bps": 250,
+        "unit": "relative_percent"
+      },
+      "randomAffixCount": null,
+      "physicalProfile": null,
+      "releaseApproved": false
+    }
+  ]
+}

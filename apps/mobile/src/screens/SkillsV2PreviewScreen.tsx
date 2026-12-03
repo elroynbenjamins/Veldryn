@@ -207,7 +207,7 @@ export function SkillsV2PreviewScreen({
    </Pressable>
    {showDetail||expanded===index?<View style={s.detail}>
     <Text style={s.helper}>{skill.description}</Text>
-    <SkillEffectPreviewV2 key={classId+':'+skill.name} classId={classId} name={skill.name}/>
+    <SkillEffectPreviewV2 key={classId+':'+skill.name} classId={classId} name={skill.name} variant={unlocked?skill.variants[variantIndex]:undefined}/>
     <Text style={s.fieldLabel}>VARIANT</Text>
     {skill.variants.map((variant,k)=><View key={variant} style={s.variantChoice}>
       <Chip title={variant} hint={level<20&&k>0?'Unlocks at level 20':undefined}
@@ -233,6 +233,7 @@ export function SkillsV2PreviewScreen({
      <Text style={s.mutedSmall}>Lv 50 capstone: {spec.capstone}</Text>
     </View>)}
    </View>:<Text style={s.helper}>Choose one of two specializations at level 10.</Text>}
+   {level>=10?<SkillEffectPreviewV2 key={classId+':capstone:'+specialization.capstone} classId={classId} name={specialization.capstone} capstone/>:null}
   </SectionV2>
   <SectionV2 title="Active skills" domain="combat" summary={capacity+' slots'}>
    {Array.from({length:capacity},(_,i)=>{

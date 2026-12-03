@@ -94,7 +94,7 @@ alter table private.erasure_session_reconcile_proof_candidate enable row level s
 revoke all on private.erasure_session_reconcile_proof_candidate from public,anon,authenticated,service_role;
 
 create function private.erasure_session_reconcile_observe_candidate(a uuid,r uuid,v bigint)
-returns jsonb language plpgsql volatile security invoker set search_path='' set row_security=off as $
+returns jsonb language plpgsql volatile security invoker set search_path='' set row_security=off as $$
 declare j private.account_erasure_jobs_candidate%rowtype; p private.erasure_session_reconcile_proof_candidate%rowtype;
 begin
  if a is null or r is null or v is null then return null;end if;
@@ -114,17 +114,17 @@ begin
  'previousExecutorQuiesced',p.previous_executor_quiesced,'writeFenced',true,'allWriterPathsFenced',p.all_writers_fenced,'newSessionsDenied',p.new_sessions_denied,'staleJwtWritesDenied',p.stale_jwt_denied,
  'sessionsAbsent',not exists(select 1 from auth.sessions where user_id=a),
  'refreshTokensAbsent',not exists(select 1 from auth.refresh_tokens where user_id=a::text or session_id in (select id from auth.sessions where user_id=a)));
-end $;
+end $$;
 
 create function private.erasure_session_reconcile_record_candidate(a uuid,r uuid,v bigint,eid uuid)
-returns boolean language plpgsql volatile security invoker set search_path='' set row_security=off as $
+returns boolean language plpgsql volatile security invoker set search_path='' set row_security=off as $$
 declare o jsonb;
 begin
  o:=private.erasure_session_reconcile_observe_candidate(a,r,v);
  if o is null or o->'sessionsAbsent' is distinct from 'true'::jsonb or o->'refreshTokensAbsent' is distinct from 'true'::jsonb or eid is null then return false;end if;
  perform private.erasure_record_candidate(a,r,v,null,'verified_effect',eid,jsonb_build_object('serverVerified',true,'sessionsRevoked',true,'staleJwtWritesDenied',true,'operationKey',a::text||':'||r::text||':revoke_sessions','revision',v));
  return true;
-end $;
+end $$;
 revoke all on function private.erasure_session_reconcile_observe_candidate(uuid,uuid,bigint),private.erasure_session_reconcile_record_candidate(uuid,uuid,bigint,uuid) from public,anon,authenticated,service_role;
 
 -- Direct worker calls must also require proof and clean up session orchestration.

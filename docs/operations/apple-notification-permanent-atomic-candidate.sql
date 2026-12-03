@@ -54,7 +54,9 @@ begin
  where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'ACCOUNT_FENCED_OR_UNREGISTERED';end if;
  select is_anonymous into v_anonymous from auth.users
- where id=v_event.account_id for share;
+ where id=v_event.account_id;
+ -- The shared account erasure gate already serializes trusted deletion.
+ -- Do not grant the restricted writer UPDATE on Auth merely for FOR SHARE.
  if not found or v_anonymous is distinct from false
  then raise exception 'ACCOUNT_NOT_LINKED';end if;
 

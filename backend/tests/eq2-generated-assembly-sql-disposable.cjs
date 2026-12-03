@@ -124,7 +124,7 @@ async function main(){
  try{
   await db.exec(readFileSync(join(__dirname,'fixtures/eq2-starter-materials/disposable-ledger.sql'),'utf8'));
   const pilot=new Set((await db.query('select id from eq2_starter_qa.materials')).rows.map(r=>r.id));
-  const rows=[...demand.values()].map(({assemblyPieces,rawPieces,processingPieces,...d})=>({...d,assemblyRecipes:assemblyPieces.size,rawDependencyRecipes:rawPieces.size,processingRecipes:processingPieces.size,registeredInPilot:pilot.has(d.id),productionAuthorityVerified:false})).sort((a,b)=>a.tier-b.tier||b.assemblyRecipes-a.assemblyRecipes||a.id.localeCompare(b.id));
+  const rows=[...demand.values()].map(({assemblyPieces,rawPieces,processingPieces,...d})=>({...d,dependentRecipes:new Set([...assemblyPieces,...rawPieces,...processingPieces]).size,assemblyRecipes:assemblyPieces.size,rawDependencyRecipes:rawPieces.size,processingRecipes:processingPieces.size,registeredInPilot:pilot.has(d.id),productionAuthorityVerified:false})).sort((a,b)=>a.tier-b.tier||b.assemblyRecipes-a.assemblyRecipes||a.id.localeCompare(b.id));
   // Coverage of identity alone is not source authority. For every required
   // raw/component ID, name the concrete acquisition path or unresolved gap.
   for(const row of rows){
@@ -148,8 +148,11 @@ async function main(){
   assert.equal(blocked.filter(r=>r.terms.tier<=2).length,0,'Asterfall direct registration drift');
   assert(rows.filter(r=>r.tier<=2).every(r=>r.registeredInPilot),'Asterfall recursive registration drift');
   const report={status:'BLOCKED_PRODUCTION_SOURCE_AUTHORITY',recipeCount:469,materialIdentities:rows.length,directIngredients:rows.filter(r=>r.assemblyRecipes).length,rawIdentities:rows.filter(r=>r.rawDependencyRecipes).length,processingIdentities:rows.filter(r=>r.processingRecipes).length,pilotRegistered:rows.filter(r=>r.registeredInPilot).length,pilotMissing:rows.filter(r=>!r.registeredInPilot).length,recipesMissingDirectRegistration:blocked.length,tiers:[1,2,3,4,5].map(t=>({tier:t,recipes:stage.recipes.filter(r=>r.terms.tier===t).length,missingDirect:blocked.filter(r=>r.terms.tier===t).length})),materials:rows};
+  assert.equal(rows.length,80,'Launch material graph scope changed');
+  assert.equal(rows.filter(r=>r.kind==='raw').length,41);
+  assert.equal(rows.filter(r=>r.kind==='component').length,39);
   report.sourceCoverage=Object.fromEntries([...new Set(rows.map(r=>r.acquisition.status))].map(s=>[s,rows.filter(r=>r.acquisition.status===s).length]));
-  report.visualPriority=rows.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART'||r.iconStatus==='SHARED_ART_REVIEW').map(r=>({id:r.id,tier:r.tier,iconStatus:r.iconStatus,dependentRecipes:Math.max(r.assemblyRecipes,r.rawDependencyRecipes,r.processingRecipes)})).sort((a,b)=>b.dependentRecipes-a.dependentRecipes||a.id.localeCompare(b.id));
+  report.visualPriority=rows.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART'||r.iconStatus==='SHARED_ART_REVIEW').map(r=>({id:r.id,tier:r.tier,iconStatus:r.iconStatus,dependentRecipes:r.dependentRecipes})).sort((a,b)=>b.dependentRecipes-a.dependentRecipes||a.id.localeCompare(b.id));
   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify({...report,materials:undefined},null,2));
   await db.exec("insert into eq2_starter_qa.accounts values ('qa-generated-account',1); insert into eq2_starter_qa.characters values ('qa-generated-hero','qa-generated-account'); insert into eq2_starter_qa.training_wallets(character_id,gold,tailoring_xp,smithing_xp) values ('qa-generated-hero',1000000000,0,0)");

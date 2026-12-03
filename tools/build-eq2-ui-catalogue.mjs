@@ -68,7 +68,7 @@ export function renderCatalogue(data){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [dir,out]=process.argv.slice(2);assert(dir&&out,'Pass pinned source directory and output TS path');
  const input={};
- for(const [key,,,blob] of [...PINS,...EXTRA_PINS]){const bytes=readFileSync(dir+'/'+key);assert.equal(createHash('sha1').update('blob '+bytes.length+'\\0'.replace('\\0','\0')).update(bytes).digest('hex'),blob,key);input[key]=bytes.toString('utf8');}
+ for(const [key,,,blob] of [...PINS,...EXTRA_PINS]){const bytes=readFileSync(dir+'/'+key);assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),blob,key);input[key]=bytes.toString('utf8');}
  const evidence={skills:readFileSync('apps/mobile/src/content/skills.ts','utf8'),herbalism:readFileSync('apps/mobile/src/content/herbalism.ts','utf8')};
  writeFileSync(out,renderCatalogue(projectCatalogue(input,evidence)));
 }

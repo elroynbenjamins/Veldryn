@@ -87,6 +87,13 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  assert.equal(report.registrySize,82);assert.equal(report.registeredRequired,80);assert.equal(report.affectedRecipes,0);assert.equal(report.affectedDirectRecipes,0);
  assert.equal(report.byStatus.gathering_qa,21);assert.equal(report.byStatus.combat_sink_policy_required,18);assert.equal(report.byStatus.completed_source_receipt_qa,2);assert.equal(report.byStatus.source_receipt_needed??0,0);
  assert.deepEqual(report.materials.filter(m=>['ASTRAL_SCRIPT','EQ2_NEEDLEFANG_PELT'].includes(m.id)).map(m=>[m.id,m.affectedRecipes,m.earliestEnemyLevel]).sort(),[['ASTRAL_SCRIPT',25,39],['EQ2_NEEDLEFANG_PELT',17,52]]);
+ // Negative regression: a missing registration remains a blocker even when
+ // all source adapters exist. Never expand the fixed QA registry here.
+ const earlier=auditUiCustody({pieces:extract('LAUNCH_PIECES_V2'),materials:extract('LAUNCH_MATERIALS_V2'),registry:registry.filter(id=>!['ASTRAL_SCRIPT','EQ2_NEEDLEFANG_PELT'].includes(id)),processing,gathering:gather.TRAINING_GATHER_SOURCES,receiptOutputs,combatMaterialIds:combat.CORE_COMBAT_MATERIAL_IDS,authoredSources});
+ assert.equal(earlier.registeredRequired,78);assert.equal(earlier.affectedRecipes,42);
+ assert.equal(earlier.affectedDirectRecipes,42);
+ assert.deepEqual(earlier.missing.map(m=>[m.id,m.affectedRecipes]).sort(),[['ASTRAL_SCRIPT',25],['EQ2_NEEDLEFANG_PELT',17]]);
+ assert.throws(()=>auditUiCustody({pieces:extract('LAUNCH_PIECES_V2'),materials:extract('LAUNCH_MATERIALS_V2'),registry,processing,gathering:gather.TRAINING_GATHER_SOURCES,receiptOutputs,combatMaterialIds:[...combat.CORE_COMBAT_MATERIAL_IDS,starter.STARTER_PELT],authoredSources}),/overlapping combat source/);
  writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify({...report,materials:undefined,recipes:undefined},null,2));
 }

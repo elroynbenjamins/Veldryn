@@ -235,6 +235,41 @@ begin
   purchase_id,1,(claim->>'leaseToken')::uuid,'done',receipt,false,null)
   is distinct from 'done' then raise exception 'RECEIPT_NOT_FINISHED';end if;
 
+ -- A second linked account with a real lease cannot take the first
+ -- account's already-owned Apple chain or create a receipt for it.
+ insert into auth.users values('00000000-0000-4000-8000-000000000004',false);
+ insert into private.account_erasure_write_fence_candidate values
+  ('00000000-0000-4000-8000-000000000004',false);
+ insert into private.account_erasure_serial_gate_candidate(account_id)
+  values('00000000-0000-4000-8000-000000000004');
+ insert into private.apple_account_bindings_candidate(account_id,app_account_token)
+  values('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005');
+ perform private.apple_accept_notification_candidate(
+  'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',repeat('9',64),signed_time,'ONE_TIME_CHARGE',
+  'reconcile_transaction','00000000-0000-4000-8000-000000000004','1001','1009');
+ claim:=private.apple_notification_claim_kind_candidate('reconcile_transaction');
+ if claim->>'notificationId' is distinct from 'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc'
+ then raise exception 'CROSS_OWNER_CLAIM_WRONG';end if;
+ execute 'set local role veldryn_apple_permanent_writer_candidate';
+ denied:=false;
+ begin
+  perform private.apple_notification_commit_permanent_candidate(
+   'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',1,(claim->>'leaseToken')::uuid,
+   'vip','1009','1001',buy_time,signed_time,null,repeat('9',64));
+ exception when raise_exception then
+  if sqlerrm<>'CHAIN_CONFLICT' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'CROSS_ACCOUNT_CHAIN_ACCEPTED';end if;
+ execute 'reset role';
+ if exists(select 1 from private.apple_transactions_candidate where transaction_id='1009')
+  or exists(select 1 from private.apple_commerce_projection_candidate where account_id='00000000-0000-4000-8000-000000000004')
+  or exists(select 1 from private.apple_notification_receipts_candidate where notification_id='eeeeeeee-ffff-4aaa-8bbb-cccccccccccc')
+ then raise exception 'CROSS_ACCOUNT_WRITE_PERSISTED';end if;
+ perform private.apple_notification_finish_candidate(
+  'eeeeeeee-ffff-4aaa-8bbb-cccccccccccc',1,(claim->>'leaseToken')::uuid,
+  'review',null,false,'owner_mismatch');
+
  -- A newer, verified refund on the SAME original Apple chain removes only
  -- Apple's VIP source (Google / promo / Supporter remain unchanged).
  perform private.apple_accept_notification_candidate(

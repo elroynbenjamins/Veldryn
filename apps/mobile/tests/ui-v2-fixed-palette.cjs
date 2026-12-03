@@ -10,7 +10,7 @@ const review=read('src/dev/GameShellV2Review.tsx'),shell=read('src/components/Ga
 assert.match(review,/GameThemeScope colors=\{resolveVeldrynUiV2\(\)\}/);
 assert.doesNotMatch(review,/setTheme|onTheme|GameThemeProvider/);
 assert.match(shell,/tint=\{accent\(item.domain\)\}/);
-assert.match(gear,/GEAR_RARITIES.find/);assert.match(gear,/<SectionV2 key=\{group\}/);
+assert.match(gear,/<ItemIdentityV2/);assert.match(read('src/components/ItemIdentityV2.tsx'),/GEAR_RARITIES.find/);assert.match(gear,/<SectionV2 key=\{group\}/);
 assert.match(gear,/disabled=\{blocked\|\|!dirty\|\|!!issue\}/);assert.match(gear,/changeGearDraftV2\(draft,options,slot,id\)/);
 assert.doesNotMatch(read('App.tsx'),/resolveVeldrynUiV2|veldryn-ui-v2/);
 console.log('PASS: fixed 2.0 palette, contrast, domain icons and equipment save guards');

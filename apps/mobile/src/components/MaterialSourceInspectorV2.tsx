@@ -5,13 +5,14 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,touchTargetMin,typography} from '../theme/theme';
 import {SectionV2,DisclosureV2} from './GameUiV2';
 import {GameButton} from './GameButton';
+import {ItemIdentityV2} from './ItemIdentityV2';
 import {itemSourcesReviewV2,pushMaterialReviewV2,readableIdV2} from '../core/item-sources-review-v2';
 import type {CraftingPlanV2} from '../content/crafting-plans-reference-v2';
 export function MaterialRowV2({itemId,quantity,onInspect}:{itemId:string;quantity:number;onInspect:(id:string)=>void}){
  const C=useGameTheme(),data=itemSourcesReviewV2(itemId);
  const source=data.resource?(data.resource.kind==='bonus_discovery'?'Rare discovery':readableIdV2(data.resource.skill)):data.recipes.length?data.recipes.map(p=>readableIdV2(p.profession)).filter((v,i,a)=>a.indexOf(v)===i).join(' / '):data.legacyRecipes.length?'Current recipe':data.legacyGathering.length?'Current gathering source':data.legacyMonsters.length?'Current enemy drop':data.legacyDungeons.length?'Current dungeon source':'Source review needed';
  return <Pressable accessibilityRole="button" accessibilityLabel={data.name+', '+quantity+' required, inspect sources'} onPress={()=>onInspect(itemId)} style={[s.row,{borderColor:C.line}]}>
-  <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{data.name}</Text><Text style={[typography.caption,{color:gameplayAccentV2(C,data.resource?'gathering':'crafting')}]}>{source}</Text></View><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
+  <ItemIdentityV2 name={data.name} details={[source]} detailDomain={data.resource?'gathering':'crafting'}/><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
  </Pressable>;
 }
 export function CraftingPlanDetailsV2({plan,onInspect}:{plan:CraftingPlanV2;onInspect:(id:string)=>void}){

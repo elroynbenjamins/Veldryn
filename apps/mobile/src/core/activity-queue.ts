@@ -208,6 +208,26 @@ export function activityQueueLabel(activity:QueuedActivity){
 }
 
 
+/** Compact progress based on persisted goals and reserved work; never predicts combat survival. */
+export function currentQueueProgressLabel(state:GameState,nowMs=Date.now()):string|undefined{
+ const a=state.activity;if(!a)return undefined;
+ if(a.queueGoalCompletedAtMs!==undefined)return 'Goal reached';
+ const goal=a.queueGoal;
+ if(goal?.kind==='duration_seconds'){
+  const remaining=Math.max(0,Math.ceil((a.startedAtMs+goal.value*1000-nowMs)/60000));
+  return remaining===0?'Goal due · awaiting settlement':`~${remaining} min remaining`;
+ }
+ if(goal?.kind==='session_kills')return `${a.sessionKills??0} / ${goal.value} defeats`;
+ if(goal?.kind==='item_quantity'||goal?.kind==='skill_level'){
+  const value=activityQueueGoalCurrentValue(state,{kind:'gathering',targetId:a.targetId,goal});
+  if(value!==undefined)return goal.kind==='skill_level'?`Level ${value} → ${goal.value}`:`${value.toLocaleString()} / ${goal.value.toLocaleString()} in storage`;
+ }
+ const batch=a.processing??a.brew;
+ if(batch)return `${batch.totalBatches-batch.remainingBatches} / ${batch.totalBatches} batches · ~${Math.ceil(batch.remainingBatches*batch.cycleSeconds/60)} min at last update`;
+ if(a.faithPractice)return `${a.faithPractice.remainingPractices} practices remaining`;
+ return undefined;
+}
+
 export interface ActivityQueueHandoffStatus{
  armed:boolean;
  sourceLabel?:string;

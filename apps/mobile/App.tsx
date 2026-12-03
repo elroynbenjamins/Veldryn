@@ -1198,18 +1198,20 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   setTab('Skills');
  }}/>}  onTokenRewardsChanged={()=>online.refresh()} onlinePve={<OnlineGuildPve initialEncounterKind={guildInitialPve?'event':'weekly'} state={state} onCombat={()=>setTab('Combat')} onRewardsChanged={()=>online.refresh()} authoritative={serverGameplayEnabled} numberMode={state.settings.numberMode}/>} onlineChat={<GuildChat language={state.settings.language} currentPlayerName={state.character?.name} unlockedEmoteIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onTrayChange={async ids=>{if(!await saveSettingsPatch({chatEmoteTrayIds:ids},state))throw new Error('Emote tray could not be saved. Please try again.');}} onManageEmotes={openChatEmoteSettings} firstUnreadMessageId={notificationCounts.guildFirstUnreadMessageId} onRead={()=>void refreshSocialNotifications()}/>} onlineChatUnread={notificationCounts.guildChatUnread} onlineChatMentions={notificationCounts.guildChatMentions} onlineHall={<OnlineGuildHallPanel/>} onlineCustomize={<OnlineGuildCustomizationPanel/>}/>}
     {tab==='Settings'&&<SettingsScreen remembranceArchive={(chronicleArchive.view??undefined) as Extract<ChronicleView,{status:'ready'}>|undefined} quickResourceTravel={quickResourceTravel} onQuickResourceTravelChange={changeQuickResourceTravel} onOpenUpdates={()=>setShowWhatsNew(true)} initialSection={settingsSection} focusChatEmotes={focusChatEmotes} onChatEmotesFocusHandled={()=>setFocusChatEmotes(false)} onSectionChange={setSettingsSection} onResumeTutorial={replayTutorialStep?()=>{setTutorialReplay(true)}:undefined} onStartMainScreenTour={()=>{setSettingsSection(undefined);setMainScreenTourIndex(0);setTab('Home')}} onNavigateGuide={(destination,action)=>{
+      const character=state.character;
+      if(!character)return;
       if(destination==='Inventory'&&action?.inventorySection==='gem_pouch'){
-        const key=`${state.createdAtMs}:${state.character.id}`;
+        const key=`${state.createdAtMs}:${character.id}`;
         inventoryViews.current[key]={...(inventoryViews.current[key]??newInventoryScreenState()),pouchOpen:true,scrollY:0};
       }
       if(destination==='Guild'&&action?.guildSection){
-        const scope=(auth.session?.user.id??state.character.id)+':'+guildMembershipRevision;
+        const scope=(auth.session?.user.id??character.id)+':'+guildMembershipRevision;
         const section=action.guildSection;
         guildNavigationMemory.current={scope,context:{section:section==='Activities/Quests'?'Activities':section==='Progress/Projects'?'Progress':section,activityView:'Quests',progressTab:'Projects',hallSection:'Overview'}};
         setGuildInitialPve(false);setGuildInitialWinterHearth(false);
       }
       if(destination==='Companions'&&action?.companionSection){
-        companionNavigationMemory.current={characterId:state.character.id,context:{section:action.companionSection,selection:state.character.equippedCombatCompanionId??state.account.unlockedCombatCompanionIds?.[0]??'UNIT_001'}};
+        companionNavigationMemory.current={characterId:character.id,context:{section:action.companionSection,selection:character.equippedCombatCompanionId??state.account.unlockedCombatCompanionIds?.[0]??'UNIT_001'}};
       }
       if(destination==='Skills'){
         toolRecipeReturnRef.current=null;setGoalActionId(undefined);setGoalRecipeId(undefined);

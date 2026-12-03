@@ -32,7 +32,7 @@ export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,90,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
-export type TrainingGatherRun=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};
+export type TrainingGatherRun=StarterPrincipal&{legacyToolEffects?:ReturnType<typeof import('./equipment-crafting-v2-training-legacy-tools').previewLegacyTrainingToolEffects>;activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};
 type Stored={run:TrainingGatherRun;status:'active'|'stopped'};
 export type TrainingGatherResult={itemId:string;quantity:number;actions:number;professionXp:number;overallXp:number;next:TrainingGatherRun;stopped:boolean;discardedMs:number};
 const fail=(s:string):never=>{throw Error('eq2_training_gather_'+s);};

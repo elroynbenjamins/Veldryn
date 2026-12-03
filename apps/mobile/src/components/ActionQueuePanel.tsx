@@ -4,6 +4,8 @@ import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import {activityQueueCapacity,activityQueueRegion,activityQueueHandoffStatus,activityQueueLabel,activityQueueGoalLabel,currentQueueProgressLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
 import {GameButton} from './GameButton';
+import {estimateActivityQueue} from '../core/activity-queue-estimates';
+import {formatBalanceDuration} from '../core/balance-projection';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
@@ -13,7 +15,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<480||fontScale>=1.25;
  const capacity=activityQueueCapacity(state),queue=normalizeActivityQueue(state.character?.activityQueue,capacity),paused=state.character?.activityQueuePausedReason,handoff=activityQueueHandoffStatus(state);
  const canResume=!!state.character?.activityQueueCombatRecovery&&state.activity?.kind!=='combat'&&state.activity?.queueGoalCompletedAtMs!==undefined&&queue[0]?.kind==='combat';
- const progress=currentQueueProgressLabel(state);
+ const progress=currentQueueProgressLabel(state),estimate=estimateActivityQueue(state);
  const blocker=!handoff.nextReady?handoff.nextBlocker:undefined;
  const problem=blocker??paused;
  const nextStep=problem&&/travel to|not available in/i.test(problem)?{destination:'World' as const,label:gt('Open World')}:problem&&/heal|injured|food|health|restock|storage|overflow|free slot/i.test(problem)?{destination:'Inventory' as const,label:gt('Open food & gear')}:problem&&(queue[0]?.kind==='alchemy'||/ingredients|alchemy|materials|gold/i.test(problem))?{destination:'Skills' as const,label:gt('Open Skills')}:undefined;
@@ -48,7 +50,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
   {queue.map((entry,index)=>{const readiness=queuedActivityReadiness(state,entry),label=gl(activityQueueLabel(entry)),region=activityQueueRegion(entry);return <View key={`${index}:${entry.kind}:${entry.targetId}`} style={[s.row,managing&&stackRows&&s.rowStack]}>
    <View style={s.rowInfo}><View style={s.index}><Text style={s.indexText}>{index+1}</Text></View>
     <View style={s.flex}><Text style={s.name}>{label}</Text>
-     <Text style={readiness.ready?s.readyMeta:s.blockedMeta}>{entry.kind==='combat'?gt("Hunt"):entry.kind==='gathering'?gt("Gathering"):gl(entry.kind)}{index===0?' · '+gt('next'):''}{region?' · '+region.name:''} · {readiness.ready?gt("Ready"):gl(readiness.blocker)||gt("Blocked")}</Text>
+     <Text style={readiness.ready?s.readyMeta:s.blockedMeta}>{entry.kind==='combat'?gt("Hunt"):entry.kind==='gathering'?gt("Gathering"):gl(entry.kind)}{index===0?' · '+gt('next'):''}{region?' · '+region.name:''} · {readiness.ready?gt("Ready"):gl(readiness.blocker)||gt("Blocked")}</Text>{estimate.entrySeconds[index]!==undefined?<Text style={s.meta}>{gt('Work remaining')}: ~{formatBalanceDuration(estimate.entrySeconds[index])}</Text>:null}
     </View>
    </View>
    {managing?<View style={[s.controls,stackRows&&s.controlsStack]}>
@@ -57,6 +59,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
     <View style={[s.remove,stackRows&&s.removeStack]}><GameButton compact title={gt("Remove")} tone="secondary" onPress={()=>onRemove(index)}/></View>
    </View>:null}
   </View>})}
+  <View style={s.estimate}><View style={s.estimateRow}><Text style={[s.sub,s.flex]}>{gt('Estimated queue completion')}</Text><Text style={s.name}>{estimate.totalSeconds!==undefined?'~'+formatBalanceDuration(estimate.totalSeconds):gt(estimate.manualHandoff?'No automatic handoff':'Estimate unavailable')}</Text></View>{estimate.totalSeconds!==undefined&&estimate.conditional?<Text style={s.sub}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}</View>
   {!state.activity&&!handoff.nextReady&&handoff.nextBlocker?<View style={s.blocked}><Text style={s.blockedTitle}>{gt("NEXT ACTION BLOCKED")}</Text><Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text></View>:null}
   {staleGoal?<Text style={s.blocker}>{gt('This goal was already reached. Remove it and add the activity again with a higher target or a time goal.')}</Text>:null}
   {onResolve&&nextStep&&!handoff.nextReady?<GameButton compact title={nextStep.label} tone="secondary" onPress={()=>onResolve(nextStep.destination)}/>:null}
@@ -70,6 +73,7 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  kicker:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'900',letterSpacing:.8},sub:{...typography.caption,color:C.muted},
  row:{minHeight:52,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.sm,borderRadius:radii.sm,backgroundColor:C.panel2},rowStack:{alignItems:'stretch',flexDirection:'column'},rowInfo:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:spacing.sm},
  index:{width:28,height:28,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:1,borderColor:C.info},indexText:{...typography.caption,color:C.info,fontWeight:'900'},
+ estimate:{gap:3,paddingTop:6,borderTopWidth:1,borderTopColor:C.line},estimateRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
  name:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted},readyMeta:{...typography.caption,color:C.good},blockedMeta:{...typography.caption,color:C.warning},
  pause:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.warning,backgroundColor:C.warningSurface},pauseTitle:{...typography.caption,color:C.warning,fontWeight:'900',letterSpacing:.7},pauseText:{...typography.caption,color:C.text},handoff:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.good,backgroundColor:C.goodSurface},handoffTitle:{...typography.caption,color:C.good,fontWeight:'900',letterSpacing:.7},waiting:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.panel2},waitingTitle:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.7},blocked:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.warning,backgroundColor:C.warningSurface},blockedTitle:{...typography.caption,color:C.warning,fontWeight:'900',letterSpacing:.7},blocker:{...typography.caption,color:C.warning,fontWeight:'800'},safety:{...typography.caption,color:C.muted}
 });}

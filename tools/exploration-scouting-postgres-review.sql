@@ -13,6 +13,9 @@ CREATE TABLE scouting_qa.receipt(account_id text NOT NULL,nonce text NOT NULL,ch
 -- Legacy receipts are synthetic imports; original rewards stay with their original engine.
 CREATE TABLE scouting_qa.legacy_receipt(account_id text NOT NULL REFERENCES scouting_qa.account(id),id text NOT NULL,companion_ids text[] NOT NULL,ends_at bigint NOT NULL CHECK(ends_at>=0),settled boolean NOT NULL DEFAULT false,PRIMARY KEY(account_id,id));
 ALTER TABLE scouting_qa.legacy_receipt ENABLE ROW LEVEL SECURITY;
+-- Separate claim request identity from the assignment's dispatch nonce.
+CREATE TABLE scouting_qa.claim_request(account_id text NOT NULL,request_id text NOT NULL,assignment_nonce text NOT NULL,character_id text NOT NULL,awarded_xp bigint NOT NULL CHECK(awarded_xp>=0),PRIMARY KEY(account_id,request_id),FOREIGN KEY(account_id,assignment_nonce) REFERENCES scouting_qa.receipt(account_id,nonce),FOREIGN KEY(account_id,character_id) REFERENCES scouting_qa.character(account_id,id));
+ALTER TABLE scouting_qa.claim_request ENABLE ROW LEVEL SECURITY;
 CREATE UNIQUE INDEX one_xp_slot ON scouting_qa.receipt(account_id) WHERE NOT claimed AND (kind='training' OR xp>0);
 ALTER TABLE scouting_qa.account ENABLE ROW LEVEL SECURITY;
 ALTER TABLE scouting_qa.character ENABLE ROW LEVEL SECURITY;
@@ -121,4 +124,21 @@ BEGIN
  UPDATE scouting_qa.receipt SET claimed=true,awarded_xp=awarded WHERE account_id=p_account AND nonce=p_nonce;
  RETURN awarded;
 END $$;
+-- The original assignment remains the canonical settlement identity.
+-- Additional request IDs can replay it but can never reroll or credit it twice.
+CREATE FUNCTION scouting_qa.claim_request(p_account text,p_char text,p_assignment text,p_request text,p_now bigint) RETURNS bigint LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $
+DECLARE r scouting_qa.claim_request%ROWTYPE; awarded bigint;
+BEGIN
+ PERFORM 1 FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
+ IF p_request IS NULL OR p_request !~ '^[A-Za-z0-9_-]{8,128}
+ THEN RAISE EXCEPTION 'invalid_claim_request'; END IF;
+ SELECT * INTO r FROM scouting_qa.claim_request WHERE account_id=p_account AND request_id=p_request;
+ IF FOUND THEN
+  IF (r.character_id,r.assignment_nonce) IS DISTINCT FROM (p_char,p_assignment) THEN RAISE EXCEPTION 'claim_request_conflict'; END IF;
+  RETURN r.awarded_xp;
+ END IF;
+ awarded:=scouting_qa.claim(p_account,p_char,p_assignment,p_now);
+ INSERT INTO scouting_qa.claim_request VALUES(p_account,p_request,p_assignment,p_char,awarded);
+ RETURN awarded;
+END $;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA scouting_qa FROM PUBLIC;

@@ -5,6 +5,7 @@ import {EQUIPMENT_V2_CLASS_WEAPONS} from '../content/equipment-v2-catalog';
 import type {EquipmentV2CraftablePiece} from '../content/equipment-v2-recipes';
 import {defaultEquipmentBrowserFiltersV2,equipmentBrowserClassV2,equipmentBrowserItemsV2,equipmentBrowserRecipesV2,equipmentBrowserSelectedV2,equipmentBrowserSetsV2,equipmentBrowserTiersV2,type EquipmentBrowserFiltersV2} from '../core/equipment-browser-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import type {ThemeColors} from '../theme/theme';
 
@@ -81,6 +82,6 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  </View>;
 }
 function style(C:ThemeColors){return StyleSheet.create({
- root:{flex:1,padding:10,gap:8,backgroundColor:C.panel},header:{gap:6,paddingBottom:8},inspectSurface:{maxHeight:'88%'},inspectScroll:{flexGrow:0,flexShrink:1},inspectContent:{paddingBottom:12},title:{fontSize:18,lineHeight:24,fontWeight:'800',color:C.text},note:{fontSize:12,lineHeight:17,color:C.muted,flexShrink:1},
+ root:{flex:1,padding:10,gap:8,backgroundColor:C.panel},header:{gap:8,paddingBottom:12},inspectSurface:{maxHeight:'88%'},inspectScroll:{flexGrow:0,flexShrink:1},inspectContent:{paddingBottom:12},title:{fontSize:19,lineHeight:25,fontWeight:'700',color:gameplayAccentV2(C,'crafting')},note:{fontSize:12,lineHeight:17,color:C.muted,flexShrink:1},
  search:{minHeight:44,borderColor:C.line,borderWidth:1,borderRadius:8,paddingHorizontal:10,color:C.text,backgroundColor:C.panel2,fontSize:14},fields:{flexDirection:'row',flexWrap:'wrap',gap:6},field:{flexGrow:1,flexBasis:'45%',minWidth:0,gap:4},fullField:{flexBasis:'100%'},fieldButton:{minHeight:44,padding:8,borderColor:C.line,borderWidth:1,borderRadius:8,backgroundColor:C.panel2,justifyContent:'center',gap:2},chips:{flexDirection:'row',flexWrap:'wrap',gap:5},chip:{minHeight:44,paddingHorizontal:9,paddingVertical:6,justifyContent:'center',borderColor:C.line,borderWidth:1,borderRadius:8,backgroundColor:C.panel2},active:{borderColor:C.selectionLine,backgroundColor:C.selection},label:{fontSize:13,lineHeight:18,fontWeight:'700',color:C.text,flexShrink:1},line:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',alignItems:'center',gap:6},list:{gap:6,paddingBottom:24},item:{flexDirection:'row',alignItems:'center',gap:8,padding:8,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},copy:{flex:1,minWidth:0,gap:3},panel:{padding:8,gap:6,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel},member:{minHeight:64,alignItems:'center',justifyContent:'center',gap:2,padding:5,borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},unmatched:{opacity:.5},slotPlaceholder:{fontSize:11,lineHeight:15,color:C.muted,textAlign:'center'},art:{alignItems:'center',justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
 });}

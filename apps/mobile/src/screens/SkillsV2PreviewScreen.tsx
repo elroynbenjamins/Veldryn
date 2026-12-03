@@ -20,6 +20,7 @@ import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
 type Tab='overview'|'skills'|'talents'|'builds';
@@ -107,14 +108,14 @@ export function SkillsV2PreviewScreen({
  const scopedTree=passiveTree?.classId===classId?passiveTree:undefined;
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
- const [expanded,setExpanded]=useState<number|null>(0);
+ const [expanded,setExpanded]=useState<number|null>(null);
  const [saved,setSaved]=useState<[Saved,Saved]>([null,null]);
  const [slot,setSlot]=useState<0|1>(0);
  const [notice,setNotice]=useState('');
  useEffect(()=>{
   // Never carry another character's draft, talent ranks or selected build.
   setDraft(newDraft(level));setSaved([null,null]);setSelectedSlot(0);
-  setTab('overview');setNotice('');setExpanded(0);
+  setTab('overview');setNotice('');setExpanded(null);
  },[classId,characterLabel,level]);
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
@@ -343,14 +344,14 @@ export function SkillsV2PreviewScreen({
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},
  flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},
- title:{...typography.hero,color:C.text},subtitle:{...typography.caption,color:C.muted},
+ title:{...typography.hero,color:gameplayAccentV2(C,'magic')},subtitle:{...typography.caption,color:C.muted},
  previewNote:{borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,padding:8,backgroundColor:C.warningSurface},
- previewText:{...typography.caption,color:C.warning,fontWeight:'700',textAlign:'center'},
+ previewText:{...typography.caption,color:C.text,fontWeight:'700',textAlign:'center'},
  resource:{gap:8},
  tabs:{flexDirection:'row',gap:5,flexWrap:'wrap'},
  compactTabs:{gap:4},tabCell:{flex:1,minWidth:72},
  section:{gap:spacing.md},panel:{gap:spacing.sm},
- sectionLabel:{...typography.caption,color:C.accent,fontWeight:'800',letterSpacing:.5},
+ sectionLabel:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  skillName:{...typography.bodyStrong,color:C.text},
  mutedSmall:{...typography.caption,color:C.muted},
  helper:{...typography.body,color:C.muted},
@@ -365,7 +366,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  skillHeading:{flexDirection:'row',alignItems:'center',minHeight:56,gap:10},
  iconSquare:{width:40,height:40,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,
    borderRadius:6,alignItems:'center',justifyContent:'center'},
- iconText:{...typography.bodyStrong,color:C.accent},
+ iconText:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  stateText:{...typography.caption,fontWeight:'800'},
  detail:{gap:6,borderTopWidth:1,borderColor:C.line,paddingTop:8},
  variantChoice:{gap:4,paddingBottom:7,borderBottomWidth:1,borderColor:C.line},
@@ -373,7 +374,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},
  slotChip:{flex:1,minWidth:100},
  pointCount:{...typography.bodyStrong,color:C.good},
- branchName:{...typography.title,color:C.text},
+ branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},
  talentRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:8,
   borderTopWidth:1,borderColor:C.line,paddingVertical:7},
  message:{padding:10,borderWidth:1,borderColor:C.info,borderRadius:radii.md,backgroundColor:C.infoSurface},

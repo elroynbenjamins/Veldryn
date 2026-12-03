@@ -19,8 +19,10 @@ ok(planner.includes('activityQueueAvailableRegions(state)')&&planner.includes('a
 ok(planner.includes('state.settings.autoTravelQueuedActivities')&&planner.includes('Auto-travel is off.'),'Skills planner explains manual-travel versus auto-travel handoff');
 const homeComposer=read('src/components/HomeQueueComposer.tsx');
 ok(homeComposer.includes('activityQueueAvailableRegions(state)')&&homeComposer.includes('setRegionId(zone.id)')&&homeComposer.includes('autoTravelQueuedActivities'),'Home composer provides eligible region choices and explains auto-travel');
-ok(homeComposer.includes('CURRENT ACTIVITY HANDOFF')&&homeComposer.includes("useState<CurrentHandoffChoice>('4h')")&&homeComposer.includes("'2h','After 2 hours'")&&homeComposer.includes("'6h','After 6 hours'")&&homeComposer.includes('keepCurrentRunning:true')&&homeComposer.includes('handoffGoal'),'Home queue composer defaults to 4 hours and offers 2, 4 and 6-hour or explicitly open-ended handoffs');
-for(const label of ['250 defeats','500 defeats','1,000 defeats','2 hours','4 hours','6 hours'])ok(homeComposer.includes(label),'Home queue composer exposes '+label);
+const inline=read('src/components/QueueActivitySheet.tsx');
+ok(homeComposer.includes('selectedId===row.id?<QueueActivitySheet')&&homeComposer.includes('onSubmit={submit}')&&homeComposer.includes('onBusyChange={setBusy}'),'Home expands the shared queue editor within its selected row and guards in-flight submissions');
+ok(inline.includes("normalizeActivityQueueGoal({kind:'duration_seconds',value:count*60})")&&inline.includes('[15,30,60,120]')&&inline.includes('keepCurrentRunning:true')&&inline.includes('handoffPlan'),'Duration presets and an explicit manual handoff replace the old multi-goal selector');
+ok(inline.includes('gatheringBalanceProjection')&&inline.includes('combatSustainProjection')&&inline.includes('professionActionPace')&&inline.includes('runtimeItemsPerHour'),'Queue forecasts use current gameplay rates rather than authored placeholder speeds');
 ok(planner.includes('Current activity handoff')&&planner.includes('handoffTargetId:state.activity.targetId')&&planner.includes('handoffGoal:currentGoal'),'Skills planner saves current stop and queue entry atomically');
 const app=read('App.tsx');
 ok(app.includes('handoffGoal:handoff.goal')&&app.includes('handoffTargetId:handoff.targetId'),'Home submits the combined queue command rather than separate mutations');
@@ -32,7 +34,7 @@ ok(queue.includes('stackRows=width<480||fontScale>=1.25'),'Phone queue controls 
 ok(queue.includes('accessibilityState={{expanded:managing}}')&&queue.includes('managing?<View style=')&&queue.includes('Confirm clear'),
  'Waiting queue stays compact until Manage is expanded, and destructive clear requires inline confirmation');
 ok(queue.includes('onSetCurrentHandoff')&&queue.includes('Current activity handoff required')&&queue.includes('After current action')&&queue.includes('Next character level')&&queue.includes('currentActivityHandoffGoalIssue')&&queue.includes('onSetCurrentHandoff(selectedHandoff.targetId,selectedHandoff.goal)'),'Already-queued open-ended activities offer validated, explicit handoff choices');
-ok(homeComposer.includes("kind:'next_cycle',value:1")&&homeComposer.includes("kind:'character_level'")&&homeComposer.includes('craftBatchCount:batchNumber'),'Home queue exposes completed-action, character level, and exact crafting goals');
+ok(inline.includes('craftBatchCount:count')&&inline.includes('faithPracticeCount:allFaith')&&!inline.includes('<GameModalSurface')&&!inline.includes('<ScrollView'),'Shared editor retains exact craft and Faith reservations without nested modals or scroll views');
 ok(queue.includes('onClear();')&&queue.includes('setConfirmClear(false'),
  'Clear queue still uses the existing queue_clear command without a new modal or gameplay path');
 const quickInspect=read('src/components/ItemQuickInspect.tsx');

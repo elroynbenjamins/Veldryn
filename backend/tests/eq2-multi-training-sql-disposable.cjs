@@ -5,7 +5,7 @@ const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
-const {processingRecipe,SMITHING_PROCESSING_RECIPES,TRAINING_POLICY,MULTI_TRAINING_POLICY}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
+const {processingRecipe,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,TRAINING_POLICY,MULTI_TRAINING_POLICY}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot,cancelTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
 const {enqueueTrainingActivity,advanceTrainingQueue}=require(build+'equipment/equipment-crafting-v2-training-queue.js');
 const {beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
@@ -112,6 +112,35 @@ async function run(){
    for(const i of smelt.inputs)assert.equal(await bal(i.id),0);
    clock=next.job.finishesAtMs+1000;
   }
+  // Match exact authored graph, including separate Woodcutting/Alchemy banks.
+  const region=JSON.parse(readFileSync(join(__dirname,'../../docs/2-0/asterfall-frostmarch-material-family-review-v1.json'),'utf8')).regions.find(r=>r.region==='Asterfall');
+  const fullWallet=async()=>Object.fromEntries(Object.entries((await db.query("select gold::text,smithing_xp::text,tailoring_xp::text,woodcutting_xp::text,alchemy_xp::text,overall_xp::text from eq2_starter_qa.training_wallets where character_id='qa-hero'")).rows[0]).map(([k,v])=>[k,Number(v)]));
+  for(const component of ASTERFALL_COMPONENT_PROCESSING){
+   const authored=region.components.find(c=>c.id===component.output);assert(authored);
+   assert.equal(component.profession,authored.skill);
+   assert.deepEqual(Object.fromEntries(component.inputs.map(i=>[i.id,i.quantity])),authored.inputs);
+   assert.equal(component.outputQuantity,authored.output);
+   assert.equal(component.xp,component.seconds);
+   const col=component.profession+'_xp';
+   await db.query('update eq2_starter_qa.training_wallets set '+col+'=$1 where character_id=$2',[professionTotalXpForLevelV2(component.level),p.characterId]);
+   for(const i of component.inputs)await seed(i.id,i.quantity*3);
+   await seed(component.output,0);
+   const old=await fullWallet(),id='component:'+component.output;
+   const start=await reserveTrainingPilot(db,p,{recipeId:component.id,batches:3,requestId:id},clock);
+   assert.equal(start.replayed,false);
+   const stop=await cancelTrainingPilot(db,p,id,clock+component.seconds*1000);
+   assert.equal(stop.cancellation.completedBatches,1);
+   assert.equal(await bal(component.output),1);
+   for(const i of component.inputs)assert.equal(await bal(i.id),i.quantity*2);
+   assert.deepEqual(await fullWallet(),{...old,[col]:old[col]+component.xp,overall_xp:old.overall_xp+Math.floor(component.seconds/2),gold:old.gold-component.gold});
+   clock=start.job.finishesAtMs+1000;
+   const end=await reserveTrainingPilot(db,p,{recipeId:component.id,batches:2,requestId:id+':rest'},clock);
+   await claimTrainingPilot(db,p,end.job.requestId,end.job.finishesAtMs);
+   assert.equal(await bal(component.output),3);
+   for(const i of component.inputs)assert.equal(await bal(i.id),0);
+   clock=end.job.finishesAtMs+1000;
+  }
+  console.log('PASS: five Asterfall component bills, exact Woodcutting/Alchemy/Smithing/Tailoring XP and partial refunds');
   console.log('PASS: all five smelting definitions, exact legacy inputs/outputs/XP/time/Gold, complete and partial multi-output batches');
   console.log('PASS: multi-input reservations, second-input rollback, exact refunds, separate profession XP, legacy fibre compatibility and duration queue');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}

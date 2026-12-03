@@ -5,6 +5,9 @@ on:
       - '.github/workflows/eq2-material-economy-review.yml'
       - 'tools/review-eq2-*.mjs'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
+      - 'docs/2-0/tailoring-training-parity-review-v1.json'
+      - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
+      - 'apps/mobile/src/content/gathering-tools.ts'
       - 'tools/audit-enemy-loot-demand-v2.mjs'
       - 'docs/2-0/*material-family-review-v1.json'
       - 'apps/mobile/src/content/monsters.ts'
@@ -57,6 +60,10 @@ jobs:
       - name: Report before and after component diversity by tier
         run: |
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync,writeFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-individual.json","utf8")).diversity; assert.equal(d.tiers.length,5); assert.equal(d.tiers[4].after.universalRawIdentities.length,0); writeFileSync("/tmp/eq2-diversity.json",JSON.stringify(d,null,2)); console.log(JSON.stringify(d.tiers.map(t=>({tier:t.tier,before:{universal:t.before.universalRawIdentities,distinct:t.before.distinctRawIdentities,peak:t.before.highestIncidencePct},after:{universal:t.after.universalRawIdentities,distinct:t.after.distinctRawIdentities,peak:t.after.highestIncidencePct},rawUnitDeltaPct:t.rawUnitDeltaPct})),null,2));'
+      - name: Verify five-tier Smithing and Tailoring training parity
+        run: |
+          node tools/review-eq2-tailoring-training-parity.mjs /tmp/eq2-individual.json > /tmp/eq2-tailoring-parity.json
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-tailoring-parity.json","utf8")); console.log(JSON.stringify({tiers:d.rows.map(r=>({tier:r.tier,tailoring:r.tailoring,stocked:r.stocked,selfSourced:r.selfSourced,ratio:r.ratio,sensitivity:r.sensitivity})),demand:d.demand,toolUses:d.toolUses},null,2));'
       - name: Generate core launch acquisition gap report
         run: |
           node tools/review-eq2-core-release-gaps.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-core-gaps.json

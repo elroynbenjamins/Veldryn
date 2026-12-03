@@ -3,7 +3,7 @@ begin;
 create schema eq2_starter_qa;
 revoke all on schema eq2_starter_qa from public;
 create table eq2_starter_qa.materials (
- id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER','MOSS_FIBER','EQ2_MOSS_CLOTH','EQ2_THORN_FIBRE','EQ2_THORN_CLOTH','EQ2_SOUL_FIBRE','EQ2_SOULWEAVE_CLOTH','EQ2_FROSTFLAX','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTSALT','SUNSTONE_ORE','EQ2_GLASSBOUND_DUST','EQ2_GLASSBOUND_ALLOY_BAR')),
+ id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER','MOSS_FIBER','EQ2_MOSS_CLOTH','EQ2_THORN_FIBRE','EQ2_THORN_CLOTH','EQ2_SOUL_FIBRE','EQ2_SOULWEAVE_CLOTH','EQ2_FROSTFLAX','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTSALT','SUNSTONE_ORE','EQ2_GLASSBOUND_DUST','EQ2_GLASSBOUND_ALLOY_BAR','COPPER_ORE','GREENWOOD_LOG','COPPER_INGOT','ASTER_IRON_ORE','IRONWOOD_LOG','ASTER_IRON_INGOT','DUNEWOOD','SUNSTONE_INGOT','FROSTIRON','WHITEPINE_LOG','FROSTIRON_INGOT')),
  name text not null,
  kind text not null check(kind='stackable_material'),
  tier int not null check(tier between 1 and 5)
@@ -26,7 +26,18 @@ insert into eq2_starter_qa.materials values
  ('EQ2_FROSTSALT','Frostsalt','stackable_material',5),
  ('SUNSTONE_ORE','Sunstone Ore','stackable_material',3),
  ('EQ2_GLASSBOUND_DUST','Glassbound Dust','stackable_material',4),
- ('EQ2_GLASSBOUND_ALLOY_BAR','Glassbound Alloy Bar','stackable_material',4);
+ ('EQ2_GLASSBOUND_ALLOY_BAR','Glassbound Alloy Bar','stackable_material',4),
+ ('COPPER_ORE','Copper Ore','stackable_material',1),
+ ('GREENWOOD_LOG','Greenwood Log','stackable_material',1),
+ ('COPPER_INGOT','Copper Ingot','stackable_material',1),
+ ('ASTER_IRON_ORE','Aster-Iron Ore','stackable_material',2),
+ ('IRONWOOD_LOG','Ironwood Log','stackable_material',2),
+ ('ASTER_IRON_INGOT','Aster-Iron Ingot','stackable_material',2),
+ ('DUNEWOOD','Dunewood','stackable_material',3),
+ ('SUNSTONE_INGOT','Sunstone Ingot','stackable_material',3),
+ ('FROSTIRON','Frostiron','stackable_material',5),
+ ('WHITEPINE_LOG','Whitepine Log','stackable_material',5),
+ ('FROSTIRON_INGOT','Frostiron Ingot','stackable_material',5);
 create table eq2_starter_qa.accounts (
  id text primary key, activated_at_ms bigint check(activated_at_ms>=0)
 );
@@ -67,6 +78,7 @@ create table eq2_starter_qa.training_wallets (
  tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991),
  herbalism_xp bigint not null default 0 check(herbalism_xp between 0 and 9007199254740991),
  mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991),
+ woodcutting_xp bigint not null default 0 check(woodcutting_xp between 0 and 9007199254740991),
  overall_xp bigint not null default 0 check(overall_xp between 0 and 9007199254740991)
 );
 create table eq2_starter_qa.training_jobs (
@@ -124,7 +136,7 @@ alter table eq2_starter_qa.training_queue_receipts enable row level security;
 -- Privileged fixture custody only; no client-writable tool stats.
 create table eq2_starter_qa.training_tool_copies (
  copy_id text primary key, character_id text not null references eq2_starter_qa.characters(id),
- skill text not null check(skill in ('herbalism','mining')),
+ skill text not null check(skill in ('herbalism','mining','woodcutting')),
  copy jsonb not null check(jsonb_typeof(copy)='object'),
  check(copy->>'copyId'=copy_id)
 );

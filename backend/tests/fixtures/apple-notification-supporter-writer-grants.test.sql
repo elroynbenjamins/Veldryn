@@ -61,6 +61,8 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-recovery-grants-candidate.sql
 \i docs/operations/apple-notification-ingress-reader-grants-candidate.sql
 \i docs/operations/apple-notification-executor-preflight-candidate.sql
+alter table auth.sessions enable row level security;
+\i docs/operations/apple-interactive-writer-grants-candidate.sql
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -213,6 +215,71 @@ begin
   'EXECUTE') or has_function_privilege('service_role',
   'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
   'EXECUTE') then raise exception 'PUBLIC_SUPPORTER_WRITER_ACCESS';end if;
+ -- Separate interactive gateway identities are limited to their own product
+ -- and cannot call notification, ledger, receipt or erasure primitives.
+ declare
+  pgw text:='veldryn_apple_interactive_permanent_candidate';
+  sgw text:='veldryn_apple_interactive_supporter_candidate';
+  po text:='veldryn_apple_interactive_permanent_owner_candidate';
+  so text:='veldryn_apple_interactive_supporter_owner_candidate';
+  pf text:='private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint)';
+  sf text:='private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz)';
+  af text:='private.apple_allocate_subscription_request_candidate(uuid,uuid,uuid,text)';
+  session_id uuid:='00000000-0000-4000-8000-000000000075';
+  q bigint; result jsonb;
+ begin
+  if not has_function_privilege(pgw,pf,'EXECUTE')
+   or not has_function_privilege(sgw,sf,'EXECUTE') or not has_function_privilege(sgw,af,'EXECUTE')
+   or has_function_privilege(pgw,sf,'EXECUTE') or has_function_privilege(pgw,af,'EXECUTE')
+   or has_function_privilege(sgw,pf,'EXECUTE')
+   or has_function_privilege('veldryn_apple_permanent_writer_candidate',pf,'EXECUTE')
+   or has_function_privilege('veldryn_apple_supporter_writer_candidate',sf,'EXECUTE')
+   or pg_has_role(pgw,po,'MEMBER') or pg_has_role(sgw,so,'MEMBER')
+   or has_function_privilege('veldryn_apple_interactive_permanent_login',pf,'EXECUTE')
+   or has_function_privilege('veldryn_apple_interactive_supporter_login',sf,'EXECUTE')
+   or has_any_column_privilege(pgw,'auth.sessions','SELECT')
+   or has_any_column_privilege(sgw,'private.apple_transactions_candidate','INSERT')
+   or has_any_column_privilege(po,'private.apple_notification_receipts_candidate','INSERT')
+   or has_any_column_privilege(so,'private.apple_notification_tasks_candidate','UPDATE')
+   or has_any_column_privilege(so,'private.account_erasure_write_fence_candidate','UPDATE')
+   or has_column_privilege(so,'private.apple_subscription_requests_candidate','notification_id','INSERT')
+   or has_column_privilege(po,'auth.sessions','not_after','UPDATE')
+   or has_schema_privilege(po,'private','CREATE') or has_schema_privilege(so,'private','CREATE')
+  then raise exception 'INTERACTIVE_PRIVILEGE_CROSSOVER';end if;
+  -- Roll back positive effects before the original notification regression.
+  begin
+   insert into auth.sessions values(session_id,a,null);
+   execute 'set local role veldryn_apple_interactive_permanent_owner_candidate';
+   denied:=false;
+   begin
+    update auth.sessions set id=id where id=session_id;
+   exception when insufficient_privilege then denied:=true;end;
+   if not denied then raise exception 'INTERACTIVE_OWNER_CAN_UPDATE_SESSION';end if;
+   execute 'reset role';
+   execute 'set local role veldryn_apple_interactive_permanent_candidate';
+   result:=private.apple_commit_permanent_settlement_candidate(a,session_id,
+    '00000000-0000-4000-8000-000000000003','Sandbox','vipplus','7501','7501',purchase_ms,signed_ms,null);
+   if result->>'disposition' is distinct from 'delivered'
+   then raise exception 'RESTRICTED_PERMANENT_NOT_DELIVERED';end if;
+   execute 'reset role';
+   execute 'set local role veldryn_apple_interactive_supporter_candidate';
+   q:=private.apple_allocate_subscription_request_candidate(a,session_id,
+    '00000000-0000-4000-8000-000000000003','7502');
+   result:=private.apple_commit_subscription_candidate(a,session_id,
+    '00000000-0000-4000-8000-000000000003','7502',q,'7502',
+    purchase_ms,signed_ms,active_expires,null,renew_ms,1,null,false,true,clock_timestamp());
+   if result->>'disposition' is distinct from 'delivered'
+   then raise exception 'RESTRICTED_SUPPORTER_NOT_DELIVERED';end if;
+   execute 'reset role';
+   if not exists(select 1 from private.apple_transactions_candidate where transaction_id='7501')
+    or not exists(select 1 from private.apple_transactions_candidate where transaction_id='7502')
+    or exists(select 1 from private.apple_notification_receipts_candidate)
+   then raise exception 'INTERACTIVE_EFFECT_INVALID';end if;
+   raise exception 'ROLLBACK_INTERACTIVE_TEST';
+  exception when raise_exception then
+   if sqlerrm<>'ROLLBACK_INTERACTIVE_TEST' then raise;end if;
+  end;
+ end;
  -- The original interactive schema still allows a REAL user-session request
  -- and the new check constraint forbids forged dual-source and source-less rows.
  insert into auth.sessions values(device_session,a,null);

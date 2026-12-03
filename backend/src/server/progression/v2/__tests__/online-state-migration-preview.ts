@@ -37,6 +37,9 @@ eq(result.characters.length,2,'active + parked preserved');
 eq(result.characters[0].characterId,activeId,'active character exact');
 eq(result.characters[0].savedCombatLevel,5,'combat level unchanged');
 eq(result.characters[0].savedCombatXp,0,'combat xp unchanged');
+eq(result.characters[0].proposedCombat.level,1,'proposed combat level derived from XP');
+eq(result.characters[0].proposedCombat.requiresSavedLevelReconciliation,true,'stored level drift must be reviewed');
+eq(result.characters[1].proposedCombat.requiresAccessReview,true,'parked character access needs review');
 eq(overallLevelFromXpV2(result.characters[0].overallCharacterXp),96,'pure smith overall level');
 eq(professionLevelFromXpV2(result.characters[0].mappedProfessionXp.smithing!),96,'smithing skill remains 96');
 eq(result.characters[1].characterId,parkedId,'parked character exact');
@@ -126,3 +129,11 @@ eq(combinedProjection.characters[1].requiresClassSkillMigrationPolicy,false,'ver
 eq(result.characters[0].requiresClassSkillMigrationPolicy,true,'missing pair blocks migration rather than zeroing');
 eq(JSON.stringify(withCombinedSource),combinedBefore,'combined projection never mutates legacy state');
 console.log('PASS: active and parked combined class skill migration; absent source policy gate');
+
+const anchored={...live,state:{...live.state,character:{...live.state.character,level:40,xp:4842232},otherCharacters:[]}};
+const anchorBefore=JSON.stringify(anchored),anchor=previewOnlineSnapshotMigrationV2(anchored).characters[0];
+eq(anchor.proposedCombat.level,30,'exact 40 to 30 anchor');
+eq(anchor.proposedCombat.xp,4842232,'lifetime XP preserved');
+eq(anchor.proposedCombat.requiresAccessReview,true,'level reduction requires access review');
+eq(anchor.proposedCombat.requiresSavedLevelReconciliation,false,'consistent old level');
+eq(JSON.stringify(anchored),anchorBefore,'no source mutation');

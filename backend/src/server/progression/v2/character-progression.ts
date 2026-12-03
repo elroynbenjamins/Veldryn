@@ -6,6 +6,8 @@
  * All events supplied to this module must originate from trusted server settlements;
  * callers must persist event IDs atomically before applying XP.
  */
+import {combatLevelFromXpV2} from './combat-xp-curve';
+
 export const OVERALL_PROGRESSION_VERSION_V2 = 1 as const;
 export const OVERALL_CHARACTER_LEVEL_CAP_V2 = 100 as const;
 export const PROFESSION_LEVEL_CAP_V2 = 100 as const;
@@ -82,6 +84,10 @@ export function projectCharacterProgressionV2(source: TrustedCharacterProgressio
     combatLevel: source.combatLevel,
     professionLevels,
   };
+}
+/** Explicit opt-in for the hidden 2.0 combat curve. Existing legacy-level callers remain unchanged. */
+export function projectXpDerivedCharacterProgressionV2(source: Omit<TrustedCharacterProgressionV2,'combatLevel'>&{readonly combatLifetimeXp:number}):ProjectedCharacterProgressionV2{
+ return projectCharacterProgressionV2({...source,combatLevel:combatLevelFromXpV2(source.combatLifetimeXp)});
 }
 export function mayWorkProfessionTierV2(source: TrustedCharacterProgressionV2, professionId: ProfessionIdV2, tier: number): boolean {
   const projection = projectCharacterProgressionV2(source);

@@ -32,13 +32,13 @@ REVOKE ALL ON ALL TABLES IN SCHEMA launch60_save_potion_qa FROM PUBLIC;
 -- Replay is independent of the current active save. Acquire the same first
 -- two locks, then inspect the durable hold before touching the active state.
 CREATE FUNCTION launch60_save_potion_qa.lock_owner(a text,c text)
-RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
 BEGIN
  PERFORM 1 FROM eq2_save_qa.accounts WHERE id=a FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_account_missing'; END IF;
  PERFORM 1 FROM eq2_save_qa.characters WHERE id=c AND account_id=a FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_foreign_character'; END IF;
-END $;
+END $$;
 -- Validate exact active save and wallet mirror; lock order matches R18.
 CREATE FUNCTION launch60_save_potion_qa.lock_save(a text,c text)
 RETURNS eq2_save_qa.saves LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$

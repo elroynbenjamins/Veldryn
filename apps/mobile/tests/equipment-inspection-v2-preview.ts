@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {FIXTURE_INSPECTION_V2 as p,inspectionPresentationV2} from '../src/core/equipment-crafting-v2-inspection-preview';
+const a=inspectionPresentationV2(p,'fixture-a')!,b=inspectionPresentationV2(p,'fixture-b')!;
+assert.equal(b.summary,'Trade-off');assert.equal(b.gains,4);assert.equal(b.losses,2);
+assert.equal(a.gains,b.losses);assert.equal(a.losses,b.gains);
+assert.equal(b.groups[0].rows[0].delta,'+9');assert.equal(a.groups[0].rows[0].delta,'-9');
+assert.equal(b.groups[1].rows[0].delta,'+2 pp');assert.equal(b.groups[1].rows[2].delta,'+7%');
+assert.equal(b.groups[2].rows[0].delta,'+3%');
+assert.equal(inspectionPresentationV2(p,'unknown'),null);
+assert.equal(inspectionPresentationV2({...p,items:[p.items[0],p.items[0]]},'fixture-b'),null);
+assert.equal(inspectionPresentationV2({...p,items:[p.items[0]],comparison:null},'fixture-b')?.comparable,false);
+console.log('PASS: compact exact item comparison, reverse direction, separate units and no false overall winner');

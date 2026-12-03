@@ -196,6 +196,10 @@ async function saveBacked(){
   assert.equal(pair.revision,Number(chainEnd.save.revision));assert.equal(pair.items[0].location,'equipment_pouch');assert.equal(pair.items[1].location,'inventory');
   assert.equal(pair.items[0].itemId,recipes[22].terms.pieceId);assert.equal(pair.comparison.comparable,true);assert.equal(pair.comparison.combatPowerDelta,null);
   for(const row of pair.comparison.baseStats)assert.equal(row.delta,Math.round((row.after-row.before)*100)/100);
+  const {inspectionPresentationV2}=require('../.equipment-v2-foundation-build/apps/mobile/src/core/equipment-crafting-v2-inspection-preview.js');
+  const mobile=inspectionPresentationV2(pair,candidate);
+  assert(mobile&&mobile.comparable);assert.equal(mobile.selected.instanceId,candidate);assert.equal(mobile.other.instanceId,current);
+  assert.equal(inspectionPresentationV2(pair,current).gains,mobile.losses);
   assert.equal(pair.items[0].mayEquip,false);assert.equal(pair.items[0].mayTrade,false);
   assert.deepEqual(await read(),chainEnd);
   await assert.rejects(()=>inspectSaveEquipmentQA(db,p,['qa:'+'0'.repeat(64)],key),/copy_not_owned/);

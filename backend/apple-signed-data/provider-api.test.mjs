@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAppleProviderAdapter,createAppleSandboxProvider} from './provider-api.mjs';
+import {createAppleProviderAdapter,createAppleSandboxProvider,createBoundedAppleRead} from './provider-api.mjs';
 import {APPLE_BUNDLE_ID} from '../supabase/functions/_shared/apple-commerce-policy.mjs';
 const now=1800000000000;
 const owner={accountId:'00000000-0000-4000-8000-000000000001',sessionId:'00000000-0000-4000-8000-000000000002',expectedAppAccountToken:'00000000-0000-4000-8000-000000000003',live:true,writeFenced:false};
@@ -73,4 +73,39 @@ test('notification status response rejects forged environment, bundle or unbound
   await assert.rejects(createAppleProviderAdapter(d).getAllSubscriptionStatuses('100'),
    /provider_response_binding|provider_response_invalid/);
  }
+});
+
+// Deterministic fake deadlines: no actual provider calls or sleeps.
+test('bounded provider reads time out without releasing a live SDK slot or retrying',async()=>{
+ const timers=new Map();let id=0,calls=0,settle;
+ const read=createBoundedAppleRead({timeoutMs:10,maxInFlight:1,schedule:(fn,ms)=>{assert.equal(ms,10);timers.set(++id,fn);return id;},cancel:key=>timers.delete(key)});
+ const p=read(()=>{calls++;return new Promise(resolve=>{settle=resolve;});});
+ const outcome=assert.rejects(p,{message:'apple_provider_timeout'});
+ await Promise.resolve();
+ assert.equal(calls,1);
+ timers.get(1)();
+ await outcome;
+ assert.equal(timers.size,0);
+ await assert.rejects(read(()=>{calls++;return 'unexpected';}),{message:'apple_provider_busy'});
+ assert.equal(calls,1);
+ settle('late evidence');
+ await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ assert.equal(await read(()=>{calls++;return 'fresh';}),'fresh');
+ assert.equal(calls,2);assert.equal(timers.size,0);
+});
+test('late SDK rejection is contained and slot becomes available',async()=>{
+ const timers=new Map();let id=0,rejectProvider;
+ const read=createBoundedAppleRead({maxInFlight:1,schedule:fn=>{timers.set(++id,fn);return id;},cancel:key=>timers.delete(key)});
+ const pending=read(()=>new Promise((_,reject)=>{rejectProvider=reject;}));
+ const outcome=assert.rejects(pending,{message:'apple_provider_timeout'});
+ await Promise.resolve();timers.get(1)();await outcome;
+ rejectProvider(Error('SECRET_LATE_PROVIDER_DETAIL'));
+ await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ assert.equal(await read(()=>42),42);
+ await assert.rejects(read(()=>{throw Error('SECRET_PROVIDER_DETAIL');}),{message:'apple_provider_unavailable'});
+ assert.equal(await read(()=>43),43);
+ assert.equal(timers.size,0);
+});
+test('provider deadline configuration rejects invalid bounds',()=>{
+ for(const config of [{timeoutMs:0},{timeoutMs:300001},{maxInFlight:0},{maxInFlight:33},{timeoutMs:NaN}])assert.throws(()=>createBoundedAppleRead(config),/apple_provider_configuration/);
 });

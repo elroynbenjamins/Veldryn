@@ -9,15 +9,17 @@ const receipt={accountId:a,transactionId:'101',productId:'vip',disposition:'deli
 function setup(){
  const calls=[];
  const state={receipt,commit:'COMMIT',failCommit:false,seq:'7'};
- const pool={connect:async()=>({query:async(sql,args)=>{
+ const makePool=kind=>({connect:async()=>({query:async(sql,args)=>{
   calls.push([sql,args]);
+  if(sql.includes('current_user::text'))return {rows:state.identity??[{role_name:`veldryn_apple_interactive_${kind}_candidate`,login_name:`veldryn_apple_interactive_${kind}_login`}]};
   if(sql==='COMMIT'){if(state.failCommit)throw Error('SECRET');return {command:state.commit}}
   if(sql.includes('allocate_subscription'))return {rows:[{sequence_id:state.seq}]};
   if(sql.includes('settlement_candidate')||sql.includes('commit_subscription_candidate'))return {rows:[{receipt:state.receipt}]};
   return {command:sql};
  },release:discard=>calls.push(['release',discard])})};
- const config={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',supporterConfirmed:true};
- return {db:createAppleSettlementDatabase({config,pool,now:()=>now}),state,calls};
+ const config={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',supporterConfirmed:true,interactiveIdentityVerified:true};
+ const permanentPool=makePool('permanent'),supporterPool=makePool('supporter');
+ return {db:createAppleSettlementDatabase({config,permanentPool,supporterPool,now:()=>now}),state,calls,config,permanentPool,supporterPool};
 }
 test('permanent receipt appears only after confirmed COMMIT',async()=>{
  const {db,calls}=setup();
@@ -56,4 +58,21 @@ test('fenced owner never opens a database transaction',async()=>{
  const {db,calls}=setup();
  await assert.rejects(db.commitVerifiedSettlement({owner:{...owner,writeFenced:true},transaction:tx,subscription:null}),/invalid_binding/);
  assert.equal(calls.length,0);
+});
+
+test('wrong product writer or privileged login cannot allocate or settle',async()=>{
+ for(const identity of [[],[{role_name:'postgres',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_interactive_permanent_candidate',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_notification_queue_candidate',login_name:'veldryn_apple_notification_queue_login'}]]){
+  const x=setup();x.state.identity=identity;
+  await assert.rejects(x.db.commitVerifiedSettlement({owner,transaction:tx,subscription:null}),/database_unavailable/);
+  await assert.rejects(x.db.allocateSequence({accountId:a,sessionId:s,appAccountToken:t,originalTransactionId:'101'}),/database_unavailable/);
+  assert.ok(!x.calls.some(c=>String(c[0]).includes('private.apple_')));
+  assert.ok(!x.calls.some(c=>c[0]==='COMMIT'));
+ }
+});
+test('unverified or shared product pool cannot construct interactive settlement',()=>{
+ const x=setup();
+ assert.throws(()=>createAppleSettlementDatabase({config:x.config,permanentPool:x.permanentPool,supporterPool:x.permanentPool}),/database_configuration/);
+ assert.throws(()=>createAppleSettlementDatabase({config:{...x.config,interactiveIdentityVerified:false},permanentPool:x.permanentPool,supporterPool:x.supporterPool}),/database_configuration/);
 });

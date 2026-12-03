@@ -189,7 +189,7 @@ async function run(){
   assert.equal(post.run.cycleMs,sourceDef.seconds*1000);
   await claimTrainingGather(db,owner,'no-tools',0,true,post.run.startedAtMs,key);
   console.log('PASS: owned cumulative tool bonuses match reference, frozen terms, skill/overall XP, overflow rollback and repeat-safe claims');
-  console.log('PASS: partial cancellation refunds, terminal replay, six canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
+  console.log('PASS: partial cancellation refunds, terminal replay, eight canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
   console.log('PASS: five canonical training recipes, Frostmarch source identity, 16 retries, atomic reservation and XP/output claim, ownership and restart');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

@@ -83,4 +83,18 @@ assert.match(picker,/await onSelect\(selected.id,normalizeCharacterName\(name\),
 assert.match(picker,/if\(submitting.current\)return/);
 assert.match(picker,/if\(selectedLocked\)\{setConfirming\(false\);setStep\('class'\);return;\}/);
 assert.match(picker,/2.0 design preview · not current combat rules/);
+assert.match(src,/page==='equipmentLesson'&&<IntroEquipmentLessonV2 onClose=\{\(\)=>setPage\('tutorial'\)\}/);
+assert.match(src,/p==='equipmentLesson'\?'tutorial'/);
+const lesson=read('src/dev/IntroEquipmentLessonV2.tsx');
+assert.match(lesson,/equipmentV2PreviewBaseStats\(before.tier,before.slot,before.profile,50\)/);
+assert.match(lesson,/equipmentV2PreviewBaseStats\(after.tier,after.slot,after.profile,50\)/);
+assert.match(lesson,/const delta=b\[key\]-a\[key\]/);
+assert.match(lesson,/equipmentV2RecipesForItem\(after.id\).find\(x=>x.route==='foundation'\)/);
+assert.match(lesson,/No universal upgrade is implied/);
+assert.match(lesson,/This lesson does not equip anything or advance the story/);
+assert.doesNotMatch(lesson,/from ['"].*(online\/|supabase|AsyncStorage)/);
+assert.match(lesson,/TutorialCueV2 label="Inspect the crafting requirements"/);
+const catalog=read('src/content/equipment-v2-catalog.ts');
+assert.match(catalog,/"id": "EQ2_FIELDBORN_GUARD_HELMET"/);
+assert.match(catalog,/"id": "EQ2_IRONWOOD_STALKER_HELMET"/);
 console.log('Intro v2 source contracts passed (not runtime or native visual validation)');

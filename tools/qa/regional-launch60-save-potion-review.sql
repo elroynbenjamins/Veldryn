@@ -29,6 +29,16 @@ CREATE TABLE launch60_save_potion_qa.usage_proof(
  used integer NOT NULL CHECK(used BETWEEN 0 AND 3)
 );
 REVOKE ALL ON ALL TABLES IN SCHEMA launch60_save_potion_qa FROM PUBLIC;
+-- Replay is independent of the current active save. Acquire the same first
+-- two locks, then inspect the durable hold before touching the active state.
+CREATE FUNCTION launch60_save_potion_qa.lock_owner(a text,c text)
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+BEGIN
+ PERFORM 1 FROM eq2_save_qa.accounts WHERE id=a FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_account_missing'; END IF;
+ PERFORM 1 FROM eq2_save_qa.characters WHERE id=c AND account_id=a FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_foreign_character'; END IF;
+END $;
 -- Validate exact active save and wallet mirror; lock order matches R18.
 CREATE FUNCTION launch60_save_potion_qa.lock_save(a text,c text)
 RETURNS eq2_save_qa.saves LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
@@ -79,8 +89,9 @@ DECLARE s launch60_save_potion_qa.start_proof%ROWTYPE; v eq2_save_qa.saves%ROWTY
 BEGIN
  SELECT * INTO s FROM launch60_save_potion_qa.start_proof WHERE attempt_id=attempt;
  IF NOT FOUND OR s.account_id IS DISTINCT FROM a OR s.character_id IS DISTINCT FROM c THEN RAISE EXCEPTION 'save_potion_start_not_owned'; END IF;
- v:=launch60_save_potion_qa.lock_save(a,c);
+ PERFORM launch60_save_potion_qa.lock_owner(a,c);
  IF EXISTS(SELECT 1 FROM launch60_save_potion_qa.hold WHERE attempt_id=attempt) THEN RETURN false; END IF;
+ v:=launch60_save_potion_qa.lock_save(a,c);
  IF v.revision<>s.source_revision THEN RAISE EXCEPTION 'save_potion_stale_revision'; END IF;
  IF EXISTS(SELECT 1 FROM eq2_save_qa.jobs WHERE account_id=a AND terminal IS NULL) OR EXISTS(SELECT 1 FROM launch60_save_potion_qa.hold WHERE account_id=a AND used IS NULL) THEN RAISE EXCEPTION 'save_potion_active_job'; END IF;
  IF s.quantity>0 AND v.state#>>'{character,equippedHealingPotionId}' IS DISTINCT FROM s.item_id THEN RAISE EXCEPTION 'save_potion_not_equipped'; END IF;
@@ -99,7 +110,7 @@ DECLARE s launch60_save_potion_qa.start_proof%ROWTYPE; h launch60_save_potion_qa
 BEGIN
  SELECT * INTO s FROM launch60_save_potion_qa.start_proof WHERE attempt_id=attempt;
  IF NOT FOUND OR s.account_id IS DISTINCT FROM a OR s.character_id IS DISTINCT FROM c THEN RAISE EXCEPTION 'save_potion_start_not_owned'; END IF;
- v:=launch60_save_potion_qa.lock_save(a,c);
+ PERFORM launch60_save_potion_qa.lock_owner(a,c);
  SELECT * INTO h FROM launch60_save_potion_qa.hold WHERE attempt_id=attempt;
  IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_hold_missing'; END IF;
  SELECT * INTO u FROM launch60_save_potion_qa.usage_proof WHERE attempt_id=attempt;
@@ -118,6 +129,7 @@ BEGIN
   IF h.used<>u.used OR h.terminal_receipt<>u.receipt_id THEN RAISE EXCEPTION 'save_potion_terminal_collision'; END IF;
   RETURN QUERY SELECT h.used,unused,true,h.settled_revision; RETURN;
  END IF;
+ v:=launch60_save_potion_qa.lock_save(a,c);
  IF v.revision<>h.reserved_revision OR EXISTS(SELECT 1 FROM eq2_save_qa.jobs WHERE account_id=a AND terminal IS NULL) THEN RAISE EXCEPTION 'save_potion_settlement_fence'; END IF;
  UPDATE eq2_save_qa.saves x SET state=launch60_save_potion_qa.adjust_inventory(v.state,s.item_id,unused),revision=v.revision+1
  WHERE x.account_id=a AND x.character_id=c AND x.revision=v.revision;
@@ -138,3 +150,16 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION launch60_save_potion_qa.guard_processing() FROM PUBLIC;
 CREATE TRIGGER potion_processing_fence BEFORE INSERT ON eq2_save_qa.jobs FOR EACH ROW EXECUTE FUNCTION launch60_save_potion_qa.guard_processing();
+
+-- Pending custody must never be stranded by replacing the active character.
+-- This fixture prevents a switch; it does not implement a production switch.
+CREATE FUNCTION launch60_save_potion_qa.guard_switch() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ IF NEW.character_id IS DISTINCT FROM OLD.character_id AND EXISTS(
+ SELECT 1 FROM launch60_save_potion_qa.hold WHERE account_id=OLD.account_id AND used IS NULL)
+ THEN RAISE EXCEPTION 'save_potion_switch_blocked'; END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION launch60_save_potion_qa.guard_switch() FROM PUBLIC;
+CREATE TRIGGER potion_switch_fence BEFORE UPDATE OF character_id ON eq2_save_qa.saves
+ FOR EACH ROW EXECUTE FUNCTION launch60_save_potion_qa.guard_switch();

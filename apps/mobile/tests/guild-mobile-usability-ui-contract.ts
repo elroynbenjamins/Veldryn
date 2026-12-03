@@ -17,7 +17,7 @@ const projects=read('src/components/OnlineGuildProjectsPanel.tsx');
 ok(navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'"),'Only five Guild primary destinations');
 ok(navigation.includes("?value:null"),'Secondary Guild screens must not impersonate Home in the active tab');
 ok(screen.includes("setActivityView('Quests');setOnlineSection('Activities')"),'Quests shortcut must select Quests even after visiting Muster');
-ok(screen.includes('title="← Guild Home"'),'Secondary Guild screens must provide explicit return navigation');
+ok(screen.includes("title={gl('← Guild Home')}"),'Secondary Guild screens must provide explicit return navigation');
 ok(home.indexOf('{summary}{voteReminder}')<home.indexOf('This week'),'Guild reward and vote actions must precede weekly gameplay');
 ok(home.indexOf('This week')<home.indexOf('Guild activity')&&home.indexOf('Guild activity')<home.indexOf('Community')&&home.indexOf('Community')<home.indexOf('More'),'Weekly play, activity, community and utilities appear in logical order');
 ok(home.includes('weekGrid:')&&home.includes('minHeight:44'),'Two weekly actions and touch-friendly More links fit narrow phones');
@@ -29,7 +29,7 @@ ok(hall.includes('hallTabsRef.current?.scrollTo'),'Active Hall tab must be revea
 ok(hall.includes('initialBuilding={returnBuilding} initialSelection={returnSelection}'),'Returning from the Bank must restore selected construction');
 ok(construction.includes('onOpenBank(chosen.key,selectedBuilding'),'A missing upgrade material must link to its Guild Bank deposit');
 ok(bank.includes('onFocusHandled?.()')&&bank.includes('focusResourceId'),'Guild Bank must focus the requested material only once');
-ok(bank.includes("windowWidth<390||fontScale>=1.15")&&bank.includes("compactSlot:{width:'31%'"),'Bank needs a three-column narrow/mobile font mode');
+ok(bank.includes("windowWidth<430||fontScale>=1.25")&&bank.includes("accessibleSlot:{width:'31%'")&&bank.includes("roomySlot:{width:'47%'"),'Bank needs a three-column narrow/mobile font mode');
 ok(paths.includes('const narrow=windowWidth<350||fontScale>=1.25')&&paths.includes("tilesNarrow:{flexWrap:'wrap'"),'Guild Skill nodes must wrap on small phones or large fonts');
 ok(management.includes('filterChip:{minHeight:44'),'Roster filters must meet 44dp touch target');
 ok(raid.indexOf('<GameButton title={actionLabel}')<raid.indexOf("Your battle party"),'Raid primary action must precede optional party details');

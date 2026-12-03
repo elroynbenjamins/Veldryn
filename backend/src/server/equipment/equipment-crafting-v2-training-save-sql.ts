@@ -5,7 +5,9 @@
  */
 import {planOwnedTrainingReservation} from './equipment-crafting-v2-training-owned-stock';
 import {processingRecipe,type ProcessingProfession} from './equipment-crafting-v2-training-catalogue';
-import {trainingOverallXpPerBatch} from './equipment-crafting-v2-training-progression';
+import {professionLevelFromXpV2} from '../progression/v2/character-progression';
+import {TRAINING_GATHER_SOURCES,calculateTrainingGatherReceipt,trainingGatherKeyDigest,type TrainingGatherRun,type TrainingGatherResult} from './equipment-crafting-v2-training-gathering';
+import {gatheringActionXp,TRAINING_PROGRESSION_POLICY,trainingOverallXpPerBatch} from './equipment-crafting-v2-training-progression';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 export const SAVE_PROCESSING_RELEASED=false as const;
 type Principal={accountId:string;characterId:string};
@@ -84,6 +86,7 @@ export async function reserveSaveProcessing(db:StarterSqlDatabase,p:Principal,re
   const v=await read(sql,p);
   if(v.revision!==request.expectedRevision)fail('stale_revision');
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
+  if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
   const recipe=processingRecipe(request.recipeId);if(!recipe)return fail('unknown_recipe');
   const plan=planOwnedTrainingReservation({account_id:p.accountId,character_id:p.characterId,revision:v.revision,state:v.state},
     {accountId:p.accountId,characterId:p.characterId,revision:v.revision,walletGold:v.gold,professionXp:{smithing:v.smithingXp,tailoring:v.tailoringXp}},request.recipeId,request.batches);
@@ -126,5 +129,72 @@ export async function settleSaveProcessing(db:StarterSqlDatabase,p:Principal,req
   const terminal:Terminal={kind,expectedRevision,revision,completed,refunded,output,goldRefund,xp,overallXp};
   one((await sql.query('update eq2_save_qa.jobs set terminal=$3::jsonb where account_id=$1 and request_id=$2 and terminal is null returning request_id',[p.accountId,requestId,JSON.stringify(terminal)])).rows,'settlement_conflict');
   return {replayed:false,job:j,terminal};
+ });
+}
+
+/** Save-backed base gathering, using the same account lock, save CAS and
+ * inventory credit as processing. Fixture safe-route evidence is explicit.
+ * Until tool conversion and rare/modifier authority are available, do not
+ * award a reduced replacement for a character's existing equipped tools.
+ */
+export const SAVE_GATHERING_RELEASED=false as const;
+type GatherRow={run:TrainingGatherRun;status:'active'|'stopped';start_revision:string};
+type GatherReceipt={expectedSaveRevision:number;saveRevision:number;result:TrainingGatherResult};
+function gatherColumn(skill:TrainingGatherRun['source']['skill']){
+ if(skill==='mining')return 'mining_xp';
+ if(skill==='woodcutting')return 'woodcutting_xp';
+ if(skill==='herbalism')return 'herbalism_xp';
+ return fail('invalid_gather_skill');
+}
+function requireNoLegacyTool(state:Json,skill:string){
+ const character=obj(state.character);
+ for(const key of ['equippedToolIds','equippedToolIdsByTier','equippedToolInstanceIdsByTier']){
+  if(character[key]!==undefined&&Object.prototype.hasOwnProperty.call(obj(character[key]),skill))
+   fail('tool_conversion_required');
+ }
+}
+export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:{activityId:string;nodeId:string;expectedRevision:number},now:number,serviceKey:string){
+ validate(p,request.activityId,request.expectedRevision,now);
+ const keyDigest=trainingGatherKeyDigest(serviceKey);
+ return db.transaction(async sql=>{
+  await lock(sql,p);
+  const old=(await sql.query<GatherRow>('select run,status,start_revision::text from eq2_save_qa.gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,request.activityId])).rows[0];
+  if(old){if(old.run.characterId!==p.characterId||old.run.accountId!==p.accountId||old.run.source.nodeId!==request.nodeId||old.run.keyDigest!==keyDigest||number(old.start_revision)!==request.expectedRevision)fail('activity_collision');return {replayed:true,run:old.run,status:old.status,saveRevision:sum(request.expectedRevision,1)};}
+  const v=await read(sql,p);if(v.revision!==request.expectedRevision)fail('stale_revision');
+  if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
+  if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
+  const source=TRAINING_GATHER_SOURCES.find(s=>s.nodeId===request.nodeId);if(!source)return fail('unknown_node');
+  one((await sql.query('select node_id from eq2_save_qa.gather_access where character_id=$1 and node_id=$2 and safe_route_verified=true',[p.characterId,source.nodeId])).rows,'route_unavailable');
+  requireNoLegacyTool(v.state,source.skill);
+  const column=gatherColumn(source.skill);
+  const xp=number(one((await sql.query<{xp:string}>('select '+column+'::text as xp from eq2_save_qa.wallets where character_id=$1',[p.characterId])).rows,'missing_wallet').xp);
+  if(professionLevelFromXpV2(xp)<source.level)fail('profession_level');
+  const bonuses={speedBps:0,xpBps:0},reward=gatheringActionXp(source.skill,source.seconds,bonuses);
+  const run:TrainingGatherRun={...p,activityId:request.activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest,progressionPolicy:TRAINING_PROGRESSION_POLICY,bonuses,cycleMs:source.seconds*1000,professionXpPerAction:reward.professionXp,overallXpPerAction:reward.overallXp};
+  const saveRevision=await write(sql,p,v,v.state,v.gold,v.smithingXp,v.tailoringXp,v.overallXp);
+  one((await sql.query("insert into eq2_save_qa.gather_runs(account_id,character_id,activity_id,start_revision,run,status) values($1,$2,$3,$4,$5::jsonb,'active') returning activity_id",[p.accountId,p.characterId,request.activityId,request.expectedRevision,JSON.stringify(run)])).rows,'gather_start_conflict');
+  return {replayed:false,run,status:'active' as const,saveRevision};
+ });
+}
+export async function claimSaveGather(db:StarterSqlDatabase,p:Principal,activityId:string,expectedSaveRevision:number,expectedRunRevision:number,stop:boolean,now:number,serviceKey:string){
+ validate(p,activityId,expectedSaveRevision,now);if(!int(expectedRunRevision)||typeof stop!=='boolean')fail('invalid_request');
+ const keyDigest=trainingGatherKeyDigest(serviceKey);
+ return db.transaction(async sql=>{
+  await lock(sql,p);
+  const old=one((await sql.query<GatherRow>('select run,status,start_revision::text from eq2_save_qa.gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,activityId])).rows,'unknown_gather');
+  if(old.run.characterId!==p.characterId||old.run.accountId!==p.accountId||old.run.keyDigest!==keyDigest)fail('gather_owner');
+  const prior=(await sql.query<{receipt:GatherReceipt}>('select receipt from eq2_save_qa.gather_receipts where account_id=$1 and activity_id=$2 and run_revision=$3',[p.accountId,activityId,expectedRunRevision])).rows[0]?.receipt;
+  if(prior){if(prior.expectedSaveRevision!==expectedSaveRevision||prior.result.stopped!==stop)fail('gather_receipt_collision');return {replayed:true,receipt:prior};}
+  const v=await read(sql,p);if(v.revision!==expectedSaveRevision||old.status!=='active'||old.run.revision!==expectedRunRevision)fail('stale_revision');
+  if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
+  const result=calculateTrainingGatherReceipt(old.run,stop,now,serviceKey),state=JSON.parse(JSON.stringify(v.state)) as Json;
+  credit(state,'inventory',result.itemId,result.quantity);
+  const column=gatherColumn(old.run.source.skill),xp=number(one((await sql.query<{xp:string}>('select '+column+'::text as xp from eq2_save_qa.wallets where character_id=$1',[p.characterId])).rows,'missing_wallet').xp);
+  const saveRevision=await write(sql,p,v,state,v.gold,v.smithingXp,v.tailoringXp,sum(v.overallXp,result.overallXp));
+  one((await sql.query('update eq2_save_qa.wallets set '+column+'=$2 where character_id=$1 and '+column+'=$3 returning character_id',[p.characterId,sum(xp,result.professionXp),xp])).rows,'wallet_conflict');
+  const receipt:GatherReceipt={expectedSaveRevision,saveRevision,result};
+  one((await sql.query('insert into eq2_save_qa.gather_receipts(account_id,activity_id,run_revision,receipt) values($1,$2,$3,$4::jsonb) returning activity_id',[p.accountId,activityId,expectedRunRevision,JSON.stringify(receipt)])).rows,'gather_receipt_conflict');
+  one((await sql.query("update eq2_save_qa.gather_runs set run=$3::jsonb,status=$4 where account_id=$1 and activity_id=$2 and status='active' returning activity_id",[p.accountId,activityId,JSON.stringify(result.next),stop?'stopped':'active'])).rows,'gather_claim_conflict');
+  return {replayed:false,receipt};
  });
 }

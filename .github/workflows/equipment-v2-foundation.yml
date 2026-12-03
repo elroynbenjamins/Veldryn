@@ -12,6 +12,8 @@ on:
       - 'backend/src/server/equipment/equipment-crafting-v2-*'
       - 'backend/src/server/equipment/__tests__/equipment-crafting-v2-*'
       - 'backend/src/server/equipment/equipment-v2-exclusive-acquisition-policy.mjs'
+      - 'backend/src/server/combat/v2/permanent-gem-source-review.ts'
+      - 'backend/src/server/equipment/gems/gem-catalog-v2-review.ts'
       - 'backend/tsconfig.json'
       - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'tools/choice-equipment-source-review.mjs'
@@ -41,11 +43,13 @@ jobs:
       - name: Install mobile preview dependencies
         working-directory: apps/mobile
         run: pnpm install --frozen-lockfile
-      - name: Prove isolated Equipment slice has no Combat V2 import
+      - name: Prove Equipment implementation and standalone tests do not import Combat V2
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -n -E "from ['\"][^'\"]*combat/v2|require\(['\"][^'\"]*combat/v2|import\(['\"][^'\"]*combat/v2"             backend/src/server/equipment/equipment-crafting-v2-*             backend/src/server/equipment/__tests__/equipment-crafting-v2-*             apps/mobile/src/core/equipment-crafting-v2-*             apps/mobile/src/content/equipment-v2-*; then
+          # The explicitly integrated gem-sidecar test exercises the Combat receipt bridge.
+          # It remains compiled and executed below; no implementation exception is allowed.
+          if grep -R -n --exclude=equipment-crafting-v2-gem-sidecar.test.ts -E "from ['\"][^'\"]*combat/v2|require\(['\"][^'\"]*combat/v2|import\(['\"][^'\"]*combat/v2"             backend/src/server/equipment/equipment-crafting-v2-*             backend/src/server/equipment/__tests__/equipment-crafting-v2-*             apps/mobile/src/core/equipment-crafting-v2-*             apps/mobile/src/content/equipment-v2-*; then
             echo "Equipment foundation must not depend on Combat V2."
             exit 1
           fi
@@ -60,7 +64,9 @@ jobs:
           shopt -s nullglob
           tests=(.equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-*.test.js)
           test "${#tests[@]}" -gt 0
-          test -f .equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-game-state.test.js
+          for name in delivery effect-gem-policy game-state gem-sidecar physical-delivery-staging virtual-custody; do
+            test -f ".equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-${name}.test.js"
+          done
           for test_file in "${tests[@]}"; do
             node "$test_file"
           done

@@ -26,7 +26,9 @@ function watchFeed<T>(entry:FeedEntry<T>,options:FeedOptions<T>){
   timer=setTimeout(()=>{timer=undefined;void entry.cache.refresh(false,interval).finally(schedule);},entry.cache.nextRefreshIn(interval));
  };
  const disconnect=()=>{
-  foreground=false;subscribed=false;connection++;subscribedChannelId=undefined;clearTimers();
+  foreground=false;subscribed=false;connection++;subscribedChannelId=undefined;entry.cache.suspend();
+  if(changed!==undefined)void entry.cache.refresh(true); // retain missed invalidation without sending a read
+  clearTimers();
   if(channel){const previous=channel;channel=undefined;void supabase?.removeChannel(previous);}
  };
  // Guild IDs arrive inside the first protected history response. Subscribe
@@ -44,12 +46,14 @@ function watchFeed<T>(entry:FeedEntry<T>,options:FeedOptions<T>){
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages',filter:`channel_id=eq.${nextId}`},payload=>{
     if(closed||!foreground||current!==connection||payload.new.channel_type!==options.channelType)return;
     // Re-read through the authoritative RPC. Never expose raw event payloads.
-    if(!changed)changed=setTimeout(()=>{changed=undefined;void entry.cache.refresh(true);},CHAT_CHANGE_BATCH_MS);
+    if(!changed)changed=setTimeout(()=>{changed=undefined;if(!closed&&foreground&&current===connection)void entry.cache.refresh(true).finally(schedule);},CHAT_CHANGE_BATCH_MS);
    })
    .subscribe(status=>{
     if(closed||!foreground||current!==connection)return;
-    subscribed=status==='SUBSCRIBED';
-    if(subscribed)void entry.cache.refresh(true);
+    const connected=status==='SUBSCRIBED';
+    if(connected===subscribed)return;
+    subscribed=connected;
+    if(subscribed)void entry.cache.refresh(true).finally(schedule);
     schedule();
    });
   schedule();
@@ -58,10 +62,11 @@ function watchFeed<T>(entry:FeedEntry<T>,options:FeedOptions<T>){
  const connect=()=>{
   if(closed||foreground)return;
   foreground=true;
+  const catchUp=entry.cache.resume();
   syncChannel();
   // Opening a private Guild channel must revalidate membership immediately;
   // a just-cached history can belong to a Guild the player has now left.
-  void entry.cache.refresh(options.channelType==='guild').finally(schedule);
+  void entry.cache.refresh(catchUp||options.channelType==='guild').finally(schedule);
   schedule();
  };
  const appState=AppState.addEventListener('change',next=>{if(next==='active')connect();else disconnect();});
@@ -98,5 +103,5 @@ export function useChatFeed<T>(options:FeedOptions<T>){
   if(entry.consumers===1)entry.stop=entry.start();
   return()=>{entry.consumers--;if(entry.consumers===0){entry.stop?.();entry.stop=null;}};
  },[entry,active]);
- return {...snapshot,accountId,refresh:()=>entry?.cache.refresh(true)??Promise.resolve(),setValue:entry?.cache.setValue??((_update:T|((previous:T)=>T))=>{})};
+ return {...snapshot,accountId,refresh:()=>active&&(AppState.currentState==='active'||AppState.currentState===null)?entry?.cache.refresh(true)??Promise.resolve():Promise.resolve(),setValue:entry?.cache.setValue??((_update:T|((previous:T)=>T))=>{})};
 }

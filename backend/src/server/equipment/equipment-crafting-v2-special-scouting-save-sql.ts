@@ -7,20 +7,23 @@ import {lockSaveTrainingOwner,readSaveTrainingSnapshot,queueAccess,assertNoSaveA
 import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 import {companionServerDefinition,COMPANION_EXPEDITION_PEN_DURATION_REDUCTION} from '../companions/content';
+import {scoutingTeamBreakdown} from '../exploration/scouting-team-policy-review';
+import {companionExpeditionProvisionPolicy,scoutingFoodTerms} from '../../../../apps/mobile/src/core/companion-provisions';
 export const SAVE_SPECIAL_SCOUTING_RELEASED=false as const;
 type Proof={completion_id:string;account_id:string;character_id:string;mission_id:string;landmark_id:string;ends_at_ms:string;paid:boolean;materials:readonly {itemId:string;quantity:number}[];policy:string};
 type Receipt={completionId:string;materials:Proof['materials'];landmark:LandmarkEvidence;revision:number};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const fail=(s:string):never=>{throw Error('eq2_save_special_scout_'+s);};
-type Dispatch={completionId:string;missionId:string;companionIds:readonly string[];rationCount:number;expectedRevision:number};
-type DispatchReceipt={completionId:string;missionId:string;companionIds:readonly string[];rationCount:number;goldCost:number;endsAtMs:number;revision:number};
+type Food=readonly {itemId:string;quantity:number}[];
+type Dispatch={completionId:string;missionId:string;companionIds:readonly string[];expectedRevision:number}&({rationCount:number;food?:never}|{food:Food;rationCount?:never});
+type DispatchReceipt={completionId:string;missionId:string;companionIds:readonly string[];rationCount?:number;food?:Food;teamBonus?:number;goldCost:number;endsAtMs:number;revision:number};
 type Access={exploration_level:number;camp_level:number;discovered_routes:string[]};
-/** Fixed ration-only rehearsal; canonical Travel Ration heals 15 and the
- * existing 2–8 hour provision rule requires 500 healing HP (34 rations).
- * Team affinity speed discounts remain unconnected in this SQL pilot. */
+/** Shared food/affinity policy. Old ration-only requests retain their replay fingerprint. */
 export async function reserveSaveSpecialScoutingQA(db:StarterSqlDatabase,p:StarterPrincipal,r:Dispatch,nowMs:number){
- if(!id(p.accountId)||!id(p.characterId)||!id(r.completionId)||!id(r.missionId)||!Number.isSafeInteger(nowMs)||nowMs<0||!Number.isSafeInteger(r.expectedRevision)||r.expectedRevision<0||!Array.isArray(r.companionIds)||r.companionIds.length<1||r.companionIds.length>3||new Set(r.companionIds).size!==r.companionIds.length||!r.companionIds.every(id)||r.rationCount!==34)return fail('invalid_request');
- const fingerprint=JSON.stringify([p.characterId,r.missionId,r.companionIds,r.rationCount,r.expectedRevision]);
+ if(!id(p.accountId)||!id(p.characterId)||!id(r.completionId)||!id(r.missionId)||!Number.isSafeInteger(nowMs)||nowMs<0||!Number.isSafeInteger(r.expectedRevision)||r.expectedRevision<0||!Array.isArray(r.companionIds)||r.companionIds.length<1||r.companionIds.length>3||new Set(r.companionIds).size!==r.companionIds.length||!r.companionIds.every(id)||(r.food===undefined?r.rationCount!==34:r.rationCount!==undefined))return fail('invalid_request');
+ const food:Food=r.food??[{itemId:'TRAVEL_RATION',quantity:r.rationCount!}];
+ const terms=scoutingFoodTerms(food);
+ const fingerprint=JSON.stringify([p.characterId,r.missionId,r.companionIds,r.food===undefined?r.rationCount:food,r.expectedRevision]);
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
   const old=(await sql.query<{fingerprint:string;receipt:DispatchReceipt}>('select fingerprint,receipt from eq2_save_qa.special_scout_dispatches where account_id=$1 and completion_id=$2 for update',[p.accountId,r.completionId])).rows;
@@ -33,11 +36,13 @@ export async function reserveSaveSpecialScoutingQA(db:StarterSqlDatabase,p:Start
   if(access.camp_level<m.camp)return fail('camp_level');
   const capacity=(await sql.query<{n:string}>("select count(*)::text as n from eq2_save_qa.special_scout_reservations r where r.account_id=$1 and r.paid and r.ends_at_ms>$2 and not exists(select 1 from eq2_save_qa.special_scout_receipts s where s.completion_id=r.completion_id)",[p.accountId,nowMs])).rows[0];
   if(Number(capacity.n)>=access.camp_level)return fail('camp_full');
+  const roster:Record<string,{level:number;bondLevel:number}>={};
   for(const cid of r.companionIds){
    if(!companionServerDefinition(cid))return fail('unknown_companion');
-   const owned=(await sql.query<{blocked:boolean}>('select blocked from eq2_save_qa.special_scout_companions where account_id=$1 and companion_id=$2 for update',[p.accountId,cid])).rows[0];
+   const owned=(await sql.query<{blocked:boolean;level:number;bond_level:number}>('select blocked,level,bond_level from eq2_save_qa.special_scout_companions where account_id=$1 and companion_id=$2 for update',[p.accountId,cid])).rows[0];
    if(!owned)return fail('companion_not_owned');
    if(owned.blocked||(await sql.query('select 1 from eq2_save_qa.special_scout_companion_leases where account_id=$1 and companion_id=$2',[p.accountId,cid])).rows.length)return fail('companion_unavailable');
+   roster[cid]={level:owned.level,bondLevel:owned.bond_level};
   }
   const v=await readSaveTrainingSnapshot(sql,p);
   if(v.revision!==r.expectedRevision)return fail('stale_revision');
@@ -45,14 +50,30 @@ export async function reserveSaveSpecialScoutingQA(db:StarterSqlDatabase,p:Start
   if((await sql.query("select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null union all select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)return fail('active_activity');
   if(v.gold<m.gold)return fail('insufficient_gold');
   const state=structuredClone(v.state);
-  take(state,'inventory','TRAVEL_RATION',r.rationCount);
+  if(terms.healingHp<companionExpeditionProvisionPolicy(m.minutes/60).healingHpEquivalent)return fail('missing_stamina');
+  for(const [itemId,quantity] of Object.entries(terms.quantities)){
+   const inventory=state.inventory as {stacks?:unknown[]};
+   if(!Array.isArray(inventory?.stacks))return fail('invalid_inventory');
+   let available=0;
+   for(const raw of inventory.stacks){
+    const stack=raw as {itemId?:string;quantity?:number;instanceId?:string}|null;
+    if(stack?.itemId===itemId&&stack.instanceId===undefined){
+     if(!Number.isSafeInteger(stack.quantity)||stack.quantity!<1)return fail('invalid_inventory');
+     available+=stack.quantity!;if(!Number.isSafeInteger(available))return fail('invalid_inventory');
+    }
+   }
+   const fromInventory=Math.min(quantity,available);
+   if(fromInventory)take(state,'inventory',itemId,fromInventory);
+   if(quantity>fromInventory)take(state,'bank',itemId,quantity-fromInventory);
+  }
+  const teamBonus=scoutingTeamBreakdown({zoneId:m.zoneId},r.companionIds,{owned:roster}).total;
   const speed=1+.02*Math.min(10,Math.floor(access.exploration_level/10));
-  const duration=Math.max(60000,Math.round(m.minutes*60000*(1-COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[access.camp_level])/speed));
+  const duration=Math.max(60000,Math.round(m.minutes*60000*(1-COMPANION_EXPEDITION_PEN_DURATION_REDUCTION[access.camp_level])/(speed*(1+teamBonus))));
   const endsAtMs=nowMs+duration;if(!Number.isSafeInteger(endsAtMs))return fail('invalid_time');
   const revision=await write(sql,p,v,state,v.gold-m.gold,v.smithingXp,v.tailoringXp,v.overallXp);
   await sql.query('insert into eq2_save_qa.special_scout_reservations values($1,$2,$3,$4,$5,$6,true,$7::jsonb,$8)',[r.completionId,p.accountId,p.characterId,m.id,m.landmark.id,endsAtMs,JSON.stringify(m.materials),'special-scout-v1']);
   for(const cid of r.companionIds)await sql.query('insert into eq2_save_qa.special_scout_companion_leases(account_id,companion_id,completion_id) values($1,$2,$3)',[p.accountId,cid,r.completionId]);
-  const receipt:DispatchReceipt={completionId:r.completionId,missionId:m.id,companionIds:[...r.companionIds],rationCount:r.rationCount,goldCost:m.gold,endsAtMs,revision};
+  const receipt:DispatchReceipt={completionId:r.completionId,missionId:m.id,companionIds:[...r.companionIds],...(r.food===undefined?{rationCount:r.rationCount}:{food:structuredClone(food)}),teamBonus,goldCost:m.gold,endsAtMs,revision};
   await sql.query('insert into eq2_save_qa.special_scout_dispatches(account_id,completion_id,fingerprint,receipt) values($1,$2,$3,$4::jsonb)',[p.accountId,r.completionId,fingerprint,JSON.stringify(receipt)]);
   return {replayed:false,...receipt};
  });

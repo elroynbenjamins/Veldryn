@@ -29,5 +29,9 @@ alter table eq2_save_qa.activity_queues enable row level security;
 alter table eq2_save_qa.activity_queue_entries enable row level security;
 alter table eq2_save_qa.activity_queue_receipts add column operation text not null default 'advance' check(operation in ('advance','edit')),add column fingerprint text,add check((operation='advance' and fingerprint is null) or (operation='edit' and fingerprint is not null));
 alter table eq2_save_qa.activity_queue_receipts enable row level security;
+-- QA-only source proof; production must verify authenticated grant and custody.
+create table eq2_save_qa.gather_tool_proofs(character_id text not null references eq2_save_qa.characters(id),skill text not null check(skill in ('mining','woodcutting','fishing')),tier integer not null check(tier between 1 and 4),item_id text not null,copy_id text,source_roll jsonb,primary key(character_id,skill,tier),check((copy_id is null and source_roll is null) or (copy_id is not null and jsonb_typeof(source_roll)='object')));
+create unique index eq2_save_qa_unique_tool_proof on eq2_save_qa.gather_tool_proofs(copy_id) where copy_id is not null;
+alter table eq2_save_qa.gather_tool_proofs enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

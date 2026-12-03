@@ -25,13 +25,15 @@ type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand?:(co
 export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onComplete,onBusyChange}:Props){
  const {gt,gl,language}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat',faith=entry.kind==='faith';
- const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):faith?'100':'60');
+ const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??50):faith?'100':'4');
+ const [custom,setCustom]=useState(craft&&![10,50,100].includes(entry.craftBatchCount??50));
  const [allFaith,setAllFaith]=useState(false);
- const [handoff,setHandoff]=useState<'15'|'30'|'60'|'120'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state);
  const canSet=!!current&&['combat','mining','woodcutting','fishing','herbalism'].includes(current.kind);
- const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet&&handoff&&handoff!=='manual'?{kind:'duration_seconds',value:Number(handoff)*60}:undefined;
- const count=Number(amount),goal=craft||faith?undefined:normalizeActivityQueueGoal({kind:'duration_seconds',value:count*60});
+ // The previous Home default was four hours. Keep it as the automatic first handoff, never override an existing goal.
+ const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet?{kind:'duration_seconds',value:4*3600}:undefined;
+ const count=Number(amount),goal=craft||faith?undefined:normalizeActivityQueueGoal({kind:'duration_seconds',value:Math.round(count*3600)});
  const job:QueuedActivity={...entry,...(craft?{craftBatchCount:count}:faith?{faithPracticeCount:allFaith?'all':count}:{goal}),...(combat?{huntGoalId:'open'}:{})};
  const currentIssue=currentGoal&&current?currentActivityHandoffGoalIssue(state,current.targetId,currentGoal):undefined;
  const ready=queuedActivityPlanningReadiness(state,job),runtime=queuedActivityReadiness(state,job),full=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
@@ -41,13 +43,13 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
  const gathering=useMemo(()=>node&&entry.kind==='gathering'?gatheringBalanceProjection(state,node,0):undefined,[state,node,entry.kind]);
  const hunt=useMemo(()=>combat?combatSustainProjection(state,entry.targetId,1,{tacticId:entry.combatTacticId}):undefined,[state,combat,entry.targetId,entry.combatTacticId]);
  const tier=faith?FAITH_TIERS.find(row=>row.id===entry.targetId):undefined;
- const max=faith?1000:craft?Math.min(10000,craftPace?Math.floor(offlineCapSeconds(state)/craftPace.cycleSeconds):0):1800;
- const valid=faith&&allFaith?!!tier:amount.trim()!==''&&Number.isSafeInteger(count)&&count>=1&&count<=max&&(craft?!!recipe:faith?!!tier:!!goal);
- const waiting=needsHandoff&&(!canSet||handoff==='manual');
+ const max=faith?1000:craft?Math.min(10000,craftPace?Math.floor(offlineCapSeconds(state)/craftPace.cycleSeconds):0):30;
+ const valid=faith&&allFaith?!!tier:amount.trim()!==''&&Number.isFinite(count)&&count>0&&count<=max&&(craft||faith?Number.isSafeInteger(count)&&count>=1&&(craft?!!recipe:!!tier):!!goal);
+ const waiting=needsHandoff&&!canSet;
  const canSave=!!(onSubmit||onCommand)&&valid&&!busy&&!full&&ready.ready&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
  const f=(n:number)=>formatGameNumber(Math.max(0,Math.floor(n)),state.settings.numberMode,language);
- const h=count/60;
- const preview=valid?(tier&&!allFaith?[`~${formatBalanceDuration(count*tier.seconds/mealSpeedFactor(state.character,'noncombat'))}`,`${f(count*tier.water)} ${gl('Holy Water')}`]:recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
+ const h=count;
+ const preview=valid?(tier&&!allFaith?[`~${formatBalanceDuration(count*tier.seconds/mealSpeedFactor(state.character,'noncombat'))}`,`${f(count*tier.water)} ${gl('Holy Water')}`]:recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`,`~${f(count*craftPace.xpPerAction)} XP`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
  const save=async()=>{
   if(!canSave)return;setBusy(true);onBusyChange?.(true);setError('');
   try{
@@ -57,24 +59,20 @@ export function QueueActivitySheet({state,entry,onClose,onCommand,onSubmit,onCom
    (onComplete??onClose)();
   }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{setBusy(false);onBusyChange?.(false);}
  };
- const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text style={s.chipText}>{selected?'✓ ':''}{label}</Text></Pressable>;
+ const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text style={s.chipText}>{label}</Text></Pressable>;
  return <View style={s.body} testID={'queue-inline-'+entry.targetId}>
-  <View style={s.amountRow}><Text style={[s.label,s.flex]}>{craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Duration')}</Text><TextInput accessibilityLabel={craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Minutes')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy&&!allFaith} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):faith?gl('Practices'):gt('Minutes')}</Text></View>
-  <View style={s.chips}>{(craft?[10,50,100,200]:faith?[100,500]:[15,30,60,120]).map(n=>chip(String(n),craft||faith?String(n):formatBalanceDuration(n*60),!allFaith&&count===n,()=>{setAllFaith(false);setAmount(String(n))},n>max))}{faith?chip('all',gl('Use all resources'),allFaith,()=>setAllFaith(true)):null}</View>
+  <Text style={s.label}>{craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Duration')}</Text>
+  <View style={s.chips}>{(craft?[10,50,100]:faith?[100,500]:[2,4,8]).map(n=>chip(String(n),craft||faith?String(n):n+'h',!custom&&!allFaith&&count===n,()=>{setCustom(false);setAllFaith(false);setAmount(String(n))},n>max))}{faith?chip('all',gl('Use all resources'),allFaith,()=>{setCustom(false);setAllFaith(true)}):null}<TextInput accessibilityLabel={craft?gt('Batches to craft'):faith?gl('Practices to reserve'):gt('Custom duration (hours)')} keyboardType={craft||faith?'number-pad':'decimal-pad'} placeholder={craft||faith?'#':gt('Custom')+' h'} placeholderTextColor={C.muted} value={custom?amount:''} onFocus={()=>{if(!custom){setCustom(true);setAllFaith(false);setAmount('')}}} onChangeText={value=>{setCustom(true);setAllFaith(false);setAmount(craft||faith?value:value.replace(',','.'))}} editable={!busy} style={[s.input,custom&&s.selected]}/></View>
   {preview.length?<Text style={s.preview}>{preview.join(' · ')}</Text>:null}
   {valid&&recipe?<Text style={s.meta}>{recipe.inputs.map(input=>f(input.quantity*count)+' '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}
-  {valid&&hunt?<Text style={s.meta}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}
-  {needsHandoff?<View style={s.section}><Text style={s.label}>{gt('When should the current activity end?')}</Text>
-    {canSet?<View style={s.chips}>{(['15','30','60','120'] as const).map(n=>chip(n,formatBalanceDuration(Number(n)*60),handoff===n,()=>setHandoff(n)))}{chip('manual',gt('Manual stop'),handoff==='manual',()=>setHandoff('manual'))}</View>:null}
-    <Text style={waiting?s.warning:s.meta}>{waiting?gt('The queue waits until the current activity stops.'):handoff?gt('The stop timer begins when you confirm.'):gt('Choose a stop condition.')}</Text>
-  </View>:null}
+  {waiting?<Text style={s.warning}>{gt('The queue waits until the current activity stops.')}</Text>:null}
   {faith&&allFaith&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gl(runtime.blocker)}</Text>:null}
   {craft&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gt('Materials and Gold are checked at start. Missing inputs pause the queue.')}</Text>:null}
-  {!valid?<Text style={s.warning}>{gl(craft?'Batches':faith?'Practices':'Minutes')}: 1–{max}</Text>:null}
+  {!valid?<Text style={s.warning}>{craft||faith?gl(craft?'Batches':'Practices'):gt('Duration')}: {craft||faith?'1':'0.01'}–{max}{craft||faith?'':'h'}</Text>:null}
   {full||currentIssue||!ready.ready||error?<Text accessibilityRole="alert" style={s.warning}>{gl(error||currentIssue||(full?'Queue full':ready.blocker))}</Text>:null}
-  <View style={s.amountRow}><GameButton compact title={gt('Cancel')} tone="secondary" disabled={busy} onPress={onClose}/><View style={s.flex}><GameButton compact title={gt('Add to queue')} onPress={save} loading={busy} disabled={!canSave}/></View></View>
+  <GameButton compact title={currentGoal?gt('Queue · current task 4h'):gt('Queue')} onPress={save} loading={busy} disabled={!canSave}/>
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- body:{gap:6,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panel2},flex:{flex:1,minWidth:0},label:{fontSize:12,fontWeight:'700',color:C.text},meta:{fontSize:11,lineHeight:15,color:C.muted,flexShrink:1},preview:{fontSize:12,lineHeight:17,color:C.good,fontWeight:'700'},warning:{fontSize:11,lineHeight:15,color:C.warning},chips:{flexDirection:'row',flexWrap:'wrap',gap:4},chip:{minHeight:44,flexGrow:1,paddingHorizontal:8,paddingVertical:5,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},selected:{borderColor:C.selectionLine,backgroundColor:C.selection},disabled:{opacity:.4},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},input:{minHeight:44,minWidth:64,maxWidth:92,borderWidth:1,borderColor:C.lineStrong,borderRadius:7,paddingHorizontal:8,color:C.text,backgroundColor:C.bg,fontSize:15},section:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line}
+ body:{gap:6,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panel2},flex:{flex:1,minWidth:0},label:{fontSize:12,fontWeight:'700',color:C.text},meta:{fontSize:11,lineHeight:15,color:C.muted,flexShrink:1},preview:{fontSize:12,lineHeight:17,color:C.good,fontWeight:'700'},warning:{fontSize:11,lineHeight:15,color:C.warning},chips:{flexDirection:'row',flexWrap:'wrap',gap:4},chip:{minHeight:44,flex:1,minWidth:48,paddingHorizontal:4,paddingVertical:5,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},selected:{borderColor:C.selectionLine,backgroundColor:C.selection},disabled:{opacity:.4},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},input:{flex:1.35,minHeight:44,minWidth:66,borderWidth:1,borderColor:C.lineStrong,borderRadius:7,paddingHorizontal:4,textAlign:'center',color:C.text,backgroundColor:C.bg,fontSize:13},section:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line}
 });}

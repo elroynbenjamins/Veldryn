@@ -123,3 +123,38 @@ for(const [bossId,info] of Object.entries(replay.BOSS_V2_PRESENTATION_IDS)){
  assert.ok(replay.projectBossV2Replay(known,[],0),bossId);
 }
 console.log('PASS: six bosses, seven authored casts, five locales, replay cursor and phase projection, interrupts, spoofed profiles, stale phase, tamper rejection');
+
+
+const art=load('elemental-effects-v2');
+for(const id of Object.keys(art.ELEMENT_PIXEL_ART_V2)){
+ const frames=[0,1,2].map(frame=>art.pixelRunsV2(id,frame));
+ assert.equal(new Set(frames.map(x=>JSON.stringify(x))).size,3);
+ for(const frame of frames){
+  assert.ok(frame.length>0&&frame.length<=48);
+  assert.ok(frame.every(r=>r.x>=0&&r.y>=0&&r.y<9&&r.width>0&&r.x+r.width<=9&&/^#[0-9A-F]{6}$/.test(r.color)));
+ }
+}
+const {projectReplayCuesV2:project}=load('combat-replay-cues-v2');
+const e=(atMs,type,amount,extra={})=>({atMs,type,amount,actorId:'hero',targetId:'boss',...extra});
+const rows=[e(100,'damage',12),e(200,'cast_start'),e(300,'miss'),e(300,'damage',20,{critical:true}),e(310,'heal',0),e(320,'heal',4,{targetId:'hero'}),e(330,'shield',3,{targetId:'hero'}),e(340,'damage',0),e(350,'damage',7,{actorId:'outsider'}),e(360,'capstone_trigger',undefined,{abilityId:'v2:capstone:ironwarden:oathkeeper'}),e(370,'passive_trigger',undefined,{abilityId:'v2:passive:ironwarden:iron_skin'})];
+const call=(events,serverCursorMs,previous,extra={})=>project({encounterId:'fight-a',actorIds:['hero','boss'],events,serverCursorMs,foreground:true,previous,...extra});
+const initial=call(rows,200);assert.deepEqual(initial.cues,[]);
+const batch=call(rows,330,initial.cursor);
+assert.deepEqual(batch.cues.map(c=>c.kind),['miss','critical','heal','shield']);
+assert.deepEqual(call(rows,330,batch.cursor).cues,[]);
+const equalTime=call([...rows.slice(0,7),e(330,'damage',1)],330,batch.cursor);
+assert.deepEqual(equalTime.cues.map(c=>c.kind),['hit']);
+const final=call(rows,370,batch.cursor);
+assert.deepEqual(final.cues.map(c=>c.kind),['capstone','passive']);
+assert.deepEqual(call(rows,200,final.cursor).cues,[]);
+assert.deepEqual(call(rows,370,initial.cursor,{encounterId:'fight-b'}).cues,[]);
+const hidden=call(rows,330,initial.cursor,{foreground:false});
+assert.deepEqual(hidden.cues,[]);assert.deepEqual(call(rows,370,hidden.cursor).cues,[]);
+assert.deepEqual(call(rows,2000,initial.cursor).cues,[]);
+assert.equal(call([e(10,'damage',1),e(9,'damage',1)],20).cursor,null);
+assert.equal(call(rows,-1).cursor,null);
+assert.equal(call(rows,370,undefined,{actorIds:['hero','hero']}).cursor,null);
+const crowd=Array.from({length:10},(_,i)=>e(100+i,'damage',1));
+const cap=call(crowd,110,call(crowd,0).cursor);
+assert.equal(cap.cues.length,4);assert.deepEqual(cap.cues.map(c=>c.index),[6,7,8,9]);
+console.log('PASS: elemental frame bounds and outcome replay cues, same-timestamp append, scope, freshness, background, rewind and cap');

@@ -21,15 +21,15 @@ export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('EQ2_SOUL_FIBRE_PATCH','EQ2_SOUL_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',4,'EQ2_SOUL_FIBRE_PATCH'),110,'SUNSCAR','ZONE_007'),
  source('EQ2_T5_FROSTFLAX_PATCH','EQ2_T5_FROSTFLAX','herbalism',requireCoreTrainingEntry('herbalism',5,'EQ2_T5_FROSTFLAX_PATCH'),135,'FROSTMARCH','ZONE_011'),
  source('EQ2_GATHER_NODE_GATHER_FROST_SALT','EQ2_GATHER_FROST_SALT','mining',46,145,'FROSTMARCH','ZONE_011'),
- source('SUNSTONE_OUTCROP','SUNSTONE_ORE','mining',requireCoreTrainingEntry('mining',3,'SUNSTONE_OUTCROP'),80,'SUNSCAR','ZONE_006'),
+ source('SUNSTONE_OUTCROP','SUNSTONE_ORE','mining',requireCoreTrainingEntry('mining',3,'SUNSTONE_OUTCROP'),72,'SUNSCAR','ZONE_006'),
  source('EQ2_GLASSBOUND_DUST_SEAM','EQ2_GLASSBOUND_DUST','mining',34,120,'SUNSCAR','ZONE_007'),
- source('GREENFIELDS_COPPER_OUTCROP','COPPER_ORE','mining',1,35,'GREENFIELDS',null),
- source('ASTER_IRON_VEIN','ASTER_IRON_ORE','mining',8,55,'OLD_MINES',null),
- source('FROSTIRON_VEIN','FROSTIRON','mining',46,130,'FROSTMARCH','ZONE_011'),
- source('GREENWOOD_TREE','GREENWOOD_LOG','woodcutting',1,35,'GREENFIELDS',null),
- source('IRONWOOD_TREE','IRONWOOD_LOG','woodcutting',7,55,'IRONWOOD',null),
- source('DUNEWOOD_TREE','DUNEWOOD','woodcutting',26,80,'SUNSCAR','ZONE_006'),
- source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,130,'FROSTMARCH','ZONE_011'),
+ source('GREENFIELDS_COPPER_OUTCROP','COPPER_ORE','mining',1,15,'GREENFIELDS',null),
+ source('ASTER_IRON_VEIN','ASTER_IRON_ORE','mining',8,24,'OLD_MINES',null),
+ source('FROSTIRON_VEIN','FROSTIRON','mining',46,93,'FROSTMARCH','ZONE_011'),
+ source('GREENWOOD_TREE','GREENWOOD_LOG','woodcutting',1,14,'GREENFIELDS',null),
+ source('IRONWOOD_TREE','IRONWOOD_LOG','woodcutting',7,24,'IRONWOOD',null),
+ source('DUNEWOOD_TREE','DUNEWOOD','woodcutting',26,69,'SUNSCAR','ZONE_006'),
+ source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,90,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
 type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};

@@ -240,3 +240,57 @@ export function captureLegacySnapshotPreservationV2(row:OnlineSnapshotRowV1){
    },
  });
 }
+
+
+/** REVIEW ONLY. Complete travel entitlement lists must originate in the
+ * server's legacy and candidate travel resolvers, at the same owned snapshot.
+ * Neither saved levels nor client location assertions issue an entitlement.
+ */
+export interface RegionAccessMigrationProofV2 {
+ readonly accountId:unknown;
+ readonly gameRevision:unknown;
+ readonly characters:readonly {
+  readonly characterId:unknown;
+  readonly legacyTravelRegions:readonly unknown[];
+  readonly candidateTravelRegions:readonly unknown[];
+ }[];
+}
+const migrationLaunchRegionsV2=new Set(['ASTERFALL','SUNSCAR','FROSTMARCH']);
+const migrationKnownRegionsV2=new Set([...migrationLaunchRegionsV2,'ASHLANDS']);
+function regionSetV2(value:unknown,known:ReadonlySet<string>):Set<string>{
+ if(!Array.isArray(value)||value.length>known.size)throw Error('state_migration_v2_invalid_region_evidence');
+ const result=new Set<string>();
+ for(const id of value){
+  if(typeof id!=='string'||!known.has(id)||result.has(id))throw Error('state_migration_v2_invalid_region_evidence');
+  result.add(id);
+ }
+ return result;
+}
+export function reviewRetainedRegionAccessV2(
+ row:OnlineSnapshotRowV1,roster:LegacySingleCharacterRosterProofV2,proof:RegionAccessMigrationProofV2,
+){
+ const migration=previewVerifiedOwnedSnapshotMigrationV2(row,roster);
+ if(!proof||!isUuid(proof.accountId)||proof.accountId.toLowerCase()!==migration.accountId||
+    proof.gameRevision!==migration.expectedSnapshotRevision||!Array.isArray(proof.characters)||
+    proof.characters.length!==migration.characters.length)
+  throw Error('state_migration_v2_unverified_region_evidence');
+ const seen=new Set<string>();
+ const byCharacter=new Map(migration.characters.map(c=>[c.characterId,c]));
+ const rows=Array.from(proof.characters,e=>{
+  if(!e||!isUuid(e.characterId))throw Error('state_migration_v2_unverified_region_evidence');
+  const id=e.characterId.toLowerCase(),character=byCharacter.get(id);
+  if(!character||seen.has(id))throw Error('state_migration_v2_unverified_region_evidence');
+  seen.add(id);
+  const legacy=regionSetV2(e.legacyTravelRegions,migrationKnownRegionsV2);
+  const candidate=regionSetV2(e.candidateTravelRegions,migrationLaunchRegionsV2);
+  if(!legacy.has('ASTERFALL'))throw Error('state_migration_v2_incomplete_region_evidence');
+  const missingRetainedRegions=[...legacy].filter(r=>migrationLaunchRegionsV2.has(r)&&!candidate.has(r)).sort();
+  const deferredLegacyRegions=[...legacy].filter(r=>!migrationLaunchRegionsV2.has(r)).sort();
+  return {characterId:id,legacyTravelRegions:[...legacy].sort(),candidateTravelRegions:[...candidate].sort(),
+   missingRetainedRegions,deferredLegacyRegions,proposedCombatLevel:character.proposedCombat.level,
+   accessPreserved:missingRetainedRegions.length===0&&deferredLegacyRegions.length===0};
+ });
+ return {accountId:migration.accountId,expectedSnapshotRevision:migration.expectedSnapshotRevision,
+  characters:rows,regionAccessReviewPassed:rows.every(r=>r.accessPreserved),
+  releaseEnabled:false as const};
+}

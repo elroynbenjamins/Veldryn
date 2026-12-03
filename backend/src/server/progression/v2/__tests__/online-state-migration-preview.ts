@@ -1,4 +1,4 @@
-import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2,previewVerifiedOwnedSnapshotMigrationV2,captureLegacySnapshotPreservationV2} from '../online-state-migration-preview';
+import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2,previewVerifiedOwnedSnapshotMigrationV2,captureLegacySnapshotPreservationV2,reviewRetainedRegionAccessV2} from '../online-state-migration-preview';
 import {
   legacySkillTotalXpAtLevelV1,legacyCombatLevelFromXpV1,
 } from '../legacy-migration-preview';
@@ -205,3 +205,33 @@ eq(projected.characters[0].proposedCombat.requiresSavedLevelReconciliation,false
 eq(projected.characters[1].proposedCombat.level,60,'parked cap');
 eq(projected.characters[1].proposedCombat.xp,Number.MAX_SAFE_INTEGER,'no lifetime XP truncation');
 eq(JSON.stringify(anchored),anchorBefore,'full snapshot immutable');
+
+const regionProof={accountId:account,gameRevision:19,characters:[
+ {characterId:activeId,legacyTravelRegions:['ASTERFALL','SUNSCAR'],candidateTravelRegions:['ASTERFALL']},
+ {characterId:parkedId,legacyTravelRegions:['ASTERFALL','SUNSCAR','FROSTMARCH'],candidateTravelRegions:['ASTERFALL','SUNSCAR']},
+]};
+const lost=reviewRetainedRegionAccessV2(anchored,fullProof,regionProof);
+eq(lost.regionAccessReviewPassed,false,'cutover rejects loss of prior travel access');
+eq(lost.characters[0].missingRetainedRegions.join(','),'SUNSCAR','active loss explicit');
+eq(lost.characters[1].missingRetainedRegions.join(','),'FROSTMARCH','parked loss explicit');
+eq(lost.releaseEnabled,false,'review not activation');
+const retained={...regionProof,characters:regionProof.characters.map(e=>({...e,candidateTravelRegions:[...e.legacyTravelRegions]}))};
+eq(reviewRetainedRegionAccessV2(anchored,fullProof,retained).regionAccessReviewPassed,true,'exact verified prior launch access retained');
+const ashlands={...retained,characters:[retained.characters[0],{...retained.characters[1],legacyTravelRegions:[...retained.characters[1].legacyTravelRegions,'ASHLANDS']}]};
+const deferred=reviewRetainedRegionAccessV2(anchored,fullProof,ashlands);
+eq(deferred.regionAccessReviewPassed,false,'deferred legacy access needs explicit resolution');
+eq(deferred.characters[1].deferredLegacyRegions.join(','),'ASHLANDS','future region is not silently discarded');
+for(const bad of [
+ {...retained,accountId:parkedId},
+ {...retained,gameRevision:18},
+ {...retained,characters:[retained.characters[0]]},
+ {...retained,characters:Array(2)},
+ {...retained,characters:[retained.characters[0],retained.characters[0]]},
+ {...retained,characters:[retained.characters[0],{...retained.characters[1],characterId:account}]},
+ {...retained,characters:[retained.characters[0],{...retained.characters[1],legacyTravelRegions:[]}]},
+ {...retained,characters:[retained.characters[0],{...retained.characters[1],legacyTravelRegions:['ASTERFALL','FROSTMARCH','FROSTMARCH']}]},
+ {...retained,characters:[retained.characters[0],{...retained.characters[1],candidateTravelRegions:['ASHLANDS']}]},
+ {...retained,characters:[retained.characters[0],{...retained.characters[1],candidateTravelRegions:['__proto__']}]},
+])fails(()=>reviewRetainedRegionAccessV2(anchored,fullProof,bad),'invalid or stale region evidence denied');
+eq(JSON.stringify(anchored),anchorBefore,'region check never rewrites persisted location or XP');
+console.log('PASS: retained region access acceptance, full roster and deferred Ashlands fence');

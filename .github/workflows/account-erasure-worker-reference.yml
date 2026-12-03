@@ -1,0 +1,18 @@
+name: Account erasure worker reference validation
+on:
+  pull_request:
+    paths:
+      - 'backend/tests/fixtures/account-erasure-worker-reference*.mjs'
+      - '.github/workflows/account-erasure-worker-reference.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test backend/tests/fixtures/account-erasure-worker-reference.test.mjs

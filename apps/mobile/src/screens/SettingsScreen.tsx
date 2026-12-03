@@ -18,6 +18,7 @@ import {dungeonReminderEnabled,registerDungeonReminderTimeZone,setDungeonReminde
 import {Panel} from '../components/Panel';
 import {DeveloperTools} from '../components/DeveloperTools';
 import {OnlineAccountPanel} from '../components/OnlineAccountPanel';
+import {OnlineAccountDeletionPanel} from '../components/OnlineAccountDeletionPanel';
 import {RemembranceChroniclePanel} from '../components/RemembranceFestival';
 import type {ChronicleView} from '../content/remembrance-view';
 import {remembranceText} from '../i18n/remembrance';
@@ -275,6 +276,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
         {CHAT_TRANSLATION_RELEASED?<Text style={[s.sub,{color:theme.muted}]}>{chatTranslationPrivacy(language).description}</Text>:null}
         <GameButton title={a("Privacy Policy")} tone="secondary" onPress={()=>openExternal(PRIVACY_POLICY_URL)}/>
       </Panel>
+      {online&&<OnlineAccountDeletionPanel language={language}/>}
       {!online?<Panel>
         <Pressable accessibilityRole="button" accessibilityState={{expanded:showDeleteControls}} onPress={()=>setShowDeleteControls(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
           <Text style={[s.disclosureLabel,{color:theme.bad}]}>{a("Delete local save")}</Text>

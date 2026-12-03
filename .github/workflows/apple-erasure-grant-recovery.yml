@@ -1,0 +1,54 @@
+name: Apple erasure grant recovery validation
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/functions/_shared/apple-erasure-grant-envelope.mjs'
+      - 'backend/tests/apple-erasure-grant-envelope.test.mjs'
+      - 'backend/supabase/functions/_shared/apple-erasure-revocation-stage.mjs'
+      - 'backend/tests/apple-erasure-revocation-stage.test.mjs'
+      - 'backend/supabase/functions/_shared/apple-erasure-postgres-store.mjs'
+      - 'backend/tests/apple-erasure-postgres-store.test.mjs'
+      - 'docs/operations/account-erasure-apple-grant-vault-candidate.sql'
+      - 'backend/tests/fixtures/account-erasure-apple-grant-vault.test.sql'
+      - 'docs/operations/account-erasure-apple-proof-candidate.sql'
+      - 'backend/tests/fixtures/account-erasure-apple-proof.test.sql'
+      - '.github/workflows/apple-erasure-grant-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test backend/tests/apple-erasure-grant-envelope.test.mjs backend/tests/apple-erasure-revocation-stage.test.mjs backend/tests/apple-erasure-postgres-store.test.mjs backend/tests/apple-deletion-grant.test.mjs
+
+  postgres-grant-vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_erasure_vault_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_erasure_vault_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_erasure_vault_ci
+    steps:
+      - uses: actions/checkout@v5
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-grant-vault.test.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/account-erasure-apple-proof.test.sql

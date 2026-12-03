@@ -31,6 +31,31 @@ begin
  if o->'reserved' is distinct from 'true'::jsonb then raise exception 'RESERVATION_MISSING';end if;
  o:=private.erasure_session_reserve_candidate(a,r,v,t,s);
  if o->'reserved' is distinct from 'false'::jsonb then raise exception 'DUPLICATE_RESERVATION';end if;
+ -- A reserved effect cannot be returned to the generic retry/resume path.
+ begin
+  perform private.erasure_record_candidate(a,r,v,t,'retry',gen_random_uuid(),e||'{"noEffectVerified":true,"previousExecutorCannotMutate":true}'::jsonb);
+  raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'SESSION_RESERVED_RECONCILIATION_REQUIRED' then raise;end if;end;
+ begin
+  perform private.erasure_record_candidate(a,r,v,t,'blocked',gen_random_uuid(),e||'{"reviewRequired":true}'::jsonb);
+  raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'SESSION_RESERVED_RECONCILIATION_REQUIRED' then raise;end if;end;
+ begin
+  perform private.erasure_record_candidate(a,r,v,t,'ambiguous',gen_random_uuid(),e||'{"reviewRequired":true}'::jsonb);
+  raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'SESSION_RESERVED_RECONCILIATION_REQUIRED' then raise;end if;end;
+ if not exists(select 1 from private.account_erasure_jobs_candidate where account_id=a and revision=v and state='leased' and lease_token=t) or exists(select 1 from private.account_erasure_evidence_candidate where account_id=a and revision=v) or not exists(select 1 from private.erasure_session_reservation_candidate where account_id=a and revision=v and token=t) then raise exception 'REJECTED_TRANSITION_MUTATED_STATE';end if;
+ -- Model a legacy blocked job with an existing reservation; no generic resume.
+ begin
+  update private.account_erasure_jobs_candidate set state='blocked',reason='operator_review',lease_token=null,lease_until=null where account_id=a;
+  begin
+   perform private.erasure_resume_candidate(a,r,v,gen_random_uuid(),'{"serverVerified":true,"trustedApproval":true,"reviewResolved":true}');
+   raise exception 'unexpected success';
+  exception when raise_exception then if sqlerrm<>'SESSION_RESERVED_RECONCILIATION_REQUIRED' then raise;end if;end;
+  if not exists(select 1 from private.account_erasure_jobs_candidate where account_id=a and revision=v and state='blocked') then raise exception 'REJECTED_RESUME_MUTATED_STATE';end if;
+  raise exception using errcode='ZX002',message='ROLLBACK_LEGACY_BLOCKED_FIXTURE';
+ exception when sqlstate 'ZX002' then null;
+ end;
  if private.erasure_session_record_candidate(a,r,v,t,gen_random_uuid()) is distinct from false then raise exception 'PRESENT_SESSION_ACCEPTED';end if;
  insert into auth.refresh_tokens(user_id,session_id) values(a::text,s),(b::text,other_session);
  -- Only the disposable fixture simulates an external signout by removing rows.
@@ -67,6 +92,11 @@ begin
   perform private.erasure_record_candidate(a,r,rv,null,'verified_no_effect',gen_random_uuid(),e);
   raise exception 'unexpected success';
  exception when raise_exception then if sqlerrm<>'SESSION_REDISPATCH_DISABLED' then raise;end if;end;
+ begin
+  perform private.erasure_record_candidate(a,r,rv,null,'blocked',gen_random_uuid(),jsonb_build_object('serverVerified',true,'revision',rv,'operationKey',k,'reviewRequired',true));
+  raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'SESSION_RESERVED_RECONCILIATION_REQUIRED' then raise;end if;end;
+ if not exists(select 1 from private.account_erasure_jobs_candidate where account_id=a and revision=rv and state='reconcile' and reason='lease_expired') or exists(select 1 from private.account_erasure_evidence_candidate where account_id=a and revision=rv) then raise exception 'RECONCILE_STATE_LOST';end if;
  insert into private.erasure_session_reconcile_proof_candidate values(a,r,rv,v,gen_random_uuid(),gen_random_uuid(),clock_timestamp()+interval '5 minutes',true,true,true,true);
  if private.erasure_session_reconcile_observe_candidate(a,r,rv) is not null then raise exception 'WRONG_ATTEMPT_PROOF_ACCEPTED';end if;
  update private.erasure_session_reconcile_proof_candidate set attempt_token=t,valid_until=clock_timestamp()-interval '1 second' where account_id=a;

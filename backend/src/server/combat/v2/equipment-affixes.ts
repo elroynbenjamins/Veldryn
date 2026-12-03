@@ -9,7 +9,8 @@
  * points depending on the stat. Advanced effects require explicit server caps.
  */
 import type {CombatantDefinition,CombatStats,CombatV2EquipmentEffects} from '../types';
-import type {GearSlotV2} from './build-contract';
+import type {GearSlotV2,ClassIdV2} from './build-contract';
+import {CLASS_NAMES_V2} from './skill-catalog';
 import {v2ServerPiece,v2ServerRecipeAndPiece} from '../../equipment/equipment-crafting-v2-manifest';
 import {v2ServerCreateExactTemplate,v2ServerExactTemplateConsistent,
  type V2ExactEquipmentTemplate} from '../../equipment/equipment-crafting-v2-instances';
@@ -309,8 +310,8 @@ export function compileVerifiedCoreCandidateAffixesQA(
  readVerified:(id:string)=>{accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;roll:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollCandidate;mayMint:false;mayEquip:false}|undefined,
  policy:ServerAffixPolicyV2,
 ):CompiledEquipmentAffixesV2&{readonly fixedInnateSources:readonly AppliedEquipmentAffixV2[]}{
- if(!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
- actor.classId!==principal.classId||actor.level!==principal.level||!Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||
+ if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
+ (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||!Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||
  !selected.length||selected.length>10)throw Error('core_candidate_qa_scope');
  const fixedInnateSources:AppliedEquipmentAffixV2[]=[];
  const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{

@@ -13,3 +13,8 @@ assert.match(model,/path.includes\(id\)\|\|path.length>=12/);assert.match(ui,/No
 assert.match(read('src/components/EquipmentCraftingV2CataloguePreview.tsx'),/<MaterialRowV2 key=\{input.itemId\}/);
 assert.match(read('src/dev/GameShellV2Review.tsx'),/<CraftingSourcesV2Review/);assert.doesNotMatch(read('App.tsx'),/CraftingSourcesV2Review|MaterialSourceInspectorV2/);
 console.log('PASS: component source browser, single canonical homes, private preview scope');
+
+const equipment=read('src/components/EquipmentCraftingV2CataloguePreview.tsx');
+assert.match(equipment,/const route=routes\[0\];/);
+assert.doesNotMatch(equipment,/recipeId|routes\.length>1/,'No alternate recipe selector');
+assert.match(equipment,/layout\.short\|\|layout\.largeText/,'Short or large-text screens retain fullscreen inspector');

@@ -31,7 +31,7 @@ assert.match(gear,/Nothing is rerolled here/,'Preview must preserve existing ite
 assert.doesNotMatch(gear,/\bfetch\(|\bonCommand\b|\bAsyncStorage\b|supabase\./,
  'Read-only equipment UI must not send live commands');
 assert.match(screen,/Base .*cooldown/,'Cooldowns must not be presented as final variant values');
-assert.match(screen,/\[classId,characterLabel,level\]/,'Preview draft must reset for new level or character');
+assert.match(screen,/\[classId,characterId,characterLabel,level\]/,'Preview draft must reset for new level or character');
 
 assert.match(screen,/GEAR_GUIDANCE_V2/,'The build overview should explain class weapon and role-set choices');
 assert.match(screen,/Actual gear eligibility and owned item instances are checked by the server/);

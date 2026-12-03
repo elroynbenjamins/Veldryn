@@ -20,3 +20,8 @@ assert.match(skills,/passiveTree.characterId===characterId/);
 assert.match(skills,/value:level<30\?'Lv 30'/);
 assert.doesNotMatch(read('App.tsx'),/PassiveTreeV2Modal|SkillsV2PreviewScreen/);
 console.log('PASS: passive tree hierarchy, list inspection, responsive controls and existing mutation safeguards');
+
+assert.match(tree,/SafeAreaProvider/);
+assert.match(tree,/visible&&mode==='list'\?searchPassiveNodesV2/);
+assert.match(tree,/maxHeight:layout.treeFooterMaxHeight/);
+assert.match(tree,/initialNumToRender=\{12\}/);

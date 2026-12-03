@@ -27,7 +27,7 @@ export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,li
   onChange(quantity);
  };
  const drag=(x:number)=>{
-  if(locked||upper<=1)return;
+  if(locked||upper<=1||trackWidth<=22)return;
   const ratio=Math.max(0,Math.min(1,(x-11)/Math.max(1,trackWidth-22)));
   setDragRatio(ratio);
   select(1+Math.round(ratio*(upper-1)));
@@ -49,7 +49,7 @@ export function CraftQuantitySelector({value,max,onChange,disabled=false,unit,li
   <View accessible accessibilityRole="adjustable" accessibilityLabel={gt('Craft quantity')} accessibilityState={{disabled:locked}} accessibilityValue={{min:upper?1:0,max:Math.max(1,upper),now:current,text:current+' / '+upper+' '+unitLabel}}
    accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={event=>select(current+(event.nativeEvent.actionName==='increment'?1:-1))}
    onLayout={event=>{const width=Math.floor(event.nativeEvent.layout.width);if(width>0)setTrackWidth(old=>old===width?old:width)}}
-   onStartShouldSetResponder={()=>!locked&&upper>1} onMoveShouldSetResponder={()=>!locked&&upper>1}
+   onStartShouldSetResponder={()=>!locked&&upper>1&&trackWidth>22} onMoveShouldSetResponder={()=>!locked&&upper>1&&trackWidth>22}
    onResponderGrant={event=>{dragOrigin.current={pageX:event.nativeEvent.pageX,localX:event.nativeEvent.locationX};drag(event.nativeEvent.locationX);}}
    onResponderMove={event=>{const origin=dragOrigin.current;if(origin)drag(origin.localX+event.nativeEvent.pageX-origin.pageX);}}
    onResponderTerminationRequest={()=>false}

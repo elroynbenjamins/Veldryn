@@ -5,7 +5,7 @@ const {items,sets,materials,release,legacyReconciliation}=data;
 const unique=(rows,key)=>assert.equal(new Set(rows.map(x=>x[key])).size,rows.length);
 unique(items,'id');unique(sets,'id');unique(materials,'id');unique(items,'sourceT5Id');unique(items.filter(x=>x.recipe).map(x=>x.recipe),'id');
 assert.equal(items.length,125);assert.equal(sets.length,26);assert.equal(materials.length,14);
-assert.equal(release.activation,false);assert.equal(release.combatLaunchCap,60);assert.equal(release.region,null);assert.equal(release.combatLevelRange,null);
+assert.equal(release.activation,false);assert.equal(release.combatLaunchCap,60);assert.equal(release.region,'ASHLANDS');assert.equal(release.regionApprovedByOwner,true);assert.equal(release.levelApprovalRequired,true);assert.deepEqual(release.legacyMapLevelRange,[71,90]);assert.equal(release.combatLevelRange,null);
 const mat=new Map(materials.map(x=>[x.id,x]));
 const item=new Map(items.map(x=>[x.id,x]));
 const set=new Map(sets.map(x=>[x.id,x]));
@@ -45,4 +45,4 @@ const visit=(id,seen=new Set())=>{assert.ok(!seen.has(id),'cyclic component');co
 for(const x of materials){visit(x.id);assert.ok(items.some(y=>y.recipe?.inputs.includes(x.id))||materials.some(y=>y.inputCandidates.includes(x.id)), 'unused material '+x.id);}
 assert.equal(legacyReconciliation.sets.length,18);
 const old=legacyReconciliation.sets.flatMap(s=>s.pieceIds);assert.equal(old.length,180);assert.equal(new Set(old).size,180);assert.ok(old.every(id=>!item.has(id)));
-console.log('PASS T6 catalogue review: 125 candidates, 26 sets, 96 single recipes, 29 drop-only, 14 materials, 180 legacy IDs held; no release authority');
+console.log('PASS Ashlands T6 catalogue review: 125 candidates, 26 sets, 96 single recipes, 29 drop-only, 14 materials, 180 legacy IDs held; no release authority');

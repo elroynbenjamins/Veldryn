@@ -29,8 +29,7 @@ if(byId.size!==5||new Set(TRAINING_RECIPES.map(r=>r.output)).size!==5)throw Erro
 export function trainingRecipe(id:string){return byId.get(id);}
 export function assertTrainingReleased(){if(!TRAINING_RELEASED)throw Error('eq2_training_not_released');}
 
-/** Dedicated T4 Smithing definition. Multi-input reservation is not mounted
- * in the single-input Tailoring pilot; do not expose this as a craft command. */
+/** Dedicated T4 Smithing definition. Private multi-input pilot only. */
 export const T4_SMITHING_TRAINING_RECIPE=Object.freeze({
  id:'SMELT_EQ2_GLASSBOUND_ALLOY_BAR',outputId:'EQ2_GLASSBOUND_ALLOY_BAR',
  level:requireCoreTrainingEntry('smithing',4,'SMELT_EQ2_GLASSBOUND_ALLOY_BAR'),
@@ -44,10 +43,21 @@ export const MULTI_TRAINING_POLICY='eq2-multi-training-v1' as const;
 export type ProcessingProfession='tailoring'|'smithing';
 export type ProcessingInput=Readonly<{id:string;quantity:number}>;
 export type ProcessingRecipe=Readonly<{id:string;profession:ProcessingProfession;level:number;inputs:readonly ProcessingInput[];output:string;outputQuantity:number;xp:number;seconds:number;gold:number}>;
+const smelt=(tier:number,id:string,output:string,outputQuantity:number,xp:number,seconds:number,baseGold:number,inputs:readonly ProcessingInput[]):ProcessingRecipe=>Object.freeze({
+ id,profession:'smithing',level:requireCoreTrainingEntry('smithing',tier,id),output,outputQuantity,xp,seconds,gold:Math.ceil(baseGold*6/5),inputs:Object.freeze(inputs.map(i=>Object.freeze({...i}))),
+});
+/** Exact snapshots of the four existing repeatable smelting definitions.
+ * The live catalogue is untouched; regression compares all authored terms. */
+export const SMITHING_PROCESSING_RECIPES=Object.freeze([
+ smelt(1,'SMELT_COPPER_INGOT','COPPER_INGOT',5,100,36,30,[{id:'COPPER_ORE',quantity:10},{id:'GREENWOOD_LOG',quantity:2}]),
+ smelt(2,'SMELT_ASTER_IRON_INGOT','ASTER_IRON_INGOT',4,165,42,50,[{id:'ASTER_IRON_ORE',quantity:8},{id:'IRONWOOD_LOG',quantity:2}]),
+ smelt(3,'SMELT_SUNSTONE_INGOT','SUNSTONE_INGOT',3,520,180,280,[{id:'SUNSTONE_ORE',quantity:6},{id:'DUNEWOOD',quantity:4}]),
+ Object.freeze({...T4_SMITHING_TRAINING_RECIPE,output:T4_SMITHING_TRAINING_RECIPE.outputId}),
+ smelt(5,'SMELT_FROSTIRON_INGOT','FROSTIRON_INGOT',3,980,420,720,[{id:'FROSTIRON',quantity:6},{id:'WHITEPINE_LOG',quantity:4}]),
+]);
+const allProcessing=Object.freeze([...TRAINING_RECIPES.map(f=>Object.freeze({...f,inputs:Object.freeze([Object.freeze({id:f.input,quantity:f.quantity})])})),...SMITHING_PROCESSING_RECIPES]);
+const processingById=new Map<string,ProcessingRecipe>(allProcessing.map(r=>[r.id,r]));
+if(processingById.size!==10||new Set(allProcessing.map(r=>r.output)).size!==10)throw Error('eq2_processing_duplicate_recipe');
 export function processingRecipe(id:string):ProcessingRecipe|undefined{
- const fibre=trainingRecipe(id);
- if(fibre)return {...fibre,inputs:[{id:fibre.input,quantity:fibre.quantity}]};
- const metal=T4_SMITHING_TRAINING_RECIPE;
- if(id===metal.id)return {...metal,output:metal.outputId};
- return undefined;
+ return processingById.get(id);
 }

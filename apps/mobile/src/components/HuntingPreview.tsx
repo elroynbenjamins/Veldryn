@@ -29,11 +29,11 @@ import {useLoopProgress,useMotionEnabled} from './anim/motion';
 const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt.frameSize,frames:COMBAT_FX.bolt.frames,durationsMs:[1,1,1,1]};
 
 /** An encounter preview with character-specific reward estimates when available. */
-export function HuntingPreview({state,monster,regionId,sceneOnly=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean}){
+export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean;paused?:boolean}){
  const C=useGameTheme(),sustain=useMemo(()=>monster.boss?undefined:combatSustainProjection(state,monster.id,1,{}),[state,monster.id,monster.boss]);
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
- const {clock,fight}=useLiveHuntProjection(state,active);
+ const {clock,fight}=useLiveHuntProjection(state,active&&!paused);
  const lastHit=!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
  const recentSkillEffects=active&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
  const classSkillLevels=useMemo(()=>state.character?characterClassSkills(state.character):[],[state.character]);
@@ -44,7 +44,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false}:{state:G
  },[state]);
  // Every effect below replays a strike the hit projection already resolved. Nothing here
  // rolls damage, predicts an outcome or delays the hunt.
- const animate=useMotionEnabled(state.settings.reduceMotion,active);
+ const animate=useMotionEnabled(state.settings.reduceMotion,active&&!paused);
  const strike=useMemo(()=>huntStrikePresentation(dungeonCombatClassFx(state.character?.classId)),[state.character?.classId]);
  const lastAnimatedHitAtMs=useRef<number|undefined>(undefined);
  const playerImpact=useRef(new Animated.Value(0)).current,enemyImpact=useRef(new Animated.Value(0)).current;
@@ -120,7 +120,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false}:{state:G
   <View style={{height:196,justifyContent:'flex-end'}}>
    {regionId==='IRONWOOD'?<Image source={require('../../assets/combat-scenes/ironwood-clearing-v1.jpg')} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/>:<RegionArtwork regionId={regionId}/>}
    <View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(3,7,10,.35)'}]}/>
-   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{state.activity?.kind==='combat'&&state.activity.targetId===monster.id?progressionT(state.settings.language,'HUNTING'):tr('Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{monster.name}</Text><Text style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{tr(active?(fight?.searching?'Searching for an encounter...':'Live combat'):'Combat preview')}</Text></View>
+   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{state.activity?.kind==='combat'&&state.activity.targetId===monster.id?progressionT(state.settings.language,'HUNTING'):tr('Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{monster.name}</Text><Text style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{tr(paused?'Paused preview':active?(fight?.searching?'Searching for an encounter...':'Live combat'):'Combat preview')}</Text></View>
    <Animated.View onLayout={event=>{const width=Math.round(event.nativeEvent.layout.width);setArenaWidth(current=>current===width?current:width);}} style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',padding:10,gap:8,transform:[{translateX:shake}]}}>
     <View style={{flex:1,alignItems:'center',gap:5}}><Animated.View style={{borderWidth:2,borderColor:'#A5B4AA',borderRadius:50,backgroundColor:'rgba(4,9,12,.8)',padding:3,position:'relative',transform:[
       {translateX:playerStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,-strike.windUpPx,strike.lungePx,0]})},

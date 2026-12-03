@@ -19,8 +19,6 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/veldryn-edge-review
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +34,8 @@ jobs:
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
       - name: Audit unmodified entrypoints and capture review candidates
+        env:
+          EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/veldryn-edge-review
         run: node tools/audit-v2-edge-candidate.mjs
       - name: Prove tracked source and deployment artifacts unchanged
         if: always()

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {v2ServerRecipeAndPiece,V2_SERVER_PIECES,V2_SERVER_RECIPES} from '../equipment-crafting-v2-manifest';
+import {v2ServerRecipeAndPiece,V2_SERVER_PIECES,V2_SERVER_RECIPES,V2_SERVER_LAUNCH_RECIPES,v2ServerLaunchRecipeAllowed} from '../equipment-crafting-v2-manifest';
 import {V2_SERVER_MANIFEST_VERSION} from '../equipment-crafting-v2-manifest';
 import {v2ServerWeightedBaseBudget,V2_SERVER_SLOT_BUDGET} from '../equipment-crafting-v2-instances';
 import {assertEquipmentCraftingV2Released} from '../equipment-crafting-v2-gate';
@@ -7,9 +7,13 @@ import {resolveEquipmentV2DraftCommand,runEquipmentV2Command,V2DraftCraftError,
  type V2DraftContext,type V2DraftSnapshot} from '../equipment-crafting-v2-transaction';
 
 assert.equal(V2_SERVER_PIECES.length,169,'Server only knows canonical 169 normal hidden item templates');
-assert.equal(V2_SERVER_RECIPES.length,338,'Two canonical recipes per hidden item');
+assert.equal(V2_SERVER_RECIPES.length,338,'Historical recipe rows retained for receipt verification');
 assert.equal(new Set(V2_SERVER_PIECES.map(x=>x.id)).size,169);
 assert.equal(new Set(V2_SERVER_RECIPES.map(x=>x.id)).size,338);
+assert.equal(V2_SERVER_LAUNCH_RECIPES.length,169);
+assert.equal(new Set(V2_SERVER_LAUNCH_RECIPES.map(x=>x.pieceId)).size,169);
+assert.ok(V2_SERVER_LAUNCH_RECIPES.every(r=>r.route==='foundation'&&v2ServerLaunchRecipeAllowed(r.id)));
+assert.ok(V2_SERVER_RECIPES.filter(r=>r.route==='alternate').every(r=>!v2ServerLaunchRecipeAllowed(r.id)&&v2ServerRecipeAndPiece(r.id)));
 for(const recipe of V2_SERVER_RECIPES){
  const source=v2ServerRecipeAndPiece(recipe.id);
  assert.ok(source,'All recipes must reference server-owned equipment');
@@ -48,6 +52,18 @@ const create=():V2DraftSnapshot=>({
  bank:Object.fromEntries(recipe.inputs.map(i=>[i.itemId,Math.floor(i.quantity/2)])),
  jobs:[],equipment:[],skillAwards:[],receipts:[],
 });
+// A retired route cannot reserve materials or debit Gold on a new start.
+const retired=V2_SERVER_RECIPES.find(r=>r.pieceId===recipe.pieceId&&r.route==='alternate');
+assert.ok(retired);
+const deniedState=create(),deniedBefore=JSON.stringify(deniedState);
+const retiredCommand={kind:'start' as const,recipeId:retired.id,requestId:'retired-route-test',expectedVersion:10};
+assert.throws(()=>resolveEquipmentV2DraftCommand(deniedState,retiredCommand,makeContext(1_000_000)),/v2_alternate_recipe_retired/);
+assert.equal(JSON.stringify(deniedState),deniedBefore);
+// A historical accepted command still replays before the new-start policy.
+const historicalResponse={kind:'started' as const,jobId:'historical-job',recipeId:retired.id,pieceId:retired.pieceId,finishesAtMs:2_000_000,goldCharged:retired.gold,version:10};
+const historical={...create(),receipts:[{requestId:retiredCommand.requestId,commandFingerprint:'start:'+retired.id,response:historicalResponse}]};
+const oldRetry=resolveEquipmentV2DraftCommand(historical,retiredCommand,makeContext(1_000_000));
+assert.equal(oldRetry.replayed,true);assert.deepEqual(oldRetry.response,historicalResponse);
 // A corrupted off-screen character or shared Bank is still part of the
 // authenticated account: never permit crafting or replay from that snapshot.
 const badSnapshots:Array<{name:string;state:V2DraftSnapshot}>=[];

@@ -45,4 +45,10 @@ ok(screen.includes('else await onChange(local())')&&screen.includes('if(!await o
 ok(ui.includes('loading={pending} disabled={busy}')&&ui.includes('onClaim(row.reward.id)'),'Claims must disable repeat submissions and pass the exact authored reward ID');
 ok(ui.includes("claiming?t('Not earned · event ended')")&&ui.includes("next&&!claiming?<Text")&&ui.includes("t('{points} more reputation needed'"),'Expired seasonal milestones must not look like future earning opportunities; active next milestone must show shortfall.');
 ok(art.includes('rewardArt[reward.id]')&&ui.includes('definition={trail.event.definition}'),'Trail and shop must use canonical seasonal reward artwork');
+// Resource offers must resolve by canonical ID, not their seasonal SKU or display label.
+ok(art.includes("reward.kind==='crafting_material'?reward.id"),'Every equipment bundle must use its actual item ID');
+ok(art.includes("reward.kind==='bondstones'?'bondstones':reward.kind==='companion_essence'?'essence'"),'Companion currency rewards must use their account resource IDs');
+ok(art.includes('resourceId?<ResourceIcon resourceId={resourceId}')&&art.indexOf('resourceId?<ResourceIcon')<art.indexOf(':art?<Image'),'Resource rewards must use the shared inventory artwork renderer before seasonal artwork or generic fallbacks');
+const shop=fs.readFileSync('src/components/EventShopCatalogue.tsx','utf8'),details=fs.readFileSync('src/components/EventRewardDetails.tsx','utf8');
+ok(shop.includes('<RewardArt reward={offer.reward}')&&details.includes('<RewardArt reward={milestone.reward}'),'Shop cards and reward details must share the corrected artwork renderer');
 console.log('PASS event reward trail: authored milestones, personal scope, sorting, thresholds, claims, grace/expiry, completion, artwork, six-language copy and pending authority');

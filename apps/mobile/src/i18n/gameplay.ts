@@ -10,6 +10,12 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Emotes":["Emotes","Emotes","Gestos","Emotes","Emote","Emotes"],
+ "Titles":["Titles","Titel","Títulos","Titels","Titoli","Titres"],
+ "Pets & Companions":["Pets & Companions","Haustiere & Begleiter","Mascotas y compañeros","Huisdieren en metgezellen","Animali e compagni","Familiers et compagnons"],
+ "Cosmetics":["Cosmetics","Kosmetik","Cosméticos","Cosmetica","Cosmetici","Cosmétiques"],
+ "Resources & Materials":["Resources & Materials","Rohstoffe & Materialien","Recursos y materiales","Grondstoffen en materialen","Risorse e materiali","Ressources et matériaux"],
+ "Consumables":["Consumables","Verbrauchsgegenstände","Consumibles","Verbruiksartikelen","Consumabili","Consommables"],
  "Cosmetic only · No gameplay bonus":["Cosmetic only · No gameplay bonus","Nur kosmetisch · Kein Spielbonus","Solo cosmético · Sin bonificación de juego","Alleen cosmetisch · Geen gameplaybonus","Solo estetico · Nessun bonus di gioco","Cosmétique uniquement · Aucun bonus de jeu"],
  // Frostfall surplus exchange.
  "Loading exchange…":["Loading exchange…","Tausch wird geladen…","Cargando intercambio…","Ruil laden…","Caricamento scambio…","Chargement de l’échange…"],

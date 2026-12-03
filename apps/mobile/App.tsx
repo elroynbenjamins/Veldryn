@@ -20,7 +20,7 @@ import {StartupScreen} from './src/components/StartupScreen';
 import {pickStartupScene} from './src/theme/startup-art';
 import {AsyncStorageGameRepository} from './src/storage/async-storage-repository';
 import {setBaseMusic} from './src/storage/audio';
-import {backgroundMusicFor} from './src/core/music-context';
+import {backgroundMusicFor,backgroundMusicDefaultFor} from './src/core/music-context';
 import {ActiveActivity,ClassId,CombatTacticId,GameState,QueuedActivity,RewardBundle} from './src/core/types';
 import type {HuntGoalId} from './src/core/hunt-goals';
 import {challengeFallenKnight,claimActivity,claimOverflowToBank,claimQuest,claimSeasonalContract,craftRecipe,createCharacter,depositAllMaterials,depositToBank,sellBankItem,depositGoldToBank,withdrawGoldFromBank,eatFood,equipFood,equipGatheringTool,newGame,previewActivityReward,salvageItem,sellItem,travelToRegion,unequipItem,upgradeStorage,withdrawFromBank} from './src/core/game';
@@ -236,9 +236,6 @@ function VeldrynApp(){
   const systemReduceMotion=useSystemReduceMotion();
   const tabRef=useRef(tab);tabRef.current=tab;
   useEffect(()=>setNetworkMetricsRoute(tab),[tab]);
-  // Background music follows the current screen and region; dungeons and bosses override it.
-  const musicTrack=backgroundMusicFor({screen:tab,regionId:state?.currentRegionId,hasCharacter:Boolean(state?.character)});
-  useEffect(()=>setBaseMusic(musicTrack),[musicTrack]);
   const [settingsSection,setSettingsSection]=useState<SettingsSection|undefined>();
   const remembrance=useRemembrance('remembrance',serverGameplayEnabled&&tab==='Events'&&online.snapshot?.state.account.liveEvent?.eventId==='EVT_ANNUAL_001_2026');
   const chronicleArchive=useRemembrance('remembrance-archive',serverGameplayEnabled&&tab==='Settings'&&(settingsSection===undefined||settingsSection==='account'));
@@ -281,6 +278,12 @@ function VeldrynApp(){
   const [inventoryFoodRequest,setInventoryFoodRequest]=useState(0);
   const [inventoryFoodScope,setInventoryFoodScope]=useState('');
   const [now,setNow]=useState(Date.now());
+  // Use the existing foreground clock so the seasonal default expires in-session.
+  // Startup and account entry share the starting-region context and festive default.
+  const musicHasCharacter=ready&&Boolean(state?.character)&&(!serverGameplayEnabled||(!auth.loading&&!online.loading&&!!auth.session&&!auth.recovering&&!!online.snapshot));
+  const musicTrack=backgroundMusicFor({screen:tab,regionId:state?.currentRegionId,hasCharacter:musicHasCharacter});
+  const musicDefault=backgroundMusicDefaultFor({screen:tab,hasCharacter:musicHasCharacter,nowMs:now});
+  useEffect(()=>setBaseMusic(musicTrack,musicDefault),[musicTrack,musicDefault]);
   const [offlineSettling,setOfflineSettling]=useState(false);
   const [onlineActionError,setOnlineActionError]=useState('');
   const [collected,setCollected]=useState<{reward:RewardBundle;activity:ActiveActivity|null;welcomeBack?:boolean;welcomeReport?:WelcomeBackProgressReport;progressionMoments?:RewardProgressionMoment[]}|null>(null);

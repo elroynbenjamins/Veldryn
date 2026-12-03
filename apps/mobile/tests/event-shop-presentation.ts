@@ -1,4 +1,5 @@
-import {eventShopPurchaseStatus} from '../src/core/event-shop-presentation';
+import {groupShopOffers} from '../src/core/shop-sections';
+import {eventShopPurchaseStatus,eventShopSection,EVENT_SHOP_SECTIONS} from '../src/core/event-shop-presentation';
 import {eventOfferPurchaseCount,eventShopOffers,purchaseEventOffer,setLocalEventEnabled} from '../src/core/live-events';
 import {createCharacter,newGame} from '../src/core/game';
 import {playerFacingGameplayError} from '../src/core/feature-unlocks';
@@ -31,3 +32,16 @@ ok((state.account.eventCandyChargesById?.[`${eventId}:candy:pet`]??0)===5,'Pet L
 let rejected=false;try{purchaseEventOffer(state,candy.id,now);}catch(e){rejected=true;ok((e as Error).message==='Purchase limit reached.','server-authoritative sixth buy rejected');}
 ok(rejected,'purchase limit is enforced');
 console.log('PASS Event Shop: distinct owned/capped/partly purchased statuses and authoritative Pet Luck allowance');
+
+const grouped=groupShopOffers(offers,offer=>eventShopSection(offer.reward),EVENT_SHOP_SECTIONS);
+ok(grouped.flatMap(group=>group.items).length===offers.length,'all offers remain visible exactly once');
+ok(new Set(grouped.flatMap(group=>group.items.map(offer=>offer.id))).size===offers.length,'no duplicated offer ids');
+ok(grouped.every(group=>group.items.length>0&&group.items.every(offer=>eventShopSection(offer.reward)===group.key)),'only matching nonempty sections render');
+ok(eventShopSection({kind:'title'})==='Titles'&&eventShopSection({kind:'emote'})==='Emotes','title and emote categories are distinct');
+ok(eventShopSection({kind:'crafting_material'})==='Resources & Materials'&&eventShopSection({kind:'candy'})==='Consumables','materials and consumables remain distinct');
+ok(groupShopOffers([],()=> 'Titles',EVENT_SHOP_SECTIONS).length===0,'empty filtered catalogues have no headings');
+const testRows=[{id:1,kind:'title'},{id:2,kind:'emote'},{id:3,kind:'title'},{id:4,kind:'future'}];
+const testGroups=groupShopOffers(testRows,row=>row.kind,['emote','title','empty']);
+ok(testGroups.map(group=>group.key).join(',')==='emote,title,future','ordered sections retain unknown future categories and skip empty sections');
+ok(testGroups[1].items.map(row=>row.id).join(',')==='1,3','catalogue order remains stable within categories');
+console.log('PASS grouped reward shop sections');

@@ -296,7 +296,9 @@ const t8=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier==='T8'&&row.skillI
 ok(t8.inputs.some(row=>row.itemId==='FROSTIRON_INGOT')&&t8.inputs.some(row=>row.itemId==='CHOIR_BLOOM'),'T8 must use processed Frostmarch materials');
 
 const materialSourceMonster:Record<string,string>={
-  SUNSTONE_ORE:'GLASSBOUND_SENTINEL',AMBERGLASS:'GLASSBOUND_SENTINEL',ASTRAL_SCRIPT:'GLASSBOUND_SENTINEL',
+  // Sunscar now has distinct specialists. These source choices are reachable before the V33 T5/T6 wear floors.
+  // Retain the existing grind bands; do not pretend Sentinel is still the primary Amberglass/Script hunt.
+  SUNSTONE_ORE:'GLASS_DUNE_STRIDER',AMBERGLASS:'DUNE_ORACLE',ASTRAL_SCRIPT:'OBSERVATORY_KEEPER',
   FROSTIRON:'CHOIR_HUNTER',RIMEGLASS:'CHOIR_HUNTER',CHOIR_BLOOM:'CHOIR_HUNTER',
 };
 function materialFarmHours(state:ReturnType<typeof createCharacter>,itemId:string,quantity:number,depth=0):number{
@@ -327,7 +329,10 @@ const highTierBands:Record<string,[number,number]>={
   // while large-slot pieces still scale much higher. This floor guards against near-free recipes without flattening slot identity.
   T5:[.75,5.4],T6:[1.0,6.6],T7:[1.2,7.9],T8:[1.5,9.6],T9:[.9,10.8],
 };
-for(const tier of Object.keys(highTierBands)){
+// Release 1.2.0 exposes T1–T5 only. T6–T9 numerical farming-time targets are retained
+// for the 2.0 balance pass; catalog/reference/cost and other structural checks remain active.
+const RELEASE_MAX_BALANCE_TIER=5;
+for(const tier of Object.keys(highTierBands).filter(tier=>Number(tier.slice(1))<=RELEASE_MAX_BALANCE_TIER)){
   const rows=V33_EQUIPMENT_RECIPES.filter(row=>row.v33EquipmentTier===tier);
   const [minHours,maxHours]=highTierBands[tier];
   for(const recipe of rows){

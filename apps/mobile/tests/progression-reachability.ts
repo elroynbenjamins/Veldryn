@@ -1,4 +1,4 @@
-import {ITEMS} from '../src/content/items';
+import {ITEMS,itemDef} from '../src/content/items';
 import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../src/core/progression';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {regionalStoryLeads} from '../src/core/regional-story-leads';
@@ -105,4 +105,52 @@ const before=regionalStoryLeads('SUNSCAR',leadState(rankFiveKills-1));
 const after=regionalStoryLeads('SUNSCAR',leadState(rankFiveKills));
 ok(before[0].requiredMasteryRank===5&&before[0].status==='available','Sunscar first story lead remains active below 125 kills');
 ok(after[0].status==='mastered'&&after[1].status==='available','Sunscar story advances on the Rank-5 milestone');
+
+
+// Sunscar 1.2.0 hunt identities: test final normalized drop rates, not authored rates.
+const sunscarHunts=MONSTERS.filter(m=>m.zone==='Sunscar'&&!m.boss);
+const sunscarMaterials=['SUNSTONE_ORE','DUNEWOOD','SUNSCALE','AMBERGLASS','SCORPION_VENOM','ASTRAL_SCRIPT','GLASSBOUND_CORE'];
+const oldExpected:Record<string,number>={SUNSTONE_ORE:3.45,DUNEWOOD:2.16,SUNSCALE:1.50,AMBERGLASS:3.09,SCORPION_VENOM:.15,ASTRAL_SCRIPT:.95,GLASSBOUND_CORE:1.37};
+const expectedUnits=(m:typeof MONSTERS[number],id:string)=>m.drops.filter(d=>d.itemId===id).reduce((sum,d)=>sum+d.chance*(d.min+d.max)/2,0);
+const sourcesFor=(id:string)=>sunscarHunts.filter(m=>expectedUnits(m,id)>0);
+ok(sunscarHunts.length===12,'Sunscar hunt catalog changed; review loot budgets and reachability');
+for(const id of sunscarMaterials){
+ const sources=sourcesFor(id);
+ ok(sources.length>=2,id+' must retain at least two hunt sources');
+ const scale=itemDef(id).type==='material'?.475:.95;
+ const ratio=sources.reduce((sum,m)=>sum+expectedUnits(m,id),0)/(oldExpected[id]*scale);
+ ok(ratio>=.90-1e-8&&ratio<=1.20+1e-8,id+' outside the 1.2.0 equal-kill material supply guardrail');
+}
+ok(sourcesFor('AMBERGLASS').length<=8,'Amberglass must not return to nearly every Sunscar hunt');
+for(const [id,primary] of [
+ ['SUNSCAR_SCORPION','SCORPION_VENOM'],['SAFFRON_MARAUDER','DUNEWOOD'],
+ ['DUSTVEIL_RUNNER','SUNSCALE'],['DUNE_ORACLE','AMBERGLASS'],
+ ['OBSERVATORY_KEEPER','ASTRAL_SCRIPT'],['GLASSBOUND_SENTINEL','GLASSBOUND_CORE'],
+] as const){
+ const target=sunscarHunts.find(m=>m.id===id)!;
+ ok(sourcesFor(primary).every(m=>expectedUnits(target,primary)>=expectedUnits(m,primary)),id+' should remain a leading per-kill source of '+primary);
+}
+ok(sunscarHunts.find(m=>m.id==='DUNE_ORACLE')!.drops.some(d=>d.itemId==='SWIFT_SIGIL'),'Preserve Dune Oracle rare sigil drop');
+
+ok(expectedUnits(sunscarScorpion,'AMBERGLASS')>=.08*.475-1e-8,'T3 Foundation must retain Amberglass at Sunscar entry');
+const oldLootBudget:Record<string,number>={SUNSCAR_SCORPION:1.55,DUNE_ORACLE:1.34,GLASSBOUND_SENTINEL:1.53,SAFFRON_MARAUDER:.91,GLASS_DUNE_STRIDER:.925,MIRAGE_SHADE:.84,OBSERVATORY_KEEPER:.73,ROYAL_SANDGUARD:1.095,DUSTVEIL_RUNNER:.93,SANDPLATE_JUGGERNAUT:1.07,PRISM_HEXER:.87,CROWN_EXECUTIONER:.88};
+const oldGoldEquivalentPerKill:Record<string,number>={SUNSCAR_SCORPION:79.27075,DUNE_ORACLE:114.9275,GLASSBOUND_SENTINEL:210.50625,SAFFRON_MARAUDER:62.83625,GLASS_DUNE_STRIDER:74.028125,MIRAGE_SHADE:102.032,OBSERVATORY_KEEPER:174.685,ROYAL_SANDGUARD:176.730625,DUSTVEIL_RUNNER:60.77975,SANDPLATE_JUGGERNAUT:111.675,PRISM_HEXER:126.085,CROWN_EXECUTIONER:211.76};
+for(const m of sunscarHunts){
+ const units=sunscarMaterials.reduce((sum,id)=>sum+expectedUnits(m,id),0);
+ ok(Math.abs(units-oldLootBudget[m.id]*.475)<1e-8,m.id+' changed base material units per kill');
+ const goldEquivalent=m.gold+sunscarMaterials.reduce((sum,id)=>sum+expectedUnits(m,id)*itemDef(id).value,0);
+ const ratio=goldEquivalent/oldGoldEquivalentPerKill[m.id];
+ ok(ratio>=.88&&ratio<=1.12,m.id+' outside the +/-12% gold-equivalent guardrail');
+}
+// All baseline hunts use the same additional runtime cycle multiplier, so
+// expected units divided by normalized seconds preserves per-hour rank.
+for(const [id,primary] of [
+ ['SUNSCAR_SCORPION','SCORPION_VENOM'],['SAFFRON_MARAUDER','DUNEWOOD'],
+ ['DUSTVEIL_RUNNER','SUNSCALE'],['DUNE_ORACLE','AMBERGLASS'],
+ ['GLASS_DUNE_STRIDER','SUNSTONE_ORE'],['OBSERVATORY_KEEPER','ASTRAL_SCRIPT'],
+ ['GLASSBOUND_SENTINEL','GLASSBOUND_CORE'],
+] as const){
+ const target=sunscarHunts.find(m=>m.id===id)!;
+ ok(sourcesFor(primary).every(m=>expectedUnits(target,primary)/target.secondsPerKill>=expectedUnits(m,primary)/m.secondsPerKill),id+' should lead baseline hourly '+primary+' supply');
+}
 console.log(JSON.stringify({status:'PASS',directSources:direct.size,reachableItems:reachable.size,requiredRecipeInputs:requiredInputs.size,recipes:RECIPES.length,equipmentTiers:9},null,2));

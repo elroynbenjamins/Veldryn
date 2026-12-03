@@ -1,4 +1,4 @@
-import type {EventShopOffer} from '../content/live-events';
+import type {EventReward,EventShopOffer} from '../content/live-events';
 
 /** A purchase-limit marker is not the same as global stock: each account has its own allowance. */
 export function eventShopPurchaseStatus(offer:Pick<EventShopOffer,'limit'|'reward'|'perUtcWeek'>,recordedCount:number){
@@ -12,4 +12,17 @@ export function eventShopPurchaseStatus(offer:Pick<EventShopOffer,'limit'|'rewar
   label:complete?(permanent?'✓ OWNED':'✓ LIMIT REACHED'):bought>0?`${bought} / ${limit} BOUGHT`:`${limit} AVAILABLE`,
   detail:complete?(permanent?'Permanently unlocked on your account.':`You have purchased all ${limit} allowed ${offer.perUtcWeek?'this UTC week':'for this event'}.`):bought>0?`${bought} purchased · ${remaining} remaining`:`${remaining} purchases available`,
  };
+}
+
+export const EVENT_SHOP_SECTIONS=['Emotes','Titles','Pets & Companions','Cosmetics','Resources & Materials','Consumables'] as const;
+export type EventShopSection=typeof EVENT_SHOP_SECTIONS[number];
+export function eventShopSection(reward:Pick<EventReward,'kind'>):EventShopSection{
+ switch(reward.kind){
+  case 'emote':return 'Emotes';
+  case 'title':return 'Titles';
+  case 'pet':case 'companion':return 'Pets & Companions';
+  case 'candy':return 'Consumables';
+  case 'gold':case 'companion_essence':case 'bondstones':case 'crafting_material':return 'Resources & Materials';
+  default:return 'Cosmetics';
+ }
 }

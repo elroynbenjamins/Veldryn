@@ -329,7 +329,10 @@ const highTierBands:Record<string,[number,number]>={
   // while large-slot pieces still scale much higher. This floor guards against near-free recipes without flattening slot identity.
   T5:[.75,5.4],T6:[1.0,6.6],T7:[1.2,7.9],T8:[1.5,9.6],T9:[.9,10.8],
 };
-for(const tier of Object.keys(highTierBands)){
+// Release 1.2.0 exposes T1–T5 only. T6–T9 numerical farming-time targets are retained
+// for the 2.0 balance pass; catalog/reference/cost and other structural checks remain active.
+const RELEASE_MAX_BALANCE_TIER=5;
+for(const tier of Object.keys(highTierBands).filter(tier=>Number(tier.slice(1))<=RELEASE_MAX_BALANCE_TIER)){
   const rows=V33_EQUIPMENT_RECIPES.filter(row=>row.v33EquipmentTier===tier);
   const [minHours,maxHours]=highTierBands[tier];
   for(const recipe of rows){

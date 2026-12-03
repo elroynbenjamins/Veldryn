@@ -34,6 +34,8 @@ These are thematic groupings of existing draft hooks, not approval of new item I
 ## 1.2.0 distinction
 The legacy patch preserves each enemy's authored expected base item units per kill while redistributing existing resources, maintains at least two hunt sources per material, and leaves global modifiers intact. Equal-kill supply comparisons are not production forecasts or proof of balanced per-hour yields. Complete class/gear-specific farming and live economy review as part of 2.0.
 
+**1.2.0 release validation scope:** enforce numerical progression and farming-time targets for released T1–T5 only. T6–T9 are not player-visible in this release; their legacy farming-time bands remain recorded in the equipment crafting regression for the 2.0 balance pass and are not release gates. Keep catalog integrity, item/recipe references, server parity, hidden-content fences and transaction safety checks active. Restore or replace higher-tier numerical targets against the 2.0 economy before making those tiers available.
+
 
 ## Legacy 1.2.0 audit: material demand and baseline yield
 Astral Script is a legacy rare material (defined value 420 Gold), not a consumable scroll. T3 Alternate equipment, T4 equipment and Glassbound Binding Resin, and some T6 recipes consume it. A tested T4 Smithing Foundation or Tailoring Alternate full set consumes 38 scripts including binder inputs. Sunscar companion ascensions consume 9 (Oasis Djinnling tier 2), 16 (Solar Scarab tier 3), and 16 (Tyrant's Heir tier 3). The 8-hour Sunscar Ruin Survey also grants two scripts in its authored base reward; verify actual availability separately.

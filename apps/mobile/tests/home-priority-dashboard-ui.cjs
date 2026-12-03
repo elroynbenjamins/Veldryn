@@ -39,7 +39,7 @@ assert.ok(home.includes('<HomeQueueComposer visible={queueComposerOpen}'),'Home 
 assert.match(composer,/type Category='combat'\|'gathering'\|'faith'\|'crafting';/,'Only the four supported queue picker categories are available');
 assert.ok(composer.includes("[['combat','Combat'],['gathering','Gathering'],['faith','Faith'],['crafting','Crafting']]"),'Keep all remaining choices visible and in order');
 assert.doesNotMatch(composer,/explor/i,'Exploration must not be offered or built as a new queue candidate');
-const inlineQueue=read('src/components/QueueActivitySheet.tsx');
+const inlineQueue=src('components/QueueActivitySheet.tsx');
 assert.ok(composer.includes('if(!await onAdd(entry,handoff))throw new Error')&&composer.includes('onSubmit={submit}')&&composer.includes('onComplete={onClose}')&&inlineQueue.includes('await onSubmit(job,handoffPlan)')&&inlineQueue.includes('(onComplete??onClose)()'),'Shared inline editor submits the existing atomic queue command and closes only on success');
 assert.ok(queue.includes('normalizeActivityQueue(state.character?.activityQueue,capacity)')&&queue.includes('queuedActivityReadiness(state,next)')&&queue.includes('activityQueueHandoffStatus(state)'),'Queue summary must honour real readiness');
 assert.ok(home.includes('showProgress&&<View style={s.expanded}>')&&home.includes('showLedger&&<View style={s.expanded}>')&&home.includes('onSetCurrentHandoff={onSetCurrentHandoff}'),'Secondary and handoff features must remain');

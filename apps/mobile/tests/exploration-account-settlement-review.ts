@@ -53,7 +53,10 @@ assert.deepEqual(paid.claim.companionReward,reservedReward);
 assert.ok((l.companionMasteryXp??0)>0);
 assert.ok(Object.values(l.companionUnlockProgress??{}).some(x=>x===1));
 assert.equal(beforeClaim.companionXp.UNIT_001,undefined);
-assert.ok(l.authority.owned.UNIT_001.xp>0||l.authority.owned.UNIT_001.level>10);
+// This fixture starts at the unascended level cap: earned XP is banked.
+assert.equal(l.authority.owned.UNIT_001.level,10);
+assert.equal(l.authority.owned.UNIT_001.xp,0);
+assert.equal(l.authority.owned.UNIT_001.bankedXp,reservedReward.companionXpById?.UNIT_001);
 assert.equal(l.account.xp,account.xp+1800);
 assert.equal(claimScoutingReview(l,'a','c1',mission.requestId,camp.receipt.endsAt+1).ledger,l);
 assert.equal(projectAccountExploration(l.characters.c2,l.account).explorationXp,l.account.xp);

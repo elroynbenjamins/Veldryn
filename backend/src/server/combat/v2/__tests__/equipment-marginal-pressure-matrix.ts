@@ -6,7 +6,7 @@ import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-check
 import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
 import {launchPlayer} from '../../content/launch-combat';
-import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {simulateUnifiedEquipmentPersistedPartyCombatV2,type TrustedPersistedPartyExecutionV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
 import {selectReviewSkillLoadoutV2} from '../ability-counterplay-strategies';
 import {preparePartyEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';

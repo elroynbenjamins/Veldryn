@@ -9,7 +9,7 @@ import {CLASS_NAMES_V2,SPECIALIZATIONS_V2,SKILL_IDENTITIES_V2,SKILLS_V2} from '.
 import type {BuildSelectionV2} from '../build-contract';
 import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {launchPlayer} from '../../content/launch-combat';
-import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {observeRoleCalibrationV2,summarizeRoleCalibrationV2,type RoleCalibrationObservationV2} from '../role-power-calibration-review';
 import {simulateUnifiedEquipmentPersistedPartyCombatV2,type TrustedPersistedPartyExecutionV2} from '../unified-equipment-encounter';
 import {selectReviewSkillLoadoutV2,selectBalancedRoleReviewLoadoutV2} from '../ability-counterplay-strategies';

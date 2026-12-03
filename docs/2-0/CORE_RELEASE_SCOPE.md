@@ -1,0 +1,36 @@
+# Veldryn 2.0 core release scope — 2026-12-03
+
+Owner direction: focus on making 2.0 release-ready; new Party Events and other later expansions are not required for initial 2.0. This is a scope and acceptance decision, not an activation authorization.
+
+## Required at launch
+- Core classes, nine classes / eighteen specializations, Skills and Abilities, passive trees and class synchronization.
+- Equipment, crafting, gem/socket and ownership/custody integration; T1–T5 gear, recipes, source coverage and combat balance.
+- Combat, enemy kits, regional bosses, existing dungeon compatibility; deterministic, server-owned outcomes and exact-once rewards.
+- Character/profession progression, gathering, refined resources, tools, relevant loadouts and Faith compatibility. Core progression independent of unreleased event rewards.
+- Core player-facing mobile UI, onboarding and understandable progression routes, accessibility, Android/iOS builds.
+- Existing saves, account entitlements, premium purchases, inventory and currency preservation. Migration rehearsal, retry/rollback, no client authority, no silent data loss.
+
+## Deferred
+- New Party Event 2.0 and World Boss 2.0 functionality (including event-specific gathering equipment acquisition), Player Market, nonessential social expansions and future T6–T9 content.
+- Keep existing live feature behavior and old owned equipment/rewards. No replacement, destructive deletion or new route activation for deferred systems.
+- Do not use deferred-system work as an initial release dependency. Existing tests remain intact; a failure that breaks live compatibility or a shared core contract remains a blocker.
+- Do not make inaccessible deferred content mandatory for core recipe acquisition or progression.
+
+## Integrated branch acceptance
+- Full Combat 2.0 skills workflow (all 6 jobs); Equipment foundation and browser; choice progression; Enemies/Bosses; existing dungeon, Q-Mode and live compatibility regressions.
+- Dedicated Progression and disposable PG17 contracts; Gathering T1–T5 and existing activity loadout settlement tests; material source and pacing audit. Future-tier evidence is informative, not an initial-release content requirement.
+- Mobile typecheck, mobile core/UX and both platform exports, followed by actual Android/iOS release build and device checks.
+- Exact committed gameplay/co-op Edge parity plus private-authority isolation. Candidate audit is evidence, not a bypass.
+- Review actual player migration and explicit server activation separately. Hidden SQL fixtures are not a production migration plan.
+- Reconcile against current main and validate the resulting commit, not just older isolated branches.
+
+## Baseline evidence (PR #2245, 527e608da965a1c4251733e3530099ab11e5b638)
+- 13/16 workflows passed; both failed workflows report generated Edge parity, one platform smoke skipped. Full Combat 2.0 workflow passed, including 540 synthetic fixtures, 432 ten-slot integration cases and PostgreSQL disposable tests.
+- Audit artifact 15707936109 proves gameplay/co-op candidates contain no flagged private Combat inputs; both differ from committed generated files. Reachable changed shared source: activity-loadout-protection, activity-loadout-selection-storage, character-loadouts, crafted-gear-ownership, equipment-enhancement, game.ts. Review those behavior changes before committing generated outputs.
+- Initial branch still hidden and unmerged. No production or staging deployment, migration, or feature activation.
+
+## Consolidation order
+1. Run missing core progression/gathering/loadout/platform checks on the integrated branch.
+2. Recover missing Skills/passive-tree and full-range RNG independent regressions; reconcile the core material-source audit, excluding deferred acquisition routes from required sources.
+3. Reconcile only core UI from the separate UI branch, retaining current live social/event screens. Never bulk replace shared live code.
+4. Close Edge parity on a current-main release candidate, validate migration and activation end-to-end, then review native builds and final release gates.

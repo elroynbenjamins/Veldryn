@@ -7,6 +7,8 @@ export const guildTokenShopUiRows={
  "All": ["Alle","Todos","Alles","Tutti","Tout","Все","Tümü"],
  "Pets": ["Haustiere","Mascotas","Huisdieren","Animali","Familiers","Питомцы","Evcil Hayvanlar"],
  "Companions": ["Begleiter","Compañeros","Metgezellen","Compagni","Compagnons","Спутники","Yoldaşlar"],
+ "Emotes": ["Emotes","Gestos","Emotes","Emote","Emotes","Эмоции","İfadeler"],
+ "Cosmetics": ["Kosmetik","Cosméticos","Cosmetica","Cosmetici","Cosmétiques","Косметика","Kozmetikler"],
  "Identity": ["Profil","Identidad","Profiel","Identità","Identité","Профиль","Kimlik"],
  "Browse": ["Stöbern","Explorar","Bekijken","Esplora","Explorer","Обзор","Gözat"],
  "Earn": ["Verdienen","Ganar","Verdienen","Guadagna","Gagner","Заработать","Kazan"],

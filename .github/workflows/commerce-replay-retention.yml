@@ -5,6 +5,7 @@ on:
       - 'docs/operations/commerce-replay-retention-candidate.sql'
       - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
       - 'backend/tests/fixtures/commerce-replay-retention-*.sql'
+      - 'backend/tests/fixtures/commerce-replay-retention-race.sh'
       - '.github/workflows/commerce-replay-retention.yml'
 permissions:
   contents: read
@@ -34,3 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/commerce-replay-retention-ci.sql
+
+      - run: bash -n backend/tests/fixtures/commerce-replay-retention-race.sh
+      - run: bash backend/tests/fixtures/commerce-replay-retention-race.sh

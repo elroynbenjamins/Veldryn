@@ -7,13 +7,13 @@ const ids=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
 assert.equal(ids.length,9);
 for(const id of ids){
  const same=compareRoleRatingCandidatesQA(id,ref,ref,ref);assert.equal(same.roleWeighted.before,100);assert.equal(same.roleWeighted.delta,0);
- const hp=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,maxHp:1100});assert(hp.roleWeighted.delta>0);
+ const hp=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,maxHp:1100});assert.ok(hp.roleWeighted.delta>0);
  const heal=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,healingPower:110});
  const attack=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,attackPower:110});
- if(CLASS_ROLES_V2[id]==='support')assert(heal.roleWeighted.delta>attack.roleWeighted.delta);
- if(CLASS_ROLES_V2[id]==='damage')assert(attack.roleWeighted.delta>heal.roleWeighted.delta);
+ if(CLASS_ROLES_V2[id]==='support')assert.ok(heal.roleWeighted.delta>attack.roleWeighted.delta);
+ if(CLASS_ROLES_V2[id]==='damage')assert.ok(attack.roleWeighted.delta>heal.roleWeighted.delta);
  const def=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,defense:110});
- if(CLASS_ROLES_V2[id]==='tank')assert(def.roleWeighted.delta>attack.roleWeighted.delta);
+ if(CLASS_ROLES_V2[id]==='tank')assert.ok(def.roleWeighted.delta>attack.roleWeighted.delta);
  const reverse=compareRoleRatingCandidatesQA(id,ref,{...ref,maxHp:1100},ref);assert.equal(reverse.roleWeighted.delta,-hp.roleWeighted.delta);
  assert.equal(hp.cpApproved,false);assert.equal(hp.canGateContent,false);
 }

@@ -23,6 +23,23 @@
     "src/server/equipment/equipment-crafting-v2-game-state.ts",
     "src/server/equipment/equipment-crafting-v2-gem-sidecar.ts",
     "src/server/equipment/equipment-crafting-v2-private-game-state-type.ts",
-    "src/server/equipment/equipment-crafting-v2-virtual-custody.ts"
+    "src/server/equipment/equipment-crafting-v2-virtual-custody.ts",
+    "src/server/equipment/equipment-crafting-v2-combat-activity-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-assembly-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-blueprint-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-combat-material-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-delivery-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-inspection-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-movement-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-core-stat-projection-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-external-activity-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-faith-activity-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-scouting-discovery-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-special-scouting-save-sql.ts",
+    "src/server/equipment/equipment-crafting-v2-training-global-boundary.ts",
+    "src/server/equipment/equipment-crafting-v2-training-legacy-tools.ts",
+    "src/server/equipment/equipment-crafting-v2-training-owned-stock.ts",
+    "src/server/equipment/equipment-crafting-v2-training-save-queue.ts",
+    "src/server/equipment/equipment-crafting-v2-training-save-sql.ts"
   ]
 }

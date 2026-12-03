@@ -16,12 +16,12 @@ export function loadSetImpactAuditQA(text:string,expectedDigest:string,recipeDig
  const r=JSON.parse(text) as Report;
  if(!digest(expectedDigest)||!digest(recipeDigest)||!digest(templateDigest)||coreDigest(r)!==expectedDigest||r.releaseEnabled!==false||r.recipeCatalogueDigest!==recipeDigest||r.templateCatalogueDigest!==templateDigest||!Array.isArray(r.rows)||r.sets!==r.rows.length||r.thresholdCount!==r.rows.reduce((n,s)=>n+s.thresholds.length,0))return fail('audit_mismatch');
  const map=new Map<string,SetRow>(),members=new Set<string>();
- for(const s of r.rows){
+ for(const s of r.rows as readonly SetRow[]){
   if(map.has(s.setId)||s.mayActivate!==false||s.members.length<2||new Set(s.members.map(m=>m.slot)).size!==s.members.length||new Set(s.thresholds.map(t=>t.pieces)).size!==s.thresholds.length)return fail('invalid_set');
   for(const m of s.members){if(members.has(m.id)||m.mayEquip!==false||typeof m.dungeonExclusive!=='boolean')return fail('invalid_member');members.add(m.id);}
   for(const t of s.thresholds){
    if(t.mayActivate!==false||!Number.isSafeInteger(t.pieces)||t.pieces<2||t.pieces>s.members.length)return fail('invalid_threshold');
-   if(t.kind==='STATIC_STAT_CANDIDATE'&&(!Array.isArray(t.statCandidate)||!t.statCandidate.length||t.statCandidate.some(x=>!['maxHp','attackPower','defense'].includes(x.stat)||x.mode!=='relative'||!Number.isFinite(x.value)||x.value<=0||x.value>1)))return fail('invalid_static_rule');
+   if(t.kind==='STATIC_STAT_CANDIDATE'&&(!Array.isArray(t.statCandidate)||!t.statCandidate.length||t.statCandidate.some((x:Rule)=>!['maxHp','attackPower','defense'].includes(x.stat)||x.mode!=='relative'||!Number.isFinite(x.value)||x.value<=0||x.value>1)))return fail('invalid_static_rule');
   }
   map.set(s.setId,s);
  }

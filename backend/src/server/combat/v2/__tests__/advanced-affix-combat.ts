@@ -90,17 +90,17 @@ const core=(mods:Partial<CombatV2EquipmentEffects>,skill:AbilityDefinition):Comb
 for(const ability of [hex,physicalDoT]){
  const a=simulateCombat(encounter(core({},ability),enemy(),'unified-dot'));
  const b=simulateCombat(encounter(core({abilityDamagePct:.20},ability),enemy(),'unified-dot'));
- assert(b.players[0].damageDone>a.players[0].damageDone,'Ability Damage covers class DoTs of every damage type');
+ assert.ok(b.players[0].damageDone>a.players[0].damageDone,'Ability Damage covers class DoTs of every damage type');
  const legacyIgnored=simulateCombat(encounter(core({hexPotencyPct:.20},ability),enemy(),'unified-dot'));
  assert.deepEqual(legacyIgnored.events,a.events,'Retired Hex Potency has no core effect');
 }
 const coreShieldBase=simulateCombat(encounter(core({},shield),enemy(),'unified-shield'));
 const coreShieldBonus=simulateCombat(encounter(core({forgeHealingPowerPct:.20},shield),enemy(),'unified-shield'));
-assert(shieldAmount(coreShieldBonus)>shieldAmount(coreShieldBase),'Healing bonus covers authored class shields');
+assert.ok(shieldAmount(coreShieldBonus)>shieldAmount(coreShieldBase),'Healing bonus covers authored class shields');
 assert.deepEqual(simulateCombat(encounter(core({shieldStrengthPct:.20},shield),enemy(),'unified-shield')).events,coreShieldBase.events,'Retired shield strength has no core effect');
 const coreHitBase=simulateCombat(encounter(core({},hit),enemy(),'unified-hit'));
 const coreHitBonus=simulateCombat(encounter(core({abilityDamagePct:.20},hit),enemy(),'unified-hit'));
-assert(coreHitBonus.players[0].damageDone>coreHitBase.players[0].damageDone);
+assert.ok(coreHitBonus.players[0].damageDone>coreHitBase.players[0].damageDone);
 const basic={...core({},hit),abilities:[],basicAttackMs:1500};
 const basicBonus={...basic,combatV2:{...basic.combatV2!,equipmentEffects:{...zero,abilityDamagePct:.20}}};
 assert.deepEqual(simulateCombat(encounter(basic,enemy(),'unified-basic')).events,simulateCombat(encounter(basicBonus,enemy(),'unified-basic')).events,'Basic attacks remain excluded');
@@ -123,12 +123,12 @@ const responses=probes.map(({skill,event,key})=>{
   const player=core({[key]:value},skill);
   const result=simulateCombat(encounter(player,enemy(),'unified-response-'+skill.id));
   const amount=result.events.filter(e=>e.type===event&&e.actorId===player.id&&e.abilityId===skill.id).reduce((n,e)=>n+(e.amount??0),0);
-  assert(Number.isFinite(amount)&&amount>0,'Expected positive matched output: '+skill.id);
+  assert.ok(Number.isFinite(amount)&&amount>0,'Expected positive matched output: '+skill.id);
   return {percent:value*100,amount};
  });
  // Output is measured after encounter mechanics; it can plateau through
  // overheal and other caps. Do not equate total output with raw multiplier.
- assert(samples[3].amount>=samples[0].amount,'20% must not reduce isolated output: '+skill.id);
+ assert.ok(samples[3].amount>=samples[0].amount,'20% must not reduce isolated output: '+skill.id);
  return {skill:skill.id,event,channel:key,samples};
 });
 console.log('UNIFIED_OUTPUT_RESPONSE '+JSON.stringify({scope:'SYNTHETIC_ISOLATED_CORE_OUTPUT',cpApproved:false,releaseEnabled:false,responses}));

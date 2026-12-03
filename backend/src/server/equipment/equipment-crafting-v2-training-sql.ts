@@ -1,0 +1,67 @@
+/** Disposable service-side training job pilot. No live tables or routes.
+ * The trusted service supplies principal and clock; clients may supply only
+ * a recipe ID, count and request ID. Never use client wall time.
+ */
+import {professionLevelFromXpV2} from '../progression/v2/character-progression';
+import {TRAINING_POLICY,trainingRecipe} from './equipment-crafting-v2-training-catalogue';
+import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
+import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
+type Job=Readonly<{policy:typeof TRAINING_POLICY;accountId:string;characterId:string;requestId:string;recipeId:string;batches:number;input:string;inputQuantity:number;output:string;outputQuantity:number;gold:number;xp:number;startedAtMs:number;finishesAtMs:number}>;
+type JobRow={job:Job;status:'reserved'|'completed'};
+const fail=(reason:string):never=>{throw Error('eq2_training_'+reason);};
+const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
+const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+const one=(rows:unknown[],reason:string)=>{if(rows.length!==1)fail(reason);};
+async function lockOwner(sql:StarterSqlTransaction,p:StarterPrincipal,now:number){
+ if(!id(p.accountId)||!id(p.characterId)||!int(now))fail('invalid_scope');
+ const r=await sql.query<{activated_at_ms:string|null}>(
+  'select a.activated_at_ms::text from eq2_starter_qa.accounts a join eq2_starter_qa.characters c on c.account_id=a.id where a.id=$1 and c.id=$2 for update of a,c',[p.accountId,p.characterId]);
+ if(r.rows.length!==1)return fail('foreign_character');
+ const activation=r.rows[0].activated_at_ms;
+ if(activation===null||!int(Number(activation))||now<=Number(activation))fail('not_activated');
+}
+async function load(sql:StarterSqlTransaction,p:StarterPrincipal,requestId:string){
+ const r=await sql.query<JobRow>('select job,status from eq2_starter_qa.training_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,requestId]);
+ const row=r.rows[0];if(row&&(row.job.characterId!==p.characterId||row.job.accountId!==p.accountId||row.job.requestId!==requestId))fail('request_collision');
+ return row;
+}
+export async function reserveTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipal,request:{recipeId:string;batches:number;requestId:string},now:number){
+ if(!id(request.requestId)||!id(request.recipeId)||!int(request.batches)||request.batches<1||request.batches>100)fail('invalid_request');
+ return db.transaction(async sql=>{
+  await lockOwner(sql,p,now);
+  const old=await load(sql,p,request.requestId);
+  if(old){if(old.job.recipeId!==request.recipeId||old.job.batches!==request.batches)fail('request_collision');return {replayed:true,...old};}
+  const recipe=trainingRecipe(request.recipeId);if(!recipe)return fail('unknown_recipe');
+  const wallet=await sql.query<{tailoring_xp:string}>('select tailoring_xp::text from eq2_starter_qa.training_wallets where character_id=$1 for update',[p.characterId]);
+  if(wallet.rows.length!==1)return fail('missing_wallet');
+  const xp=Number(wallet.rows[0].tailoring_xp);
+  if(!int(xp)||professionLevelFromXpV2(xp)<recipe.level)fail('profession_level');
+  const batches=request.batches,job:Job={policy:TRAINING_POLICY,...p,requestId:request.requestId,recipeId:recipe.id,batches,
+   input:recipe.input,inputQuantity:recipe.quantity*batches,output:recipe.output,outputQuantity:batches*recipe.outputQuantity,
+   gold:recipe.gold*batches,xp:recipe.xp*batches,startedAtMs:now,finishesAtMs:now+recipe.seconds*1000*batches};
+  if(!int(job.finishesAtMs))fail('invalid_duration');
+  // No double-queue or spend: same owner lock and unique active job constraint.
+  const active=await sql.query('select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status=\'reserved\'',[p.characterId]);
+  if(active.rows.length)fail('active_job');
+  one((await sql.query('update eq2_starter_qa.balances set quantity=quantity-$3::bigint where character_id=$1 and material_id=$2 and quantity >= $3::bigint returning material_id',[p.characterId,job.input,job.inputQuantity])).rows,'insufficient_material');
+  one((await sql.query('update eq2_starter_qa.training_wallets set gold=gold-$2::bigint where character_id=$1 and gold >= $2::bigint returning character_id',[p.characterId,job.gold])).rows,'insufficient_gold');
+  one((await sql.query('insert into eq2_starter_qa.training_jobs(account_id,character_id,request_id,job,status) values($1,$2,$3,$4::jsonb,\'reserved\') returning request_id',[p.accountId,p.characterId,request.requestId,JSON.stringify(job)])).rows,'reservation_failed');
+  return {replayed:false,status:'reserved' as const,job};
+ });
+}
+export async function claimTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,now:number){
+ if(!id(requestId))fail('invalid_request');
+ return db.transaction(async sql=>{
+  await lockOwner(sql,p,now);
+  const old=await load(sql,p,requestId);if(!old)return fail('unknown_job');
+  if(old.status==='completed')return {replayed:true,...old};
+  const job=old.job;
+  if(job.policy!==TRAINING_POLICY||!int(job.finishesAtMs)||now<job.finishesAtMs)fail('not_ready');
+  // Use the accepted immutable job, not current prices or recipe timings.
+  // Output, XP and status/receipt commit atomically; any overflow rolls back.
+  one((await sql.query('insert into eq2_starter_qa.balances(character_id,material_id,quantity) values($1,$2,$3::bigint) on conflict(character_id,material_id) do update set quantity=eq2_starter_qa.balances.quantity+excluded.quantity where eq2_starter_qa.balances.quantity<=9007199254740991-excluded.quantity returning material_id',[p.characterId,job.output,job.outputQuantity])).rows,'output_overflow');
+  one((await sql.query('update eq2_starter_qa.training_wallets set tailoring_xp=tailoring_xp+$2::bigint where character_id=$1 and tailoring_xp<=9007199254740991-$2::bigint returning character_id',[p.characterId,job.xp])).rows,'xp_overflow');
+  one((await sql.query('update eq2_starter_qa.training_jobs set status=\'completed\' where account_id=$1 and request_id=$2 and status=\'reserved\' returning request_id',[p.accountId,requestId])).rows,'claim_conflict');
+  return {replayed:false,status:'completed' as const,job};
+ });
+}

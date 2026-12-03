@@ -35,13 +35,15 @@ export async function reserveSaveSpecialScoutingQA(db:StarterSqlDatabase,p:Start
   if(access.exploration_level<m.level)return fail('exploration_level');
   if(access.camp_level<m.camp)return fail('camp_level');
   const capacity=(await sql.query<{n:string}>("select count(*)::text as n from eq2_save_qa.special_scout_reservations r where r.account_id=$1 and r.paid and r.ends_at_ms>$2 and not exists(select 1 from eq2_save_qa.special_scout_receipts s where s.completion_id=r.completion_id)",[p.accountId,nowMs])).rows[0];
-  if(Number(capacity.n)>=access.camp_level)return fail('camp_full');
+  const otherCamp=(await sql.query<{n:string}>("select count(*)::text as n from eq2_save_qa.scout_external_custody where account_id=$1 and status='active' and lane in ('legacy','ordinary_camp') and ends_at_ms>$2",[p.accountId,nowMs])).rows[0];
+  if(Number(capacity.n)+Number(otherCamp.n)>=access.camp_level)return fail('camp_full');
   const roster:Record<string,{level:number;bondLevel:number}>={};
   for(const cid of r.companionIds){
    if(!companionServerDefinition(cid))return fail('unknown_companion');
    const owned=(await sql.query<{blocked:boolean;level:number;bond_level:number}>('select blocked,level,bond_level from eq2_save_qa.special_scout_companions where account_id=$1 and companion_id=$2 for update',[p.accountId,cid])).rows[0];
    if(!owned)return fail('companion_not_owned');
-   if(owned.blocked||(await sql.query('select 1 from eq2_save_qa.special_scout_companion_leases where account_id=$1 and companion_id=$2',[p.accountId,cid])).rows.length)return fail('companion_unavailable');
+   if(owned.blocked)return fail('companion_unavailable');
+   await assertSaveSpecialScoutCompanionIdleQA(sql,p.accountId,cid);
    roster[cid]={level:owned.level,bondLevel:owned.bond_level};
   }
   const v=await readSaveTrainingSnapshot(sql,p);
@@ -81,7 +83,50 @@ export async function reserveSaveSpecialScoutingQA(db:StarterSqlDatabase,p:Start
 /** Reciprocal QA guard: callers must already hold the same account lock.
  * Production combat/trial/legacy expedition writers do not call it yet. */
 export async function assertSaveSpecialScoutCompanionIdleQA(sql:import('./equipment-crafting-v2-starter-material-sql-adapter').StarterSqlTransaction,accountId:string,companionId:string){
- if((await sql.query('select 1 from eq2_save_qa.special_scout_companion_leases where account_id=$1 and companion_id=$2',[accountId,companionId])).rows.length)return fail('companion_unavailable');
+ if((await sql.query("select 1 from eq2_save_qa.special_scout_companion_leases where account_id=$1 and companion_id=$2 union all select 1 from eq2_save_qa.scout_external_custody where account_id=$1 and status='active' and companion_ids ? $2",[accountId,companionId])).rows.length)return fail('companion_unavailable');
+}
+/** Internal disposable integration port for OTHER companion lanes.
+ * Call only after a trusted lane owner authorizes its operation. This port
+ * is not a combat, trial, expedition, or training reward writer.
+ * Timer expiry frees camp capacity, not companion custody. */
+type ExternalLane='legacy'|'ordinary_camp'|'training'|'trial'|'equipped';
+type ExternalReservation={sourceId:string;lane:ExternalLane;companionIds:readonly string[];endsAtMs:number|null};
+type ExternalRow={character_id:string;lane:ExternalLane;companion_ids:string[];ends_at_ms:string|null;status:'active'|'released'};
+export async function reserveScoutExternalCustodyQA(db:StarterSqlDatabase,p:StarterPrincipal,r:ExternalReservation,nowMs:number){
+ if(!id(p.accountId)||!id(p.characterId)||!id(r.sourceId)||!['legacy','ordinary_camp','training','trial','equipped'].includes(r.lane)||!Array.isArray(r.companionIds)||r.companionIds.length<1||r.companionIds.length>3||new Set(r.companionIds).size!==r.companionIds.length||!r.companionIds.every(id)||!Number.isSafeInteger(nowMs)||nowMs<0||(r.endsAtMs!==null&&(!Number.isSafeInteger(r.endsAtMs)||r.endsAtMs<0))||(['legacy','ordinary_camp','training'].includes(r.lane)&&r.endsAtMs===null))return fail('invalid_custody_request');
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const old=(await sql.query<ExternalRow>('select character_id,lane,companion_ids,ends_at_ms::text,status from eq2_save_qa.scout_external_custody where account_id=$1 and source_id=$2 for update',[p.accountId,r.sourceId])).rows[0];
+  if(old){if(old.character_id!==p.characterId||old.lane!==r.lane||JSON.stringify(old.companion_ids)!==JSON.stringify(r.companionIds)||old.ends_at_ms!==(r.endsAtMs===null?null:String(r.endsAtMs)))return fail('custody_conflict');return {replayed:true,status:old.status};}
+  if(r.endsAtMs!==null&&r.endsAtMs<=nowMs)return fail('invalid_custody_time');
+  if(['legacy','ordinary_camp'].includes(r.lane)){
+   const a=(await sql.query<{camp_level:number}>('select camp_level from eq2_save_qa.special_scout_access where account_id=$1 and character_id=$2 for update',[p.accountId,p.characterId])).rows[0];
+   if(!a)return fail('camp_access_missing');
+   const count=(await sql.query<{n:string}>("select ((select count(*) from eq2_save_qa.scout_external_custody where account_id=$1 and status='active' and lane in ('legacy','ordinary_camp') and ends_at_ms>$2)+(select count(*) from eq2_save_qa.special_scout_reservations s where s.account_id=$1 and s.paid and s.ends_at_ms>$2 and not exists(select 1 from eq2_save_qa.special_scout_receipts r where r.completion_id=s.completion_id)))::text as n",[p.accountId,nowMs])).rows[0];
+   if(Number(count.n)>=a.camp_level)return fail('camp_full');
+  }
+  for(const cid of r.companionIds){
+   if(!companionServerDefinition(cid))return fail('unknown_companion');
+   const owned=(await sql.query<{blocked:boolean}>('select blocked from eq2_save_qa.special_scout_companions where account_id=$1 and companion_id=$2 for update',[p.accountId,cid])).rows[0];
+   if(!owned)return fail('companion_not_owned');
+   if(owned.blocked)return fail('companion_unavailable');
+   await assertSaveSpecialScoutCompanionIdleQA(sql,p.accountId,cid);
+  }
+  await sql.query('insert into eq2_save_qa.scout_external_custody(account_id,source_id,character_id,lane,companion_ids,ends_at_ms,status) values($1,$2,$3,$4,$5::jsonb,$6,\'active\')',[p.accountId,r.sourceId,p.characterId,r.lane,JSON.stringify(r.companionIds),r.endsAtMs]);
+  return {replayed:false,status:'active' as const};
+ });
+}
+/** A lane's trusted terminal acknowledgement, not a reward or cancellation command. */
+export async function releaseScoutExternalCustodyQA(db:StarterSqlDatabase,p:StarterPrincipal,sourceId:string,lane:ExternalLane){
+ if(!id(p.accountId)||!id(p.characterId)||!id(sourceId))return fail('invalid_custody_request');
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const old=(await sql.query<ExternalRow>('select character_id,lane,status from eq2_save_qa.scout_external_custody where account_id=$1 and source_id=$2 for update',[p.accountId,sourceId])).rows[0];
+  if(!old||old.character_id!==p.characterId||old.lane!==lane)return fail('custody_conflict');
+  if(old.status==='released')return {replayed:true,status:'released' as const};
+  await sql.query("update eq2_save_qa.scout_external_custody set status='released' where account_id=$1 and source_id=$2 and status='active'",[p.accountId,sourceId]);
+  return {replayed:false,status:'released' as const};
+ });
 }
 export async function settleSaveSpecialScoutingQA(db:StarterSqlDatabase,p:StarterPrincipal,completionId:string,nowMs:number){
  if(!id(p.accountId)||!id(p.characterId)||!id(completionId)||!Number.isSafeInteger(nowMs)||nowMs<0)return fail('invalid_request');

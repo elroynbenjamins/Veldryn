@@ -153,3 +153,15 @@ create trigger immutable_special_scout_title before update or delete on eq2_save
 create table eq2_save_qa.faith_activity_jobs(activity_id text primary key references eq2_save_qa.external_activity_leases(activity_id),job jsonb not null check(jsonb_typeof(job)='object'),receipt jsonb check(receipt is null or jsonb_typeof(receipt)='object'));
 alter table eq2_save_qa.faith_activity_jobs enable row level security;
 revoke all on eq2_save_qa.faith_activity_jobs from public;
+
+-- Disposable common companion custody port for other lane owners.
+create table eq2_save_qa.scout_external_custody(account_id text not null,source_id text not null,character_id text not null,lane text not null check(lane in ('legacy','ordinary_camp','training','trial','equipped')),companion_ids jsonb not null check(jsonb_typeof(companion_ids)='array' and jsonb_array_length(companion_ids) between 1 and 3),ends_at_ms bigint check(ends_at_ms>=0),status text not null check(status in ('active','released')),primary key(account_id,source_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id),check(lane not in ('legacy','ordinary_camp','training') or ends_at_ms is not null));
+alter table eq2_save_qa.scout_external_custody enable row level security;
+revoke all on eq2_save_qa.scout_external_custody from public;
+create function eq2_save_qa.guard_scout_external_custody() returns trigger language plpgsql set search_path=pg_catalog,eq2_save_qa as $$
+begin
+ if tg_op='DELETE' then raise exception 'custody_immutable'; end if;
+ if old.status<>'active' or new.status<>'released' or (old.account_id,old.source_id,old.character_id,old.lane,old.companion_ids,old.ends_at_ms) is distinct from (new.account_id,new.source_id,new.character_id,new.lane,new.companion_ids,new.ends_at_ms) then raise exception 'custody_immutable'; end if;
+ return new;
+end $$;
+create trigger immutable_scout_external_custody before update or delete on eq2_save_qa.scout_external_custody for each row execute function eq2_save_qa.guard_scout_external_custody();

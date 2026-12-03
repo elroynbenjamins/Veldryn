@@ -6,7 +6,7 @@ const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {SCOUT_ELITE_MATERIAL_POOLS,SCOUT_ELITE_MATERIAL_POLICY,decideScoutEliteMaterialReview}=require(build+'exploration/scouting-elite-material-review.js');
-const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecialScoutCompanionIdleQA,claimSaveLandmarkTitleQA,SAVE_SPECIAL_SCOUTING_RELEASED}=require(build+'equipment/equipment-crafting-v2-special-scouting-save-sql.js');
+const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecialScoutCompanionIdleQA,reserveScoutExternalCustodyQA,releaseScoutExternalCustodyQA,claimSaveLandmarkTitleQA,SAVE_SPECIAL_SCOUTING_RELEASED}=require(build+'equipment/equipment-crafting-v2-special-scouting-save-sql.js');
 const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
@@ -370,6 +370,13 @@ async function main(){
   await q('insert into eq2_save_qa.special_scout_companions(account_id,companion_id,blocked,level,bond_level) values($1,$2,false,10,1)',[dispatchOwner.accountId,'UNIT_001']);
   const cmd={completionId:'dispatch_001',missionId:'SCOUT_SPECIAL_GREENFIELDS',companionIds:['UNIT_001'],rationCount:34,expectedRevision:1};
   await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...cmd,rationCount:33},1000),/invalid_request/);
+  const legacyLock={sourceId:'legacy_001',lane:'legacy',companionIds:['UNIT_001'],endsAtMs:1500};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,legacyLock,1000);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,cmd,2000),/companion_unavailable/);
+  assert.equal((await reserveScoutExternalCustodyQA(db,dispatchOwner,legacyLock,2000)).replayed,true);
+  await assert.rejects(()=>releaseScoutExternalCustodyQA(db,dispatchOwner,legacyLock.sourceId,'trial'),/custody_conflict/);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,legacyLock.sourceId,'legacy');
+  assert.equal((await releaseScoutExternalCustodyQA(db,dispatchOwner,legacyLock.sourceId,'legacy')).replayed,true);
   const dispatches=await Promise.all(Array.from({length:16},()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,cmd,1000)));
   const dispatch=dispatches[0];assert.equal(dispatches.filter(x=>!x.replayed).length,1);assert.equal(dispatch.revision,2);
   const dispatchRead=async()=>(await q('select state,revision::text from eq2_save_qa.saves where account_id=$1',[dispatchOwner.accountId])).rows[0];
@@ -378,9 +385,17 @@ async function main(){
   const next={...cmd,completionId:'dispatch_002',missionId:'SCOUT_SPECIAL_MINES',expectedRevision:2};
   await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,next,dispatch.endsAtMs),/companion_unavailable/);
   await assert.rejects(()=>db.transaction(sql=>assertSaveSpecialScoutCompanionIdleQA(sql,dispatchOwner.accountId,'UNIT_001')),/companion_unavailable/);
+  for(const lane of ['legacy','ordinary_camp','training','trial','equipped']){
+   await assert.rejects(()=>reserveScoutExternalCustodyQA(db,dispatchOwner,{sourceId:'blocked_'+lane,lane,companionIds:['UNIT_001'],endsAtMs:dispatch.endsAtMs+1000},dispatch.endsAtMs),/companion_unavailable/);
+  }
   const settled=await settleSaveSpecialScoutingQA(db,dispatchOwner,cmd.completionId,dispatch.endsAtMs);assert.equal(settled.revision,3);
   assert.equal((await dispatchRead()).state.character.gold,900);
   await db.transaction(sql=>assertSaveSpecialScoutCompanionIdleQA(sql,dispatchOwner.accountId,'UNIT_001'));
+  const equippedLock={sourceId:'equipped_001',lane:'equipped',companionIds:['UNIT_001'],endsAtMs:null};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,equippedLock,dispatch.endsAtMs);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...next,expectedRevision:3},dispatch.endsAtMs),/companion_unavailable/);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,equippedLock.sourceId,'equipped');
+  await assert.rejects(()=>q("update eq2_save_qa.scout_external_custody set status='active' where account_id=$1 and source_id=$2",[dispatchOwner.accountId,equippedLock.sourceId]),/custody_immutable/);
   assert.ok(dispatch.teamBonus>0&&dispatch.teamBonus<=.2);
   const mixed={completionId:next.completionId,missionId:next.missionId,companionIds:next.companionIds,expectedRevision:3,food:[{itemId:'TRAVEL_RATION',quantity:10},{itemId:'COOKED_MEADOW_PERCH',quantity:18}]};
   await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...mixed,food:[{itemId:'COPPER_ORE',quantity:500}]},dispatch.endsAtMs),/invalid_food/);

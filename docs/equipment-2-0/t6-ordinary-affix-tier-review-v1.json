@@ -1,0 +1,701 @@
+{
+  "schemaVersion": "eq2-random-affix-tier-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "source": {
+    "path": "backend/src/server/combat/v2/equipment-affixes.ts",
+    "ref": "ce14c9a0895dc8905640d3d2e68d0a2c8c5bbab9",
+    "blob": "6913df8c6adb104367dbfeb0a6421b07802c5248"
+  },
+  "policy": {
+    "releaseActivation": false,
+    "scope": "future ordinary affix candidates T1–T6 only; no rerolls",
+    "engineT6Unsupported": true,
+    "existingInstancesUnchanged": true,
+    "rarityCountsUnchanged": true,
+    "noTenacityOrResolute": true,
+    "elementalExtraRolls": false,
+    "elementalCapsUnchanged": true,
+    "rawEnvelopeOnly": true,
+    "doNotSumChannelEnvelopesAsOneBuild": true,
+    "rolePoolAndTwoHandConstraintsNotAppliedToEnvelope": true,
+    "fullLoadoutInnatesSetsTalentsGemsNotIncluded": true,
+    "channelReconciliationRequired": [
+      {
+        "draft": "haste_pct",
+        "engine": "haste_pp",
+        "note": "Different units; no implicit conversion."
+      },
+      {
+        "draft": "penetration_pct",
+        "engine": "penetration_pp",
+        "note": "Different units; no implicit conversion."
+      },
+      {
+        "draft": "elemental_ward_pp",
+        "engine": "ward_pp",
+        "note": "Verify semantic equivalence."
+      },
+      {
+        "draft": "healing_power_pct",
+        "engine": "class_healing_pct or forge_healing_power_pct",
+        "note": "Resolve source semantics, never double apply."
+      }
+    ],
+    "healingChannelSharedBudgetRequired": true,
+    "finalCapsPending": true
+  },
+  "channels": [
+    {
+      "id": "attack_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 130,
+          "maxBps": 295
+        },
+        {
+          "tier": 2,
+          "minBps": 145,
+          "maxBps": 330
+        },
+        {
+          "tier": 3,
+          "minBps": 165,
+          "maxBps": 370
+        },
+        {
+          "tier": 4,
+          "minBps": 180,
+          "maxBps": 410
+        },
+        {
+          "tier": 5,
+          "minBps": 200,
+          "maxBps": 450
+        },
+        {
+          "tier": 6,
+          "minBps": 230,
+          "maxBps": 520
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2080
+    },
+    {
+      "id": "defense_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "helmet",
+        "chest",
+        "legs",
+        "boots",
+        "offhand"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 130,
+          "maxBps": 295
+        },
+        {
+          "tier": 2,
+          "minBps": 145,
+          "maxBps": 330
+        },
+        {
+          "tier": 3,
+          "minBps": 165,
+          "maxBps": 370
+        },
+        {
+          "tier": 4,
+          "minBps": 180,
+          "maxBps": 410
+        },
+        {
+          "tier": 5,
+          "minBps": 200,
+          "maxBps": 450
+        },
+        {
+          "tier": 6,
+          "minBps": 230,
+          "maxBps": 520
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2600
+    },
+    {
+      "id": "max_hp_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "helmet",
+        "chest",
+        "legs",
+        "cape",
+        "ring"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 165,
+          "maxBps": 325
+        },
+        {
+          "tier": 2,
+          "minBps": 185,
+          "maxBps": 365
+        },
+        {
+          "tier": 3,
+          "minBps": 205,
+          "maxBps": 410
+        },
+        {
+          "tier": 4,
+          "minBps": 230,
+          "maxBps": 455
+        },
+        {
+          "tier": 5,
+          "minBps": 250,
+          "maxBps": 500
+        },
+        {
+          "tier": 6,
+          "minBps": 290,
+          "maxBps": 575
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2875
+    },
+    {
+      "id": "haste_pp",
+      "unit": "percentage_points",
+      "slots": [
+        "gloves",
+        "boots",
+        "cape",
+        "ring",
+        "weapon"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 80,
+          "maxBps": 180
+        },
+        {
+          "tier": 2,
+          "minBps": 85,
+          "maxBps": 190
+        },
+        {
+          "tier": 3,
+          "minBps": 90,
+          "maxBps": 205
+        },
+        {
+          "tier": 4,
+          "minBps": 95,
+          "maxBps": 215
+        },
+        {
+          "tier": 5,
+          "minBps": 100,
+          "maxBps": 225
+        },
+        {
+          "tier": 6,
+          "minBps": 110,
+          "maxBps": 245
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 1225
+    },
+    {
+      "id": "crit_rate_pp",
+      "unit": "percentage_points",
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 80,
+          "maxBps": 160
+        },
+        {
+          "tier": 2,
+          "minBps": 85,
+          "maxBps": 170
+        },
+        {
+          "tier": 3,
+          "minBps": 90,
+          "maxBps": 180
+        },
+        {
+          "tier": 4,
+          "minBps": 95,
+          "maxBps": 190
+        },
+        {
+          "tier": 5,
+          "minBps": 100,
+          "maxBps": 200
+        },
+        {
+          "tier": 6,
+          "minBps": 110,
+          "maxBps": 215
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 860
+    },
+    {
+      "id": "crit_damage_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "weapon",
+        "amulet",
+        "ring"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 195,
+          "maxBps": 390
+        },
+        {
+          "tier": 2,
+          "minBps": 220,
+          "maxBps": 440
+        },
+        {
+          "tier": 3,
+          "minBps": 245,
+          "maxBps": 490
+        },
+        {
+          "tier": 4,
+          "minBps": 275,
+          "maxBps": 545
+        },
+        {
+          "tier": 5,
+          "minBps": 300,
+          "maxBps": 600
+        },
+        {
+          "tier": 6,
+          "minBps": 345,
+          "maxBps": 690
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2070
+    },
+    {
+      "id": "accuracy_pp",
+      "unit": "percentage_points",
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "cape"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 60,
+          "maxBps": 160
+        },
+        {
+          "tier": 2,
+          "minBps": 65,
+          "maxBps": 170
+        },
+        {
+          "tier": 3,
+          "minBps": 70,
+          "maxBps": 180
+        },
+        {
+          "tier": 4,
+          "minBps": 70,
+          "maxBps": 190
+        },
+        {
+          "tier": 5,
+          "minBps": 75,
+          "maxBps": 200
+        },
+        {
+          "tier": 6,
+          "minBps": 80,
+          "maxBps": 215
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 860
+    },
+    {
+      "id": "evasion_pp",
+      "unit": "percentage_points",
+      "slots": [
+        "helmet",
+        "gloves",
+        "boots",
+        "cape"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 60,
+          "maxBps": 140
+        },
+        {
+          "tier": 2,
+          "minBps": 65,
+          "maxBps": 150
+        },
+        {
+          "tier": 3,
+          "minBps": 70,
+          "maxBps": 160
+        },
+        {
+          "tier": 4,
+          "minBps": 70,
+          "maxBps": 165
+        },
+        {
+          "tier": 5,
+          "minBps": 75,
+          "maxBps": 175
+        },
+        {
+          "tier": 6,
+          "minBps": 80,
+          "maxBps": 190
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 760
+    },
+    {
+      "id": "penetration_pp",
+      "unit": "percentage_points",
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 80,
+          "maxBps": 200
+        },
+        {
+          "tier": 2,
+          "minBps": 85,
+          "maxBps": 215
+        },
+        {
+          "tier": 3,
+          "minBps": 90,
+          "maxBps": 225
+        },
+        {
+          "tier": 4,
+          "minBps": 95,
+          "maxBps": 240
+        },
+        {
+          "tier": 5,
+          "minBps": 100,
+          "maxBps": 250
+        },
+        {
+          "tier": 6,
+          "minBps": 110,
+          "maxBps": 270
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 1080
+    },
+    {
+      "id": "ward_pp",
+      "unit": "percentage_points",
+      "slots": [
+        "helmet",
+        "chest",
+        "cape",
+        "offhand"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 60,
+          "maxBps": 140
+        },
+        {
+          "tier": 2,
+          "minBps": 65,
+          "maxBps": 150
+        },
+        {
+          "tier": 3,
+          "minBps": 70,
+          "maxBps": 160
+        },
+        {
+          "tier": 4,
+          "minBps": 70,
+          "maxBps": 165
+        },
+        {
+          "tier": 5,
+          "minBps": 75,
+          "maxBps": 175
+        },
+        {
+          "tier": 6,
+          "minBps": 80,
+          "maxBps": 190
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 760
+    },
+    {
+      "id": "shield_strength_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "chest",
+        "gloves",
+        "cape",
+        "offhand"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 130,
+          "maxBps": 295
+        },
+        {
+          "tier": 2,
+          "minBps": 145,
+          "maxBps": 330
+        },
+        {
+          "tier": 3,
+          "minBps": 165,
+          "maxBps": 370
+        },
+        {
+          "tier": 4,
+          "minBps": 180,
+          "maxBps": 410
+        },
+        {
+          "tier": 5,
+          "minBps": 200,
+          "maxBps": 450
+        },
+        {
+          "tier": 6,
+          "minBps": 230,
+          "maxBps": 520
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2080
+    },
+    {
+      "id": "class_healing_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "weapon",
+        "chest",
+        "amulet",
+        "offhand"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 130,
+          "maxBps": 295
+        },
+        {
+          "tier": 2,
+          "minBps": 145,
+          "maxBps": 330
+        },
+        {
+          "tier": 3,
+          "minBps": 165,
+          "maxBps": 370
+        },
+        {
+          "tier": 4,
+          "minBps": 180,
+          "maxBps": 410
+        },
+        {
+          "tier": 5,
+          "minBps": 200,
+          "maxBps": 450
+        },
+        {
+          "tier": 6,
+          "minBps": 230,
+          "maxBps": 520
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2080
+    },
+    {
+      "id": "hex_potency_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "weapon",
+        "amulet",
+        "ring",
+        "cape"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 100,
+          "maxBps": 260
+        },
+        {
+          "tier": 2,
+          "minBps": 110,
+          "maxBps": 290
+        },
+        {
+          "tier": 3,
+          "minBps": 125,
+          "maxBps": 330
+        },
+        {
+          "tier": 4,
+          "minBps": 135,
+          "maxBps": 365
+        },
+        {
+          "tier": 5,
+          "minBps": 150,
+          "maxBps": 400
+        },
+        {
+          "tier": 6,
+          "minBps": 175,
+          "maxBps": 460
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 1840
+    },
+    {
+      "id": "ability_damage_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 130,
+          "maxBps": 295
+        },
+        {
+          "tier": 2,
+          "minBps": 145,
+          "maxBps": 330
+        },
+        {
+          "tier": 3,
+          "minBps": 165,
+          "maxBps": 370
+        },
+        {
+          "tier": 4,
+          "minBps": 180,
+          "maxBps": 410
+        },
+        {
+          "tier": 5,
+          "minBps": 200,
+          "maxBps": 450
+        },
+        {
+          "tier": 6,
+          "minBps": 230,
+          "maxBps": 520
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2080
+    },
+    {
+      "id": "forge_healing_power_pct",
+      "unit": "relative_percent",
+      "slots": [
+        "weapon",
+        "chest",
+        "amulet",
+        "offhand"
+      ],
+      "ranges": [
+        {
+          "tier": 1,
+          "minBps": 130,
+          "maxBps": 295
+        },
+        {
+          "tier": 2,
+          "minBps": 145,
+          "maxBps": 330
+        },
+        {
+          "tier": 3,
+          "minBps": 165,
+          "maxBps": 370
+        },
+        {
+          "tier": 4,
+          "minBps": 180,
+          "maxBps": 410
+        },
+        {
+          "tier": 5,
+          "minBps": 200,
+          "maxBps": 450
+        },
+        {
+          "tier": 6,
+          "minBps": 230,
+          "maxBps": 520
+        }
+      ],
+      "t6SingleChannelRawUpperEnvelopeBps": 2080
+    }
+  ],
+  "summary": {
+    "channels": 15,
+    "tiers": 6,
+    "rangeRows": 90
+  }
+}

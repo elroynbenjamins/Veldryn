@@ -39,6 +39,11 @@ begin
  -- Shared account registry first, then intake/approval/job and session.
  -- Registry provisioning and all changes roll back if any check fails.
  if not exists(select 1 from auth.users where id=p_account) then raise exception 'ACCOUNT_REQUIRED';end if;
+ -- Acquire the shared account/Apple settlement gate FIRST and hold to COMMIT.
+ -- A concurrent Apple writer must finish before fencing; after fencing,
+ -- future commerce guards see fenced=true and reject. Missing gates may
+ -- be seeded only by this trusted erasure coordinator, never by Apple.
+ perform private.account_erasure_serial_gate_begin_candidate(p_account);
  insert into private.account_erasure_write_fence_candidate(account_id)
  values(p_account) on conflict(account_id) do nothing;
  select fenced into fenced_now from private.account_erasure_write_fence_candidate where account_id=p_account for update;

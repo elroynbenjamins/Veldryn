@@ -29,6 +29,7 @@ end $$;
 revoke all on function private.assert_account_write_open_candidate(uuid) from public,anon,authenticated,service_role;
 grant execute on function private.assert_account_write_open_candidate(uuid) to service_role;
 
+\ir ../../../docs/operations/apple-erasure-serialization-gate-candidate.sql
 \ir ../../../docs/operations/account-erasure-begin-candidate.sql
 insert into auth.users values ('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003');
 insert into auth.sessions values ('00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000002',null),('00000000-0000-4000-8000-000000000013','00000000-0000-4000-8000-000000000003',null);
@@ -53,19 +54,43 @@ begin
  exception when raise_exception then if sqlerrm<>'ACTIVE_SESSION_REQUIRED' then raise;end if;end;
  begin perform private.begin_account_erasure_candidate(a,r,'00000000-0000-4000-8000-000000000035');raise exception 'unexpected success';
  exception when raise_exception then if sqlerrm<>'APPROVAL_REQUIRED' then raise;end if;end;
- if exists(select 1 from private.account_erasure_write_fence_candidate) or exists(select 1 from private.account_erasure_jobs_candidate) then raise exception 'failed approval mutated state';end if;
+ if exists(select 1 from private.account_erasure_write_fence_candidate)
+  or exists(select 1 from private.account_erasure_jobs_candidate)
+  or exists(select 1 from private.account_erasure_serial_gate_candidate)
+ then raise exception 'failed approval mutated state';end if;
  j:=private.begin_account_erasure_candidate(a,r,p);
  if j->>'state'<>'blocked' or (j->>'stepIndex')::int<>0 or (j->>'replayed')::boolean then raise exception 'unsafe initial state';end if;
  j:=private.begin_account_erasure_candidate(a,r,p);
  if not (j->>'replayed')::boolean or (select count(*) from private.account_erasure_jobs_candidate)<>1 then raise exception 'duplicate job';end if;
+ if not exists(select 1 from private.account_erasure_serial_gate_candidate
+   where account_id=a and lock_slot=0)
+ then raise exception 'ERASURE_SERIAL_GATE_NOT_DURABLE';end if;
  if not exists(select 1 from private.account_erasure_write_fence_candidate where account_id=a and fenced)
  or not exists(select 1 from private.online_account_deletion_requests_v1 where account_id=a and status='reviewing')
  or not exists(select 1 from private.account_erasure_approval_candidate where approval_id=p and consumed_at is not null)
  then raise exception 'atomic transition missing';end if;
  begin perform private.assert_account_write_open_candidate(a);raise exception 'unexpected success';
  exception when raise_exception then if sqlerrm<>'ACCOUNT_WRITE_FENCED' then raise;end if;end;
- if exists(select 1 from private.account_erasure_write_fence_candidate where account_id=b) then raise exception 'unrelated account changed';end if;
+ if exists(select 1 from private.account_erasure_write_fence_candidate where account_id=b)
+  or exists(select 1 from private.account_erasure_serial_gate_candidate where account_id=b)
+ then raise exception 'unrelated account changed';end if;
 end $$;
+-- The real linked Apple-lock role sees the committed erasure fence and
+-- cannot settle from an old session or a receipt after deletion has begun.
+set role veldryn_apple_settlement_lock_candidate;
+do $apple$
+declare denied boolean:=false;
+begin
+ begin
+  perform private.apple_settlement_account_guard_candidate(
+   '00000000-0000-4000-8000-000000000002');
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'APPLE_SETTLED_AFTER_ERASURE_FENCE';end if;
+end $apple$;
+reset role;
 select set_config('fixture.uid','00000000-0000-4000-8000-000000000002',false);
 select set_config('fixture.session','00000000-0000-4000-8000-000000000012',false);
 set role authenticated;
@@ -76,6 +101,10 @@ end $$;
 reset role;
 do $$
 begin
+ if has_function_privilege('authenticated','private.account_erasure_serial_gate_begin_candidate(uuid)','execute')
+  or has_function_privilege('service_role','private.account_erasure_serial_gate_begin_candidate(uuid)','execute')
+  or has_function_privilege('veldryn_apple_settlement_lock_candidate','private.account_erasure_serial_gate_begin_candidate(uuid)','execute')
+ then raise exception 'ERASURE_GATE_EXPOSED';end if;
  if has_function_privilege('authenticated','private.begin_account_erasure_candidate(uuid,uuid,uuid)','execute')
  or has_function_privilege('service_role','private.begin_account_erasure_candidate(uuid,uuid,uuid)','execute')
  or has_table_privilege('service_role','private.account_erasure_approval_candidate','insert')

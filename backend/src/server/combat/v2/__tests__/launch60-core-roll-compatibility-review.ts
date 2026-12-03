@@ -30,7 +30,13 @@ const policy:ServerAffixPolicyV2={
  maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,abilityDamagePct:1,forgeHealingPowerPct:1,tenacityPp:0}
 };
 let compiledCases=0,innateBlockedCases=0,negativeCases=0;
-const rows=join.joined.map((j:{id:string;recipeId:string;termsDigest:string;templateDigest:string})=>{
+type ItemJoin={id:string;recipeId:string;termsDigest:string;templateDigest:string};
+const byPiece=new Map<string,{templateDigest:string}>(templates.templates.map((t:{template:{id:string};templateDigest:string})=>[t.template.id,t]));
+const rare:ItemJoin[]=stage.recipes.filter((r:{terms:{blueprintId:string|null}})=>r.terms.blueprintId!==null).map((r:{terms:{pieceId:string;recipeId:string};termsDigest:string})=>({id:r.terms.pieceId,recipeId:r.terms.recipeId,termsDigest:r.termsDigest,templateDigest:byPiece.get(r.terms.pieceId)!.templateDigest}));
+assert.equal(rare.length,20);
+const scope:ItemJoin[]=[...join.joined,...rare];
+assert.equal(new Set(scope.map(j=>j.id)).size,84);
+const rows=scope.map(j=>{
  const c=catalogue.lookup(j.recipeId);assert(c);assert.equal(c.identity.pieceId,j.id);
  assert.equal(c.identity.recipeTermsDigest,j.termsDigest);assert.equal(c.identity.templateDigest,j.templateDigest);
  const slot=c.template.template.slot as GearSlotV2;
@@ -59,9 +65,11 @@ const rows=join.joined.map((j:{id:string;recipeId:string;termsDigest:string;temp
    const receipt={accountId:principal.accountId,characterId:principal.characterId,candidateId:'QA_ITEM_'+j.id,equippedSlot:slot,roll:r,mayMint:false as const,mayEquip:false as const};
    const selected=[{candidateId:receipt.candidateId,slot}];
    const compile=(p=principal,stored=receipt)=>compileVerifiedCoreCandidateAffixesQA(actor,p,selected,id=>catalogue.lookup(id),id=>id===stored.candidateId?stored:undefined,policy);
-   if(c.template.innate.length){assert.throws(()=>compile(),/core_candidate_qa_contract/);innateBlockedCases++;}
+   const innateBlocked=c.template.innate.some(i=>i.blockers.length>0);
+   if(innateBlocked){assert.throws(()=>compile(),/core_candidate_qa_innate_blocked/);innateBlockedCases++;}
    else {
-    const out=compile();assert.equal(out.sources.length,1);assert.equal(out.sources[0].id,r.affixes[0].id);
+    const out=compile();assert.equal(out.sources.length,1+c.template.innate.length);assert.equal(out.sources[0].id,r.affixes[0].id);
+    assert.deepEqual(out.fixedInnateSources.map(a=>({id:a.id,unit:a.unit,value:a.value})),c.template.innate.map(i=>({id:i.stat,unit:i.unit,value:Math.round(i.value/100*100000)/100000})));
     assert(Math.abs(out.sources[0].value-r.affixes[0].percent/100)<1e-8);
     assert.deepEqual(out,compile());compiledCases++;
     assert.throws(()=>compile({...principal,accountId:'QA_FOREIGN'}),/core_candidate_qa_custody/);
@@ -72,14 +80,14 @@ const rows=join.joined.map((j:{id:string;recipeId:string;termsDigest:string;temp
     if(blocked.includes(r.affixes[0].id)){assert.throws(()=>validateTrustedAffixesV2(generic,policy),/slot_ineligible/);negativeCases++;}
     else assert.equal(validateTrustedAffixesV2(generic,policy).length,1);
    }
-   examples.push({rarity,affix:r.affixes[0],slotCompatible:eligible.includes(r.affixes[0].id),scaledBase:scaled,rollDigest:coreDigest(r),qaCompiled:c.template.innate.length===0});
+   examples.push({rarity,affix:r.affixes[0],slotCompatible:eligible.includes(r.affixes[0].id),scaledBase:scaled,rollDigest:coreDigest(r),qaCompiled:!innateBlocked});
   }
  }
  return {id:j.id,slot,eligible,blocked,examples,mayEquip:false};
 });
-assert.equal(rows.length,64);
+assert.equal(rows.length,84);
 const examples=rows.flatMap((r:typeof rows[number])=>r.examples);
-assert.equal(examples.length,1280);
+assert.equal(examples.length,1680);
 console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
  currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
- rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Innate items remain blocked. Generic slot policy unchanged.'},null,2));
+ rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));

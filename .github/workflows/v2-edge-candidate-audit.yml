@@ -1,0 +1,49 @@
+name: Hidden 2.0 Edge candidate audit
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/core/**'
+      - 'apps/mobile/src/content/**'
+      - 'backend/online/**'
+      - 'backend/src/**'
+      - 'backend/supabase/functions/gameplay/index.ts'
+      - 'backend/supabase/functions/coop/index.ts'
+      - 'backend/pnpm-lock.yaml'
+      - 'tools/audit-v2-edge-candidate.mjs'
+      - 'tools/combat-v2-live-edge-isolation.mjs'
+      - '.github/workflows/v2-edge-candidate-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EDGE_REVIEW_OUTPUT_DIR: ${{ runner.temp }}/veldryn-edge-review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - name: Audit unmodified entrypoints and capture review candidates
+        run: node tools/audit-v2-edge-candidate.mjs
+      - name: Prove tracked source and deployment artifacts unchanged
+        if: always()
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: edge-candidate-audit-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/veldryn-edge-review
+          if-no-files-found: warn
+          retention-days: 7

@@ -16,6 +16,12 @@ const weights={
  4:{plate:[12,6,6,4],leather:[10,6,4,3],cloth:[8,8,3,4],jewelry:[4,4,3],melee:[13,6,5,4],ranged:[10,5,6,4],arcane:[10,6,4,4],shield:[12,6,5,4]},
  5:{plate:[7,5,5,3,3],leather:[5,6,5,3],cloth:[8,5,4,3,2],jewelry:[5,2,2,2,1],melee:[8,6,5,3,3],ranged:[12,4,5,3,2],arcane:[10,7,4,4,2],shield:[8,6,5,4,3]},
 };
+// Initial launch-specific component quantities; retain historic weights for
+// the exact baseline comparison. Final acquisition-time balance is separate.
+const launchWeightsT5={
+ plate:[7,5,5,3],leather:[5,6,5,3],cloth:[11,8,3],jewelry:[5,4,2],
+ melee:[8,6,5,3],ranged:[12,4,5,3],arcane:[10,7,6],shield:[8,6,5,4],
+};
 const rareSets={
  eq2_rare_t5_shardrunner:'EQ2_RIMEFANG_CLASP',
  eq2_rare_t5_dawnspire:'EQ2_RIMECAP_FOCUS',
@@ -62,7 +68,7 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
  for(const row of walk.rows){
   assert(!row.mayCraft&&!row.mayMint&&!row.mayDrop&&!row.mayEquip&&!row.mayTrade);
   if(row.acquisition==='dungeon_drop_candidate')continue;
-  const pool=row.entryComponentPool,w=weights[row.tier][row.archetype];
+  const pool=row.entryComponentPool,w=row.tier===5&&walk.componentPolicy==='launch_diversified'?launchWeightsT5[row.archetype]:weights[row.tier][row.archetype];
   assert.equal(pool.length,w.length,'Component weights changed '+row.id);
   assert(slotScale[row.slot]);
   const rare=row.acquisition==='rare_blueprint_craft_candidate';
@@ -105,12 +111,55 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
  });
  return {status:'REVIEW_ONLY_NOT_AUTHORIZED',pieces:byPiece.size,routes:result.length,recipePolicy:'one_per_item',retiredHistoricalAlternateRoutes:373,preservedDungeonDrops:walk.rows.filter(r=>r.acquisition==='dungeon_drop_candidate').length,tiers,recipes:result,limits:'Initial slot-scaled quantities, not balanced effort. No source registration, drop rates, profession or cross-profession feasibility, rare blueprint drop chance, T5 Gold/XP/time or unique premium validated. One canonical foundation route per craftable identity; historical alternatives excluded. Raw batch totals assume zero stock and one recipe; set-wide batching differs. T1-T4 original Gold/XP/time retained; T5 unresolved.'};
 }
+/** Compare recursively expanded raw demand, not just displayed components.
+ * Quantities are per-design zero-stock estimates, never player demand forecasts.
+ */
+export function compareComponentDiversity(before,after){
+ assert.equal(before.recipes.length,469);assert.equal(after.recipes.length,469);
+ const oldById=new Map(before.recipes.map(r=>[r.id,r]));
+ const unique=rows=>new Set(rows.flatMap(r=>Object.keys(r.raw))).size;
+ const summarize=rows=>{
+  const incidence={},quantity={};
+  for(const r of rows)for(const [id,n] of Object.entries(r.raw)){
+   incidence[id]=(incidence[id]??0)+1;quantity[id]=(quantity[id]??0)+n;
+  }
+  const ranked=Object.entries(incidence).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const total=Object.values(quantity).reduce((a,b)=>a+b,0);
+  return {recipes:rows.length,distinctRawIdentities:unique(rows),
+   distinctDirectInputs:new Set(rows.flatMap(r=>Object.keys(r.inputs))).size,
+   universalRawIdentities:ranked.filter(([,n])=>n===rows.length).map(([id])=>id),
+   meanRawTypes:round(rows.reduce((n,r)=>n+Object.keys(r.raw).length,0)/rows.length),
+   highestIncidencePct:round(100*ranked[0][1]/rows.length),
+   rawUnitSum:total,
+   incidence:ranked.map(([id,n])=>({id,recipes:n,pct:round(100*n/rows.length),units:quantity[id]}))};
+ };
+ for(const r of after.recipes){
+  const old=oldById.get(r.id);assert(old,'recipe identity changed '+r.id);
+  for(const key of ['pieceId','tier','slot','profession','professionLevel','gold','xp','seconds','blueprintRequired','wearLevelCandidate'])
+   assert.deepEqual(r[key],old[key],'Changed identity, economy, or gate '+r.id+' '+key);
+  assert.deepEqual([...r.rareIds].sort(),[...old.rareIds].sort(),'Rare signature changed '+r.id);
+ }
+ const tiers=[1,2,3,4,5].map(tier=>{
+  const prior=summarize(before.recipes.filter(r=>r.tier===tier)),next=summarize(after.recipes.filter(r=>r.tier===tier));
+  return {tier,before:prior,after:next,rawUnitDeltaPct:round((next.rawUnitSum/prior.rawUnitSum-1)*100)};
+ });
+ for(const tier of [1,2])assert.deepEqual(tiers[tier-1].before,tiers[tier-1].after,'Starter economy must remain unchanged');
+ for(const tier of [4,5]){
+  const t=tiers[tier-1];
+  assert(t.after.universalRawIdentities.length<t.before.universalRawIdentities.length,'Universal dependency not reduced T'+tier);
+ }
+ assert.equal(tiers[4].after.universalRawIdentities.length,0,'No universal raw bottleneck in T5');
+ return {status:'REVIEW_ONLY_NOT_AUTHORIZED',tiers,limits:'Incidence includes recursive components and batch rounding. Unit sums are not equivalent acquisition time. All new quantities require throughput and registration validation.'};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=process.argv.slice(2);assert.equal(files.length,PINS.length);
  const input={};
  for(let i=0;i<files.length;i++){const bytes=readFileSync(files[i]);const [key,,,blob]=PINS[i];assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),blob);input[key]=bytes.toString('utf8');}
  const text=p=>readFileSync(path.join(root,p),'utf8'),read=p=>JSON.parse(text(p));
  const sun=read('docs/2-0/sunscar-material-family-review-v1.json'),other=read('docs/2-0/asterfall-frostmarch-material-family-review-v1.json');
- const walk=crosswalk(input,sun,other,{skills:text('apps/mobile/src/content/skills.ts'),herbalism:text('apps/mobile/src/content/herbalism.ts')});
- console.log(JSON.stringify(generateIndividualRecipes(walk,JSON.parse(input.recipes),sun,other),null,2));
+ const evidence={skills:text('apps/mobile/src/content/skills.ts'),herbalism:text('apps/mobile/src/content/herbalism.ts')};
+ const walk=crosswalk(input,sun,other,evidence),baseline=JSON.parse(input.recipes);
+ const after=generateIndividualRecipes(walk,baseline,sun,other);
+ const before=generateIndividualRecipes(crosswalk(input,sun,other,evidence,{historicalPools:true}),baseline,sun,other);
+ console.log(JSON.stringify({...after,diversity:compareComponentDiversity(before,after)},null,2));
 }

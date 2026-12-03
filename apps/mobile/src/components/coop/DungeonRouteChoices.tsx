@@ -82,8 +82,8 @@ export function DungeonRouteChoices({options,mode,phase,busy=false,onChoose,myVo
      <View style={s.heading}>
       <Text style={s.title} numberOfLines={2}>{displayTitle}</Text>
       {live?<View style={s.voteLine}>
-       <Text style={s.votes}>{ui('{votes}/4 votes',{votes:option.votes??0})}</Text>
-       {votedHere&&selfVoter?<View style={s.myVote}><IdentityArtwork name={selfVoter.name} profileIconId={selfVoter.profileIconId} className={selfVoter.className} size={18}/></View>:null}
+       <Text numberOfLines={1} style={s.votes}>{ui('{votes}/4 votes',{votes:option.votes??0})}</Text>
+       <View style={s.myVote}>{votedHere&&selfVoter?<IdentityArtwork name={selfVoter.name} profileIconId={selfVoter.profileIconId} className={selfVoter.className} size={18}/>:null}</View>
       </View>:null}
       {option.kind!=='boss'?<Text style={s.actionCue}>{votedHere?ui('Your vote'):routeAction} <Text style={s.chevron}>{'›'}</Text></Text>:null}
      </View>
@@ -103,7 +103,7 @@ export function DungeonRouteChoices({options,mode,phase,busy=false,onChoose,myVo
 }
 function makeStyles(C:CoopColors){return StyleSheet.create({
  list:{gap:6},
- card:{minHeight:70,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:10,paddingVertical:7,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.surface,overflow:'hidden'},
+ card:{minHeight:70,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:10,paddingVertical:7,borderWidth:2,borderColor:C.line,borderRadius:12,backgroundColor:C.surface,overflow:'hidden'},
  bossCard:{borderColor:C.gold,borderWidth:2,backgroundColor:C.surfaceRaised},continueCard:{borderColor:C.cyan,backgroundColor:C.surface},bossAction:{color:C.gold,fontSize:13,lineHeight:18,maxWidth:'100%',textAlign:'left'},bossHint:{fontSize:10,lineHeight:14,fontWeight:'700',color:C.gold},myChoice:{borderColor:C.cyan,borderWidth:2,backgroundColor:C.selection},
  hiddenCard:{opacity:.6},
  pressed:{backgroundColor:C.surfaceRaised},
@@ -119,8 +119,8 @@ function makeStyles(C:CoopColors){return StyleSheet.create({
  rewardText:{fontSize:10,lineHeight:13,color:C.gold,fontWeight:'700'},
  preview:{fontSize:12,lineHeight:16,color:C.textSecondary},
  voteLine:{flexDirection:'row',alignItems:'center',gap:4,flexShrink:0},
- myVote:{alignItems:'center',justifyContent:'center'},
- votes:{fontSize:11,lineHeight:16,color:C.cyan,fontWeight:'800'},
+ myVote:{width:18,height:18,alignItems:'center',justifyContent:'center'},
+ votes:{fontVariant:['tabular-nums'],fontSize:11,lineHeight:16,color:C.cyan,fontWeight:'800'},
  actionCue:{fontSize:11,lineHeight:16,color:C.cyan,fontWeight:'800',flexShrink:1,maxWidth:'50%',textAlign:'right'},
  chevron:{fontSize:16,lineHeight:18,color:C.gold,fontWeight:'700'},
  });}

@@ -37,6 +37,7 @@ type Props={
   reward?:RewardBundle;
   labelForDestination:(destination:QuickNavDestination)=>string;
   onNavigate:(destination:QuickNavDestination)=>void;
+  onBack?:()=>void;
   onChangeDestinations:(destinations:QuickNavDestination[])=>Promise<boolean>;
   onOpenActivity:()=>void;
   onRecoverCombat?:()=>void;
@@ -48,7 +49,7 @@ type Props={
   compactActivityBar?:boolean;
 };
 
-export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,foodTutorial,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
+export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onBack,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,foodTutorial,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
   const {gt}=useGameplayText();
   const [foodOpen,setFoodOpen]=useState(false),[recoveryHunt,setRecoveryHunt]=useState<ActiveActivity|null>(null);
   // Expensive offline-combat sim runs on bucketed time to keep per-second ticks cheap.
@@ -117,6 +118,7 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
             {saveFailed?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{color:C.bad,fontSize:12,marginTop:6}}>{tr('Shortcuts could not be saved. Please try again.')}</Text>:null}
             <View style={styles.actions}><View style={styles.action}><GameButton title={tr("Cancel")} tone="secondary" disabled={saving} onPress={()=>{setDraft(active);setSaveFailed(false);setCustomizing(false)}}/></View><View style={styles.action}><GameButton title={tr("Save five")} loading={saving} disabled={!canSave} onPress={()=>save()}/></View></View>
           </>:<>
+            {onBack?<GameButton compact tone="secondary" title={gt('Back')} onPress={()=>{close();onBack()}}/>:null}
             <View style={styles.shortcutList}>{active.map((destination,index)=>{const badge=attention[destination];return <Pressable key={destination} accessibilityRole="button" accessibilityLabel={badge?.dot?tr('{name}, needs attention',{name:labelForDestination(destination)}):labelForDestination(destination)} onPress={()=>{close();onNavigate(destination)}} style={({pressed})=>[styles.shortcut,pressed&&styles.pressed]}><View style={styles.shortcutNumber}><Text style={styles.shortcutNumberText}>{index+1}</Text></View><ThemedNavigationIcon destination={destination} size={28}/><Text style={styles.shortcutText}>{labelForDestination(destination)}</Text>{badge?.dot?<View style={styles.shortcutBadge}><Text style={styles.shortcutBadgeText}>{badge.display??'•'}</Text></View>:null}<Text style={styles.chevron}>›</Text></Pressable>})}</View>
             {attentionRows.length?<View style={styles.attentionSection}><Text style={styles.attentionLabel}>{tr("NEEDS ATTENTION")}</Text>{attentionRows.map(destination=>{const badge=attention[destination]!;return <Pressable key={'attention:'+destination} accessibilityRole="button" accessibilityLabel={tr('{name}, needs attention',{name:labelForDestination(destination)})} onPress={()=>{close();onNavigate(destination)}} style={({pressed})=>[styles.attentionRow,pressed&&styles.pressed]}><ThemedNavigationIcon destination={destination} size={24} muted/><Text style={styles.attentionText}>{labelForDestination(destination)}</Text><View style={styles.shortcutBadge}><Text style={styles.shortcutBadgeText}>{badge.display??'•'}</Text></View><Text style={styles.chevron}>›</Text></Pressable>})}{hiddenAttentionCount?<Text style={styles.attentionMore}>{tr('More destinations needing attention: {count}',{count:hiddenAttentionCount})}</Text>:null}</View>:null}
             <View style={styles.customizeButton}><GameButton title={tr('Customize shortcuts')} tone="secondary" onPress={()=>{setDraft(active);setSaveFailed(false);setCustomizing(true)}}/></View>

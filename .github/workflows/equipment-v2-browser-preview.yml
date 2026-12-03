@@ -7,6 +7,9 @@ on:
       - 'apps/mobile/src/content/equipment-v2-*.ts'
       - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
       - 'apps/mobile/tsconfig.equipment-v2-preview.json'
+      - 'tools/audit-eq2-browser-art.cjs'
+      - 'docs/art/equipment-2-0-generation-queue.json'
+      - 'apps/mobile/assets/equipment-2-0/**'
       - '.github/workflows/equipment-v2-browser-preview.yml'
   workflow_dispatch:
 jobs:
@@ -33,6 +36,13 @@ jobs:
         run: |
           node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-preview.json
           node .eq2-browser-build/apps/mobile/tests/equipment-browser-v2-preview.js
+      - name: Report exact-ID artwork coverage for the compiled browser
+        run: node ../../tools/audit-eq2-browser-art.cjs > eq2-browser-art-coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eq2-browser-art-coverage
+          path: apps/mobile/eq2-browser-art-coverage.json
+          if-no-files-found: error
       - name: Verify the browser stays detached from production routes
         run: |
           if grep -R -n 'EquipmentCraftingV2CataloguePreview\|equipment-browser-v2-preview' App.tsx src/screens; then exit 1; fi

@@ -48,7 +48,7 @@ ok(skills.includes('<ForgeScreen state={state}')&&skills.includes('forgeResults,
 ok(odds.includes('<View accessible accessibilityRole="adjustable"'),'Forge quality slider must own a dedicated adjustable touch surface');
 ok(odds.includes('onStartShouldSetResponder={()=>true}')&&odds.includes('onMoveShouldSetResponder={()=>true}'),'slider must capture gesture from touch down, before screen navigation can claim it');
 ok(odds.includes('onResponderTerminationRequest={()=>false}'),'screen swipe navigation must not steal active slider drags');
-ok(odds.includes('onResponderGrant={event=>updateQuality(event.nativeEvent.locationX)}')&&odds.includes('onResponderMove={event=>updateQuality(event.nativeEvent.locationX)}'),'slider taps and drags must both update the preview');
+ok(odds.includes('updateQuality(event.nativeEvent.locationX)')&&odds.includes('updateQuality(origin.localX+event.nativeEvent.pageX-origin.pageX)'),'slider taps and drags must both update the preview using stable page coordinates');
 ok(odds.includes("accessibilityActions={[{name:'increment'},{name:'decrement'}]}"),'slider must retain accessible increment/decrement controls');
 
 console.log('PASS Forge claims use lightweight normal feedback and rarity-aware exceptional reveals');

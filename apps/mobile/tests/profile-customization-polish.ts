@@ -1,7 +1,7 @@
 import {createCharacter,newGame} from '../src/core/game';
 import {newlyUnlockedProfileRewards,profileAudienceCanView,profileRewardSource} from '../src/core/profile-customization';
 
-import {profileBackdropTopInset,profileSceneContentAnchors,profileSceneBorderZones,profileSceneFrameSegments,profileFrameSegments,PROFILE_SCENE_SAFE_LAYOUT} from '../src/core/profile-frame-layout';
+import {profileBackdropTopInset,profileSceneContentAnchors,profileSceneBorderZones,profileSceneFrameSegments,profileFrameSegments,profileSceneFrameCorner,profileFrameCorner,PROFILE_SCENE_SAFE_LAYOUT} from '../src/core/profile-frame-layout';
 
 function fail(message:string):never{throw new Error(message)}
 function ok(value:unknown,message:string){if(!value)fail(message)}
@@ -109,3 +109,18 @@ for(const [w,h] of [[260,190],[340,205],[480,286],[320,168],[320,58]]){
   ok(zones.some(z=>p.x>=z.x-1e-7&&p.y>=z.y-1e-7&&p.x+p.width<=z.x+z.width+1e-7&&p.y+p.height<=z.y+z.height+1e-7),'every segment stays inside permitted stencil');
  }
 }
+
+const frostFrame='frame_frostfall_aurora_bellframe';
+for(const [w,h] of [[260,190],[340,205],[480,286],[320,168],[320,58],[280,120],[640,360]]){
+ const corner=profileSceneFrameCorner(w,h,frostFrame);
+ const scale=Math.min(1,w/safe.referenceWidth,h/safe.referenceHeight);
+ ok(corner>0&&corner<=safe.horizontalRail*scale,'Frostfall ornaments fit the rail envelope before slicing');
+ equal(profileSceneFrameCorner(w,h,'frame_gloamward'),profileFrameCorner(w,h),'Veilbreak geometry is unchanged');
+ equal(profileSceneFrameCorner(w,h,undefined,15),15,'explicit sizing of other frames remains unchanged');
+ const clipped=profileSceneFrameSegments(w,h,16/9,corner);
+ for(const [x,y] of [[.5,.28],[.5,.03],[.5,.97],[.5,.77],[.05,.5],[.95,.5],[.14,.20],[.86,.80]]){
+  ok(clipped.some(p=>{const dx=x*p.imageWidth+p.imageLeft,dy=y*p.imageHeight+p.imageTop;return dx>=-1e-6&&dy>=-1e-6&&dx<=p.width+1e-6&&dy<=p.height+1e-6;}),'Frostfall ornament landmark stays visible at '+w+'x'+h+' ('+x+','+y+')');
+ }
+}
+equal(profileSceneFrameCorner(0,0,frostFrame),0,'unmeasured Frostfall frame is not drawn');
+console.log('PASS: Frostfall scene sizing and Veilbreak parity');

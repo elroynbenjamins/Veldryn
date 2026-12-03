@@ -3,10 +3,10 @@ begin;
 create schema eq2_starter_qa;
 revoke all on schema eq2_starter_qa from public;
 create table eq2_starter_qa.materials (
- id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER')),
+ id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER','MOSS_FIBER','EQ2_MOSS_CLOTH','EQ2_THORN_FIBRE','EQ2_THORN_CLOTH','EQ2_SOUL_FIBRE','EQ2_SOULWEAVE_CLOTH','EQ2_FROSTFLAX','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTSALT')),
  name text not null,
  kind text not null check(kind='stackable_material'),
- tier int not null check(tier in (1,3))
+ tier int not null check(tier between 1 and 5)
 );
 insert into eq2_starter_qa.materials values
  ('EQ2_MOSS_RAT_PELT','Moss Rat Pelt','stackable_material',1),
@@ -14,7 +14,16 @@ insert into eq2_starter_qa.materials values
  ('EQ2_DUNE_FIBRE','Dune Fibre','stackable_material',3),
  ('EQ2_DUNE_CLOTH','Dune Cloth','stackable_material',3),
  ('EQ2_SUNSCAR_HIDE','Sunscar Hide','stackable_material',3),
- ('EQ2_SUNSCAR_LEATHER','Sunscar Leather','stackable_material',3);
+ ('EQ2_SUNSCAR_LEATHER','Sunscar Leather','stackable_material',3),
+ ('MOSS_FIBER','Moss Fibre','stackable_material',1),
+ ('EQ2_MOSS_CLOTH','Moss Cloth','stackable_material',1),
+ ('EQ2_THORN_FIBRE','Thorn Fibre','stackable_material',2),
+ ('EQ2_THORN_CLOTH','Thorn Cloth','stackable_material',2),
+ ('EQ2_SOUL_FIBRE','Soul Fibre','stackable_material',4),
+ ('EQ2_SOULWEAVE_CLOTH','Soulweave Cloth','stackable_material',4),
+ ('EQ2_FROSTFLAX','Frostflax','stackable_material',5),
+ ('EQ2_FROSTFLAX_WEAVE','Frostflax Weave','stackable_material',5),
+ ('EQ2_FROSTSALT','Frostsalt','stackable_material',5);
 create table eq2_starter_qa.accounts (
  id text primary key, activated_at_ms bigint check(activated_at_ms>=0)
 );
@@ -47,5 +56,74 @@ alter table eq2_starter_qa.characters enable row level security;
 alter table eq2_starter_qa.completed_sources enable row level security;
 alter table eq2_starter_qa.receipts enable row level security;
 alter table eq2_starter_qa.balances enable row level security;
+-- A new versioned processing pilot. Historical starter receipts remain intact.
+create table eq2_starter_qa.training_wallets (
+ character_id text primary key references eq2_starter_qa.characters(id),
+ gold bigint not null check(gold between 0 and 9007199254740991),
+ tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991),
+ herbalism_xp bigint not null default 0 check(herbalism_xp between 0 and 9007199254740991),
+ mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991),
+ overall_xp bigint not null default 0 check(overall_xp between 0 and 9007199254740991)
+);
+create table eq2_starter_qa.training_jobs (
+ account_id text not null, character_id text not null, request_id text not null,
+ job jsonb not null check(jsonb_typeof(job)='object'),
+ status text not null check(status in ('reserved','completed','cancelled')),
+ cancellation jsonb,
+ check((status='cancelled' and cancellation is not null and jsonb_typeof(cancellation)='object') or (status<>'cancelled' and cancellation is null)),
+ primary key(account_id,request_id),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
+);
+create unique index eq2_one_active_training_job on eq2_starter_qa.training_jobs(character_id) where status='reserved';
+alter table eq2_starter_qa.training_wallets enable row level security;
+alter table eq2_starter_qa.training_jobs enable row level security;
+create table eq2_starter_qa.training_gather_access (
+ character_id text not null references eq2_starter_qa.characters(id),
+ node_id text not null, safe_route_verified boolean not null,
+ primary key(character_id,node_id)
+);
+create table eq2_starter_qa.training_gather_runs (
+ account_id text not null, character_id text not null, activity_id text not null,
+ run jsonb not null check(jsonb_typeof(run)='object'),
+ status text not null check(status in ('active','stopped')),
+ primary key(account_id,activity_id),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
+);
+create unique index eq2_one_active_gather on eq2_starter_qa.training_gather_runs(character_id) where status='active';
+create table eq2_starter_qa.training_gather_receipts (
+ account_id text not null, activity_id text not null, revision bigint not null check(revision>=0),
+ receipt jsonb not null check(jsonb_typeof(receipt)='object'),
+ primary key(account_id,activity_id,revision),
+ foreign key(account_id,activity_id) references eq2_starter_qa.training_gather_runs(account_id,activity_id)
+);
+alter table eq2_starter_qa.training_gather_access enable row level security;
+alter table eq2_starter_qa.training_gather_runs enable row level security;
+alter table eq2_starter_qa.training_gather_receipts enable row level security;
+create table eq2_starter_qa.training_queues (
+ character_id text primary key references eq2_starter_qa.characters(id),
+ state jsonb not null check(jsonb_typeof(state)='object')
+);
+create table eq2_starter_qa.training_queue_entries (
+ character_id text not null references eq2_starter_qa.characters(id),
+ entry_id text not null, entry jsonb not null check(jsonb_typeof(entry)='object'),
+ primary key(character_id,entry_id)
+);
+create table eq2_starter_qa.training_queue_receipts (
+ character_id text not null references eq2_starter_qa.characters(id),
+ request_id text not null, expected_revision bigint not null check(expected_revision>=0),
+ receipt jsonb not null check(jsonb_typeof(receipt)='object'),
+ primary key(character_id,request_id)
+);
+alter table eq2_starter_qa.training_queues enable row level security;
+alter table eq2_starter_qa.training_queue_entries enable row level security;
+alter table eq2_starter_qa.training_queue_receipts enable row level security;
+-- Privileged fixture custody only; no client-writable tool stats.
+create table eq2_starter_qa.training_tool_copies (
+ copy_id text primary key, character_id text not null references eq2_starter_qa.characters(id),
+ skill text not null check(skill in ('herbalism','mining')),
+ copy jsonb not null check(jsonb_typeof(copy)='object'),
+ check(copy->>'copyId'=copy_id)
+);
+alter table eq2_starter_qa.training_tool_copies enable row level security;
 revoke all on all tables in schema eq2_starter_qa from public;
 commit;

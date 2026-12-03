@@ -60,7 +60,9 @@ alter table eq2_starter_qa.balances enable row level security;
 create table eq2_starter_qa.training_wallets (
  character_id text primary key references eq2_starter_qa.characters(id),
  gold bigint not null check(gold between 0 and 9007199254740991),
- tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991)
+ tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991),
+ herbalism_xp bigint not null default 0 check(herbalism_xp between 0 and 9007199254740991),
+ mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991)
 );
 create table eq2_starter_qa.training_jobs (
  account_id text not null, character_id text not null, request_id text not null,
@@ -74,5 +76,27 @@ create table eq2_starter_qa.training_jobs (
 create unique index eq2_one_active_training_job on eq2_starter_qa.training_jobs(character_id) where status='reserved';
 alter table eq2_starter_qa.training_wallets enable row level security;
 alter table eq2_starter_qa.training_jobs enable row level security;
+create table eq2_starter_qa.training_gather_access (
+ character_id text not null references eq2_starter_qa.characters(id),
+ node_id text not null, safe_route_verified boolean not null,
+ primary key(character_id,node_id)
+);
+create table eq2_starter_qa.training_gather_runs (
+ account_id text not null, character_id text not null, activity_id text not null,
+ run jsonb not null check(jsonb_typeof(run)='object'),
+ status text not null check(status in ('active','stopped')),
+ primary key(account_id,activity_id),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
+);
+create unique index eq2_one_active_gather on eq2_starter_qa.training_gather_runs(character_id) where status='active';
+create table eq2_starter_qa.training_gather_receipts (
+ account_id text not null, activity_id text not null, revision bigint not null check(revision>=0),
+ receipt jsonb not null check(jsonb_typeof(receipt)='object'),
+ primary key(account_id,activity_id,revision),
+ foreign key(account_id,activity_id) references eq2_starter_qa.training_gather_runs(account_id,activity_id)
+);
+alter table eq2_starter_qa.training_gather_access enable row level security;
+alter table eq2_starter_qa.training_gather_runs enable row level security;
+alter table eq2_starter_qa.training_gather_receipts enable row level security;
 revoke all on all tables in schema eq2_starter_qa from public;
 commit;

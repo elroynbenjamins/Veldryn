@@ -17,8 +17,9 @@
     "noLevelCurveChange": true,
     "noMarketPriceAssumptions": true,
     "legacyGatherTimesOnlyBaseline": true,
-    "trainingParityMetric": "base component batches with craft-only and fully self-sourced XP per hour; excludes nested XP and travel",
-    "t5CostComparison": "pending source reconciliation"
+    "trainingParityMetric": "Direct and full-chain base component XP per hour; all six component recipes now consume raw materials only, so no hidden intermediate profession XP. Excludes travel, mastery, bonuses and gathering XP.",
+    "t5CostComparison": "pending source reconciliation",
+    "componentRevision": "Obsidian Setting consumes raw Blackglass Ore and Cinderwood rather than finished ingots; economy overlay supersedes foundation placeholder dependencies."
   },
   "sources": [
     {
@@ -172,7 +173,11 @@
           "quantity": 6
         },
         {
-          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_ORE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LOG",
           "quantity": 1
         }
       ],
@@ -3029,7 +3034,7 @@
     {
       "id": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
       "processingXpPerHour": 7200,
-      "selfSourceXpPerHour": 1342.5414364640885
+      "selfSourceXpPerHour": 1352.8183716075157
     }
   ]
 }

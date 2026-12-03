@@ -149,7 +149,7 @@ jobs:
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
       - name: Exercise actual generated recipes against shared saved stock
         working-directory: backend
-        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-launch60-set-thresholds.json
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend build

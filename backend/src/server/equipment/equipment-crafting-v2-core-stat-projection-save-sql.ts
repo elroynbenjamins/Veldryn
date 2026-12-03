@@ -7,6 +7,8 @@ import type {CombatantDefinition,CombatStats} from '../combat/types';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2} from '../combat/v2/build-contract';
 import {CLASS_NAMES_V2} from '../combat/v2/skill-catalog';
 import {compileVerifiedCoreCandidateAffixesQA,compileTrustedEquipmentAffixesV2,type ServerAffixPolicyV2} from '../combat/v2/equipment-affixes';
+import {applyExactSetStatCandidatesQA,type ApprovedSetPolicyV2,type ApprovedSetStatEffectV2} from '../combat/v2/equipment-set-effects';
+import {projectSetImpactQA,type SetImpactAuditQA} from './equipment-crafting-v2-core-set-impact';
 import {coreDigest,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {readExactEquipmentEvidenceQA} from './equipment-crafting-v2-core-inspection-save-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot} from './equipment-crafting-v2-training-save-sql';
@@ -23,9 +25,6 @@ const slots=GEAR_SLOTS_V2 as readonly string[];
 const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
 const round=(n:number)=>Math.round(n*100000)/100000;
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
-function setCounts(items:readonly Evidence[]){
- const counts=new Map<string,number>();for(const {view} of items)if(view.setId)counts.set(view.setId,(counts.get(view.setId)??0)+1);return counts;
-}
 function configuration(items:readonly Evidence[],classId:ClassIdV2,level:number){
  const seen=new Set<string>();
  for(const {view:v} of items){
@@ -34,7 +33,7 @@ function configuration(items:readonly Evidence[],classId:ClassIdV2,level:number)
  }
  if(seen.has('offhand')&&items.find(e=>e.view.slot==='weapon')?.view.hands!=='one')return fail('incompatible_hands');
 }
-function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,level:number,items:readonly Evidence[],catalogue:CoreCatalogue,policy:ServerAffixPolicyV2){
+function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,level:number,items:readonly Evidence[],catalogue:CoreCatalogue,policy:ServerAffixPolicyV2,setRules:readonly ApprovedSetStatEffectV2[]=[],setCeilings?:ApprovedSetPolicyV2['ceilings']){
  configuration(items,classId,level);
  const byId=new Map(items.map(e=>[e.view.instanceId,e]));
  for(const e of items){const c=catalogue.lookup(e.roll.recipeId);if(!c||coreDigest(c)!==coreDigest(e.contract))return fail('catalogue_mismatch');}
@@ -43,7 +42,8 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
  const stats={...base.stats};
  for(const {view:v} of items){stats.attackPower=round(stats.attackPower+v.baseStats.attack);stats.defense=round(stats.defense+v.baseStats.defense);stats.maxHp=round(stats.maxHp+v.baseStats.hp);}
  if(keys.some(k=>!finite(stats[k])||stats[k]<0)||stats.maxHp<=0)return fail('invalid_base_stats');
- const actor={...base,stats,tags:[...base.tags!,'combat-v2-gear-base-resolved']};
+ const baseActor={...base,stats,tags:[...base.tags!,'combat-v2-gear-base-resolved']};
+ const actor=setRules.length&&setCeilings?applyExactSetStatCandidatesQA(baseActor,setRules,setCeilings):baseActor;
  if(!items.length)return compileTrustedEquipmentAffixesV2(actor,[],policy,true).actor;
  return compileVerifiedCoreCandidateAffixesQA(actor,{...p,classId,level},items.map(e=>({candidateId:e.view.instanceId,slot:e.view.slot as GearSlotV2})),id=>catalogue.lookup(id),id=>{
   const e=byId.get(id);return e?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
@@ -52,7 +52,7 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
 /** Read selected copy and entire currently equipped exact loadout under one
  * owner lock. Baseline is injected only by a trusted server/QA caller.
  */
-export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,candidateId:string,key:string,baseline:Baseline,policy:ServerAffixPolicyV2){
+export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,candidateId:string,key:string,baseline:Baseline,policy:ServerAffixPolicyV2,setReview?:{audit:SetImpactAuditQA;ceilings:ApprovedSetPolicyV2['ceilings']}){
  if(process.env.NODE_ENV==='production'||!p.accountId.startsWith('QA_')||!p.characterId.startsWith('QA_')||!instance(candidateId)||typeof key!=='string'||key.length<32)return fail('disabled_scope');
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
@@ -71,14 +71,20 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   if(candidate.view.location!=='inventory'&&candidate.view.location!=='equipment_pouch')return fail('candidate_not_available');
   for(const e of before)if(e.view.location!=='equipped'||instances[e.view.slot]!==e.view.instanceId||equipment[e.view.slot]!==e.view.itemId)return fail('custody_mismatch');
   const after=[...before.filter(e=>e.view.slot!==candidate.view.slot),candidate];
-  const a=setCounts(before),b=setCounts(after);
-  const setChanges=[...new Set([...a.keys(),...b.keys()])].filter(id=>a.get(id)!==b.get(id)).map(setId=>({setId,before:a.get(setId)??0,after:b.get(setId)??0}));
-  // Do not display misleading effective totals when an active set may apply.
-  if([...a.values(),...b.values()].some(n=>n>=2))return {revision:v.revision,selectedId:candidateId,setChanges,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
-  const old=compile(actor,p,classId,level,before,catalogue,policy),next=compile(actor,p,classId,level,after,catalogue,policy);
+  // Validate both configurations and catalogue before even a blocked preview.
+  configuration(before,classId,level);configuration(after,classId,level);
+  for(const e of evidence){const contract=catalogue.lookup(e.roll.recipeId);if(!contract||coreDigest(contract)!==coreDigest(e.contract))return fail('catalogue_mismatch');}
+  const member=(e:Evidence)=>({itemId:e.view.itemId,slot:e.view.slot,setId:e.view.setId,recipeCatalogueDigest:e.contract.catalogueDigest,templateCatalogueDigest:e.contract.templateCatalogueDigest});
+  const impact=projectSetImpactQA(before.map(member),after.map(member),setReview?.audit);
+  const setChanges=impact.sets.filter(s=>s.before!==s.after).map(({setId,before,after})=>({setId,before,after}));
+  const setImpact={sets:impact.sets,pending:impact.pending,releaseEnabled:false as const};
+  if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,setChanges,setImpact,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
+  const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0;
+  if(hasStatic&&!setReview)return fail('missing_set_review');
+  const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings);
   const stats=keys.map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
   const ae=old.combatV2?.equipmentEffects??{},be=next.combatV2?.equipmentEffects??{};
   const effects=([...new Set([...Object.keys(ae),...Object.keys(be)])] as (keyof typeof ae)[]).map(stat=>{const before=Number(ae[stat]??0),after=Number(be[stat]??0);return {stat,before,after,delta:round(after-before)};});
-  return {revision:v.revision,selectedId:candidateId,setChanges,status:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
+  return {revision:v.revision,selectedId:candidateId,setChanges,setImpact,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
  });
 }

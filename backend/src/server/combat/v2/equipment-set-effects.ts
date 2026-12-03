@@ -92,6 +92,9 @@ export function applyVerifiedSetBonusesV2(
      applied.push({thresholdId:key,effects:frozen});
    }
  }
+ return {actor:applySetStatMath(actor,effects,policy.ceilings),applied};
+}
+function applySetStatMath(actor:CombatantDefinition,effects:readonly ApprovedSetStatEffectV2[],ceilings:ApprovedSetPolicyV2['ceilings']):CombatantDefinition{
  const stats={...actor.stats};
  // Source-aware typed stacking: percentage-point bonuses add; relative
  // stat modifiers combine additively against the same pre-set baseline.
@@ -101,12 +104,18 @@ export function applyVerifiedSetBonusesV2(
    const points=effects.filter(e=>e.stat===key&&e.mode==='points')
      .reduce((n,e)=>n+e.value,0);
    const final=round(actor.stats[key]*(1+relative)+points);
-   if(!finite(final)||final>policy.ceilings[key])
+   if(!finite(final)||final>ceilings[key])
      throw Error('combat_v2_set_exceeds_approved_stat_ceiling:'+key);
    stats[key]=final;
  }
- return {
-   actor:{...actor,stats,tags:[...actor.tags,'combat-v2-sets-applied']},
-   applied,
- };
+ return {...actor,stats,tags:[...actor.tags!,'combat-v2-sets-applied']};
+}
+/** Separate review-only exact catalogue path. Caller has authenticated source
+ * membership and a digest-pinned threshold audit. Never approve a live effect.
+ */
+export function applyExactSetStatCandidatesQA(actor:CombatantDefinition,effects:readonly ApprovedSetStatEffectV2[],ceilings:ApprovedSetPolicyV2['ceilings']){
+ if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||actor.team!=='players'||!actor.combatV2||!actor.tags?.includes('combat-v2-gear-base-resolved')||actor.tags.includes('combat-v2-sets-applied')||actor.tags.includes('combat-v2-affixes-applied'))throw Error('eq2_set_candidate_scope');
+ for(const k of keys)if(!finite(ceilings[k])||ceilings[k]<=0)throw Error('eq2_set_candidate_ceiling');
+ for(const e of effects)if(!supported.has(e.stat)||!finite(e.value)||e.value<=0||e.value>1||!(e.mode==='relative'&&!['haste','critChance'].includes(e.stat)||e.mode==='points'&&['haste','critChance'].includes(e.stat)))throw Error('eq2_set_candidate_rule');
+ return applySetStatMath(actor,effects,ceilings);
 }

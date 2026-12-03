@@ -13,7 +13,7 @@ const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-
 const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
 const {REGIONAL_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
-const [stagePath,templatePath,reportPath]=process.argv.slice(2);
+const [stagePath,templatePath,reportPath,setAuditPath]=process.argv.slice(2);
 assert(reportPath);
 const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templatePath,'utf8');
 const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
@@ -216,6 +216,39 @@ async function main(){
   assert.equal(projection.stats.find(r=>r.stat==='attackPower').delta,exact.baseStats.attack);
   await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,revision:revision-1},policy),/baseline_mismatch/);
   await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,actor:{...baseline.actor,tags:[...baseline.actor.tags,'combat-v2-gear-base-resolved']}},policy),/baseline_mismatch/);
+  if(setAuditPath){
+   const {coreDigest}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
+   const {loadSetImpactAuditQA,projectSetImpactQA}=require(build+'equipment/equipment-crafting-v2-core-set-impact.js');
+   const {applyExactSetStatCandidatesQA}=require(build+'combat/v2/equipment-set-effects.js');
+   const sourceText=readFileSync(setAuditPath,'utf8'),source=JSON.parse(sourceText);
+   const audit=loadSetImpactAuditQA(sourceText,coreDigest(source),stage.candidateDigest,templates.templateCatalogueDigest);
+   const member=(s,m)=>({itemId:m.id,slot:m.slot,setId:s.setId,recipeCatalogueDigest:stage.candidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest});
+   const all=source.rows.filter(s=>s.members.every(m=>!m.dungeonExclusive));
+   assert.equal(all.length,22);
+   let crossed=0;
+   for(const s of all)for(const t of s.thresholds){
+    const members=s.members.map(m=>member(s,m));
+    const a=members.slice(0,t.pieces-1),b=members.slice(0,t.pieces);
+    const gain=projectSetImpactQA(a,b,audit),loss=projectSetImpactQA(b,a,audit);
+    assert.equal(gain.sets[0].milestones.find(m=>m.pieces===t.pieces).change,'gained');
+    assert.equal(loss.sets[0].milestones.find(m=>m.pieces===t.pieces).change,'lost');
+    assert.equal(gain.sets[0].milestones.find(m=>m.pieces===t.pieces).appliedLive,false);crossed++;
+   }
+   const oath=all.find(s=>s.setId==='eq2_t5_oathplate'),pieces=oath.members.map(m=>member(oath,m));
+   const two=projectSetImpactQA(pieces.slice(0,1),pieces.slice(0,2),audit);
+   assert.equal(two.canPreviewStatic,true);assert.deepEqual(two.afterRules,[{stat:'defense',mode:'relative',value:.03}]);
+   const four=projectSetImpactQA(pieces.slice(0,3),pieces,audit);assert.equal(four.canPreviewStatic,false);assert(four.pending.includes(oath.setId+':4'));
+   const ceilings=Object.fromEntries(Object.keys(baseline.actor.stats).map(k=>[k,100000]));
+   const baseActor={...baseline.actor,tags:[...baseline.actor.tags,'combat-v2-gear-base-resolved']};
+   assert.equal(applyExactSetStatCandidatesQA(baseActor,two.afterRules,ceilings).stats.defense,103);
+   assert.throws(()=>loadSetImpactAuditQA(sourceText,'0'.repeat(64),stage.candidateDigest,templates.templateCatalogueDigest),/audit_mismatch/);
+   assert.throws(()=>projectSetImpactQA([],[{...pieces[0],itemId:'FAKE'}],audit),/member_mismatch/);
+   assert.equal(projectSetImpactQA([],[...pieces.slice(0,2)],undefined).canPreviewStatic,false);
+   const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
+   assert.equal(wired.status,'base_and_affix_projection');assert.deepEqual(wired.stats,projection.stats);
+   assert.deepEqual(await read(),beforeProjection);
+   report.t5SetImpact={craftableSets:all.length,milestoneCrossings:crossed,staticDefensePreview:3,releaseEnabled:false};
+  }
   report.savedStatProjection=true;
   report.equipmentDeliveryCopies=469;report.autoDeferred=autoDeferred.length;report.deferredRecovery=true;
   report.regionalBaseSources=REGIONAL_GATHER_SOURCES.length;

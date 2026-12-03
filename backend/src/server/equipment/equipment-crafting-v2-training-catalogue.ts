@@ -37,3 +37,17 @@ export const T4_SMITHING_TRAINING_RECIPE=Object.freeze({
  inputs:Object.freeze([Object.freeze({id:'SUNSTONE_ORE',quantity:2}),Object.freeze({id:'EQ2_GLASSBOUND_DUST',quantity:3})]),
  outputQuantity:1,xp:370,seconds:128,baseGold:200,gold:240,profession:'smithing' as const,repeatableTraining:true as const,releaseEnabled:false as const,
 });
+
+/** Versioned multi-input adapter shared by the private processing queue.
+ * Keep historical fibre catalogue and receipts readable. */
+export const MULTI_TRAINING_POLICY='eq2-multi-training-v1' as const;
+export type ProcessingProfession='tailoring'|'smithing';
+export type ProcessingInput=Readonly<{id:string;quantity:number}>;
+export type ProcessingRecipe=Readonly<{id:string;profession:ProcessingProfession;level:number;inputs:readonly ProcessingInput[];output:string;outputQuantity:number;xp:number;seconds:number;gold:number}>;
+export function processingRecipe(id:string):ProcessingRecipe|undefined{
+ const fibre=trainingRecipe(id);
+ if(fibre)return {...fibre,inputs:[{id:fibre.input,quantity:fibre.quantity}]};
+ const metal=T4_SMITHING_TRAINING_RECIPE;
+ if(id===metal.id)return {...metal,output:metal.outputId};
+ return undefined;
+}

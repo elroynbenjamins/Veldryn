@@ -34,6 +34,23 @@ export async function lockSaveTrainingOwner(sql:StarterSqlTransaction,p:Principa
  one((await sql.query('select id from eq2_save_qa.accounts where id=$1 for update',[p.accountId])).rows,'missing_account');
  one((await sql.query('select id from eq2_save_qa.characters where id=$1 and account_id=$2 for update',[p.characterId,p.accountId])).rows,'foreign_character');
 }
+/** Candidate account-wide fence. Caller holds the account lock. A parked
+ * character must not strand reserved work or a queue on a separate lane.
+ * This only inspects the disposable ledger, not production activity. */
+export async function assertNoParkedSaveWorkQA(sql:StarterSqlTransaction,p:Principal){
+ const live=(await sql.query(
+  "select 1 from eq2_save_qa.jobs where account_id=$1 and character_id<>$2 and terminal is null union all select 1 from eq2_save_qa.gather_runs where account_id=$1 and character_id<>$2 and status='active' union all select 1 from eq2_save_qa.assembly_jobs where account_id=$1 and character_id<>$2 and status='reserved'",
+  [p.accountId,p.characterId])).rows;
+ if(live.length)fail('parked_activity_not_drained');
+ const queues=(await sql.query<{state:unknown}>(
+  'select q.state from eq2_save_qa.activity_queues q join eq2_save_qa.characters c on c.id=q.character_id where c.account_id=$1 and c.id<>$2',
+  [p.accountId,p.characterId])).rows;
+ for(const row of queues){
+  const q=obj(row.state);
+  if(!Array.isArray(q.pending)||!Object.prototype.hasOwnProperty.call(q,'active'))fail('parked_queue_invalid');
+  if(q.active!==null||q.pending.length>0)fail('parked_queue_not_drained');
+ }
+}
 export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Principal):Promise<Snapshot>{
  const s=one((await sql.query<{state:Json;revision:string}>('select state,revision::text from eq2_save_qa.saves where account_id=$1 and character_id=$2 for update',[p.accountId,p.characterId])).rows,'inactive_character');
  const w=one((await sql.query<{gold:string;smithing_xp:string;tailoring_xp:string;woodcutting_xp:string;alchemy_xp:string;overall_xp:string}>('select gold::text,smithing_xp::text,tailoring_xp::text,woodcutting_xp::text,alchemy_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id=$1 for update',[p.characterId])).rows,'missing_wallet');
@@ -41,6 +58,7 @@ export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Princ
  if(obj(v.state.character).id!==p.characterId||obj(v.state.character).gold!==v.gold)fail('wallet_or_owner_drift');
  const boundary=reviewGlobalActivityBoundary(v.state);
  if(!boundary.canStartRehearsal)return fail(boundary.reasons[0]);
+ await assertNoParkedSaveWorkQA(sql,p);
  return v;
 }
 async function load(sql:StarterSqlTransaction,p:Principal,requestId:string){

@@ -29,6 +29,29 @@ async function main(){
   assert.deepEqual(await read(),legacyBefore);
   await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(state)]);
   assert.deepEqual(await read(),original);
+  // A parked QA lane must drain before active-character work can start.
+  // Empty parked queues are harmless; foreign accounts never block this one.
+  await sql("insert into eq2_save_qa.activity_queues values('alt',$1::jsonb),('other',$2::jsonb)",[JSON.stringify({active:null,pending:[]}),JSON.stringify({active:{entry:{id:'foreign'}},pending:[]})]);
+  for(const [q,reason] of [
+   [{active:null,pending:[{id:'parked'}]},/parked_queue_not_drained/],
+   [{active:{entry:{id:'parked'}},pending:[]},/parked_queue_not_drained/],
+   [{pending:[]},/parked_queue_invalid/],
+   [{active:null,pending:null},/parked_queue_invalid/],
+  ]){
+   await sql("update eq2_save_qa.activity_queues set state=$1::jsonb where character_id='alt'",[JSON.stringify(q)]);
+   await assert.rejects(()=>start(),reason);assert.deepEqual(await read(),original);
+  }
+  await sql("update eq2_save_qa.activity_queues set state=$1::jsonb where character_id='alt'",[JSON.stringify({active:null,pending:[]})]);
+  for(const [insert,remove] of [
+   ["insert into eq2_save_qa.jobs(account_id,character_id,request_id,job) values('account','alt','parked','{}')","delete from eq2_save_qa.jobs where character_id='alt'"],
+   ["insert into eq2_save_qa.gather_runs(account_id,character_id,activity_id,start_revision,run,status) values('account','alt','parked',0,'{}','active')","delete from eq2_save_qa.gather_runs where character_id='alt'"],
+   ["insert into eq2_save_qa.assembly_jobs(account_id,character_id,request_id,job_text,job_digest,status) values('account','alt','parked','{}',repeat('0',64),'reserved')","delete from eq2_save_qa.assembly_jobs where character_id='alt'"],
+  ]){
+   await sql(insert);
+   await assert.rejects(()=>start(),/parked_activity_not_drained/);assert.deepEqual(await read(),original);
+   await sql(remove);
+  }
+  await sql("delete from eq2_save_qa.activity_queues where character_id in ('alt','other')");
   await assert.rejects(()=>start('stale',6),/stale_revision/);
   await assert.rejects(()=>start('unaffordable',7,3),/insufficient_material/);
   await assert.rejects(()=>reserveSaveProcessing(db,{accountId:'foreign',characterId:'hero'},{requestId:'foreign',recipeId,batches:1,expectedRevision:7},1000),/foreign_character/);

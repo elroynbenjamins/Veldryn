@@ -141,5 +141,35 @@ create table eq2_starter_qa.training_tool_copies (
  check(copy->>'copyId'=copy_id)
 );
 alter table eq2_starter_qa.training_tool_copies enable row level security;
+-- QA-only learned blueprint records; no issuer or client write policy.
+create table eq2_starter_qa.core_learned_blueprints (
+ account_id text not null references eq2_starter_qa.accounts(id),
+ blueprint_id text not null check(blueprint_id in ('EQ2_BP_RARE_T5_CITADEL','EQ2_BP_RARE_T5_BLOODSTEEL','EQ2_BP_RARE_T5_SHARDRUNNER','EQ2_BP_RARE_T5_DAWNSPIRE')),
+ source_receipt_id text not null unique, revoked boolean not null default false,
+ primary key(account_id,blueprint_id)
+);
+create table eq2_starter_qa.core_assembly_jobs (
+ account_id text not null, character_id text not null, request_id text not null,
+ job_text text not null check(jsonb_typeof(job_text::jsonb)='object'),
+ job_digest text not null check(job_digest ~ '^[a-f0-9]{64}
+commit;
+),
+ status text not null check(status in ('reserved','completed')),
+ result_text text check(result_text is null or jsonb_typeof(result_text::jsonb)='object'),
+ check((status='completed')=(result_text is not null)),
+ primary key(account_id,request_id),
+ unique(account_id,character_id,request_id),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
+);
+create table eq2_starter_qa.core_assembly_results (
+ account_id text not null, character_id text not null, request_id text not null,
+ candidate_id text not null unique,
+ result_text text not null check(jsonb_typeof(result_text::jsonb)='object'),
+ primary key(account_id,request_id),
+ foreign key(account_id,character_id,request_id) references eq2_starter_qa.core_assembly_jobs(account_id,character_id,request_id)
+);
+alter table eq2_starter_qa.core_learned_blueprints enable row level security;
+alter table eq2_starter_qa.core_assembly_jobs enable row level security;
+alter table eq2_starter_qa.core_assembly_results enable row level security;
 revoke all on all tables in schema eq2_starter_qa from public;
 commit;

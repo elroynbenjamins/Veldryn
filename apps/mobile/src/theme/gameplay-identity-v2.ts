@@ -1,7 +1,8 @@
 import type {ThemeColors} from './theme';
 
 // Gameplay identity is independent from item rarity, semantic feedback and
-// the player's chosen base theme. Use accents on neutral surfaces only.
+// legacy base theme compatibility. UI 2.0 uses a fixed dark palette.
+// Use accents on neutral surfaces only.
 export const GAMEPLAY_ACCENTS_V2={
   "combat": [
     "#DC9090",

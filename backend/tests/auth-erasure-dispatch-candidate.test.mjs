@@ -37,3 +37,29 @@ async function regression(run,createStore){
  return checks;
 }
 test('Auth erasure dispatch and reconciliation regressions',async()=>assert.equal(await regression(runAuthErasureStage,createAuthErasurePostgresStore),11));
+
+async function hardeningRegression(run,createStore){
+ const a='00000000-0000-4000-8000-000000000001',r='00000000-0000-4000-8000-000000000002',t='00000000-0000-4000-8000-000000000003',h='00000000-0000-4000-8000-000000000004';
+ const lease={accountId:a,requestId:r,token:t,revision:7,step:'delete_auth',operationKey:a+':'+r+':delete_auth'};
+ const check=(x,m)=>{if(!x)throw Error(m)};
+ let checks=0;
+ for(const invalid of ['-'.repeat(36),'0'.repeat(36),h+'0',null]){
+  let dispatched=0,observed=0;
+  const result=await run({lease,store:{reserveCommitted:async()=>({accountId:a,requestId:r,handoffId:invalid,reserved:true}),verifyDispatchAuthority:async()=>true,observe:async()=>{observed++;}},admin:{deleteUser:async()=>{dispatched++;}}});
+  check(result.status==='review_required'&&dispatched===0&&observed===0,'malformed handoff blocks dispatch');checks++;
+ }
+ for(const reservation of [{reserved:true,handoffId:h,accountId:r},{reserved:true,handoffId:'-'.repeat(36)},{reserved:'true',handoffId:h},[h,true],null]){
+  const store=createStore({autocommitPool:{query:async()=>({rows:[{reservation}]})},newEvidenceId:()=>t});
+  check(await store.reserveCommitted(lease)===null,'reject unexpected reservation');checks++;
+ }
+ for(const [row,expected] of [[{recorded:null},true],[{recorded:''},true],[{},false],[{recorded:false},false],[{recorded:1},false],[null,false]]){
+  const store=createStore({autocommitPool:{query:async()=>({rows:row===null?[]:[row]})},newEvidenceId:()=>t});
+  check(await store.recordVerified(lease,h,'verified')===expected,'exact void acknowledgement');checks++;
+ }
+ let queries=0;
+ const store=createStore({autocommitPool:{query:async()=>{queries++;return {rows:[{recorded:null}]};}},newEvidenceId:()=>'-'.repeat(36)});
+ let rejected=false;try{await store.recordVerified(lease,h,'verified');}catch{rejected=true;}
+ check(rejected&&queries===0,'invalid evidence ID before SQL');checks++;
+ return checks;
+}
+test('Auth erasure strict reservation, UUID and committed acknowledgement checks',async()=>assert.equal(await hardeningRegression(runAuthErasureStage,createAuthErasurePostgresStore),16));

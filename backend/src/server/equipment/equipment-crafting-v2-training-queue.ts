@@ -5,7 +5,7 @@
 import {createHash} from 'node:crypto';
 import {lockOwner,reserveTrainingPilot,claimTrainingPilot,cancelTrainingPilot} from './equipment-crafting-v2-training-sql';
 import {TRAINING_GATHER_SOURCES,beginTrainingGather,claimTrainingGather} from './equipment-crafting-v2-training-gathering';
-import {trainingRecipe} from './equipment-crafting-v2-training-catalogue';
+import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 export const TRAINING_QUEUE_RELEASED=false as const;
@@ -22,7 +22,7 @@ const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&
 function validate(entry:QueueEntry){
  if(!entry||!id(entry.id)||!id(entry.targetId)||!int(entry.durationSeconds)||entry.durationSeconds<1||entry.durationSeconds>TRAINING_QUEUE_MAX_SECONDS)fail('invalid_entry');
  if(entry.kind==='gathering'){if(!TRAINING_GATHER_SOURCES.some(s=>s.nodeId===entry.targetId))fail('unknown_node');}
- else if(entry.kind==='processing'){const r=trainingRecipe(entry.targetId);if(!r||entry.durationSeconds<r.seconds)fail('invalid_recipe_duration');}
+ else if(entry.kind==='processing'){const r=processingRecipe(entry.targetId);if(!r||entry.durationSeconds<r.seconds)fail('invalid_recipe_duration');}
  else fail('invalid_kind');
 }
 const scoped=(sql:StarterSqlTransaction):StarterSqlDatabase=>({transaction:fn=>fn(sql)});
@@ -63,11 +63,16 @@ async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,entry:Queue
   await beginTrainingGather(db,p,runId,entry.targetId,now,key);
   return {entry,runId,startedAtMs:now,endsAtMs:now+entry.durationSeconds*1000,revision:0};
  }
- const recipe=trainingRecipe(entry.targetId)!;
- const wallet=(await sql.query<{gold:string;quantity:string}>('select w.gold::text,coalesce(b.quantity,0)::text as quantity from eq2_starter_qa.training_wallets w left join eq2_starter_qa.balances b on b.character_id=w.character_id and b.material_id=$2 where w.character_id=$1',[p.characterId,recipe.input])).rows[0];
+ const recipe=processingRecipe(entry.targetId)!;
+ const wallet=(await sql.query<{gold:string}>('select gold::text from eq2_starter_qa.training_wallets where character_id=$1',[p.characterId])).rows[0];
  if(!wallet)return fail('missing_wallet');
- const batches=Math.min(Math.floor(entry.durationSeconds/recipe.seconds),Math.floor(Number(wallet.quantity)/recipe.quantity),Math.floor(Number(wallet.gold)/recipe.gold));
- if(batches<1)return fail(Number(wallet.quantity)<recipe.quantity?'insufficient_material':'insufficient_gold');
+ let affordable=Infinity;
+ for(const i of recipe.inputs){
+  const row=(await sql.query<{quantity:string}>('select quantity::text from eq2_starter_qa.balances where character_id=$1 and material_id=$2',[p.characterId,i.id])).rows[0];
+  affordable=Math.min(affordable,Math.floor(Number(row?.quantity??0)/i.quantity));
+ }
+ const batches=Math.min(Math.floor(entry.durationSeconds/recipe.seconds),affordable,Math.floor(Number(wallet.gold)/recipe.gold));
+ if(batches<1)return fail(affordable<1?'insufficient_material':'insufficient_gold');
  // Duration is the user-facing target; the actual accepted job can finish
  // earlier due to stock. Allow up to 30 hours of whole batches in this pilot.
  const result=await reserveTrainingPilot(db,p,{recipeId:recipe.id,batches,requestId:runId},now);

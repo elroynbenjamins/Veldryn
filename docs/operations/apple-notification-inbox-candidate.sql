@@ -75,7 +75,9 @@ begin
   return 'inserted';
  end if;
  select * into seen from private.apple_notification_inbox_candidate
- where notification_id=p_id for update;
+ where notification_id=p_id;
+ -- The unique INSERT waits for any conflicting uncommitted row; inbox
+ -- identity is immutable to workers. Do not grant UPDATE for duplicate reads.
  if not found or seen.payload_sha256 is distinct from p_digest
   or seen.signed_at_ms is distinct from p_signed_ms
   or seen.notification_type is distinct from p_type

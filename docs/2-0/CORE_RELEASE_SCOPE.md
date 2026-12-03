@@ -34,3 +34,6 @@ Owner direction: focus on making 2.0 release-ready; new Party Events and other l
 2. Recover missing Skills/passive-tree and full-range RNG independent regressions; reconcile the core material-source audit, excluding deferred acquisition routes from required sources.
 3. Reconcile only core UI from the separate UI branch, retaining current live social/event screens. Never bulk replace shared live code.
 4. Close Edge parity on a current-main release candidate, validate migration and activation end-to-end, then review native builds and final release gates.
+
+## Crafting simplification — owner decision
+One canonical recipe per craftable item, no alternative material route selector. Retain the foundation ID and current candidate economics, preserve all item identities, blueprint requirements and dungeon exclusivity. The launch design is 469 recipes for 469 craftable identities, plus 29 dungeon-only pieces. Historical alternatives are review/receipt compatibility data, not player-facing options or new launch recipes. Do not remove historical receipt verification or silently reinterpret stored job inputs. Component formulas and material variety across different items remain. Reconcile client/server canonical registration before enabling crafting.

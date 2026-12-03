@@ -5,7 +5,7 @@ const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
-const {processingRecipe,TRAINING_POLICY,MULTI_TRAINING_POLICY}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
+const {processingRecipe,SMITHING_PROCESSING_RECIPES,TRAINING_POLICY,MULTI_TRAINING_POLICY}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot,cancelTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
 const {enqueueTrainingActivity,advanceTrainingQueue}=require(build+'equipment/equipment-crafting-v2-training-queue.js');
 const {beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
@@ -78,6 +78,41 @@ async function run(){
   assert.equal(await bal(ore),stockOre-2*batches);assert.equal(await bal(dust),stockDust-3*batches);
   assert.equal(await bal(recipe.output),1+batches);
   assert.deepEqual(await wallet(),{...pre,gold:pre.gold-240*batches,smithing_xp:pre.smithing_xp+370*batches,overall_xp:pre.overall_xp+64*batches});
+  // Match every existing repeatable smelting recipe, including multi-output batches.
+  const source=readFileSync(join(__dirname,'../../apps/mobile/src/content/skills.ts'),'utf8');
+  assert.equal(SMITHING_PROCESSING_RECIPES.length,5);
+  assert.equal(new Set(SMITHING_PROCESSING_RECIPES.map(r=>r.output)).size,5);
+  let clock=t+7200000+1000;
+  for(const smelt of SMITHING_PROCESSING_RECIPES){
+   if(smelt.id===recipe.id)continue;
+   const line=source.split('\n').find(l=>l.includes("id:'"+smelt.id+"'")&&l.includes("skillId:'smithing'"));
+   assert(line);assert(line.includes('repeatableTraining:true'));
+   const n=k=>Number(line.match(new RegExp(k+':(\\d+)'))[1]);
+   const inputs=[...line.slice(line.indexOf('inputs:['),line.indexOf('output:')).matchAll(/itemId:'([^']+)',quantity:(\d+)/g)].map(m=>({id:m[1],quantity:+m[2]}));
+   assert.deepEqual(smelt.inputs,inputs);
+   assert.deepEqual([smelt.level,smelt.xp,smelt.seconds,smelt.gold],[n('level'),n('xp'),n('seconds'),Math.ceil(n('gold')*6/5)]);
+   const output=line.match(/output:\{itemId:'([^']+)',quantity:(\d+)\}/);
+   assert.deepEqual([smelt.output,smelt.outputQuantity],[output[1],+output[2]]);
+   await db.query("update eq2_starter_qa.training_wallets set smithing_xp=$1 where character_id='qa-hero'",[professionTotalXpForLevelV2(smelt.level)]);
+   for(const i of smelt.inputs)await seed(i.id,i.quantity*3);
+   await seed(smelt.output,0);
+   const previous=await wallet();
+   const job=await reserveTrainingPilot(db,p,{recipeId:smelt.id,batches:3,requestId:'smelt:'+smelt.level},clock);
+   assert.equal(job.job.outputQuantity,smelt.outputQuantity*3);
+   for(const i of smelt.inputs)assert.equal(await bal(i.id),0);
+   const stopped=await cancelTrainingPilot(db,p,job.job.requestId,clock+smelt.seconds*1000);
+   assert.equal(stopped.cancellation.completedBatches,1);
+   assert.equal(await bal(smelt.output),smelt.outputQuantity);
+   for(const i of smelt.inputs)assert.equal(await bal(i.id),i.quantity*2);
+   assert.deepEqual(await wallet(),{...previous,gold:previous.gold-smelt.gold,smithing_xp:previous.smithing_xp+smelt.xp,overall_xp:previous.overall_xp+Math.floor(smelt.seconds/2)});
+   clock+=smelt.seconds*3000+1000;
+   const next=await reserveTrainingPilot(db,p,{recipeId:smelt.id,batches:2,requestId:'complete:'+smelt.level},clock);
+   await claim(next.job.requestId,next.job.finishesAtMs);
+   assert.equal(await bal(smelt.output),3*smelt.outputQuantity);
+   for(const i of smelt.inputs)assert.equal(await bal(i.id),0);
+   clock=next.job.finishesAtMs+1000;
+  }
+  console.log('PASS: all five smelting definitions, exact legacy inputs/outputs/XP/time/Gold, complete and partial multi-output batches');
   console.log('PASS: multi-input reservations, second-input rollback, exact refunds, separate profession XP, legacy fibre compatibility and duration queue');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

@@ -9,9 +9,11 @@ assert.match(ui,/model.featured\?<View/);assert.match(ui,/reduceMotion=\{reduceM
 assert.match(fixture,/mode==='routine'\?before:mode==='mixed'/);assert.match(fixture,/masteryPointsForRank\(10\)/);assert.match(shell,/Reward QA: /);assert.match(shell,/scenePaused=\{activityOpen\|\|chatOpen\|\|!!rewardMode\}/);
 assert.doesNotMatch(ui,/executeGameCommand|claimActivity\(|playSound|Math.random|setTimeout/);
 assert.doesNotMatch(read('App.tsx'),/ProgressionFeedbackV2|rewardReviewFixtureV2/);
-assert.match(ui,/Rare resource/);assert.match(ui,/reward.petDrops/);assert.match(ui,/reward.companionUnlocks/);assert.match(ui,/major:row.type!=='gear'/);
+assert.match(ui,/unlockDetails\(row.key\)/);assert.match(ui,/Rare resource/);assert.match(ui,/reward.petDrops/);assert.match(ui,/reward.companionUnlocks/);assert.match(ui,/major:row.type!=='gear'/);
 (async()=>{
- const {progressionNoticeRowsV2,splitProgressNoticesV2}=await import('../src/core/progression-feedback-v2.ts');
+ const {stripTypeScriptTypes}=require('node:module');
+ const moduleUrl='data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(model)).toString('base64');
+ const {progressionNoticeRowsV2,splitProgressNoticesV2}=await import(moduleUrl);
  const moment=(kind,id,beforeLevel,afterLevel,unlocks=[],mastered=false)=>({kind,id,label:id,beforeLevel,afterLevel,unlocks,mastered});
  const noChange=progressionNoticeRowsV2([moment('skill_level','Mining',5,5)],[]);
  assert.deepEqual(noChange,[]);assert.equal(splitProgressNoticesV2(noChange).featured,undefined);

@@ -53,7 +53,7 @@ function take(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
  const s=store(state,key);let left=qty;
  const next:Json[]=[];
  for(const r of s.rows){
-  if(!int(r.quantity)||r.quantity<1||!id(r.itemId))fail('invalid_stack');
+  if(!int(r.quantity)||r.quantity<1||!id(r.itemId))return fail('invalid_stack');
   if(r.itemId!==itemId||r.instanceId!==undefined||left===0){next.push(r);continue;}
   const n=Math.min(left,r.quantity);left-=n;
   if(r.quantity>n)next.push({...r,quantity:r.quantity-n});

@@ -29,13 +29,13 @@ import {useLoopProgress,useMotionEnabled} from './anim/motion';
 const BOLT_SHEET={frameWidth:COMBAT_FX.bolt.frameSize,frameHeight:COMBAT_FX.bolt.frameSize,frames:COMBAT_FX.bolt.frames,durationsMs:[1,1,1,1]};
 
 /** An encounter preview with character-specific reward estimates when available. */
-export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean;paused?:boolean}){
+export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=false,showVitals=false}:{state:GameState;monster:MonsterDef;regionId:string;sceneOnly?:boolean;paused?:boolean;showVitals?:boolean}){
  const C=useGameTheme(),sustain=useMemo(()=>monster.boss?undefined:combatSustainProjection(state,monster.id,1,{}),[state,monster.id,monster.boss]);
  const pace=sustain?{killsPerHour:sustain.killsPerHour,xpPerHour:sustain.xpPerHour,goldPerHour:sustain.goldPerHour}:combatBaselineProjection(monster);
  const active=state.activity?.kind==='combat'&&state.activity.targetId===monster.id;
- const {clock,fight}=useLiveHuntProjection(state,active&&!paused);
- const lastHit=!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
- const recentSkillEffects=active&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
+ const {clock,fight}=useLiveHuntProjection(state,active,paused);
+ const lastHit=!paused&&!fight?.searching&&fight?.lastHit&&clock-fight.lastHit.atMs<3500?fight.lastHit:undefined;
+ const recentSkillEffects=active&&!paused&&!fight?.searching?(fight?.lastSkillEffects??[]).filter(effect=>clock-effect.atMs>=0&&clock-effect.atMs<2700).slice(-2):[];
  const classSkillLevels=useMemo(()=>state.character?characterClassSkills(state.character):[],[state.character]);
  const classSkillDefs=state.character?classSkillsFor(state.character.classId):[];
  const equippedCompanion=useMemo(()=>{
@@ -98,10 +98,10 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
  const [defeatKey,setDefeatKey]=useState<number|undefined>(undefined);
  useEffect(()=>{
   // Only a kill that happens while this view is open plays the defeat burst.
-  if(seenKills.current!==undefined&&kills>seenKills.current)setDefeatKey(kills);
+  if(!paused&&seenKills.current!==undefined&&kills>seenKills.current)setDefeatKey(kills);
   seenKills.current=active?kills:undefined;
-  if(!active)setDefeatKey(undefined);
- },[kills,active]);
+  if(!active||paused)setDefeatKey(undefined);
+ },[kills,active,paused]);
  const idle=useLoopProgress(1_800,animate&&searching);
  const number=(value:number)=>formatGameNumber(Math.round(value),state.settings.numberMode,state.settings.language);
  const hpText=(value:number)=>number(displayStat(value));
@@ -149,7 +149,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     </Animated.View>:null}
    </Animated.View>
   </View>
-  {!sceneOnly&&fight?<View style={{paddingHorizontal:12,paddingVertical:10,gap:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
+  {(!sceneOnly||showVitals)&&fight?<View style={{paddingHorizontal:12,paddingVertical:10,gap:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
    <Text style={{fontFamily:font,color:C.text,fontSize:12,fontWeight:'800'}}>{tr(fight.stoppedReason?'Combat stopped':fight.searching?'Searching for an encounter...':'Live combat')}</Text>
    {(fight.searching
       ?[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good}]

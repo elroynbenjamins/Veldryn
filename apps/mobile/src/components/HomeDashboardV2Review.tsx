@@ -25,14 +25,14 @@ export function HomeActivitySceneV2({state,reward,paused=false}:{state:GameState
  const working=!stopped&&!capped&&!paused;
  const monster=activity.kind==='combat'?MONSTERS.find(m=>m.id===activity.targetId):undefined;
  if(isGatheringSceneKind(activity.kind))return <GatheringScene activity={activity} cycleSeconds={activityCycleSeconds(state)} reduceMotion={state.settings.reduceMotion} working={working}/>;
- if(monster)return <HuntingPreview state={state} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??state.currentRegionId??'GREENFIELDS'} sceneOnly paused={!working}/>;
+ if(monster)return <HuntingPreview state={state} monster={monster} regionId={WORLD_ZONES.find(zone=>zone.name===monster.zone)?.id??state.currentRegionId??'GREENFIELDS'} sceneOnly paused={!working} showVitals/>;
  return <View style={[s.staticArt,{backgroundColor:C.panel2}]}><ActivityArtwork id={activityIconId(activity)} size={72}/><Text style={[typography.caption,{color:C.muted}]}>{activityTargetLabel(activity)} · artwork</Text></View>;
 }
 export function ActivitySummaryV2Review({state,reward}:{state:GameState;reward:RewardBundle}){
  const C=useGameTheme(),queue=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state));
  return <View style={s.stack}>
   <Text accessibilityRole="header" style={[typography.title,{color:C.text}]}>{state.activity?activityTargetLabel(state.activity):'No active activity'}</Text>
-  <Text style={[typography.caption,{color:state.activity?C.good:C.muted}]}>{state.activity?reward.stoppedReason?'Stopped · '+reward.stoppedReason:reward.elapsedSeconds>=offlineCapBreakdown(state).hours*3600?'Offline storage full':'Running · local review snapshot':'Choose an activity to start earning'}</Text>
+  <Text style={[typography.caption,{color:reward.stoppedReason?C.bad:state.activity&&reward.elapsedSeconds>=offlineCapBreakdown(state).hours*3600?C.warning:state.activity?C.good:C.muted}]}>{state.activity?reward.stoppedReason?'Stopped · '+reward.stoppedReason:reward.elapsedSeconds>=offlineCapBreakdown(state).hours*3600?'Offline storage full':'Running · local review snapshot':'Choose an activity to start earning'}</Text>
   {state.activity?<StatStripV2 domain="gathering" items={[{label:'Pending XP',value:reward.xp.toLocaleString()},{label:state.activity.kind==='combat'?'Pending kills':'Pending resources',value:(state.activity.kind==='combat'?reward.kills:reward.items.reduce((sum,row)=>sum+row.quantity,0)).toLocaleString()},{label:'Pending Gold',value:reward.gold.toLocaleString()}]}/>:null}
   <Text style={[typography.caption,{color:C.muted}]}>{queue.length?'Queued activities: '+queue.length:'Queue empty'} · activity changes and claims are not connected in this review.</Text>
  </View>;

@@ -21,6 +21,8 @@ on:
       - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
       - 'backend/tests/eq2-multi-training-sql-disposable.cjs'
       - 'backend/tests/eq2-core-assembly-sql-disposable.cjs'
+      - 'backend/tests/eq2-save-processing-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-save-processing/**'
       - 'backend/tests/eq2-training-progression-simulation.cjs'
       - 'backend/tests/eq2-core-profession-entry-review.cjs'
       - 'backend/src/server/progression/v2/core-profession-entry-review.ts'
@@ -126,6 +128,9 @@ jobs:
       - name: Validate versioned core equipment assembly and blueprint custody
         working-directory: backend
         run: node tests/eq2-core-assembly-sql-disposable.cjs
+      - name: Validate save-backed reservation and terminal settlement
+        working-directory: backend
+        run: node tests/eq2-save-processing-sql-disposable.cjs
       - name: Validate concrete non-equipment fabric consumer bills
         working-directory: backend
         run: |

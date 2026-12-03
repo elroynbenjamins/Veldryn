@@ -1,0 +1,657 @@
+{
+  "schema": "eq2-sunscar-material-family-review-v1",
+  "status": "REVIEW_ONLY_NOT_AUTHORIZED",
+  "releaseEnabled": false,
+  "sourceAuthority": "main: backend/src/server/content/sunscar-region-v20.ts; prior #1598 draft; existing items/alchemy verified by source inspection",
+  "rules": {
+    "noDuplicateItemIdentity": true,
+    "noNewCurrency": true,
+    "noLiveRecipeMutation": true,
+    "sourceGrantAuthorized": false,
+    "materialRegistrationAuthorized": false,
+    "recipeMintAuthorized": false
+  },
+  "sources": [
+    {
+      "id": "SUNSTONE_ORE",
+      "name": "Sunstone Ore",
+      "status": "existing_identity",
+      "family": "metal",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "gather",
+        "skill": "mining",
+        "location": "Scorchwind Flats",
+        "level": 28,
+        "regionalHook": "SUNRES_001",
+        "entryCandidate": {
+          "level": 26,
+          "legacyNode": "SUNSTONE_OUTCROP",
+          "note": "Preserve earlier existing legacy node as candidate in 2.0. Regional draft still says level 28; source authority conflict remains."
+        }
+      }
+    },
+    {
+      "id": "DUNEWOOD",
+      "name": "Dunewood",
+      "status": "existing_identity",
+      "family": "wood",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "gather",
+        "skill": "woodcutting",
+        "location": "Saffron Gate",
+        "level": 26,
+        "regionalHook": "SUNRES_005"
+      }
+    },
+    {
+      "id": "AMBERGLASS",
+      "name": "Amberglass",
+      "status": "existing_identity",
+      "family": "mineral",
+      "scarcity": "uncommon",
+      "tier": 4,
+      "source": {
+        "kind": "gather",
+        "skill": "mining",
+        "location": "Buried Observatory",
+        "level": 36,
+        "regionalHook": "SUNRES_002"
+      }
+    },
+    {
+      "id": "SAFFRON_REED",
+      "name": "Saffron Reed",
+      "status": "existing_identity",
+      "family": "plant",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "gather",
+        "skill": "herbalism",
+        "location": "Mirage Basin",
+        "level": 32,
+        "regionalHook": "SUNRES_003"
+      }
+    },
+    {
+      "id": "MIRAGE_BLOOM",
+      "name": "Mirage Bloom",
+      "status": "existing_identity",
+      "family": "plant",
+      "scarcity": "uncommon",
+      "tier": 4,
+      "source": {
+        "kind": "gather",
+        "skill": "herbalism",
+        "location": "Mirage Basin",
+        "level": 36,
+        "regionalHook": "SUNRES_004"
+      }
+    },
+    {
+      "id": "CHARBARK",
+      "name": "Charbark",
+      "status": "existing_identity",
+      "family": "wood",
+      "scarcity": "uncommon",
+      "tier": 3,
+      "source": {
+        "kind": "gather",
+        "skill": "woodcutting",
+        "location": "Scorchwind Flats",
+        "level": 33,
+        "regionalHook": "SUNRES_006"
+      }
+    },
+    {
+      "id": "EQ2_DUNE_FIBRE",
+      "name": "Dune Fibre",
+      "status": "prior_draft",
+      "family": "plant_fibre",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "gather_candidate",
+        "skill": "herbalism_or_fibre_gathering",
+        "location": "Saffron Gate",
+        "level": 26,
+        "note": "Dry grass fibre; choose real node and skill authority, not a second mandatory profession."
+      }
+    },
+    {
+      "id": "EQ2_SUNSCAR_HIDE",
+      "name": "Sunscar Hide",
+      "status": "prior_draft",
+      "family": "hide",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_001",
+            "hook": "jackal_leather",
+            "level": 25
+          },
+          {
+            "id": "SUNMON_006",
+            "hook": "strider_hide",
+            "level": 34
+          }
+        ],
+        "note": "Use a shared tanning-quality raw hide; confirm Dune Strider anatomy. Never source from a scorpion."
+      }
+    },
+    {
+      "id": "EQ2_SUNSCAR_SCALE",
+      "name": "Sunscar Shell Scale",
+      "status": "prior_draft",
+      "family": "chitin",
+      "scarcity": "uncommon",
+      "tier": 3,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_003",
+            "hook": "glass_chitin",
+            "level": 29
+          },
+          {
+            "id": "SUNMON_004",
+            "hook": "scorchscale",
+            "level": 30
+          },
+          {
+            "id": "SUNMON_005",
+            "hook": "scorpion_carapace",
+            "level": 32
+          }
+        ],
+        "note": "Hard shell flakes and scales for laminating; distinct from botanical SUNSCALE."
+      }
+    },
+    {
+      "id": "EQ2_ASH_FEATHER",
+      "name": "Ash Feather",
+      "status": "new_candidate",
+      "family": "feather",
+      "scarcity": "uncommon",
+      "tier": 3,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_007",
+            "hook": "ash_feather",
+            "level": 35
+          }
+        ],
+        "note": "Heat-resistant fletching and light cloth reinforcement; register only if existing feather identity cannot serve."
+      }
+    },
+    {
+      "id": "EQ2_MIRAGE_ESSENCE",
+      "name": "Mirage Essence",
+      "status": "new_candidate",
+      "family": "arcane",
+      "scarcity": "uncommon",
+      "tier": 4,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_008",
+            "hook": "mirage_essence",
+            "level": 32
+          },
+          {
+            "id": "SUNMON_010",
+            "hook": "mirage_essence",
+            "level": 38
+          }
+        ],
+        "note": "Illusion essence for spell-thread and focusing; distinct from rare trophy only if both have independent sinks."
+      }
+    },
+    {
+      "id": "EQ2_GLASSBOUND_DUST",
+      "name": "Glassbound Dust",
+      "status": "prior_draft",
+      "family": "mineral",
+      "scarcity": "bulk",
+      "tier": 4,
+      "source": {
+        "kind": "gather_candidate",
+        "skill": "mining",
+        "location": "Buried Observatory",
+        "level": 36,
+        "note": "Mineral fines from a verified independent gathering node; no mandatory rare combat grind."
+      }
+    },
+    {
+      "id": "EQ2_GLASSBOUND_PLATE",
+      "name": "Glassbound Plate",
+      "status": "prior_draft",
+      "family": "construct_shell",
+      "scarcity": "uncommon",
+      "tier": 4,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_011",
+            "hook": "scarab_plate",
+            "level": 37
+          },
+          {
+            "id": "SUNMON_013",
+            "hook": null,
+            "level": 41
+          }
+        ],
+        "note": "Construct or rune-armored shell; Solar Construct needs an authored plate hook, not inferred payout."
+      }
+    },
+    {
+      "id": "ASTRAL_SCRIPT",
+      "name": "Astral Script",
+      "status": "existing_identity",
+      "family": "arcane_inscription",
+      "scarcity": "rare",
+      "tier": 4,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_012",
+            "hook": "SUNRES_011",
+            "level": 39
+          },
+          {
+            "id": "SUNMON_014",
+            "hook": "SUNRES_011",
+            "level": 43
+          }
+        ]
+      }
+    },
+    {
+      "id": "GLASSBOUND_CORE",
+      "name": "Glassbound Core",
+      "status": "existing_identity",
+      "family": "construct_core",
+      "scarcity": "rare",
+      "tier": 4,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_013",
+            "hook": "sun_core",
+            "level": 41
+          }
+        ],
+        "note": "Candidate crosswalk from sun_core, not a confirmed alias. Existing legacy core must be preserved; compare Glassheart Fragment before authoring a second trophy."
+      }
+    },
+    {
+      "id": "ROYAL_CHITIN",
+      "name": "Royal Chitin",
+      "status": "existing_identity",
+      "family": "chitin",
+      "scarcity": "rare",
+      "tier": 4,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_015",
+            "hook": "SUNRES_010",
+            "level": 43
+          }
+        ],
+        "note": "Late-region signature for unique gear; not a prerequisite for region entry."
+      }
+    },
+    {
+      "id": "SCORPION_VENOM",
+      "name": "Scorpion Venom",
+      "status": "existing_identity",
+      "family": "venom",
+      "scarcity": "uncommon",
+      "tier": 3,
+      "source": {
+        "kind": "hunt_candidate",
+        "enemies": [
+          {
+            "id": "SUNMON_005",
+            "hook": "SUNRES_009",
+            "level": 32
+          }
+        ],
+        "note": "Protect alchemy and existing legacy uses; optional treated straps and weapon poisons."
+      }
+    },
+    {
+      "id": "SUNSCALE",
+      "name": "Sunscale Bloom",
+      "status": "existing_identity",
+      "family": "plant",
+      "scarcity": "bulk",
+      "tier": 3,
+      "source": {
+        "kind": "gather_candidate",
+        "skill": "herbalism",
+        "location": "Saffron Gate",
+        "level": 26,
+        "legacyNode": "SUNSCALE_BLOOM",
+        "note": "Botanical ingredient; never shell or leather. Existing legacy gathering node at 26, continuity into 2.0 requires verification."
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "SUNSTONE_INGOT",
+      "name": "Sunstone Ingot",
+      "skill": "smithing",
+      "tier": 3,
+      "inputs": {
+        "SUNSTONE_ORE": 6,
+        "DUNEWOOD": 4
+      },
+      "output": 3,
+      "status": "existing_formula_reference"
+    },
+    {
+      "id": "EQ2_TREATED_DUNEWOOD",
+      "name": "Treated Dunewood",
+      "skill": "woodcutting",
+      "tier": 3,
+      "inputs": {
+        "DUNEWOOD": 4
+      },
+      "output": 1,
+      "status": "prior_draft_formula"
+    },
+    {
+      "id": "EQ2_SUNSCAR_LEATHER",
+      "name": "Sunscar Leather",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "EQ2_SUNSCAR_HIDE": 3
+      },
+      "output": 1,
+      "status": "prior_draft_formula"
+    },
+    {
+      "id": "EQ2_DUNE_CLOTH",
+      "name": "Dune Cloth",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "EQ2_DUNE_FIBRE": 4
+      },
+      "output": 1,
+      "status": "prior_draft_formula"
+    },
+    {
+      "id": "EQ2_SHELL_LAMINATE",
+      "name": "Shell Laminate",
+      "skill": "smithing",
+      "tier": 3,
+      "inputs": {
+        "EQ2_SUNSCAR_SCALE": 2,
+        "SUNSTONE_INGOT": 2,
+        "EQ2_TREATED_DUNEWOOD": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_DUNE_ARMOR_LINING",
+      "name": "Dune Armor Lining",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "EQ2_DUNE_CLOTH": 2,
+        "EQ2_SUNSCAR_LEATHER": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_FEATHER_FLETCHING",
+      "name": "Heatproof Fletching",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "EQ2_ASH_FEATHER": 2,
+        "EQ2_DUNE_FIBRE": 3
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_GLASSBOUND_ALLOY_BAR",
+      "name": "Glassbound Alloy Bar",
+      "skill": "smithing",
+      "tier": 4,
+      "inputs": {
+        "SUNSTONE_INGOT": 2,
+        "EQ2_GLASSBOUND_DUST": 1,
+        "AMBERGLASS": 1
+      },
+      "output": 1,
+      "status": "proposed_revision_of_prior_draft"
+    },
+    {
+      "id": "EQ2_GLASSBOUND_RIVETS",
+      "name": "Glassbound Rivets",
+      "skill": "smithing",
+      "tier": 4,
+      "inputs": {
+        "SUNSTONE_INGOT": 2,
+        "EQ2_GLASSBOUND_PLATE": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_HARDENED_SUNSCAR_LEATHER",
+      "name": "Hardened Sunscar Leather",
+      "skill": "tailoring",
+      "tier": 4,
+      "inputs": {
+        "EQ2_SUNSCAR_LEATHER": 2,
+        "CHARBARK": 2,
+        "EQ2_GLASSBOUND_DUST": 1
+      },
+      "output": 1,
+      "status": "proposed_revision_of_prior_draft"
+    },
+    {
+      "id": "EQ2_MIRAGE_THREAD",
+      "name": "Mirage Thread",
+      "skill": "tailoring",
+      "tier": 4,
+      "inputs": {
+        "EQ2_DUNE_FIBRE": 4,
+        "EQ2_MIRAGE_ESSENCE": 1,
+        "MIRAGE_BLOOM": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_AMBER_FOCUS",
+      "name": "Amber Focus",
+      "skill": "smithing",
+      "tier": 4,
+      "inputs": {
+        "AMBERGLASS": 2,
+        "EQ2_GLASSBOUND_DUST": 2,
+        "EQ2_MIRAGE_ESSENCE": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_REED_BINDING",
+      "name": "Reed Binding",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "SAFFRON_REED": 2,
+        "EQ2_DUNE_FIBRE": 3
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "GLASSBOUND_BINDER",
+      "name": "Glassbound Binding Resin",
+      "skill": "alchemy",
+      "tier": 4,
+      "inputs": {
+        "SUNSTONE_ORE": 4,
+        "ASTRAL_SCRIPT": 1,
+        "GLASSBOUND_CORE": 1
+      },
+      "output": 1,
+      "status": "existing_formula_reference"
+    },
+    {
+      "id": "EQ2_VENOM_TREATED_GRIP",
+      "name": "Venom-Treated Grip",
+      "skill": "alchemy",
+      "tier": 3,
+      "inputs": {
+        "SCORPION_VENOM": 1,
+        "EQ2_SUNSCAR_LEATHER": 1,
+        "CHARBARK": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_DUNE_BOWSTRING",
+      "name": "Dune Bowstring",
+      "skill": "tailoring",
+      "tier": 3,
+      "inputs": {
+        "EQ2_DUNE_FIBRE": 3,
+        "SUNSCALE": 2
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_DUNE_RESIN",
+      "name": "Dune Resin",
+      "skill": "alchemy",
+      "tier": 3,
+      "inputs": {
+        "SUNSCALE": 2,
+        "DUNEWOOD": 1
+      },
+      "output": 1,
+      "status": "new_recipe_candidate"
+    }
+  ],
+  "bills": [
+    {
+      "id": "T3_PLATE_LATE_ENTRY_EXAMPLE",
+      "tier": 3,
+      "archetype": "plate chest",
+      "kind": "ordinary",
+      "candidateEarliestLevel": 32,
+      "inputs": {
+        "SUNSTONE_INGOT": 9,
+        "EQ2_SHELL_LAMINATE": 5,
+        "EQ2_DUNE_ARMOR_LINING": 4,
+        "EQ2_REED_BINDING": 2
+      },
+      "note": "Later T3 ordinary path, not mandatory at level 26. Earlier fallback must be designed."
+    },
+    {
+      "id": "T3_RANGED_WEAPON_EXAMPLE",
+      "tier": 3,
+      "archetype": "bow",
+      "kind": "ordinary",
+      "candidateEarliestLevel": 35,
+      "inputs": {
+        "EQ2_TREATED_DUNEWOOD": 10,
+        "EQ2_FEATHER_FLETCHING": 4,
+        "EQ2_REED_BINDING": 3,
+        "EQ2_VENOM_TREATED_GRIP": 2
+      },
+      "note": "Optional mid-Sunscar bow; feather alternative needed if this becomes mandatory progression."
+    },
+    {
+      "id": "T4_PLATE_CHEST_EXAMPLE",
+      "tier": 4,
+      "archetype": "plate chest",
+      "kind": "ordinary",
+      "candidateEarliestLevel": 40,
+      "inputs": {
+        "EQ2_GLASSBOUND_ALLOY_BAR": 12,
+        "EQ2_HARDENED_SUNSCAR_LEATHER": 6,
+        "EQ2_GLASSBOUND_RIVETS": 6,
+        "EQ2_DUNE_ARMOR_LINING": 4,
+        "ASTRAL_SCRIPT": 1
+      },
+      "note": "Avoid mandatory level-41 Core in a level-40 foundation. Final recipe uses one inscription as etched reinforcement; binder is not added automatically."
+    },
+    {
+      "id": "T4_ARCANE_ROBE_EXAMPLE",
+      "tier": 4,
+      "archetype": "arcane robe",
+      "kind": "ordinary",
+      "candidateEarliestLevel": 40,
+      "inputs": {
+        "EQ2_DUNE_CLOTH": 8,
+        "EQ2_MIRAGE_THREAD": 8,
+        "EQ2_AMBER_FOCUS": 3,
+        "EQ2_REED_BINDING": 4,
+        "ASTRAL_SCRIPT": 1
+      },
+      "note": "Inscription applied to lining, not metal-heavy. Separate physical light armor archetype needed."
+    },
+    {
+      "id": "T4_ROYAL_PLATE_EXAMPLE",
+      "tier": 4,
+      "archetype": "plate chest",
+      "kind": "unique",
+      "candidateEarliestLevel": 43,
+      "inputs": {
+        "EQ2_GLASSBOUND_ALLOY_BAR": 14,
+        "EQ2_HARDENED_SUNSCAR_LEATHER": 7,
+        "EQ2_GLASSBOUND_RIVETS": 8,
+        "EQ2_DUNE_ARMOR_LINING": 4,
+        "GLASSBOUND_BINDER": 1,
+        "ROYAL_CHITIN": 2
+      },
+      "note": "Rare signature material and binder; target 1.25–1.5x ordinary effort after actual throughput calibration, not a promised ratio."
+    },
+    {
+      "id": "T3_ENTRY_BOW_EXAMPLE",
+      "tier": 3,
+      "archetype": "bow",
+      "kind": "ordinary_entry",
+      "candidateEarliestLevel": 26,
+      "inputs": {
+        "EQ2_TREATED_DUNEWOOD": 5,
+        "EQ2_DUNE_BOWSTRING": 2,
+        "EQ2_SUNSCAR_LEATHER": 2,
+        "EQ2_DUNE_RESIN": 1
+      },
+      "note": "Candidate entry route uses Dune Fibre node and jackal hide; both require verified grants. No late Saffron Reed, feather or rare trophy."
+    }
+  ]
+}

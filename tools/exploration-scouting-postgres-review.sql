@@ -130,18 +130,7 @@ CREATE FUNCTION scouting_qa.claim_request(p_account text,p_char text,p_assignmen
 DECLARE r scouting_qa.claim_request%ROWTYPE; awarded bigint;
 BEGIN
  PERFORM 1 FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
- IF p_request IS NULL OR p_request !~ '^[A-Za-z0-9_-]{8,128} THEN RAISE EXCEPTION 'invalid_claim_request'; END IF;
- SELECT * INTO r FROM scouting_qa.claim_request WHERE account_id=p_account AND request_id=p_request;
- IF FOUND THEN
-  IF (r.character_id,r.assignment_nonce) IS DISTINCT FROM (p_char,p_assignment) THEN RAISE EXCEPTION 'claim_request_conflict'; END IF;
-  RETURN r.awarded_xp;
- END IF;
- awarded:=scouting_qa.claim(p_account,p_char,p_assignment,p_now);
- INSERT INTO scouting_qa.claim_request VALUES(p_account,p_request,p_assignment,p_char,awarded);
- RETURN awarded;
-END $$;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA scouting_qa FROM PUBLIC;
-
+ IF p_request IS NULL OR p_request !~ '^[A-Za-z0-9_-]{8,128}$'
  THEN RAISE EXCEPTION 'invalid_claim_request'; END IF;
  SELECT * INTO r FROM scouting_qa.claim_request WHERE account_id=p_account AND request_id=p_request;
  IF FOUND THEN

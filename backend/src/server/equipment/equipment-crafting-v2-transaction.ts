@@ -1,7 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {isValidEquipmentV2ServerProjection} from './equipment-crafting-v2-server-projection';
 import {assertEquipmentCraftingV2Released} from './equipment-crafting-v2-gate';
-import {v2ServerRecipeAndPiece,V2_SERVER_MANIFEST_VERSION,type V2ServerPiece,type V2ServerProfession} from './equipment-crafting-v2-manifest';
+import {v2ServerLaunchRecipeAllowed,v2ServerRecipeAndPiece,V2_SERVER_MANIFEST_VERSION,type V2ServerPiece,type V2ServerProfession} from './equipment-crafting-v2-manifest';
 import {draftEquipmentV2Outcome,EQUIPMENT_V2_SERVER_RULES_VERSION,type V2DraftRollOutcome} from './equipment-crafting-v2-rolls';
 import {v2ServerCreateExactTemplate,type V2ExactEquipmentTemplate} from './equipment-crafting-v2-instances';
 
@@ -133,6 +133,7 @@ function applyStart(state:V2DraftSnapshot,command:Extract<V2DraftCommand,{kind:'
  const match=v2ServerRecipeAndPiece(command.recipeId);
  if(!match)throw new V2DraftCraftError('unknown_v2_recipe');
  const {recipe,piece}=match;
+ if(!v2ServerLaunchRecipeAllowed(recipe.id))fail('v2_alternate_recipe_retired');
  const owner=state.characters[ctx.characterId];
  if(piece.tier!==recipe.tier||piece.id!==recipe.pieceId)fail('inconsistent_canonical_manifest');
  // Crafting 2.0 requires only the recipe's own profession level. The

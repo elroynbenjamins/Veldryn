@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
-import {radii,spacing,touchTargetMin,typography} from '../theme/theme';
+import {spacing,touchTargetMin,typography} from '../theme/theme';
 
 /** Presentation-only primitives; no navigation, storage or mutation authority. */
 export function SectionV2({title,domain,summary,children,style}:{title:string;domain:GameplayDomainV2;summary?:string;children:ReactNode;style?:StyleProp<ViewStyle>}){

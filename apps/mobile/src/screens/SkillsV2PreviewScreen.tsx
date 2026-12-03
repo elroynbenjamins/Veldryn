@@ -107,7 +107,7 @@ export function SkillsV2PreviewScreen({
  const [showPassiveTree,setShowPassiveTree]=useState(false);
  const [resourceOpen,setResourceOpen]=useState(false);
  useEffect(()=>{setShowPassiveTree(false);},[classId,passiveTree?.characterId,passiveTree?.version]);
- const scopedTree=passiveTree?.classId===classId?passiveTree:undefined;
+ const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
  const [expanded,setExpanded]=useState<number|null>(null);
@@ -268,7 +268,7 @@ export function SkillsV2PreviewScreen({
    <View style={s.between}><Text style={s.sectionLabel}>TALENT POINTS</Text>
     <Text style={s.pointCount}>{available} available / {points} earned</Text></View>
    <Text style={s.helper}>One point every 5 levels from Lv 10–50, up to 3 ranks per node. Slots for two invested signature passives unlock at Lv 30.</Text>
-   <Text style={s.mutedSmall}>Signature passives: {draft.signatureIds.length}/2 equipped</Text>
+   <Text style={s.mutedSmall}>{level<30?'Signature passives unlock at Lv 30':'Signature passives: '+draft.signatureIds.length+'/2 equipped'}</Text>
    <GameButton title="Reset preview talents" tone="secondary" disabled={used===0}
      onPress={()=>{setDraft(old=>({...old,talentRanks:{},signatureIds:[]}));setNotice('Preview talents reset. No Gold was spent.');}}/>
   </Panel>
@@ -322,7 +322,7 @@ export function SkillsV2PreviewScreen({
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <View style={s.previewNote}><Text style={s.previewText}>DEVELOPMENT PREVIEW · No live character changes</Text></View>
-  <StatStripV2 domain="combat" items={[{label:'Active skills',value:draft.equipped.filter(x=>x!==null).length+'/'+capacity},{label:'Talent points',value:available+' available'},{label:'Signatures',value:draft.signatureIds.length+'/2'}]}/>
+  <StatStripV2 domain="combat" items={[{label:'Active skills',value:draft.equipped.filter(x=>x!==null).length+'/'+capacity},{label:'Talent points',value:available+' available'},{label:'Signatures',value:level<30?'Lv 30':draft.signatureIds.length+'/2'}]}/>
   <TabsV2<Tab> options={TABS} active={tab} domain="magic" onChange={id=>{setTab(id);setNotice('');}}/>
   {tab==='overview'?<>
    <CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence} reader={masteryReader}/>

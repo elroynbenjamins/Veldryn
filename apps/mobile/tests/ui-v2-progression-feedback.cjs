@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const model=read('src/core/progression-feedback-v2.ts'),ui=read('src/components/ProgressionFeedbackV2.tsx'),fixture=read('src/dev/reward-review-fixture-v2.ts'),shell=read('src/dev/GameShellV2Review.tsx');
+assert.match(model,/m.afterLevel>m.beforeLevel/);assert.match(model,/seen.has\(n.key\)/);assert.match(model,/rows.find\(row=>row.major\)/);
+assert.match(ui,/rewardProgressionMoments\(before,after\)/);assert.match(ui,/before.character.id===after.character\?\.id/);assert.match(ui,/buildWelcomeBackFromStates\(before,after,reward,before.activity\)/);
+assert.match(ui,/!before.defeatedBossIds.includes\(id\)/);assert.match(ui,/row.quantity>0/);assert.match(ui,/rarity:item.rarity/);assert.match(ui,/Exact roll unavailable/);
+assert.match(ui,/\[details,setDetails\]=useState\(false\)/);assert.match(ui,/\[lootOpen,setLootOpen\]=useState\(false\)/);
+assert.match(ui,/model.featured\?<View/);assert.match(ui,/reduceMotion=\{reduceMotion\}/);assert.match(ui,/<ItemIdentityV2/);
+assert.match(fixture,/mode==='routine'\?before:advanced/);assert.match(fixture,/masteryPointsForRank\(10\)/);assert.match(shell,/Reward QA: /);assert.match(shell,/scenePaused=\{activityOpen\|\|chatOpen\|\|!!rewardMode\}/);
+assert.doesNotMatch(ui,/executeGameCommand|claimActivity\(|playSound|Math.random|setTimeout/);
+assert.doesNotMatch(read('App.tsx'),/ProgressionFeedbackV2|rewardReviewFixtureV2/);
+console.log('PASS: private recap, source-backed milestones, single featured achievement and no reward authority');

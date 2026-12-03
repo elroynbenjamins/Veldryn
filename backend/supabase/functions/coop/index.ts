@@ -53701,8 +53701,9 @@ function withReleaseGate(handler, loadPolicies, now = Date.now) {
     if (!request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json3({ error: "auth_required" }, 401);
     try {
       const platform = request.headers.get("x-app-platform");
-      const rows2 = (await loadPolicies()).filter((row) => !platform || !["android", "other"].includes(platform) || row.platform === platform);
-      if (!rows2.length) throw new Error("release_policy_unavailable");
+      const policies = await loadPolicies();
+      const rows2 = policies.filter((row) => platform && ["android", "other", "ios"].includes(platform) ? row.platform === platform : row.platform !== "ios");
+      if (!rows2.length || platform === "ios" && rows2.length !== 1) throw new Error("release_policy_unavailable");
       const version = request.headers.get("x-app-version") ?? "0.1.0";
       for (const row of rows2) {
         const policy = appPolicyFromRow(row);

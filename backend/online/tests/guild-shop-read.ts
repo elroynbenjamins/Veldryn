@@ -82,6 +82,26 @@ async function run() {
  const blockedBatch=guildShopReadHandler({...batchServices,guildLevelForAccount:async()=>null});
  const priorBatchCalls=batchCalls.length;
  assert((await blockedBatch(batchRequest())).status===403&&batchCalls.length===priorBatchCalls,"nonmembers cannot invoke batch");
+ const attentionUri="https://example.test/guild/shop?section=attention-v1";
+ const attentionCalls:string[]=[];
+ const attentionServices:GuildShopReadServices={...services,rpc:async<T>(name:string,args:Record<string,unknown>)=>{
+  attentionCalls.push(name);assert(args.p_account_id==="11111111-1111-4111-8111-111111111111","attention remains authenticated");
+  if(name==="guild_shop_weekly_rewards_server_v1")return [{eligible:true,claimed:false},{eligible:true,claimed:true},{eligible:false,claimed:false}] as T;
+  if(name==="guild_shop_event_community_rewards_server_v1")return [{claimed:false},{claimed:true}] as T;
+  throw Error("unnecessary projection "+name);
+ }};
+ const attentionRequest=(token="valid")=>new Request(attentionUri,{headers:{authorization:"Bearer "+token}});
+ const attention=await guildShopReadHandler(attentionServices)(attentionRequest());
+ assert(attention.status===200,"attention projection available");
+ const attentionBody=await attention.json();
+ assert(attentionBody.projection==="attention-v1"&&attentionBody.readyCount===2&&Object.keys(attentionBody).length===2,"only count and projection marker returned");
+ assert(attentionCalls.length===2,"no wallet, catalogue, bank or construction reads");
+ assert((await guildShopReadHandler(attentionServices)(attentionRequest("wrong"))).status===401&&attentionCalls.length===2,"invalid auth never launches attention RPC");
+ assert((await guildShopReadHandler({...attentionServices,guildLevelForAccount:async()=>null})(attentionRequest())).status===403&&attentionCalls.length===2,"nonmember does not read attention");
+ assert((await guildShopReadHandler({...attentionServices,rpc:async<T>()=>[{claimed:false}] as T})(attentionRequest())).status===503,"invalid weekly eligibility fails closed");
+ const beforeAttentionBatch=batchCalls.length;
+ const attentionBatch=await guildShopReadHandler(batchServices)(attentionRequest());
+ assert(attentionBatch.status===200&&(await attentionBatch.json()).readyCount===0&&batchCalls.length===beforeAttentionBatch+1,"batch-enabled attention remains one database round trip");
  const optionalFailure=guildShopReadHandler({...services,rpc:async<T>(name:string,args:Record<string,unknown>)=>{
   if(name==='guild_construction_snapshot_server_v1'||name==='guild_shop_event_community_rewards_server_v1')throw new Error('unavailable_optional_projection');
   return services.rpc<T>(name,args);

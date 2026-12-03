@@ -8,16 +8,16 @@ const before={victory:0,partyAlive:3,partyHp:.4,enemyHp:100,dps:10,healing:5,hpF
 const after={...before,partyHp:.5,enemyHp:90,dps:9,absorbed:20};
 const input={classId:'BASTION' as const,spec:0,boss:'fixture',arm:'ward',before,after,actor,enemies:[boss],beforeEffects:effects,afterEffects:{...effects,wardPp:.05}};
 const a=observeAdvancedChannelQA(input);
-assert.ok(a&&a.kind==='isolated');assert.equal(a.units,5);assert.equal(a.responses.enemyHp,2);assert.equal(a.responses.dps,-.2);assert.equal(a.responses.absorbed,4);
+if(!a||a.kind!=='isolated')throw Error('missing isolated ward probe');assert.equal(a.units,5);assert.equal(a.responses.enemyHp,2);assert.equal(a.responses.dps,-.2);assert.equal(a.responses.absorbed,4);
 const reverse=observeAdvancedChannelQA({...input,before:after,after:before,beforeEffects:input.afterEffects,afterEffects:effects});
-assert.ok(reverse&&reverse.kind==='isolated');assert.equal(reverse.units,-5);assert.deepEqual(reverse.responses,a.responses);
+if(!reverse||reverse.kind!=='isolated')throw Error('missing reversed ward probe');assert.equal(reverse.units,-5);assert.deepEqual(reverse.responses,a.responses);
 assert.equal(advancedApplicabilityQA('shieldStrengthPct',actor,[boss]),'no_matching_selected_skill');
 assert.equal(advancedApplicabilityQA('forgeHealingPowerPct',actor,[boss]),'no_matching_selected_skill');
 assert.equal(advancedApplicabilityQA('tenacityPp',actor,[boss]),'boss_status_exempt');
 assert.equal(advancedApplicabilityQA('tenacityPp',actor,[]),'excluded_legacy');
 assert.equal(observeAdvancedChannelQA({...input,afterEffects:effects}),null);
 const mixed=observeAdvancedChannelQA({...input,afterEffects:{...effects,wardPp:.05,accuracyPp:.05}});
-assert.ok(mixed&&mixed.kind==='mixed_channels');
+if(!mixed||mixed.kind!=='mixed_channels')throw Error('missing mixed probe');
 assert.throws(()=>observeAdvancedChannelQA({...input,afterEffects:{...effects,wardPp:5}}),/effect_range/);
 const report=summarizeAdvancedChannelsQA([a,reverse,mixed]);
 assert.equal(report.isolatedTrials,2);assert.equal(report.mixedTrialsExcluded,1);assert.equal(report.channels.length,ADVANCED_CHANNELS_QA.length);
@@ -31,7 +31,7 @@ assert.equal(advancedApplicabilityQA('abilityDamagePct',tagged('dot'),[boss]),'p
 assert.equal(advancedApplicabilityQA('forgeHealingPowerPct',tagged('shield'),[boss]),'potentially_applicable');
 assert.equal(advancedApplicabilityQA('shieldStrengthPct',tagged('shield'),[boss]),'excluded_legacy');
 const unifiedWard=observeAdvancedChannelQA({...input,actor:tagged('shield')});
-assert.ok(unifiedWard&&unifiedWard.kind==='isolated');
+if(!unifiedWard||unifiedWard.kind!=='isolated')throw Error('missing unified ward probe');
 const partition=summarizeAdvancedChannelsQA([a,unifiedWard]);
 assert.equal(partition.cells.length,2);
 assert.equal(partition.cells.filter(c=>c.launchEvidenceEligible).length,1);

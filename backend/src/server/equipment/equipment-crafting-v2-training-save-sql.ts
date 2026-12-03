@@ -60,7 +60,7 @@ export async function assertNoParkedSaveWorkQA(sql:StarterSqlTransaction,p:Princ
   [p.accountId,p.characterId])).rows;
  for(const row of queues){
   const q=obj(row.state);
-  if(!Array.isArray(q.pending)||!Object.prototype.hasOwnProperty.call(q,'active'))fail('parked_queue_invalid');
+  if(!Array.isArray(q.pending)||!Object.prototype.hasOwnProperty.call(q,'active'))return fail('parked_queue_invalid');
   if(q.parkedAtMs!==undefined){if(!isParkedSaveQueueQA(q))fail('parked_queue_invalid');}
   else if(q.active!==null||q.pending.length>0)fail('parked_queue_not_drained');
  }

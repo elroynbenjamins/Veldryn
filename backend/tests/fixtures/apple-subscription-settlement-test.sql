@@ -12,6 +12,18 @@ declare a uuid:='00000000-0000-4000-8000-000000000002'; s uuid:='00000000-0000-4
  n bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint;
  q1 bigint;q2 bigint;q3 bigint;q4 bigint;observed timestamptz;r jsonb;e record;
 begin
+ delete from private.account_erasure_serial_gate_candidate where account_id=a;
+ begin
+ perform private.apple_allocate_subscription_request_candidate(a,s,t,'901');
+ raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'APPLE_SERIAL_GATE_MISSING' then raise;end if;end;
+ insert into private.account_erasure_serial_gate_candidate(account_id) values(a);
+ update auth.users set is_anonymous=true where id=a;
+ begin
+ perform private.apple_allocate_subscription_request_candidate(a,s,t,'901');
+ raise exception 'unexpected success';
+ exception when raise_exception then if sqlerrm<>'APPLE_LINKED_ACCOUNT_REQUIRED' then raise;end if;end;
+ update auth.users set is_anonymous=false where id=a;
  q1:=private.apple_allocate_subscription_request_candidate(a,s,t,'901');
  observed:=clock_timestamp();
  r:=private.apple_commit_subscription_candidate(a,s,t,'901',q1,'901',n-10000,n,n+3600000,null,n,1,null,false,false,observed);
@@ -54,5 +66,5 @@ do $$begin
  begin
  perform private.apple_allocate_subscription_request_candidate('00000000-0000-4000-8000-000000000001',null,null,'1');
  raise exception 'unexpected success';
- exception when raise_exception then if sqlerrm<>'ACCOUNT_WRITE_FENCED_OR_UNREGISTERED' then raise;end if;end;
+ exception when raise_exception then if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;end;
 end $$;

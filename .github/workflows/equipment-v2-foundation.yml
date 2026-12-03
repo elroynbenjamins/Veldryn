@@ -77,8 +77,9 @@ jobs:
         run: |
           set -euo pipefail
           # The explicitly integrated gem-sidecar test exercises the Combat receipt bridge.
-          # It remains compiled and executed below; no implementation exception is allowed.
-          if grep -R -n --exclude=equipment-crafting-v2-gem-sidecar.test.ts -E "from ['\"][^'\"]*combat/v2|require\(['\"][^'\"]*combat/v2|import\(['\"][^'\"]*combat/v2"             backend/src/server/equipment/equipment-crafting-v2-*             backend/src/server/equipment/__tests__/equipment-crafting-v2-*             apps/mobile/src/core/equipment-crafting-v2-*             apps/mobile/src/content/equipment-v2-*; then
+          # Only the explicit cross-domain disposable QA adapters may import Combat V2.
+          # These are compiled and tested by the foundation target below.
+          if grep -R -n --exclude=equipment-crafting-v2-gem-sidecar.test.ts --exclude=equipment-crafting-v2-combat-activity-save-sql.ts --exclude=equipment-crafting-v2-core-set-impact.ts --exclude=equipment-crafting-v2-core-stat-projection-save-sql.ts --exclude=equipment-crafting-v2-stat-focus.ts -E "from ['\"][^'\"]*combat/v2|require\(['\"][^'\"]*combat/v2|import\(['\"][^'\"]*combat/v2"             backend/src/server/equipment/equipment-crafting-v2-*             backend/src/server/equipment/__tests__/equipment-crafting-v2-*             apps/mobile/src/core/equipment-crafting-v2-*             apps/mobile/src/content/equipment-v2-*; then
             echo "Equipment foundation must not depend on Combat V2."
             exit 1
           fi

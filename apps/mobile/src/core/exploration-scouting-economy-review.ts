@@ -1,5 +1,5 @@
 /** Quote-only, no inventory writes or reward grants. */
-import {ITEMS} from '../content/items';
+import {scoutingFoodTerms} from './companion-provisions';
 import {scoutingMissionQuote} from './exploration-scouting-missions-review';
 import type {CompanionStaminaFoodSelection} from './companion-stamina-selection';
 import {companionExpeditionPenCapacity,rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
@@ -20,13 +20,8 @@ export function scoutingCampOverview(state:ScoutState,authority:ScoutAuthority,r
 export function scoutingProvisionQuote(quote:Pick<Quote,'costs'|'healingHpRequired'>,balances:{gold:number;materials:Readonly<Record<string,number>>},food:readonly CompanionStaminaFoodSelection[]){
  const fail=(reason:string)=>({ok:false as const,reason});
  if(!Number.isSafeInteger(balances.gold)||balances.gold<quote.costs.gold)return fail('missing_gold');
- const required:Record<string,number>={...quote.costs.materials};const used=new Set<string>();let hp=0;
- for(const row of food){
-  const item=ITEMS.find(i=>i.id===row.itemId);
-  if(!item||item.type!=='food'||!item.heal||used.has(row.itemId)||!Number.isSafeInteger(row.quantity)||row.quantity<=0)return fail('invalid_food');
-  used.add(row.itemId);required[row.itemId]=(required[row.itemId]??0)+row.quantity;hp+=item.heal*row.quantity;
-  if(!Number.isSafeInteger(hp)||!Number.isSafeInteger(required[row.itemId]))return fail('invalid_food');
- }
+ const required:Record<string,number>={...quote.costs.materials};let hp=0;
+ try{const terms=scoutingFoodTerms(food);hp=terms.healingHp;for(const [id,n] of Object.entries(terms.quantities)){required[id]=(required[id]??0)+n;if(!Number.isSafeInteger(required[id]))return fail('invalid_food');}}catch{return fail('invalid_food');}
  if(hp<quote.healingHpRequired)return fail('missing_stamina');
  for(const [id,qty] of Object.entries(required))if(!Number.isSafeInteger(balances.materials[id]??0)||(balances.materials[id]??0)<qty)return fail('missing_material:'+id);
  return {ok:true as const,goldCost:quote.costs.gold,materialCosts:required,healingHp:hp,extraStaminaBonus:0 as const,issued:false as const};

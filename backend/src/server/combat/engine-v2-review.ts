@@ -326,7 +326,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
        source.definition.combatV2?.capstoneId?.endsWith(':final_verdict')&&hpPct(target)<.30)
       raw*=target.definition.boss?1.08:1.18;
     // Exact Forge Ability Damage applies only to direct original player class abilities.
-    // BASIC attacks, DoTs, trait/gem echoes and capstones cannot borrow this roll.
+    // BASIC attacks, trait/gem echoes and capstones cannot borrow this roll.
+    // Core class DoTs receive their multiplier once at periodic creation.
     if(v2Encounter&&eventType==='damage'&&source.definition.combatV2&&
        source.definition.team==='players'&&abilityId!=='BASIC'&&
        !abilityId.startsWith('V2_')&&
@@ -756,7 +757,10 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;const requested=Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
       thresholdSupportMultiplier(source,target,abilityId,effect.shieldBelowHpPct,effect.shieldBonus)*
       (source.combatV2?reactiveShieldMultiplierV2(source,target,now):1)*
-      (v2Encounter?1+clamp(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct??0,0,1):1)*
+      (v2Encounter?(source.definition.tags?.includes('combat-v2-core-unified-output-v1')?
+        (source.definition.team==='players'&&source.definition.combatV2&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='shield'))?
+          1+clamp(source.definition.combatV2.equipmentEffects?.forgeHealingPowerPct??0,0,1):1):
+        1+clamp(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct??0,0,1)):1)*
       (1+sync(source,'shield_strength_pct'))*(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'shield')??1));
       const privateAegis=privateDamageGem?.aegisBarrier(now,source,target,abilityId,requested,effect);
       const amt=privateAegis?.amount??(enemyV2Effects&&target.definition.team==='enemies'
@@ -780,15 +784,19 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(effect.kind==='dot'||effect.kind==='hot'){
       const isHex=effect.kind==='dot'&&
         (effect.damageType==='shadow'||effect.damageType==='arcane'||effect.damageType==='nature');
-      const hexBonus=isHex&&v2Encounter?
-        clamp(source.definition.combatV2?.equipmentEffects?.hexPotencyPct??0,0,1):0;
+      const unifiedOutput=source.definition.tags?.includes('combat-v2-core-unified-output-v1');
+      const periodicDamageBonus=unifiedOutput?
+        (v2Encounter&&effect.kind==='dot'&&source.definition.team==='players'&&source.definition.combatV2&&
+         !abilityId.startsWith('V2_')&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='dot'))?
+          clamp(source.definition.combatV2.equipmentEffects?.abilityDamagePct??0,0,1):0):
+        (isHex&&v2Encounter?clamp(source.definition.combatV2?.equipmentEffects?.hexPotencyPct??0,0,1):0);
       const expiresAt=now+(effect.kind==='dot'?
         forgeStatusDuration(source,target,abilityId,effect.durationMs??3000):
         effect.durationMs??3000);
       const harmfulResist=effect.kind==='dot'&&source.definition.team==='enemies'&&target.definition.team==='players'
         ?sync(target,'harmful_effect_resist_pct'):0;
       const periodic:CombatantState['periodic'][number]={sourceId:source.definition.id,effectId:abilityId,kind:effect.kind,
-        coeff:(effect.coeff??0)*(1+hexBonus)*(1-harmfulResist),flat:(effect.flat??0)*(1+hexBonus)*(1-harmfulResist),
+        coeff:(effect.coeff??0)*(1+periodicDamageBonus)*(1-harmfulResist),flat:(effect.flat??0)*(1+periodicDamageBonus)*(1-harmfulResist),
         damageType:effect.damageType,tag:effect.tag??effect.damageType??effect.kind,
         nextTickAt:now+(effect.tickMs??1000),expiresAt,tickMs:effect.tickMs??1000,
         ...(source.combatV2&&abilityId.includes(':v2:')?{v2AppliedAtMs:now}:{})};

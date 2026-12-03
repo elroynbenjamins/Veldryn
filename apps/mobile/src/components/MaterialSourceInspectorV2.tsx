@@ -30,7 +30,7 @@ export function MaterialSourceInspectorV2({itemId,onClose,returnLabel='Back',lau
  const back=()=>{setNotice('');setUses(false);setLegacy(false);if(path.length>1)setPath(p=>p.slice(0,-1));else onClose();};
  useReviewNestedBackV2(path.length>1,20,back);
  return <View style={s.details}>
-  <View style={s.row}><ReviewMaterialArtworkV2 itemId={current} size={40}/><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]>{launch?.[1]??data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':returnLabel} onPress={back}/></View>
+  <View style={s.row}><ReviewMaterialArtworkV2 itemId={current} size={40}/><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>{launch?.[1]??data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':returnLabel} onPress={back}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>{path.map(id=>(launchCandidate?launchMaterialV2(id)?.[1]:undefined)??itemSourcesReviewV2(id).name).join(' › ')}</Text>
   <Text style={[typography.caption,{color:C.muted}]}>2.0 catalogue review · sources do not grant access or ownership.</Text>
   {notice?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.text}]}>{notice}</Text>:null}

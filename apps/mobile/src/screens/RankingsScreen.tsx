@@ -12,6 +12,9 @@ import {CompactPlayerIdentity} from '../components/CompactPlayerIdentity';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {RANKING_BOARDS,RANKING_GROUPS,type RankingBoardId,type RankingBoardSnapshot,type RankingGroup,type RankingEntry} from '../core/rankings';
 import {rankingsClient,rankingsOnlineConfigured} from '../online/rankings-client';
+import {useAuthSession} from '../online/AuthSessionProvider';
+import {ShortLivedReadCache} from '../core/short-lived-read-cache';
+import {RANKING_PAGE_TTL_MS,rankingReadKey} from '../core/screen-read-policy-v2';
 import {RANKING_PAGE_SIZE,rankingPageOffset,projectRankingPage,splitRankingDisplay,rankingCanStartRead,type PendingRankingRead} from '../core/ranking-pagination';
 import {radii,spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -31,7 +34,12 @@ export function RankingsScreen(){
  const language=useGameLanguage();
  const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":"{value} level",{value:number});};
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false);const boards=useMemo(()=>RANKING_BOARDS.filter(row=>row.group===group),[group]);useEffect(()=>{if(!boards.some(row=>row.id===board))setBoard(boards[0].id)},[group]);
+ const {session}=useAuthSession(),accountId=session?.user.id;
+ const activeAccount=useRef(accountId);activeAccount.current=accountId;
+ const [snapshotAccount,setSnapshotAccount]=useState<string|undefined>(undefined);
+ const [pageReads]=useState(()=>new ShortLivedReadCache<RankingBoardSnapshot>(RANKING_PAGE_TTL_MS,6));
  const request=useRef(0);
+ useEffect(()=>{pageReads.clear();request.current++;inFlight.current=null;setSnapshot(null);setSnapshotAccount(undefined);setHasNext(false);return()=>pageReads.clear();},[accountId,pageReads]);
  // Polling, foreground and manual refresh must not launch duplicate reads.
  // A stalled request may be replaced after 30s; the version guard rejects
  // responses from the replaced request or a previous board/page.
@@ -60,8 +68,9 @@ export function RankingsScreen(){
    scrollRef.current?.scrollTo({y:0,animated:false});
    setSnapshot(null);setHasNext(false);setError('');setLoading(false);setPage(next);
  }
- async function load(){
-   const scope=board+':'+page;
+ async function load(force=false){
+   if(!accountId||activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return;
+   const scope=rankingReadKey(accountId,board,page);
    if(!rankingCanStartRead(inFlight.current,scope,Date.now()))return;
    const version=++request.current;
    if(!rankingsOnlineConfigured){
@@ -71,12 +80,16 @@ export function RankingsScreen(){
    inFlight.current={scope,version,startedAt:Date.now()};
    setLoading(true);setError('');
    try{
-     const next=await rankingsClient.board(board,RANKING_PAGE_SIZE+1,rankingPageOffset(page));
-     if(version===request.current){
-       if(next.board!==board||!Array.isArray(next.entries)||next.entries.some(entry=>
+     const next=await pageReads.read(scope,async()=>{
+       const value=await rankingsClient.board(board,RANKING_PAGE_SIZE+1,rankingPageOffset(page),accountId);
+       if(value.board!==board||!Array.isArray(value.entries)||value.entries.some(entry=>
          !Number.isSafeInteger(entry.rank)||entry.rank<1
          ||!Number.isFinite(entry.value)||entry.value<0
          ||typeof entry.displayName!=='string'))throw new Error('invalid_rankings_response');
+       return value;
+     },force);
+     if(version===request.current&&activeAccount.current===accountId){
+       setSnapshotAccount(accountId);
        const display=projectRankingPage(next.entries,page);
        setSnapshot({...next,entries:display.entries});
        setLoadedPage(page);setHasNext(display.hasNext);
@@ -92,7 +105,14 @@ export function RankingsScreen(){
      if(version===request.current)setLoading(false);
    }
  }
- useEffect(()=>{void load();const timer=setInterval(()=>{if(AppState.currentState==='active')void load();},60000);const foreground=AppState.addEventListener('change',next=>{if(next==='active')void load();});return()=>{request.current++;clearInterval(timer);foreground.remove();};},[board,page]);const definition=RANKING_BOARDS.find(row=>row.id===board)!,activeSnapshot=snapshot?.board===board&&loadedPage===page&&boards.some(row=>row.id===board)?snapshot:null;
+ useEffect(()=>{
+  let timer:ReturnType<typeof setInterval>|undefined;
+  const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
+  const start=(force=false)=>{if(timer!==undefined)return;void load(force);timer=setInterval(()=>void load(true),60000);};
+  if(AppState.currentState==='active'||AppState.currentState===null)start();
+  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start(true);else{stop();pageReads.clear();request.current++;inFlight.current=null;}});
+  return()=>{request.current++;inFlight.current=null;stop();foreground.remove();};
+ },[accountId,board,page,pageReads]);const definition=RANKING_BOARDS.find(row=>row.id===board)!,activeSnapshot=snapshotAccount===accountId&&snapshot?.board===board&&loadedPage===page&&boards.some(row=>row.id===board)?snapshot:null;
 
  // Visual highlights do not change official ranks or hide tied entries.
  const {podium,remaining}=splitRankingDisplay(activeSnapshot?.entries??[],page);
@@ -126,7 +146,7 @@ export function RankingsScreen(){
       <Text accessibilityRole="header" style={s.heading}>{st("VELDRYN Rankings")}</Text>
     </View>
     <View style={[s.heroActions,stackRows&&s.heroActionsCompact]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={loading?st("Loading rankings"):st("Refresh")} accessibilityState={{disabled:loading,busy:loading}} disabled={loading} onPress={()=>{void load();}} style={({pressed})=>[s.iconButton,(pressed||loading)&&s.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={loading?st("Loading rankings"):st("Refresh")} accessibilityState={{disabled:loading,busy:loading}} disabled={loading} onPress={()=>{void load(true);}} style={({pressed})=>[s.iconButton,(pressed||loading)&&s.pressed]}>
         <Text accessible={false} style={s.refreshGlyph}>{loading?'…':'↻'}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={st("Rankings guide")} onPress={()=>setGuideOpen(true)} style={({pressed})=>[s.iconButton,pressed&&s.pressed]}>
@@ -159,7 +179,7 @@ export function RankingsScreen(){
   {error?<View style={s.errorPanel}>
     <ActionFeedback message={error} tone="error" reduceMotion/>
     {activeSnapshot?<Text accessibilityLiveRegion="polite" style={s.staleNote}>{st("Showing last verified standings. Retry to update.")}</Text>:null}
-    {!activeSnapshot&&rankingsOnlineConfigured?<GameButton compact title={st("Refresh")} tone="secondary" onPress={()=>{void load();}}/>:null}
+    {!activeSnapshot&&rankingsOnlineConfigured?<GameButton compact title={st("Refresh")} tone="secondary" onPress={()=>{void load(true);}}/>:null}
   </View>:null}
   {podium.length?<View style={s.sectionGroup}><Text style={s.filterLabel}>{st("TOP THREE")}</Text>
     <View style={[s.podiumGrid,stackRows&&s.podiumGridStack]}>{podium.map((entry,index)=>rankRow(entry,true,index))}</View>

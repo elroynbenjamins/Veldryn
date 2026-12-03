@@ -47,19 +47,21 @@ export function useRemembrance(mode:Mode,visible:boolean){
    entryRef.current={scope,view};setEntry(entryRef.current);setFailedScope(null);
   }catch(e){if(current()){setFailedScope(scope);}throw e;}finally{clearTimeout(timeout);}
  },[scope,accountId,mode]);
- const refresh=useCallback(()=>{
-  if(!scope)return Promise.reject(Error('remembrance_unavailable'));
-  if(flight.current?.scope===scope)return flight.current.promise;
+ const refresh=useCallback(async(fresh=true):Promise<void>=>{
+  if(!scope||active.current!==scope)throw Error('remembrance_unavailable');
+  if(!fresh&&flight.current?.scope===scope)return flight.current.promise;
+  // A post-write refresh may not reuse a read that began before the action.
+  while(flight.current?.scope===scope){await flight.current.promise.catch(()=>{});if(active.current!==scope)throw Error('account_changed');}
   const promise=read().finally(()=>{if(flight.current?.promise===promise)flight.current=null;});
   flight.current={scope,promise};return promise;
  },[scope,read]);
  useEffect(()=>{
   entryRef.current=null;setEntry(null);setFailedScope(null);
   if(!scope)return;
-  void refresh().catch(()=>{});
+  void refresh(false).catch(()=>{});
   // Retry a failed initial read or a not-yet-released event without requiring
   // navigation away. Once the festival view is visible its screen owns refresh.
-  const tick=()=>{if(AppState.currentState==='active'&&active.current===scope&&!entryRef.current?.view)void refresh().catch(()=>{});};
+  const tick=()=>{if(AppState.currentState==='active'&&active.current===scope&&!entryRef.current?.view)void refresh(false).catch(()=>{});};
   let timer:ReturnType<typeof setInterval>|undefined;
   const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
   const start=()=>{if(timer===undefined)timer=setInterval(tick,60000);};

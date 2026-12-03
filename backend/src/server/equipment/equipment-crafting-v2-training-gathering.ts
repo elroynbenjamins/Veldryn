@@ -1,0 +1,80 @@
+/** Disposable base gathering pilot, compatible with the balanced/no-bonus
+ * yield stream of tools/gathering-v2-settlement-review.mjs. No production
+ * travel, item grant, rare loot, gathering XP or equipment modifier authority.
+ */
+import {createHmac,createHash} from 'node:crypto';
+import {professionLevelFromXpV2} from '../progression/v2/character-progression';
+import {resolveFrostmarchSourceIdentity} from './equipment-crafting-v2-training-catalogue';
+import {lockOwner} from './equipment-crafting-v2-training-sql';
+import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
+import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
+export const TRAINING_GATHERING_RELEASED=false as const;
+const source=(nodeId:string,draftItemId:string,skill:'herbalism'|'mining',level:number,seconds:number,zoneId:string,areaId:string|null)=>Object.freeze({
+ nodeId,draftItemId,itemId:resolveFrostmarchSourceIdentity(nodeId,skill,draftItemId)??draftItemId,skill,level,seconds,zoneId,areaId,
+});
+export const TRAINING_GATHER_SOURCES=Object.freeze([
+ source('EQ2_GATHER_NODE_MOSS_FIBER','MOSS_FIBER','herbalism',1,40,'GREENFIELDS',null),
+ source('EQ2_THORN_FIBRE_PATCH','EQ2_THORN_FIBRE','herbalism',8,60,'IRONWOOD',null),
+ source('EQ2_DUNE_FIBRE_PATCH','EQ2_DUNE_FIBRE','herbalism',26,85,'SUNSCAR','ZONE_006'),
+ source('EQ2_SOUL_FIBRE_PATCH','EQ2_SOUL_FIBRE','herbalism',34,110,'SUNSCAR','ZONE_007'),
+ source('EQ2_T5_FROSTFLAX_PATCH','EQ2_T5_FROSTFLAX','herbalism',46,135,'FROSTMARCH','ZONE_011'),
+ source('EQ2_GATHER_NODE_GATHER_FROST_SALT','EQ2_GATHER_FROST_SALT','mining',46,145,'FROSTMARCH','ZONE_011'),
+]);
+type Source=typeof TRAINING_GATHER_SOURCES[number];
+type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string};
+type Stored={run:Run;status:'active'|'stopped'};
+type Result={itemId:string;quantity:number;actions:number;next:Run;stopped:boolean;discardedMs:number};
+const fail=(s:string):never=>{throw Error('eq2_training_gather_'+s);};
+const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
+const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+const digest=(secret:string)=>{if(typeof secret!=='string'||secret.length<16||secret.length>256)fail('invalid_service_key');return createHash('sha256').update(secret).digest('hex');};
+const cap=24*60*60*1000;
+export async function beginTrainingGather(db:StarterSqlDatabase,p:StarterPrincipal,activityId:string,nodeId:string,now:number,serviceKey:string){
+ if(!id(activityId)||!id(nodeId))fail('invalid_request');
+ const keyDigest=digest(serviceKey);
+ return db.transaction(async sql=>{
+  await lockOwner(sql,p,now);
+  const old=(await sql.query<Stored>('select run,status from eq2_starter_qa.training_gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,activityId])).rows[0];
+  if(old){if(old.run.characterId!==p.characterId||old.run.source.nodeId!==nodeId||old.run.keyDigest!==keyDigest)fail('activity_collision');return {replayed:true,...old};}
+  const source=TRAINING_GATHER_SOURCES.find(s=>s.nodeId===nodeId);if(!source)return fail('unknown_node');
+  const access=(await sql.query<{herbalism_xp:string;mining_xp:string}>('select w.herbalism_xp::text,w.mining_xp::text from eq2_starter_qa.training_wallets w join eq2_starter_qa.training_gather_access a on a.character_id=w.character_id where w.character_id=$1 and a.node_id=$2 and a.safe_route_verified=true',[p.characterId,nodeId])).rows[0];
+  if(!access)return fail('route_unavailable');
+  const xp=Number(source.skill==='herbalism'?access.herbalism_xp:access.mining_xp);
+  if(!int(xp)||professionLevelFromXpV2(xp)<source.level)fail('profession_level');
+  if((await sql.query("select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status='reserved'",[p.characterId])).rows.length)fail('active_processing');
+  if((await sql.query("select 1 from eq2_starter_qa.training_gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
+  const run:Run={...p,activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest};
+  await sql.query("insert into eq2_starter_qa.training_gather_runs(account_id,character_id,activity_id,run,status) values($1,$2,$3,$4::jsonb,'active')",[p.accountId,p.characterId,activityId,JSON.stringify(run)]);
+  return {replayed:false,status:'active' as const,run};
+ });
+}
+export async function claimTrainingGather(db:StarterSqlDatabase,p:StarterPrincipal,activityId:string,expectedRevision:number,stop:boolean,now:number,serviceKey:string){
+ if(!id(activityId)||!int(expectedRevision)||typeof stop!=='boolean')fail('invalid_request');
+ const keyDigest=digest(serviceKey);
+ return db.transaction(async sql=>{
+  await lockOwner(sql,p,now);
+  const stored=(await sql.query<Stored>('select run,status from eq2_starter_qa.training_gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,activityId])).rows[0];
+  if(!stored||stored.run.characterId!==p.characterId||stored.run.keyDigest!==keyDigest)return fail('unverified_activity');
+  const previous=(await sql.query<{receipt:Result}>('select receipt from eq2_starter_qa.training_gather_receipts where account_id=$1 and activity_id=$2 and revision=$3',[p.accountId,activityId,expectedRevision])).rows[0];
+  if(previous){if(previous.receipt.stopped!==stop)fail('revision_collision');return {replayed:true,receipt:previous.receipt};}
+  const r=stored.run;
+  if(stored.status!=='active'||r.revision!==expectedRevision||now<r.lastClaimAtMs)fail('stale_revision');
+  const elapsed=now-r.lastClaimAtMs,eligible=Math.min(cap,elapsed),cycleMs=r.source.seconds*1000;
+  const progress=r.remainderMs+eligible,actions=Math.floor(progress/cycleMs);
+  if(!int(r.ordinal+actions)||!int(r.revision+1))fail('counter_overflow');
+  let quantity=0;
+  for(let i=0;i<actions;i++){
+   const key=JSON.stringify([r.accountId,r.characterId,r.activityId,r.source.nodeId,r.startedAtMs,r.ordinal+i,'yield']);
+   quantity+=1+Math.floor(createHmac('sha256',serviceKey).update(key).digest().readUInt32BE(0)/4294967296*2);
+  }
+  const next:Run={...r,lastClaimAtMs:now,ordinal:r.ordinal+actions,revision:r.revision+1,remainderMs:stop?0:progress%cycleMs};
+  const receipt:Result={itemId:r.source.itemId,quantity,actions,next,stopped:stop,discardedMs:elapsed-eligible};
+  if(quantity){
+   const credit=await sql.query('insert into eq2_starter_qa.balances(character_id,material_id,quantity) values($1,$2,$3::bigint) on conflict(character_id,material_id) do update set quantity=eq2_starter_qa.balances.quantity+excluded.quantity where eq2_starter_qa.balances.quantity<=9007199254740991-excluded.quantity returning material_id',[p.characterId,r.source.itemId,quantity]);
+   if(credit.rows.length!==1)fail('output_overflow');
+  }
+  await sql.query('insert into eq2_starter_qa.training_gather_receipts(account_id,activity_id,revision,receipt) values($1,$2,$3,$4::jsonb)',[p.accountId,activityId,expectedRevision,JSON.stringify(receipt)]);
+  await sql.query('update eq2_starter_qa.training_gather_runs set run=$3::jsonb,status=$4 where account_id=$1 and activity_id=$2',[p.accountId,activityId,JSON.stringify(next),stop?'stopped':'active']);
+  return {replayed:false,receipt};
+ });
+}

@@ -15,7 +15,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
     runs-on: ubuntu-latest
     env:
-      CORE_SHA: 8c270608679c944fd42c8493b85b9f5ae7199368
+      CORE_SHA: 8716eb1dde7d2306970e384fa9383fcfaa58f19d
       COMMON_SHA: ab68226128b19bd3b8409eb488a51e3c37674869
       UI_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -99,3 +99,26 @@ jobs:
             source-revision.txt
             source-compile.log
           if-no-files-found: warn
+  equipment-history-and-rolls:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - name: Compile isolated archive, custody and disabled roll policy contracts
+        working-directory: backend
+        run: |
+          pnpm exec tsc --strict --skipLibCheck --esModuleInterop --target ES2022 --module NodeNext --moduleResolution NodeNext --noEmitOnError --rootDir src --outDir .eq2-history-build src/server/equipment/__tests__/equipment-crafting-v2-transaction.test.ts src/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.ts
+          node .eq2-history-build/server/equipment/__tests__/equipment-crafting-v2-transaction.test.js
+          node .eq2-history-build/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.js

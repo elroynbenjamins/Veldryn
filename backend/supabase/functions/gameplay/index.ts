@@ -49466,6 +49466,16 @@ function claimEventCommunityMilestone(state, percent, nowMs = Date.now()) {
 }
 
 // ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
+function validateFrostfallRedeemWindow(value) {
+  if (value === null) return void 0;
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Invalid Frostfall redeem projection.");
+  const { startsAt, endsAt } = value;
+  if (typeof startsAt !== "string" || typeof endsAt !== "string" || !Number.isFinite(Date.parse(startsAt)) || Date.parse(endsAt) - Date.parse(startsAt) !== 72 * 36e5) throw Error("Invalid Frostfall redeem window.");
+  return { startsAt, endsAt };
+}
+function frostfallRedeemFactor(window, atMs) {
+  return window && atMs >= Date.parse(window.startsAt) && atMs < Date.parse(window.endsAt) ? 1.1 : 1;
+}
 var ZERO = Object.freeze({
   gatheringSpeedBps: 0,
   skillXpBps: 0,
@@ -49507,8 +49517,8 @@ function winterHearthBonusesAt(windows, atMs) {
   }
   return result;
 }
-function winterHearthGatheringTimeline(input, windows) {
-  if (!windows.length) return combatTimeline({
+function winterHearthGatheringTimeline(input, windows, promo) {
+  if (!windows.length && !promo) return combatTimeline({
     ...input,
     preparationEncounters: 0,
     preparedCycleSeconds: input.cycleSeconds
@@ -49522,6 +49532,10 @@ function winterHearthGatheringTimeline(input, windows) {
     add(Date.parse(win.startsAt));
     add(Date.parse(win.endsAt));
   }
+  if (promo) {
+    add(Date.parse(promo.startsAt));
+    add(Date.parse(promo.endsAt));
+  }
   if (input.candy) {
     add(input.candy.startsAtMs);
     add(input.candy.endsAtMs);
@@ -49534,7 +49548,7 @@ function winterHearthGatheringTimeline(input, windows) {
     if (stop <= start) continue;
     const bps = winterHearthBonusesAt(windows, start).gatheringSpeedBps;
     const candy = !!input.candy && start >= input.candy.startsAtMs && start < input.candy.endsAtMs;
-    const effectiveCycle = input.cycleSeconds / (1 + bps / 1e4) / (candy ? 1.1 : 1);
+    const effectiveCycle = input.cycleSeconds / (1 + bps / 1e4) / frostfallRedeemFactor(promo, start) / (candy ? 1.1 : 1);
     const part = combatTimeline({
       startsAtMs: start,
       elapsedSeconds: (stop - start) / 1e3,
@@ -49555,7 +49569,7 @@ function candyXpAtCompletion(window, atMs) {
 }
 function seasonalActionXpFactor(state, atMs, kind, candyFactor = 1) {
   const bonus = WINTER_HEARTH_GUILD_RELEASED ? winterHearthBonusesAt(state.winterHearthBonusWindows ?? [], atMs) : void 0;
-  return candyFactor * (1 + (kind === "skill" ? bonus?.skillXpBps ?? 0 : bonus?.combatXpBps ?? 0) / 1e4);
+  return candyFactor * (1 + (kind === "skill" ? bonus?.skillXpBps ?? 0 : bonus?.combatXpBps ?? 0) / 1e4) * (kind === "skill" ? frostfallRedeemFactor(state.frostfallRedeemWindow, atMs) : 1);
 }
 function seasonalActionXpAverage(state, actions, kind) {
   return actions.length ? actions.reduce((sum, row) => sum + seasonalActionXpFactor(state, row.atMs, kind, row.candy ? 1.1 : 1), 0) / actions.length : 1;
@@ -55755,13 +55769,13 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     const specialtySpeed = g.skillId === "fishing" ? multipliers.fishingSpeedMultiplier : g.skillId === "herbalism" ? multipliers.herbalismSpeedMultiplier : 1;
     const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * pacing.timeMultiplier * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier * dailySupplySpeedMultiplier(state, "gathering_speed", elapsed));
     const elapsedMs = Math.min(offlineCapSeconds(state) * 1e3, Math.max(0, effectiveNowMs - state.activity.lastClaimAtMs));
-    const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length ? winterHearthGatheringTimeline({
+    const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length || state.frostfallRedeemWindow ? winterHearthGatheringTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
       elapsedSeconds: elapsedMs / 1e3,
       progressFraction: state.activity.progressFraction ?? 0,
       cycleSeconds: effectiveActionSeconds,
       candy: eventCandyWindow(state, "skill")
-    }, state.winterHearthBonusWindows) : combatTimeline({
+    }, WINTER_HEARTH_GUILD_RELEASED ? state.winterHearthBonusWindows ?? [] : [], state.frostfallRedeemWindow) : combatTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
       elapsedSeconds: elapsedMs / 1e3,
       progressFraction: state.activity.progressFraction ?? 0,
@@ -61923,6 +61937,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       if (state.character && loaded.walletGold !== null) state.character.gold = loaded.walletGold;
       state.guildSkillEffects = void 0;
       state.winterHearthBonusWindows = void 0;
+      state.frostfallRedeemWindow = validateFrostfallRedeemWindow(loaded.frostfallRedeemWindow === void 0 ? null : loaded.frostfallRedeemWindow);
       if (state.account.guildMember) {
         await Promise.all([
           (async () => {

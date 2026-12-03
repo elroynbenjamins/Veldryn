@@ -959,10 +959,10 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const toolPacing=tools?g.difficultyMultiplier*tools.timeMultiplier:pacing.timeMultiplier;
     const effectiveActionSeconds=g.seconds*GATHER_TIME_SCALE*toolPacing*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(multipliers.gatheringSpeedMultiplier*specialtySpeed*mastery.speed*affinity.speedMultiplier*gear.rateMultiplier*dailySupplySpeedMultiplier(state,'gathering_speed',elapsed));
     const elapsedMs=Math.min(offlineCapSeconds(state)*1000,Math.max(0,effectiveNowMs-state.activity.lastClaimAtMs));
-    const timeline=WINTER_HEARTH_GUILD_RELEASED&&state.winterHearthBonusWindows?.length
+    const timeline=(WINTER_HEARTH_GUILD_RELEASED&&state.winterHearthBonusWindows?.length)||state.frostfallRedeemWindow
       ?winterHearthGatheringTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,cycleSeconds:effectiveActionSeconds,
-        candy:eventCandyWindow(state,'skill')},state.winterHearthBonusWindows)
+        candy:eventCandyWindow(state,'skill')},WINTER_HEARTH_GUILD_RELEASED?state.winterHearthBonusWindows??[]:[],state.frostfallRedeemWindow)
       :combatTimeline({startsAtMs:state.activity.lastClaimAtMs,elapsedSeconds:elapsedMs/1000,
         progressFraction:state.activity.progressFraction??0,preparationEncounters:0,
         cycleSeconds:effectiveActionSeconds,preparedCycleSeconds:effectiveActionSeconds,

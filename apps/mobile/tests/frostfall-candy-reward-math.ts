@@ -78,3 +78,34 @@ ok(equipmentCraftingQueue(advanceForgeSupply(erased,end+3000)).find(x=>x.id==='e
 const speed= combatTimeline({startsAtMs:end,elapsedSeconds:100,progressFraction:0,preparationEncounters:0,cycleSeconds:10,preparedCycleSeconds:10,candy:{startsAtMs:end,endsAtMs:end+100000}});
 ok(speed.encounters.length===11,'Ten percent faster means 11 ten-second actions in 100 seconds');
 console.log('PASS Frostfall reward math: exact windows, combined XP, real crafting clocks, offline gathering/combat, class XP persistence, Forge freeze and replay');
+
+import {validateFrostfallRedeemWindow,frostfallRedeemFactor,winterHearthGatheringTimeline} from '../src/core/winter-hearth-bonus-windows';
+const promoStart=Date.UTC(2026,11,3,12),promoEnd=promoStart+72*3600000;
+const promo=validateFrostfallRedeemWindow({startsAt:new Date(promoStart).toISOString(),endsAt:new Date(promoEnd).toISOString()})!;
+ok(validateFrostfallRedeemWindow(null)===undefined,'No claim grants nothing');
+for(const invalid of [{startsAt:promo.startsAt,endsAt:new Date(promoEnd+1).toISOString()},{startsAt:'invalid',endsAt:promo.endsAt},{}]){
+ let rejected=false;try{validateFrostfallRedeemWindow(invalid);}catch{rejected=true;}ok(rejected,'Malformed or extended promotion rejected');
+}
+near(frostfallRedeemFactor(promo,promoStart-1),1,'No retroactive boost');
+near(frostfallRedeemFactor(promo,promoStart),1.1,'Boost starts at redemption');
+near(frostfallRedeemFactor(promo,promoEnd-1),1.1,'Last eligible millisecond');
+near(frostfallRedeemFactor(promo,promoEnd),1,'Expires exactly after 72h');
+near(seasonalActionXpFactor({frostfallRedeemWindow:promo},promoStart+1000,'skill'),1.1,'Skill XP without guild');
+near(seasonalActionXpFactor({frostfallRedeemWindow:promo},promoStart+1000,'combat'),1,'No combat XP');
+near(seasonalActionXpAverage({frostfallRedeemWindow:promo},[{atMs:promoStart-1,candy:false},{atMs:promoStart+1,candy:false},{atMs:promoEnd,candy:false}],'skill'),1+0.1/3,'Offline settlement only boosts eligible completions');
+const guildOverlap={...guild,startsAt:promo.startsAt,endsAt:promo.endsAt};
+near(seasonalActionXpFactor({winterHearthBonusWindows:[guildOverlap],frostfallRedeemWindow:promo},promoStart+1000,'skill',1.1),1.331,'Existing guild and candy bonuses independently multiply');
+const promoGather=(start:number,seconds:number,window?:typeof promo)=>winterHearthGatheringTimeline({startsAtMs:start,elapsedSeconds:seconds,progressFraction:0,cycleSeconds:10},[],window);
+ok(promoGather(promoStart,100,promo).encounters.length===11,'+10% gathering speed: 11 actions per 100 seconds');
+ok(promoGather(promoStart-100000,200,promo).encounters.length===21,'Gathering splits at activation');
+ok(promoGather(promoEnd-100000,200,promo).encounters.length===21,'Gathering splits at expiry');
+ok(promoGather(promoEnd,100,promo).encounters.length===10,'Expired reward leaves baseline pace');
+const pBase=startGathering(createCharacter(newGame(promoStart),'IRONWARDEN','PromoGather'),'GREENWOOD_TREE',promoStart);
+const pBoost={...pBase,frostfallRedeemWindow:promo};
+const pAt=promoStart+1800000;
+ok(previewActivityReward(pBoost,pAt).kills>previewActivityReward(pBase,pAt).kills,'Promotion applies to gathering simulation without guild or live event');
+ok(previewActivityReward(pBoost,pAt).xp>previewActivityReward(pBase,pAt).xp,'Promotion applies to skill XP simulation');
+const pClaim=claimActivity(pBoost,pAt);
+ok(pClaim.reward.xp===previewActivityReward(pBoost,pAt).xp,'Authoritative claim and preview agree');
+ok(claimActivity(pClaim.state,pAt).reward.xp===0,'No duplicate XP on same-clock settlement');
+console.log('PASS Frostfall redeem: exact 72h, independent guild/candy stacking, no combat bonus, gathering boundaries and claim replay');

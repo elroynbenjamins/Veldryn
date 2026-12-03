@@ -18,7 +18,7 @@ function dotVisual(tag?:string,damageType?:string):PersistentVisualV2{
  if(tag==='poison')return 'poison';
  if(tag==='burn'||damageType==='fire')return 'burn';
  if(tag==='frost'||damageType==='ice')return 'frost';
- if(tag==='hex'||damageType==='shadow')return 'hex';
+ if(tag==='hex')return 'hex';
  return 'dot';
 }
 export function projectPersistentVisualsV2(snapshot:StatusSnapshotV2|null,scope:{encounterId:string;actorId:string;serverCursorMs:number}):readonly PersistentVisualV2[]{

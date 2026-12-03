@@ -4,7 +4,7 @@ export type GuidanceTargetV2='food'|'activity'|'combat'|'gathering'|'crafting'|'
 export function tutorialActionV2(step:FirstSessionTutorialStep):{target:GuidanceTargetV2;label:string;hint:string;required:boolean}{
  const base={required:step.id==='food_setup'};
  switch(step.id){
-  case 'food_setup':return {...base,target:'food',label:'Review food setup',hint:'Tap your HP bar in the live game to choose food. Review your starting supplies first.'};
+  case 'food_setup':return {...base,target:'food',label:'Show HP control',hint:'Tap the highlighted HP control, then choose a food item.'};
   case 'first_hunt_collect':case 'first_skill_collect':case 'ironwood_scout_collect':return {...base,target:'activity',label:'Open current activity',hint:step.id==='ironwood_scout_collect'?'Collect the completed scouting route from the activity overview.':step.hint};
   case 'ironwood_scout':return {...base,target:'scouting',label:'Open scouting',hint:'World → Exploration → Scouting. Choose Trace Ironwood paths.'};
   case 'ironwood_travel':return {...base,target:'regions',label:'Open regions',hint:'World → Exploration → Regions & travel. Select Ironwood Forest.'};

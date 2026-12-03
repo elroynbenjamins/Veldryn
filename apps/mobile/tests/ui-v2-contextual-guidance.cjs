@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const model=read('src/core/contextual-guidance-v2.ts'),projector=read('src/core/first-session-tutorial.ts'),guide=read('src/components/OnboardingHubV2Review.tsx'),home=read('src/components/HomeDashboardV2Review.tsx'),card=read('src/components/ContextualGuideV2.tsx'),shell=read('src/dev/GameShellV2Review.tsx'),goals=read('src/components/GoalsHubV2Review.tsx');
 assert.match(guide,/firstSessionTutorialStep\(state\)/);assert.match(home,/firstSessionTutorialStep\(state\)/);assert.match(guide,/!availableOnly\|\|g.unlock\(state\)/);assert.match(guide,/unlocked\?<\>/);assert.match(guide,/Search game guide/);
-assert.match(card,/!action.required\?/);assert.match(card,/useState\(false\)/);assert.match(home,/next.priority==='urgent'/);assert.match(home,/Resume guidance/);assert.match(shell,/state=\{fixture\} dismissed=\{dismissedGuide\}/);assert.match(shell,/case 'activity':goHome\(\);setActivityOpen\(true\)/);assert.match(shell,/\|\|foodHelp\}/);assert.match(goals,/providedState\?\?localState/);
+assert.match(card,/!action.required\?/);assert.match(card,/useState\(false\)/);assert.match(home,/next.priority==='urgent'/);assert.match(home,/Resume guidance/);assert.match(shell,/state=\{fixture\} dismissed=\{dismissedGuide\}/);assert.match(shell,/case 'activity':Keyboard.dismiss\(\);setActivityOpen\(true\)/);assert.match(shell,/\|\|foodHelp\}/);assert.match(goals,/providedState\?\?localState/);
 assert.doesNotMatch(card+guide,/executeGameCommand|completeFirstSessionTutorialStep|claimQuest\(|AsyncStorage/);
 assert.doesNotMatch(read('App.tsx'),/ContextualGuideV2|OnboardingHubV2Review/);
 (async()=>{

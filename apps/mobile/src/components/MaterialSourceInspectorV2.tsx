@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useReviewNestedBackV2} from './ReviewBackScopeV2';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -24,6 +25,7 @@ export function MaterialSourceInspectorV2({itemId,onClose,returnLabel='Back'}:{i
  const current=path[path.length-1],data=itemSourcesReviewV2(current),resource=data.resource;
  const go=(id:string)=>{const next=pushMaterialReviewV2(path,id);if(next.length===path.length){setNotice('Already in this path, or depth limit reached.');return;}setNotice('');setUses(false);setLegacy(false);setPath(next);};
  const back=()=>{setNotice('');setUses(false);setLegacy(false);if(path.length>1)setPath(p=>p.slice(0,-1));else onClose();};
+ useReviewNestedBackV2(path.length>1,20,back);
  return <View style={s.details}>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>{data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':returnLabel} onPress={back}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>{path.map(id=>itemSourcesReviewV2(id).name).join(' › ')}</Text>

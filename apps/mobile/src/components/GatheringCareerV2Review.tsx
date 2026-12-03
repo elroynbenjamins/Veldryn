@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {useReviewNestedBackV2} from './ReviewBackScopeV2';
+import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
@@ -16,8 +18,9 @@ type Mode='resources'|'tools'|'progression';
 const names={mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
 const label=(s:string)=>s.replace(/_/g,' ');
 const floors=[1,12,24,36,48];
-export function GatheringCareerV2Review({initialMode='resources',onClose}:{initialMode?:Mode;onClose:()=>void}){
+export function GatheringCareerV2Review({initialMode='resources',onClose,guided=false}:{initialMode?:Mode;onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),[skill,setSkill]=useState<Profession>('mining'),[mode,setMode]=useState<Mode>(initialMode),[tier,setTier]=useState(1),[query,setQuery]=useState(''),[expanded,setExpanded]=useState<string|null>(null),[details,setDetails]=useState(false),[inspect,setInspect]=useState<string|null>(null);
+ useReviewNestedBackV2(!!inspect,10,()=>setInspect(null));
  const tierRows=GATHERING_CAREER_RESOURCES_V2.filter(r=>r.skill===skill&&r.tier===tier);
  const rows=tierRows.filter(r=>[r.name,r.family,r.region,...r.uses].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  const tools=skill==='herbalism'?[]:gatheringToolsFor(skill);
@@ -27,7 +30,7 @@ export function GatheringCareerV2Review({initialMode='resources',onClose}:{initi
   {inspect?<MaterialSourceInspectorV2 key={inspect} itemId={inspect} onClose={()=>setInspect(null)}/>:<>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,'gathering')}]}>Gathering careers</Text><GameButton compact title="Back" tone="secondary" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private 2.0 review · independent profession routes require verified travel access. No activities or rewards can start here.</Text>
-  <View style={s.wrap}>{PROFESSIONS.map(p=>chip(names[p],p===skill,()=>select(p)))}</View>
+  {guided&&mode==='resources'?<TutorialCueV2 label="Choose a gathering profession"/>:null}<View style={s.wrap}>{PROFESSIONS.map(p=>chip(names[p],p===skill,()=>select(p)))}</View>
   <TabsV2<Mode> domain="gathering" active={mode} onChange={m=>{setMode(m);setExpanded(null);setDetails(false);}} options={[{id:'resources',label:'Resources'},{id:'tools',label:'Tools & gear'},{id:'progression',label:'Progression'}]}/>
   {mode==='resources'?<>
    <StatStripV2 domain="gathering" items={[{label:'Tier',value:'T'+tier},{label:'Targeted resources',value:String(tierRows.filter(r=>r.kind==='targeted_node').length)},{label:'Rare discoveries',value:String(tierRows.filter(r=>r.kind==='bonus_discovery').length)}]}/>
@@ -35,7 +38,7 @@ export function GatheringCareerV2Review({initialMode='resources',onClose}:{initi
     <View style={s.wrap}>{Array.from({length:9},(_,i)=>i+1).map(n=>chip('T'+n,tier===n,()=>{setTier(n);setExpanded(null);setQuery('');}))}</View>
     <Text style={[typography.caption,{color:C.muted}]}>{tier>5?'Future catalogue only · no approved sources, rates or access.':'T1–T5 candidate catalogue · grouping does not establish unlocks.'}</Text>
     <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Find resources in selected tier" placeholder="Find resources…" placeholderTextColor={C.muted} style={[s.search,{color:C.text,borderColor:C.line,backgroundColor:C.panel}]}/>
-    {rows.filter(r=>r.kind==='targeted_node').map(r=><DisclosureV2 key={r.id} title={r.name} summary={label(r.family)} expanded={expanded===r.id} onToggle={()=>setExpanded(old=>old===r.id?null:r.id)}>
+    {rows.filter(r=>r.kind==='targeted_node').map(r=><DisclosureV2 key={r.id} title={r.name} guideCue={guided&&tier===1&&r===rows.find(row=>row.kind==='targeted_node')?'Inspect this resource':undefined} summary={label(r.family)} expanded={expanded===r.id} onToggle={()=>setExpanded(old=>old===r.id?null:r.id)}>
      <Text style={[typography.body,{color:C.text}]}>{r.existing?'Existing node identity · migration review':'Candidate source · registration pending'}</Text>
      {r.sourceLevel!==null?<Text style={[typography.caption,{color:C.muted}]}>Authored/candidate node level {r.sourceLevel} · not a verified entitlement</Text>:null}
      {r.seconds!==null?<Text style={[typography.caption,{color:C.muted}]}>Candidate cycle: {r.seconds}s · {r.min}–{r.max} resources</Text>:null}

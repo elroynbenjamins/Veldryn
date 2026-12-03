@@ -1,0 +1,37 @@
+name: Account erasure lock validation
+on:
+  pull_request:
+    paths:
+      - 'docs/operations/account-erasure-*-candidate.sql'
+      - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
+      - 'backend/tests/fixtures/account-erasure-lock-race.sh'
+      - '.github/workflows/account-erasure-lock-validation.yml'
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: veldryn_erasure_lock_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d veldryn_erasure_lock_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-ci-only
+      PGDATABASE: veldryn_erasure_lock_ci
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash -n backend/tests/fixtures/account-erasure-lock-race.sh
+      - run: bash backend/tests/fixtures/account-erasure-lock-race.sh

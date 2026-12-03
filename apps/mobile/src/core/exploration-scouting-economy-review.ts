@@ -17,7 +17,7 @@ export function scoutingCampOverview(state:ScoutState,authority:ScoutAuthority,r
   legacyClaims:legacy.filter(a=>a.status==='completed').map(a=>({id:a.assignmentId,missionId:a.missionId,claimKind:'legacy' as const})),
   campClaims:camps.filter(a=>a.endsAt<=now).map(a=>({id:a.assignmentId,missionId:a.missionId,characterId:a.characterId,claimKind:'scouting' as const}))};
 }
-export function scoutingProvisionQuote(quote:Quote,balances:{gold:number;materials:Readonly<Record<string,number>>},food:readonly CompanionStaminaFoodSelection[]){
+export function scoutingProvisionQuote(quote:Pick<Quote,'costs'|'healingHpRequired'>,balances:{gold:number;materials:Readonly<Record<string,number>>},food:readonly CompanionStaminaFoodSelection[]){
  const fail=(reason:string)=>({ok:false as const,reason});
  if(!Number.isSafeInteger(balances.gold)||balances.gold<quote.costs.gold)return fail('missing_gold');
  const required:Record<string,number>={...quote.costs.materials};const used=new Set<string>();let hp=0;

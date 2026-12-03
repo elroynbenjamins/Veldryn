@@ -64,3 +64,25 @@ assert.throws(()=>assertScoutingCompanionIdleReview(beforeClaim,'a','c2',['UNIT_
 assert.doesNotThrow(()=>assertScoutingCompanionIdleReview(l,'a','c2',['UNIT_001']));
 assert.throws(()=>assertScoutingCompanionIdleReview(l,'other','c2',['UNIT_001']),/owner_mismatch/);
 assert.throws(()=>assertScoutingCompanionIdleReview(l,'a','c2',['UNKNOWN']),/not_owned/);
+
+import {dispatchSpecialScoutingReview,claimSpecialScoutingReview} from '../src/core/exploration-scouting-settlement-review';
+const specialLedger:ScoutLedger={...l,wallets:{...l.wallets,c1:{gold:1000,materials:{TRAVEL_RATION:100}}}};
+const specialCmd={requestId:'special_001',missionId:'SCOUT_SPECIAL_GREENFIELDS',companionIds:['UNIT_001'],food:[{itemId:'TRAVEL_RATION',quantity:34}]};
+const specialStart=dispatchSpecialScoutingReview(specialLedger,'a','c1',specialCmd,10000000);
+assert.equal(specialStart.ledger.wallets.c1.gold,900);
+assert.equal(specialStart.ledger.wallets.c1.materials.TRAVEL_RATION,66);
+assert.equal(specialStart.ledger.account.xp,specialLedger.account.xp);
+assert.equal(dispatchSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd,10000001).ledger,specialStart.ledger);
+assert.throws(()=>dispatchSpecialScoutingReview(specialStart.ledger,'a','c2',{...specialCmd,requestId:'special_002'},10000001),/special_mission_already_reserved/);
+assert.throws(()=>dispatchCampReview(specialStart.ledger,'a','c1',{...mission,requestId:'camp_002'},10000001,seed),/companion_unavailable/);
+assert.throws(()=>assertScoutingCompanionIdleReview(specialStart.ledger,'a','c2',['UNIT_001']),/companion_unavailable/);
+assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','c2',specialCmd.requestId,specialStart.receipt.endsAt),/owner_mismatch/);
+assert.throws(()=>claimSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt-1),/not_ready/);
+const specialPaid=claimSpecialScoutingReview(specialStart.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt);
+assert.equal(specialPaid.ledger.wallets.c1.materials.GREENWOOD_LOG,8);
+assert.equal(specialPaid.ledger.wallets.c1.materials.COPPER_ORE,6);
+assert.equal(specialPaid.claim.landmark.discovered,true);
+assert.equal(specialPaid.ledger.account.xp,specialLedger.account.xp);
+assert.equal(claimSpecialScoutingReview(specialPaid.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt+1).ledger,specialPaid.ledger);
+assert.throws(()=>dispatchSpecialScoutingReview(specialPaid.ledger,'a','c1',{...specialCmd,requestId:'special_003'},specialStart.receipt.endsAt+1),/special_mission_already_reserved/);
+assert.doesNotThrow(()=>assertScoutingCompanionIdleReview(specialPaid.ledger,'a','c2',['UNIT_001']));

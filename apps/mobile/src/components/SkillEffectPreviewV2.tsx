@@ -1,16 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {ClassId} from '../core/types';
-import {EFFECT_BUDGET_V2,EFFECT_ACCENT_COLORS_V2,skillVisualV2,type EffectQualityV2,type SkillEffectShapeV2} from '../content/skill-effects-v2';
+import {EFFECT_BUDGET_V2,EFFECT_ACCENT_COLORS_V2,skillVisualV2,statusVisualV2,type StatusVisualIdV2,type EffectQualityV2,type SkillEffectShapeV2} from '../content/skill-effects-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {typography} from '../theme/theme';
 const qualities:readonly EffectQualityV2[]=['off','minimal','standard','enhanced'];
 const selfShapes:readonly SkillEffectShapeV2[]=['shield','heal','aura','cleanse','dash'];
 const projectileShapes:readonly SkillEffectShapeV2[]=['arrow','volley','bolt','chain'];
 /** Decorative, opt-in skill or capstone demonstration; does not execute an ability. */
-export function SkillEffectPreviewV2({classId,name,variant,capstone=false}:{classId:ClassId;name:string;variant?:string;capstone?:boolean}){
+export function SkillEffectPreviewV2({classId,name,variant,capstone=false,status}:{classId:ClassId;name:string;variant?:string;capstone?:boolean;status?:StatusVisualIdV2}){
  const C=useGameTheme(),[showVariant,setShowVariant]=useState(true);
- const visual=skillVisualV2(classId,name,showVariant?variant:undefined,capstone);
+ const visual=status?statusVisualV2(status):skillVisualV2(classId,name,showVariant?variant:undefined,capstone);
  const [quality,setQuality]=useState<EffectQualityV2>('standard');
  const [reduced,setReduced]=useState(true),[active,setActive]=useState(AppState.currentState==='active');
  const [visible,setVisible]=useState(false);
@@ -25,7 +25,7 @@ export function SkillEffectPreviewV2({classId,name,variant,capstone=false}:{clas
   const app=AppState.addEventListener('change',value=>{stop();setVisible(false);setActive(value==='active');});
   return()=>{mounted=false;motion.remove();app.remove();stop();};
  },[progress]);
- useEffect(()=>{stop();setVisible(false);},[classId,name,variant,capstone,showVariant,quality,progress]);
+ useEffect(()=>{stop();setVisible(false);},[classId,name,variant,capstone,status,showVariant,quality,progress]);
  const play=()=>{
   stop();setVisible(false);
   if(!active||AppState.currentState!=='active'||!visual||quality==='off')return;
@@ -38,15 +38,15 @@ export function SkillEffectPreviewV2({classId,name,variant,capstone=false}:{clas
  if(!visual)return null;
  const shape=visual.shape,color=visual.color,budget=EFFECT_BUDGET_V2[quality],accent=visual.accent;
  const accentColor=accent?EFFECT_ACCENT_COLORS_V2[accent]:color;
- const own=selfShapes.includes(shape),projectile=projectileShapes.includes(shape),slash=shape==='slash'||shape==='flurry'||shape==='dash';
+ const own=status?['barrier','healing','ward','haste','cleanse'].includes(status):selfShapes.includes(shape),projectile=projectileShapes.includes(shape),slash=shape==='slash'||shape==='flurry'||shape==='dash';
  const cross=shape==='heal'||shape==='cleanse',ring=shape==='shield'||shape==='aura'||shape==='challenge'||shape==='mark'||shape==='rune'||shape==='burst'||shape==='quake';
  const count=visible&&active?budget:0;
  const opacity=reduced?1:progress.interpolate({inputRange:[0,.12,.65,1],outputRange:[0,1,.9,0]});
  const travel=progress.interpolate({inputRange:[0,1],outputRange:[-72,0]});
  const scale=progress.interpolate({inputRange:[0,1],outputRange:[.65,1.3]});
  return <View style={[s.root,{borderColor:C.line}]}>
-  <Text style={[typography.bodyStrong,{color:C.text}]}>{capstone?'Capstone animation':showVariant&&variant?variant+' · animation':'Base skill animation'}</Text>
-  {variant&&!capstone?<Pressable accessibilityRole="button" onPress={()=>setShowVariant(v=>!v)} style={[s.option,{borderColor:C.line}]}><Text style={[typography.caption,{color:C.text}]}>{showVariant?'View base effect':'View selected variant effect'}</Text></Pressable>:null}
+  <Text style={[typography.bodyStrong,{color:C.text}]}>{status?name+' · effect sample':capstone?'Capstone animation':showVariant&&variant?variant+' · animation':'Base skill animation'}</Text>
+  {variant&&!capstone&&!status?<Pressable accessibilityRole="button" onPress={()=>setShowVariant(v=>!v)} style={[s.option,{borderColor:C.line}]}><Text style={[typography.caption,{color:C.text}]}>{showVariant?'View base effect':'View selected variant effect'}</Text></Pressable>:null}
   <View style={s.options}>{qualities.map(q=><Pressable key={q} accessibilityRole="button" accessibilityState={{selected:quality===q}} onPress={()=>setQuality(q)} style={[s.option,{borderColor:quality===q?C.selectionLine:C.line,backgroundColor:quality===q?C.selection:C.panel}]}><Text style={[typography.caption,{color:C.text}]}>{q==='off'?'Off':q==='minimal'?'Minimal':q==='standard'?'Standard':'Enhanced'}</Text></Pressable>)}</View>
   <View style={[s.stage,{backgroundColor:C.stage,borderColor:C.line}]} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
    <View style={[s.actor,{left:'18%',borderColor:C.good}]}><View style={[s.head,{backgroundColor:C.good}]}/><View style={[s.body,{backgroundColor:C.good}]}/></View>

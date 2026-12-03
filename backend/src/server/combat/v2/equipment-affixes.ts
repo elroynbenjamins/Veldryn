@@ -291,3 +291,37 @@ export function compileOriginalFrozenForgeAffixesV2(
  // policy exception or generic affix snapshot can reach this branch.
  return compileAffixesWithSourcePolicy(actor,rows,policy,true,true);
 }
+
+/** Isolated launch QA only. Generic combat and historical Forge entrypoints
+ * remain unchanged. The issuer callback MUST read a trusted fixture ledger;
+ * structural roll validation alone is not ownership or entropy proof.
+ * No production route may call this entrypoint. */
+export function compileVerifiedCoreCandidateAffixesQA(
+ actor:CombatantDefinition,
+ principal:{accountId:string;characterId:string;classId:string;level:number},
+ selected:readonly {candidateId:string;slot:GearSlotV2}[],
+ lookup:(id:string)=>import('../../equipment/equipment-crafting-v2-core-catalogue').CoreContract|undefined,
+ readVerified:(id:string)=>{accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;roll:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollCandidate;mayMint:false;mayEquip:false}|undefined,
+ verifyRoll:(roll:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollCandidate,identity:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollIdentity)=>boolean,
+ policy:ServerAffixPolicyV2,
+):CompiledEquipmentAffixesV2{
+ if(!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
+ actor.level!==principal.level||!Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||
+ !selected.length||selected.length>10)throw Error('core_candidate_qa_scope');
+ const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{
+  const r=readVerified(s.candidateId);
+  if(!r||r.candidateId!==s.candidateId||r.accountId!==principal.accountId||r.characterId!==principal.characterId||
+  r.equippedSlot!==s.slot||r.mayMint!==false||r.mayEquip!==false)throw Error('core_candidate_qa_custody');
+  const c=lookup(r.roll.recipeId);
+  if(!c||c.version!=='eq2-core-assembly-candidate-v1'||c.rollVersion!=='eq2-core-roll-candidate-v1'||
+  c.identity.pieceId!==r.roll.pieceId||c.template.template.slot!==s.slot||
+  (c.template.template.role!=='all'&&c.template.template.role!==actor.role)||
+  (c.template.template.classRestriction&&c.template.template.classRestriction!==principal.classId)||
+  principal.level<c.terms.wearLevelCandidate||c.template.innate.length!==0||
+  !verifyRoll(r.roll,c.identity))throw Error('core_candidate_qa_contract');
+  return {instanceId:r.candidateId,slot:s.slot,tier:'T'+r.roll.tier,rarity:r.roll.rarity,quality:r.roll.quality,
+   affixes:r.roll.affixes.map(a=>{const def=EQUIPMENT_AFFIXES_V2[a.id];if(!def||def.unit!==a.unit||def.runtime!=='supported')throw Error('core_candidate_qa_affix');
+    return {id:a.id,value:a.percent/100};})};
+ });
+ return compileAffixesWithSourcePolicy(actor,rows,policy,true,true);
+}

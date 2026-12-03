@@ -86,3 +86,5 @@ Preserve 1.x and all independent profession source requirements. The hidden comb
 
 ### Frostmarch pre-boss material audit
 All 23 raw identities in the existing Frostmarch source review map to the launch area/enemy ladder; 13 ordinary combat sources, 9 gathering candidates, and one post-boss Frozen Heart. Recursive inspection of eight existing sample bills finds seven pre-boss examples with candidate combat floors at or below 58 and the Frozen Heart example at 60 after the boss. Profession levels remain verbatim (even >60), and independent safe travel remains an explicit prerequisite. This is a structural audit, not registration or an audit of every 469 recipe. The native audit verifies exact source IDs and recursive dependencies. Full equipment source/recipe authority remains a release gate. XP thresholds at 45 and 60: 21332676 and 61113440.
+
+Pacing refinement: supersede stepped 12/16/20-hour targets with a smooth linear 12h at level 26 to 20h at level 59; fixed 60-second reference rewards increase monotonically at every level, including the 44→45 transition. This is a candidate reference model, not an actual runtime XP award or release-time promise.

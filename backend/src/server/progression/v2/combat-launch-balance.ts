@@ -49,7 +49,8 @@ export const LAUNCH_MOBILE_HUNT_LEVELS=Object.freeze(mobileHunts.map(([id,zoneId
  * Target hours are calibration assumptions, not measured player times. */
 export function launchCombatXpBudget(level:number,referenceSeconds:number){
  if(!Number.isSafeInteger(level)||level<26||level>=COMBAT_LEVEL_CAP_V2||!Number.isSafeInteger(referenceSeconds)||referenceSeconds<10||referenceSeconds>300)throw Error('invalid_launch_xp_budget');
- const hours=level<36?12:level<45?16:20;
+ // Smooth target effort across region transitions; avoid a lower reward at 45.
+ const hours=12+(level-26)*8/33;
  const nextLevelXp=combatXpForNextLevelV2(level);
  return {level,referenceSeconds,targetHours:hours,nextLevelXp,xpPerVictory:Math.max(1,Math.round(nextLevelXp*referenceSeconds/(hours*3600))),releaseEnabled:false as const};
 }

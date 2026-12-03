@@ -163,6 +163,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const historicalOther=structuredClone(other);
  const historicalWeave=historicalOther.regions.find(r=>r.region==='Frostmarch').components.find(c=>c.id==='EQ2_FROSTFLAX_WEAVE');
  historicalWeave.inputs={EQ2_FROSTFLAX:3,EQ2_FROSTCLOTH:1};
- const before=generateIndividualRecipes(crosswalk(input,sun,historicalOther,evidence,{historicalPools:true}),baseline,sun,historicalOther);
+ const historicalSun=structuredClone(sun);
+ historicalSun.components.find(c=>c.id==='EQ2_GLASSBOUND_ALLOY_BAR').inputs={SUNSTONE_INGOT:2,EQ2_GLASSBOUND_DUST:1,AMBERGLASS:1};
+ const before=generateIndividualRecipes(crosswalk(input,historicalSun,historicalOther,evidence,{historicalPools:true}),baseline,historicalSun,historicalOther);
  console.log(JSON.stringify({...after,diversity:compareComponentDiversity(before,after)},null,2));
 }

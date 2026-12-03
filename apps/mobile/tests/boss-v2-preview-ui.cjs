@@ -83,7 +83,22 @@ assert.match(renderer,/pointerEvents="none"/);
 assert.match(renderer,/height:58/);
 assert.match(combatReview,/element=\{elementSample\}/);
 assert.match(combatReview,/sampleId=\{id\}/);
-assert.match(skillPreview,/<ElementPixelEffectV2 element=\{element\}/);
+assert.match(skillPreview,/<ElementPixelSequenceV2 element=\{element\} progress=\{progress\} staticOnly=\{reduced\|\|quality===\x27minimal\x27\}/);
 for(const src of [pixels,renderer])assert.doesNotMatch(src,/\bfetch\(|setInterval|setTimeout|Date\.now|AsyncStorage|supabase\./);
 for(const screen of [app,combat,worldBoss])assert.doesNotMatch(screen,/ElementPixelEffectV2|BossCastTellV2|elemental-effects-v2/);
 console.log('PASS: six bounded elemental pixel motifs, seven boss tells, validated cast projection and private review isolation');
+
+const outerFrames=JSON.parse(pixels.match(/ELEMENT_PIXEL_OUTER_FRAMES_V2=(.+) as const;/)[1]);
+assert.deepEqual(Object.keys(outerFrames).sort(),artRows.map(row=>row[1]).sort());
+for(const [name,frames] of Object.entries(outerFrames)){
+ assert.equal(frames.length,2);
+ for(const frame of frames){
+  assert.equal(frame.length,9);
+  assert.ok(frame.every(row=>/^[.123]{9}$/.test(row)),name);
+ }
+ assert.notDeepEqual(frames[0],frames[1]);
+}
+assert.match(renderer,/progress.interpolate/);
+assert.match(renderer,/if\(staticOnly\)return <ElementPixelEffectV2/);
+assert.doesNotMatch(renderer,/addListener|setInterval|setTimeout/);
+console.log('PASS: 18 authored elemental frames and native-progress/static rendering contract');

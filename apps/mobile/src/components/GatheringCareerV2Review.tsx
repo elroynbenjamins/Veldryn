@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useReviewNestedBackV2} from './ReviewBackScopeV2';
 import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -19,6 +20,7 @@ const label=(s:string)=>s.replace(/_/g,' ');
 const floors=[1,12,24,36,48];
 export function GatheringCareerV2Review({initialMode='resources',onClose,guided=false}:{initialMode?:Mode;onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),[skill,setSkill]=useState<Profession>('mining'),[mode,setMode]=useState<Mode>(initialMode),[tier,setTier]=useState(1),[query,setQuery]=useState(''),[expanded,setExpanded]=useState<string|null>(null),[details,setDetails]=useState(false),[inspect,setInspect]=useState<string|null>(null);
+ useReviewNestedBackV2(!!inspect,10,()=>setInspect(null));
  const tierRows=GATHERING_CAREER_RESOURCES_V2.filter(r=>r.skill===skill&&r.tier===tier);
  const rows=tierRows.filter(r=>[r.name,r.family,r.region,...r.uses].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  const tools=skill==='herbalism'?[]:gatheringToolsFor(skill);

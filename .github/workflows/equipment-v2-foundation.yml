@@ -17,6 +17,9 @@ on:
       - 'backend/tsconfig.json'
       - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
+      - 'backend/tests/eq2-training-sql-disposable.cjs'
+      - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
+      - 'backend/src/server/progression/v2/character-progression.ts'
       - 'backend/tests/eq2-fabric-utility-review.cjs'
       - 'docs/2-0/tailoring-training-parity-review-v1.json'
       - 'apps/mobile/src/content/gathering-tools.ts'
@@ -81,6 +84,9 @@ jobs:
       - name: Validate durable starter material settlement in disposable SQL
         working-directory: backend
         run: node tests/eq2-starter-material-sql-disposable.cjs
+      - name: Validate durable five-tier training and canonical Frostmarch identities
+        working-directory: backend
+        run: node tests/eq2-training-sql-disposable.cjs
       - name: Validate concrete non-equipment fabric consumer bills
         working-directory: backend
         run: |

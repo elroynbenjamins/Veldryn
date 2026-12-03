@@ -12,11 +12,15 @@ const ownerValid=o=>uuid(o?.accountId)&&uuid(o.sessionId)&&uuid(o.expectedAppAcc
 const immutable=['transactionId','originalTransactionId','productId','canonicalId','appAccountToken','purchaseDate'];
 // Only a confirmed COMMIT may produce a durable receipt. Discard a connection
 // after any uncertain transaction/commit outcome; never retry implicitly.
-async function transaction(pool,work){
+async function transaction(pool,kind,work){
  let c;let begun=false,committing=false,discard=false;
  try{
   c=await pool.connect();
   await c.query('BEGIN');begun=true;
+  const identity=await c.query('select current_user::text as role_name, session_user::text as login_name');
+  if(identity?.rows?.length!==1||
+   identity.rows[0]?.role_name!==`veldryn_apple_interactive_${kind}_candidate`||
+   identity.rows[0]?.login_name!==`veldryn_apple_interactive_${kind}_login`)fail('database_identity');
   await c.query("SET LOCAL statement_timeout = '10s'");
   await c.query("SET LOCAL lock_timeout = '3s'");
   const result=await work(c);
@@ -42,15 +46,17 @@ function sequence(raw){
  if(!Number.isSafeInteger(n)||n<=0)fail('invalid_sequence');
  return n;
 }
-export function createAppleSettlementDatabase({config,pool,now=Date.now}){
+export function createAppleSettlementDatabase({config,permanentPool,supporterPool,now=Date.now}){
  requireStage(config);
- if(!pool||typeof pool.connect!=='function')fail('database_configuration');
+ if(config.interactiveIdentityVerified!==true||typeof permanentPool?.connect!=='function'||
+  (config.supporterConfirmed===true&&(typeof supporterPool?.connect!=='function'||supporterPool===permanentPool)))
+  fail('database_configuration');
  return Object.freeze({
   async allocateSequence(binding){
    requireStage(config);
    if(config.supporterConfirmed!==true||!uuid(binding?.accountId)||!uuid(binding.sessionId)||!uuid(binding.appAccountToken)||!tid(binding.originalTransactionId))fail('invalid_binding');
    const args=[binding.accountId,binding.sessionId,binding.appAccountToken,binding.originalTransactionId];
-   return transaction(pool,async c=>sequence(one(await c.query('select private.apple_allocate_subscription_request_candidate($1::uuid,$2::uuid,$3::uuid,$4::text) as sequence_id',args)).sequence_id));
+   return transaction(supporterPool,'supporter',async c=>sequence(one(await c.query('select private.apple_allocate_subscription_request_candidate($1::uuid,$2::uuid,$3::uuid,$4::text) as sequence_id',args)).sequence_id));
   },
   async commitVerifiedSettlement({owner,transaction:t,subscription}){
    requireStage(config);
@@ -70,7 +76,8 @@ export function createAppleSettlementDatabase({config,pool,now=Date.now}){
     query='select private.apple_commit_subscription_candidate($1::uuid,$2::uuid,$3::uuid,$4::text,$5::bigint,$6::text,$7::bigint,$8::bigint,$9::bigint,$10::bigint,$11::bigint,$12::integer,$13::bigint,$14::boolean,$15::boolean,$16::timestamptz) as receipt';
     args=[account,session,token,t.originalTransactionId,evidence.requestSequence,v.transactionId,v.purchaseDate,v.signedDate,v.expiresDate,v.revocationDate,r.signedDate,evidence.status,r.gracePeriodExpiresDate??null,r.isInBillingRetryPeriod===true,r.autoRenewStatus===1,new Date(evidence.observedAt).toISOString()];
    }else fail('product_unavailable');
-   const receipt=await transaction(pool,async c=>{
+   const kind=t.productId==='Supporter'?'supporter':'permanent';
+   const receipt=await transaction(kind==='supporter'?supporterPool:permanentPool,kind,async c=>{
     const r=one(await c.query(query,args)).receipt;
     if(!r||r.accountId!==account||r.transactionId!==t.transactionId||r.productId!==t.productId||!['delivered','already_delivered','not_entitled','review'].includes(r.disposition))fail('receipt_binding');
     return {accountId:account,transactionId:t.transactionId,productId:t.productId,disposition:r.disposition};

@@ -1,0 +1,47 @@
+# Temporary branch-only validation and generated Edge rebuild; remove before merging.
+name: Frostfall NPC entry hotfix validation
+on:
+  push:
+    branches: [hotfix/frostfall-npc-entry-20261203]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: frostfall-npc-entry-hotfix
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/hotfix/frostfall-npc-entry-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Build and verify online runtime
+        run: |
+          pnpm --dir backend build:online
+          node backend/dist/online/backend/online/tests/event-expedition-runtime.js
+          node backend/dist/online/backend/online/tests/event-currency-promotion.js
+          node backend/dist/online/backend/online/tests/social-echo-recruitment.js
+          node backend/dist/online/backend/online/tests/qmode-runtime.js
+          node tools/verify-gameplay-edge.mjs
+      - name: Commit only canonical Edge artifacts
+        run: |
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(edge): rebuild Frostfall NPC entry hotfix"
+          git push origin HEAD:refs/heads/hotfix/frostfall-npc-entry-20261203

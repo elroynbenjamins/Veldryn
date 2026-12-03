@@ -148,3 +148,8 @@ create table eq2_save_qa.special_scout_titles(account_id text not null,milestone
 alter table eq2_save_qa.special_scout_titles enable row level security;
 revoke all on eq2_save_qa.special_scout_titles from public;
 create trigger immutable_special_scout_title before update or delete on eq2_save_qa.special_scout_titles for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+
+-- Disposable Faith escrow, coupled to the shared external activity lease.
+create table eq2_save_qa.faith_activity_jobs(activity_id text primary key references eq2_save_qa.external_activity_leases(activity_id),job jsonb not null check(jsonb_typeof(job)='object'),receipt jsonb check(receipt is null or jsonb_typeof(receipt)='object'));
+alter table eq2_save_qa.faith_activity_jobs enable row level security;
+revoke all on eq2_save_qa.faith_activity_jobs from public;

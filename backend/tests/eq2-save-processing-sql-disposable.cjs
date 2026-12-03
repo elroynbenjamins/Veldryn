@@ -337,6 +337,35 @@ async function main(){
   }
   const externalEnd=(await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[ep.accountId])).rows[0];
   assert.equal(externalEnd.revision,'6');assert.deepEqual(externalEnd.state,externalState);
+  // Base Faith escrow uses canonical tier terms, never caller reward amounts.
+  const {beginSavedFaithActivityQA,stopSavedFaithActivityQA,SAVE_FAITH_ACTIVITY_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-faith-activity-save-sql.js');
+  assert.equal(SAVE_FAITH_ACTIVITY_RELEASED,false);
+  const faithState=structuredClone(externalState);
+  faithState.character.faith={xp:0,selectedBlessingIds:{},favoriteBlessingIds:[],hideWeakerBlessings:true};
+  faithState.skills=[{skillId:'faith',xp:0}];faithState.inventory.stacks=[{itemId:'HOLY_WATER',quantity:2}];faithState.bank.stacks=[{itemId:'HOLY_WATER',quantity:3}];
+  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[ep.accountId,JSON.stringify(faithState)]);
+  const faithReq={activityId:'faith-escrow',tierId:'FAITH_QUIET',count:'all',expectedRevision:6};
+  const faithStart=()=>beginSavedFaithActivityQA(db,ep,faithReq,3000000);
+  const faithBegun=await Promise.all(Array.from({length:16},()=>faithStart()));
+  assert.equal(faithBegun.filter(x=>!x.replayed).length,1);assert.equal(faithBegun[0].job.count,5);
+  assert.equal(faithBegun[0].job.startRevision,8);
+  const faithRead=async()=> (await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[ep.accountId])).rows[0];
+  const heldFaith=await faithRead();assert.deepEqual(heldFaith.state.inventory.stacks,[]);assert.deepEqual(heldFaith.state.bank.stacks,[]);
+  await assert.rejects(()=>stopSavedFaithActivityQA(db,ep,'faith-escrow',7,3060000),/invalid_terms/);
+  const stopFaith=()=>stopSavedFaithActivityQA(db,ep,'faith-escrow',8,3030000);
+  const fullFaith=structuredClone(heldFaith.state);fullFaith.bank.capacity=0;
+  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[ep.accountId,JSON.stringify(fullFaith)]);
+  const blockedFaith=await faithRead();await assert.rejects(()=>stopFaith(),/storage_full/);assert.deepEqual(await faithRead(),blockedFaith);
+  assert.equal((await sql("select status from eq2_save_qa.external_activity_leases where activity_id='faith-escrow'")).rows[0].status,'active');
+  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[ep.accountId,JSON.stringify(heldFaith.state)]);
+  const stoppedFaith=await Promise.all(Array.from({length:16},()=>stopFaith()));
+  assert.equal(stoppedFaith.filter(x=>!x.replayed).length,1);
+  assert.equal(stoppedFaith[0].receipt.completed,1);assert.equal(stoppedFaith[0].receipt.xp,90);
+  assert.equal(stoppedFaith[0].receipt.inventoryRefund,1);assert.equal(stoppedFaith[0].receipt.bankRefund,3);
+  const finalFaith=await faithRead();assert.equal(finalFaith.revision,'10');
+  assert.equal(finalFaith.state.character.faith.xp,90);assert.equal(finalFaith.state.skills[0].xp,90);
+  assert.deepEqual(finalFaith.state.inventory.stacks,[{itemId:'HOLY_WATER',quantity:1}]);assert.deepEqual(finalFaith.state.bank.stacks,[{itemId:'HOLY_WATER',quantity:3}]);
+  assert.equal(finalFaith.state.character.gold,1000);
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
   await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);

@@ -1,4 +1,3 @@
-import {View} from 'react-native';
 import {itemDef} from '../content/items';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';
 import {GatheringToolArtwork} from './GatheringToolArtwork';
@@ -18,6 +17,6 @@ export function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
  let item:ReturnType<typeof itemDef>;
  try{item=itemDef(itemId)}catch{return <UiIcon name="inventory" size={size}/>;}
  if(item.type==='tool'&&hasGatheringToolArtwork(itemId))return <GatheringToolArtwork itemId={itemId} size={size} framed={false}/>;
- if(item.type==='gear'&&hasEquipmentArtwork(item))return <View style={{width:size,height:size,overflow:'hidden',alignItems:'center',justifyContent:'center'}}><View style={{width:48,height:48,transform:[{scale:size/48}]}}><EquipmentArtwork item={item} compact framed={false}/></View></View>;
+ if(item.type==='gear'&&hasEquipmentArtwork(item))return <EquipmentArtwork item={item} size={size} compact framed={false}/>;
  return <UiIcon name="inventory" size={size}/>;
 }

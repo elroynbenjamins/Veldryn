@@ -14,7 +14,11 @@ export const defaultEquipmentBrowserFiltersV2:EquipmentBrowserFiltersV2={
 const piecesById=new Map(EQUIPMENT_V2_ALL_CRAFTABLE_PIECES.map(piece=>[piece.id,piece] as const));
 const setsById=new Map(EQUIPMENT_V2_SETS.map(set=>[set.id,set] as const));
 const recipesByOutput=new Map<string,(typeof EQUIPMENT_V2_RECIPES)[number][]>();
+// Keep historical recipe definitions available for compatibility checks, but
+// never expose alternate routes in the launch browser.
 for(const recipe of EQUIPMENT_V2_RECIPES){
+ if(recipe.route!=='foundation')continue;
+ if(recipesByOutput.has(recipe.outputId))throw Error('duplicate_eq2_launch_recipe:'+recipe.outputId);
  const rows=recipesByOutput.get(recipe.outputId)??[];
  rows.push(recipe);recipesByOutput.set(recipe.outputId,rows);
 }

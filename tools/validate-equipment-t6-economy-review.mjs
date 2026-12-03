@@ -37,6 +37,7 @@ function audit(data, foundation) {
  check(rates.every(r=>data.trainingRates.some(q=>q.id===r.id&&Math.abs(q.selfSourceXpPerHour-r.selfSourceXpPerHour)<1e-8&&q.processingXpPerHour===r.processingXpPerHour)),'stored rate recomputation');
  const ratio=Math.max(...rates.map(r=>r.selfSourceXpPerHour))/Math.min(...rates.map(r=>r.selfSourceXpPerHour));
  check(ratio<=1.05,'self-source parity');
+ check(componentRecipes.every(c=>c.inputs.every(i=>raw.has(i.materialId)&&raw.get(i.materialId).skill!=='combat')),'full-chain training: no nested profession XP');
  return {errors,rates,ratio,profiles:new Set(equipmentRecipes.map(r=>r.inputs.map(i=>i.materialId).join('|'))).size};
 }
 const load=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));

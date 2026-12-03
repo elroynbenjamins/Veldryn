@@ -6,7 +6,7 @@ export interface VisualReplayEventV2{
  readonly atMs:number;readonly type:string;readonly actorId?:string;readonly targetId?:string;
  readonly abilityId?:string;readonly amount?:number;readonly critical?:boolean;
 }
-export interface VisualReplayCursorV2{readonly encounterId:string;readonly atMs:number;readonly consumed:number}
+export interface VisualReplayCursorV2{readonly encounterId:string;readonly atMs:number;readonly consumed:number;readonly foreground:boolean}
 export type ReplayCueKindV2='hit'|'critical'|'miss'|'heal'|'shield'|'periodic_damage'|'periodic_heal'|'passive'|'capstone';
 export interface ReplayCueV2{readonly index:number;readonly atMs:number;readonly actorId:string;readonly targetId?:string;readonly abilityId?:string;readonly kind:ReplayCueKindV2}
 export const REPLAY_CUE_CAP_V2=4;
@@ -28,7 +28,7 @@ function cueKind(e:VisualReplayEventV2):ReplayCueKindV2|undefined{
 }
 /** First mount, background/resume, identity change or rewind consume history
  * silently. Equal-timestamp appends are consumed by event index, not clock.
- * The caller must reset the cursor if an authenticated replay is replaced.
+ * The caller must reset the cursor on replay replacement or lifecycle changes\n * that occurred without a projection call.
  */
 export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
  const {encounterId,actorIds,events,serverCursorMs,foreground,previous}=input;
@@ -41,8 +41,8 @@ export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly 
   if(!e||!safeInt(e.atMs)||e.atMs<last)return empty;
   last=e.atMs;if(e.atMs<=serverCursorMs)count++;
  }
- const cursor={encounterId,atMs:serverCursorMs,consumed:count};
- if(!foreground||!previous||previous.encounterId!==encounterId||!safeInt(previous.atMs)||!safeInt(previous.consumed)||previous.atMs>serverCursorMs||previous.consumed>count)return {cursor,cues:[]};
+ const cursor={encounterId,atMs:serverCursorMs,consumed:count,foreground};
+ if(!foreground||!previous||!previous.foreground||previous.encounterId!==encounterId||!safeInt(previous.atMs)||!safeInt(previous.consumed)||previous.atMs>serverCursorMs||previous.consumed>count)return {cursor,cues:[]};
  // Only actual newly appended/crossed events, never cast starts or inferred hits.
  const cues:ReplayCueV2[]=[];
  for(let index=previous.consumed;index<count;index++){

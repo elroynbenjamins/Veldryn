@@ -20,7 +20,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
     runs-on: ubuntu-latest
     env:
-      CORE_SHA: 4ad6b1d93be543a523a24002229ab27ede2b7c95
+      CORE_SHA: 0ab3bbb2e2b86e23b2d0cedc94ca7503c828d09d
       COMMON_SHA: ab68226128b19bd3b8409eb488a51e3c37674869
       UI_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -172,6 +172,9 @@ jobs:
           node tools/review-eq2-server-catalogue-registration.mjs "$o/bills.json" "$o/crosswalk.json" "$o/stage.json" "$p/rareInherited" "$p/rareExpansion" > "$o/registration.json"
           node tools/review-eq2-complete-template-candidates.mjs "$o/crosswalk.json" "$o/stage.json" "$p/expanded" "$p/rareInherited" "$p/rareExpansion" "$o/templates.json"
           node tools/check-eq2-ui-assembly-contract.mjs "$o/stage.json" "$o/templates.json" "$o/ui-custody-coverage.json"
+          node tools/review-eq2-core-combat-source-policy.mjs "$o/bills.json" > "$o/combat-source-policy.json"
+          node tools/review-eq2-core-combat-source-policy.mjs "$o/bills.json" > "$o/combat-source-policy-replay.json"
+          cmp "$o/combat-source-policy.json" "$o/combat-source-policy-replay.json"
       - name: Exercise all disposable custody regressions
         working-directory: backend
         shell: bash
@@ -189,4 +192,53 @@ jobs:
         with:
           name: consolidated-equipment-custody-qa
           path: ${{ runner.temp }}/eq2-custody/
+          if-no-files-found: warn
+  combat-private-convergence:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Inventory shared and private engine call sites before replacing shared engine
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/combat-convergence"
+          git rev-parse HEAD > "$RUNNER_TEMP/combat-convergence/revision.txt"
+          git grep -n -E "from ['\"][^'\"]*(/engine|/engine-v2-review|/deterministic-rng|/deterministic-rng-v2-review)['\"]" -- backend/src backend/online apps/mobile/src > "$RUNNER_TEMP/combat-convergence/direct-engine-imports.txt" || test "$?" -eq 1
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Compile authoritative backend independently of committed Edge parity
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm --dir backend build 2>&1 | tee "$RUNNER_TEMP/combat-convergence/compile.log"
+      - name: Execute deterministic replay, skill, party and exclusive reward regressions
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          o="$RUNNER_TEMP/combat-convergence"
+          for test in backend/dist/server/combat/__tests__/combat-smoke.js backend/dist/server/combat/__tests__/party-matrix.js backend/dist/server/coop/__tests__/phase6-qmode.js backend/dist/server/combat/v2/__tests__/engine-convergence-review.js backend/dist/server/combat/v2/__tests__/action-stream-rng-isolated-review.js backend/dist/server/combat/v2/__tests__/enemy-engine-coexistence.js backend/dist/server/combat/v2/__tests__/skill-effects.js backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js backend/dist/server/combat/v2/__tests__/solo-encounter-persistence.js backend/dist/server/combat/v2/__tests__/party-sync-mechanics.js backend/dist/server/combat/v2/__tests__/solo-reward-transactional-store.js backend/tests/eq2-combat-reward-handoff-disposable.cjs; do
+            node "$test" 2>&1 | tee "$o/$(basename "$test").log" || status=1
+          done
+          node backend/dist/server/combat/v2/__tests__/persisted-party-sync-full-matrix.js --full-range-review 2>&1 | tee "$o/full-range-matrix.log" || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidated-combat-convergence
+          path: ${{ runner.temp }}/combat-convergence/
           if-no-files-found: warn

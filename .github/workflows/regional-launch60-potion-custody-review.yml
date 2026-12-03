@@ -1,0 +1,39 @@
+name: Regional launch60 potion custody PostgreSQL review (private)
+on:
+  pull_request:
+    paths:
+      - 'tools/qa/regional-launch60-potion-custody-review.*'
+      - 'tools/qa/regional-launch60-completion-pg17-review.sql'
+      - '.github/workflows/regional-launch60-potion-custody-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-pg17:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_review_only
+          POSTGRES_DB: regional_launch60_potion_review
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d regional_launch60_potion_review"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_review_only
+      PGDATABASE: regional_launch60_potion_review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash tools/qa/regional-launch60-potion-custody-review.sh

@@ -124,7 +124,7 @@ async function main(){
  const controllerRecord=deriveOnlineCoopLoadout('00000000-0000-4000-8000-000000000001',controllerState,7);
  const echoRecords=echoStates.map((state,index)=>deriveOnlineCoopLoadout(`00000000-0000-4000-8000-00000000000${index+2}`,state,3));
  let liveEvent:{eventId:string;enabled:boolean;startsAtMs:number;endsAtMs:number;modules?:string[]}={eventId:'EVT_ANNUAL_006_2026',enabled:true,startsAtMs:now-60_000,endsAtMs:now+60_000};
- let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0;
+ let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0,availableEchoes=echoRecords;
  let stored:{stateVersion:number;eventCursor:number;privateState:any;clientProjection:any;serverNow:number}|undefined;
  let frozenControllerSnapshot:{revision:number;characterId:string;accountId:string;snapshotHash:string}|undefined;
  const randomIds=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333'];
@@ -135,7 +135,7 @@ async function main(){
    if(name==='frostfall_prelaunch_practice_event_server_v1'){assert.equal(args.p_account_id,controllerRecord.accountId);if(previewRpcUnavailable)throw new Error('missing_rpc');return previewGrant as T;}
    if(name==='online_event_expedition_daily_budget_server_v1'){budgetReads++;return 0 as T;}
    if(name==='load_online_game_server_v1')return {state:controllerState,version:7,serverNow:now,liveEvent} as T;
-   if(name==='eligible_online_coop_echoes_server_v1')return echoRecords.map((record,index)=>({profileId:`55555555-5555-4555-8555-55555555555${index}`,sourceAccountId:record.accountId,publishedAtMs:now-1000,record})) as T;
+   if(name==='eligible_online_coop_echoes_server_v1')return availableEchoes.map((record,index)=>({profileId:`55555555-5555-4555-8555-55555555555${index}`,sourceAccountId:record.accountId,publishedAtMs:now-1000,record})) as T;
    if(name==='start_online_event_expedition_server_v1'){
     const members=args.p_members as Array<{snapshot:{revision:number;characterId:string;accountId:string;snapshotHash:string}}>;
     assert.equal(members.length,4,'event roster must commit four frozen loadout snapshots');
@@ -176,6 +176,22 @@ async function main(){
  assert.deepEqual(frostPractice.endurance,{normalRoomsCleared:0,maxNormalRooms:42});
  assert.equal(stored?.privateState.run.practiceOnly,true,'no daily reward slots makes the next Frostfall attempt practice-only');
  assert.equal(stored?.privateState.run.graph.preBossNodeCount,42);
+ // A player with no friends or guild Echoes can still enter every unlocked tier.
+ availableEchoes=[];
+ for(const tier of [1,2,3,4,5]){
+  const solo=await runtime.start(controllerRecord.accountId,{requestId:'frost-npc-tier-'+tier,eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
+  assert.equal(solo.team.filter((member:any)=>member.kind==='npc').length,3);
+  assert.deepEqual(solo.team.map((member:any)=>member.role).sort(),['damage','damage','support','tank']);
+  assert.equal(new Set(solo.team.filter((member:any)=>member.role==='damage').map((member:any)=>member.classId)).size,2);
+  assert.ok(solo.team.every((member:any)=>member.effectiveLevel===10+(tier-1)*5));
+  assert.equal(solo.settlement.rewardMarks,0);
+  assert.equal((await runtime.load(controllerRecord.accountId,solo.runId) as any).team.length,4);
+ }
+ availableEchoes=echoRecords.slice(0,1);
+ const mixed=await runtime.start(controllerRecord.accountId,{requestId:'frost-mixed-roster',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
+ assert.equal(mixed.team.filter((member:any)=>member.kind==='echo').length,1);
+ assert.equal(mixed.team.filter((member:any)=>member.kind==='npc').length,2);
+ availableEchoes=echoRecords;
  // Explicit rehearsal intent never uses the paid daily budget and fails closed at the grant boundary.
  const rehearsalRequest={requestId:'frost-preview-0001',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7,prelaunchPractice:true as const};
  liveEvent={...liveEvent,enabled:false,startsAtMs:now+60_000,endsAtMs:now+120_000};

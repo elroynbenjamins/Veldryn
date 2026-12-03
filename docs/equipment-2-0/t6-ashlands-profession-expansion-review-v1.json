@@ -1,0 +1,752 @@
+{
+  "schemaVersion": "eq2-ashlands-profession-expansion-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-economy-review-v1.json",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "fcc9c371b23205260b3b2622678949781940b2fd"
+    },
+    {
+      "path": "apps/mobile/src/content/skills.ts",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "5cee712ab93f7c667ed9072873f0fdc37b690b72"
+    },
+    {
+      "path": "apps/mobile/src/content/herbalism.ts",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "4ca3f66641df13229b1e28834347a6f3285f8364"
+    },
+    {
+      "path": "apps/mobile/src/content/crafting-plans-reference-v2.ts",
+      "ref": "8b5e4769d8fb5f733e6e4a71ee72b5f7a505f077",
+      "blob": "9e2e679c730d50579653245ed52800bdef759436"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "oneRecipePerOutput": true,
+    "noMandatoryCombatMaterials": true,
+    "legacyOutputsUnaffected": true,
+    "legacyAliasRequiresMigrationReview": true,
+    "foodBuffMaxStoredDurationHours": 24,
+    "noNoncombatSpeedMeal": true,
+    "dungeonPotionLimitPreserved": {
+      "heal": 1,
+      "buff": 1
+    },
+    "effectsUnapproved": true,
+    "rareGatheringRatesUnapproved": true,
+    "noCombatLevelCraftGate": true,
+    "noGemSocketPolicyChanges": true,
+    "professionLevelAndT5RelativeCostsPending": true,
+    "ordinaryTrainingDoesNotRequireRareGathering": true
+  },
+  "resources": [
+    {
+      "id": "T6_REVIEW_MAT_EMBERFIN",
+      "name": "Emberfin",
+      "kind": "raw",
+      "skill": "fishing",
+      "sourceId": "EMBERFIN_POOL",
+      "legacyItemId": "EMBERFIN",
+      "secondsPerUnit": 84,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_CINDERCRAB",
+      "name": "Cindercrab",
+      "kind": "raw",
+      "skill": "fishing",
+      "sourceId": "CINDERCRAB_BED_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 90,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_SMOKESCALE_EEL",
+      "name": "Smokescale Eel",
+      "kind": "raw",
+      "skill": "fishing",
+      "sourceId": "SMOKESCALE_EEL_POOL_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 94,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_CALDERA_PEARL",
+      "name": "Caldera Pearl",
+      "kind": "rare_gathering",
+      "skill": "fishing",
+      "sourceId": "CINDERCRAB_BED_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": null,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_EMBERROOT",
+      "name": "Emberroot",
+      "kind": "raw",
+      "skill": "herbalism",
+      "sourceId": "EMBERROOT_PATCH_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 88,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_ASH_SAGE",
+      "name": "Ash Sage",
+      "kind": "raw",
+      "skill": "herbalism",
+      "sourceId": "ASH_SAGE_PATCH_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 92,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_PHOENIX_BLOOM",
+      "name": "Phoenix Bloom",
+      "kind": "rare_gathering",
+      "skill": "herbalism",
+      "sourceId": "ASH_SAGE_PATCH_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": null,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_BOTANICAL_ESSENCE",
+      "name": "Ashlands Botanical Essence",
+      "kind": "rare_gathering",
+      "skill": "herbalism",
+      "sourceId": "ASHEN_MYRRH_GROVE",
+      "legacyItemId": "ASHLANDS_BOTANICAL_ESSENCE",
+      "secondsPerUnit": null,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_SULFUR_SALT",
+      "name": "Sulfur Salt",
+      "kind": "raw",
+      "skill": "mining",
+      "sourceId": "SULFUR_SALT_SEAM_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 90,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_CINDER_QUARTZ",
+      "name": "Cinder Quartz",
+      "kind": "raw",
+      "skill": "mining",
+      "sourceId": "CINDER_QUARTZ_SEAM_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 96,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_CALDERA_RUBY",
+      "name": "Caldera Ruby",
+      "kind": "rare_gathering",
+      "skill": "mining",
+      "sourceId": "CINDER_QUARTZ_SEAM_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": null,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_CINDERWOOD_PITCH",
+      "name": "Cinderwood Pitch",
+      "kind": "raw",
+      "skill": "woodcutting",
+      "sourceId": "CINDERWOOD_PITCH_TREE_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 82,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_CHARBARK",
+      "name": "Charbark",
+      "kind": "raw",
+      "skill": "woodcutting",
+      "sourceId": "CHARBARK_TREE_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": 88,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_MAT_EMBER_HEARTWOOD",
+      "name": "Ember Heartwood",
+      "kind": "rare_gathering",
+      "skill": "woodcutting",
+      "sourceId": "CHARBARK_TREE_REVIEW",
+      "legacyItemId": null,
+      "secondsPerUnit": null,
+      "dropProbability": null,
+      "skillLevel": null,
+      "combatLevelRequired": null,
+      "registered": false
+    }
+  ],
+  "outputs": [
+    {
+      "id": "T6_REVIEW_PROF_CHARRED_EMBERFIN",
+      "name": "Charred Emberfin",
+      "kind": "food_heal",
+      "profession": "cooking",
+      "tier": 6,
+      "legacyOutputId": "CHARRED_EMBERFIN",
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CHARRED_EMBERFIN",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_EMBERFIN",
+            "quantity": 5
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LOG",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASH_SAGE",
+            "quantity": 1
+          }
+        ],
+        "gold": 1100,
+        "xp": 300,
+        "seconds": 120,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_CALDERA_CHOWDER",
+      "name": "Caldera Chowder",
+      "kind": "combat_defense_meal",
+      "profession": "cooking",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CALDERA_CHOWDER",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERCRAB",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_EMBERROOT",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_SULFUR_SALT",
+            "quantity": 1
+          }
+        ],
+        "gold": 1300,
+        "xp": 360,
+        "seconds": 150,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_SMOKESCALE_SKEWERS",
+      "name": "Smokescale Skewers",
+      "kind": "combat_attack_meal",
+      "profession": "cooking",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_SMOKESCALE_SKEWERS",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_SMOKESCALE_EEL",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LOG",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASH_SAGE",
+            "quantity": 2
+          }
+        ],
+        "gold": 1300,
+        "xp": 360,
+        "seconds": 150,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_ASHEN_HERB_BROTH",
+      "name": "Ashen Herb Broth",
+      "kind": "combat_healing_meal",
+      "profession": "cooking",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_ASHEN_HERB_BROTH",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_EMBERFIN",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_EMBERROOT",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+            "quantity": 1
+          }
+        ],
+        "gold": 1300,
+        "xp": 360,
+        "seconds": 150,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_CINDERCRAB_RATION",
+      "name": "Cindercrab Ration",
+      "kind": "food_heal",
+      "profession": "cooking",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CINDERCRAB_RATION",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERCRAB",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CHARBARK",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_SULFUR_SALT",
+            "quantity": 1
+          }
+        ],
+        "gold": 1100,
+        "xp": 300,
+        "seconds": 120,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_MYRRH_RESTORATIVE",
+      "name": "Myrrh Restorative",
+      "kind": "heal_potion",
+      "profession": "alchemy",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_MYRRH_RESTORATIVE",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_EMBERROOT",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_SMOKESCALE_EEL",
+            "quantity": 1
+          }
+        ],
+        "gold": 1600,
+        "xp": 420,
+        "seconds": 180,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_CALDERA_WARD_TONIC",
+      "name": "Caldera Ward Tonic",
+      "kind": "combat_ward_buff",
+      "profession": "alchemy",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CALDERA_WARD_TONIC",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASH_SAGE",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_SULFUR_SALT",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_PITCH",
+            "quantity": 1
+          }
+        ],
+        "gold": 1600,
+        "xp": 420,
+        "seconds": 180,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_EMBERFORCE_TONIC",
+      "name": "Emberforce Tonic",
+      "kind": "combat_attack_buff",
+      "profession": "alchemy",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_EMBERFORCE_TONIC",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_EMBERROOT",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_QUARTZ",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+            "quantity": 1
+          }
+        ],
+        "gold": 1600,
+        "xp": 420,
+        "seconds": 180,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_CINDERBLOOM_ELIXIR",
+      "name": "Cinderbloom Elixir",
+      "kind": "combat_healing_buff",
+      "profession": "alchemy",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CINDERBLOOM_ELIXIR",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_ASH_SAGE",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_PITCH",
+            "quantity": 2
+          }
+        ],
+        "gold": 1600,
+        "xp": 420,
+        "seconds": 180,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_PHOENIX_INFUSION",
+      "name": "Phoenix Infusion",
+      "kind": "rare_reagent",
+      "profession": "alchemy",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_PHOENIX_INFUSION",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_PHOENIX_BLOOM",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BOTANICAL_ESSENCE",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+            "quantity": 3
+          }
+        ],
+        "gold": 2400,
+        "xp": 480,
+        "seconds": 240,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_CINDERGLASS_CATALYST",
+      "name": "Cinderglass Catalyst",
+      "kind": "enchanting_component",
+      "profession": "enchanting",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CINDERGLASS_CATALYST",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_QUARTZ",
+            "quantity": 4
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_SULFUR_SALT",
+            "quantity": 2
+          }
+        ],
+        "gold": 1800,
+        "xp": 420,
+        "seconds": 180,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_ASHEN_INLAY",
+      "name": "Ashen Inlay",
+      "kind": "enchanting_component",
+      "profession": "enchanting",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_ASHEN_INLAY",
+        "outputQuantity": 2,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_PITCH",
+            "quantity": 3
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_QUARTZ",
+            "quantity": 2
+          }
+        ],
+        "gold": 1800,
+        "xp": 420,
+        "seconds": 180,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_CALDERA_RUBY_SETTING",
+      "name": "Caldera Ruby Setting",
+      "kind": "rare_enchanting_component",
+      "profession": "enchanting",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_CALDERA_RUBY_SETTING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CALDERA_RUBY",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_QUARTZ",
+            "quantity": 3
+          }
+        ],
+        "gold": 2600,
+        "xp": 480,
+        "seconds": 240,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_PEARL_RESONATOR",
+      "name": "Pearl Resonator",
+      "kind": "rare_enchanting_component",
+      "profession": "enchanting",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_PEARL_RESONATOR",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CALDERA_PEARL",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_PROF_ASHEN_INLAY",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDER_QUARTZ",
+            "quantity": 2
+          }
+        ],
+        "gold": 2600,
+        "xp": 480,
+        "seconds": 240,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    },
+    {
+      "id": "T6_REVIEW_PROF_HEARTWOOD_FITTING",
+      "name": "Heartwood Fitting",
+      "kind": "rare_tool_component",
+      "profession": "smithing",
+      "tier": 6,
+      "legacyOutputId": null,
+      "registered": false,
+      "effect": null,
+      "recipe": {
+        "id": "T6_REVIEW_PROF_RECIPE_HEARTWOOD_FITTING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_EMBER_HEARTWOOD",
+            "quantity": 1
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 2
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CHARBARK",
+            "quantity": 3
+          }
+        ],
+        "gold": 2400,
+        "xp": 480,
+        "seconds": 240,
+        "skillLevel": null,
+        "combatLevelRequired": null,
+        "registered": false
+      }
+    }
+  ],
+  "summary": {
+    "additionalResources": 14,
+    "additionalRecipes": 15,
+    "rareGatheringResources": 5,
+    "recipesByProfession": {
+      "cooking": 5,
+      "alchemy": 5,
+      "enchanting": 4,
+      "smithing": 1
+    }
+  }
+}

@@ -16,7 +16,7 @@ export function ElementPixelSequenceV2({element,progress,staticOnly}:{element:El
  const frames:readonly ElementFrameV2[]=[0,1,2];
  const weights=[[1,1,0,0],[0,0,1,0],[0,0,0,1]];
  return <View style={s.art} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-  {frames.map(frame=><Animated.View key={frame} style={[StyleSheet.absoluteFillObject,{opacity:progress.interpolate({inputRange:[0,.18,.48,1],outputRange:weights[frame]})}]}><ElementPixelEffectV2 element={element} frame={frame}/></Animated.View>)}
+  {frames.map(frame=><Animated.View key={frame} style={[StyleSheet.absoluteFill,{opacity:progress.interpolate({inputRange:[0,.18,.48,1],outputRange:weights[frame]})}]}><ElementPixelEffectV2 element={element} frame={frame}/></Animated.View>)}
  </View>;
 }
 /** Uses only the validated current cast projection supplied by the existing replay host.

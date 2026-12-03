@@ -50927,14 +50927,15 @@ var MAX_ACTIVITY_QUEUE = 3;
 function normalizeActivityQueueGoal(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
   const row = value;
-  if (!["duration_seconds", "item_quantity", "skill_level", "session_kills"].includes(String(row.kind)) || !Number.isSafeInteger(row.value) || Number(row.value) < 1) return void 0;
-  const kind = row.kind, maximum = kind === "skill_level" ? 100 : kind === "duration_seconds" ? 30 * 3600 : 1e6;
+  if (!["duration_seconds", "item_quantity", "skill_level", "session_kills", "character_level", "next_cycle"].includes(String(row.kind)) || !Number.isSafeInteger(row.value) || Number(row.value) < 1) return void 0;
+  const kind = row.kind, maximum = kind === "next_cycle" ? 1 : kind === "skill_level" || kind === "character_level" ? 100 : kind === "duration_seconds" ? 30 * 3600 : 1e6;
   return Number(row.value) <= maximum ? { kind, value: Number(row.value) } : void 0;
 }
 function activityQueueGoalLabel(goal) {
-  return goal.kind === "duration_seconds" ? `${goal.value / 60} min` : goal.kind === "skill_level" ? `Level ${goal.value}` : goal.kind === "session_kills" ? `${goal.value.toLocaleString()} defeats` : `${goal.value.toLocaleString()} in storage`;
+  return goal.kind === "next_cycle" ? "After current action" : goal.kind === "character_level" ? `Character level ${goal.value}` : goal.kind === "duration_seconds" ? `${goal.value / 60} min` : goal.kind === "skill_level" ? `Level ${goal.value}` : goal.kind === "session_kills" ? `${goal.value.toLocaleString()} defeats` : `${goal.value.toLocaleString()} in storage`;
 }
 function activityQueueGoalCurrentValue(state, activity) {
+  if (activity.kind === "combat" && activity.goal?.kind === "character_level") return state.character?.level ?? 1;
   if (activity.kind !== "gathering") return void 0;
   const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
   if (!node) return void 0;
@@ -50944,6 +50945,7 @@ function activityQueueGoalCurrentValue(state, activity) {
 }
 function activityQueueGoalIssue(state, activity) {
   const goal = activity.goal;
+  if (activity.kind === "combat" && goal?.kind === "character_level" && goal.value <= (state.character?.level ?? 1)) return "Choose a character level above the current level.";
   if (!goal || activity.kind !== "gathering" || goal.kind !== "skill_level" && goal.kind !== "item_quantity") return void 0;
   const current = activityQueueGoalCurrentValue(state, activity);
   if (current === void 0 || goal.value > current) return void 0;
@@ -51008,8 +51010,8 @@ function currentActivityHandoffGoalIssue(state, targetId, goal) {
   if (activity.queueGoalCompletedAtMs !== void 0) return "The current activity has already reached its goal. Collect results before choosing a new handoff.";
   if (!["combat", "mining", "woodcutting", "fishing", "herbalism"].includes(activity.kind)) return "This activity does not support a custom queue handoff. Wait for it to finish or stop it manually.";
   if (activity.kind === "combat") {
-    if (goal.kind !== "duration_seconds" && goal.kind !== "session_kills") return "Combat handoffs require a time or defeat target.";
-  } else if (!["duration_seconds", "item_quantity", "skill_level"].includes(goal.kind)) return "Gathering handoffs require a time, inventory or skill target.";
+    if (!["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind)) return "Combat handoffs require a time or defeat target.";
+  } else if (!["duration_seconds", "item_quantity", "skill_level", "next_cycle"].includes(goal.kind)) return "Gathering handoffs require a time, inventory or skill target.";
   if (!normalizeActivityQueueGoal(goal)) return "Choose a valid handoff target.";
   return activityQueueGoalIssue(state, { kind: activity.kind === "combat" ? "combat" : "gathering", targetId, goal });
 }
@@ -51029,7 +51031,7 @@ function normalizeQueuedActivity(value) {
   const row = value, kind = row.kind, targetId = typeof row.targetId === "string" ? row.targetId.trim() : "";
   if (kind !== "combat" && kind !== "gathering" && kind !== "faith" && kind !== "exploration" && kind !== "alchemy" && kind !== "processing" || !targetId || targetId.length > 100) return void 0;
   const goal = normalizeActivityQueueGoal(row.goal);
-  if (row.goal !== void 0 && (!goal || kind === "combat" && !["duration_seconds", "session_kills"].includes(goal.kind) || kind === "gathering" && goal.kind === "session_kills" || (kind === "faith" || kind === "alchemy" || kind === "processing") || kind === "exploration" && goal.kind !== "duration_seconds")) return void 0;
+  if (row.goal !== void 0 && (!goal || kind === "combat" && !["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind) || kind === "gathering" && ["session_kills", "character_level"].includes(goal.kind) || (kind === "faith" || kind === "alchemy" || kind === "processing") || kind === "exploration" && goal.kind !== "duration_seconds")) return void 0;
   if (kind === "gathering") return { kind, targetId, ...goal ? { goal } : {} };
   if (kind === "exploration") return { kind, targetId, ...goal ? { goal } : {} };
   if (kind === "faith") {
@@ -51038,8 +51040,11 @@ function normalizeQueuedActivity(value) {
     if (!Number.isSafeInteger(faithPracticeCount) || Number(faithPracticeCount) < 1 || Number(faithPracticeCount) > 1e3) return void 0;
     return { kind, targetId, faithPracticeCount: Number(faithPracticeCount) };
   }
-  if (kind === "alchemy") return { kind, targetId };
-  if (kind === "processing") return { kind, targetId };
+  if (kind === "alchemy" || kind === "processing") {
+    const count = row.craftBatchCount;
+    if (count !== void 0 && (!Number.isSafeInteger(count) || Number(count) < 1 || Number(count) > 1e4)) return void 0;
+    return { kind, targetId, ...count !== void 0 ? { craftBatchCount: Number(count) } : {} };
+  }
   const combatTacticId = COMBAT_TACTIC_IDS.includes(row.combatTacticId) ? row.combatTacticId : void 0;
   const huntGoalId = HUNT_GOAL_IDS.includes(row.huntGoalId) ? row.huntGoalId : void 0;
   return { kind, targetId, ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...goal ? { goal } : {} };
@@ -51092,8 +51097,7 @@ function activityQueueLabel(activity) {
     return [tier?.name ?? activity.targetId, activity.faithPracticeCount === "all" ? "Use all resources" : activity.faithPracticeCount ? `${activity.faithPracticeCount.toLocaleString()} practices` : void 0].filter(Boolean).join(" \xB7 ");
   }
   if (activity.kind === "exploration") return [EXPLORATION_ROUTES.find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
-  if (activity.kind === "alchemy") return alchemyRecipeDef(activity.targetId)?.name ?? activity.targetId;
-  if (activity.kind === "processing") return processingRecipeDef(activity.targetId)?.name ?? activity.targetId;
+  if (activity.kind === "alchemy" || activity.kind === "processing") return [(activity.kind === "alchemy" ? alchemyRecipeDef(activity.targetId) : processingRecipeDef(activity.targetId))?.name ?? activity.targetId, activity.craftBatchCount !== void 0 ? `${activity.craftBatchCount.toLocaleString()} batches` : "Use available materials"].join(" \xB7 ");
   return [[...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId)?.name ?? activity.targetId, activity.goal ? activityQueueGoalLabel(activity.goal) : void 0].filter(Boolean).join(" \xB7 ");
 }
 function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
@@ -51136,11 +51140,11 @@ function queuedActivityReadiness(state, activity, allowAutoTravel = true) {
     return { ready: true, blocker: void 0 };
   }
   if (activity.kind === "alchemy") {
-    const availability = alchemyAvailability(state, activity.targetId);
+    const availability = alchemyAvailability(state, activity.targetId, activity.craftBatchCount ?? 1);
     return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
   }
   if (activity.kind === "processing") {
-    const availability = processingAvailability(state, activity.targetId, 1, true);
+    const availability = processingAvailability(state, activity.targetId, activity.craftBatchCount ?? 1, true);
     return availability.ready ? { ready: true, blocker: void 0 } : { ready: false, blocker: availability.reason };
   }
   const gather = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId);
@@ -51195,7 +51199,7 @@ function activityQueueHandoffStatus(state) {
   const completed = activity?.queueGoalCompletedAtMs !== void 0;
   const huntGoal = !completed && activity?.kind === "combat" ? activity.huntGoal : void 0;
   const queueGoal = !completed ? activity?.queueGoal : void 0;
-  const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith";
+  const finiteReservation = activity?.kind === "alchemy" || activity?.kind === "faith" || activity?.kind === "processing";
   const sources = [queueGoal ? activityQueueGoalLabel(queueGoal) : void 0, huntGoal?.label, finiteReservation ? "Reserved work complete" : void 0, !completed && nonSafetyApplicable ? rule?.name : void 0].filter(Boolean);
   const safetyEnabled = !!rule && (rule.stopIfOutOfFood || rule.stopIfRewardsWouldOverflow || rule.conditions.some((condition) => condition.enabled && (condition.kind === "food_below" || condition.kind === "free_slots_below")));
   const readiness = queuedActivityReadiness(state, next);
@@ -55288,7 +55292,7 @@ function tryStartNextQueuedActivity(state, nowMs, throwOnFailure = false, index 
     if (!readiness.ready) throw new Error(readiness.blocker);
     const destination = activityQueueRegion(next);
     const launch = allowAutoTravel && destination && destination.id !== state.currentRegionId ? { ...state, currentRegionId: destination.id } : state;
-    const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open") : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs) : startGathering(launch, next.targetId, nowMs);
+    const started = next.kind === "combat" ? startCombat(launch, next.targetId, nowMs, next.combatTacticId ?? "balanced", next.huntGoalId ?? "open") : next.kind === "faith" ? reserveFaithPractice(launch, next.targetId, next.faithPracticeCount, nowMs) : next.kind === "exploration" ? startExploration(launch, next.targetId, nowMs) : next.kind === "alchemy" ? beginAlchemyBatch(launch, next.targetId, nowMs, next.craftBatchCount) : next.kind === "processing" ? beginProcessingBatch(launch, next.targetId, nowMs, next.craftBatchCount) : startGathering(launch, next.targetId, nowMs);
     if (next.kind === "combat" && state.character.activityQueueCombatRecovery) {
       const firstCycle = combatRuntimeDetails(started, next.targetId).killCycleSeconds;
       if (simulateCombat2(started, next.targetId, firstCycle).stoppedReason) throw new Error("Recover more health before resuming queued combat.");
@@ -55884,6 +55888,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     const skill2 = state.skills.find((row) => row.skillId === "exploration");
     if (skill2) skillLevels.exploration = levelFromXp(skill2.xp + reward3.xp);
   }
+  if (activity.kind === "combat") skillLevels.__character_level = characterLevelFromXp((state.character?.xp ?? 0) + reward3.xp);
   const monsterKills = { ...state.character?.monsterMasteryPoints ?? {} };
   if (activity.kind === "combat") monsterKills[activity.targetId] = (monsterKills[activity.targetId] ?? 0) + reward3.kills;
   const weeklyOrderProgress = {}, activityRegionId = zoneIdForTarget(activity.targetId);
@@ -55901,7 +55906,7 @@ function projectedIdleContext(state, reward3, settleAtMs) {
     itemQuantities: projectedStoredQuantities(state, reward3),
     skillLevels,
     monsterKills,
-    sessionKills: (activity.sessionKills ?? 0) + (activity.kind === "combat" ? reward3.kills : 0),
+    sessionKills: activity.queueGoal?.kind === "next_cycle" ? reward3.kills : (activity.sessionKills ?? 0) + (activity.kind === "combat" ? reward3.kills : 0),
     championDefeats: (activity.sessionChampions ?? 0) + (activity.kind === "combat" ? reward3.championEncounters?.count ?? 0 : 0),
     weeklyOrderProgress,
     foodRemaining,
@@ -55914,7 +55919,7 @@ function idleRuleSettlementWindow(state, nowMs) {
   const rule = activeIdleRuleForState(state), activity = state.activity;
   if (!activity || !state.character) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const node = [...GATHERING, ...HERB_NODES].find((row) => row.id === activity.targetId), queueGoal = activity.queueGoal;
-  const condition = queueGoal ? { id: "queue-goal", kind: queueGoal.kind, targetId: queueGoal.kind === "item_quantity" ? node?.itemId : queueGoal.kind === "skill_level" ? node?.skillId : void 0, value: queueGoal.value, enabled: true } : activity.kind === "combat" && activity.huntGoal ? { id: "hunt-goal-condition", kind: activity.huntGoal.kind, targetId: activity.targetId, value: activity.huntGoal.value, enabled: true } : void 0;
+  const condition = queueGoal ? { id: "queue-goal", kind: queueGoal.kind === "next_cycle" ? "session_kills" : queueGoal.kind === "character_level" ? "skill_level" : queueGoal.kind, targetId: queueGoal.kind === "character_level" ? "__character_level" : queueGoal.kind === "item_quantity" ? node?.itemId : queueGoal.kind === "skill_level" ? node?.skillId : void 0, value: queueGoal.value, enabled: true } : activity.kind === "combat" && activity.huntGoal ? { id: "hunt-goal-condition", kind: activity.huntGoal.kind, targetId: activity.targetId, value: activity.huntGoal.value, enabled: true } : void 0;
   const goalRule = condition && activity.queueGoalCompletedAtMs === void 0 ? { id: "activity-goal", characterId: state.character.id, name: "Activity goal", conditions: [condition], stopIfOutOfFood: false, stopIfRewardsWouldOverflow: false, finishCurrentCycle: true } : void 0;
   if (!rule && !goalRule && !activity.queueManaged && !state.character.activityQueue?.length) return { supply: previewStandardActivityRewardWithSupplies(state, nowMs), settleAtMs: nowMs, shouldStop: false, safety: false, combatRecovery: false };
   const capAtMs = activity.lastClaimAtMs + offlineCapSeconds(state) * 1e3, upper = Math.max(activity.lastClaimAtMs, Math.min(nowMs, capAtMs));
@@ -60705,10 +60710,11 @@ function validateGameCommand(value) {
     if (kind !== "combat" && (start.tacticId !== void 0 || start.goalId !== void 0)) throw new Error("invalid_combat_activity_option");
     if (row.type === "queue_add") {
       if (kind === "faith" && start.count !== "all") integer(start, "count", 1, 1e3);
-      if (kind !== "faith" && start.count !== void 0) throw new Error("invalid_count");
+      if ((kind === "alchemy" || kind === "processing") && start.count !== void 0) integer(start, "count", 1, 1e4);
+      else if (kind !== "faith" && start.count !== void 0) throw new Error("invalid_count");
       const goal = start.goal === void 0 ? void 0 : normalizeActivityQueueGoal(start.goal);
       if (start.goal !== void 0 && !goal) throw new Error("invalid_queue_goal");
-      if (goal && (kind === "faith" || kind === "alchemy" || kind === "processing" || kind === "combat" && !["duration_seconds", "session_kills"].includes(goal.kind) || kind === "gathering" && goal.kind === "session_kills" || kind === "exploration" && goal.kind !== "duration_seconds")) throw new Error("invalid_queue_goal");
+      if (goal && (kind === "faith" || kind === "alchemy" || kind === "processing" || kind === "combat" && !["duration_seconds", "session_kills", "character_level", "next_cycle"].includes(goal.kind) || kind === "gathering" && ["session_kills", "character_level"].includes(goal.kind) || kind === "exploration" && goal.kind !== "duration_seconds")) throw new Error("invalid_queue_goal");
     }
   }
   if (row.type === "bulk_transfer") {
@@ -61058,7 +61064,7 @@ function executeGameCommand(previous, value, now, options = {}) {
         const issue = currentActivityHandoffGoalIssue(state, targetId, handoffGoal);
         if (issue) throw new Error(issue);
       }
-      const queued = enqueueActivity(state, { kind, targetId: text(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...goal ? { goal } : {} });
+      const queued = enqueueActivity(state, { kind, targetId: text(a, "id"), ...combatTacticId ? { combatTacticId } : {}, ...huntGoalId ? { huntGoalId } : {}, ...faithPracticeCount ? { faithPracticeCount } : {}, ...(kind === "alchemy" || kind === "processing") && a.count !== void 0 ? { craftBatchCount: integer(a, "count", 1, 1e4) } : {}, ...goal ? { goal } : {} });
       const source = queued.activity;
       if (handoffGoal && !source) throw new Error("Current activity ended before setting its handoff.");
       state = handoffGoal && source ? { ...queued, activity: { ...source, queueManaged: true, queueGoal: handoffGoal, queueGoalCompletedAtMs: void 0, startedAtMs: now, ...source.kind === "combat" ? { sessionKills: 0, sessionChampions: 0 } : {} } } : queued;

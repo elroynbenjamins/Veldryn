@@ -25,7 +25,7 @@ export function OnboardingHubV2Review({onClose,onOpenTarget}:{onClose:()=>void;o
    {visible?<View style={[s.card,{backgroundColor:C.panel,borderColor:C.line}]}>
     <Text style={[typography.caption,{color:C.accent}]}>{step.eyebrow}</Text><Text accessibilityRole="header" style={[typography.title,{color:C.text}]}>{step.title}</Text>
     <Text style={[typography.body,{color:C.text}]}>{step.body}</Text>
-    <DisclosureV2 title="How to do this" expanded={expanded} onToggle={()=>setExpanded(v=>!v)}>{note(step.hint)}</DisclosureV2>
+    <DisclosureV2 title="How to do this" expanded={expanded} onToggle={()=>setExpanded(v=>!v)}>{note(step.destination==='Quests'?'Open Quests and claim the completed story objective. Journal is separate.':step.hint)}</DisclosureV2>
     <View style={s.actions}>{step.id!=='food_setup'?<Pressable accessibilityRole="button" onPress={()=>setDismissed(step.id)} style={[s.action,{borderColor:C.line}]}><Text style={{color:C.text}}>Later</Text></Pressable>:null}
      <Pressable accessibilityRole="button" onPress={()=>onOpenTarget(target)} style={[s.action,s.primary,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton}]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{step.id==='food_setup'?'Open combat · HP guidance':step.destination==='Quests'?'Open Quests':step.actionLabel}</Text></Pressable>
     </View>{step.id==='food_setup'?note('Required food step in existing tutorial. HP control integration remains pending.'):note('Opening a destination does not complete this objective.')}

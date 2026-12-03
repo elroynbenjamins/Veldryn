@@ -233,6 +233,12 @@ export const SHELL_CONTEXTS_V2={
     "chat": "world",
     "navigation": true
   },
+  "partyEvent": {
+    "header": true,
+    "activity": false,
+    "chat": "party",
+    "navigation": true
+  },
   "focused": {
     "header": true,
     "activity": false,
@@ -277,7 +283,7 @@ export function systemSectionV2(owner:PrimaryDestinationV2,id:string){return HUB
 export const DETAIL_SHELL_CONTEXTS_V2={
  "builds":"focused","passive-tree":"focused","equipment":"activityOnly","faith":"activityOnly","class-sync":"focused","mastery":"focused","activity-loadouts":"focused","tools":"activityOnly","companions":"focused","pets":"focused",
  "gathering":"standard","crafting":"activityOnly","recipes":"activityOnly","profession-mastery":"focused",
- "regions":"standard","scouting":"activityOnly","combat":"standard","enemy-mastery":"focused","dungeons":"dungeonSetup","world-bosses":"focused","party-events":"social","quests":"activityOnly","journal":"focused","events":"event","guild":"social","party":"social",
+ "regions":"standard","scouting":"activityOnly","combat":"standard","enemy-mastery":"focused","dungeons":"dungeonSetup","world-bosses":"focused","party-events":"partyEvent","quests":"activityOnly","journal":"focused","events":"event","guild":"social","party":"social",
  "bag":"activityOnly","market":"focused","forge":"activityOnly","codex":"focused","collections":"focused","shops":"focused","settings":"focused","guide":"focused"
 } as const satisfies Record<string,ShellContextV2>;
 export const HUB_SHELL_CONTEXTS_V2={"Character":"activityOnly","Skills":"standard","World":"standard","Inventory":"activityOnly","Account":"focused"} as const satisfies Record<PrimaryDestinationV2,ShellContextV2>;
@@ -291,4 +297,10 @@ export function shellContextForScreenV2(active:PrimaryDestinationV2,section:stri
  if(active==='Skills'&&section==='craft')return 'activityOnly';
  if(active==='Inventory'&&section==='trade')return 'focused';
  return HUB_SHELL_CONTEXTS_V2[active];
+}
+
+/** Keyboard transitions deliberately reclaim space; changing reward or chat values never changes policy. */
+export function shellVisibilityV2(context:ShellContextV2,keyboardOpen:boolean){
+ const base=SHELL_CONTEXTS_V2[context];
+ return keyboardOpen?{...base,activity:false,chat:'none' as const,navigation:false}:base;
 }

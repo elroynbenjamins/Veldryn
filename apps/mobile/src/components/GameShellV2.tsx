@@ -1,11 +1,11 @@
-import type {ReactNode} from 'react';
-import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {useEffect,useState,type ReactNode} from 'react';
+import {Keyboard,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ThemedNavigationIcon,ThemedIcon} from './ThemedNavigationIcon';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 import {spacing,touchTargetMin,typography} from '../theme/theme';
-import {PRIMARY_DESTINATIONS_V2,SHELL_CONTEXTS_V2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
+import {PRIMARY_DESTINATIONS_V2,shellVisibilityV2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
 import type {QuickNavDestination} from '../core/quick-navigation';
 
 type Shortcut={id:QuickNavDestination;label:string;domain?:GameplayDomainV2;onPress:()=>void};
@@ -14,12 +14,14 @@ type Props={context:ShellContextV2;active:PrimaryDestinationV2;labelFor:(id:Prim
 /** Private presentation only: the host supplies data and callbacks and owns scrolling. */
 export function GameShellV2({context,active,labelFor,onNavigate,environment,goldLabel,shortcuts,activity,chat,onOpenHiddenChat,children}:Props){
  const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),{bottom}=useSafeAreaInsets();
- const policy=SHELL_CONTEXTS_V2[context],large=fontScale>=1.25,wrapNav=large||width<300;
+ const [keyboardOpen,setKeyboardOpen]=useState(false);
+ useEffect(()=>{const shown=Keyboard.addListener('keyboardDidShow',()=>setKeyboardOpen(true)),hidden=Keyboard.addListener('keyboardDidHide',()=>setKeyboardOpen(false));return()=>{shown.remove();hidden.remove()}},[]);
+ const policy=shellVisibilityV2(context,keyboardOpen),large=fontScale>=1.25,wrapNav=large||width<300;
  const domains:Partial<Record<PrimaryDestinationV2,GameplayDomainV2>>={Character:'combat',Skills:'crafting',World:'dungeons',Inventory:'inventory',Account:'social'};
  const accent=(domain?:GameplayDomainV2)=>domain?gameplayAccentV2(C,domain):C.accent;
  return <View style={[s.root,{backgroundColor:C.bg,paddingBottom:Math.max(bottom,4)}]}>
   {policy.header?<View style={[s.header,{backgroundColor:C.panel,borderColor:C.line}]}>
-   <View style={s.meta}><Pressable accessibilityRole="button" onPress={environment.onPress} style={({pressed})=>[s.environment,pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.text}]}>{environment.label} ›</Text></Pressable><Text style={[typography.bodyStrong,{color:C.text,flexShrink:1,textAlign:'right'}]}>{goldLabel}</Text>{policy.chat==='none'&&onOpenHiddenChat?<Pressable accessibilityRole="button" accessibilityLabel="Open chat" onPress={onOpenHiddenChat} style={s.metaAction}><ThemedIcon name="chat" size={20} tint={C.muted}/></Pressable>:null}</View>
+   <View style={s.meta}><Pressable accessibilityRole="button" onPress={environment.onPress} style={({pressed})=>[s.environment,pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.text}]}>{environment.label} ›</Text></Pressable><Text style={[typography.bodyStrong,{color:C.text,flexShrink:1,textAlign:'right'}]}>{goldLabel}</Text>{policy.chat==='none'&&onOpenHiddenChat&&!keyboardOpen?<Pressable accessibilityRole="button" accessibilityLabel="Open chat" onPress={onOpenHiddenChat} style={s.metaAction}><ThemedIcon name="chat" size={20} tint={C.muted}/></Pressable>:null}</View>
    <View style={s.shortcuts}>{shortcuts.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.onPress} style={({pressed})=>[s.shortcut,(large||width<320)&&s.shortcutWide,pressed&&s.pressed]}><ThemedNavigationIcon destination={item.id} size={22} tint={accent(item.domain)}/><Text style={[typography.caption,{color:accent(item.domain),textAlign:'center'}]}>{item.label}</Text></Pressable>)}</View>
   </View>:null}
   {policy.activity&&activity?<Pressable accessibilityRole="button" accessibilityLabel={activity.label+'. '+activity.detail} onPress={activity.onPress} style={({pressed})=>[s.activity,{backgroundColor:C.panel,borderColor:C.line,borderLeftColor:accent(activity.domain)},pressed&&s.pressed]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:accent(activity.domain)}]}>{activity.label}</Text><Text style={[typography.caption,{color:C.muted}]}>{activity.detail}</Text></View><Text style={[typography.title,{color:C.text}]}>›</Text></Pressable>:null}

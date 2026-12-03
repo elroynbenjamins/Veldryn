@@ -1,0 +1,73 @@
+import {useState,type ReactNode} from 'react';
+import {BackHandler,Image,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import {useEffect} from 'react';
+import {CLASSES,type ClassDef} from '../content/classes';
+import {skillsV2PreviewFor} from '../content/skills-v2-preview';
+import {classSelectionDetails} from '../core/class-selection';
+import type {ClassId} from '../core/types';
+import {classEmblemArtwork,classEmblemIconArtwork} from '../theme/class-emblem-assets';
+import {classSkillIcon} from '../theme/class-skill-assets';
+import {GENERAL_STARTUP_SCENE,startupWordmark} from '../theme/startup-art';
+
+type Role=ClassDef['role'];
+type Page='welcome'|'account'|'roster'|'class'|'confirm'|'ready';
+const ROLES:readonly Role[]=['Tank','Damage','Support'];
+const ROLE_COPY:Record<Role,string>={Tank:'Protect allies and control enemy pressure.',Damage:'Defeat enemies with sustained or burst damage.',Support:'Heal, shield and strengthen the party.'};
+const ROLE_GLYPH:Record<Role,string>={Tank:'◆',Damage:'⚔',Support:'✚'};
+const ROLE_COLOR:Record<Role,string>={Tank:'#9bc8f5',Damage:'#f1b58a',Support:'#a6deb1'};
+const THIRD_SLOT_SKILL_LEVEL=800;
+const classById=(id:ClassId)=>CLASSES.find(c=>c.id===id)!;
+const art=GENERAL_STARTUP_SCENE.source;
+const canCreate=(roster:readonly ClassId[],role:Role,total:number)=>roster.length<3&&(roster.length<2||total>=THIRD_SLOT_SKILL_LEVEL)&&!roster.some(id=>classById(id).role===role);
+const c={bg:'#0a131d',panel:'#101f2c',line:'#665b47',text:'#fff0d3',muted:'#b9c9d5',teal:'#71e2dd',selected:'#133c43',gold:'#d5b77c'};
+function Action({label,onPress,disabled=false,secondary=false}:{label:string;onPress:()=>void;disabled?:boolean;secondary?:boolean}){
+ return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.action,secondary&&s.secondary,disabled&&s.disabled,pressed&&s.pressed]}><Text style={s.actionText}>{label}</Text></Pressable>;
+}
+function Title({children}:{children:string}){return <Text accessibilityRole="header" style={s.heading}>{children}</Text>;}
+function Scene({children}:{children?:ReactNode}){return <View style={s.scene}><Image accessible={false} source={art} resizeMode="cover" style={StyleSheet.absoluteFill}/><View pointerEvents="none" style={s.sceneShade}/>{children}</View>;}
+export default function IntroV2Review(){return <SafeAreaProvider><Intro/></SafeAreaProvider>;}
+/** Local QA only: no auth, account writes, RPC, persistence or live tutorial transition. */
+function Intro(){
+ const {width,fontScale}=useWindowDimensions();
+ const [page,setPage]=useState<Page>('welcome'),[roster,setRoster]=useState<ClassId[]>([]),[total,setTotal]=useState(0);
+ const [role,setRole]=useState<Role>('Tank'),[id,setId]=useState<ClassId>('IRONWARDEN'),[active,setActive]=useState<ClassId|null>(null);
+ const [skill,setSkill]=useState(0),[build,setBuild]=useState(0);
+ const def=classById(id),preview=skillsV2PreviewFor(id),legacyArt=classSelectionDetails(id).abilities;
+ const available=canCreate(roster,role,total),columns=width<340||fontScale>1.3?2:role==='Damage'?2:3;
+ const chooseRole=(next:Role)=>{setRole(next);setId(CLASSES.find(x=>x.role===next)!.id);setSkill(0);setBuild(0);};
+ const chooseClass=(next:ClassId)=>{setId(next);setSkill(0);setBuild(0);};
+ const startCreate=()=>{const next=ROLES.find(x=>canCreate(roster,x,total));if(next){chooseRole(next);setPage('class');}};
+ const reset=()=>{setRoster([]);setTotal(0);setActive(null);chooseRole('Tank');setPage('roster');};
+ const returning=()=>{setRoster(['IRONWARDEN','WAYFINDER']);setActive('IRONWARDEN');setTotal(650);setPage('roster');};
+ const back=()=>{setPage(p=>p==='account'?'welcome':p==='roster'?'account':p==='class'?'roster':p==='confirm'?'class':p==='ready'?'roster':'welcome');};
+ useEffect(()=>{const sub=BackHandler.addEventListener('hardwareBackPress',()=>{if(page==='welcome')return false;back();return true;});return()=>sub.remove();},[page]);
+ const confirm=()=>{if(!available||def.role!==role)return;setRoster(old=>canCreate(old,role,total)?[...old,id]:old);setActive(id);setPage('ready');};
+ const currentSkill=preview.skills[skill]??preview.skills[0],currentBuild=preview.specializations[build]??preview.specializations[0];
+ return <SafeAreaView style={s.safe}><View style={s.top}><Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} disabled={page==='welcome'} style={[s.back,page==='welcome'&&{opacity:0}]}><Text style={s.body}>‹ Back</Text></Pressable><Text style={s.qa}>2.0 · LOCAL REVIEW</Text></View>
+ <ScrollView key={page} contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+ {page==='welcome'&&<><Scene><Image accessible accessibilityLabel="Veldryn" source={startupWordmark} resizeMode="contain" style={s.logo}/></Scene><Title>Your adventure awaits</Title><Text style={s.center}>A living fantasy world · Idle MMORPG</Text><Text style={s.center}>Adventure   ·   Craft   ·   Party</Text></>}
+ {page==='account'&&<><Scene><Image accessible accessibilityLabel="Veldryn" source={startupWordmark} resizeMode="contain" style={s.logo}/></Scene><Title>Welcome, adventurer</Title><Text style={s.center}>Choose a local account scenario to explore the intro.</Text><Action label="New adventurer / guest preview" onPress={reset}/><Action label="Returning adventurer preview" secondary onPress={returning}/><Text style={s.note}>Authentication is not connected in this review. No credentials are requested or saved.</Text></>}
+ {page==='roster'&&<><Scene><Text style={s.sceneTitle}>Your characters</Text></Scene><Title>Choose your adventurer</Title>{roster.map(cid=>{const d=classById(cid),selected=active===cid;return <Pressable key={cid} accessibilityRole="button" accessibilityState={{selected}} onPress={()=>setActive(cid)} style={[s.roster,selected&&s.selected]}><Image accessible={false} source={classEmblemIconArtwork[cid]} style={s.rosterArt}/><View style={s.flex}><Text style={s.name}>{d.name}</Text><Text style={[s.body,{color:ROLE_COLOR[d.role]}]}>{d.role}</Text><Text style={s.note}>Local fixture</Text></View>{selected&&<Text style={s.check}>✓</Text>}</Pressable>;})}
+ {ROLES.filter(r=>!roster.some(cid=>classById(cid).role===r)).map(r=><Pressable key={r} accessibilityRole="button" accessibilityState={{disabled:!canCreate(roster,r,total)}} disabled={!canCreate(roster,r,total)} onPress={()=>{chooseRole(r);setPage('class');}} style={[s.roster,!canCreate(roster,r,total)&&s.disabled]}><Text style={[s.roleGlyph,{color:ROLE_COLOR[r]}]}>{ROLE_GLYPH[r]}</Text><View style={s.flex}><Text style={s.name}>{r} slot</Text><Text style={s.note}>{canCreate(roster,r,total)?'Create character':'Third character: total skill level '+total+' / 800'}</Text></View></Pressable>)}
+ <Text style={s.note}>You can create one character of each role, in any order.</Text>{roster.length===2&&<Action secondary label={total>=800?'QA: simulate 650 total skill':'QA: simulate 800 total skill'} onPress={()=>setTotal(t=>t>=800?650:800)}/>}</>}
+ {page==='class'&&<><Title>Choose your class</Title><View style={s.row}>{ROLES.map(r=><Pressable key={r} accessibilityRole="tab" accessibilityState={{selected:role===r}} onPress={()=>chooseRole(r)} style={[s.tab,role===r&&s.selected]}><Text style={[s.tabText,{color:ROLE_COLOR[r]}]}>{ROLE_GLYPH[r]} {r}</Text>{roster.some(cid=>classById(cid).role===r)&&<Text style={s.note}>Filled</Text>}</Pressable>)}</View><Text style={s.center}>{ROLE_COPY[role]}</Text>
+ <View style={s.grid}>{CLASSES.filter(x=>x.role===role).map(d=><Pressable key={d.id} accessibilityRole="button" accessibilityState={{selected:id===d.id}} onPress={()=>chooseClass(d.id)} style={[s.classCard,{width:columns===2?'48%':'31.5%'},id===d.id&&s.selected]}><Image accessible={false} source={classEmblemIconArtwork[d.id]} resizeMode="contain" style={s.classIcon}/><Text style={s.tabText}>{d.name}</Text></Pressable>)}</View>
+ <View style={s.hero}><Scene><Image accessible={false} source={classEmblemArtwork[id]} resizeMode="contain" style={s.heroArt}/></Scene><View style={s.heroCopy}><Text style={[s.kicker,{color:ROLE_COLOR[role]}]}>{role}</Text><Text style={s.heroName}>{def.name}</Text><Text style={s.body}>{def.description}</Text></View></View>
+ <Text style={s.label}>Class strengths</Text><View style={s.row}>{ROLES.map(r=>{const score=def.roleRatings[r.toLowerCase() as keyof ClassDef['roleRatings']];return <View key={r} style={s.flex}><Text style={s.note}>{r}</Text><View accessible accessibilityLabel={r+' '+score+' out of 5'} style={s.bars}>{[1,2,3,4,5].map(n=><View key={n} style={[s.bar,n<=score&&{backgroundColor:ROLE_COLOR[r]}]}/>)}</View></View>;})}</View>
+ <Text style={s.label}>Signature abilities</Text><View style={s.grid}>{preview.skills.map((a,i)=>{const icon=classSkillIcon(legacyArt.find(x=>x.name===a.name)?.icon??'');return <Pressable key={a.name} accessibilityRole="button" accessibilityState={{selected:i===skill}} onPress={()=>setSkill(i)} style={[s.skillCard,{width:fontScale>1.3?'48%':'31.5%'},i===skill&&s.selected]}>{icon?<Image accessible={false} source={icon} style={s.skillIcon}/>:<Text style={s.skillGlyph}>✦</Text>}<Text style={s.tabText}>{a.name}</Text></Pressable>;})}</View><View style={s.panel}><Text style={s.name}>{currentSkill.name}</Text><Text style={s.body}>{currentSkill.description}</Text><Text style={s.note}>2.0 candidate · {currentSkill.cooldownSeconds}s base cooldown</Text></View>
+ <Text style={s.label}>Possible builds · optional</Text><View style={s.row}>{preview.specializations.map((b,i)=><Pressable key={b.name} accessibilityRole="button" accessibilityState={{selected:i===build}} onPress={()=>setBuild(i)} style={[s.tab,i===build&&s.selected]}><Text style={s.tabText}>{b.name}</Text></Pressable>)}</View><View style={s.panel}><Text style={s.body}>{currentBuild.theme}</Text><Text style={s.note}>Explore later through progression. No build is locked in here.</Text></View>
+ <Text style={s.note}>One class per role. {available?'Your choice of class is permanent.':roster.some(cid=>classById(cid).role===role)?'This role is already filled.':'Character slot is locked.'}</Text></>}
+ {page==='confirm'&&<><Title>Confirm your class</Title><Scene><Image accessible={false} source={classEmblemArtwork[id]} style={s.heroArt} resizeMode="contain"/></Scene><Text style={s.heroName}>{def.name}</Text><Text style={s.center}>{def.role} · {def.description}</Text><Text style={s.note}>Only the class is chosen. Your future build remains open. This creates a local fixture only.</Text></>}
+ {page==='ready'&&<><Scene><Image accessible={false} source={classEmblemArtwork[active??id]} style={s.heroArt} resizeMode="contain"/></Scene><Title>Adventure awaits</Title><Text style={s.center}>{classById(active??id).name} · Asterfall</Text><Text style={s.note}>Review complete. Live tutorial handoff is not connected.</Text></>}
+ </ScrollView><View style={s.footer}>{page==='welcome'&&<Action label="Enter Veldryn  ›" onPress={()=>setPage('account')}/>}
+ {page==='roster'&&<>{active&&<Action label="Play  ›" onPress={()=>setPage('ready')}/>}<Action label="Create character" secondary={!!active} disabled={!ROLES.some(r=>canCreate(roster,r,total))} onPress={startCreate}/></>}
+ {page==='class'&&<Action label="Choose class  ›" disabled={!available} onPress={()=>setPage('confirm')}/>}
+ {page==='confirm'&&<Action label="Begin adventure  ›" disabled={!available} onPress={confirm}/>}
+ {page==='ready'&&<Action label="Return to characters" onPress={()=>setPage('roster')}/>}</View></SafeAreaView>;
+}
+const s=StyleSheet.create({
+ safe:{flex:1,backgroundColor:c.bg},top:{paddingHorizontal:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},back:{minHeight:44,justifyContent:'center',paddingHorizontal:6},qa:{color:c.muted,fontSize:10,letterSpacing:1},content:{width:'100%',maxWidth:460,alignSelf:'center',padding:14,gap:12},footer:{width:'100%',maxWidth:460,alignSelf:'center',paddingHorizontal:14,paddingVertical:8,gap:8},
+ scene:{height:230,overflow:'hidden',borderRadius:8,borderWidth:1,borderColor:c.line,alignItems:'center',justifyContent:'center',backgroundColor:c.panel},sceneShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,14,24,.25)'},logo:{width:'85%',height:110},sceneTitle:{color:c.text,fontSize:28,fontWeight:'700',textShadowColor:'#000',textShadowRadius:5},heading:{color:c.text,fontFamily:Platform.OS==='ios'?'Georgia':'serif',fontSize:25,fontWeight:'700',textAlign:'center'},center:{color:c.muted,fontSize:14,lineHeight:20,textAlign:'center'},body:{color:c.text,fontSize:14,lineHeight:20},note:{color:c.muted,fontSize:12,lineHeight:17},name:{color:c.text,fontSize:16,fontWeight:'700'},label:{color:c.gold,fontSize:14,fontWeight:'700'},row:{flexDirection:'row',gap:7},grid:{flexDirection:'row',flexWrap:'wrap',gap:7},flex:{flex:1,minWidth:0,gap:4},
+ action:{minHeight:50,justifyContent:'center',alignItems:'center',borderRadius:6,borderColor:c.gold,borderWidth:1,backgroundColor:'#155259',padding:10},actionText:{color:c.text,fontSize:17,fontWeight:'700',textAlign:'center'},secondary:{backgroundColor:c.panel,borderColor:c.line},disabled:{opacity:.5},pressed:{opacity:.78},selected:{borderColor:c.teal,backgroundColor:c.selected},tab:{flex:1,minWidth:0,minHeight:48,justifyContent:'center',alignItems:'center',padding:6,borderRadius:6,borderWidth:1,borderColor:c.line,backgroundColor:c.panel,gap:3},tabText:{color:c.text,fontSize:12,fontWeight:'700',textAlign:'center'},classCard:{minHeight:82,padding:7,gap:4,alignItems:'center',justifyContent:'center',backgroundColor:c.panel,borderWidth:1,borderColor:c.line,borderRadius:6},classIcon:{width:50,height:50},hero:{borderRadius:8,borderColor:c.line,borderWidth:1,overflow:'hidden',backgroundColor:c.panel},heroArt:{width:'82%',height:210},heroCopy:{padding:12,gap:5},heroName:{color:c.text,fontSize:25,fontWeight:'700',textAlign:'center'},kicker:{fontSize:12,fontWeight:'800',textAlign:'center'},bars:{flexDirection:'row',gap:3},bar:{flex:1,height:7,borderRadius:1,backgroundColor:'#344451'},skillCard:{minHeight:75,alignItems:'center',justifyContent:'center',padding:6,gap:4,borderColor:c.line,borderWidth:1,borderRadius:6,backgroundColor:c.panel},skillIcon:{width:34,height:34},skillGlyph:{fontSize:25,color:c.gold},panel:{padding:10,gap:6,borderColor:c.line,borderWidth:1,borderRadius:6,backgroundColor:c.panel},roster:{minHeight:80,flexDirection:'row',gap:10,alignItems:'center',padding:12,borderColor:c.line,borderWidth:1,borderRadius:7,backgroundColor:c.panel},rosterArt:{width:56,height:56},roleGlyph:{fontSize:30,width:56,textAlign:'center'},check:{color:c.teal,fontSize:22}
+});

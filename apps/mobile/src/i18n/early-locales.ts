@@ -15,6 +15,7 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Level 1 rate shown. Higher-level enemies earn more.": ["Показана награда за уровень 1. Враги более высокого уровня приносят больше.","1. seviye oranı gösteriliyor. Daha yüksek seviyeli düşmanlar daha fazla kazandırır."],
   "Crafting event earnings: {remaining}/{limit} recipes left today (UTC). Weekly progress continues.": ["Доход события за ремесло: сегодня осталось {remaining}/{limit} рецептов (UTC). Недельный прогресс продолжается.","Etkinlik üretim kazancı: bugün {remaining}/{limit} tarif kaldı (UTC). Haftalık ilerleme devam eder."],
   "Apple account": ["Аккаунт Apple","Apple hesabı"],
   "Sign in with Apple": ["Войти через Apple","Apple ile giriş yap"],

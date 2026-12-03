@@ -9,7 +9,7 @@
 - Staging hosted endpoint: `gameplay-qa-frostfall-redeem-b52f9cd93` v1, isolated from the canonical gameplay endpoint. Unauthenticated GET, invalid bearer GET and unauthenticated claim POST return HTTP 401.
 - Staging email signup is enabled but automatic confirmation is disabled; anonymous signup was unavailable in the prior staging rehearsal. No shared or existing account credentials are assumed; do not disable confirmation or issue a fabricated JWT.
 - Exact generated-head PR workflows reported `action_required`. The branch-only compile, parity and focused tests passed; the wider CI is not green.
-- Production gameplay v77 exact source remains unconfirmed. Do not deploy the main-derived 1.2.0 bundle as an unverified 1.0.13 hotfix.
+- Located dedicated production shortcut compatibility branch at `77c00d317f37516ac8042c596b68edac487f07b7` (Nov 29 22:10:41 UTC; original validation run 46316306119 passed). An isolated `hotfix/frostfall-redeem-v77` candidate now starts from that pinned source; timed crafting/Faith/Forge port and deployed-byte provenance remain release gates. Do not deploy the main-derived 1.2.0 bundle as an unverified 1.0.13 hotfix.
 
 ## Migration history reconciliation
 
@@ -20,7 +20,7 @@ The exact repository SQL was already applied with separate management-API-genera
 | frostfall_redeem_2026 | 20261203113000 | 20261203111510 | 20261203112634 |
 | frostfall_redeem_state_projection | 20261203115000 | 20261203112135 | 20261203112643 |
 
-Readback on 3 December verified that all four recorded statements match their respective canonical Git SQL files exactly (including complete content; outer whitespace ignored). Both canonical version numbers are unused in both projects. Before any automated database migration push: reconfirm this evidence and the function definitions/ACLs, then reconcile these *specific* history entries using the supported migration repair process in each environment. Do not run broad database push, reapply either DDL, or delete historical migrations. History repair itself is not performed by this document. Do not treat name matching alone as proof of schema equivalence.
+Readback on 3 December verified that all four recorded statements match their respective canonical Git SQL files exactly (including complete content; outer whitespace ignored). Both canonical version numbers are unused in both projects. Reconciled both history entries in staging and production using a guarded atomic metadata-only version update (CLI unavailable). Each update required the exact stored canonical SQL, expected old version/name, absence of the target version, disabled zero-claim gate and intact installed projection. Readback in both environments confirms canonical versions 20261203113000 and 20261203115000; original SQL statements preserved. Do not run broad database push or reapply either DDL. Do not treat name matching alone as proof of schema equivalence.
 
 ## Hosted acceptance
 

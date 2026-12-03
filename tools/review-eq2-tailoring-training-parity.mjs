@@ -61,6 +61,9 @@ const rows=plan.tiers.map(t=>{
  const tailoring={id:t.recipeId,outputId:t.outputId,level:t.professionLevel,inputs:{[t.fibreId]:t.inputQuantity},
   outputQuantity:t.outputQuantity,xp:Math.max(1,Math.round(s.xp*scale)),
   seconds:Math.max(1,Math.round(s.seconds*scale)),gold:Math.max(1,Math.round(s.gold*scale)),repeatableTraining:true,reviewOnly:true};
+ assert.equal(tailoring.xp,t.xp,'Recalibrate authored XP '+t.outputId);
+ assert.equal(tailoring.seconds,t.seconds,'Recalibrate authored duration '+t.outputId);
+ assert.equal(tailoring.gold,t.baseGold,'Recalibrate authored Gold '+t.outputId);
  const stocked={smithing:round(rate(s.xp,s.seconds)),tailoring:round(rate(tailoring.xp,tailoring.seconds))};
  const selfSourced={smithing:round(rate(s.xp,s.seconds+sourceSeconds)),tailoring:round(rate(tailoring.xp,tailoring.seconds+fibreSeconds))};
  const ratio={stocked:round(relative(stocked.tailoring,stocked.smithing)),selfSourced:round(relative(selfSourced.tailoring,selfSourced.smithing)),goldPerXp:round(relative(goldPerXp(tailoring.gold,tailoring.xp),goldPerXp(s.gold,s.xp)))};

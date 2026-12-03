@@ -180,9 +180,9 @@ ok(settings.includes("a('{base}h base · up to {free}h through progression · {m
 const gatheringList=read('src/components/GatheringActivityList.tsx');
 const skillsScreen=read('src/screens/SkillsScreen.tsx');
 const encounterRows=read('src/components/RegionEncounterList.tsx');
-ok(gatheringList.includes('if(readyHere){onGather(activity.id);return;}')&&gatheringList.includes('onPress={()=>onQueue(activity.id)}'),'Resource tap must start immediately; queue must be a separate action');
+ok(gatheringList.includes('if(readyHere){onGather(activity.id);return;}')&&gatheringList.includes('onPress={()=>onQueueCommand?setQueueTarget(activity.id):onQueue(activity.id)}'),'Resource tap must start immediately; queue must be a separate action');
 ok(skillsScreen.split('onQueue={onQueueGather}').length===3,'Both gathering views must expose the separate queue callback');
-ok(combat.includes('onQueue={onQueue}')&&encounterRows.includes('onStart(monster.id,tacticId,goalId)')&&encounterRows.includes('onPress={()=>onQueue(monster.id,tacticId,goalId)}'),'Hunt tap and explicit queue must use distinct callbacks');
+ok(combat.includes('onQueue={onQueue}')&&encounterRows.includes('onStart(monster.id,tacticId,goalId)')&&encounterRows.includes('onPress={()=>onQueueCommand?setQueueTarget(monster.id):onQueue(monster.id,tacticId,goalId)}'),'Hunt tap and explicit queue must use distinct callbacks');
 const actionQueue=read('src/components/ActionQueuePanel.tsx');
 ok(actionQueue.includes('accessibilityState={{disabled:index===0}}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1}}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');
 ok(actionQueue.includes('useWindowDimensions')&&actionQueue.includes('controlsStack'),'Action Queue interaction controls must remain reachable on narrow or large-font layouts');

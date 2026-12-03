@@ -124,7 +124,7 @@ async function main(){
  const controllerRecord=deriveOnlineCoopLoadout('00000000-0000-4000-8000-000000000001',controllerState,7);
  const echoRecords=echoStates.map((state,index)=>deriveOnlineCoopLoadout(`00000000-0000-4000-8000-00000000000${index+2}`,state,3));
  let liveEvent:{eventId:string;enabled:boolean;startsAtMs:number;endsAtMs:number;modules?:string[]}={eventId:'EVT_ANNUAL_006_2026',enabled:true,startsAtMs:now-60_000,endsAtMs:now+60_000};
- let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0,availableEchoes=echoRecords;
+ let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0,availableEchoes=echoRecords,dailyBudget=0;
  let stored:{stateVersion:number;eventCursor:number;privateState:any;clientProjection:any;serverNow:number}|undefined;
  let frozenControllerSnapshot:{revision:number;characterId:string;accountId:string;snapshotHash:string}|undefined;
  const randomIds=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333'];
@@ -133,7 +133,7 @@ async function main(){
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name==='read_online_coop_receipt_server_v1')return null as T;
    if(name==='frostfall_prelaunch_practice_event_server_v1'){assert.equal(args.p_account_id,controllerRecord.accountId);if(previewRpcUnavailable)throw new Error('missing_rpc');return previewGrant as T;}
-   if(name==='online_event_expedition_daily_budget_server_v1'){budgetReads++;return 0 as T;}
+   if(name==='online_event_expedition_daily_budget_server_v1'){budgetReads++;return dailyBudget as T;}
    if(name==='load_online_game_server_v1')return {state:controllerState,version:7,serverNow:now,liveEvent} as T;
    if(name==='eligible_online_coop_echoes_server_v1')return availableEchoes.map((record,index)=>({profileId:`55555555-5555-4555-8555-55555555555${index}`,sourceAccountId:record.accountId,publishedAtMs:now-1000,record})) as T;
    if(name==='start_online_event_expedition_server_v1'){
@@ -187,6 +187,17 @@ async function main(){
   assert.equal(solo.settlement.rewardMarks,0);
   assert.equal((await runtime.load(controllerRecord.accountId,solo.runId) as any).team.length,4);
  }
+ // A reward-eligible solo account can start with the unchanged reward projection.
+ dailyBudget=2;
+ const paidSolo=await runtime.start(controllerRecord.accountId,{requestId:'frost-npc-paid-entry',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
+ assert.equal(paidSolo.practiceOnly,false);
+ assert.equal(paidSolo.team.filter((member:any)=>member.kind==='npc').length,3);
+ assert.ok(paidSolo.settlement.rewardMarks>0);
+ const paidChoice=await runtime.choose(controllerRecord.accountId,paidSolo.runId,{requestId:'frost-npc-paid-choice',decisionId:paidSolo.decisionId,decisionRevision:paidSolo.decisionRevision,optionId:paidSolo.options[0].nodeId}) as any;
+ assert.equal(paidChoice.stateVersion,2);
+ assert.equal(paidChoice.team.filter((member:any)=>member.kind==='npc').length,3);
+ assert.equal(paidChoice.practiceOnly,false);
+ dailyBudget=0;
  availableEchoes=echoRecords.slice(0,1);
  const mixed=await runtime.start(controllerRecord.accountId,{requestId:'frost-mixed-roster',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
  assert.equal(mixed.team.filter((member:any)=>member.kind==='echo').length,1);

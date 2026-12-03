@@ -25,10 +25,16 @@ create policy apple_receipt_observer_read_candidate
  on private.apple_notification_receipts_candidate
  for select to veldryn_apple_notification_observer using (true);
 
-revoke all on function private.apple_accept_notification_candidate(
- uuid,text,bigint,text,text,uuid,text,text),
- private.apple_notification_claim_candidate(),
- private.apple_notification_claim_kind_candidate(text),
- private.apple_notification_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text),
- private.apple_notification_recover_receipt_candidate(uuid)
- from veldryn_apple_notification_observer;
+-- The function owners have already revoked PUBLIC/client access. Assert the
+-- effective privilege instead of attempting a REVOKE as a non-owner after
+-- the managed migration administrator transferred function ownership.
+-- Fail closed if any current or future Apple candidate entrypoint is exposed.
+do $observer_acl$
+begin
+ if exists (
+  select 1 from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='private' and p.proname like 'apple_%_candidate'
+    and pg_catalog.has_function_privilege('veldryn_apple_notification_observer',p.oid,'EXECUTE')
+ ) then raise exception 'OBSERVER_CAN_EXECUTE_APPLE_FUNCTION';end if;
+end $observer_acl$;

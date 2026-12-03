@@ -39,7 +39,7 @@ export function createSessionBootstrapStore({autocommitPool}){
  if(typeof autocommitPool?.query!=='function')throw Error('ERASURE_BOOTSTRAP_STORE_UNAVAILABLE');
  return async(accountId,sessionId)=>{
   if(!UUID.test(accountId)||!UUID.test(sessionId))return false;
-  const result=await autocommitPool.query('select private.erasure_bootstrap_session_candidate($1::uuid,$2::uuid) as allowed',[accountId,sessionId]);
+  const result=await autocommitPool.query('select private.erasure_bootstrap_gateway_candidate($1::uuid,$2::uuid) as allowed',[accountId,sessionId]);
   if(!Array.isArray(result?.rows)||result.rows.length!==1||typeof result.rows[0].allowed!=='boolean')throw Error('ERASURE_BOOTSTRAP_INVALID_RESULT');
   return result.rows[0].allowed;
  };

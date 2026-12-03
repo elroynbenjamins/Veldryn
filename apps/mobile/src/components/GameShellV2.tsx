@@ -10,7 +10,7 @@ import type {QuickNavDestination} from '../core/quick-navigation';
 
 type Shortcut={id:QuickNavDestination;label:string;domain?:GameplayDomainV2;onPress:()=>void};
 type Activity={label:string;detail:string;domain:GameplayDomainV2;onPress:()=>void};
-type Props={context:ShellContextV2;active:PrimaryDestinationV2;labelFor:(id:PrimaryDestinationV2)=>string;onNavigate:(id:PrimaryDestinationV2)=>void;environment:{label:string;onPress:()=>void};goldLabel:string;shortcuts:readonly Shortcut[];activity?:Activity;onOpenHiddenChat?:()=>void;chat?:{label:string;detail:string;onPress:()=>void};children:ReactNode;};
+type Props={context:ShellContextV2;active:PrimaryDestinationV2|'Home';labelFor:(id:PrimaryDestinationV2)=>string;onNavigate:(id:PrimaryDestinationV2)=>void;environment:{label:string;onPress:()=>void};goldLabel:string;shortcuts:readonly Shortcut[];activity?:Activity;onOpenHiddenChat?:()=>void;chat?:{label:string;detail:string;onPress:()=>void};children:ReactNode;};
 /** Private presentation only: the host supplies data and callbacks and owns scrolling. */
 export function GameShellV2({context,active,labelFor,onNavigate,environment,goldLabel,shortcuts,activity,chat,onOpenHiddenChat,children}:Props){
  const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),{bottom}=useSafeAreaInsets();

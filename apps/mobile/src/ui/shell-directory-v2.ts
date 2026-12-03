@@ -215,6 +215,12 @@ export const SYSTEM_DIRECTORY_V2={
   ]
 } as const satisfies Record<PrimaryDestinationV2,readonly SystemEntryV2[]>;
 export const SHELL_CONTEXTS_V2={
+  "home": {
+    "header": true,
+    "activity": true,
+    "chat": "world",
+    "navigation": true
+  },
   "standard": {
     "header": true,
     "activity": true,
@@ -287,7 +293,8 @@ export const DETAIL_SHELL_CONTEXTS_V2={
  "bag":"activityOnly","market":"focused","forge":"activityOnly","codex":"focused","collections":"focused","shops":"focused","settings":"focused","guide":"focused"
 } as const satisfies Record<string,ShellContextV2>;
 export const HUB_SHELL_CONTEXTS_V2={"Character":"activityOnly","Skills":"standard","World":"standard","Inventory":"activityOnly","Account":"focused"} as const satisfies Record<PrimaryDestinationV2,ShellContextV2>;
-export function shellContextForScreenV2(active:PrimaryDestinationV2,section:string,detail:string|null,searching:boolean):ShellContextV2{
+export function shellContextForScreenV2(active:PrimaryDestinationV2|'Home',section:string,detail:string|null,searching:boolean):ShellContextV2{
+ if(active==='Home')return 'home';
  if(detail)return DETAIL_SHELL_CONTEXTS_V2[detail as keyof typeof DETAIL_SHELL_CONTEXTS_V2]??'focused';
  if(searching)return 'focused';
  if(active==='World'&&section==='dungeons')return 'dungeonSetup';

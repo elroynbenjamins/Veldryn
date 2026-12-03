@@ -53,6 +53,12 @@ if(WINTER_HEARTH_GUILD_RELEASED){
  base={...base,account:{...base.account,liveEvent:{eventId:WINTER_HEARTH_2026_ID,enabled:true,startsAtMs:WINTER_HEARTH_2026_START_MS,endsAtMs:WINTER_HEARTH_2026_END_MS}},character:{...base.character!,gold:100000},skills:base.skills.map(row=>row.skillId==='smithing'||row.skillId==='tailoring'?{...row,level:4,xp:totalXpAtLevel(4)}:row),inventory:{...base.inventory,stacks:[{itemId:'COPPER_ORE',quantity:1000},{itemId:'DEWLEAF',quantity:1000},{itemId:'WISP_DUST',quantity:1000}]}};
  const throws=(work:()=>unknown,message:string)=>{let blocked=false;try{work();}catch{blocked=true;}ok(blocked,message);};
  ok(processingAvailability(base,smith,1,false,start).maxBatches===50,'Initial weekly capacity 50 batches');
+ const prior={...base,account:{...base.account,professionMasteryByAction:{[smith]:{actionId:smith,points:49,updatedAtMs:start}}}};
+ ok(winterHearthRemainingCraftBatches(prior,start)===1,'Launch-week legacy mastery recovers completed crafts before the ledger existed');
+ const priorRun=startProcessingBatch(prior,tailor,1,start);
+ const priorSettled=claimActivity(priorRun,start+Math.ceil(priorRun.activity!.processing!.cycleSeconds*1000)+1000);
+ ok(winterHearthRemainingCraftBatches(priorSettled.state,start)===0,'Recovered allowance and new settlement cannot exceed cap');
+ ok(winterHearthRemainingCraftBatches(priorSettled.state,winterHearthCraftWeekEndMs(start))===50,'Recovered legacy usage does not leak into future weeks');
  ok(processingAvailability(base,tailor,1,false,start).maxBatches===50,'Tailoring has identical costs and requires no Moss Fiber');
  throws(()=>startProcessingBatch(base,smith,51,start),'Cannot reserve 255 lights');
  throws(()=>craftRecipe(base,smith,start),'No instant seasonal craft bypass');

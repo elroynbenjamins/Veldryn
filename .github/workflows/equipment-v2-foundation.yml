@@ -19,6 +19,7 @@ on:
       - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
       - 'backend/tests/eq2-training-sql-disposable.cjs'
       - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
+      - 'backend/tests/eq2-multi-training-sql-disposable.cjs'
       - 'backend/tests/eq2-training-progression-simulation.cjs'
       - 'backend/tests/eq2-core-profession-entry-review.cjs'
       - 'backend/src/server/progression/v2/core-profession-entry-review.ts'
@@ -118,6 +119,9 @@ jobs:
           name: eq2-training-progression-${{ github.sha }}
           path: ${{ runner.temp }}/eq2-training-progression.json
           retention-days: 14
+      - name: Validate shared multi-input Smithing and Tailoring settlement
+        working-directory: backend
+        run: node tests/eq2-multi-training-sql-disposable.cjs
       - name: Validate concrete non-equipment fabric consumer bills
         working-directory: backend
         run: |

@@ -40,7 +40,7 @@ export const T4_SMITHING_TRAINING_RECIPE=Object.freeze({
 /** Versioned multi-input adapter shared by the private processing queue.
  * Keep historical fibre catalogue and receipts readable. */
 export const MULTI_TRAINING_POLICY='eq2-multi-training-v1' as const;
-export type ProcessingProfession='tailoring'|'smithing';
+export type ProcessingProfession='tailoring'|'smithing'|'woodcutting'|'alchemy';
 export type ProcessingInput=Readonly<{id:string;quantity:number}>;
 export type ProcessingRecipe=Readonly<{id:string;profession:ProcessingProfession;level:number;inputs:readonly ProcessingInput[];output:string;outputQuantity:number;xp:number;seconds:number;gold:number}>;
 const smelt=(tier:number,id:string,output:string,outputQuantity:number,xp:number,seconds:number,baseGold:number,inputs:readonly ProcessingInput[]):ProcessingRecipe=>Object.freeze({
@@ -55,9 +55,23 @@ export const SMITHING_PROCESSING_RECIPES=Object.freeze([
  Object.freeze({...T4_SMITHING_TRAINING_RECIPE,output:T4_SMITHING_TRAINING_RECIPE.outputId}),
  smelt(5,'SMELT_FROSTIRON_INGOT','FROSTIRON_INGOT',3,980,420,720,[{id:'FROSTIRON',quantity:6},{id:'WHITEPINE_LOG',quantity:4}]),
 ]);
-const allProcessing=Object.freeze([...TRAINING_RECIPES.map(f=>Object.freeze({...f,inputs:Object.freeze([Object.freeze({id:f.input,quantity:f.quantity})])})),...SMITHING_PROCESSING_RECIPES]);
+/** Existing Asterfall graph bills, with provisional timed assembly budgets.
+ * No alternate recipes; old fibre/smelting and starter receipt contracts stay.
+ * Non-training components award effort-based XP, not a boosted training rate. */
+const component=(id:string,profession:ProcessingProfession,level:number,output:string,seconds:number,baseGold:number,inputs:readonly ProcessingInput[]):ProcessingRecipe=>Object.freeze({
+ id,profession,level,output,seconds,xp:seconds,gold:Math.ceil(baseGold*6/5),outputQuantity:1,
+ inputs:Object.freeze(inputs.map(i=>Object.freeze({...i}))),
+});
+export const ASTERFALL_COMPONENT_PROCESSING=Object.freeze([
+ component('PROCESS_EQ2_GREENWOOD_PLANK','woodcutting',1,'EQ2_GREENWOOD_PLANK',21,10,[{id:'GREENWOOD_LOG',quantity:3}]),
+ component('PROCESS_EQ2_WISP_POLISH','alchemy',1,'EQ2_WISP_POLISH',36,20,[{id:'WISP_DUST',quantity:2},{id:'GREENWOOD_LOG',quantity:1}]),
+ component('PROCESS_EQ2_IRONWOOD_PLANK','woodcutting',7,'EQ2_IRONWOOD_PLANK',36,18,[{id:'IRONWOOD_LOG',quantity:3}]),
+ component('PROCESS_EQ2_WOLF_LEATHER','tailoring',8,'EQ2_WOLF_LEATHER',42,35,[{id:'WOLF_PELT',quantity:3}]),
+ component('PROCESS_EQ2_IRONWOOD_FASTENING','smithing',8,'EQ2_IRONWOOD_FASTENING',48,45,[{id:'ASTER_IRON_INGOT',quantity:1},{id:'IRONWOOD_FANG',quantity:1},{id:'EQ2_IRONWOOD_PLANK',quantity:1}]),
+]);
+const allProcessing=Object.freeze([...TRAINING_RECIPES.map(f=>Object.freeze({...f,inputs:Object.freeze([Object.freeze({id:f.input,quantity:f.quantity})])})),...SMITHING_PROCESSING_RECIPES,...ASTERFALL_COMPONENT_PROCESSING]);
 const processingById=new Map<string,ProcessingRecipe>(allProcessing.map(r=>[r.id,r]));
-if(processingById.size!==10||new Set(allProcessing.map(r=>r.output)).size!==10)throw Error('eq2_processing_duplicate_recipe');
+if(processingById.size!==15||new Set(allProcessing.map(r=>r.output)).size!==15)throw Error('eq2_processing_duplicate_recipe');
 export function processingRecipe(id:string):ProcessingRecipe|undefined{
  return processingById.get(id);
 }

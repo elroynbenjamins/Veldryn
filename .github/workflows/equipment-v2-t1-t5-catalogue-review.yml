@@ -1,0 +1,42 @@
+name: Hidden Equipment 2.0 T1-T5 catalogue review
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/content/equipment-v2-t5-review.ts'
+      - 'apps/mobile/src/core/equipment-catalogue-v2-review.ts'
+      - 'apps/mobile/src/components/EquipmentCatalogueV2ReviewPreview.tsx'
+      - 'apps/mobile/tests/equipment-t1-t5-catalogue-review.ts'
+      - '.github/workflows/equipment-v2-t1-t5-catalogue-review.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: equipment-v2-t1-t5-catalogue-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Compile mobile core and validate T1-T5 review catalogue
+        run: node tools/run-mobile-tests.mjs equipment-t1-t5-catalogue-review
+      - name: Enforce T5 non-authority and no live mount
+        run: |
+          set -euo pipefail
+          grep -q 'releaseActivation:false' apps/mobile/src/content/equipment-v2-t5-review.ts
+          grep -q 'canMint:false,canCraft:false,canDrop:false,canEquip:false,canTrade:false' apps/mobile/src/content/equipment-v2-t5-review.ts
+          if grep -R -n "EquipmentCatalogueV2ReviewPreview\|equipment-v2-t5-review\|equipment-catalogue-v2-review"             apps/mobile/App.tsx apps/mobile/src/screens apps/mobile/src/core/game-commands.ts apps/mobile/src/core/game.ts apps/mobile/src/core/playability.ts; then
+            echo 'Unexpected T5 review catalogue live mount or authority import'
+            exit 1
+          fi

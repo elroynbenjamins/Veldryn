@@ -74,3 +74,45 @@ grep -q player_unavailable "$tmp/reciprocal"
 wait "$holder"
 [[ "$(psqlq -c "select count(*)=2 from private.account_erasure_write_fence_candidate where account_id in ('$c','$d') and not fenced")" == t ]]
 echo "PASS: writer-first, erasure-first, reciprocal recipient contention"
+
+
+# Returning-player bootstrap: actual fast path and Auth session helper,
+# minimal non-production orchestration tables. Cold path is a tripwire;
+# managed rollback fixture separately exercises real cold provisioning.
+{
+ cat <<'SQL'
+begin;
+create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),not_after timestamptz);
+create table private.account_erasure_handoff_candidate(account_id uuid primary key);
+create table private.account_erasure_jobs_candidate(account_id uuid primary key);
+create table private.online_account_deletion_requests_v1(account_id uuid primary key,status text not null);
+create function private.erasure_provision_account_candidate(a uuid)
+returns jsonb language plpgsql as $$begin raise exception 'UNEXPECTED_COLD_PROVISIONING';end$$;
+SQL
+ cat docs/operations/apple-managed-auth-bridge-candidate.sql
+ cat docs/operations/account-erasure-bootstrap-fast-path-candidate.sql
+ echo 'commit;'
+} | psqlq
+s=00000000-0000-4000-8000-000000000255
+t=00000000-0000-4000-8000-000000000256
+psqlq -c "insert into auth.sessions(id,user_id) values('$s','$c'),('$t','$d');"
+PGAPPNAME=bootstrap_shared_holder psqlq -c "begin; do \$\$begin if not private.erasure_bootstrap_session_candidate('$c','$s') then raise exception 'BOOTSTRAP_DENIED';end if;end\$\$; select pg_sleep(8); commit;" >"$tmp/bootstrap_holder" 2>&1 &
+bootstrap_holder=$!
+await_sleep bootstrap_shared_holder
+# A second bootstrap for the same account/session must not wait on the first.
+[[ "$(psqlq -c "set statement_timeout='2s'; select private.erasure_bootstrap_session_candidate('$c','$s');")" == t ]]
+PGAPPNAME=bootstrap_eraser psqlq -c "begin; select private.account_erasure_serial_gate_begin_candidate('$c'); update private.account_erasure_write_fence_candidate set fenced=true where account_id='$c'; commit;" >"$tmp/bootstrap_eraser" 2>&1 &
+bootstrap_eraser=$!
+await_blocked bootstrap_eraser bootstrap_shared_holder
+wait "$bootstrap_holder"; wait "$bootstrap_eraser"
+[[ "$(psqlq -c "select private.erasure_bootstrap_session_candidate('$c','$s')")" == f ]]
+# Erasure starts first: bootstrap must wait then see the closed fence.
+PGAPPNAME=bootstrap_erasure_first psqlq -c "begin; select private.account_erasure_serial_gate_begin_candidate('$d'); update private.account_erasure_write_fence_candidate set fenced=true where account_id='$d'; select pg_sleep(8); commit;" >"$tmp/bootstrap_erasure_first" 2>&1 &
+bootstrap_erase_first=$!
+await_sleep bootstrap_erasure_first
+PGAPPNAME=bootstrap_late psqlq -c "select private.erasure_bootstrap_session_candidate('$d','$t');" >"$tmp/bootstrap_late" 2>&1 &
+bootstrap_late=$!
+await_blocked bootstrap_late bootstrap_erasure_first
+wait "$bootstrap_erase_first"; wait "$bootstrap_late"
+[[ "$(cat "$tmp/bootstrap_late")" == f ]]
+echo "PASS: shared bootstrap, writer-first and erasure-first bootstrap ordering"

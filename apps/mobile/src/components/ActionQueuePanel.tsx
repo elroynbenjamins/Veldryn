@@ -2,7 +2,7 @@ import {useGameplayText} from '../i18n/gameplay';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
-import {activityQueueCapacity,activityQueueRegion,activityQueueHandoffStatus,activityQueueLabel,activityQueueGoalLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
+import {activityQueueCapacity,activityQueueRegion,activityQueueHandoffStatus,activityQueueLabel,activityQueueGoalLabel,currentQueueProgressLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
 import {GameButton} from './GameButton';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -13,6 +13,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<480||fontScale>=1.25;
  const capacity=activityQueueCapacity(state),queue=normalizeActivityQueue(state.character?.activityQueue,capacity),paused=state.character?.activityQueuePausedReason,handoff=activityQueueHandoffStatus(state);
  const canResume=!!state.character?.activityQueueCombatRecovery&&state.activity?.kind!=='combat'&&state.activity?.queueGoalCompletedAtMs!==undefined&&queue[0]?.kind==='combat';
+ const progress=currentQueueProgressLabel(state);
  const blocker=!handoff.nextReady?handoff.nextBlocker:undefined;
  const problem=blocker??paused;
  const nextStep=problem&&/travel to|not available in/i.test(problem)?{destination:'World' as const,label:gt('Open World')}:problem&&/heal|injured|food|health|restock|storage|overflow|free slot/i.test(problem)?{destination:'Inventory' as const,label:gt('Open food & gear')}:problem&&(queue[0]?.kind==='alchemy'||/ingredients|alchemy|materials|gold/i.test(problem))?{destination:'Skills' as const,label:gt('Open Skills')}:undefined;
@@ -21,7 +22,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
   const activity=state.activity;
   if(!activity?.queueManaged)return onAdd?<View style={s.panel}><View style={s.header}><View style={s.flex}><Text style={s.kicker}>{gt('ACTION QUEUE')} · 0/{capacity}</Text><Text style={s.sub}>{gt('Plan your next activity here.')}</Text></View></View><GameButton title={gt('＋ Add activity')} tone="secondary" onPress={onAdd}/></View>:null;
   const complete=activity.queueGoalCompletedAtMs!==undefined;
-  return <View style={s.panel}><View style={s.handoff}><Text style={s.handoffTitle}>{complete?(state.character?.activityQueueCombatRecovery?gt("GATHERING CONTINUES"):gt("ALL QUEUE GOALS COMPLETED")):gt("CURRENT ACTIVITY GOAL")}</Text><Text style={s.pauseText}>{complete?gt("Still {activity}",{activity:gl(activity.kind==='combat'?'Hunt':activity.kind)}):activity.queueGoal?gl(activityQueueGoalLabel(activity.queueGoal)):gl(activity.huntGoal?.label)||gt("Open-ended activity")}</Text></View>{onAdd?<GameButton compact title={gt('＋ Add activity')} tone="secondary" onPress={onAdd}/>:null}</View>;
+  return <View style={s.panel}><View style={s.handoff}><Text style={s.handoffTitle}>{complete?(state.character?.activityQueueCombatRecovery?gt("GATHERING CONTINUES"):gt("ALL QUEUE GOALS COMPLETED")):gt("CURRENT ACTIVITY GOAL")}</Text><Text style={s.pauseText}>{complete?gt("Still {activity}",{activity:gl(activity.kind==='combat'?'Hunt':activity.kind)}):activity.queueGoal?gl(activityQueueGoalLabel(activity.queueGoal)):gl(activity.huntGoal?.label)||gt("Open-ended activity")}</Text>{progress?<Text style={s.sub}>{gl(progress)}</Text>:null}</View>{onAdd?<GameButton compact title={gt('＋ Add activity')} tone="secondary" onPress={onAdd}/>:null}</View>;
  }
  return <View style={s.panel}>
   <View style={[s.header,stackRows&&s.headerStack]}>
@@ -43,7 +44,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
    <Text style={s.pauseText}>{gt('Your current activity will keep running until it has a stop goal. Give it a 4-hour limit so the waiting queue can start automatically.')}</Text>
    <GameButton compact title={gt('Stop current activity after 4 hours')} tone="secondary" onPress={onSetCurrentHandoff}/>
   </View>:null}
-  {!paused&&state.activity&&<View style={handoff.armed?(handoff.nextReady?s.handoff:s.blocked):s.waiting}><Text style={handoff.armed?(handoff.nextReady?s.handoffTitle:s.blockedTitle):s.waitingTitle}>{handoff.armed?(handoff.nextReady?gt("HANDOFF ARMED"):gt("HANDOFF WILL PAUSE")):gt("QUEUE WAITING")}</Text><Text style={s.pauseText}>{handoff.armed?(handoff.nextReady?`${gl(handoff.sourceLabel)} → ${gl(handoff.nextLabel)}`:gt("{source} can stop this activity, but {next} cannot start yet.",{source:gl(handoff.sourceLabel),next:gl(handoff.nextLabel)})):gt("Current activity has no handoff goal. Queued activities are waiting.")}</Text>{handoff.armed&&!handoff.nextReady&&handoff.nextBlocker?<Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text>:null}{handoff.armed&&handoff.safetyEnabled?<Text style={s.safety}>{gt("Combat recovery blocks hunting; storage safety stops all activities.")}</Text>:null}</View>}
+  {!paused&&state.activity&&<View style={handoff.armed?(handoff.nextReady?s.handoff:s.blocked):s.waiting}><Text style={handoff.armed?(handoff.nextReady?s.handoffTitle:s.blockedTitle):s.waitingTitle}>{handoff.armed?(handoff.nextReady?gt("HANDOFF ARMED"):gt("HANDOFF WILL PAUSE")):gt("QUEUE WAITING")}</Text><Text style={s.pauseText}>{handoff.armed?(handoff.nextReady?`${gl(handoff.sourceLabel)} → ${gl(handoff.nextLabel)}`:gt("{source} can stop this activity, but {next} cannot start yet.",{source:gl(handoff.sourceLabel),next:gl(handoff.nextLabel)})):gt("Current activity has no handoff goal. Queued activities are waiting.")}</Text>{progress?<Text style={s.sub}>{gl(progress)}</Text>:null}{handoff.armed&&!handoff.nextReady&&handoff.nextBlocker?<Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text>:null}{handoff.armed&&handoff.safetyEnabled?<Text style={s.safety}>{gt("Combat recovery blocks hunting; storage safety stops all activities.")}</Text>:null}</View>}
   {queue.map((entry,index)=>{const readiness=queuedActivityReadiness(state,entry),label=gl(activityQueueLabel(entry)),region=activityQueueRegion(entry);return <View key={`${index}:${entry.kind}:${entry.targetId}`} style={[s.row,managing&&stackRows&&s.rowStack]}>
    <View style={s.rowInfo}><View style={s.index}><Text style={s.indexText}>{index+1}</Text></View>
     <View style={s.flex}><Text style={s.name}>{label}</Text>

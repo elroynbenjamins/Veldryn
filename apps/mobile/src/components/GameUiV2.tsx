@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
@@ -9,9 +10,9 @@ export function SectionV2({title,domain,summary,children,style}:{title:string;do
  const C=useGameTheme();
  return <View style={[s.section,{borderColor:C.line},style]}><View style={[s.heading,{borderLeftColor:gameplayAccentV2(C,domain)}]}><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,domain)}]}>{title}</Text>{summary?<Text style={[typography.caption,{color:C.muted,flexShrink:1}]}>{summary}</Text>:null}</View>{children}</View>;
 }
-export function DisclosureV2({title,expanded,onToggle,children,summary}:{title:string;expanded:boolean;onToggle:()=>void;children:ReactNode;summary?:string}){
+export function DisclosureV2({title,expanded,onToggle,children,summary,guideCue}:{title:string;expanded:boolean;onToggle:()=>void;children:ReactNode;summary?:string;guideCue?:string}){
  const C=useGameTheme();
- return <View style={s.disclosure}><Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={onToggle} style={({pressed})=>[s.disclosureButton,{borderColor:C.line},pressed&&s.pressed]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text>{summary?<Text style={[typography.caption,{color:C.muted}]}>{summary}</Text>:null}</View><Text accessible={false} style={[typography.title,{color:C.text}]}>{expanded?'−':'+'}</Text></Pressable>{expanded?<View style={s.details}>{children}</View>:null}</View>;
+ return <View style={s.disclosure}><Pressable accessibilityRole="button" accessibilityState={{expanded}} accessibilityHint={guideCue} onPress={onToggle} style={({pressed})=>[s.disclosureButton,{borderColor:guideCue?C.accent:C.line,backgroundColor:guideCue?C.accentSurface:undefined},pressed&&s.pressed]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text>{summary?<Text style={[typography.caption,{color:C.muted}]}>{summary}</Text>:null}{guideCue?<TutorialCueV2 label={guideCue}/>:null}</View><Text accessible={false} style={[typography.title,{color:C.text}]}>{expanded?'−':'+'}</Text></Pressable>{expanded?<View style={s.details}>{children}</View>:null}</View>;
 }
 type TabOption<T extends string>={id:T;label:string;disabled?:boolean;domain?:GameplayDomainV2};
 export function TabsV2<T extends string>({options,active,onChange,domain}:{options:readonly TabOption<T>[];active:T;onChange:(id:T)=>void;domain:GameplayDomainV2}){

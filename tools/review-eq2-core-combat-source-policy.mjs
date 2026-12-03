@@ -53,6 +53,38 @@ for(const file of ['backend/src/server/content/sunscar-region-v20.ts','backend/s
   assert(!regional.has(m[1]));regional.set(m[1],{enemyId:m[1],enemyName:m[2],authoredLevel:+m[3],zoneId:m[4],hooks:[...h[1].matchAll(/'([^']+)'/g)].map(x=>x[1])});
  }
 }
+// Current map, not the historical regional concept's level range.
+// The overlay is an explicitly disabled source proposal, never a travel grant.
+const areasText=read('apps/mobile/src/content/regional-areas.ts');
+const areas=new Map([...areasText.matchAll(/\{id:'(ZONE_\d+)',regionId:'(SUNSCAR|FROSTMARCH)',name:.*?,minLevel:(\d+),maxLevel:(\d+),/g)].map(m=>[m[1],{id:m[1],region:m[2],min:+m[3],max:+m[4]}]));
+assert.equal(areas.size,8);
+const areaAliases=new Map([...areasText.matchAll(/^  (ZONE_\d+):'(ZONE_\d+)'/gm)].map(m=>[m[1],m[2]]));
+assert.equal(areaAliases.get('ZONE_009'),'ZONE_010');
+assert.equal(areaAliases.get('ZONE_014'),'ZONE_015');
+const regionFloor={SUNSCAR:26,FROSTMARCH:51};
+const world=read('apps/mobile/src/content/world-map.ts');
+assert(world.includes("minLevel:zone.id==='SUNSCAR'?26:zone.id==='FROSTMARCH'?51:"));
+assert(world.includes("maxLevel:zone.id==='SUNSCAR'?50:zone.id==='FROSTMARCH'?75:"));
+const access=read('apps/mobile/src/core/world-navigation.ts');
+assert(access.includes('REGION_SCOUT_REQUIREMENTS[zone.id]'));
+assert(access.includes('FIRST_CHAPTER_BOSS_ID'));
+assert(access.includes('retainedRegionalVisit(state,zone)'));
+function proposedAccess(enemy){
+ const currentAreaId=areaAliases.get(enemy.zoneId)??enemy.zoneId;
+ const area=areas.get(currentAreaId);assert(area,enemy.zoneId);
+ const minimum=Math.max(regionFloor[area.region],area.min,enemy.authoredLevel);
+ assert(minimum<=area.max,enemy.enemyId+' outside current area band');
+ return {currentAreaId,areaMinLevel:area.min,areaMaxLevel:area.max,
+  candidateCharacterLevel:minimum,requiresVerifiedRegionAccess:true,
+  requiresRegisteredEncounter:true,mayAuthorize:false};
+}
+// New isolated hook definitions; the old enemy content remains untouched.
+// Ordinary crafting does not consume any of these rare signature identities.
+const signatureOverlay={
+ EQ2_FROSTBOUND_INSIGNIA:{enemyId:'FRMON_003',hook:'eq2_frostbound_insignia',chance:.05},
+ EQ2_SNOWHORN_HORN:{enemyId:'FRMON_001',hook:'eq2_snowhorn_horn',chance:.06},
+ EQ2_RIMECAP_HEART:{enemyId:'FRMON_006',hook:'eq2_rimecap_heart',chance:.04},
+};
 // Candidate base chances, not approved rates. No pity, no extra roll for old IDs.
 // Old source planning already proposed 40% hide and 30% needlefang; the others
 // are initial ordinary/rare review values to measure against actual kill times.
@@ -83,7 +115,11 @@ const rows=ids.map(id=>{
   const rate=hookPresent&&!exactLegacyIds.has(id)?proposed[id]:null;
   assert(!hookPresent||exactLegacyIds.has(id)||rate,id);
   const {hooks,...enemy}=actual;
-  return {...enemy,hook:e.hook,hookPresent,proposedRoll:rate?{chance:rate[0],min:rate[1],max:rate[2],pity:null}:null,
+  const overlay=signatureOverlay[id];
+  if(overlay){assert.equal(overlay.enemyId,e.id);assert(!hookPresent&&!hooks.includes(overlay.hook));}
+  return {...enemy,hook:e.hook,hookPresent,access:proposedAccess(enemy),
+   isolatedHookProposal:overlay?{hook:overlay.hook,chance:overlay.chance,min:1,max:1,pity:null,mayRegister:false,mayGrant:false}:null,
+   proposedRoll:rate?{chance:rate[0],min:rate[1],max:rate[2],pity:null}:null,
    status:!hookPresent?'missing_hook':exactLegacyIds.has(id)?'alias_no_second_roll':'provisional_hook_rate',
    requiresCanonicalAccessReview:true};
  });
@@ -91,9 +127,15 @@ const rows=ids.map(id=>{
  assert(consumers.length>0,id);
  const earliestWear=Math.min(...consumers.map(r=>r.wearLevelCandidate));
  const largestDemand=Math.max(...consumers.map(r=>r.raw[id]));
- const maxExpectedKills=proposed[id]?largestDemand/proposed[id][0]:null;
+ const candidateChance=proposed[id]?.[0]??signatureOverlay[id]?.chance;
+ const maxExpectedKills=candidateChance?largestDemand/candidateChance:null;
+ const gatedSources=regionalSources.filter(s=>s.proposedRoll||s.isolatedHookProposal);
+ const candidateFloor=gatedSources.length?Math.min(...gatedSources.map(s=>s.access.candidateCharacterLevel)):null;
+ const lateConsumers=candidateFloor===null?[]:consumers.filter(r=>r.wearLevelCandidate<candidateFloor);
+ if(rareSignatures.has(id))assert(consumers.every(r=>r.blueprintRequired),'Rare signature leaked into ordinary gear '+id);
  return {id,region:d.region,tier:d.tier,rareSignature:rareSignatures.has(id),legacySources,regionalSources,
-  recipeDemand:{pieces:consumers.length,earliestWearLevel:earliestWear,maxUnitsPerPiece:largestDemand,maxExpectedKillsAtCandidateRate:maxExpectedKills},
+  recipeDemand:{pieces:consumers.length,earliestWearLevel:earliestWear,maxUnitsPerPiece:largestDemand,maxExpectedKillsAtCandidateRate:maxExpectedKills,
+   candidateCharacterFloor:candidateFloor,latePieceIds:lateConsumers.map(r=>r.pieceId),lateOrdinaryPieceIds:lateConsumers.filter(r=>!r.blueprintRequired).map(r=>r.pieceId)},
   status:legacySources.length?'preserve_legacy_roll':regionalSources.some(s=>s.hookPresent)?'hook_backed_rate_candidate':'missing_signature_hook',
   mayGrant:false,mayRegister:false};
 });
@@ -103,8 +145,12 @@ assert.equal(rows.filter(r=>r.status==='missing_signature_hook').length,3);
 assert(rows.filter(r=>missingSignatures.has(r.id)).every(r=>r.regionalSources.every(s=>!s.hookPresent&&s.proposedRoll===null)));
 assert(rows.filter(r=>r.rareSignature).every(r=>r.regionalSources.every(s=>!s.proposedRoll||s.proposedRoll.chance<=.06)));
 assert.equal(rows.flatMap(r=>r.regionalSources).filter(s=>!s.hookPresent).length,4);
-const body={version:'eq2-core-combat-source-review-v1',releaseEnabled:false,mayGrant:false,
- counts:{identities:rows.length,legacyIdentities:5,hookBackedCandidates:10,missingSignatureHooks:3,legacySourceRows:rawRows.length,regionalHookRows:rows.flatMap(r=>r.regionalSources).filter(s=>s.hookPresent).length,missingHookRows:4},
- limitations:['Existing normalized legacy rates are source references, not an instruction to roll twice.','New rates are proposals; real kill cadence, access, item registration and reward authority are not established.','Frostmarch regional source levels predate the current 51-75 chapter ladder; reconcile gates without inventing level aliases.','Three rare signature hooks and the optional Solar Construct plate hook are absent.','No pity policy is introduced; no boss or deferred content is required.'],
+const allLate=new Set(rows.flatMap(r=>r.recipeDemand.latePieceIds));
+const ordinaryLate=new Set(rows.flatMap(r=>r.recipeDemand.lateOrdinaryPieceIds));
+assert.equal(rows.flatMap(r=>r.regionalSources).filter(s=>s.isolatedHookProposal).length,3);
+const body={version:'eq2-core-combat-source-review-v2',releaseEnabled:false,mayGrant:false,
+ counts:{identities:rows.length,legacyIdentities:5,hookBackedCandidates:10,missingSignatureHooks:3,legacySourceRows:rawRows.length,regionalHookRows:rows.flatMap(r=>r.regionalSources).filter(s=>s.hookPresent).length,missingHookRows:4,isolatedSignatureHookProposals:3,lateCandidatePieces:allLate.size,lateOrdinaryPieces:ordinaryLate.size},
+ accessReview:{latePieceIds:[...allLate].sort(),lateOrdinaryPieceIds:[...ordinaryLate].sort(),noAutomaticGateChanges:true},
+ limitations:['Existing normalized legacy rates are source references, not an instruction to roll twice.','New rates are proposals; real kill cadence, access, item registration and reward authority are not established.','Candidate access floors use current map area minimums and old enemy levels, not registered enemy unlocks. Never infer authorization from a level floor; actual region, scouting, boss and encounter access must be checked.','Three absent rare signature hooks now have disabled overlay proposals; optional Solar Construct plate hook remains un-authored. No legacy enemy mutation.','No pity policy is introduced; no boss or deferred content is required.'],
  rows};
 console.log(JSON.stringify({...body,digest:createHash('sha256').update(JSON.stringify(body)).digest('hex')},null,2));

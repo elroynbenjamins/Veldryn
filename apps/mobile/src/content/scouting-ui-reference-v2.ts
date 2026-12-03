@@ -1,0 +1,3 @@
+/** Presentation-only additions extracted from scouting review bdf51df668ceb08de064787dd39da08b9b57b2ed.
+ * Existing route IDs remain unchanged; no availability, XP or travel grant. */
+export const FROSTMARCH_SCOUT_ADDITIONS_V2=[{"id":"SCOUT2_FROST_WHITEPINE","areaId":"ZONE_012","prerequisite":"SCOUT_FROSTMARCH","requiredExplorationLevel":13,"seconds":252,"xp":530},{"id":"SCOUT2_FROST_SHIVERLAKE","areaId":"ZONE_013","prerequisite":"SCOUT2_FROST_WHITEPINE","requiredExplorationLevel":14,"seconds":264,"xp":590},{"id":"SCOUT2_FROST_WYRMSPINE","areaId":"ZONE_015","prerequisite":"SCOUT2_FROST_SHIVERLAKE","requiredExplorationLevel":15,"seconds":276,"xp":650}] as const;

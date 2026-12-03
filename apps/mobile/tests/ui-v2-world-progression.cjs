@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const ui=read('src/components/WorldProgressionV2Review.tsx'),shell=read('src/dev/GameShellV2Review.tsx'),src=read('src/content/scouting-ui-reference-v2.ts');
+const routes=JSON.parse(src.match(/FROSTMARCH_SCOUT_ADDITIONS_V2=([^\n]+) as const;/)[1]);
+assert.equal(routes.length,3);assert.equal(new Set(routes.map(r=>r.id)).size,3);
+assert.match(ui,/WORLD_CHAPTER_GROUPS/);assert.match(ui,/z.availability==='released'/);assert.match(ui,/Personal access unverified/);
+assert.match(ui,/Existing access is retained separately/);assert.match(ui,/No dispatch available/);
+assert.match(ui,/MONSTER_MASTERY_MAX_KILLS/);assert.match(ui,/FAMILY_MASTERY_MAX_POINTS/);
+assert.match(shell,/<WorldProgressionV2Review/);assert.doesNotMatch(read('App.tsx'),/WorldProgressionV2Review/);
+console.log('PASS: private world progression reference');

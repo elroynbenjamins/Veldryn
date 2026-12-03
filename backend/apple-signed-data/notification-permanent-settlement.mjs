@@ -42,7 +42,7 @@ function validate(task,owner,snapshot){
 }
 export function createAppleNotificationPermanentSettlement({config,pool,probe}){
  if(config?.enabled!==true||config.supabaseUrl!==STAGE||
-  config.workerReleased!==true||config.permanentSettlementVerified!==true||
+  config.workerReleased!==true||config.writerIdentityVerified!==true||config.permanentSettlementVerified!==true||
   typeof pool?.connect!=='function'||typeof probe?.inspect!=='function')
   throw Error('APPLE_PERMANENT_SETTLEMENT_DISABLED');
  return async (task,owner)=>{
@@ -58,6 +58,11 @@ export function createAppleNotificationPermanentSettlement({config,pool,probe}){
   try{
    client=await pool.connect();
    await client.query('BEGIN');began=true;
+   // A separate pool object alone does not establish a restricted principal.
+   const identity=await client.query('select current_user::text as role_name, session_user::text as login_name');
+   if(identity?.rows?.length!==1||
+    identity.rows[0]?.role_name!=='veldryn_apple_permanent_writer_candidate'||
+    identity.rows[0]?.login_name!=='veldryn_apple_permanent_writer_login')fail();
    await client.query("SET LOCAL statement_timeout = '10s'");
    await client.query("SET LOCAL lock_timeout = '3s'");
    const response=await client.query(SQL,args);

@@ -19,6 +19,7 @@ const grace=eventOverview(base,base.account.liveEvent!.endsAtMs)!;
 ok(grace.event.phase==='claiming'&&!grace.blessing&&grace.sources.every(row=>row.effectiveRate===row.baseRate),'Claim grace must not present earning boosts as active');
 ok(eventOverview(fresh,now)===null,'No active event must not invent an overview');
 const screen=fs.readFileSync('src/screens/EventScreen.tsx','utf8'),ui=fs.readFileSync('src/components/EventOverview.tsx','utf8'),candyUi=fs.readFileSync('src/components/EventCandyPanel.tsx','utf8'),bondUi=fs.readFileSync('src/components/EventBondCandySelector.tsx','utf8'),app=fs.readFileSync('App.tsx','utf8'),guild=fs.readFileSync('src/screens/GuildScreen.tsx','utf8');
+ok(!ui.includes('onOpenShop')&&!screen.includes('onOpenShop=')&&screen.includes("['Overview','Activities','Shop','Rewards']")&&screen.includes("tab==='Shop'&&<EventShopCatalogue"),'Shop must remain accessible through its own tab without a redundant Overview card');
 ok(screen.includes('<EventOverview')&&screen.includes('guildPveBoard()'),'Event Overview must render the hub and check authoritative Guild Boss access');
 ok(ui.includes('Activity drop rates')&&ui.includes('Rare discoveries')&&ui.includes('FEATURED ACTIVITIES'),'Overview must explain currency rates, discovery chances and event activities');
 ok(ui.includes('view.expedition.levelReady')&&ui.includes('bossLevelReady'),'Activity actions must expose character and Guild level gates');

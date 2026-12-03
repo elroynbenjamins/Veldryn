@@ -15,15 +15,15 @@ ok(app.includes('...actionableClaimNotifications({storyRewards:storyClaimCount,c
  'Only truly claimable story, class challenge, milestone and overflow rewards contribute to badges');
 ok(!app.includes('eventReadyClaimCount(state,now)'),
  'Opening Veldryn must not create event reward attention notifications');
-ok(app.includes('questRewardCount={questClaims.total}')&&!app.includes('eventRewardCount={eventClaimCount}'),
- 'Account hub receives combined quest claim attention but no event reward attention');
-ok(attention.includes("story_reward_ready:'Quests'")&&attention.includes("class_challenge_reward_ready:'Quests'")&&attention.includes("quest_milestone_reward_ready:'Quests'")&&attention.includes("inventory_overflow:'Inventory'"),
- 'All earned quest claim types lead to existing Quests, with overflow only in Inventory');
-ok(account.includes("if(id==='Quests'&&questRewardCount>0)")&&!account.includes('eventRewardCount'),
+ok(app.includes('questRewardCount={questClaims.challenges+questClaims.milestones} journalRewardCount={storyClaimCount}')&&!app.includes('eventRewardCount={eventClaimCount}'),
+ 'Account hub separates Journal and recurring quest claim attention without event alerts');
+ok(attention.includes("story_reward_ready:'AdventurersJournal'")&&attention.includes("class_challenge_reward_ready:'Quests'")&&attention.includes("quest_milestone_reward_ready:'Quests'")&&attention.includes("inventory_overflow:'Inventory'"),
+ 'Story claims lead to Journal and recurring claims to Quests, with overflow only in Inventory');
+ok(account.includes("if(id==='Quests'&&questRewardCount>0)")&&account.includes("if(id==='AdventurersJournal'&&journalRewardCount>0)")&&!account.includes('eventRewardCount'),
  'Account hub highlights earned quest claims without adding event claim badges');
 ok(QUICK_NAV_DESTINATIONS.some(id=>id==='Events')&&quickNav.includes('QUICK_NAV_DESTINATIONS.filter(item=>!draft.includes(item))')&&quickNav.includes('[...QUICK_NAV_DESTINATIONS] as QuickNavDestination[]'),
  'Event remains reachable in quick navigation without a claim-notification badge');
-ok(!account.includes("const attentionPriority:MoreDestination[]=['Quests','Events'")&&account.includes("const attentionPriority:MoreDestination[]=['NewUnlocks','Quests','DailySupplies'")&&account.includes("attentionDestinations.slice(0,3)"),
+ok(!account.includes("const attentionPriority:MoreDestination[]=['Quests','Events'")&&account.includes("const attentionPriority:MoreDestination[]=['NewUnlocks','AdventurersJournal','Quests','DailySupplies'")&&account.includes("attentionDestinations.slice(0,3)"),
  'Event rewards no longer enter the Account attention rail');
 
 ok(eventHub.includes("localizeGameplay(language,'Rewards')")&&eventHub.includes('(${readyClaims})')&&eventHub.includes('<EventRewardTrail'),

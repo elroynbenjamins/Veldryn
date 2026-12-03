@@ -51508,6 +51508,7 @@ function environmentEffectForActivity(activity) {
 var QUICK_NAV_DESTINATIONS = [
   "Guild",
   "Quests",
+  "AdventurersJournal",
   "ResourceCodex",
   "Party",
   "Activity",

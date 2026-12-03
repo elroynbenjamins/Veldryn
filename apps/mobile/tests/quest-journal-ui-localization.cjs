@@ -13,6 +13,8 @@ assert.deepEqual([...SUPPORTED_LANGUAGES],languages,'supported languages changed
 const keys=Object.keys(questJournalUiRows);
 assert.ok(keys.length>=60,'Journal includes existing translated controls and new Chronicle copy');
 const placeholders=text=>[...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();
+// These four authored labels are valid, conventional local spellings shared with English.
+const identicalLocalizedLabels=new Set(['fr:Journal','nl:Records','fr:Records','de:Quests']);
 for(const key of keys){
  const rows=questJournalUiRows[key];
  assert.equal(rows.length,7,key+' missing a translation');
@@ -23,7 +25,8 @@ for(const key of keys){
   const params=Object.fromEntries(placeholders(key).map(name=>[name,'OPAQUE_'+name]));
   const result=questJournalText(language,key,params);
   assert.equal(result,value.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(_,name)=>params[name]),language+' mismatched translation '+key);
-  assert.notEqual(value,key,language+' still using English '+key);
+  if(identicalLocalizedLabels.has(language+':'+key))assert.equal(value,key,'Reviewed shared spelling changed: '+language+':'+key);
+  else assert.notEqual(value,key,language+' still using English '+key);
  }
  assert.equal(questJournalText('en',key),key,'English source preserved '+key);
 }

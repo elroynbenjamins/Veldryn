@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/main-tool-vault-focused-validation.yml'
+      - 'apps/mobile/tests/compact-gathering-tools-redesign-ui.cjs'
       - 'apps/mobile/tests/skill-disclosure-layout-ui.cjs'
       - 'apps/mobile/tests/tool-recipe-hybrid-ui.cjs'
       - 'apps/mobile/tests/tool-recipe-skills-deeplink-ui.cjs'
@@ -17,6 +18,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/main-tool-vault-focused-validation.yml'
+      - 'apps/mobile/tests/compact-gathering-tools-redesign-ui.cjs'
       - 'apps/mobile/tests/skill-disclosure-layout-ui.cjs'
       - 'apps/mobile/tests/tool-recipe-hybrid-ui.cjs'
       - 'apps/mobile/tests/tool-recipe-skills-deeplink-ui.cjs'
@@ -53,9 +55,10 @@ jobs:
         run: pnpm --dir backend install --frozen-lockfile --prefer-offline
       - name: Typecheck complete mobile app
         run: pnpm --dir apps/mobile typecheck
-      - name: Verify collapsed tool layout and exact Smithing links
+      - name: Verify tier selector and exact Smithing links
         working-directory: apps/mobile
         run: |
+          node tests/compact-gathering-tools-redesign-ui.cjs
           node tests/skill-disclosure-layout-ui.cjs
           node tests/tool-recipe-skills-deeplink-ui.cjs
           node tests/tool-recipe-hybrid-ui.cjs

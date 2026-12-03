@@ -23,7 +23,7 @@ assert.ok(screen.includes('storyAttention={storyReady} challengeAttention={chall
   legacy.includes('storyAttention={ready} challengeAttention={challengeReadyCount}'),
   'Journal and Challenge claimable badges must remain while Contracts have no passive-reward alert');
 
-assert.ok((screen.match(/<ZoneSceneArtwork regionId=\{scenicRegion\}/g)||[]).length===3&&screen.includes('const modeTabs=<QuestModeSwitch')&&(screen.match(/\{modeTabs\}/g)||[]).length===3,'All quest modes retain their navigation and share scenic title/progress headers');
+assert.ok((screen.match(/<ZoneSceneArtwork regionId=\{scenicRegion\}/g)||[]).length===3&&screen.includes("const modeTabs=surface==='legacy'?<QuestModeSwitch")&&(screen.match(/\{modeTabs\}/g)||[]).length===3,'All quest modes retain their navigation and share scenic title/progress headers');
 assert.ok(screen.includes('function StoryArt({quest}:{quest:QuestDef}){return <QuestObjectiveArtwork quest={quest} size={42}/>;}')&&screen.includes('detailArt:{width:54,height:54')&&!screen.includes('detailArtSize'),'Quest and contract icons retain their original sizes; only scenic backgrounds use the dedicated panorama');
 assert.ok(screen.includes('GameModalSurface')&&screen.includes('GameModalHeader'),
   'ordinary quest detail and reward selection still use the shared themed native sheet');
@@ -39,7 +39,7 @@ assert.ok(screen.includes("submitClaimFor('story',nextChapter.id)")&&screen.incl
   screen.includes("nextReward.rewardOptions.length>1?open('challenge',nextReward.id):submitClaimFor('challenge',nextReward.id)")&&
   screen.includes("q.rewardOptions.length===1?submitClaimFor('challenge',q.id):open('challenge',q.id)"),
   'ready story and single-option class claims are direct, multi-option rewards only open selection');
-assert.ok(screen.includes("questRewardReceipt(moment,language)")&&screen.includes("moment?.source===mode?")&&
+assert.ok(screen.includes("questRewardReceipt(moment,language)")&&screen.includes("moment?.source===mode||(unifiedQuest&&moment?.source==='challenges')")&&
   screen.includes("setTimeout(()=>setMoment(null),4500)")&&!screen.includes("setSheetStage('success')")&&!screen.includes("setSheetStage('claiming')"),
   'verified rewards appear in a timed, non-blocking notification without a claiming or success popup');
 assert.ok(screen.includes("pendingClaim.current")&&screen.includes("if(confirmed===false)"),
@@ -97,4 +97,6 @@ assert.ok(screen.includes("onClaimed={({characterName,skillId,xp})=>")&&screen.i
 assert.ok(screen.includes("(pending.kind==='story'?newStory:newChallenge).includes(pending.id)")&&screen.includes("pendingClaim.current===attempt")&&screen.includes("pendingClaim.current!==acknowledgedClaim")&&screen.includes("},10000)"),'batched confirmations, stale callbacks and missing confirmation renders must not permanently lock another claim');
 const milestonePanel=fs.readFileSync(path.join(__dirname,'../src/components/MonthlyQuestMilestonesPanel.tsx'),'utf8');
 assert.ok(milestonePanel.includes('claimInFlight.current')&&milestonePanel.includes('claimed[pending.threshold]')&&milestonePanel.includes('receipt.characterId!==pending.characterId')&&milestonePanel.includes('receipt.skillId!==pending.skillId')&&milestonePanel.includes('xp:receipt.xpGranted')&&!milestonePanel.includes('xp:actualXp}'),'milestone success receipt must use the authoritative ledger award, never a pre-claim XP estimate');
+assert.ok(app.includes("surface={tab==='AdventurersJournal'?'journal':'quests'}")&&app.includes("setTab(mode==='story'?'AdventurersJournal':'Quests')"),'Story and repeatable tasks must route independently');
+assert.ok(screen.includes("journalSurface&&journalSection==='records'?records")&&screen.includes("period==='weekly'?contractSection:null")&&screen.includes("unifiedQuest&&contractsUnlocked"),'Journal records and the weekly unified list preserve the original models and unlocks');
 console.log('PASS: Quest direct claims, selected rewards, confirmed toast receipts and weekly controls');

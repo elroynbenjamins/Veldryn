@@ -11,7 +11,7 @@ assert.ok(pager.includes('railWidth>=options.length*30'),'Nine tier dots must ch
 assert.ok(pager.includes('if(reduceMotion){drag.setValue(0);return;}'),'Reduced motion must settle instantly instead of springing');
 
 const wardrobe=read('src/components/profile/ProfileWardrobeChips.tsx');
-assert.ok(wardrobe.includes('accessibilityRole="progressbar"'),'Wardrobe completion needs a screen-reader progress value');
+assert.ok(wardrobe.includes('accessibilityState={{expanded:open}}')&&wardrobe.includes('row.owned')&&wardrobe.includes('row.total'),'Wardrobe direct category menu announces selection and retains completion counts');
 
 const profile=read('src/screens/ProfileCustomizeScreen.tsx');
 assert.ok(profile.includes('minimumFontScale={0.8}'),'Compact profile tabs must adapt to large font settings');

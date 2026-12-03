@@ -1,4 +1,4 @@
-name: Hidden Frost Wyrm level 60 balance review
+name: Hidden regional launch boss balance review
 on:
   pull_request:
     paths:
@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         pressure: [8000, 10000, 12000]
+        boss: [sand-tyrant, frost-wyrm]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,9 +32,10 @@ jobs:
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
       - run: pnpm --dir backend build
-      - name: Execute level-60 T5 Frost Wyrm matrix
+      - name: Execute regional boss matrix
         env:
-          FROST_WYRM_LAUNCH_REVIEW: '1'
+          FROST_WYRM_LAUNCH_REVIEW: ${{ matrix.boss == 'frost-wyrm' && '1' || '0' }}
+          SAND_TYRANT_LAUNCH_REVIEW: ${{ matrix.boss == 'sand-tyrant' && '1' || '0' }}
           FROST_WYRM_PRESSURE_BPS: ${{ matrix.pressure }}
         run: |
           set -o pipefail
@@ -41,5 +43,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frost-wyrm-launch60-${{ matrix.pressure }}
+          name: regional-launch-${{ matrix.boss }}-${{ matrix.pressure }}
           path: frost-wyrm-launch60.log

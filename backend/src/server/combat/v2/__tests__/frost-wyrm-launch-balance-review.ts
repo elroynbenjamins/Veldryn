@@ -2,7 +2,7 @@
  * private counterplay kit; candidate numbers, NOT a published enemy or reward.
  * No adaptive tuning by class, quality, CP, or fight result. */
 import type {CombatStats} from '../../types';
-import {FINAL_STORY_BOSS_V2} from '../../../progression/v2/combat-launch-scope';
+import {FINAL_STORY_BOSS_V2,SUNSCAR_STORY_BOSS_V2} from '../../../progression/v2/combat-launch-scope';
 import {createCompletionBossReviewV2} from './regional-completion-boss-review';
 export const FROST_WYRM_BALANCE_BASE_V2=Object.freeze({
  maxHp:5500,attackPower:110,defense:180,healingPower:0,accuracy:450,evasion:200,
@@ -19,4 +19,14 @@ export function frostWyrmLaunchCandidateV2(pressureBps:number){
  const enemy={...historical.enemy,level:FINAL_STORY_BOSS_V2.targetCombatLevel,
   tags:['qa:frost-wyrm-launch60']};
  return {enemy,pressureBps,preparationTier:FINAL_STORY_BOSS_V2.preparationTier,releaseEnabled:false as const};
+}
+
+/** Independent T4 / level45 predecessor, no T5 dependency. */
+export const SAND_TYRANT_BALANCE_BASE_V2=Object.freeze({maxHp:4000,attackPower:85,defense:140,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0} satisfies CombatStats);
+export function sandTyrantLaunchCandidateV2(pressureBps:number){
+ if(![8000,10000,12000].includes(pressureBps))throw Error('invalid_sand_tyrant_pressure');
+ const f=pressureBps/10000,b=SAND_TYRANT_BALANCE_BASE_V2;
+ const stats={...b,maxHp:Math.round(b.maxHp*f),attackPower:Math.round(b.attackPower*f),defense:Math.round(b.defense*f)};
+ const historical=createCompletionBossReviewV2('BOSS_002',stats,'mechanics');
+ return {enemy:{...historical.enemy,level:SUNSCAR_STORY_BOSS_V2.targetCombatLevel,tags:['qa:sand-tyrant-launch45']},pressureBps,preparationTier:SUNSCAR_STORY_BOSS_V2.preparationTier,releaseEnabled:false as const};
 }

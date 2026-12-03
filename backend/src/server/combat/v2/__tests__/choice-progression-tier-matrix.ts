@@ -18,13 +18,15 @@ import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-r
 
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
-import {frostWyrmLaunchCandidateV2} from './frost-wyrm-launch-balance-review';
-const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1';
-const launchBoss=launchMode?frostWyrmLaunchCandidateV2(Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000')):undefined;
+import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2} from './frost-wyrm-launch-balance-review';
+const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1'||process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
+const sandMode=process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
+const pressureBps=Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000');
+const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps)):undefined;
 const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
 const sourcePieces=sourceMode?loadCandidateEquipmentV2():[];
-const tiers:readonly (1|2|3|4|5)[]=launchMode?[5]:[1,2,3,4,5];
-const levels=launchMode?[10,25,40,50,60]:[10,25,40,55,75]; // candidate checkpoints, NOT wear gates
+const tiers:readonly (1|2|3|4|5)[]=launchMode?(sandMode?[4]:[5]):[1,2,3,4,5];
+const levels=launchMode?[10,25,40,45,60]:[10,25,40,55,75]; // candidate checkpoints, NOT wear gates
 const scale=[1,1.8,2.7,3.8,5.2] as const;
 const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
 const ceilings=Object.fromEntries(keys.map(k=>[k,1e8])) as Record<keyof CombatStats,number>;
@@ -132,7 +134,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       assert.equal(result.combat.players[0].definition.role,role);
       assert.ok(result.combat.events.length<20000);
       for(const value of [p.damageDone,p.healingDone,p.damageTaken,p.hp,e.hp])assert.ok(Number.isFinite(value)&&value>=0);
-      if(tier===5&&quality===75&&kind==='boss'&&arm==='utility'){
+      if(tier===(sandMode?4:5)&&quality===75&&kind==='boss'&&arm==='utility'){
        assert.deepEqual(run(choice!.ids),result);repeatChecks++;
       }
       rows.push({classId,spec:spec.id,role,tier,level,quality,kind,arm,spent:choice?.ids.length??0,wasted:choice?.spentWithoutEffect??0,
@@ -153,14 +155,14 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
 }
 assert.equal(comparisons,launchMode?36:540);assert.equal(rows.length,launchMode?144:2160);assert.equal(repeatChecks,18);
 if(launchMode){
- assert.ok(rows.every(r=>r.level===60&&r.tier===5&&r.kind==='boss'&&r.spent<=59));
+ assert.ok(rows.every(r=>r.level===(sandMode?45:60)&&r.tier===(sandMode?4:5)&&r.kind==='boss'&&r.spent<r.level));
  const optimized=rows.filter(r=>r.quality===75&&r.arm!=='unallocated');
  const bySpec=Object.keys(CLASS_ROLES_V2).flatMap(classId=>SPECIALIZATIONS_V2.filter(s=>s.classId===classId).map(s=>{
   const group=optimized.filter(r=>r.classId===classId&&r.spec===s.id);
   return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct}))};
  }));
  const classesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!optimized.some(r=>r.classId===c&&r.victory));
- console.log('FROST_WYRM_LAUNCH_REVIEW '+JSON.stringify({pressureBps:launchBoss!.pressureBps,boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
+ console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
 }
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));
 const summary=tiers.flatMap(tier=>arms.map(arm=>{

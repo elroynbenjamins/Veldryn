@@ -245,6 +245,33 @@ async function main(){
   await assert.rejects(()=>execute({...atomicRequest,expectedRevision:21}),/switch_request_collision/);
   const back=await executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},{requestId:'switch-back',targetCharacterId:'hero',expectedRevision:21,confirmStop:true},1140000,key);
   assert.equal(back.receipt.saveRevision,22);assert.equal((await read()).save.state.character.id,'hero');
+  // A queued child settles once; its pending tail parks and resumes without
+  // receiving elapsed time while the other character was active.
+  const queueAt=1200000,queueKey='switch-queue-fixture-secret';
+  await enqueueSaveActivity(db,p,{id:'switch-queue-active',kind:'gathering',targetId:node,durationSeconds:7200},0,queueAt);
+  await enqueueSaveActivity(db,p,{id:'switch-queue-tail',kind:'gathering',targetId:node,durationSeconds:7200},1,queueAt);
+  const startedQueue=(await advanceSaveQueue(db,p,'switch-queue-start',2,queueAt+120000,queueKey)).receipt;
+  assert.equal(startedQueue.state.active.entry.id,'switch-queue-active');
+  const queueSwitch={requestId:'park-queue-switch',targetCharacterId:'alt',expectedRevision:startedQueue.saveRevision,confirmStop:true};
+  const park=(req=queueSwitch)=>executeSaveCharacterSwitchQA(db,p,req,queueAt+240000,queueKey);
+  const parked=await Promise.all(Array.from({length:16},()=>park()));
+  assert.equal(parked.filter(x=>!x.replayed).length,1);
+  assert.deepEqual(parked[0].receipt.parkedQueueIds,['switch-queue-tail']);
+  assert.equal(parked[0].receipt.settled.lane,'gathering');
+  const parkedState=(await sql("select state from eq2_save_qa.activity_queues where character_id='hero'")).rows[0].state;
+  assert.equal(parkedState.active,null);assert.equal(parkedState.parkedAtMs,queueAt+240000);
+  assert.deepEqual(parkedState.pending.map(e=>e.id),['switch-queue-tail']);
+  await assert.rejects(()=>advanceSaveQueue(db,p,'parked-advance',parkedState.revision,queueAt+360000,queueKey),/inactive_character/);
+  const returnAt=queueAt+172800000;
+  const resumed=await executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},{requestId:'resume-queue-switch',targetCharacterId:'hero',expectedRevision:parked[0].receipt.saveRevision,confirmStop:true},returnAt,queueKey);
+  assert.deepEqual(resumed.receipt.resumedQueueIds,['switch-queue-tail']);
+  const resumedState=(await sql("select state from eq2_save_qa.activity_queues where character_id='hero'")).rows[0].state;
+  assert.equal(resumedState.parkedAtMs,undefined);assert.equal(resumedState.lastAdvancedAtMs,returnAt);
+  assert.equal(resumedState.active,null);
+  const resumeAt=returnAt+60000;
+  const resumedRun=(await advanceSaveQueue(db,p,'resume-queue-advance',resumedState.revision,resumeAt,queueKey)).receipt;
+  assert.deepEqual(resumedRun.completed,[]);assert.equal(resumedRun.state.active.entry.id,'switch-queue-tail');
+  assert.equal(resumedRun.state.active.endsAtMs,resumeAt+7200000);
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
   await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);

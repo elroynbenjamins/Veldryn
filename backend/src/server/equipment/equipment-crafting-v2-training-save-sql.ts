@@ -3,6 +3,7 @@
  * trusted clock and a pinned transactional connection. Legacy game writers
  * and global activity queue are NOT coordinated with this fixture.
  */
+import {TRAINING_QUEUE_MAX_SECONDS} from './equipment-crafting-v2-training-queue';
 import {reviewGlobalActivityBoundary} from './equipment-crafting-v2-training-global-boundary';
 import {freezeTrainingRareTerms,TRAINING_RARE_CATALOGUE_BLOB,TRAINING_RARE_SOURCES} from './equipment-crafting-v2-training-rare';
 import {previewLegacyTrainingToolEffects,freezeLegacyTrainingToolTerms} from './equipment-crafting-v2-training-legacy-tools';
@@ -37,6 +38,18 @@ export async function lockSaveTrainingOwner(sql:StarterSqlTransaction,p:Principa
 /** Candidate account-wide fence. Caller holds the account lock. A parked
  * character must not strand reserved work or a queue on a separate lane.
  * This only inspects the disposable ledger, not production activity. */
+export function isParkedSaveQueueQA(q:Json){
+ if(q.active!==null||!Array.isArray(q.pending)||!q.pending.length||q.pending.length>3||!int(q.parkedAtMs)||q.parkedAtMs!==q.lastAdvancedAtMs||!int(q.revision))return false;
+ if(q.blocked!==null&&typeof q.blocked!=='string')return false;
+ const seen=new Set<string>();
+ for(const raw of q.pending){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return false;
+  const e=raw as Json;
+  if(Object.keys(e).sort().join(',')!=='durationSeconds,id,kind,targetId'||!id(e.id)||!id(e.targetId)||!int(e.durationSeconds)||e.durationSeconds<1||e.durationSeconds>TRAINING_QUEUE_MAX_SECONDS||!['gathering','processing','assembly'].includes(String(e.kind))||seen.has(e.id))return false;
+  seen.add(e.id);
+ }
+ return true;
+}
 export async function assertNoParkedSaveWorkQA(sql:StarterSqlTransaction,p:Principal){
  const live=(await sql.query(
   "select 1 from eq2_save_qa.jobs where account_id=$1 and character_id<>$2 and terminal is null union all select 1 from eq2_save_qa.gather_runs where account_id=$1 and character_id<>$2 and status='active' union all select 1 from eq2_save_qa.assembly_jobs where account_id=$1 and character_id<>$2 and status='reserved'",
@@ -48,7 +61,8 @@ export async function assertNoParkedSaveWorkQA(sql:StarterSqlTransaction,p:Princ
  for(const row of queues){
   const q=obj(row.state);
   if(!Array.isArray(q.pending)||!Object.prototype.hasOwnProperty.call(q,'active'))fail('parked_queue_invalid');
-  if(q.active!==null||q.pending.length>0)fail('parked_queue_not_drained');
+  if(q.parkedAtMs!==undefined){if(!isParkedSaveQueueQA(q))fail('parked_queue_invalid');}
+  else if(q.active!==null||q.pending.length>0)fail('parked_queue_not_drained');
  }
 }
 /** Read-only switch preflight in the caller's locked QA transaction.
@@ -84,7 +98,9 @@ export async function reviewSaveCharacterSwitchQA(sql:StarterSqlTransaction,p:Pr
  for(const row of queues){
   const q=obj(row.state);
   if(!Array.isArray(q.pending)||!Object.prototype.hasOwnProperty.call(q,'active'))blockers.push({characterId:row.character_id,lane:'queue',reason:'invalid_queue'});
-  else{
+  else if(q.parkedAtMs!==undefined){
+   if(!isParkedSaveQueueQA(q))blockers.push({characterId:row.character_id,lane:'queue',reason:'invalid_queue'});
+  }else{
    if(q.active!==null)blockers.push({characterId:row.character_id,lane:'queue',reason:'active_child'});
    if(q.pending.length)blockers.push({characterId:row.character_id,lane:'queue',reason:'pending_entries'});
   }

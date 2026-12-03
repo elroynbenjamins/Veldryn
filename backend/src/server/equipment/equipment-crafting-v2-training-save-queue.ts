@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto';
 import type {CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {reserveSaveAssemblyQA,claimSaveAssemblyQA,cancelSaveAssemblyQA} from './equipment-crafting-v2-core-assembly-save-sql';
-import {assertNoSaveAssembly,lockSaveTrainingOwner,readSaveTrainingSnapshot,reviewSaveCharacterSwitchQA,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
+import {assertNoSaveAssembly,isParkedSaveQueueQA,lockSaveTrainingOwner,readSaveTrainingSnapshot,reviewSaveCharacterSwitchQA,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
 import {TRAINING_GATHER_SOURCES,trainingGatherKeyDigest} from './equipment-crafting-v2-training-gathering';
 import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
 import {TRAINING_QUEUE_PRESETS,TRAINING_QUEUE_MAX_SECONDS,TRAINING_QUEUE_OFFLINE_MS,type QueueEntry as LegacyQueueEntry} from './equipment-crafting-v2-training-queue';
@@ -14,7 +14,7 @@ export const SAVE_QUEUE_RELEASED=false as const;
 export const SAVE_QUEUE_PRESETS=TRAINING_QUEUE_PRESETS;
 export type QueueEntry=LegacyQueueEntry|Readonly<{id:string;kind:'assembly';targetId:string;durationSeconds:number}>;
 type Active={entry:QueueEntry;runId:string;endsAtMs:number;runRevision:number};
-type State={pending:QueueEntry[];active:Active|null;revision:number;lastAdvancedAtMs:number;blocked:string|null};
+type State={pending:QueueEntry[];active:Active|null;revision:number;lastAdvancedAtMs:number;blocked:string|null;parkedAtMs?:number};
 type Receipt={state:State;completed:string[];interrupted:string[];discardedMs:number;saveRevision:number};
 const fail=(s:string):never=>{throw Error('eq2_save_queue_'+s);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
@@ -35,6 +35,7 @@ async function load(sql:StarterSqlTransaction,p:StarterPrincipal,now:number){
  await lockSaveTrainingOwner(sql,p);
  const v=await readSaveTrainingSnapshot(sql,p);
  const s=(await sql.query<{state:State}>('select state from eq2_save_qa.activity_queues where character_id=$1 for update',[p.characterId])).rows[0]?.state??{pending:[],active:null,revision:0,lastAdvancedAtMs:now,blocked:null};
+ if(s.parkedAtMs!==undefined)return fail('queue_parked');
  return {s,v};
 }
 async function persist(sql:StarterSqlTransaction,p:StarterPrincipal,s:State){
@@ -314,6 +315,48 @@ function swapSwitchSnapshot(state:Record<string,unknown>,target:string){
  next.otherCharacters=rest;
  return next;
 }
+/** Park only the existing, verified queue. Do not start its pending tail.
+ * Active child settlement and the roster write share one transaction.
+ */
+async function parkSwitchQueue(sql:StarterSqlTransaction,p:StarterPrincipal,target:string,revision:number,now:number,key:string){
+ const before=await reviewSaveCharacterSwitchQA(sql,p,target,revision);
+ if(before.blockers.some(b=>b.characterId!==p.characterId||b.lane==='legacy'||b.reason==='invalid_queue'))return fail('switch_ownership_blocked');
+ const {s,v}=await load(sql,p,now);
+ if(!s.active&&!s.pending.length)return {revision:v.revision,parked:[] as string[],settled:null as {lane:string;runId:string;outcome:string}|null};
+ if(!int(s.lastAdvancedAtMs)||!int(s.revision)||now<s.lastAdvancedAtMs||!int(s.revision+1))return fail('switch_invalid_clock');
+ const lanes=before.blockers.filter(b=>b.lane!=='queue');
+ let settled:{lane:string;runId:string;outcome:string}|null=null;
+ if(s.active){
+  const a=s.active;
+  if(lanes.length!==1||lanes[0].lane!==a.entry.kind||!id(a.runId)||!int(a.endsAtMs)||!int(a.runRevision))return fail('switch_queue_lane_mismatch');
+  const owned=(await sql.query<{run_id:string}>("select request_id as run_id from eq2_save_qa.jobs where account_id=$1 and character_id=$2 and terminal is null union all select activity_id as run_id from eq2_save_qa.gather_runs where account_id=$1 and character_id=$2 and status='active' union all select request_id as run_id from eq2_save_qa.assembly_jobs where account_id=$1 and character_id=$2 and status='reserved'",[p.accountId,p.characterId])).rows;
+  if(owned.length!==1||owned[0].run_id!==a.runId)return fail('switch_queue_lane_mismatch');
+  const at=Math.min(now,s.lastAdvancedAtMs+TRAINING_QUEUE_OFFLINE_MS,a.endsAtMs);
+  await settle(sql,p,a,at,true,key);
+  settled={lane:a.entry.kind,runId:a.runId,outcome:at===a.endsAtMs?'claim':'stop_and_settle'};
+  s.active=null;
+ }else if(lanes.length)return fail('switch_queue_lane_mismatch');
+ s.lastAdvancedAtMs=now;s.revision++;
+ if(s.pending.length){
+  s.parkedAtMs=now;
+  if(!isParkedSaveQueueQA(s))return fail('switch_invalid_pending_queue');
+ }else s.blocked=null;
+ await persist(sql,p,s);
+ const after=await readSaveTrainingSnapshot(sql,p);
+ return {revision:after.revision,parked:s.pending.map(e=>e.id),settled};
+}
+async function resumeSwitchQueue(sql:StarterSqlTransaction,p:StarterPrincipal,now:number){
+ const row=(await sql.query<{state:State}>('select state from eq2_save_qa.activity_queues where character_id=$1 for update',[p.characterId])).rows[0];
+ if(!row||row.state.parkedAtMs===undefined)return [] as string[];
+ const s=row.state;
+ if(!isParkedSaveQueueQA(s)||now<s.parkedAtMs!||!int(s.revision+1))return fail('switch_invalid_parked_queue');
+ delete s.parkedAtMs;
+ s.lastAdvancedAtMs=now;s.revision++;
+ // A fresh advance starts at its current clock, not the parked interval.
+ s.blocked=s.blocked??'character_resume';
+ await persist(sql,p,s);
+ return s.pending.map(e=>e.id);
+}
 /** Single transaction for stop/claim, exact roster exchange and replay.
  * Source and target wallets remain character-owned. No live save mount.
  */
@@ -321,13 +364,14 @@ export async function executeSaveCharacterSwitchQA(db:StarterSqlDatabase,p:Start
  validate(p,request.requestId,request.expectedRevision,now);
  if(request.confirmStop!==true||!id(request.targetCharacterId)||request.targetCharacterId===p.characterId)return fail('invalid_switch_request');
  const fingerprint=JSON.stringify([p.characterId,request.targetCharacterId,request.expectedRevision,trainingGatherKeyDigest(key)]);
- type Receipt={fromCharacterId:string;toCharacterId:string;sourceRevision:number;saveRevision:number;settled:unknown;releaseEnabled:false};
+ type Receipt={fromCharacterId:string;toCharacterId:string;sourceRevision:number;saveRevision:number;settled:unknown;parkedQueueIds:string[];resumedQueueIds:string[];releaseEnabled:false};
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
   const old=(await sql.query<{fingerprint:string;receipt:Receipt}>('select fingerprint,receipt from eq2_save_qa.switch_execute_receipts where account_id=$1 and request_id=$2',[p.accountId,request.requestId])).rows[0];
   if(old){if(old.fingerprint!==fingerprint)return fail('switch_request_collision');return {replayed:true,receipt:old.receipt};}
   const preparationId='switch-'+createHash('sha256').update(JSON.stringify([p.accountId,request.requestId])).digest('hex');
-  const prepared=await prepareSaveCharacterSwitchQA(scoped(sql),p,{...request,requestId:preparationId},now,key);
+  const queue=await parkSwitchQueue(sql,p,request.targetCharacterId,request.expectedRevision,now,key);
+  const prepared=await prepareSaveCharacterSwitchQA(scoped(sql),p,{...request,expectedRevision:queue.revision,requestId:preparationId},now,key);
   const v=await readSaveTrainingSnapshot(sql,p);
   if(v.revision!==prepared.receipt.saveRevision)return fail('stale_revision');
   const verified=await reviewSaveCharacterSwitchQA(sql,p,request.targetCharacterId,v.revision);
@@ -338,7 +382,8 @@ export async function executeSaveCharacterSwitchQA(db:StarterSqlDatabase,p:Start
   if(!int(targetGold)||targetWallet.gold!==String(targetGold))return fail('switch_target_wallet_drift');
   const revision=v.revision+1;if(!int(revision))return fail('revision_overflow');
   one((await sql.query('update eq2_save_qa.saves set character_id=$3,state=$4::jsonb,revision=$5 where account_id=$1 and character_id=$2 and revision=$6 returning account_id',[p.accountId,p.characterId,request.targetCharacterId,JSON.stringify(next),revision,v.revision])).rows,'switch_write_failed');
-  const receipt:Receipt={fromCharacterId:p.characterId,toCharacterId:request.targetCharacterId,sourceRevision:request.expectedRevision,saveRevision:revision,settled:prepared.receipt.settled,releaseEnabled:false};
+  const resumedQueueIds=await resumeSwitchQueue(sql,{accountId:p.accountId,characterId:request.targetCharacterId},now);
+  const receipt:Receipt={fromCharacterId:p.characterId,toCharacterId:request.targetCharacterId,sourceRevision:request.expectedRevision,saveRevision:revision,settled:queue.settled??prepared.receipt.settled,parkedQueueIds:queue.parked,resumedQueueIds,releaseEnabled:false};
   one((await sql.query('insert into eq2_save_qa.switch_execute_receipts(account_id,request_id,fingerprint,receipt) values($1,$2,$3,$4::jsonb) returning request_id',[p.accountId,request.requestId,fingerprint,JSON.stringify(receipt)])).rows,'switch_receipt_write');
   return {replayed:false,receipt};
  });

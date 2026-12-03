@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {LAUNCH_PIECES_V2,LAUNCH_MATERIALS_V2} from '../src/content/equipment-v2-launch-preview.generated';
+import {defaultLaunchPreviewFiltersV2 as defaults,launchPreviewItemsV2 as browse,launchPreviewRecipesV2 as recipes,launchPreviewSetsV2 as groups,launchPreviewTiersV2 as tiers,launchPreviewSelectedV2 as selected,launchMaterialV2 as material} from '../src/core/equipment-launch-preview-v2';
+const all=browse({...defaults,classScope:'all'},undefined),drops=browse({...defaults,classScope:'all',acquisition:'dungeon'},undefined);
+assert.equal(LAUNCH_PIECES_V2.length,498);
+assert.equal(new Set(LAUNCH_PIECES_V2.map(r=>r[0])).size,498);
+assert.equal(all.length,469);assert.equal(drops.length,29);
+assert.deepEqual(tiers(),[1,2,3,4,5]);
+assert.deepEqual(tiers().map(t=>all.filter(p=>p.tier===t).length),[88,94,94,97,96]);
+assert.ok(drops.every(p=>p.tier===5&&p.acquisition==='dungeon_drop_candidate'&&recipes(p.id).length===0));
+assert.equal(all.filter(p=>p.recipe?.blueprintId).length,20);
+assert.equal(new Set(all.map(p=>p.recipe?.blueprintId).filter(Boolean)).size,4);
+const seenMaterials=new Set<string>();
+function visit(id:string,parents:string[]=[]){
+ assert.ok(!parents.includes(id),'cyclic candidate bill '+id);
+ const row=material(id);assert.ok(row,'missing material '+id);
+ if(seenMaterials.has(id))return;
+ assert.ok(row[1]&&row[2]&&row[3]>=1&&row[3]<=5);
+ for(const [child,q] of row[8]??[]){assert.ok(Number.isSafeInteger(q)&&q>0);visit(child,[...parents,id]);}
+ if(row[8])assert.ok(Number.isSafeInteger(row[7])&&Number(row[7])>0);
+ seenMaterials.add(id);
+}
+for(const p of all){
+ const r=recipes(p.id);assert.equal(r.length,1);assert.equal(r[0].id,p.recipe?.id);
+ assert.ok(r[0].id===p.id+'_FOUNDATION'||r[0].id===p.id+'_FOUNDATION_REVIEW');
+ assert.ok([r[0].professionLevel,r[0].gold,r[0].xp,r[0].seconds].every(n=>Number.isSafeInteger(n)&&n>0));
+ assert.ok(r[0].inputs.length>0&&r[0].inputs.every(i=>Number.isSafeInteger(i.quantity)&&i.quantity>0));
+ assert.equal(new Set(r[0].inputs.map(i=>i.itemId)).size,r[0].inputs.length);
+ for(const i of r[0].inputs)visit(i.itemId);
+}
+assert.equal(seenMaterials.size,80);assert.equal(LAUNCH_MATERIALS_V2.length,80);
+for(const g of groups([...all,...drops])){
+ assert.ok(g.members.every(m=>m.piece.setId===g.set.id&&m.piece.tier===g.set.tier));
+ assert.equal(g.members.length,g.set.pieces.length);
+ assert.deepEqual(g.matchingIds,g.set.pieces.map(p=>p.id));
+}
+assert.equal(groups([...all,...drops]).length,89);
+assert.equal(selected([],all[0].id),undefined);assert.equal(selected(all,all[0].id)?.id,all[0].id);
+assert.equal(browse({...defaults,classScope:'all',search:all[0].id},undefined)[0]?.id,all[0].id);
+let cases=0;
+for(const acquisition of ['craft','dungeon'] as const)
+for(const profession of ['all','smithing','tailoring'] as const)
+for(const tier of ['all',1,2,3,4,5] as const)
+for(const classScope of ['all','compatible','IRONWARDEN','WAYFINDER'] as const)
+for(const membership of ['all','set','standalone'] as const)
+for(const search of ['',' helm ',all[0].id] as const){
+ const f={...defaults,acquisition,profession,tier,classScope,membership,search},query=search.trim().toLocaleLowerCase(),cls=classScope==='compatible'?'IRONWARDEN':classScope;
+ const expected=LAUNCH_PIECES_V2.filter(([id,name,t,slot,role,restriction,setId,setName,source,,r])=>{
+  if(acquisition==='craft'?(!r||profession!=='all'&&r[1]!==profession):(r||source!=='dungeon_drop_candidate'||profession!=='all'))return false;
+  return (classScope==='all'||!restriction||restriction===cls)&&(tier==='all'||t===tier)&&(membership==='all'||(membership==='set'?!!setId:!setId))&&(!query||[id,name,slot,role,restriction??'',setName??'',setId??''].join(' ').toLocaleLowerCase().includes(query));
+ }).sort((a,b)=>a[2]-b[2]||a[1].localeCompare(b[1])||a[0].localeCompare(b[0])).map(r=>r[0]);
+ assert.deepEqual(browse(f,'IRONWARDEN').map(p=>p.id),expected);cases++;
+}
+for(const slot of new Set(all.map(p=>p.slot)))assert.ok(browse({...defaults,classScope:'all',slot},undefined).every(p=>p.slot===slot));
+assert.ok(!browse({...defaults,search:'__no_such_equipment__'},undefined).length);
+console.log('PASS: 498 private designs, 469 single recipes, 29 dungeon-only, 20 blueprint members, 80 recursive material identities, 89 exact sets and '+cases+' local filter cases');

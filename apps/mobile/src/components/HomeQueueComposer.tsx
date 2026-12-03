@@ -14,17 +14,18 @@ import {GameButton} from './GameButton';
 import {ActivityArtwork} from './ActivityArtwork';
 import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useGameplayText} from '../i18n/gameplay';
 import type {ThemeColors} from '../theme/theme';
 
 type Category='combat'|'gathering'|'faith'|'crafting';
-type Preset='kills250'|'kills500'|'kills1000'|'time2h'|'time4h'|'time6h'|'items100'|'items250'|'nextLevel'|'open'|'practice100'|'practice500'|'practiceAll';
+type Preset='nextCharacterLevel'|'singleCycle'|'kills250'|'kills500'|'kills1000'|'time2h'|'time4h'|'time6h'|'items100'|'items250'|'nextLevel'|'open'|'practice100'|'practice500'|'practiceAll';
 type Candidate={id:string;name:string;subtitle:string;activity:QueuedActivity;level?:number};
-type CurrentHandoffChoice='2h'|'4h'|'6h'|'next_level'|'keep_running';
+type CurrentHandoffChoice='cycle'|'30m'|'1h'|'2h'|'4h'|'6h'|'next_level'|'keep_running';
 type CurrentHandoffPlan={targetId:string;goal?:ActivityQueueGoal;keepCurrentRunning?:true};
 type Props={visible:boolean;state:GameState;onClose:()=>void;onAdd:(entry:QueuedActivity,handoff?:CurrentHandoffPlan)=>Promise<boolean>;onOpenSkills:()=>void};
 
 export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Props){
- const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{gl}=useGameplayText();
  const [category,setCategory]=useState<Category>('combat');
  const [selectedId,setSelectedId]=useState('');
  const [preset,setPreset]=useState<Preset>('kills500');
@@ -46,12 +47,12 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
  const selected=candidates.find(row=>row.id===selectedId)??candidates[0];
  const capacity=activityQueueCapacity(state),queue=normalizeActivityQueue(state.character?.activityQueue,capacity),full=queue.length>=capacity;
  const stored=selected?activityQueueGoalCurrentValue(state,{...selected.activity,goal:{kind:'item_quantity',value:1}})??0:0;
- const options:{id:Preset;label:string}[]=category==='combat'?[{id:'kills250',label:'250 defeats'},{id:'kills500',label:'500 defeats'},{id:'kills1000',label:'1,000 defeats'},{id:'time2h',label:'2 hours'},{id:'time4h',label:'4 hours'},{id:'time6h',label:'6 hours'},{id:'open',label:'No auto-stop'}]:
- category==='gathering'?[{id:'items100',label:'+100 in storage'},{id:'items250',label:'+250 in storage'},{id:'time2h',label:'2 hours'},{id:'time4h',label:'4 hours'},{id:'time6h',label:'6 hours'},...(selected&&selected.level!==undefined&&selected.level<100?[{id:'nextLevel' as const,label:'Next skill level'}]:[]),{id:'open',label:'No auto-stop'}]:
+ const options:{id:Preset;label:string}[]=category==='combat'?[{id:'kills250',label:'250 defeats'},{id:'kills500',label:'500 defeats'},{id:'kills1000',label:'1,000 defeats'},...((state.character?.level??100)<100?[{id:'nextCharacterLevel' as const,label:'Next character level'}]:[]),{id:'singleCycle',label:'One action'},{id:'time2h',label:'2 hours'},{id:'time4h',label:'4 hours'},{id:'time6h',label:'6 hours'},{id:'open',label:'No auto-stop'}]:
+ category==='gathering'?[{id:'items100',label:'+100 in storage'},{id:'items250',label:'+250 in storage'},{id:'singleCycle',label:'One action'},{id:'time2h',label:'2 hours'},{id:'time4h',label:'4 hours'},{id:'time6h',label:'6 hours'},...(selected&&selected.level!==undefined&&selected.level<100?[{id:'nextLevel' as const,label:'Next skill level'}]:[]),{id:'open',label:'No auto-stop'}]:
  category==='faith'?[{id:'practice100',label:'100 practices'},{id:'practice500',label:'500 practices'},{id:'practiceAll',label:'Use all resources'}]:[];
  const chosen=options.some(row=>row.id===preset)?preset:category==='combat'?'kills500':category==='faith'?'practice100':'time4h';
  const faithPracticeCount=chosen==='practiceAll'?'all' as const:chosen==='practice500'?500:100;
- const goal:ActivityQueueGoal|undefined=chosen==='kills250'?{kind:'session_kills',value:250}:chosen==='kills500'?{kind:'session_kills',value:500}:chosen==='kills1000'?{kind:'session_kills',value:1000}:chosen==='items100'?{kind:'item_quantity',value:Math.min(1000000,stored+100)}:chosen==='items250'?{kind:'item_quantity',value:Math.min(1000000,stored+250)}:chosen==='time2h'?{kind:'duration_seconds',value:7200}:chosen==='time4h'?{kind:'duration_seconds',value:14400}:chosen==='time6h'?{kind:'duration_seconds',value:21600}:chosen==='nextLevel'&&selected?.level!==undefined?{kind:'skill_level',value:Math.min(100,selected.level+1)}:undefined;
+ const goal:ActivityQueueGoal|undefined=chosen==='singleCycle'?{kind:'next_cycle',value:1}:chosen==='nextCharacterLevel'?{kind:'character_level',value:Math.min(100,(state.character?.level??1)+1)}:chosen==='kills250'?{kind:'session_kills',value:250}:chosen==='kills500'?{kind:'session_kills',value:500}:chosen==='kills1000'?{kind:'session_kills',value:1000}:chosen==='items100'?{kind:'item_quantity',value:Math.min(1000000,stored+100)}:chosen==='items250'?{kind:'item_quantity',value:Math.min(1000000,stored+250)}:chosen==='time2h'?{kind:'duration_seconds',value:7200}:chosen==='time4h'?{kind:'duration_seconds',value:14400}:chosen==='time6h'?{kind:'duration_seconds',value:21600}:chosen==='nextLevel'&&selected?.level!==undefined?{kind:'skill_level',value:Math.min(100,selected.level+1)}:undefined;
  const batchNumber=Number(batchCount),batchValid=Number.isSafeInteger(batchNumber)&&batchNumber>=1&&batchNumber<=10000;
  const entry:QueuedActivity|undefined=selected?category==='faith'?{...selected.activity,faithPracticeCount}:category==='crafting'?{...selected.activity,craftBatchCount:batchNumber}:{...selected.activity,...(goal?{goal}:{})}:undefined;
  const runtime=queuedActivityReadiness(state,entry),planning=queuedActivityPlanningReadiness(state,entry);
@@ -65,13 +66,16 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
  const currentActivity=state.activity;
  const currentSkill= currentActivity&&currentActivity.kind!=='combat'
   ?[...GATHERING,...HERB_NODES].find(row=>row.id===currentActivity.targetId)?.skillId:undefined;
- const currentLevel=currentSkill?state.skills.find(row=>row.skillId===currentSkill)?.level??1:undefined;
+ const currentLevel=currentActivity?.kind==='combat'?state.character?.level:currentSkill?state.skills.find(row=>row.skillId===currentSkill)?.level??1:undefined;
  const canNextLevel=canSetCurrentGoal&&currentLevel!==undefined&&currentLevel<100;
  const handoffGoal:ActivityQueueGoal|undefined=canSetCurrentGoal?
+  handoffChoice==='cycle'?{kind:'next_cycle',value:1}:
+  handoffChoice==='30m'?{kind:'duration_seconds',value:1800}:
+  handoffChoice==='1h'?{kind:'duration_seconds',value:3600}:
   handoffChoice==='2h'?{kind:'duration_seconds',value:7200}:
   handoffChoice==='4h'?{kind:'duration_seconds',value:14400}:
   handoffChoice==='6h'?{kind:'duration_seconds',value:21600}:
-  handoffChoice==='next_level'&&canNextLevel?{kind:'skill_level',value:currentLevel!+1}:undefined:undefined;
+  handoffChoice==='next_level'&&canNextLevel?{kind:currentActivity?.kind==='combat'?'character_level':'skill_level',value:currentLevel!+1}:undefined:undefined;
  const explicitKeep=handoffChoice==='keep_running'||!canSetCurrentGoal;
  const handoffIssue=needsHandoff&&!explicitKeep&&currentActivity
   ?handoffGoal?currentActivityHandoffGoalIssue(state,currentActivity.targetId,handoffGoal):'Choose a valid handoff option.':undefined;
@@ -101,13 +105,13 @@ export function HomeQueueComposer({visible,state,onClose,onAdd,onOpenSkills}:Pro
       </Pressable>;
     })}
     {selected&&category==='crafting'?<View style={s.goals}><Text style={s.section}>BATCHES TO CRAFT</Text><View style={{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'}}><TextInput accessibilityLabel="Batches to craft" keyboardType="number-pad" editable={!busy} value={batchCount} onChangeText={setBatchCount} style={s.batchInput}/>{[10,50,100,200].map(n=><Pressable key={n} accessibilityRole="radio" accessibilityState={{checked:batchNumber===n}} disabled={busy} onPress={()=>setBatchCount(String(n))} style={[s.chip,batchNumber===n&&s.chipSelected]}><Text style={s.chipText}>{n}</Text></Pressable>)}</View>{!batchValid?<Text style={s.warning}>Choose 1–10,000 batches.</Text>:null}</View>:null}
-    {selected&&category!=='crafting'?<View style={s.goals}><Text style={s.section}>STOP / HANDOFF TARGET</Text><View style={s.goalGrid}>{options.map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityState={{checked:chosen===option.id}} disabled={busy} onPress={()=>setPreset(option.id)} style={[s.chip,chosen===option.id&&s.chipSelected]}><Text style={[s.chipText,chosen===option.id&&s.chipTextSelected]}>{option.label}</Text></Pressable>)}</View>{goalIssue?<Text accessibilityRole="alert" style={s.warning}>{goalIssue}</Text>:null}{chosen==='practiceAll'?<Text style={s.muted}>Uses available Holy Water in Inventory and Bank when this activity starts, until resources run out or Faith is mastered.</Text>:chosen==='open'?<Text style={s.warning}>Without a queue goal, this activity does not trigger a handoff by itself. Applicable idle rules may still stop it.</Text>:<Text style={s.muted}>{chosen==='items100'||chosen==='items250'?`You hold ${stored.toLocaleString()} now. Stop at ${goal?.value.toLocaleString()} total across inventory, bank and overflow. `:''}This target applies after the queued activity starts, not to the current activity.</Text>}</View>:null}
+    {selected&&category!=='crafting'?<View style={s.goals}><Text style={s.section}>STOP / HANDOFF TARGET</Text><View style={s.goalGrid}>{options.map(option=><Pressable key={option.id} accessibilityRole="radio" accessibilityState={{checked:chosen===option.id}} disabled={busy} onPress={()=>setPreset(option.id)} style={[s.chip,chosen===option.id&&s.chipSelected]}><Text style={[s.chipText,chosen===option.id&&s.chipTextSelected]}>{gl(option.label)}</Text></Pressable>)}</View>{goalIssue?<Text accessibilityRole="alert" style={s.warning}>{goalIssue}</Text>:null}{chosen==='practiceAll'?<Text style={s.muted}>Uses available Holy Water in Inventory and Bank when this activity starts, until resources run out or Faith is mastered.</Text>:chosen==='open'?<Text style={s.warning}>Without a queue goal, this activity does not trigger a handoff by itself. Applicable idle rules may still stop it.</Text>:<Text style={s.muted}>{chosen==='items100'||chosen==='items250'?`You hold ${stored.toLocaleString()} now. Stop at ${goal?.value.toLocaleString()} total across inventory, bank and overflow. `:''}This target applies after the queued activity starts, not to the current activity.</Text>}</View>:null}
     {needsHandoff&&currentActivity?<View style={s.goals}>
       <Text style={s.section}>CURRENT ACTIVITY HANDOFF</Text>
       <Text style={s.name}>{currentActivity.kind==='combat'?'Combat':currentSkill??currentActivity.kind} is running</Text>
-      <Text style={s.muted}>Choose when to leave your current activity. The default 4-hour stop begins when you confirm this queue entry.</Text>
+      <Text style={s.muted}>Choose when to leave your current activity. Time goals begin when you confirm this queue entry.</Text>
       {canSetCurrentGoal?<View style={s.goalGrid}>
-       {([['2h','After 2 hours'],['4h','After 4 hours'],['6h','After 6 hours'],...(canNextLevel?[['next_level','At next skill level']]:[]),['keep_running','Keep running · queue waits']] as Array<[CurrentHandoffChoice,string]>).map(([id,label])=><Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:handoffChoice===id}} disabled={busy} onPress={()=>setHandoffChoice(id)} style={[s.chip,handoffChoice===id&&s.chipSelected]}><Text style={[s.chipText,handoffChoice===id&&s.chipTextSelected]}>{handoffChoice===id?'✓ ':''}{label}</Text></Pressable>)}
+       {([['cycle','After current action'],['30m','30m'],['1h','1h'],['2h','After 2 hours'],['4h','After 4 hours'],['6h','After 6 hours'],...(canNextLevel?[['next_level',currentActivity.kind==='combat'?'Next character level':'Next skill level']]:[]),['keep_running','Manual stop']] as Array<[CurrentHandoffChoice,string]>).map(([id,label])=><Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:handoffChoice===id}} disabled={busy} onPress={()=>setHandoffChoice(id)} style={[s.chip,handoffChoice===id&&s.chipSelected]}><Text style={[s.chipText,handoffChoice===id&&s.chipTextSelected]}>{handoffChoice===id?'✓ ':''}{gl(label)}</Text></Pressable>)}
       </View>:<Text style={s.warning}>This activity cannot accept a custom handoff target. It must finish on its own, or you must stop it manually.</Text>}
       {handoffIssue?<Text accessibilityRole="alert" style={s.warning}>{handoffIssue}</Text>:null}
       {explicitKeep?<Text accessibilityRole="alert" style={s.warning}>Queued activities will NOT start automatically while the current activity continues. Stop it manually or configure an applicable stop rule.</Text>:<Text style={s.good}>● The queue will advance after this goal, provided the next activity is ready and safety rules allow it.</Text>}
@@ -136,7 +140,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  good:{color:C.good},info:{color:C.info},warning:{color:C.warning},
  batchInput:{minHeight:44,minWidth:80,paddingHorizontal:10,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,color:C.text,backgroundColor:C.bg,fontSize:15},
  goals:{gap:9,padding:11,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- goalGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},chip:{minHeight:40,minWidth:90,paddingHorizontal:10,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},chipSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},chipText:{fontSize:11,fontWeight:'700',color:C.muted},chipTextSelected:{color:C.text},
+ goalGrid:{flexDirection:'row',flexWrap:'wrap',gap:6},chip:{minHeight:44,minWidth:68,paddingHorizontal:10,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel2},chipSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},chipText:{fontSize:11,fontWeight:'700',color:C.muted},chipTextSelected:{color:C.text},
  safety:{gap:8,padding:11,borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.infoSurface,borderRadius:8},
  note:{gap:7,padding:10,backgroundColor:C.panelRaised,borderRadius:8},infoStrong:{fontSize:12,fontWeight:'800',color:C.info},
  footer:{flexDirection:'row',alignItems:'center',gap:8,paddingVertical:10,borderTopWidth:1,borderColor:C.line},action:{flex:1}

@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "f9fc9d18c808d25ce3c3c2ae208ad3cf02560269",
+  "productionAuditDate": "2026-12-03",
+  "scope": "Private 2.0 release candidate only; not production activation",
+  "productionIdPattern": "^T5[PX]_",
+  "checkedLocations": 13,
+  "matchedRows": 0,
+  "sourceBytes": 1327198,
+  "rows": [
+    {
+      "setId": "T5_001",
+      "originalPath": "apps/mobile/assets/equipment-t5-ironwarden/T5_001-dunewood-rampart-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-ironwarden/T5_001-dunewood-rampart-icon-sheet.webp",
+      "blob": "f805a404291a4149c4ff2512b118829a1fdb6d76",
+      "bytes": 70922
+    },
+    {
+      "setId": "T5_003",
+      "originalPath": "apps/mobile/assets/equipment-t5-ironwarden/T5_003-mirage-reprisal-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-ironwarden/T5_003-mirage-reprisal-icon-sheet.webp",
+      "blob": "0c04e1e09caa15011374f10fd0eb0ab5636f1340",
+      "bytes": 75264
+    },
+    {
+      "setId": "T5_004",
+      "originalPath": "apps/mobile/assets/equipment-t5-bastion/T5_004-caravan-citadel-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-bastion/T5_004-caravan-citadel-icon-sheet.webp",
+      "blob": "eb87943c83db8fbb728563e9ed048685330c51c5",
+      "bytes": 70548
+    },
+    {
+      "setId": "T5_006",
+      "originalPath": "apps/mobile/assets/equipment-t5-bastion/T5_006-oasis-gate-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-bastion/T5_006-oasis-gate-icon-sheet.webp",
+      "blob": "5e2e3397dd473a61faa2197fde02aebf3e61c9f6",
+      "bytes": 80394
+    },
+    {
+      "setId": "T5_007",
+      "originalPath": "apps/mobile/assets/equipment-t5-dreadguard/T5_007-jackalblood-covenant-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-dreadguard/T5_007-jackalblood-covenant-icon-sheet.webp",
+      "blob": "0efcad33e8c4a8b4396691b5d9854bdeb4ffa3f4",
+      "bytes": 63226
+    },
+    {
+      "setId": "T5_009",
+      "originalPath": "apps/mobile/assets/equipment-t5-dreadguard/T5_009-glasswind-bastion-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-dreadguard/T5_009-glasswind-bastion-icon-sheet.webp",
+      "blob": "6d94c6db762ae2da8eadfba735f19a476d8622dc",
+      "bytes": 79784
+    },
+    {
+      "setId": "T5_010",
+      "originalPath": "apps/mobile/assets/equipment-t5-wayfinder/T5_010-dunejackal-pursuit-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-wayfinder/T5_010-dunejackal-pursuit-icon-sheet.webp",
+      "blob": "f8e19104fda803bd77764231ab22afe17ee3c2b4",
+      "bytes": 79690
+    },
+    {
+      "setId": "T5_012",
+      "originalPath": "apps/mobile/assets/equipment-t5-wayfinder/T5_012-mirage-tracker-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-wayfinder/T5_012-mirage-tracker-icon-sheet.webp",
+      "blob": "7c64dc4d6c4c6096222b831bb24ad69b2fe778e8",
+      "bytes": 69144
+    },
+    {
+      "setId": "T5_013",
+      "originalPath": "apps/mobile/assets/equipment-t5-ravager/T5_013-dunestrider-assault-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-ravager/T5_013-dunestrider-assault-icon-sheet.webp",
+      "blob": "3edaf2c5bc283b3dec1a1c8b918cb229a5981caa",
+      "bytes": 74120
+    },
+    {
+      "setId": "T5_015",
+      "originalPath": "apps/mobile/assets/equipment-t5-ravager/T5_015-shardbreaker-colossus-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-ravager/T5_015-shardbreaker-colossus-icon-sheet.webp",
+      "blob": "fe8ae56d39e5bf857fd1bece20dbddd7e806be16",
+      "bytes": 82422
+    },
+    {
+      "setId": "T5_016",
+      "originalPath": "apps/mobile/assets/equipment-t5-hexweaver/T5_016-saffron-hex-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-hexweaver/T5_016-saffron-hex-icon-sheet.webp",
+      "blob": "e5ae81b532dd36bb93d684c7546bbcea7dc94072",
+      "bytes": 76166
+    },
+    {
+      "setId": "T5_018",
+      "originalPath": "apps/mobile/assets/equipment-t5-hexweaver/T5_018-mirage-veil-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-hexweaver/T5_018-mirage-veil-icon-sheet.webp",
+      "blob": "d5cba1d0e4e30782235ec41aac84e9bcdb895f41",
+      "bytes": 65356
+    },
+    {
+      "setId": "T5_019",
+      "originalPath": "apps/mobile/assets/equipment-t5-knifedancer/T5_019-spicewind-waltz-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-knifedancer/T5_019-spicewind-waltz-icon-sheet.webp",
+      "blob": "62c113952bfb82e0894ab71295e67ddadd4cec27",
+      "bytes": 65314
+    },
+    {
+      "setId": "T5_021",
+      "originalPath": "apps/mobile/assets/equipment-t5-knifedancer/T5_021-mirage-fang-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-knifedancer/T5_021-mirage-fang-icon-sheet.webp",
+      "blob": "e9853fb068b188832d73c7b13521f4a26a046966",
+      "bytes": 61214
+    },
+    {
+      "setId": "T5_022",
+      "originalPath": "apps/mobile/assets/equipment-t5-dawnkeeper/T5_022-oasis-grace-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-dawnkeeper/T5_022-oasis-grace-icon-sheet.webp",
+      "blob": "94cb835058a073838df43d7821fd874187bd4952",
+      "bytes": 75298
+    },
+    {
+      "setId": "T5_024",
+      "originalPath": "apps/mobile/assets/equipment-t5-dawnkeeper/T5_024-glasswind-ward-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-dawnkeeper/T5_024-glasswind-ward-icon-sheet.webp",
+      "blob": "669585c2fe78d2504fe2edb3ab9a5f0887485340",
+      "bytes": 74662
+    },
+    {
+      "setId": "T5_025",
+      "originalPath": "apps/mobile/assets/equipment-t5-stonecaller/T5_025-dunewood-regalia-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-stonecaller/T5_025-dunewood-regalia-icon-sheet.webp",
+      "blob": "46c83d80f1b1afd9fe2dbd68d864c44539196c47",
+      "bytes": 80430
+    },
+    {
+      "setId": "T5_027",
+      "originalPath": "apps/mobile/assets/equipment-t5-stonecaller/T5_027-mirage-chorus-icon-sheet.webp",
+      "archivePath": "apps/mobile/art-review/legacy-retired-t5/equipment-t5-stonecaller/T5_027-mirage-chorus-icon-sheet.webp",
+      "blob": "e15f90e9c538abc88f5668fcb38d4f0a28718d04",
+      "bytes": 83244
+    }
+  ],
+  "marketReference": "7a671cc7c5b01bdcd34ada1bd0fdd841a9872777",
+  "releaseConditions": [
+    "Re-run read-only ownership and pending delivery audit at cutover",
+    "Stop issuance of legacy gear through authoritative 2.0 routes before removal",
+    "Verify no runtime requires or bundle entries for retired sheets",
+    "Verify retained save identity, inventory, equipped stats, receipts and fallback rendering",
+    "Market must deny legacy by original mint provenance; keep market disabled until transaction readiness",
+    "No automatic deletion after one month"
+  ]
+}

@@ -54,3 +54,36 @@ assert.doesNotMatch(panel,/preview\.bossName|cast\.tell|cast\.counter|cast\.fall
 assert.doesNotMatch(panel,/fetch\s*\(|setInterval|setTimeout|Date\.now|AsyncStorage|onCommand|supabase\./,
  'No local timers, live route access, combat mutations or API calls');
 console.log('PASS: hidden Boss 2.0 previews, 5 languages, 7 localized tells, 6 scoped boss identities, accessibility, server-cursor replay and production isolation');
+
+
+const pixels=read('src/content/elemental-effects-v2.ts');
+const renderer=read('src/components/ElementPixelEffectV2.tsx');
+const combatReview=read('src/components/CombatUiV2Review.tsx');
+const skillPreview=read('src/components/SkillEffectPreviewV2.tsx');
+const tells=JSON.parse(pixels.match(/BOSS_TELL_ART_V2=(.+) as const;/)[1]);
+assert.deepEqual(Object.keys(tells).sort(),[...ids].sort());
+const artRows=[...pixels.matchAll(/^ (fire|frost|lightning|nature|solar|shadow):\{palette:\[([^\]]+)\],rows:\[([^\]]+)\]\}/gm)];
+assert.equal(artRows.length,6);
+for(const [,name,palette,rows] of artRows){
+ const colors=palette.match(/#[0-9A-F]{6}/g);
+ const grid=rows.match(/[.123]{9}/g);
+ assert.equal(colors.length,3,name+' palette');
+ assert.equal(grid.length,9,name+' grid');
+ let runs=0;
+ for(const row of grid){
+  for(let x=0;x<row.length;x++)if(row[x]!=='.'&&(x===0||row[x]!==row[x-1]))runs++;
+ }
+ assert.ok(runs>0&&runs<=48,name+' bounded pixel runs');
+}
+assert.ok(Object.values(tells).every(t=>artRows.some(row=>row[1]===t.element)));
+assert.match(panel,/<BossCastTellV2 state=\{state\}/);
+assert.match(renderer,/current&&current.remainingMs>0\?current.abilityId:undefined/);
+assert.match(renderer,/state\?\(current/);
+assert.match(renderer,/pointerEvents="none"/);
+assert.match(renderer,/height:58/);
+assert.match(combatReview,/element=\{elementSample\}/);
+assert.match(combatReview,/sampleId=\{id\}/);
+assert.match(skillPreview,/<ElementPixelEffectV2 element=\{element\}/);
+for(const src of [pixels,renderer])assert.doesNotMatch(src,/\bfetch\(|setInterval|setTimeout|Date\.now|AsyncStorage|supabase\./);
+for(const screen of [app,combat,worldBoss])assert.doesNotMatch(screen,/ElementPixelEffectV2|BossCastTellV2|elemental-effects-v2/);
+console.log('PASS: six bounded elemental pixel motifs, seven boss tells, validated cast projection and private review isolation');

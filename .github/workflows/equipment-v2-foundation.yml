@@ -17,6 +17,19 @@ on:
       - 'backend/tsconfig.json'
       - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
+      - 'backend/tests/eq2-training-sql-disposable.cjs'
+      - 'tools/gathering-v2-settlement-review.mjs'
+      - 'tools/gathering-v2-yield-review.mjs'
+      - 'tools/gathering-v2-modifier-review.mjs'
+      - 'tools/gathering-v2-resource-review.mjs'
+      - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
+      - 'backend/src/server/progression/v2/character-progression.ts'
+      - 'backend/tests/eq2-fabric-utility-review.cjs'
+      - 'docs/2-0/tailoring-training-parity-review-v1.json'
+      - 'apps/mobile/src/content/gathering-tools.ts'
+      - 'apps/mobile/src/content/guild-components.ts'
+      - 'apps/mobile/src/content/guild-construction-blueprints.ts'
+      - 'packages/guild-shop/src/catalogue.ts'
       - 'backend/tests/fixtures/eq2-starter-materials/**'
       - 'tools/choice-equipment-source-review.mjs'
       - 'tools/test-choice-equipment-source-review.mjs'
@@ -75,6 +88,19 @@ jobs:
       - name: Validate durable starter material settlement in disposable SQL
         working-directory: backend
         run: node tests/eq2-starter-material-sql-disposable.cjs
+      - name: Validate durable five-tier training and canonical Frostmarch identities
+        working-directory: backend
+        run: node tests/eq2-training-sql-disposable.cjs
+      - name: Validate concrete non-equipment fabric consumer bills
+        working-directory: backend
+        run: |
+          node tests/eq2-fabric-utility-review.cjs > "$RUNNER_TEMP/eq2-fabric-utility.json"
+          node -e 'const d=require(process.env.RUNNER_TEMP+"/eq2-fabric-utility.json"); console.log(JSON.stringify({policy:d.policy,recipes:d.recipes.map(r=>({id:r.recipeId,kind:r.kind,used:r.used})),coverage:d.coverage},null,2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eq2-fabric-utility-${{ github.sha }}
+          path: ${{ runner.temp }}/eq2-fabric-utility.json
+          retention-days: 14
       - name: Check standalone Equipment policies
         working-directory: backend
         run: |

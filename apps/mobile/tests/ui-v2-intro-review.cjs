@@ -20,4 +20,17 @@ assert.match(src,/All three roles bring value to dungeons, bosses and group cont
 assert.match(src,/You can adventure solo with any class/);
 assert.match(src,/preview\.skills\.slice\(0,allSkills\?preview\.skills\.length:3\)/);
 assert.match(src,/if\(allSkills&&skill>=3\)setSkill\(0\)/);
+assert.match(src,/CLASS_SECTIONS:readonly ClassSection\[\]=\['Overview','Abilities','Builds'\]/);
+assert.match(src,/section==='Overview'&&/);
+assert.match(src,/section==='Abilities'&&/);
+assert.match(src,/section==='Builds'&&/);
+assert.match(src,/source=\{compact\?wideArt:art\}/);
+assert.match(src,/AccessibilityInfo\.isReduceMotionEnabled\(\)/);
+assert.match(src,/if\(reduceMotion\)return/);
+assert.match(src,/duration:150/);
+assert.match(src,/chooseRole\('Tank'\);setPage\('class'\)/);
+assert.match(src,/MAX_NEW_ACCOUNT_CHARACTERS-roster\.length/);
+assert.match(src,/accessibilityRole="progressbar"/);
+assert.match(src,/earned&&slot===roster\.length/);
+assert.match(src,/cid==='IRONWARDEN'&&returningFixture/);
 console.log('Intro v2 source contracts passed (not runtime or native visual validation)');

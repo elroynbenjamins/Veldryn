@@ -39,7 +39,7 @@ export function RankingsScreen(){
  const [snapshotAccount,setSnapshotAccount]=useState<string|undefined>(undefined);
  const [pageReads]=useState(()=>new ShortLivedReadCache<RankingBoardSnapshot>(RANKING_PAGE_TTL_MS,6));
  const request=useRef(0);
- useEffect(()=>{pageReads.clear();request.current++;inFlight.current=null;setSnapshot(null);setSnapshotAccount(undefined);setHasNext(false);return()=>pageReads.clear();},[accountId,pageReads]);
+ useEffect(()=>{pageReads.clear();request.current++;inFlight.current=null;setSnapshot(null);setSnapshotAccount(undefined);setHasNext(false);setLoading(false);setError('');return()=>pageReads.clear();},[accountId,pageReads]);
  // Polling, foreground and manual refresh must not launch duplicate reads.
  // A stalled request may be replaced after 30s; the version guard rejects
  // responses from the replaced request or a previous board/page.
@@ -110,7 +110,7 @@ export function RankingsScreen(){
   const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
   const start=(force=false)=>{if(timer!==undefined)return;void load(force);timer=setInterval(()=>void load(true),60000);};
   if(AppState.currentState==='active'||AppState.currentState===null)start();
-  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start(true);else{stop();pageReads.clear();request.current++;inFlight.current=null;}});
+  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start(true);else{stop();pageReads.clear();request.current++;inFlight.current=null;setSnapshot(null);setSnapshotAccount(undefined);setHasNext(false);setLoading(false);}});
   return()=>{request.current++;inFlight.current=null;stop();foreground.remove();};
  },[accountId,board,page,pageReads]);const definition=RANKING_BOARDS.find(row=>row.id===board)!,activeSnapshot=snapshotAccount===accountId&&snapshot?.board===board&&loadedPage===page&&boards.some(row=>row.id===board)?snapshot:null;
 

@@ -79,6 +79,7 @@ function getFeed<T>(accountId:string,options:FeedOptions<T>):FeedEntry<T>{
  const existing=feeds.get(key) as FeedEntry<T>|undefined;
  if(existing)return existing;
  const entry:FeedEntry<T>={accountId,cache:new ChatFeedCache(options.read,options.initial),consumers:0,start:()=>watchFeed(entry,options),stop:null};
+ entry.cache.suspend(); // dormant mounted panels own no network work
  feeds.set(key,entry as FeedEntry<unknown>);
  // World has four channels. Bound old Party histories without evicting a
  // mounted panel: an inactive panel still retains its cache reference.
@@ -103,5 +104,5 @@ export function useChatFeed<T>(options:FeedOptions<T>){
   if(entry.consumers===1)entry.stop=entry.start();
   return()=>{entry.consumers--;if(entry.consumers===0){entry.stop?.();entry.stop=null;}};
  },[entry,active]);
- return {...snapshot,accountId,refresh:()=>active&&(AppState.currentState==='active'||AppState.currentState===null)?entry?.cache.refresh(true)??Promise.resolve():Promise.resolve(),setValue:entry?.cache.setValue??((_update:T|((previous:T)=>T))=>{})};
+ return {...snapshot,accountId,refresh:()=>entry?.cache.refresh(true)??Promise.resolve(),setValue:entry?.cache.setValue??((_update:T|((previous:T)=>T))=>{})};
 }

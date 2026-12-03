@@ -99,6 +99,8 @@ async function feedLifecycle() {
     assert.deepEqual(snapshots.a.value, ['first', 'second']);
     assert.strictEqual(snapshots.a.value, snapshots.b.value, 'consumers see the same cached history');
     assert.equal(maxConcurrent, 1);
+    await act(async () => {h.channels[0].status('SUBSCRIBED');h.channels[0].status('SUBSCRIBED');});
+    assert.equal(reads,2,'duplicate connected callbacks after settlement do not reread');
     await act(async () => {tree.update(render(false,true));});
     assert.equal(h.removed.length, 0, 'remaining visible consumer keeps shared socket');
     await act(async () => {tree.update(render(false,false));});
@@ -917,6 +919,8 @@ async function partyLifecycle(){
     assert.equal(identityReads,1);assert.equal(snapshotReads,1);
     await act(async()=>{pending.shift().resolve(snapshot(alphaParty));});
     assert.strictEqual(view.party,alphaParty);
+    await act(async()=>{await view.refresh(false);await view.refresh(false);});
+    assert.equal(snapshotReads,1,'passive overlay reopen within five seconds reuses confirmed membership');
     const refreshAlpha=view.refresh;
     await act(async()=>{h.auth.session={user:{id:'alpha'},access_token:'renewed-token'};tree.update(render());});
     assert.strictEqual(view.party,alphaParty,'token renewal must preserve party object and membership');

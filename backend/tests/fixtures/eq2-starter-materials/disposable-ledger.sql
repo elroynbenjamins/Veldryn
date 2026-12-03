@@ -3,14 +3,18 @@ begin;
 create schema eq2_starter_qa;
 revoke all on schema eq2_starter_qa from public;
 create table eq2_starter_qa.materials (
- id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER')),
+ id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER')),
  name text not null,
  kind text not null check(kind='stackable_material'),
- tier int not null check(tier=1)
+ tier int not null check(tier in (1,3))
 );
 insert into eq2_starter_qa.materials values
  ('EQ2_MOSS_RAT_PELT','Moss Rat Pelt','stackable_material',1),
- ('EQ2_STARTER_SOFT_LEATHER','Starter Soft Leather','stackable_material',1);
+ ('EQ2_STARTER_SOFT_LEATHER','Starter Soft Leather','stackable_material',1),
+ ('EQ2_DUNE_FIBRE','Dune Fibre','stackable_material',3),
+ ('EQ2_DUNE_CLOTH','Dune Cloth','stackable_material',3),
+ ('EQ2_SUNSCAR_HIDE','Sunscar Hide','stackable_material',3),
+ ('EQ2_SUNSCAR_LEATHER','Sunscar Leather','stackable_material',3);
 create table eq2_starter_qa.accounts (
  id text primary key, activated_at_ms bigint check(activated_at_ms>=0)
 );
@@ -19,7 +23,7 @@ create table eq2_starter_qa.characters (
  unique(id,account_id)
 );
 create table eq2_starter_qa.completed_sources (
- kind text not null check(kind in ('combat_reward','processing_claim')),
+ kind text not null check(kind in ('combat_reward','processing_claim','gathering_claim')),
  id text not null, account_id text not null, character_id text not null,
  payload jsonb not null,
  primary key(kind,id),

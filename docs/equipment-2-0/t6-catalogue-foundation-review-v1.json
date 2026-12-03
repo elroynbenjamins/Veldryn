@@ -11,16 +11,33 @@
       "ref": "1523373d49b7f717eec4790a4b665561f37dd9b7",
       "blob": "3e977882f80ff80cb9519999149a15542bc489e2",
       "path": "backend/data/equipment_catalog_t1_t9_v33.json"
+    },
+    "ashlands": {
+      "ref": "1523373d49b7f717eec4790a4b665561f37dd9b7",
+      "paths": [
+        "apps/mobile/src/content/world-map.ts",
+        "apps/mobile/src/content/skills.ts",
+        "apps/mobile/src/content/herbalism.ts",
+        "apps/mobile/src/content/items.ts",
+        "apps/mobile/src/content/monsters.ts"
+      ],
+      "note": "Existing source identities are candidates only; no live mapping or access granted."
     }
   },
   "release": {
     "activation": false,
     "combatLaunchCap": 60,
     "launchFinalBoss": "Frostmarch boss",
-    "region": null,
+    "region": "ASHLANDS",
     "combatLevelRange": null,
     "professionLevelRange": null,
-    "regionAndLevelApprovalRequired": true
+    "regionAndLevelApprovalRequired": true,
+    "legacyMapLevelRange": [
+      71,
+      90
+    ],
+    "regionApprovedByOwner": true,
+    "levelApprovalRequired": true
   },
   "legacyReconciliation": {
     "status": "HOLD_DISTINCT_IDENTITIES_NO_MIGRATION",
@@ -368,160 +385,189 @@
         ]
       }
     ],
-    "note": "Older full class-set design is not the newer compact T5 structure. Existing identities are preserved, not reissued; mapping and retired stat terms require approval."
+    "note": "Older full class-set design is not the newer compact T5 structure. Existing identities are preserved, not reissued; mapping and retired stat terms require approval. Owner selected Ashlands for the new T6 design; old Sunscar V33 identities remain quarantined, not renamed or migrated."
   },
   "materials": [
     {
-      "id": "T6_REVIEW_MAT_STARIRON_ORE",
-      "name": "Stariron Ore",
+      "id": "T6_REVIEW_MAT_BLACKGLASS_ORE",
+      "name": "Blackglass Ore",
       "source": "mining",
       "kind": "raw",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": "BLACKGLASS_ORE",
+      "legacySourceCandidate": "BLACKGLASS_VEIN"
     },
     {
-      "id": "T6_REVIEW_MAT_DUSKWILLOW_LOG",
-      "name": "Duskwillow Log",
+      "id": "T6_REVIEW_MAT_CINDERWOOD_LOG",
+      "name": "Cinderwood Log",
       "source": "woodcutting",
       "kind": "raw",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": "CINDERWOOD_LOG",
+      "legacySourceCandidate": "CINDERWOOD_TREE"
     },
     {
-      "id": "T6_REVIEW_MAT_MOONFLAX",
-      "name": "Moonflax",
-      "source": "gathering_skill_pending",
+      "id": "T6_REVIEW_MAT_ASHFLAX",
+      "name": "Ashflax",
+      "source": "herbalism_candidate",
       "kind": "raw",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_VEILHIDE",
-      "name": "Veilhide",
+      "id": "T6_REVIEW_MAT_ASHHIDE",
+      "name": "Ashhide",
       "source": "source_pending",
       "kind": "raw",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_LUMEN_CRYSTAL",
-      "name": "Lumen Crystal",
-      "source": "mining",
+      "id": "T6_REVIEW_MAT_OBSIDIAN_SHARD",
+      "name": "Obsidian Shard",
+      "source": "mining_candidate",
       "kind": "raw",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_SILVERLEAF",
-      "name": "Silverleaf",
+      "id": "T6_REVIEW_MAT_ASHEN_MYRRH",
+      "name": "Ashen Myrrh",
       "source": "herbalism",
       "kind": "raw",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": "ASHEN_MYRRH",
+      "legacySourceCandidate": "ASHEN_MYRRH_GROVE"
     },
     {
-      "id": "T6_REVIEW_MAT_HOLLOW_CORE",
-      "name": "Hollow Core",
+      "id": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+      "name": "Blackglass Core",
       "source": "rare_monster_candidate",
       "kind": "rare",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": "BLACKGLASS_CORE",
+      "legacySourceCandidate": "BLACKGLASS_MIRELING"
     },
     {
-      "id": "T6_REVIEW_MAT_ASTRAL_FILAMENT",
-      "name": "Astral Filament",
+      "id": "T6_REVIEW_MAT_CINDER_HEART",
+      "name": "Cinder Heart",
       "source": "rare_monster_candidate",
       "kind": "rare",
       "inputCandidates": [],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": "CINDER_HEART",
+      "legacySourceCandidate": "CINDER_TITAN"
     },
     {
-      "id": "T6_REVIEW_MAT_STARIRON_INGOT",
-      "name": "Stariron Ingot",
+      "id": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+      "name": "Blackglass Ingot",
       "source": "smithing",
       "kind": "component",
       "inputCandidates": [
-        "T6_REVIEW_MAT_STARIRON_ORE"
+        "T6_REVIEW_MAT_BLACKGLASS_ORE",
+        "T6_REVIEW_MAT_CINDERWOOD_LOG"
       ],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": "BLACKGLASS_INGOT",
+      "legacySourceCandidate": "SMELT_BLACKGLASS_INGOT"
     },
     {
-      "id": "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-      "name": "Duskwillow Laminate",
+      "id": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+      "name": "Cinderwood Laminate",
       "source": "profession_pending",
       "kind": "component",
       "inputCandidates": [
-        "T6_REVIEW_MAT_DUSKWILLOW_LOG"
+        "T6_REVIEW_MAT_CINDERWOOD_LOG"
       ],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-      "name": "Moonflax Cloth",
+      "id": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+      "name": "Ashflax Cloth",
       "source": "tailoring",
       "kind": "component",
       "inputCandidates": [
-        "T6_REVIEW_MAT_MOONFLAX"
+        "T6_REVIEW_MAT_ASHFLAX"
       ],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-      "name": "Veilhide Leather",
+      "id": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+      "name": "Ashhide Leather",
       "source": "tailoring",
       "kind": "component",
       "inputCandidates": [
-        "T6_REVIEW_MAT_VEILHIDE"
+        "T6_REVIEW_MAT_ASHHIDE"
       ],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_LUMEN_SETTING",
-      "name": "Lumen Setting",
+      "id": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+      "name": "Obsidian Setting",
       "source": "smithing",
       "kind": "component",
       "inputCandidates": [
-        "T6_REVIEW_MAT_LUMEN_CRYSTAL",
-        "T6_REVIEW_MAT_STARIRON_INGOT"
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD",
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT"
       ],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     },
     {
-      "id": "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-      "name": "Silverleaf Binder",
+      "id": "T6_REVIEW_MAT_MYRRH_BINDER",
+      "name": "Myrrh Binder",
       "source": "profession_pending",
       "kind": "component",
       "inputCandidates": [
-        "T6_REVIEW_MAT_SILVERLEAF"
+        "T6_REVIEW_MAT_ASHEN_MYRRH"
       ],
       "registered": false,
-      "quantity": null
+      "quantity": null,
+      "legacyItemCandidate": null,
+      "legacySourceCandidate": null
     }
   ],
   "sets": [
     {
-      "id": "EQ2_REVIEW_T6_SET_STARIRON_BULWARK",
-      "name": "Stariron Bulwark",
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "name": "Blackglass Bulwark",
       "role": "tank",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_CHEST",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_LEGS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_CAPE"
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
+        "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE"
       ],
       "thresholds": [
         {
@@ -533,20 +579,20 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "block and mitigation"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "name": "Duskguard Bastion",
+      "id": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "name": "Cinderplate Bastion",
       "role": "tank",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_CHEST",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_LEGS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_CAPE",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_RING"
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
+        "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING"
       ],
       "thresholds": [
         {
@@ -562,18 +608,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "barrier durability"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_GRAVEMARK_SENTINEL",
-      "name": "Gravemark Sentinel",
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "name": "Furnace Sentinel",
       "role": "tank",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_RING"
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+        "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING"
       ],
       "thresholds": [
         {
@@ -585,17 +631,17 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "retaliation and sustained tanking"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_VEILWARD",
-      "name": "Veilward",
+      "id": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "name": "Ashward",
       "role": "tank",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_SNOWVEIL_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_SNOWVEIL_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_SNOWVEIL_BOOTS"
+        "EQ2_REVIEW_T6_ASHWARD_HELMET",
+        "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+        "EQ2_REVIEW_T6_ASHWARD_BOOTS"
       ],
       "thresholds": [
         {
@@ -603,17 +649,17 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "elemental ward and recovery"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_SKYREND",
-      "name": "Skyrend",
+      "id": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "name": "Ashfang",
       "role": "damage",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WHITEFANG_CAPE"
+        "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+        "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+        "EQ2_REVIEW_T6_ASHFANG_CAPE"
       ],
       "thresholds": [
         {
@@ -621,41 +667,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "critical burst"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_GALEHUNTER",
-      "name": "Galehunter",
+      "id": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "name": "Emberwind Hunter",
       "role": "damage",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_AMULET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_RING"
-      ],
-      "thresholds": [
-        {
-          "pieces": 2,
-          "effects": null
-        },
-        {
-          "pieces": 4,
-          "effects": null
-        }
-      ],
-      "focusCandidate": "offensive specialization"
-    },
-    {
-      "id": "EQ2_REVIEW_T6_SET_DUSKWOVEN",
-      "name": "Duskwoven",
-      "role": "damage",
-      "acquisition": "craft_candidate",
-      "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_CHEST",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_LEGS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_CAPE"
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+        "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING"
       ],
       "thresholds": [
         {
@@ -667,20 +690,43 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "precision and attack tempo"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "name": "Thundercrest",
+      "id": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "name": "Sootwoven",
       "role": "damage",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_CHEST",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_LEGS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_AMULET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_RING"
+        "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
+        "EQ2_REVIEW_T6_SOOTWOVEN_LEGS",
+        "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
+        "EQ2_REVIEW_T6_SOOTWOVEN_CAPE"
+      ],
+      "thresholds": [
+        {
+          "pieces": 2,
+          "effects": null
+        },
+        {
+          "pieces": 4,
+          "effects": null
+        }
+      ],
+      "focusCandidate": "evasion and sustained damage"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "name": "Crucible Reaver",
+      "role": "damage",
+      "acquisition": "craft_candidate",
+      "pieceIds": [
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+        "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING"
       ],
       "thresholds": [
         {
@@ -696,18 +742,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "armour penetration and heavy strikes"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_LUMENWEAVE",
-      "name": "Lumenweave",
+      "id": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "name": "Emberweave",
       "role": "support",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_AMULET"
+        "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+        "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+        "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+        "EQ2_REVIEW_T6_EMBERWEAVE_AMULET"
       ],
       "thresholds": [
         {
@@ -719,17 +765,17 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "healing throughput"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_STORMCANT",
-      "name": "Stormcant",
+      "id": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "name": "Flamecant",
       "role": "support",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_STORMTHREAD_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_STORMTHREAD_BOOTS"
+        "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+        "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
+        "EQ2_REVIEW_T6_FLAMECANT_BOOTS"
       ],
       "thresholds": [
         {
@@ -737,20 +783,20 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "haste and support tempo"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "name": "Moonroot",
+      "id": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "name": "Cinderroot",
       "role": "support",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_CHEST",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_LEGS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_CAPE",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_RING"
+        "EQ2_REVIEW_T6_CINDERROOT_HELMET",
+        "EQ2_REVIEW_T6_CINDERROOT_CHEST",
+        "EQ2_REVIEW_T6_CINDERROOT_LEGS",
+        "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
+        "EQ2_REVIEW_T6_CINDERROOT_CAPE",
+        "EQ2_REVIEW_T6_CINDERROOT_RING"
       ],
       "thresholds": [
         {
@@ -766,18 +812,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "recovery and durability"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_ECHOHIDE_COVENANT",
-      "name": "Echohide Covenant",
+      "id": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "name": "Ashhide Covenant",
       "role": "support",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_HELMET",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_LEGS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_RING"
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+        "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING"
       ],
       "thresholds": [
         {
@@ -789,18 +835,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "elemental ward and utility"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_VOIDSTEP_PURSUIT",
-      "name": "Voidstep Pursuit",
+      "id": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "name": "Obsidian Pursuit",
       "role": "damage",
       "acquisition": "rare_blueprint_craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_CAPE",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_AMULET"
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+        "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET"
       ],
       "thresholds": [
         {
@@ -812,20 +858,20 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "precision and evasion"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "name": "Celestial Chorus",
+      "id": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "name": "Phoenix Chorus",
       "role": "support",
       "acquisition": "rare_blueprint_craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_HELMET",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_CHEST",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_CAPE",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_RING"
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+        "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING"
       ],
       "thresholds": [
         {
@@ -841,20 +887,20 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "healing and recovery"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "name": "Astral Citadel",
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "name": "Crucible Citadel",
       "role": "tank",
       "acquisition": "rare_blueprint_craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_HELMET",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_CHEST",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_LEGS",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_CAPE",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_RING"
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING"
       ],
       "thresholds": [
         {
@@ -870,18 +916,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "barrier and mitigation"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_GRAVESTEEL_PACT",
-      "name": "Gravesteel Pact",
+      "id": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "name": "Magmaforged Pact",
       "role": "tank",
       "acquisition": "rare_blueprint_craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_AMULET",
-        "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_RING"
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+        "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING"
       ],
       "thresholds": [
         {
@@ -893,18 +939,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "sustain and retaliation"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_HOLLOW_BELL",
-      "name": "Hollow Bell",
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "name": "Blackglass Fen Bell",
       "role": "all",
       "acquisition": "dungeon_drop_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE"
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+        "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE"
       ],
       "thresholds": [
         {
@@ -919,13 +965,13 @@
       "focusCandidate": "flexible utility"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_STARCLASP_AEGIS",
-      "name": "Starclasp Aegis",
+      "id": "EQ2_REVIEW_T6_SET_EMBERCLASP_AEGIS",
+      "name": "Emberclasp Aegis",
       "role": "tank",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET",
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE"
+        "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
+        "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE"
       ],
       "thresholds": [
         {
@@ -933,16 +979,16 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "block and ward"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_GRAVESTONE_FRAME",
-      "name": "Gravestone Frame",
+      "id": "EQ2_REVIEW_T6_SET_BASALT_FRAME",
+      "name": "Basalt Frame",
       "role": "tank",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST",
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS"
+        "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+        "EQ2_REVIEW_T6_BASALT_FRAME_LEGS"
       ],
       "thresholds": [
         {
@@ -950,16 +996,16 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "armour and health"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_STORM_TALONS",
-      "name": "Storm Talons",
+      "id": "EQ2_REVIEW_T6_SET_CINDER_TALONS",
+      "name": "Cinder Talons",
       "role": "damage",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_GLACIER_TALONS_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_GLACIER_TALONS_BOOTS"
+        "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
+        "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS"
       ],
       "thresholds": [
         {
@@ -967,16 +1013,16 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "critical tempo"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_ASTRAL_THREAD",
-      "name": "Astral Thread",
+      "id": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD",
+      "name": "Ashsilk Thread",
       "role": "damage",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_ASTRAL_RIME_CAPE",
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_ASTRAL_RIME_RING"
+        "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
+        "EQ2_REVIEW_T6_ASHSILK_THREAD_RING"
       ],
       "thresholds": [
         {
@@ -984,16 +1030,16 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "elemental damage"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_LUMENMENDER_CHAIN",
-      "name": "Lumenmender Chain",
+      "id": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN",
+      "name": "Embermender Chain",
       "role": "support",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS",
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET"
+        "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
+        "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET"
       ],
       "thresholds": [
         {
@@ -1001,16 +1047,16 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "healing throughput"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_STARFORGE_LINK",
-      "name": "Starforge Link",
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_LINK",
+      "name": "Furnace Link",
       "role": "all",
       "acquisition": "craft_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET"
+        "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
+        "EQ2_REVIEW_T6_FURNACE_LINK_AMULET"
       ],
       "thresholds": [
         {
@@ -1018,18 +1064,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "flexible utility"
+      "focusCandidate": "mixed utility"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_HOLLOW_VANGUARD",
-      "name": "Hollow Vanguard",
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "name": "Crucible Vanguard",
       "role": "tank",
       "acquisition": "dungeon_drop_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING"
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_LEGS",
+        "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_RING"
       ],
       "thresholds": [
         {
@@ -1041,18 +1087,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "mitigation / durability"
+      "focusCandidate": "guard and mitigation"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_HOLLOW_SHARD",
-      "name": "Hollow Shard",
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "name": "Crucible Shard",
       "role": "damage",
       "acquisition": "dungeon_drop_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET"
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_GLOVES",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_BOOTS",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_SHARD_AMULET"
       ],
       "thresholds": [
         {
@@ -1064,18 +1110,18 @@
           "effects": null
         }
       ],
-      "focusCandidate": "offensive specialization"
+      "focusCandidate": "burst and penetration"
     },
     {
-      "id": "EQ2_REVIEW_T6_SET_HOLLOW_HYMN",
-      "name": "Hollow Hymn",
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "name": "Crucible Hymn",
       "role": "support",
       "acquisition": "dungeon_drop_candidate",
       "pieceIds": [
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE",
-        "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING"
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_HELMET",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CHEST",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CAPE",
+        "EQ2_REVIEW_T6_CRUCIBLE_HYMN_RING"
       ],
       "thresholds": [
         {
@@ -1087,19 +1133,19 @@
           "effects": null
         }
       ],
-      "focusCandidate": "healing / utility"
+      "focusCandidate": "healing and protection"
     }
   ],
   "items": [
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_HELMET",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
       "tier": 6,
-      "name": "Stariron Bulwark Helm",
+      "name": "Blackglass Bulwark Helm",
       "slot": "helmet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARIRON_BULWARK",
-      "setName": "Stariron Bulwark",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "setName": "Blackglass Bulwark",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1108,11 +1154,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_OATHPLATE_HELMET",
+        "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1131,14 +1177,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_CHEST",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
       "tier": 6,
-      "name": "Stariron Bulwark Chestpiece",
+      "name": "Blackglass Bulwark Chestpiece",
       "slot": "chest",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARIRON_BULWARK",
-      "setName": "Stariron Bulwark",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "setName": "Blackglass Bulwark",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1147,11 +1193,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_OATHPLATE_CHEST",
+        "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1170,14 +1216,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_LEGS",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
       "tier": 6,
-      "name": "Stariron Bulwark Legguards",
+      "name": "Blackglass Bulwark Legguards",
       "slot": "legs",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARIRON_BULWARK",
-      "setName": "Stariron Bulwark",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "setName": "Blackglass Bulwark",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1186,11 +1232,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_OATHPLATE_LEGS",
+        "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1209,14 +1255,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_OATHPLATE_CAPE",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
       "tier": 6,
-      "name": "Stariron Bulwark Mantle",
+      "name": "Blackglass Bulwark Mantle",
       "slot": "cape",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARIRON_BULWARK",
-      "setName": "Stariron Bulwark",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "setName": "Blackglass Bulwark",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1225,11 +1271,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_OATHPLATE_CAPE",
+        "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1248,14 +1294,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_HELMET",
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
       "tier": 6,
-      "name": "Duskguard Bastion Helm",
+      "name": "Cinderplate Bastion Helm",
       "slot": "helmet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "setName": "Duskguard Bastion",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "setName": "Cinderplate Bastion",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1264,11 +1310,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEWATCH_HELMET",
+        "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1287,14 +1333,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_CHEST",
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
       "tier": 6,
-      "name": "Duskguard Bastion Chestpiece",
+      "name": "Cinderplate Bastion Chestpiece",
       "slot": "chest",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "setName": "Duskguard Bastion",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "setName": "Cinderplate Bastion",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1303,11 +1349,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEWATCH_CHEST",
+        "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1326,14 +1372,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_LEGS",
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
       "tier": 6,
-      "name": "Duskguard Bastion Legguards",
+      "name": "Cinderplate Bastion Legguards",
       "slot": "legs",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "setName": "Duskguard Bastion",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "setName": "Cinderplate Bastion",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1342,11 +1388,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEWATCH_LEGS",
+        "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1365,14 +1411,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
       "tier": 6,
-      "name": "Duskguard Bastion Boots",
+      "name": "Cinderplate Bastion Boots",
       "slot": "boots",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "setName": "Duskguard Bastion",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "setName": "Cinderplate Bastion",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1381,11 +1427,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
+        "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1404,14 +1450,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_CAPE",
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
       "tier": 6,
-      "name": "Duskguard Bastion Mantle",
+      "name": "Cinderplate Bastion Mantle",
       "slot": "cape",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "setName": "Duskguard Bastion",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "setName": "Cinderplate Bastion",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1420,11 +1466,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEWATCH_CAPE",
+        "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1443,14 +1489,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEWATCH_RING",
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING",
       "tier": 6,
-      "name": "Duskguard Bastion Ring",
+      "name": "Cinderplate Bastion Ring",
       "slot": "ring",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKGUARD_BASTION",
-      "setName": "Duskguard Bastion",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "setName": "Cinderplate Bastion",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1459,11 +1505,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEWATCH_RING",
+        "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1482,14 +1528,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_GLOVES",
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
       "tier": 6,
-      "name": "Gravemark Sentinel Gloves",
+      "name": "Furnace Sentinel Gloves",
       "slot": "gloves",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVEMARK_SENTINEL",
-      "setName": "Gravemark Sentinel",
+      "setId": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "setName": "Furnace Sentinel",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1498,11 +1544,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEBRAND_GLOVES",
+        "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1521,14 +1567,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_BOOTS",
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
       "tier": 6,
-      "name": "Gravemark Sentinel Boots",
+      "name": "Furnace Sentinel Boots",
       "slot": "boots",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVEMARK_SENTINEL",
-      "setName": "Gravemark Sentinel",
+      "setId": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "setName": "Furnace Sentinel",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1537,11 +1583,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEBRAND_BOOTS",
+        "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1560,14 +1606,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
       "tier": 6,
-      "name": "Gravemark Sentinel Amulet",
+      "name": "Furnace Sentinel Amulet",
       "slot": "amulet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVEMARK_SENTINEL",
-      "setName": "Gravemark Sentinel",
+      "setId": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "setName": "Furnace Sentinel",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1576,11 +1622,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
+        "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1599,14 +1645,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_RIMEBRAND_RING",
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING",
       "tier": 6,
-      "name": "Gravemark Sentinel Ring",
+      "name": "Furnace Sentinel Ring",
       "slot": "ring",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVEMARK_SENTINEL",
-      "setName": "Gravemark Sentinel",
+      "setId": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "setName": "Furnace Sentinel",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -1615,11 +1661,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_RIMEBRAND_RING",
+        "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1638,14 +1684,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_SNOWVEIL_HELMET",
+      "id": "EQ2_REVIEW_T6_ASHWARD_HELMET",
       "tier": 6,
-      "name": "Veilward Helm",
+      "name": "Ashward Helm",
       "slot": "helmet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VEILWARD",
-      "setName": "Veilward",
+      "setId": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "setName": "Ashward",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1654,11 +1700,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_SNOWVEIL_HELMET",
+        "id": "T6_REVIEW_RECIPE_ASHWARD_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1677,14 +1723,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_SNOWVEIL_GLOVES",
+      "id": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
       "tier": 6,
-      "name": "Veilward Gloves",
+      "name": "Ashward Gloves",
       "slot": "gloves",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VEILWARD",
-      "setName": "Veilward",
+      "setId": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "setName": "Ashward",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1693,11 +1739,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_SNOWVEIL_GLOVES",
+        "id": "T6_REVIEW_RECIPE_ASHWARD_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1716,14 +1762,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_SNOWVEIL_BOOTS",
+      "id": "EQ2_REVIEW_T6_ASHWARD_BOOTS",
       "tier": 6,
-      "name": "Veilward Boots",
+      "name": "Ashward Boots",
       "slot": "boots",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VEILWARD",
-      "setName": "Veilward",
+      "setId": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "setName": "Ashward",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1732,11 +1778,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_SNOWVEIL_BOOTS",
+        "id": "T6_REVIEW_RECIPE_ASHWARD_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1755,14 +1801,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
+      "id": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
       "tier": 6,
-      "name": "Skyrend Gloves",
+      "name": "Ashfang Gloves",
       "slot": "gloves",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_SKYREND",
-      "setName": "Skyrend",
+      "setId": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "setName": "Ashfang",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1771,11 +1817,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
+        "id": "T6_REVIEW_RECIPE_ASHFANG_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1794,14 +1840,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
+      "id": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
       "tier": 6,
-      "name": "Skyrend Boots",
+      "name": "Ashfang Boots",
       "slot": "boots",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_SKYREND",
-      "setName": "Skyrend",
+      "setId": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "setName": "Ashfang",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1810,11 +1856,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
+        "id": "T6_REVIEW_RECIPE_ASHFANG_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1833,14 +1879,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WHITEFANG_CAPE",
+      "id": "EQ2_REVIEW_T6_ASHFANG_CAPE",
       "tier": 6,
-      "name": "Skyrend Mantle",
+      "name": "Ashfang Mantle",
       "slot": "cape",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_SKYREND",
-      "setName": "Skyrend",
+      "setId": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "setName": "Ashfang",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1849,11 +1895,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WHITEFANG_CAPE",
+        "id": "T6_REVIEW_RECIPE_ASHFANG_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1872,14 +1918,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_HELMET",
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
       "tier": 6,
-      "name": "Galehunter Helm",
+      "name": "Emberwind Hunter Helm",
       "slot": "helmet",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GALEHUNTER",
-      "setName": "Galehunter",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "setName": "Emberwind Hunter",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1888,11 +1934,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_FARWIND_HELMET",
+        "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1911,14 +1957,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_GLOVES",
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
       "tier": 6,
-      "name": "Galehunter Gloves",
+      "name": "Emberwind Hunter Gloves",
       "slot": "gloves",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GALEHUNTER",
-      "setName": "Galehunter",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "setName": "Emberwind Hunter",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1927,11 +1973,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_FARWIND_GLOVES",
+        "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1950,14 +1996,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
       "tier": 6,
-      "name": "Galehunter Amulet",
+      "name": "Emberwind Hunter Amulet",
       "slot": "amulet",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GALEHUNTER",
-      "setName": "Galehunter",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "setName": "Emberwind Hunter",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -1966,11 +2012,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_FARWIND_AMULET",
+        "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -1989,14 +2035,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_FARWIND_RING",
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
       "tier": 6,
-      "name": "Galehunter Ring",
+      "name": "Emberwind Hunter Ring",
       "slot": "ring",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GALEHUNTER",
-      "setName": "Galehunter",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "setName": "Emberwind Hunter",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2005,11 +2051,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_FARWIND_RING",
+        "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2028,14 +2074,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_CHEST",
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
       "tier": 6,
-      "name": "Duskwoven Chestpiece",
+      "name": "Sootwoven Chestpiece",
       "slot": "chest",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKWOVEN",
-      "setName": "Duskwoven",
+      "setId": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "setName": "Sootwoven",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2044,11 +2090,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_NIGHTGLASS_CHEST",
+        "id": "T6_REVIEW_RECIPE_SOOTWOVEN_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2067,14 +2113,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_LEGS",
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_LEGS",
       "tier": 6,
-      "name": "Duskwoven Legguards",
+      "name": "Sootwoven Legguards",
       "slot": "legs",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKWOVEN",
-      "setName": "Duskwoven",
+      "setId": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "setName": "Sootwoven",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2083,11 +2129,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_NIGHTGLASS_LEGS",
+        "id": "T6_REVIEW_RECIPE_SOOTWOVEN_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2106,14 +2152,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS",
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
       "tier": 6,
-      "name": "Duskwoven Boots",
+      "name": "Sootwoven Boots",
       "slot": "boots",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKWOVEN",
-      "setName": "Duskwoven",
+      "setId": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "setName": "Sootwoven",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2122,11 +2168,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS",
+        "id": "T6_REVIEW_RECIPE_SOOTWOVEN_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2145,14 +2191,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_NIGHTGLASS_CAPE",
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CAPE",
       "tier": 6,
-      "name": "Duskwoven Mantle",
+      "name": "Sootwoven Mantle",
       "slot": "cape",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_DUSKWOVEN",
-      "setName": "Duskwoven",
+      "setId": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "setName": "Sootwoven",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2161,11 +2207,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_NIGHTGLASS_CAPE",
+        "id": "T6_REVIEW_RECIPE_SOOTWOVEN_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2184,14 +2230,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_HELMET",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
       "tier": 6,
-      "name": "Thundercrest Helm",
+      "name": "Crucible Reaver Helm",
       "slot": "helmet",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "setName": "Thundercrest",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "setName": "Crucible Reaver",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -2200,11 +2246,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_AVALANCHE_HELMET",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2223,14 +2269,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_CHEST",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
       "tier": 6,
-      "name": "Thundercrest Chestpiece",
+      "name": "Crucible Reaver Chestpiece",
       "slot": "chest",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "setName": "Thundercrest",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "setName": "Crucible Reaver",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -2239,11 +2285,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_AVALANCHE_CHEST",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2262,14 +2308,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_LEGS",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
       "tier": 6,
-      "name": "Thundercrest Legguards",
+      "name": "Crucible Reaver Legguards",
       "slot": "legs",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "setName": "Thundercrest",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "setName": "Crucible Reaver",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -2278,11 +2324,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_AVALANCHE_LEGS",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2301,14 +2347,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_BOOTS",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
       "tier": 6,
-      "name": "Thundercrest Boots",
+      "name": "Crucible Reaver Boots",
       "slot": "boots",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "setName": "Thundercrest",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "setName": "Crucible Reaver",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -2317,11 +2363,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_AVALANCHE_BOOTS",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2340,14 +2386,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_AMULET",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
       "tier": 6,
-      "name": "Thundercrest Amulet",
+      "name": "Crucible Reaver Amulet",
       "slot": "amulet",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "setName": "Thundercrest",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "setName": "Crucible Reaver",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -2356,11 +2402,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_AVALANCHE_AMULET",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2379,14 +2425,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_AVALANCHE_RING",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING",
       "tier": 6,
-      "name": "Thundercrest Ring",
+      "name": "Crucible Reaver Ring",
       "slot": "ring",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_THUNDERCREST",
-      "setName": "Thundercrest",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "setName": "Crucible Reaver",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -2395,11 +2441,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_AVALANCHE_RING",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2418,14 +2464,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
       "tier": 6,
-      "name": "Lumenweave Chestpiece",
+      "name": "Emberweave Chestpiece",
       "slot": "chest",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_LUMENWEAVE",
-      "setName": "Lumenweave",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "setName": "Emberweave",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2434,11 +2480,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
+        "id": "T6_REVIEW_RECIPE_EMBERWEAVE_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2457,14 +2503,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES",
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
       "tier": 6,
-      "name": "Lumenweave Gloves",
+      "name": "Emberweave Gloves",
       "slot": "gloves",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_LUMENWEAVE",
-      "setName": "Lumenweave",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "setName": "Emberweave",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2473,11 +2519,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES",
+        "id": "T6_REVIEW_RECIPE_EMBERWEAVE_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2496,14 +2542,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
       "tier": 6,
-      "name": "Lumenweave Mantle",
+      "name": "Emberweave Mantle",
       "slot": "cape",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_LUMENWEAVE",
-      "setName": "Lumenweave",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "setName": "Emberweave",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2512,11 +2558,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
+        "id": "T6_REVIEW_RECIPE_EMBERWEAVE_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2535,14 +2581,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_DAWNWEAVE_AMULET",
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_AMULET",
       "tier": 6,
-      "name": "Lumenweave Amulet",
+      "name": "Emberweave Amulet",
       "slot": "amulet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_LUMENWEAVE",
-      "setName": "Lumenweave",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "setName": "Emberweave",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2551,11 +2597,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_DAWNWEAVE_AMULET",
+        "id": "T6_REVIEW_RECIPE_EMBERWEAVE_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2574,14 +2620,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
+      "id": "EQ2_REVIEW_T6_FLAMECANT_HELMET",
       "tier": 6,
-      "name": "Stormcant Helm",
+      "name": "Flamecant Helm",
       "slot": "helmet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STORMCANT",
-      "setName": "Stormcant",
+      "setId": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "setName": "Flamecant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2590,11 +2636,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
+        "id": "T6_REVIEW_RECIPE_FLAMECANT_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2613,14 +2659,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_STORMTHREAD_GLOVES",
+      "id": "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
       "tier": 6,
-      "name": "Stormcant Gloves",
+      "name": "Flamecant Gloves",
       "slot": "gloves",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STORMCANT",
-      "setName": "Stormcant",
+      "setId": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "setName": "Flamecant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2629,11 +2675,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_STORMTHREAD_GLOVES",
+        "id": "T6_REVIEW_RECIPE_FLAMECANT_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2652,14 +2698,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_STORMTHREAD_BOOTS",
+      "id": "EQ2_REVIEW_T6_FLAMECANT_BOOTS",
       "tier": 6,
-      "name": "Stormcant Boots",
+      "name": "Flamecant Boots",
       "slot": "boots",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STORMCANT",
-      "setName": "Stormcant",
+      "setId": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "setName": "Flamecant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2668,11 +2714,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_STORMTHREAD_BOOTS",
+        "id": "T6_REVIEW_RECIPE_FLAMECANT_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2691,14 +2737,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_HELMET",
+      "id": "EQ2_REVIEW_T6_CINDERROOT_HELMET",
       "tier": 6,
-      "name": "Moonroot Helm",
+      "name": "Cinderroot Helm",
       "slot": "helmet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "setName": "Moonroot",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "setName": "Cinderroot",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2707,11 +2753,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WINTERROOT_HELMET",
+        "id": "T6_REVIEW_RECIPE_CINDERROOT_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2730,14 +2776,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_CHEST",
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CHEST",
       "tier": 6,
-      "name": "Moonroot Chestpiece",
+      "name": "Cinderroot Chestpiece",
       "slot": "chest",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "setName": "Moonroot",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "setName": "Cinderroot",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2746,11 +2792,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WINTERROOT_CHEST",
+        "id": "T6_REVIEW_RECIPE_CINDERROOT_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2769,14 +2815,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_LEGS",
+      "id": "EQ2_REVIEW_T6_CINDERROOT_LEGS",
       "tier": 6,
-      "name": "Moonroot Legguards",
+      "name": "Cinderroot Legguards",
       "slot": "legs",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "setName": "Moonroot",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "setName": "Cinderroot",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2785,11 +2831,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WINTERROOT_LEGS",
+        "id": "T6_REVIEW_RECIPE_CINDERROOT_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2808,14 +2854,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_BOOTS",
+      "id": "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
       "tier": 6,
-      "name": "Moonroot Boots",
+      "name": "Cinderroot Boots",
       "slot": "boots",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "setName": "Moonroot",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "setName": "Cinderroot",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2824,11 +2870,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WINTERROOT_BOOTS",
+        "id": "T6_REVIEW_RECIPE_CINDERROOT_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2847,14 +2893,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_CAPE",
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CAPE",
       "tier": 6,
-      "name": "Moonroot Mantle",
+      "name": "Cinderroot Mantle",
       "slot": "cape",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "setName": "Moonroot",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "setName": "Cinderroot",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2863,11 +2909,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WINTERROOT_CAPE",
+        "id": "T6_REVIEW_RECIPE_CINDERROOT_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2886,14 +2932,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_WINTERROOT_RING",
+      "id": "EQ2_REVIEW_T6_CINDERROOT_RING",
       "tier": 6,
-      "name": "Moonroot Ring",
+      "name": "Cinderroot Ring",
       "slot": "ring",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_MOONROOT",
-      "setName": "Moonroot",
+      "setId": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "setName": "Cinderroot",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2902,11 +2948,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_WINTERROOT_RING",
+        "id": "T6_REVIEW_RECIPE_CINDERROOT_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2925,14 +2971,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_HELMET",
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
       "tier": 6,
-      "name": "Echohide Covenant Helm",
+      "name": "Ashhide Covenant Helm",
       "slot": "helmet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ECHOHIDE_COVENANT",
-      "setName": "Echohide Covenant",
+      "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "setName": "Ashhide Covenant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2941,11 +2987,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_ECHOHIDE_HELMET",
+        "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -2964,14 +3010,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_LEGS",
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
       "tier": 6,
-      "name": "Echohide Covenant Legguards",
+      "name": "Ashhide Covenant Legguards",
       "slot": "legs",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ECHOHIDE_COVENANT",
-      "setName": "Echohide Covenant",
+      "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "setName": "Ashhide Covenant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -2980,11 +3026,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_ECHOHIDE_LEGS",
+        "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -3003,14 +3049,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_BOOTS",
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
       "tier": 6,
-      "name": "Echohide Covenant Boots",
+      "name": "Ashhide Covenant Boots",
       "slot": "boots",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ECHOHIDE_COVENANT",
-      "setName": "Echohide Covenant",
+      "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "setName": "Ashhide Covenant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -3019,11 +3065,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_ECHOHIDE_BOOTS",
+        "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -3042,14 +3088,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_LAUNCH_T5_ECHOHIDE_RING",
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
       "tier": 6,
-      "name": "Echohide Covenant Ring",
+      "name": "Ashhide Covenant Ring",
       "slot": "ring",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ECHOHIDE_COVENANT",
-      "setName": "Echohide Covenant",
+      "setId": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "setName": "Ashhide Covenant",
       "category": "standard_set",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -3058,11 +3104,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_LAUNCH_T5_ECHOHIDE_RING",
+        "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -3081,14 +3127,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_GLOVES",
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
       "tier": 6,
-      "name": "Voidstep Pursuit Gloves",
+      "name": "Obsidian Pursuit Gloves",
       "slot": "gloves",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VOIDSTEP_PURSUIT",
-      "setName": "Voidstep Pursuit",
+      "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "setName": "Obsidian Pursuit",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3097,12 +3143,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_SHARDRUNNER_GLOVES",
+        "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3121,14 +3167,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_BOOTS",
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
       "tier": 6,
-      "name": "Voidstep Pursuit Boots",
+      "name": "Obsidian Pursuit Boots",
       "slot": "boots",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VOIDSTEP_PURSUIT",
-      "setName": "Voidstep Pursuit",
+      "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "setName": "Obsidian Pursuit",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3137,12 +3183,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_SHARDRUNNER_BOOTS",
+        "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3161,14 +3207,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_CAPE",
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
       "tier": 6,
-      "name": "Voidstep Pursuit Mantle",
+      "name": "Obsidian Pursuit Mantle",
       "slot": "cape",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VOIDSTEP_PURSUIT",
-      "setName": "Voidstep Pursuit",
+      "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "setName": "Obsidian Pursuit",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3177,12 +3223,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_SHARDRUNNER_CAPE",
+        "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3201,14 +3247,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_SHARDRUNNER_AMULET",
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
       "tier": 6,
-      "name": "Voidstep Pursuit Amulet",
+      "name": "Obsidian Pursuit Amulet",
       "slot": "amulet",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_VOIDSTEP_PURSUIT",
-      "setName": "Voidstep Pursuit",
+      "setId": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "setName": "Obsidian Pursuit",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3217,12 +3263,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_SHARDRUNNER_AMULET",
+        "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3241,14 +3287,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_HELMET",
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
       "tier": 6,
-      "name": "Celestial Chorus Helm",
+      "name": "Phoenix Chorus Helm",
       "slot": "helmet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "setName": "Celestial Chorus",
+      "setId": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "setName": "Phoenix Chorus",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3257,12 +3303,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_DAWNSPIRE_HELMET",
+        "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3281,14 +3327,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_CHEST",
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
       "tier": 6,
-      "name": "Celestial Chorus Chestpiece",
+      "name": "Phoenix Chorus Chestpiece",
       "slot": "chest",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "setName": "Celestial Chorus",
+      "setId": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "setName": "Phoenix Chorus",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3297,12 +3343,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_DAWNSPIRE_CHEST",
+        "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3321,14 +3367,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_GLOVES",
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
       "tier": 6,
-      "name": "Celestial Chorus Gloves",
+      "name": "Phoenix Chorus Gloves",
       "slot": "gloves",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "setName": "Celestial Chorus",
+      "setId": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "setName": "Phoenix Chorus",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3337,12 +3383,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_DAWNSPIRE_GLOVES",
+        "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3361,14 +3407,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_BOOTS",
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
       "tier": 6,
-      "name": "Celestial Chorus Boots",
+      "name": "Phoenix Chorus Boots",
       "slot": "boots",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "setName": "Celestial Chorus",
+      "setId": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "setName": "Phoenix Chorus",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3377,12 +3423,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_DAWNSPIRE_BOOTS",
+        "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3401,14 +3447,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_CAPE",
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
       "tier": 6,
-      "name": "Celestial Chorus Mantle",
+      "name": "Phoenix Chorus Mantle",
       "slot": "cape",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "setName": "Celestial Chorus",
+      "setId": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "setName": "Phoenix Chorus",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3417,12 +3463,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_DAWNSPIRE_CAPE",
+        "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3441,14 +3487,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_DAWNSPIRE_RING",
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
       "tier": 6,
-      "name": "Celestial Chorus Ring",
+      "name": "Phoenix Chorus Ring",
       "slot": "ring",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_CELESTIAL_CHORUS",
-      "setName": "Celestial Chorus",
+      "setId": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "setName": "Phoenix Chorus",
       "category": "rare_set",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "tailoring",
@@ -3457,12 +3503,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_DAWNSPIRE_RING",
+        "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3481,14 +3527,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_HELMET",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
       "tier": 6,
-      "name": "Astral Citadel Helm",
+      "name": "Crucible Citadel Helm",
       "slot": "helmet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "setName": "Astral Citadel",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "setName": "Crucible Citadel",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3497,12 +3543,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_CITADEL_HELMET",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3521,14 +3567,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_CHEST",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
       "tier": 6,
-      "name": "Astral Citadel Chestpiece",
+      "name": "Crucible Citadel Chestpiece",
       "slot": "chest",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "setName": "Astral Citadel",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "setName": "Crucible Citadel",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3537,12 +3583,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_CITADEL_CHEST",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3561,14 +3607,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_LEGS",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
       "tier": 6,
-      "name": "Astral Citadel Legguards",
+      "name": "Crucible Citadel Legguards",
       "slot": "legs",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "setName": "Astral Citadel",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "setName": "Crucible Citadel",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3577,12 +3623,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_CITADEL_LEGS",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3601,14 +3647,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_BOOTS",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
       "tier": 6,
-      "name": "Astral Citadel Boots",
+      "name": "Crucible Citadel Boots",
       "slot": "boots",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "setName": "Astral Citadel",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "setName": "Crucible Citadel",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3617,12 +3663,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_CITADEL_BOOTS",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3641,14 +3687,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_CAPE",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
       "tier": 6,
-      "name": "Astral Citadel Mantle",
+      "name": "Crucible Citadel Mantle",
       "slot": "cape",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "setName": "Astral Citadel",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "setName": "Crucible Citadel",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3657,12 +3703,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_CITADEL_CAPE",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3681,14 +3727,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_CITADEL_RING",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
       "tier": 6,
-      "name": "Astral Citadel Ring",
+      "name": "Crucible Citadel Ring",
       "slot": "ring",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_CITADEL",
-      "setName": "Astral Citadel",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "setName": "Crucible Citadel",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3697,12 +3743,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_CITADEL_RING",
+        "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3721,14 +3767,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_GLOVES",
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
       "tier": 6,
-      "name": "Gravesteel Pact Gloves",
+      "name": "Magmaforged Pact Gloves",
       "slot": "gloves",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVESTEEL_PACT",
-      "setName": "Gravesteel Pact",
+      "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "setName": "Magmaforged Pact",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3737,12 +3783,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_BLOODSTEEL_GLOVES",
+        "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3761,14 +3807,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_BOOTS",
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
       "tier": 6,
-      "name": "Gravesteel Pact Boots",
+      "name": "Magmaforged Pact Boots",
       "slot": "boots",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVESTEEL_PACT",
-      "setName": "Gravesteel Pact",
+      "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "setName": "Magmaforged Pact",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3777,12 +3823,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_BLOODSTEEL_BOOTS",
+        "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3801,14 +3847,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_AMULET",
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
       "tier": 6,
-      "name": "Gravesteel Pact Amulet",
+      "name": "Magmaforged Pact Amulet",
       "slot": "amulet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVESTEEL_PACT",
-      "setName": "Gravesteel Pact",
+      "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "setName": "Magmaforged Pact",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3817,12 +3863,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_BLOODSTEEL_AMULET",
+        "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_HOLLOW_CORE"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_BLACKGLASS_CORE"
         ],
         "quantities": null,
         "gold": null,
@@ -3841,14 +3887,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_RARE_T5_BLOODSTEEL_RING",
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
       "tier": 6,
-      "name": "Gravesteel Pact Ring",
+      "name": "Magmaforged Pact Ring",
       "slot": "ring",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVESTEEL_PACT",
-      "setName": "Gravesteel Pact",
+      "setId": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "setName": "Magmaforged Pact",
       "category": "rare_set_inherited",
       "acquisition": "rare_blueprint_craft_candidate",
       "profession": "smithing",
@@ -3857,12 +3903,12 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_RARE_T5_BLOODSTEEL_RING",
+        "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER",
-          "T6_REVIEW_MAT_ASTRAL_FILAMENT"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_MYRRH_BINDER",
+          "T6_REVIEW_MAT_CINDER_HEART"
         ],
         "quantities": null,
         "gold": null,
@@ -3881,9 +3927,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_IRONWARDEN",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
       "tier": 6,
-      "name": "Starforged Ironwarden Oathblade",
+      "name": "Ashlands Ironwarden Oathblade",
       "slot": "weapon",
       "role": "tank",
       "classRestriction": "IRONWARDEN",
@@ -3897,11 +3943,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_IRONWARDEN",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_IRONWARDEN",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -3920,9 +3966,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_BASTION",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
       "tier": 6,
-      "name": "Starforged Bastion Shieldblade",
+      "name": "Ashlands Bastion Shieldblade",
       "slot": "weapon",
       "role": "tank",
       "classRestriction": "BASTION",
@@ -3936,11 +3982,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_BASTION",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_BASTION",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -3959,9 +4005,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_DREADGUARD",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
       "tier": 6,
-      "name": "Starforged Dreadguard Chained Scourge",
+      "name": "Ashlands Dreadguard Chained Scourge",
       "slot": "weapon",
       "role": "tank",
       "classRestriction": "DREADGUARD",
@@ -3975,11 +4021,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_DREADGUARD",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_DREADGUARD",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -3998,9 +4044,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_WAYFINDER",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
       "tier": 6,
-      "name": "Starforged Wayfinder Bow",
+      "name": "Ashlands Wayfinder Bow",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "WAYFINDER",
@@ -4014,11 +4060,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_WAYFINDER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_WAYFINDER",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4037,9 +4083,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_RAVAGER",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
       "tier": 6,
-      "name": "Starforged Ravager Greatblade",
+      "name": "Ashlands Ravager Greatblade",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "RAVAGER",
@@ -4053,11 +4099,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_RAVAGER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_RAVAGER",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4076,9 +4122,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_HEXWEAVER",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
       "tier": 6,
-      "name": "Starforged Hexweaver Wand",
+      "name": "Ashlands Hexweaver Wand",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "HEXWEAVER",
@@ -4092,11 +4138,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_HEXWEAVER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_HEXWEAVER",
         "inputs": [
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4115,9 +4161,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_KNIFE_DANCER",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
       "tier": 6,
-      "name": "Starforged Knife Dancer Paired Blades",
+      "name": "Ashlands Knife Dancer Paired Blades",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "KNIFE_DANCER",
@@ -4131,11 +4177,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_KNIFE_DANCER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_KNIFE_DANCER",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4154,9 +4200,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_DAWNKEEPER",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
       "tier": 6,
-      "name": "Starforged Dawnkeeper Mace",
+      "name": "Ashlands Dawnkeeper Mace",
       "slot": "weapon",
       "role": "support",
       "classRestriction": "DAWNKEEPER",
@@ -4170,11 +4216,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_DAWNKEEPER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_DAWNKEEPER",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4193,9 +4239,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_WEAPON_T5_STONECALLER",
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
       "tier": 6,
-      "name": "Starforged Stonecaller Staff",
+      "name": "Ashlands Stonecaller Staff",
       "slot": "weapon",
       "role": "support",
       "classRestriction": "STONECALLER",
@@ -4209,11 +4255,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_WEAPON_T5_STONECALLER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_STONECALLER",
         "inputs": [
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4232,9 +4278,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_OFFHAND_T5_IRONWARDEN",
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_IRONWARDEN",
       "tier": 6,
-      "name": "Starforged Guardian Shield",
+      "name": "Ashlands Guardian Shield",
       "slot": "offhand",
       "role": "tank",
       "classRestriction": "IRONWARDEN",
@@ -4248,11 +4294,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_OFFHAND_T5_IRONWARDEN",
+        "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_IRONWARDEN",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4271,9 +4317,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_OFFHAND_T5_BASTION",
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
       "tier": 6,
-      "name": "Starforged Tower Shield",
+      "name": "Ashlands Tower Shield",
       "slot": "offhand",
       "role": "tank",
       "classRestriction": "BASTION",
@@ -4287,11 +4333,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_OFFHAND_T5_BASTION",
+        "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_BASTION",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4310,9 +4356,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_OFFHAND_T5_HEXWEAVER",
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_HEXWEAVER",
       "tier": 6,
-      "name": "Starforged Hex Focus",
+      "name": "Ashlands Hex Focus",
       "slot": "offhand",
       "role": "damage",
       "classRestriction": "HEXWEAVER",
@@ -4326,11 +4372,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_OFFHAND_T5_HEXWEAVER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_HEXWEAVER",
         "inputs": [
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4349,9 +4395,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_OFFHAND_T5_DAWNKEEPER",
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER",
       "tier": 6,
-      "name": "Starforged Dawn Aegis",
+      "name": "Ashlands Dawn Aegis",
       "slot": "offhand",
       "role": "support",
       "classRestriction": "DAWNKEEPER",
@@ -4365,11 +4411,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_OFFHAND_T5_DAWNKEEPER",
+        "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_DAWNKEEPER",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4388,14 +4434,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_HELMET",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
       "tier": 6,
-      "name": "Hollow Bell Helm",
+      "name": "Blackglass Fen Bell Helm",
       "slot": "helmet",
       "role": "all",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_BELL",
-      "setName": "Hollow Bell",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "setName": "Blackglass Fen Bell",
       "category": "dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -4415,14 +4461,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_RING",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
       "tier": 6,
-      "name": "Hollow Bell Ring",
+      "name": "Blackglass Fen Bell Ring",
       "slot": "ring",
       "role": "all",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_BELL",
-      "setName": "Hollow Bell",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "setName": "Blackglass Fen Bell",
       "category": "dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -4442,14 +4488,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CHEST",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
       "tier": 6,
-      "name": "Hollow Bell Chestpiece",
+      "name": "Blackglass Fen Bell Chestpiece",
       "slot": "chest",
       "role": "all",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_BELL",
-      "setName": "Hollow Bell",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "setName": "Blackglass Fen Bell",
       "category": "dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -4469,14 +4515,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_T5_SHIVERLAKE_BELLWAKE_CAPE",
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
       "tier": 6,
-      "name": "Hollow Bell Mantle",
+      "name": "Blackglass Fen Bell Mantle",
       "slot": "cape",
       "role": "all",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_BELL",
-      "setName": "Hollow Bell",
+      "setId": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "setName": "Blackglass Fen Bell",
       "category": "dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -4496,14 +4542,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET",
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
       "tier": 6,
-      "name": "Starclasp Aegis Helm",
+      "name": "Emberclasp Aegis Helm",
       "slot": "helmet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARCLASP_AEGIS",
-      "setName": "Starclasp Aegis",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERCLASP_AEGIS",
+      "setName": "Emberclasp Aegis",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -4512,11 +4558,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET",
+        "id": "T6_REVIEW_RECIPE_EMBERCLASP_AEGIS_HELMET",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4535,14 +4581,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE",
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE",
       "tier": 6,
-      "name": "Starclasp Aegis Mantle",
+      "name": "Emberclasp Aegis Mantle",
       "slot": "cape",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARCLASP_AEGIS",
-      "setName": "Starclasp Aegis",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERCLASP_AEGIS",
+      "setName": "Emberclasp Aegis",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -4551,11 +4597,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE",
+        "id": "T6_REVIEW_RECIPE_EMBERCLASP_AEGIS_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_DUSKWILLOW_LAMINATE",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4574,14 +4620,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST",
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
       "tier": 6,
-      "name": "Gravestone Frame Chestpiece",
+      "name": "Basalt Frame Chestpiece",
       "slot": "chest",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVESTONE_FRAME",
-      "setName": "Gravestone Frame",
+      "setId": "EQ2_REVIEW_T6_SET_BASALT_FRAME",
+      "setName": "Basalt Frame",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -4590,11 +4636,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST",
+        "id": "T6_REVIEW_RECIPE_BASALT_FRAME_CHEST",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4613,14 +4659,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS",
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
       "tier": 6,
-      "name": "Gravestone Frame Legguards",
+      "name": "Basalt Frame Legguards",
       "slot": "legs",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_GRAVESTONE_FRAME",
-      "setName": "Gravestone Frame",
+      "setId": "EQ2_REVIEW_T6_SET_BASALT_FRAME",
+      "setName": "Basalt Frame",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -4629,11 +4675,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS",
+        "id": "T6_REVIEW_RECIPE_BASALT_FRAME_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4652,14 +4698,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_GLACIER_TALONS_GLOVES",
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
       "tier": 6,
-      "name": "Storm Talons Gloves",
+      "name": "Cinder Talons Gloves",
       "slot": "gloves",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STORM_TALONS",
-      "setName": "Storm Talons",
+      "setId": "EQ2_REVIEW_T6_SET_CINDER_TALONS",
+      "setName": "Cinder Talons",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -4668,11 +4714,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_GLACIER_TALONS_GLOVES",
+        "id": "T6_REVIEW_RECIPE_CINDER_TALONS_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4691,14 +4737,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_GLACIER_TALONS_BOOTS",
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS",
       "tier": 6,
-      "name": "Storm Talons Boots",
+      "name": "Cinder Talons Boots",
       "slot": "boots",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STORM_TALONS",
-      "setName": "Storm Talons",
+      "setId": "EQ2_REVIEW_T6_SET_CINDER_TALONS",
+      "setName": "Cinder Talons",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -4707,11 +4753,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_GLACIER_TALONS_BOOTS",
+        "id": "T6_REVIEW_RECIPE_CINDER_TALONS_BOOTS",
         "inputs": [
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4730,14 +4776,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_ASTRAL_RIME_CAPE",
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
       "tier": 6,
-      "name": "Astral Thread Mantle",
+      "name": "Ashsilk Thread Mantle",
       "slot": "cape",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_THREAD",
-      "setName": "Astral Thread",
+      "setId": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD",
+      "setName": "Ashsilk Thread",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -4746,11 +4792,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_ASTRAL_RIME_CAPE",
+        "id": "T6_REVIEW_RECIPE_ASHSILK_THREAD_CAPE",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4769,14 +4815,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_ASTRAL_RIME_RING",
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
       "tier": 6,
-      "name": "Astral Thread Ring",
+      "name": "Ashsilk Thread Ring",
       "slot": "ring",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_ASTRAL_THREAD",
-      "setName": "Astral Thread",
+      "setId": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD",
+      "setName": "Ashsilk Thread",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -4785,11 +4831,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_ASTRAL_RIME_RING",
+        "id": "T6_REVIEW_RECIPE_ASHSILK_THREAD_RING",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4808,14 +4854,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS",
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
       "tier": 6,
-      "name": "Lumenmender Chain Legguards",
+      "name": "Embermender Chain Legguards",
       "slot": "legs",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_LUMENMENDER_CHAIN",
-      "setName": "Lumenmender Chain",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN",
+      "setName": "Embermender Chain",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -4824,11 +4870,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS",
+        "id": "T6_REVIEW_RECIPE_EMBERMENDER_CHAIN_LEGS",
         "inputs": [
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_VEILHIDE_LEATHER",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4847,14 +4893,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET",
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
       "tier": 6,
-      "name": "Lumenmender Chain Amulet",
+      "name": "Embermender Chain Amulet",
       "slot": "amulet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_LUMENMENDER_CHAIN",
-      "setName": "Lumenmender Chain",
+      "setId": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN",
+      "setName": "Embermender Chain",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "tailoring",
@@ -4863,11 +4909,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET",
+        "id": "T6_REVIEW_RECIPE_EMBERMENDER_CHAIN_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4886,14 +4932,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES",
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
       "tier": 6,
-      "name": "Starforge Link Gloves",
+      "name": "Furnace Link Gloves",
       "slot": "gloves",
       "role": "all",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARFORGE_LINK",
-      "setName": "Starforge Link",
+      "setId": "EQ2_REVIEW_T6_SET_FURNACE_LINK",
+      "setName": "Furnace Link",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -4902,11 +4948,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES",
+        "id": "T6_REVIEW_RECIPE_FURNACE_LINK_GLOVES",
         "inputs": [
-          "T6_REVIEW_MAT_STARIRON_INGOT",
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4925,14 +4971,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET",
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
       "tier": 6,
-      "name": "Starforge Link Amulet",
+      "name": "Furnace Link Amulet",
       "slot": "amulet",
       "role": "all",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_STARFORGE_LINK",
-      "setName": "Starforge Link",
+      "setId": "EQ2_REVIEW_T6_SET_FURNACE_LINK",
+      "setName": "Furnace Link",
       "category": "two_piece_combo",
       "acquisition": "craft_candidate",
       "profession": "smithing",
@@ -4941,11 +4987,11 @@
       "craftLevel": null,
       "artStatus": "NOT_STARTED",
       "recipe": {
-        "id": "T6_REVIEW_RECIPE_EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET",
+        "id": "T6_REVIEW_RECIPE_FURNACE_LINK_AMULET",
         "inputs": [
-          "T6_REVIEW_MAT_LUMEN_SETTING",
-          "T6_REVIEW_MAT_MOONFLAX_CLOTH",
-          "T6_REVIEW_MAT_SILVERLEAF_BINDER"
+          "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "T6_REVIEW_MAT_MYRRH_BINDER"
         ],
         "quantities": null,
         "gold": null,
@@ -4964,14 +5010,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_HELMET",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_HELMET",
       "tier": 6,
-      "name": "Hollow Vanguard Helm",
+      "name": "Crucible Vanguard Helm",
       "slot": "helmet",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_VANGUARD",
-      "setName": "Hollow Vanguard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "setName": "Crucible Vanguard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -4991,14 +5037,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_CHEST",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_CHEST",
       "tier": 6,
-      "name": "Hollow Vanguard Chestpiece",
+      "name": "Crucible Vanguard Chestpiece",
       "slot": "chest",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_VANGUARD",
-      "setName": "Hollow Vanguard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "setName": "Crucible Vanguard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5018,14 +5064,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_LEGS",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_LEGS",
       "tier": 6,
-      "name": "Hollow Vanguard Legguards",
+      "name": "Crucible Vanguard Legguards",
       "slot": "legs",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_VANGUARD",
-      "setName": "Hollow Vanguard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "setName": "Crucible Vanguard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5045,14 +5091,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_RIMEVANGUARD_RING",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_RING",
       "tier": 6,
-      "name": "Hollow Vanguard Ring",
+      "name": "Crucible Vanguard Ring",
       "slot": "ring",
       "role": "tank",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_VANGUARD",
-      "setName": "Hollow Vanguard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "setName": "Crucible Vanguard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5072,14 +5118,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_GLOVES",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_GLOVES",
       "tier": 6,
-      "name": "Hollow Shard Gloves",
+      "name": "Crucible Shard Gloves",
       "slot": "gloves",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_SHARD",
-      "setName": "Hollow Shard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "setName": "Crucible Shard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5099,14 +5145,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_BOOTS",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_BOOTS",
       "tier": 6,
-      "name": "Hollow Shard Boots",
+      "name": "Crucible Shard Boots",
       "slot": "boots",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_SHARD",
-      "setName": "Hollow Shard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "setName": "Crucible Shard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5126,14 +5172,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_CAPE",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_CAPE",
       "tier": 6,
-      "name": "Hollow Shard Mantle",
+      "name": "Crucible Shard Mantle",
       "slot": "cape",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_SHARD",
-      "setName": "Hollow Shard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "setName": "Crucible Shard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5153,14 +5199,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_CANTORSHARD_AMULET",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_AMULET",
       "tier": 6,
-      "name": "Hollow Shard Amulet",
+      "name": "Crucible Shard Amulet",
       "slot": "amulet",
       "role": "damage",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_SHARD",
-      "setName": "Hollow Shard",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "setName": "Crucible Shard",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5180,14 +5226,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_HELMET",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_HELMET",
       "tier": 6,
-      "name": "Hollow Hymn Helm",
+      "name": "Crucible Hymn Helm",
       "slot": "helmet",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_HYMN",
-      "setName": "Hollow Hymn",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "setName": "Crucible Hymn",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5207,14 +5253,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CHEST",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CHEST",
       "tier": 6,
-      "name": "Hollow Hymn Chestpiece",
+      "name": "Crucible Hymn Chestpiece",
       "slot": "chest",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_HYMN",
-      "setName": "Hollow Hymn",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "setName": "Crucible Hymn",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5234,14 +5280,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_CAPE",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CAPE",
       "tier": 6,
-      "name": "Hollow Hymn Mantle",
+      "name": "Crucible Hymn Mantle",
       "slot": "cape",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_HYMN",
-      "setName": "Hollow Hymn",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "setName": "Crucible Hymn",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5261,14 +5307,14 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_FROSTHYM_RING",
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_RING",
       "tier": 6,
-      "name": "Hollow Hymn Ring",
+      "name": "Crucible Hymn Ring",
       "slot": "ring",
       "role": "support",
       "classRestriction": null,
-      "setId": "EQ2_REVIEW_T6_SET_HOLLOW_HYMN",
-      "setName": "Hollow Hymn",
+      "setId": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "setName": "Crucible Hymn",
       "category": "regional_dungeon_set",
       "acquisition": "dungeon_drop_candidate",
       "profession": null,
@@ -5288,9 +5334,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_IRONWARDEN",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_IRONWARDEN",
       "tier": 6,
-      "name": "Hollow Oathguard's Riposte sword",
+      "name": "Crucible Warden's Riposte",
       "slot": "weapon",
       "role": "tank",
       "classRestriction": "IRONWARDEN",
@@ -5315,9 +5361,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_BASTION",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_BASTION",
       "tier": 6,
-      "name": "Hollow Tower's Response shieldblade",
+      "name": "Furnace Gate Shieldblade",
       "slot": "weapon",
       "role": "tank",
       "classRestriction": "BASTION",
@@ -5342,9 +5388,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DREADGUARD",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_DREADGUARD",
       "tier": 6,
-      "name": "Hollow Scourge Reprisal chained scourge",
+      "name": "Cinder Scourge",
       "slot": "weapon",
       "role": "tank",
       "classRestriction": "DREADGUARD",
@@ -5369,9 +5415,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_WAYFINDER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_WAYFINDER",
       "tier": 6,
-      "name": "Hollow Farshot Resolve bow",
+      "name": "Ashwind Longbow",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "WAYFINDER",
@@ -5396,9 +5442,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_RAVAGER",
       "tier": 6,
-      "name": "Hollow Winterbreaker greatblade",
+      "name": "Caldera Greatblade",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "RAVAGER",
@@ -5423,9 +5469,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_HEXWEAVER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_HEXWEAVER",
       "tier": 6,
-      "name": "Hollow Echo Sigil wand",
+      "name": "Soothex Wand",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "HEXWEAVER",
@@ -5450,9 +5496,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_KNIFE_DANCER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_KNIFE_DANCER",
       "tier": 6,
-      "name": "Hollow Froststep Blade paired blades",
+      "name": "Obsidian Twinblades",
       "slot": "weapon",
       "role": "damage",
       "classRestriction": "KNIFE_DANCER",
@@ -5477,9 +5523,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_DAWNKEEPER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_DAWNKEEPER",
       "tier": 6,
-      "name": "Hollow Aegis Light mace",
+      "name": "Phoenix Mercy Mace",
       "slot": "weapon",
       "role": "support",
       "classRestriction": "DAWNKEEPER",
@@ -5504,9 +5550,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_STONECALLER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_STONECALLER",
       "tier": 6,
-      "name": "Hollow Spirit's Shelter staff",
+      "name": "Basaltheart Staff",
       "slot": "weapon",
       "role": "support",
       "classRestriction": "STONECALLER",
@@ -5531,9 +5577,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_IRONWARDEN",
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_IRONWARDEN",
       "tier": 6,
-      "name": "Hollow Guardian Shield",
+      "name": "Crucible Guardian Shield",
       "slot": "offhand",
       "role": "tank",
       "classRestriction": "IRONWARDEN",
@@ -5558,9 +5604,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_BASTION",
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_BASTION",
       "tier": 6,
-      "name": "Hollow Tower Shield",
+      "name": "Furnace Tower Shield",
       "slot": "offhand",
       "role": "tank",
       "classRestriction": "BASTION",
@@ -5585,9 +5631,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_HEXWEAVER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_HEXWEAVER",
       "tier": 6,
-      "name": "Hollow Hex Focus",
+      "name": "Obsidian Hex Focus",
       "slot": "offhand",
       "role": "damage",
       "classRestriction": "HEXWEAVER",
@@ -5612,9 +5658,9 @@
       "releaseApproved": false
     },
     {
-      "id": "EQ2_REVIEW_T6_EQ2_DUNGEON_SHIVERLAKE_T5_OFFHAND_DAWNKEEPER",
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_DAWNKEEPER",
       "tier": 6,
-      "name": "Hollow Dawn Aegis",
+      "name": "Phoenix Aegis",
       "slot": "offhand",
       "role": "support",
       "classRestriction": "DAWNKEEPER",
@@ -5638,5 +5684,12 @@
       "mayTrade": false,
       "releaseApproved": false
     }
-  ]
+  ],
+  "visualDirection": {
+    "region": "Ashlands",
+    "tank": "Blackglass and cinderplate, dark steel and restrained ember cracks",
+    "damage": "Obsidian, ashhide and sharpened volcanic silhouettes",
+    "support": "Ash-grey fabrics, ember gold and warm healing accents",
+    "rules": "Match approved T1-T5 icon proportions, poses, orientation and shipping format; no art generated in this pass."
+  }
 }

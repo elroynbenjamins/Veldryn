@@ -10,11 +10,11 @@ const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {coreDigest,loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveCoreAssemblyQA,claimCoreAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-sql.js');
 const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
-const {TRAINING_RECIPES,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,processingRecipe}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
+const {TRAINING_RECIPES,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,REGIONAL_COMPONENT_PROCESSING,processingRecipe}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
 const {TRAINING_GATHER_SOURCES,beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const {createDisposableStarterMaterialStore}=require(build+'equipment/equipment-crafting-v2-starter-material-sql-adapter.js');
-const {settleStarterMaterialPilot,STARTER_LEATHER_PROCESS}=require(build+'equipment/equipment-crafting-v2-starter-material-settlement.js');
+const {settleStarterMaterialPilot,STARTER_LEATHER_PROCESS,SUNSCAR_LEATHER_PROCESS}=require(build+'equipment/equipment-crafting-v2-starter-material-settlement.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
 const [stagePath,templatePath,billsPath,reportPath]=process.argv.slice(2);
 assert(reportPath);
@@ -25,6 +25,10 @@ const catalogue=loadDisabledCoreCatalogue(stageText,templateText,expected);
 assert.equal(catalogue.count,469);
 const root=join(__dirname,'../..'),read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
 const sun=read('docs/2-0/sunscar-material-family-review-v1.json'),other=read('docs/2-0/asterfall-frostmarch-material-family-review-v1.json');
+const visual=read('docs/2-0/core-material-visual-checklist.json');
+const visualById=new Map(visual.rows.map(r=>[r.id,r]));
+const processByOutput=new Map([...TRAINING_RECIPES.map(r=>processingRecipe(r.id)),...SMITHING_PROCESSING_RECIPES,...ASTERFALL_COMPONENT_PROCESSING,...REGIONAL_COMPONENT_PROCESSING].map(r=>[r.output,r]));
+const historicalProcesses=new Map([STARTER_LEATHER_PROCESS,SUNSCAR_LEATHER_PROCESS].map(r=>[r.output,r]));
 const graph=new Map();
 for(const region of [sun,...other.regions]){
  for(const [kind,rows] of [['raw',region.sources],['component',region.components]])for(const r of rows){
@@ -50,10 +54,9 @@ const dir=mkdtempSync(join(tmpdir(),'eq2-generated-'));
 async function verifyAsterfallChains(db){
  const owner={accountId:'qa-asterfall-account',characterId:'qa-asterfall-hero'},store=createDisposableStarterMaterialStore(db);
  await db.exec("insert into eq2_starter_qa.accounts values ('qa-asterfall-account',1); insert into eq2_starter_qa.characters values ('qa-asterfall-hero','qa-asterfall-account'); insert into eq2_starter_qa.training_wallets(character_id,gold,tailoring_xp) values ('qa-asterfall-hero',10000000,0)");
- const xp=professionTotalXpForLevelV2(12);
+ const xp=professionTotalXpForLevelV2(Math.max(12,...bills.recipes.filter(b=>b.tier<=2).map(b=>b.professionLevel)));
  await db.query('update eq2_starter_qa.training_wallets set smithing_xp=$1,tailoring_xp=$1,mining_xp=$1,woodcutting_xp=$1,herbalism_xp=$1,alchemy_xp=$1 where character_id=$2',[xp,owner.characterId]);
  for(const s of TRAINING_GATHER_SOURCES.filter(s=>s.level<=8))await db.query('insert into eq2_starter_qa.training_gather_access values($1,$2,true)',[owner.characterId,s.nodeId]);
- const processByOutput=new Map([...TRAINING_RECIPES.map(r=>processingRecipe(r.id)),...SMITHING_PROCESSING_RECIPES,...ASTERFALL_COMPONENT_PROCESSING].map(r=>[r.output,r]));
  const early=bills.recipes.filter(b=>b.tier<=2),selected=new Map();
  for(const target of [...ASTERFALL_COMPONENT_PROCESSING.map(r=>r.output),'EQ2_STARTER_SOFT_LEATHER','EQ2_THORN_CLOTH']){
   const b=early.find(b=>b.batches[target]>0);assert(b,'No real recipe uses '+target);selected.set(b.pieceId,b);
@@ -122,11 +125,31 @@ async function main(){
   await db.exec(readFileSync(join(__dirname,'fixtures/eq2-starter-materials/disposable-ledger.sql'),'utf8'));
   const pilot=new Set((await db.query('select id from eq2_starter_qa.materials')).rows.map(r=>r.id));
   const rows=[...demand.values()].map(({assemblyPieces,rawPieces,processingPieces,...d})=>({...d,assemblyRecipes:assemblyPieces.size,rawDependencyRecipes:rawPieces.size,processingRecipes:processingPieces.size,registeredInPilot:pilot.has(d.id),productionAuthorityVerified:false})).sort((a,b)=>a.tier-b.tier||b.assemblyRecipes-a.assemblyRecipes||a.id.localeCompare(b.id));
+  // Coverage of identity alone is not source authority. For every required
+  // raw/component ID, name the concrete acquisition path or unresolved gap.
+  for(const row of rows){
+   const artwork=visualById.get(row.id);assert(artwork,'Missing visual entry '+row.id);
+   row.iconStatus=artwork.iconStatus;
+   const source=TRAINING_GATHER_SOURCES.find(s=>s.itemId===row.id);
+   const process=processByOutput.get(row.id),historical=historicalProcesses.get(row.id);
+   if(row.kind==='component'){
+    assert(process||historical,'Missing timed processing path '+row.id);
+    const p=process??historical;
+    const inputs=process?Object.fromEntries(p.inputs.map(i=>[i.id,i.quantity])):{[p.input]:p.inputQuantity};
+    assert.deepEqual(inputs,row.definition.inputs,'Component bill drift '+row.id);
+    assert.equal(p.outputQuantity,row.definition.output);
+    row.acquisition={status:process?'QA_TIMED_PROCESSING':'QA_HISTORICAL_RECEIPT',id:p.id};
+   }else if(source)row.acquisition={status:'QA_TIMED_GATHERING',id:source.nodeId};
+   else if(['EQ2_MOSS_RAT_PELT','EQ2_SUNSCAR_HIDE'].includes(row.id))row.acquisition={status:'QA_PERSISTED_VICTORY_RECEIPT',id:row.definition.source.enemy??row.definition.source.enemies?.[0]?.id};
+   else row.acquisition={status:'SOURCE_WRITER_REQUIRED',authoredSource:row.definition.source};
+  }
   const blocked=stage.recipes.filter(r=>r.terms.inputs.some(i=>!pilot.has(i.itemId)));
   assert.equal(stage.recipes.filter(r=>r.terms.tier<=2).length,182);
   assert.equal(blocked.filter(r=>r.terms.tier<=2).length,0,'Asterfall direct registration drift');
   assert(rows.filter(r=>r.tier<=2).every(r=>r.registeredInPilot),'Asterfall recursive registration drift');
   const report={status:'BLOCKED_PRODUCTION_SOURCE_AUTHORITY',recipeCount:469,materialIdentities:rows.length,directIngredients:rows.filter(r=>r.assemblyRecipes).length,rawIdentities:rows.filter(r=>r.rawDependencyRecipes).length,processingIdentities:rows.filter(r=>r.processingRecipes).length,pilotRegistered:rows.filter(r=>r.registeredInPilot).length,pilotMissing:rows.filter(r=>!r.registeredInPilot).length,recipesMissingDirectRegistration:blocked.length,tiers:[1,2,3,4,5].map(t=>({tier:t,recipes:stage.recipes.filter(r=>r.terms.tier===t).length,missingDirect:blocked.filter(r=>r.terms.tier===t).length})),materials:rows};
+  report.sourceCoverage=Object.fromEntries([...new Set(rows.map(r=>r.acquisition.status))].map(s=>[s,rows.filter(r=>r.acquisition.status===s).length]));
+  report.visualPriority=rows.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART'||r.iconStatus==='SHARED_ART_REVIEW').map(r=>({id:r.id,tier:r.tier,iconStatus:r.iconStatus,dependentRecipes:Math.max(r.assemblyRecipes,r.rawDependencyRecipes,r.processingRecipes)})).sort((a,b)=>b.dependentRecipes-a.dependentRecipes||a.id.localeCompare(b.id));
   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
   console.log(JSON.stringify({...report,materials:undefined},null,2));
   await db.exec("insert into eq2_starter_qa.accounts values ('qa-generated-account',1); insert into eq2_starter_qa.characters values ('qa-generated-hero','qa-generated-account'); insert into eq2_starter_qa.training_wallets(character_id,gold,tailoring_xp,smithing_xp) values ('qa-generated-hero',1000000000,0,0)");

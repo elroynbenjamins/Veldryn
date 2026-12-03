@@ -18,6 +18,7 @@ on:
       - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
       - 'backend/tests/eq2-training-sql-disposable.cjs'
+      - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
       - 'tools/gathering-v2-settlement-review.mjs'
       - 'tools/gathering-v2-yield-review.mjs'
       - 'tools/gathering-v2-modifier-review.mjs'
@@ -91,6 +92,9 @@ jobs:
       - name: Validate durable five-tier training and canonical Frostmarch identities
         working-directory: backend
         run: node tests/eq2-training-sql-disposable.cjs
+      - name: Validate duration queue handoff and offline settlement
+        working-directory: backend
+        run: node tests/eq2-training-queue-sql-disposable.cjs
       - name: Validate concrete non-equipment fabric consumer bills
         working-directory: backend
         run: |

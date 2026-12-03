@@ -20,13 +20,13 @@ const COUNTER_TYPE:Readonly<Record<BossV2CastId,CounterType>>={
 };
 type Words={
  title:string;phase:string;interruptible:string;uninterruptible:string;
- upcoming:string;remaining:string;resolving:string;complete:string;legacyMoves:string;
+ upcoming:string;remaining:string;resolving:string;complete:string;legacyMoves:string;idleCast:string;idleTiming:string;
  casts:Record<BossV2CastId,readonly [string,string]>;
  responses:Record<CounterType,readonly [string,string]>;
 };
 const LANG:Record<BossV2Locale,Words>={
  en:{
-  title:'Boss mechanics',phase:'Phase',interruptible:'Interruptible',
+  idleCast:'No incoming cast',idleTiming:'Waiting for enemy action',title:'Boss mechanics',phase:'Phase',interruptible:'Interruptible',
   uninterruptible:'Cannot interrupt',upcoming:'Watch for',remaining:'Cast remaining',
   resolving:'Cast resolving',complete:'Latest phase',
   legacyMoves:'Existing boss attacks and phases still apply.',
@@ -46,7 +46,7 @@ const LANG:Record<BossV2Locale,Words>={
   },
  },
  es:{
-  title:'Mecánicas del jefe',phase:'Fase',interruptible:'Se puede interrumpir',
+  idleCast:'Sin ataque en preparación',idleTiming:'Esperando la acción del enemigo',title:'Mecánicas del jefe',phase:'Fase',interruptible:'Se puede interrumpir',
   uninterruptible:'No se puede interrumpir',upcoming:'Presta atención a',
   remaining:'Tiempo de lanzamiento',resolving:'Resolviendo lanzamiento',complete:'Última fase',
   legacyMoves:'Los ataques y fases anteriores del jefe siguen activos.',
@@ -66,7 +66,7 @@ const LANG:Record<BossV2Locale,Words>={
   },
  },
  de:{
-  title:'Bossmechaniken',phase:'Phase',interruptible:'Unterbrechbar',
+  idleCast:'Kein bevorstehender Zauber',idleTiming:'Warte auf die Gegneraktion',title:'Bossmechaniken',phase:'Phase',interruptible:'Unterbrechbar',
   uninterruptible:'Nicht unterbrechbar',upcoming:'Achte auf',
   remaining:'Verbleibende Zauberzeit',resolving:'Zauber wird ausgelöst',complete:'Letzte Phase',
   legacyMoves:'Bisherige Bossangriffe und Phasen bleiben aktiv.',
@@ -86,7 +86,7 @@ const LANG:Record<BossV2Locale,Words>={
   },
  },
  ru:{
-  title:'Механики босса',phase:'Фаза',interruptible:'Можно прервать',
+  idleCast:'Нет готовящегося умения',idleTiming:'Ожидание действия противника',title:'Механики босса',phase:'Фаза',interruptible:'Можно прервать',
   uninterruptible:'Нельзя прервать',upcoming:'Ожидайте',
   remaining:'Осталось до применения',resolving:'Применение умения',complete:'Последняя фаза',
   legacyMoves:'Прежние атаки и фазы босса остаются активными.',
@@ -106,7 +106,7 @@ const LANG:Record<BossV2Locale,Words>={
   },
  },
  tr:{
-  title:'Boss mekanikleri',phase:'Aşama',interruptible:'Kesilebilir',
+  idleCast:'Hazırlanan yetenek yok',idleTiming:'Düşman eylemi bekleniyor',title:'Boss mekanikleri',phase:'Aşama',interruptible:'Kesilebilir',
   uninterruptible:'Kesilemez',upcoming:'Dikkat et',remaining:'Kalan kullanım süresi',
   resolving:'Yetenek gerçekleşiyor',complete:'Son aşama',
   legacyMoves:'Önceki boss saldırıları ve aşamaları da etkin.',

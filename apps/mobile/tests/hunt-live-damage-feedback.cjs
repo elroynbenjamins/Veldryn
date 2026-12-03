@@ -10,7 +10,7 @@ const stage=read('BattleStage.tsx');
 // The hit cursor retains the previous strike while searching for a new foe.
 // A finished encounter must never trigger a phantom opening attack.
 assert.ok(hunt.includes('const hit=lastHit;'));
-assert.ok(hunt.includes('const recentSkillEffects=active&&!fight?.searching?'));
+assert.ok(hunt.includes('const recentSkillEffects=active&&!paused&&!fight?.searching?'));
 assert.ok(stage.includes('const recentSkillEffects=isLive&&!fight?.searching?'));
 
 assert.ok(hunt.includes('lastAnimatedHitAtMs.current===hit.atMs'));
@@ -50,8 +50,10 @@ const shared=read('useLiveHuntProjection.ts');
 const combatBar=bar.slice(bar.indexOf('function CombatActivityBar('),bar.indexOf('function RunningActivityBar('));
 const timedBar=bar.slice(bar.indexOf('function RunningActivityBar('),bar.indexOf('function makeStyles('));
 assert.ok(bar.includes('useLiveHuntProjection(props.state,'));
-assert.ok(hunt.includes('useLiveHuntProjection(state,active)'));
+assert.ok(hunt.includes('useLiveHuntProjection(state,active,paused)'));
 assert.ok(shared.includes('new WeakMap<GameState'));
+assert.ok(shared.includes('const subscribe=paused?inactiveStore.subscribe:store.subscribe'));
+assert.ok(hunt.includes('useMotionEnabled(state.settings.reduceMotion,active&&!paused)'));
 assert.ok(shared.includes('activeCombatHitProjection(state,clock,snapshot.fight?.cursor)'));
 // Timer ownership now belongs to the shared foreground lifecycle helper.
 const foreground=read('../online/foreground-tasks.ts');

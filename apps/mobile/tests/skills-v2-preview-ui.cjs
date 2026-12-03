@@ -12,7 +12,8 @@ assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to p
 assert.doesNotMatch(app,/SkillsV2PreviewScreen/,'Preview must not be routed in live app');
 assert.match(screen,/DEVELOPMENT PREVIEW · No live character changes/);
 assert.match(screen,/useGameTheme/);
-assert.match(screen,/accessibilityRole="tablist"/);
+assert.match(screen,/<TabsV2<Tab>/);
+assert.match(fs.readFileSync(path.join(root,'src/components/GameUiV2.tsx'),'utf8'),/accessibilityRole="tablist"/);
 assert.match(screen,/minHeight:44/);
 assert.match(screen,/signatureIds/,'Signature slots must be represented');
 assert.match(content,/CLASS_STYLE_V2/,'18 specialization effects must be explained');
@@ -30,7 +31,7 @@ assert.match(gear,/Nothing is rerolled here/,'Preview must preserve existing ite
 assert.doesNotMatch(gear,/\bfetch\(|\bonCommand\b|\bAsyncStorage\b|supabase\./,
  'Read-only equipment UI must not send live commands');
 assert.match(screen,/Base .*cooldown/,'Cooldowns must not be presented as final variant values');
-assert.match(screen,/\[classId,characterLabel,level\]/,'Preview draft must reset for new level or character');
+assert.match(screen,/\[classId,characterId,characterLabel,level\]/,'Preview draft must reset for new level or character');
 
 assert.match(screen,/GEAR_GUIDANCE_V2/,'The build overview should explain class weapon and role-set choices');
 assert.match(screen,/Actual gear eligibility and owned item instances are checked by the server/);

@@ -26,7 +26,7 @@ function load(file,deps){
 class Value{constructor(v){this.v=v;}setValue(v){this.v=v;}interpolate(){return this;}stopAnimation(){}}
 const anim={start(){},stop(){}};
 let appStateListener;
-const native={Platform:{OS:'android',select:o=>o.android??o.default},View:'View',Text:'Text',Image:'Image',Modal:'Modal',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',
+const native={useWindowDimensions:()=>({width:390,height:844,fontScale:1,scale:1}),Platform:{OS:'android',select:o=>o.android??o.default},View:'View',Text:'Text',Image:'Image',Modal:'Modal',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',
  StyleSheet:{create:x=>x,absoluteFill:{}},Easing:{out:()=>0,cubic:0,inOut:()=>0,sin:0,back:()=>0},
  Animated:{View:'AnimatedView',Value,timing:()=>anim,sequence:()=>anim,loop:()=>anim},
  AppState:{currentState:'active',addEventListener:(_e,fn)=>{appStateListener=fn;return {remove(){appStateListener=undefined;}};}}};

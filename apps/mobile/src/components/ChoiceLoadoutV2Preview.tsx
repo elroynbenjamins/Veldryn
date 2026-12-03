@@ -6,6 +6,7 @@ import {ChoiceLoadoutGearV2} from './ChoiceLoadoutGearV2';
 import {ChoiceLoadoutSkillsV2} from './ChoiceLoadoutSkillsV2';
 import {ChoiceLoadoutExtrasV2} from './ChoiceLoadoutExtrasV2';
 import {GameButton} from './GameButton';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {PassiveTreeV2Modal,type PassiveTreeCommandV2} from './PassiveTreeV2Modal';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ChoiceLoadoutRepositoryV2,LoadoutSlotV2,LoadoutViewV2,LoadoutActionV2} from '../core/choice-loadout-repository-v2';
@@ -45,7 +46,7 @@ function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;
     <Text style={view.activeSlot===item.slot&&item.allowed?s.good:s.muted}>{!item.allowed?'Locked':view.activeSlot===item.slot?'Active':'Saved'}</Text>
    </View>
    {item.tree?<><View style={s.header}><Text style={s.muted}>{item.skillCount} skills</Text><Text style={s.body}>{item.tree.pointsSpent}/{item.tree.pointsTotal} points</Text></View>
-    <View style={s.track} accessibilityLabel={item.tree.pointsSpent+' of '+item.tree.pointsTotal+' passive points'}><View style={{height:4,backgroundColor:C.accent,width:`${Math.max(0,Math.min(100,item.tree.pointsTotal?100*item.tree.pointsSpent/item.tree.pointsTotal:0))}%` as `${number}%`}}/></View>
+    <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={item.tree.pointsSpent+' of '+item.tree.pointsTotal+' passive points'} accessibilityValue={{min:0,max:100,now:Math.floor(Math.max(0,Math.min(100,item.tree.pointsTotal?100*item.tree.pointsSpent/item.tree.pointsTotal:0)))}}><View style={{height:4,backgroundColor:C.accent,width:`${Math.max(0,Math.min(100,item.tree.pointsTotal?100*item.tree.pointsSpent/item.tree.pointsTotal:0))}%` as `${number}%`}}/></View>
     {item.extrasIssue?<Text style={s.warning}>{item.extrasIssue==='extras_unresolved'?'Set up faith & companions.':'Review saved choices.'}</Text>:null}
     <View style={[s.actions,compact&&s.stack]}>
      {item.gear&&view.gearOptions?<GameButton compact tone="secondary" style={s.flex} title="Equipment" disabled={busy||!!error||view.busy||extrasSlot!==null||skillsSlot!==null||gearSlot!==null} onPress={()=>setGearSlot(item.slot)}/>:null}
@@ -66,4 +67,4 @@ function LoadoutHost({repository,onClose}:{repository:ChoiceLoadoutRepositoryV2;
  </View>;
 }
 
-const styles=(C:ThemeColors)=>StyleSheet.create({root:{padding:spacing.sm,gap:spacing.sm},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm,flexWrap:'wrap'},title:{...typography.title,color:C.text},name:{...typography.bodyStrong,color:C.text},body:{...typography.bodyStrong,color:C.text},muted:{...typography.caption,color:C.muted},good:{...typography.bodyStrong,color:C.good},warning:{...typography.caption,color:C.warning},card:{padding:spacing.md,gap:spacing.sm,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.md,backgroundColor:C.panel},activeCard:{borderColor:C.selectionLine},flex:{flex:1,minWidth:0},track:{height:4,borderRadius:2,overflow:'hidden',backgroundColor:C.stage},actions:{flexDirection:'row',gap:spacing.sm},stack:{flexDirection:'column'},notice:{padding:spacing.sm,gap:spacing.xs,borderRadius:radii.sm,backgroundColor:C.warningSurface}});
+const styles=(C:ThemeColors)=>StyleSheet.create({root:{padding:spacing.sm,gap:spacing.sm},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm,flexWrap:'wrap'},title:{...typography.title,color:gameplayAccentV2(C,'combat')},name:{...typography.bodyStrong,color:C.text},body:{...typography.bodyStrong,color:C.text},muted:{...typography.caption,color:C.muted},good:{...typography.bodyStrong,color:C.good},warning:{...typography.caption,color:C.warning},card:{padding:spacing.md,gap:spacing.sm,borderBottomWidth:1,borderColor:C.line},activeCard:{borderLeftWidth:3,borderLeftColor:C.selectionLine,backgroundColor:C.panel},flex:{flex:1,minWidth:0},track:{height:4,borderRadius:2,overflow:'hidden',backgroundColor:C.stage},actions:{flexDirection:'row',gap:spacing.sm},stack:{flexDirection:'column'},notice:{padding:spacing.sm,gap:spacing.xs,borderRadius:radii.sm,backgroundColor:C.warningSurface}});

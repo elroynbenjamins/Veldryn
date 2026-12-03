@@ -10,7 +10,7 @@ const speedRanges=[[2,4],[3,5],[4,6],[5,7],[6,8]] as const;
 export type TrainingToolCopy={copyId:string;definitionId:string;slot:string;roll:null|{kind:string;value:number}};
 export type TrainingGatherBonus=Readonly<{speedBps:number;xpBps:number}>;
 const fail=(s:string):never=>{throw Error('eq2_training_progression_'+s);};
-export function resolveTrainingToolBonuses(skill:'mining'|'herbalism',level:number,tools:readonly TrainingToolCopy[]):TrainingGatherBonus{
+export function resolveTrainingToolBonuses(skill:'mining'|'herbalism'|'woodcutting',level:number,tools:readonly TrainingToolCopy[]):TrainingGatherBonus{
  if(!Number.isSafeInteger(level)||level<1||level>100||tools.length>5)fail('invalid_profile');
  const tiers=new Set<number>(),copies=new Set<string>();let speedBps=0,xpBps=0;
  for(const t of tools){
@@ -31,7 +31,7 @@ export function resolveTrainingToolBonuses(skill:'mining'|'herbalism',level:numb
  return Object.freeze({speedBps:Math.min(4500,speedBps),xpBps:Math.min(6000,xpBps)});
 }
 /** Round per completed action, not per claim; split claims are identical. */
-export function gatheringActionXp(skill:'mining'|'herbalism',seconds:number,bonus:TrainingGatherBonus){
+export function gatheringActionXp(skill:'mining'|'herbalism'|'woodcutting',seconds:number,bonus:TrainingGatherBonus){
  const base=proposeTrustedActivityXpV2({settlementId:'eq2-gather-unit',kind:'profession',professionId:skill,baseEffortSeconds:seconds,difficultyBasisPoints:10000});
  return {professionXp:Math.floor(base.professionXp*(10000+bonus.xpBps)/10000),overallXp:base.overallCharacterXp};
 }

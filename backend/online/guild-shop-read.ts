@@ -35,6 +35,22 @@ export function guildShopReadHandler(services: GuildShopReadServices) {
   try {
    const guildLevel = await services.guildLevelForAccount(accountId);
    if (guildLevel === null) return json({error:"guild_membership_required"},403);
+   // Home needs only reward attention, not wallet, catalogue or private bank rows.
+   if(new URL(request.url).searchParams.get('section')==='attention-v1'){
+    const args={p_account_id:accountId};
+    let weekly:unknown,events:unknown;
+    if(services.batchSnapshotEnabled===true){
+     // Preserve the single database round-trip when batch capability is enabled.
+     const batch=await services.rpc<GuildShopBatch>("guild_shop_batch_snapshot_server_v1",args);
+     if(batch?.weeklyRewards?.ok!==true||batch?.eventBonuses?.ok!==true)throw Error('attention_unavailable');
+     weekly=batch.weeklyRewards.value;events=batch.eventBonuses.value;
+    }else [weekly,events]=await Promise.all([
+     services.rpc<unknown>("guild_shop_weekly_rewards_server_v1",args),
+     services.rpc<unknown>("guild_shop_event_community_rewards_server_v1",args),
+    ]);
+    if(!Array.isArray(weekly)||!Array.isArray(events)||weekly.some(row=>!row||typeof row.eligible!=='boolean'||typeof row.claimed!=='boolean')||events.some(row=>!row||typeof row.claimed!=='boolean'))throw Error('invalid_attention');
+    return json({projection:'attention-v1',readyCount:weekly.filter(row=>row.eligible&&!row.claimed).length+events.filter(row=>!row.claimed).length});
+   }
    // Wallet, owned rewards and balances are required; optional projections
    // should not take down the entire shop if a guild feature is temporarily
    // unavailable. Claims/purchases still use separate authoritative RPCs.

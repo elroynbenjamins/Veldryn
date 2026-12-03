@@ -4,6 +4,7 @@
  */
 import {createHmac,createHash} from 'node:crypto';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
+import {requireCoreTrainingEntry} from '../progression/v2/core-profession-entry-review';
 import {resolveFrostmarchSourceIdentity} from './equipment-crafting-v2-training-catalogue';
 import {resolveTrainingToolBonuses,gatheringActionXp,TRAINING_PROGRESSION_POLICY,type TrainingToolCopy,type TrainingGatherBonus} from './equipment-crafting-v2-training-progression';
 import {lockOwner} from './equipment-crafting-v2-training-sql';
@@ -14,11 +15,11 @@ const source=(nodeId:string,draftItemId:string,skill:'herbalism'|'mining',level:
  nodeId,draftItemId,itemId:resolveFrostmarchSourceIdentity(nodeId,skill,draftItemId)??draftItemId,skill,level,seconds,zoneId,areaId,
 });
 export const TRAINING_GATHER_SOURCES=Object.freeze([
- source('EQ2_GATHER_NODE_MOSS_FIBER','MOSS_FIBER','herbalism',1,40,'GREENFIELDS',null),
- source('EQ2_THORN_FIBRE_PATCH','EQ2_THORN_FIBRE','herbalism',8,60,'IRONWOOD',null),
- source('EQ2_DUNE_FIBRE_PATCH','EQ2_DUNE_FIBRE','herbalism',26,85,'SUNSCAR','ZONE_006'),
- source('EQ2_SOUL_FIBRE_PATCH','EQ2_SOUL_FIBRE','herbalism',34,110,'SUNSCAR','ZONE_007'),
- source('EQ2_T5_FROSTFLAX_PATCH','EQ2_T5_FROSTFLAX','herbalism',46,135,'FROSTMARCH','ZONE_011'),
+ source('EQ2_GATHER_NODE_MOSS_FIBER','MOSS_FIBER','herbalism',requireCoreTrainingEntry('herbalism',1,'EQ2_GATHER_NODE_MOSS_FIBER'),40,'GREENFIELDS',null),
+ source('EQ2_THORN_FIBRE_PATCH','EQ2_THORN_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',2,'EQ2_THORN_FIBRE_PATCH'),60,'IRONWOOD',null),
+ source('EQ2_DUNE_FIBRE_PATCH','EQ2_DUNE_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',3,'EQ2_DUNE_FIBRE_PATCH'),85,'SUNSCAR','ZONE_006'),
+ source('EQ2_SOUL_FIBRE_PATCH','EQ2_SOUL_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',4,'EQ2_SOUL_FIBRE_PATCH'),110,'SUNSCAR','ZONE_007'),
+ source('EQ2_T5_FROSTFLAX_PATCH','EQ2_T5_FROSTFLAX','herbalism',requireCoreTrainingEntry('herbalism',5,'EQ2_T5_FROSTFLAX_PATCH'),135,'FROSTMARCH','ZONE_011'),
  source('EQ2_GATHER_NODE_GATHER_FROST_SALT','EQ2_GATHER_FROST_SALT','mining',46,145,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];

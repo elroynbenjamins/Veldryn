@@ -15,7 +15,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
     runs-on: ubuntu-latest
     env:
-      CORE_SHA: 8716eb1dde7d2306970e384fa9383fcfaa58f19d
+      CORE_SHA: 1da2b1d39629efc389bef84301a9f498967f543d
       COMMON_SHA: ab68226128b19bd3b8409eb488a51e3c37674869
       UI_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:

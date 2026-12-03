@@ -35,3 +35,8 @@ assert.match(workflow,/--branch=ui-2-0/);
 assert.doesNotMatch(workflow,/--branch=main\b/);
 assert.match(workflow,/refs\/heads\/review\/browser-ui-2-0-20261203/);
 console.log('PASS: isolated 2.0 browser entry and preview deployment fence');
+
+assert.match(workflow,/node tests\/ui-v2-expanded-catalogue\.cjs/);
+assert.match(workflow,/equipment-launch-preview-v2\.js/);
+assert.match(workflow,/git ls-remote origin refs\/heads\/review\/browser-ui-2-0-20261203/);
+assert.match(workflow,/cmp apps\/mobile\/\.browser-review-dist\/review-build\.json/);

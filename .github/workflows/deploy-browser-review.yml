@@ -47,6 +47,7 @@ jobs:
         run: |
           node tests/browser-review-host.cjs
           node tests/ui-v2-shell.cjs
+          node tests/ui-v2-expanded-catalogue.cjs
         working-directory: apps/mobile
       - name: Check screen layout, Exploration gates and Frostfall teaser protection
         run: |
@@ -54,6 +55,12 @@ jobs:
           node tests/skill-disclosure-layout-ui.cjs
           pnpm test:frostfall-preview
           node ../../tools/run-mobile-tests.mjs exploration-balance
+      - name: Compile and validate historical and expanded equipment review models
+        working-directory: apps/mobile
+        run: |
+          node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-preview.json
+          node .eq2-browser-build/apps/mobile/tests/equipment-browser-v2-preview.js
+          node .eq2-browser-build/apps/mobile/tests/equipment-launch-preview-v2.js
       - name: Typecheck the mobile application
         run: pnpm --dir apps/mobile typecheck
       - name: Export sandbox-only web build
@@ -65,6 +72,7 @@ jobs:
           set -euo pipefail
           test -s apps/mobile/.browser-review-dist/index.html
           test -d apps/mobile/.browser-review-dist/_expo
+          printf '{"commit":"%s","mode":"synthetic-ui-2-0"}\n' "$GITHUB_SHA" > apps/mobile/.browser-review-dist/review-build.json
           echo "Review export generated with synthetic screen fixtures."
       - name: Preserve web preview artifact
         uses: actions/upload-artifact@v4
@@ -82,6 +90,12 @@ jobs:
             echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions secrets for the separate review host."
             exit 1
           fi
+      - name: Reject stale preview source before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(git ls-remote origin refs/heads/review/browser-ui-2-0-20261203 | cut -f1)
+          test "$head" = "$GITHUB_SHA" || { echo '::error::A newer preview source exists; do not publish stale build.'; exit 1; }
       - name: Deploy standalone browser review to Cloudflare Pages
         id: deploy
         uses: cloudflare/wrangler-action@v4
@@ -103,7 +117,9 @@ jobs:
           curl --fail --location --silent --show-error --retry 5 --retry-delay 2 --output /tmp/veldryn-review.html "$DEPLOYMENT_URL"
           test -s /tmp/veldryn-review.html
           grep -q -E '_expo|expo' /tmp/veldryn-review.html
-          echo "Verified HTML response at $DEPLOYMENT_URL"
+          curl --fail --location --silent --show-error --retry 5 --retry-delay 2 --output /tmp/veldryn-review-build.json "${DEPLOYMENT_URL%/}/review-build.json"
+          cmp apps/mobile/.browser-review-dist/review-build.json /tmp/veldryn-review-build.json
+          echo "Verified HTML and exact build provenance at $DEPLOYMENT_URL"
       - name: Report verified deployment destination
         shell: bash
         env:

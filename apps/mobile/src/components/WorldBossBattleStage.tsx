@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Animated,AppState,Easing,Image,Modal,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
+import {Animated,AppState,Easing,Image,Modal,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {ClassId} from '../core/types';
 import type {Language} from '../i18n/languages';
 import {formatLocalizedNumber} from '../i18n/translator';
@@ -36,6 +36,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
  input:WorldBossBattleInput;language:Language;reduceMotion:boolean;bossArt?:ImageSourcePropType;onClose:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const {fontScale}=useWindowDimensions();
  const w=(key:WorldBossBattleKey,params?:Record<string,string|number>)=>worldBossBattleText(language,key,params);
  const n=(value:number)=>formatLocalizedNumber(language,Math.round(value));
  const cues=useMemo(()=>worldBossReplayCues({...input,reduceMotion}),[input,reduceMotion]);
@@ -102,7 +103,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
  return <Modal visible transparent={false} animationType={reduceMotion?'none':'fade'}
   // Leaving mid-fight would be a skip; the system back gesture only closes the results.
   onRequestClose={()=>{if(results)onClose();}}>
-  <Animated.View style={[s.root,{transform:[{translateX:shake}]}]}>
+  <View style={s.root}>
    <Image source={SCENE_BACKGROUNDS.forest[BIOME[input.bossId]??'asterfall']} resizeMode="cover" style={s.backdrop} accessible={false}/>
    <View style={[s.shade,climax&&s.shadeClimax]} pointerEvents="none"/>
    <View style={s.worldHeader} accessible accessibilityLabel={w('WORLD HP')+' '+n(input.world.hpBefore)}>
@@ -113,14 +114,14 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
     <Text style={s.bossMotif}>{boss.motif}</Text>
     <Text style={s.bossName} accessibilityRole="header">{boss.name}</Text>
     <Text style={s.phaseChip}>{w(PHASE_LABEL[input.phase])}</Text>
-    <View style={[s.bossFrame,climax&&s.bossFrameClimax]}>
+    <Animated.View style={[s.bossFrame,climax&&s.bossFrameClimax,{transform:[{translateX:reduceMotion?0:shake}]}]}>
      {bossArt?<Image source={bossArt} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}
      {impact&&impact.at==='boss'?<CombatImpactBurst eventId={'b'+index} kind={impact.kind} reduceMotion={reduceMotion} size={120}/>:null}
-    </View>
+    </Animated.View>
    </View>
-   <View style={s.bannerArea} accessibilityLiveRegion="polite">
-    {banner?<Text style={[s.banner,banner.tone==='danger'&&s.bannerDanger,banner.tone==='hero'&&s.bannerHero]}>{banner.text}</Text>:null}
-    {banner?.detail?<Text style={s.bannerDetail}>{banner.detail}</Text>:null}
+   <View style={[s.bannerArea,{height:Math.ceil(84*Math.max(1,fontScale))}]} accessibilityLiveRegion="polite">
+    {banner?<Text numberOfLines={2} style={[s.banner,banner.tone==='danger'&&s.bannerDanger,banner.tone==='hero'&&s.bannerHero]}>{banner.text}</Text>:null}
+    {banner?.detail?<Text numberOfLines={1} style={s.bannerDetail}>{banner.detail}</Text>:null}
    </View>
    <View style={s.party}>
     <Text style={s.partyLabel}>{w('YOUR PARTY')}</Text>
@@ -149,7 +150,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
     </>:null}
     <GameButton title={w('Continue')} onPress={onClose}/>
    </View>:null}
-  </Animated.View>
+  </View>
  </Modal>;
 
  function bannerFor(b:WorldBossReplayBeat,t:typeof w):{text:string;detail?:string;tone:'normal'|'danger'|'hero'}|undefined{

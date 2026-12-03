@@ -120,7 +120,7 @@ export const SYSTEM_DIRECTORY_V2={
     [
       "dungeons",
       "Dungeons",
-      "Live, offline and endurance modes",
+      "Solo (NPC/Echo), Group (Live), endurance and seasonal dungeons",
       "dungeons"
     ],
     [

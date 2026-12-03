@@ -20,6 +20,15 @@ async function main(){
   await sql("insert into eq2_save_qa.saves values('account','hero',7,$1::jsonb)",[JSON.stringify(state)]);
   await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values('hero',1000,$1,20,30)",[skill]);
   const original=await read();
+  // The actual global queue remains the only owner of existing work.
+  const legacyQueue=structuredClone(state);
+  legacyQueue.character.activityQueue=[{kind:'gathering',targetId:'GREENFIELDS_COPPER_OUTCROP',goal:{kind:'item_quantity',value:100}},{kind:'combat',targetId:'MONSTER',goal:{kind:'session_kills',value:10}}];
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(legacyQueue)]);
+  const legacyBefore=await read();
+  await assert.rejects(()=>start(),/legacy_queue_not_drained/);
+  assert.deepEqual(await read(),legacyBefore);
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(state)]);
+  assert.deepEqual(await read(),original);
   await assert.rejects(()=>start('stale',6),/stale_revision/);
   await assert.rejects(()=>start('unaffordable',7,3),/insufficient_material/);
   await assert.rejects(()=>reserveSaveProcessing(db,{accountId:'foreign',characterId:'hero'},{requestId:'foreign',recipeId,batches:1,expectedRevision:7},1000),/foreign_character/);
@@ -113,6 +122,182 @@ async function main(){
   assert.equal(final.save.state.inventory.stacks.find(x=>x.itemId==='EQ2_GLASSBOUND_ALLOY_BAR').quantity,3);
   assert.deepEqual(final.save.state.account,state.account);
   console.log('PASS: saved gathering stock feeds crafting, split-claim invariance, storage rollback, route/skill/tool gates, shared activity exclusion and persistent receipts');
+  // Duration-only queue uses the same saved stock; a blocked head never
+  // retroactively receives time after new resources become available.
+  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
+  assert.equal(SAVE_QUEUE_RELEASED,false);assert.deepEqual(SAVE_QUEUE_PRESETS,[7200,14400,28800]);
+  const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
+  const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
+  await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);
+  await sql("insert into eq2_save_qa.characters values($1,$2)",[qp.characterId,qp.accountId]);
+  await sql("insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)",[qp.accountId,qp.characterId,JSON.stringify(qs)]);
+  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values($1,66,0,0,0)",[qp.characterId]);
+  await sql("insert into eq2_save_qa.gather_access values($1,'EQ2_GATHER_NODE_MOSS_FIBER',true)",[qp.characterId]);
+  const enqueue=(id,kind,targetId,durationSeconds,rev,now=t)=>enqueueSaveActivity(db,qp,{id,kind,targetId,durationSeconds},rev,now);
+  const advance=(id,rev,now)=>advanceSaveQueue(db,qp,id,rev,now,qKey);
+  const qread=async()=> (await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[qp.accountId])).rows[0];
+  const moss='EQ2_GATHER_NODE_MOSS_FIBER',weave='WEAVE_EQ2_MOSS_CLOTH';
+  await enqueue('gather-2h','gathering',moss,7200,0);
+  await enqueue('weave-4h','processing',weave,14400,1);
+  await enqueue('blocked-8h','processing',weave,28800,2);
+  assert.equal((await enqueue('gather-2h','gathering',moss,7200,0)).replayed,true);
+  await assert.rejects(()=>enqueue('too-many','gathering',moss,7200,3),/queue_full/);
+  await assert.rejects(()=>beginSaveGather(db,qp,{activityId:'direct',nodeId:moss,expectedRevision:1},t,qKey),/queue_managed/);
+  const readyAt=t+7200000+64000;
+  const advances=await Promise.all(Array.from({length:16},()=>advance('advance-first',3,readyAt)));
+  assert.equal(advances.filter(x=>!x.replayed).length,1);
+  const first=advances[0].receipt;
+  assert.deepEqual(first.completed,['gather-2h','weave-4h']);
+  assert.equal(first.state.active,null);assert.equal(first.state.pending[0].id,'blocked-8h');assert.match(first.state.blocked,/insufficient_gold/);
+  const q1=await qread();assert.equal(q1.state.character.gold,0);
+  assert.equal(q1.state.inventory.stacks.find(x=>x.itemId==='EQ2_MOSS_CLOTH').quantity,2);
+  assert.deepEqual(q1.state.account,qs.account);
+  await db.close();db=new PGlite(dir);
+  assert.equal((await advance('advance-first',3,readyAt)).replayed,true);
+  assert.deepEqual(await qread(),q1);
+  await assert.rejects(()=>advance('advance-first',4,readyAt),/request_collision/);
+  // Trusted external replenishment fixture: same account lock assumed.
+  await sql("update eq2_save_qa.saves set state=jsonb_set(state,'{character,gold}','33'),revision=revision+1 where account_id=$1",[qp.accountId]);
+  await sql("update eq2_save_qa.wallets set gold=33 where character_id=$1",[qp.characterId]);
+  const retryAt=readyAt+3600000;
+  const retry=(await advance('retry-head',4,retryAt)).receipt;
+  assert.deepEqual(retry.completed,[]);assert.equal(retry.state.active.endsAtMs,retryAt+32000);
+  await assert.rejects(()=>settleSaveProcessing(db,qp,retry.state.active.runId,'claim',retry.saveRevision,retryAt+32000),/queue_managed/);
+  const done=(await advance('finish-head',5,retryAt+32000)).receipt;
+  assert.deepEqual(done.completed,['blocked-8h']);
+  assert.equal((await qread()).state.inventory.stacks.find(x=>x.itemId==='EQ2_MOSS_CLOTH').quantity,3);
+  const later=retryAt+32000;
+  await enqueue('custom-30h','gathering',moss,108000,6,later);
+  await enqueue('tail','processing',weave,7200,7,later);
+  const capped=(await advance('offline-cap',8,later+48*3600000)).receipt;
+  assert.equal(capped.discardedMs,86400000);assert.deepEqual(capped.interrupted,['custom-30h']);
+  assert.equal(capped.state.active,null);assert.equal(capped.state.pending[0].id,'tail');
+  // Pending edits do not reserve stock. An original entry ID is permanent.
+  const afterCap=later+48*3600000;
+  const edit=(id,rev,operation,now=afterCap)=>editSaveQueue(db,qp,id,rev,operation,now,qKey);
+  const beforeEdit=await qread();
+  const resized=await edit('resize-tail',9,{kind:'duration',entryId:'tail',durationSeconds:14400});
+  assert.equal(resized.receipt.state.pending[0].durationSeconds,14400);
+  assert.deepEqual(await qread(),beforeEdit);
+  assert.equal((await edit('resize-tail',9,{kind:'duration',entryId:'tail',durationSeconds:14400})).replayed,true);
+  await assert.rejects(()=>edit('resize-tail',9,{kind:'duration',entryId:'tail',durationSeconds:7200}),/request_collision/);
+  await assert.rejects(()=>advance('resize-tail',9,afterCap),/request_collision/);
+  await assert.rejects(()=>edit('advance-first',3,{kind:'remove',entryId:'tail'}),/request_collision/);
+  await enqueue('new-gather','gathering',moss,7200,10,afterCap);
+  await assert.rejects(()=>edit('bad-order',11,{kind:'reorder',entryIds:['tail','tail']}),/invalid_order/);
+  await assert.rejects(()=>edit('bad-order',11,{kind:'reorder',entryIds:['new-gather','unknown']}),/invalid_order/);
+  await assert.rejects(()=>edit('late-edit',11,{kind:'remove',entryId:'tail'},afterCap+1),/advance_required/);
+  const moved=await edit('move-gather',11,{kind:'reorder',entryIds:['new-gather','tail']});
+  assert.deepEqual(moved.receipt.state.pending.map(x=>x.id),['new-gather','tail']);
+  const removes=await Promise.all(Array.from({length:16},()=>edit('remove-gather',12,{kind:'remove',entryId:'new-gather'})));
+  assert.equal(removes.filter(x=>!x.replayed).length,1);assert.deepEqual(removes[0].receipt.removed,['new-gather']);
+  assert.deepEqual(await qread(),beforeEdit);
+  assert.equal((await enqueue('new-gather','gathering',moss,7200,10,afterCap)).replayed,true);
+  // Replenishment fixture: three affordable batches, cancel after one.
+  await sql("update eq2_save_qa.saves set state=jsonb_set(state,'{character,gold}','99'),revision=revision+1 where account_id=$1",[qp.accountId]);
+  await sql("update eq2_save_qa.wallets set gold=99 where character_id=$1",[qp.characterId]);
+  await enqueue('after-cancel','gathering',moss,7200,13,afterCap);
+  const running=(await advance('start-cancellable',14,afterCap)).receipt;
+  assert.equal(running.state.active.entry.id,'tail');assert.equal(running.state.active.endsAtMs,afterCap+96000);
+  assert.equal((await qread()).state.character.gold,0);
+  await assert.rejects(()=>edit('wrong-child',15,{kind:'cancel-active',entryId:'after-cancel'},afterCap+32000),/active_entry_mismatch/);
+  await assert.rejects(()=>edit('resize-active',15,{kind:'duration',entryId:'tail',durationSeconds:7200}),/pending_entry_not_found/);
+  const cancels=await Promise.all(Array.from({length:16},()=>edit('cancel-tail',15,{kind:'cancel-active',entryId:'tail'},afterCap+32000)));
+  assert.equal(cancels.filter(x=>!x.replayed).length,1);
+  const cancelled=cancels[0].receipt;
+  assert.deepEqual(cancelled.cancelled,['tail']);assert.equal(cancelled.state.active,null);
+  assert.equal(cancelled.state.pending[0].id,'after-cancel');
+  const qc=await qread();assert.equal(qc.state.character.gold,66);
+  assert.equal(qc.state.inventory.stacks.find(x=>x.itemId==='EQ2_MOSS_CLOTH').quantity,4);
+  await db.close();db=new PGlite(dir);
+  assert.equal((await edit('cancel-tail',15,{kind:'cancel-active',entryId:'tail'},afterCap+32000)).replayed,true);
+  assert.deepEqual(await qread(),qc);
+  const endTime=afterCap+32000;
+  const following=(await advance('start-following',16,endTime)).receipt;
+  assert.equal(following.state.active.entry.id,'after-cancel');
+  const atFinish=following.state.active.endsAtMs;
+  const finished=(await edit('cancel-at-finish',17,{kind:'cancel-active',entryId:'after-cancel'},atFinish)).receipt;
+  assert.deepEqual(finished.completed,['after-cancel']);assert.deepEqual(finished.cancelled,[]);
+  assert.equal(finished.state.active,null);
+  assert.deepEqual((await qread()).state.account,qs.account);
+  console.log('PASS: immutable active terms, pending duration/reorder/remove, cross-operation receipt collisions, partial cancellation/refund, restart, exact finish claim');
+  console.log('PASS: duration presets, trusted capacity, saved gathering funds queued processing, blocked head starts at retry time, direct claims blocked, 16 retries, restart and single offline cap');
+  // Exact saved tool proof freezes legacy speed/XP, not a converted roll.
+  const tp={accountId:'tool-account',characterId:'tool-hero'},tk='legacy-tool-fixture-secret';
+  const roll={id:'legacy-copy',itemId:'COPPER_PICKAXE',ownerCharacterId:tp.characterId,rarity:'rare',quality:0,bonus:{stat:'xp',basisPoints:240},sourceReceiptKey:'legacy-receipt',createdAtMs:5};
+  const ts={character:{id:tp.characterId,gold:100,equippedToolIds:{mining:'COPPER_PICKAXE'},equippedToolIdsByTier:{mining:{1:'COPPER_PICKAXE'}},equippedToolInstanceIdsByTier:{mining:{1:roll.id}}},inventory:{capacity:6,stacks:[]},bank:{capacity:6,stacks:[]},overflow:{stacks:[]},otherCharacters:[],activity:null,account:{craftedGatheringToolInstances:[roll]}};
+  await sql("insert into eq2_save_qa.accounts(id) values($1)",[tp.accountId]);
+  await sql("insert into eq2_save_qa.characters values($1,$2)",[tp.characterId,tp.accountId]);
+  await sql("insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)",[tp.accountId,tp.characterId,JSON.stringify(ts)]);
+  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp,mining_xp) values($1,100,0,0,0,$2)",[tp.characterId,skill]);
+  await sql("insert into eq2_save_qa.gather_access values($1,$2,true)",[tp.characterId,node]);
+  const startTool=(rev=1,id='tool-run',now=1000)=>beginSaveGather(db,tp,{activityId:id,nodeId:node,expectedRevision:rev},now,tk);
+  await assert.rejects(()=>startTool(),/tool_conversion_required/);
+  await sql("insert into eq2_save_qa.gather_tool_proofs values($1,'mining',1,'COPPER_PICKAXE',$2,$3::jsonb)",[tp.characterId,roll.id,JSON.stringify({...roll,quality:1})]);
+  await assert.rejects(()=>startTool(),/tool_conversion_required/);
+  await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(roll)]);
+  const toolStart=await startTool();
+  assert.equal(toolStart.run.cycleMs,108984);assert.equal(toolStart.run.bonuses.xpBps,240);
+  assert.deepEqual(toolStart.run.legacyToolEffects.tools[0].sourceRoll,roll);
+  // A later equipment change does not change accepted run terms.
+  const changed=structuredClone(ts);changed.character.equippedToolIds={};changed.character.equippedToolIdsByTier={};changed.character.equippedToolInstanceIdsByTier={};
+  await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(changed)]);
+  const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,109984,tk);
+  assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,122);
+  assert.equal(toolClaim.receipt.result.next.cycleMs,108984);
+  const rare=structuredClone(ts);rare.account.craftedGatheringToolInstances[0].bonus={stat:'rarity',basisPoints:350};
+  await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(rare)]);
+  await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(rare.account.craftedGatheringToolInstances[0])]);
+  await assert.rejects(()=>startTool(5,'rare-run',200000),/rare_tool_authority_required/);
+  // Match every pinned training source to the authored JSON and review odds.
+  const {TRAINING_RARE_SOURCES,TRAINING_RARE_CATALOGUE_BLOB,freezeTrainingRareTerms}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-rare.js');
+  const {TRAINING_GATHER_SOURCES}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-gathering.js');
+  const catalogue=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../docs/2-0/gathering-v2-resource-families-review-v1.json'),'utf8'));
+  const {rareDiscoveryBasisPoints}=await import('../../tools/gathering-v2-resource-review.mjs');
+  assert.equal(TRAINING_RARE_SOURCES.length,15);assert.equal(TRAINING_GATHER_SOURCES.length,15);
+  for(const s of TRAINING_GATHER_SOURCES){
+   const target=catalogue.resources.find(x=>x.source.candidateNodeId===s.nodeId);
+   const item=catalogue.resources.find(x=>x.skill===target.skill&&x.tier===target.tier&&x.source.kind==='bonus_discovery');
+   for(const bps of [0,200,350,500,2000]){
+    const terms=freezeTrainingRareTerms(s,bps);
+    assert.equal(terms.itemId,item.itemId);assert.equal(terms.chanceBps,rareDiscoveryBasisPoints(target,item,10000,bps));
+   }
+  }
+  await sql("insert into eq2_save_qa.gather_rare_sources values($1,'WRONG_RARE',$2)",[node,TRAINING_RARE_CATALOGUE_BLOB]);
+  await assert.rejects(()=>startTool(5,'rare-run',200000),/rare_registration_mismatch/);
+  await sql("update eq2_save_qa.gather_rare_sources set item_id='EQ2_GATHER_SOLAR_DIAMOND' where node_id=$1",[node]);
+  const rareStart=await startTool(5,'rare-run',200000);
+  assert.equal(rareStart.run.rareTerms.chanceBps,155);assert.equal(rareStart.run.rareTerms.toolRareBps,350);
+  const endRare=200000+86400000,halfRare=200000+43200000;
+  const totalRare=calculateTrainingGatherReceipt(rareStart.run,true,endRare,tk);
+  const half=calculateTrainingGatherReceipt(rareStart.run,false,halfRare,tk);
+  const rest=calculateTrainingGatherReceipt(half.next,true,endRare,tk);
+  const {createHmac}=require('node:crypto');
+  let independent=0;
+  for(let i=0;i<totalRare.actions;i++){
+   const k=JSON.stringify([tp.accountId,tp.characterId,'rare-run',node,200000,i,'rare']);
+   if(createHmac('sha256',tk).update(k).digest().readUInt32BE(0)/4294967296<155/10000)independent++;
+  }
+  assert.ok(independent>0);assert.equal(totalRare.rare.quantity,independent);
+  assert.equal(half.rare.quantity+rest.rare.quantity,independent);
+  const tr=async()=> (await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[tp.accountId])).rows[0];
+  const beforeRare=await tr();
+  // One slot allows the base material but not a positive rare discovery.
+  await sql("update eq2_save_qa.saves set state=jsonb_set(state,'{inventory,capacity}','1') where account_id=$1",[tp.accountId]);
+  const blockedRare=await tr();
+  await assert.rejects(()=>claimSaveGather(db,tp,'rare-run',6,0,true,endRare,tk),/storage_full/);
+  assert.deepEqual(await tr(),blockedRare);
+  assert.equal((await sql("select count(*)::text from eq2_save_qa.gather_receipts where account_id=$1 and activity_id='rare-run'",[tp.accountId])).rows[0].count,'0');
+  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[tp.accountId,JSON.stringify(beforeRare.state)]);
+  const rareClaims=await Promise.all(Array.from({length:16},()=>claimSaveGather(db,tp,'rare-run',6,0,true,endRare,tk)));
+  assert.equal(rareClaims.filter(x=>!x.replayed).length,1);
+  assert.equal(rareClaims[0].receipt.result.rare.quantity,independent);
+  const afterRare=await tr();assert.equal(afterRare.revision,'7');
+  assert.equal(afterRare.state.inventory.stacks.find(x=>x.itemId==='EQ2_GATHER_SOLAR_DIAMOND').quantity,independent);
+  assert.deepEqual(afterRare.state.account,beforeRare.state.account);
+  await db.close();db=new PGlite(dir);
+  assert.equal((await claimSaveGather(db,tp,'rare-run',6,0,true,endRare,tk)).replayed,true);assert.deepEqual(await tr(),afterRare);
+  console.log('PASS: exact 15-source rare policy parity, registration mismatch, deterministic split and duplicate claims, atomic rare inventory rollback and restart');
   console.log('PASS: save-backed exact reservation, Gold mirror, multi-input refund, physical copy preservation, rollback and durable replay');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

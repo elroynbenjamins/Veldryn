@@ -14,7 +14,8 @@ export async function fetchActiveEventRuntime(nowMs=Date.now()):Promise<LiveEven
   const {data:auth,error:authError}=await supabase.auth.getSession();
   if(authError)throw authError;
   if(!auth.session)return undefined;
-  const {data,error}=await supabase.rpc('visible_live_events');
+  // PostgREST projects only fields this caller consumes; leave the legacy RPC and ordering intact.
+  const {data,error}=await supabase.rpc('visible_live_events').select('event_id,starts_at,ends_at,grace_ends_at,priority,modules').limit(1);
   if(error)throw error;
   const row=(data as ActiveEventRow[]|null)?.[0];
   if(!row)return undefined;

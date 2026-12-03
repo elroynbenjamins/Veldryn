@@ -1,0 +1,45 @@
+name: Hidden Frost Wyrm level 60 balance review
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/progression/v2/**'
+      - 'backend/src/server/combat/**'
+      - 'docs/2-0/choice-equipment-*.json'
+      - '.github/workflows/frost-wyrm-launch60-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  level60:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        pressure: [8000, 10000, 12000]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend build
+      - name: Execute level-60 T5 Frost Wyrm matrix
+        env:
+          FROST_WYRM_LAUNCH_REVIEW: '1'
+          FROST_WYRM_PRESSURE_BPS: ${{ matrix.pressure }}
+        run: |
+          set -o pipefail
+          node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js | tee frost-wyrm-launch60.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frost-wyrm-launch60-${{ matrix.pressure }}
+          path: frost-wyrm-launch60.log

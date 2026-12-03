@@ -18,16 +18,19 @@ import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-r
 
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
-const sourceMode=process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
+import {frostWyrmLaunchCandidateV2} from './frost-wyrm-launch-balance-review';
+const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1';
+const launchBoss=launchMode?frostWyrmLaunchCandidateV2(Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000')):undefined;
+const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
 const sourcePieces=sourceMode?loadCandidateEquipmentV2():[];
-const tiers=[1,2,3,4,5] as const;
-const levels=[10,25,40,55,75] as const; // candidate checkpoints, NOT wear gates
+const tiers:readonly (1|2|3|4|5)[]=launchMode?[5]:[1,2,3,4,5];
+const levels=launchMode?[10,25,40,50,60]:[10,25,40,55,75]; // candidate checkpoints, NOT wear gates
 const scale=[1,1.8,2.7,3.8,5.2] as const;
 const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
 const ceilings=Object.fromEntries(keys.map(k=>[k,1e8])) as Record<keyof CombatStats,number>;
 const affixLimits=Object.fromEntries(['attack_pct','defense_pct','max_hp_pct','haste_pp','crit_rate_pp','crit_damage_pct','accuracy_pp','evasion_pp','penetration_pp','ward_pp','shield_strength_pct','class_healing_pct','hex_potency_pct'].map(k=>[k,{min:.01,max:.1}])) as ServerAffixPolicyV2['limits'];
 type Kind='normal'|'elite'|'boss';
-const kinds:readonly Kind[]=['normal','elite','boss'];
+const kinds:readonly Kind[]=launchMode?['boss']:['normal','elite','boss'];
 type Arm='unallocated'|PathKind;
 const arms:readonly Arm[]=['unallocated',...PATHS];
 type Row={classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
@@ -103,10 +106,10 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const enemySkill:AbilityDefinition={id:'QA_REGIONAL_STRIKE',name:'Typed encounter probe',cooldownMs:6000,castTimeMs:800,priority:55,
       interruptible:true,target:'current_target',effects:[{kind:'damage',coeff:1.15,damageType:channel},
       ...(kind==='normal'?[]:[{kind:'dot' as const,coeff:.12,damageType:channel,durationMs:3000,tickMs:1000,tag:'qa_periodic'}])]};
-     const enemy:CombatantDefinition={id:'QA_ENEMY',name:'Synthetic '+kind,team:'enemies',role:'enemy',level,
+     const enemy:CombatantDefinition=launchBoss?launchBoss.enemy:{id:'QA_ENEMY',name:'Synthetic '+kind,team:'enemies',role:'enemy',level,
       stats:{maxHp:450*m*pressure,attackPower:18*m*Math.sqrt(pressure),defense:35*m*pressure,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},
       basicAttackMs:2500,basicAttackCoeff:.65,abilities:[enemySkill],boss:kind==='boss'};
-     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind,players:[actor],enemies:[enemy],maxDurationMs:kind==='normal'?30000:60000};
+     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind,players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
      const run=(ids:readonly string[])=>{
       const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
       return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:{
@@ -148,7 +151,17 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
   }
  }
 }
-assert.equal(comparisons,540);assert.equal(rows.length,2160);assert.equal(repeatChecks,18);
+assert.equal(comparisons,launchMode?36:540);assert.equal(rows.length,launchMode?144:2160);assert.equal(repeatChecks,18);
+if(launchMode){
+ assert.ok(rows.every(r=>r.level===60&&r.tier===5&&r.kind==='boss'&&r.spent<=59));
+ const optimized=rows.filter(r=>r.quality===75&&r.arm!=='unallocated');
+ const bySpec=Object.keys(CLASS_ROLES_V2).flatMap(classId=>SPECIALIZATIONS_V2.filter(s=>s.classId===classId).map(s=>{
+  const group=optimized.filter(r=>r.classId===classId&&r.spec===s.id);
+  return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct}))};
+ }));
+ const classesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!optimized.some(r=>r.classId===c&&r.victory));
+ console.log('FROST_WYRM_LAUNCH_REVIEW '+JSON.stringify({pressureBps:launchBoss!.pressureBps,boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
+}
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));
 const summary=tiers.flatMap(tier=>arms.map(arm=>{
  const group=rows.filter(r=>r.tier===tier&&r.arm===arm);
@@ -187,4 +200,4 @@ const matched=tiers.flatMap(tier=>['tank','damage','support'].flatMap(role=>PATH
   unusedElement:g.reduce((n,r)=>n+r.unusedElement,0)};
 })));
 console.log('CHOICE_TIER_MATRIX '+JSON.stringify({fixture:sourceMode?'SOURCE_LINKED_BASE_BUDGET_CANDIDATE_SYNTHETIC_FOES':'SYNTHETIC_QA_NOT_RELEASE_BALANCE',comparisons,cases:rows.length,distinctAllocations,repeatChecks,summary,byClass,matched}));
-console.log('PASS: 2160 matched real-engine encounters; '+(sourceMode?'source-linked candidate 9/10 slots':'10 synthetic slots')+', 9 classes, 18 specs, 5 tiers, 2 qualities, 3 enemy probes, 4 allocation arms.');
+console.log('PASS: '+rows.length+' matched real-engine encounters; '+(sourceMode?'source-linked candidate 9/10 slots':'10 synthetic slots')+', 9 classes, 18 specs, '+tiers.length+' tiers, 2 qualities, '+kinds.length+' enemy probes, 4 allocation arms.');

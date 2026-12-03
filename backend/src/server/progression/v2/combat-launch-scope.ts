@@ -1,5 +1,5 @@
 /** Hidden launch scope for combat 2.0, NOT a live unlock or reward authority.
- * Keep authored geography; story-only access is a separate narrow entitlement
+ * Preserve legacy geography separately; 2.0 Frostmarch ends at 60. Story-only access is a separate narrow entitlement
  * to finish the existing Frostmarch questline at the launch cap.
  */
 import {COMBAT_LEVEL_CAP_V2} from './combat-xp-curve';
@@ -9,8 +9,15 @@ export const COMBAT_LAUNCH_SCOPE_V2='combat-v2-launch60-frost-wyrm' as const;
 export const COMBAT_REGION_RANGES_V2=Object.freeze([
  {id:'ASTERFALL',min:1,max:25},
  {id:'SUNSCAR',min:26,max:50},
- {id:'FROSTMARCH',min:51,max:75},
+ {id:'FROSTMARCH',min:51,max:60},
 ] as const);
+/** Chapter IV shares level 60 as its future entry checkpoint; not launch content. */
+export const ASHLANDS_EXPANSION_V2=Object.freeze({id:'ASHLANDS',min:60,max:75,tier:6,releaseEnabled:false} as const);
+export const COMBAT_REGION_TIERS_V2=Object.freeze({ASTERFALL:[1,2],SUNSCAR:[3,4],FROSTMARCH:[5]} as const);
+export function isCombatTierLaunchEligibleV2(region:string,tier:number){
+ const tiers=COMBAT_REGION_TIERS_V2[region as keyof typeof COMBAT_REGION_TIERS_V2] as readonly number[]|undefined;
+ return Object.prototype.hasOwnProperty.call(COMBAT_REGION_TIERS_V2,region)&&!!tiers&&tiers.includes(tier);
+}
 export const FINAL_STORY_BOSS_V2=Object.freeze({
  id:'BOSS_003',name:'Frost Wyrm',region:'FROSTMARCH',areaId:'ZONE_015',
  requiredCombatLevel:COMBAT_LEVEL_CAP_V2,targetCombatLevel:COMBAT_LEVEL_CAP_V2,

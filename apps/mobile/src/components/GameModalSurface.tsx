@@ -13,7 +13,7 @@ type GameModalSurfaceProps=PropsWithChildren<{visible:boolean;onClose:()=>void;r
 
 export function GameModalSurface(props:GameModalSurfaceProps){
   const {visible,onClose,reduceMotion=false,presentation='sheet'}=props;
-  const rootInsets=useSafeAreaInsets(),systemReduced=useSystemReduceMotion();
+  const rootInsets=useSafeAreaInsets(),systemReduced=useSystemReduceMotion(visible);
   // A React Native Modal owns a separate native window on Android. Measure
   // safe areas inside that window, not against the underlying app screen.
   return <Modal visible={visible} transparent={presentation!=='fullscreen'} statusBarTranslucent navigationBarTranslucent={Platform.OS==='android'} animationType={reduceMotion||systemReduced?'none':'fade'} onRequestClose={onClose}>

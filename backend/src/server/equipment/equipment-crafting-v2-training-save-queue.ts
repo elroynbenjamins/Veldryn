@@ -2,14 +2,17 @@
  * No global command mount; service owns time, principal, RNG and capacity.
  */
 import {createHash} from 'node:crypto';
+import type {CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
+import {reserveSaveAssemblyQA,claimSaveAssemblyQA,cancelSaveAssemblyQA} from './equipment-crafting-v2-core-assembly-save-sql';
 import {assertNoSaveAssembly,lockSaveTrainingOwner,readSaveTrainingSnapshot,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
 import {TRAINING_GATHER_SOURCES,trainingGatherKeyDigest} from './equipment-crafting-v2-training-gathering';
 import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
-import {TRAINING_QUEUE_PRESETS,TRAINING_QUEUE_MAX_SECONDS,TRAINING_QUEUE_OFFLINE_MS,type QueueEntry} from './equipment-crafting-v2-training-queue';
+import {TRAINING_QUEUE_PRESETS,TRAINING_QUEUE_MAX_SECONDS,TRAINING_QUEUE_OFFLINE_MS,type QueueEntry as LegacyQueueEntry} from './equipment-crafting-v2-training-queue';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 export const SAVE_QUEUE_RELEASED=false as const;
 export const SAVE_QUEUE_PRESETS=TRAINING_QUEUE_PRESETS;
+export type QueueEntry=LegacyQueueEntry|Readonly<{id:string;kind:'assembly';targetId:string;durationSeconds:number}>;
 type Active={entry:QueueEntry;runId:string;endsAtMs:number;runRevision:number};
 type State={pending:QueueEntry[];active:Active|null;revision:number;lastAdvancedAtMs:number;blocked:string|null};
 type Receipt={state:State;completed:string[];interrupted:string[];discardedMs:number;saveRevision:number};
@@ -21,10 +24,11 @@ const scoped=(sql:StarterSqlTransaction):StarterSqlDatabase=>({transaction:fn=>f
 function validate(p:StarterPrincipal,requestId:string,revision:number,now:number){
  if(!id(p.accountId)||!id(p.characterId)||!id(requestId)||!int(revision)||!int(now))fail('invalid_request');
 }
-function validateEntry(e:QueueEntry){
+function validateEntry(e:QueueEntry,catalogue?:CoreCatalogue){
  if(!e||!id(e.id)||!id(e.targetId)||!int(e.durationSeconds)||e.durationSeconds<1||e.durationSeconds>TRAINING_QUEUE_MAX_SECONDS)fail('invalid_entry');
  if(e.kind==='gathering'){if(!TRAINING_GATHER_SOURCES.some(s=>s.nodeId===e.targetId))fail('unknown_node');}
  else if(e.kind==='processing'){const r=processingRecipe(e.targetId);if(!r||e.durationSeconds<r.seconds)fail('invalid_recipe_duration');}
+ else if(e.kind==='assembly'){const r=catalogue?.lookup(e.targetId);if(!r||e.durationSeconds!==r.terms.seconds)fail('invalid_assembly_duration');}
  else fail('invalid_kind');
 }
 async function load(sql:StarterSqlTransaction,p:StarterPrincipal,now:number){
@@ -41,8 +45,8 @@ async function ensureNoManualActivity(sql:StarterSqlTransaction,p:StarterPrincip
  if((await sql.query("select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null union all select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('manual_activity_active');
 }
 /** Entitlement capacity is read from the locked fixture account, never the request. */
-export async function enqueueSaveActivity(db:StarterSqlDatabase,p:StarterPrincipal,entry:QueueEntry,expectedRevision:number,now:number){
- validateEntry(entry);validate(p,entry.id,expectedRevision,now);
+export async function enqueueSaveActivity(db:StarterSqlDatabase,p:StarterPrincipal,entry:QueueEntry,expectedRevision:number,now:number,catalogue?:CoreCatalogue){
+ validateEntry(entry,catalogue);validate(p,entry.id,expectedRevision,now);
  return db.transaction(async sql=>{
   const {s}=await load(sql,p,now);
   const old=(await sql.query<{entry:QueueEntry;expected_revision:string}>('select entry,expected_revision::text from eq2_save_qa.activity_queue_entries where character_id=$1 and entry_id=$2',[p.characterId,entry.id])).rows[0];
@@ -61,13 +65,19 @@ export async function enqueueSaveActivity(db:StarterSqlDatabase,p:StarterPrincip
   await persist(sql,p,s);return {replayed:false,state:s};
  });
 }
-const readiness=new Set(['eq2_save_processing_route_unavailable','eq2_save_processing_profession_level','eq2_save_processing_tool_conversion_required','eq2_save_processing_rare_tool_authority_required','eq2_save_processing_insufficient_material','eq2_save_processing_insufficient_gold','eq2_owned_stock_profession_level','eq2_owned_stock_insufficient_gold','eq2_owned_stock_insufficient_material']);
-async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,e:QueueEntry,now:number,key:string){
+const readiness=new Set(['eq2_save_processing_route_unavailable','eq2_save_processing_profession_level','eq2_save_processing_tool_conversion_required','eq2_save_processing_rare_tool_authority_required','eq2_save_processing_insufficient_material','eq2_save_processing_insufficient_gold','eq2_owned_stock_profession_level','eq2_owned_stock_insufficient_gold','eq2_owned_stock_insufficient_material','eq2_save_assembly_profession_level','eq2_save_assembly_blueprint_not_owned','eq2_save_assembly_insufficient_gold','eq2_save_assembly_insufficient_material','eq2_save_assembly_unregistered_material','eq2_save_queue_assembly_catalogue_required','eq2_save_queue_invalid_assembly_duration']);
+async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,e:QueueEntry,now:number,key:string,catalogue?:CoreCatalogue){
  const v=await readSaveTrainingSnapshot(sql,p),runId='q-'+createHash('sha256').update(JSON.stringify([p.accountId,p.characterId,e.id])).digest('hex');
  if(e.kind==='gathering'){
   await beginSaveGather(scoped(sql),p,{activityId:runId,nodeId:e.targetId,expectedRevision:v.revision},now,key,true);
   const endsAtMs=now+e.durationSeconds*1000;if(!int(endsAtMs))fail('invalid_duration');
   return {entry:e,runId,endsAtMs,runRevision:0};
+ }
+ if(e.kind==='assembly'){
+  if(!catalogue)return fail('assembly_catalogue_required');
+  validateEntry(e,catalogue);
+  const r=await reserveSaveAssemblyQA(scoped(sql),catalogue,p,{requestId:runId,recipeId:e.targetId,expectedRevision:v.revision},now,key,true);
+  return {entry:e,runId,endsAtMs:r.job.finishesAtMs,runRevision:0};
  }
  const batches=saveTrainingAffordableBatches(v,e.targetId,e.durationSeconds);
  const r=await reserveSaveProcessing(scoped(sql),p,{requestId:runId,recipeId:e.targetId,batches,expectedRevision:v.revision},now,true);
@@ -79,13 +89,20 @@ async function settle(sql:StarterSqlTransaction,p:StarterPrincipal,a:Active,at:n
   const r=await claimSaveGather(scoped(sql),p,a.runId,v.revision,a.runRevision,stop,at,key,true);
   return {...a,runRevision:r.receipt.result.next.revision};
  }
+ if(a.entry.kind==='assembly'){
+  if(stop){
+   if(at>=a.endsAtMs)await claimSaveAssemblyQA(scoped(sql),p,a.runId,v.revision,at,key,true);
+   else await cancelSaveAssemblyQA(scoped(sql),p,a.runId,v.revision,at,key,true);
+  }
+  return a;
+ }
  if(stop)await settleSaveProcessing(scoped(sql),p,a.runId,at>=a.endsAtMs?'claim':'cancel',v.revision,at,true);
  return a;
 }
 /** Single 24h budget across children. No retroactive work for blocked heads.
  * At cap, settle eligible work and refund unfinished processing; tail remains.
  */
-export async function advanceSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,expectedRevision:number,now:number,key:string){
+export async function advanceSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,expectedRevision:number,now:number,key:string,catalogue?:CoreCatalogue){
  validate(p,requestId,expectedRevision,now);trainingGatherKeyDigest(key);
  return db.transaction(async sql=>{
   const {s}=await load(sql,p,now);
@@ -104,7 +121,7 @@ export async function advanceSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,
     if(!s.pending.length||cursor>end||(discardedMs>0&&cursor===end))break;
     await sql.query('savepoint eq2_save_queue_start');
     try{
-     s.active=await activate(sql,p,s.pending[0],cursor,key);
+     s.active=await activate(sql,p,s.pending[0],cursor,key,catalogue);
      await sql.query('release savepoint eq2_save_queue_start');s.pending.shift();
     }catch(error){
      await sql.query('rollback to savepoint eq2_save_queue_start');await sql.query('release savepoint eq2_save_queue_start');
@@ -159,7 +176,7 @@ function canonicalEdit(edit:SaveQueueEdit):SaveQueueEdit{
  * exactly the selected active child up to the trusted clock/offline cap, and
  * never starts the tail implicitly. Completed-at-boundary work is a claim,
  * not a refund. Keep the queue edit receipt and all child writes atomic. */
-export async function editSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,expectedRevision:number,rawEdit:SaveQueueEdit,now:number,key:string){
+export async function editSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,expectedRevision:number,rawEdit:SaveQueueEdit,now:number,key:string,catalogue?:CoreCatalogue){
  validate(p,requestId,expectedRevision,now);trainingGatherKeyDigest(key);
  const edit=canonicalEdit(rawEdit),fingerprint=JSON.stringify(edit);
  return db.transaction(async sql=>{
@@ -193,7 +210,7 @@ export async function editSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,req
     if(i<0)fail('pending_entry_not_found');
     if(edit.kind==='remove'){removed.push(edit.entryId);s.pending.splice(i,1);}
     else if(edit.kind==='duration'){
-     const entry={...s.pending[i],durationSeconds:edit.durationSeconds};validateEntry(entry);
+     const entry={...s.pending[i],durationSeconds:edit.durationSeconds};validateEntry(entry,catalogue);
      if(!int(now+entry.durationSeconds*1000))fail('invalid_duration');
      s.pending[i]=entry;
     }

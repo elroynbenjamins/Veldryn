@@ -79,7 +79,7 @@ async function run(){
 }
 async function saveBacked(){
  const db=new PGlite();await db.waitReady;
- const {reserveSaveAssemblyQA,claimSaveAssemblyQA,SAVE_ASSEMBLY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
+ const {reserveSaveAssemblyQA,claimSaveAssemblyQA,cancelSaveAssemblyQA,SAVE_ASSEMBLY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
  const {reserveSaveProcessing,settleSaveProcessing,beginSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
  assert.equal(SAVE_ASSEMBLY_RELEASED,false);
  const state={character:{id:p.characterId,gold:1000},inventory:{capacity:12,stacks:[{itemId:'GREENWOOD_LOG',quantity:9},{itemId:'COPPER_ORE',quantity:1}]},bank:{capacity:12,stacks:[{itemId:'COPPER_ORE',quantity:1}]},overflow:{stacks:[]},activity:null,account:{entitlements:{vip:true},premiumCurrencyBalance:42},otherCharacters:[]};
@@ -112,6 +112,47 @@ async function saveBacked(){
   const end=await read();assert.equal(end.save.revision,'5');assert.equal(end.wallet.tailoring_xp,'200');assert.equal(end.wallet.woodcutting_xp,'63');
   assert.equal(claims[0].result.mayMint,false);assert.equal(claims[0].result.mayEquip,false);assert.deepEqual(end.save.state.account,state.account);
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'1');
+  // Refill artificial fixture stock, then verify exact cancellation funding.
+  const seeded=structuredClone(end.save.state);
+  seeded.inventory.stacks=[{itemId:'COPPER_ORE',quantity:1},{itemId:'EQ2_GREENWOOD_PLANK',quantity:3}];
+  seeded.bank.stacks=[{itemId:'COPPER_ORE',quantity:1}];
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(seeded)]);
+  const beforeCancel=await read();
+  await reserveSaveAssemblyQA(db,catalogue,p,{...request,requestId:'cancel-gear',expectedRevision:5},130000,key);
+  const held=await read();
+  const full=structuredClone(held.save.state);full.inventory.capacity=0;
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(full)]);
+  const blocked=await read();
+  await assert.rejects(()=>cancelSaveAssemblyQA(db,p,'cancel-gear',6,131000,key),/storage_full/);
+  assert.deepEqual(await read(),blocked);
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(held.save.state)]);
+  await assert.rejects(()=>cancelSaveAssemblyQA(db,p,'cancel-gear',6,190000,key),/claim_required/);
+  const refunds=await Promise.all(Array.from({length:16},()=>cancelSaveAssemblyQA(db,p,'cancel-gear',6,150000,key)));
+  assert.equal(refunds.filter(r=>!r.replayed).length,1);
+  const refunded=await read();
+  assert.equal(refunded.save.revision,'7');assert.deepEqual(refunded.wallet,beforeCancel.wallet);
+  assert.deepEqual(refunded.save.state,beforeCancel.save.state);
+  await assert.rejects(()=>claimSaveAssemblyQA(db,p,'cancel-gear',6,190000,key),/terminal_collision/);
+  // One indivisible craft in the saved duration queue. Never repeat or
+  // pad a duration; no user-supplied catalogue or private RNG on live routes.
+  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue}=require(build+'equipment/equipment-crafting-v2-training-save-queue.js');
+  const e={id:'queue-gear',kind:'assembly',targetId:request.recipeId,durationSeconds:60};
+  await assert.rejects(()=>enqueueSaveActivity(db,p,{...e,durationSeconds:120},0,200000,catalogue),/invalid_assembly_duration/);
+  await enqueueSaveActivity(db,p,e,0,200000,catalogue);
+  const started=await advanceSaveQueue(db,p,'queue-start',1,200000,key,catalogue);
+  assert.equal(started.receipt.state.active.entry.id,e.id);
+  const runId=started.receipt.state.active.runId;
+  await assert.rejects(()=>cancelSaveAssemblyQA(db,p,runId,8,210000,key),/queue_managed/);
+  const cancelled=await editSaveQueue(db,p,'queue-cancel',2,{kind:'cancel-active',entryId:e.id},210000,key,catalogue);
+  assert.deepEqual(cancelled.receipt.cancelled,[e.id]);
+  assert.deepEqual((await read()).save.state,beforeCancel.save.state);
+  await enqueueSaveActivity(db,p,{...e,id:'queue-gear-2'},3,220000,catalogue);
+  const completed=await advanceSaveQueue(db,p,'queue-finish',4,280000,key,catalogue);
+  assert.deepEqual(completed.receipt.completed,['queue-gear-2']);
+  assert.equal(completed.receipt.state.active,null);
+  assert.equal((await read()).wallet.tailoring_xp,'400');
+  assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'2');
+  console.log('PASS: cancellation rollback and 16 duplicate refunds, exact queue duration, manual claim exclusion, queue cancellation and completion');
   console.log('PASS: save-backed assembly spends processing output and split storage once, excludes parallel activity, preserves account data and returns disabled candidate');
  }finally{await db.close();}
 }

@@ -65,7 +65,7 @@ export function take(state:Json,key:'inventory'|'bank',itemId:string,qty:number)
  if(left!==0)fail('insufficient_material');
  state[key]={...s.raw,stacks:next};
 }
-function credit(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
+export function credit(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
  if(!int(qty))fail('invalid_credit');if(!qty)return;
  const s=store(state,key);const i=s.rows.findIndex(r=>r.itemId===itemId&&r.instanceId===undefined);
  if(i>=0){const r=s.rows[i];if(!int(r.quantity)||r.quantity<1)return fail('invalid_stack');s.rows[i]={...r,quantity:sum(r.quantity,qty)};}

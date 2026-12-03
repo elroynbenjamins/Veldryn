@@ -90,7 +90,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   const [marksShopSnapshot,setMarksShopSnapshot]=useState<DungeonMarksShopSnapshot|null>(null);
   const [marksShopError,setMarksShopError]=useState('');
   const [marksShopLoading,setMarksShopLoading]=useState(false);
-  const [foreground,setForeground]=useState(AppState.currentState==='active');
+  const [foreground,setForeground]=useState(AppState.currentState==='active'||AppState.currentState===null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [syncError,setSyncError]=useState('');
@@ -316,11 +316,11 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   useEffect(()=>{let cancelled=false;if(coopLiveReadyEnabled&&entrySource.kind==='real')void coopClient.liveQueue().then(value=>{if(!cancelled&&value.ticket&&['queued','reserved'].includes(value.ticket.status))setShowLive(true);}).catch(()=>{});return()=>{cancelled=true;};},[entrySource]);
   useEffect(()=>{if(entrySource.kind==='real')void coopClient.hasPending().then(setPending).catch(()=>{});},[entrySource]);
   useEffect(()=>{
-    if(!showRecruitment)return;
+    if(!showRecruitment||!foreground||entrySource.kind!=='real'||run||eventRun)return;
     let stopped=false,inFlight=false;
     const refreshBoard=async()=>{if(stopped||inFlight)return;inFlight=true;try{const posts=await coopClient.liveRecruitment();if(!stopped)setEntry(current=>current?{...current,liveRecruitment:posts}:current);}catch{}finally{inFlight=false;}};
     void refreshBoard();const timer=setInterval(()=>void refreshBoard(),15_000);return()=>{stopped=true;clearInterval(timer);};
-  },[showRecruitment]);
+  },[showRecruitment,foreground,entrySource.kind,run?.runId,eventRun?.runId]);
   const syncRunId=eventRun?.runId??run?.runId;
   const syncMode=eventRun?'event':run?.mode??'qmode';
   const syncPhase=eventRun?.phase??run?.phase;

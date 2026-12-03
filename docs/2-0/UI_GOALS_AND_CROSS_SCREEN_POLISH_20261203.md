@@ -13,3 +13,6 @@ Private UI 2.0 review only. Quests has story/daily/weekly/monthly objectives and
 
 ## Audit / blockers
 Pass 17 head cba14d7047d2f48f000949c8d05ea2ef0b05ce25: all 12 PR workflows failed. Mobile UX job 144153557574 reports missing equipment-v2-catalog and equipment-v2-recipes imports in equipment-browser-v2-preview and nullable state.character in game.ts:311. Mobile core job 144153557349 reports gameplay and co-op generated Edge bundles out of sync. These are build blockers, not proof of device UX. Do not mask errors, fabricate catalogue content, regenerate partial bundles or merge. Resolve on core integration branch, regenerate both bundles from full shared source, rerun CI. Device matrix 320/360/390/430dp, 1.0/1.3/1.6 font scale, TalkBack/VoiceOver, 0→1→many combat effects, locked/empty/claim-ready/claiming states remain mandatory. Source tests are not compiled or native QA.
+
+## Follow-up refinement
+Seasonal dungeon shortcut explicitly starts on Seasonal rather than Solo. Standalone recipe/loadout headings remain available, but are suppressed when the parent owns the heading. Five-tab bars use three columns at ordinary font scale on widths >=360, reducing three rows to two. Expedition rows avoid empty portrait boxes; missing ally artwork retains the portrait footprint. Source regressions cover the revised shell entry.

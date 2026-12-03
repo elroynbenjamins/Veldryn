@@ -35,7 +35,7 @@ function routeFor(drafts:readonly Draft[],slots:number,auto:boolean,category:Cat
   availablePresets:drafts.map((_,i)=>({id:presetId(i),slotIndex:i}))});
 }
 const gearCount=(d:Draft)=>Object.values(d.gear).filter(v=>v!=='None').length;
-export function ActivityLoadoutPreview(){
+export function ActivityLoadoutPreview({hideHeading=false}:{hideHeading?:boolean}={}){
  const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>=1.25;
  const [slots,setSlots]=useState(3),[auto,setAuto]=useState(true),[drafts,setDrafts]=useState(initial);
  const [active,setActive]=useState<ActivePreview|null>(null),[target,setTarget]=useState<Category>('mining'),[editing,setEditing]=useState<number|null>(null);
@@ -53,7 +53,7 @@ export function ActivityLoadoutPreview(){
  const routeLabel=route.decision==='candidate'?'Assigned loadout will apply':route.decision==='locked'?'Assigned slot is locked':route.decision==='missing'?'Assigned preset unavailable':route.decision==='manual'?'Automatic switching off':'No assigned loadout';
  const chip=(text:string,selected:boolean,onPress:()=>void)=><Pressable key={text} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={[s.chip,{borderColor:selected?C.selectionLine:C.line,backgroundColor:selected?C.selection:C.panel}]}><Text style={[typography.body,{color:selected?gameplayAccentV2(C,'inventory'):C.text}]}>{text}</Text></Pressable>;
  return <View style={s.root}>
-  <Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,'inventory')}]}>Activity loadouts</Text>
+  {!hideHeading?<Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,'inventory')}]}>Activity loadouts</Text>:null}
   <Text style={[typography.caption,{color:C.muted}]}>Private fixture · no player save, equipment activation or rewards.</Text>
   <StatStripV2 domain="inventory" items={[{label:'Available slots',value:slots+'/5'},{label:'Automatic switching',value:auto?'On':'Off'}]}/>
   <SectionV2 title="Active activity" domain={active?.category==='combat'?'combat':'gathering'}>

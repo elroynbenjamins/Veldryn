@@ -12,8 +12,8 @@ import {DungeonHero,DungeonPartyRoles} from './coop/DungeonPreparation';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography} from '../theme/theme';
 type Mode='solo'|'group'|'endurance'|'seasonal';
-export function WorldDungeonHubV2(){
- const C=useGameTheme(),[mode,setMode]=useState<Mode>('solo'),[expanded,setExpanded]=useState<string|null>(null),[catalog,setCatalog]=useState<{dungeons:CoopDungeonProjection[];eventExpeditions:CoopEventExpeditionPreview[]}|null>(null),[failed,setFailed]=useState(false);
+export function WorldDungeonHubV2({initialMode='solo'}:{initialMode?:Mode}={}){
+ const C=useGameTheme(),[mode,setMode]=useState<Mode>(initialMode),[expanded,setExpanded]=useState<string|null>(null),[catalog,setCatalog]=useState<{dungeons:CoopDungeonProjection[];eventExpeditions:CoopEventExpeditionPreview[]}|null>(null),[failed,setFailed]=useState(false);
  useEffect(()=>{let mounted=true;createCoopDungeonFixtureSource('en').load().then(data=>{if(mounted)setCatalog({dungeons:[...data.dungeons],eventExpeditions:[...data.eventExpeditions]})}).catch(()=>{if(mounted)setFailed(true)});return()=>{mounted=false};},[]);
  const [prepare,setPrepare]=useState<CoopDungeonProjection|null>(null),[tier,setTier]=useState<1|2|3|4|5>(1),[details,setDetails]=useState<'party'|'route'|'rewards'>('party');
  const frost=seasonalEventExpeditionInfo('EVT_ANNUAL_012_2026');

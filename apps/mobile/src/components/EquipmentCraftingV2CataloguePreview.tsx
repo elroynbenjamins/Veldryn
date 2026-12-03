@@ -13,13 +13,13 @@ import type {ThemeColors} from '../theme/theme';
 /** Detached internal preview only. No public route, item grant, purchase or craft command.
  * The caller may supply approved canonical-ID artwork; otherwise show a text slot marker.
  */
-type Props={activeClass?:ClassId;profession?:'smithing'|'tailoring';textScale?:number;
+type Props={activeClass?:ClassId;profession?:'smithing'|'tailoring';textScale?:number;hideHeading?:boolean;
  renderArtwork?:(itemId:string,size:number)=>ReactNode;onInspect?:(id:string)=>void};
 const slotNames:Record<GearSlot,string>={helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',weapon:'Weapon',offhand:'Off-hand',cape:'Cape',amulet:'Amulet',ring:'Ring'};
 const className=(id:string)=>id.toLowerCase().split('_').map(s=>s[0]?.toUpperCase()+s.slice(1)).join(' ');
 type FilterKey='tier'|'classScope'|'slot'|'membership';
 type Row={kind:'item';piece:EquipmentV2CraftablePiece}|{kind:'set';group:ReturnType<typeof equipmentBrowserSetsV2>[number]};
-export function EquipmentCraftingV2CataloguePreview({activeClass,profession,textScale=1,renderArtwork,onInspect}:Props){
+export function EquipmentCraftingV2CataloguePreview({activeClass,profession,textScale=1,hideHeading=false,renderArtwork,onInspect}:Props){
  const C=useGameTheme(),s=useMemo(()=>style(C),[C]),{width,fontScale}=useWindowDimensions();
  const stacked=width<350||Math.max(fontScale,textScale)>=1.3;
  const [filters,setFilters]=useState<EquipmentBrowserFiltersV2>(defaultEquipmentBrowserFiltersV2);
@@ -55,7 +55,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  return <View style={s.root}>
   <FlatList data={rows} keyExtractor={row=>row.kind==='item'?row.piece.id:row.group.set.id}
    initialNumToRender={10} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={s.list}
-   ListHeaderComponent={<View style={s.header}><Text accessibilityRole="header" style={s.title}>{profession==='tailoring'?'Tailoring':profession==='smithing'?'Smithing':'Equipment'} 2.0</Text><Text style={s.note}>Internal preview · authored recipes only · no crafting enabled</Text>
+   ListHeaderComponent={<View style={s.header}>{!hideHeading?<Text accessibilityRole="header" style={s.title}>{profession==='tailoring'?'Tailoring':profession==='smithing'?'Smithing':'Equipment'} 2.0</Text>:null}<Text style={s.note}>Internal preview · authored recipes only · no crafting enabled</Text>
    <TextInput value={filters.search} onChangeText={search=>setFilters(prev=>({...prev,search}))} accessibilityLabel="Search equipment" placeholder="Search equipment…" placeholderTextColor={C.muted} style={s.search}/>
    <View style={s.chips}>{chip('Items',mode==='items',()=>setMode('items'))}{chip('Sets',mode==='sets',()=>{setMode('sets');setExpandedFilter(null);setSetBonusesOpen(false);})}</View>
    <View style={s.fields}>

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const shell=read('src/dev/GameShellV2Review.tsx'),d=read('src/components/WorldDungeonHubV2.tsx'),e=read('src/components/WorldEncounterHubV2.tsx'),b=read('src/components/WorldBossBattleStage.tsx');
-assert.ok(shell.includes("open('World','dungeons')"));assert.ok(shell.includes("owner==='World'&&id==='dungeons'?null:id"));assert.ok(shell.includes("active==='World'&&section==='dungeons'&&!query.trim()?<WorldDungeonHubV2/>"));
+assert.ok(shell.includes("open('World','dungeons')"));assert.ok(shell.includes("owner==='World'&&id==='dungeons'?null:id"));assert.ok(shell.includes("active==='World'&&section==='dungeons'&&!query.trim()?<WorldDungeonHubV2 key={dungeonMode} initialMode={dungeonMode}/>"));
 for(const name of ['Solo','Group','Endurance','Seasonal'])assert.ok(d.includes("label:'"+name+"'"));
 assert.match(d,/createCoopDungeonFixtureSource/);assert.match(d,/No dungeon start or matchmaking/);
 assert.match(e,/decodeWorldBossReadOnlyStatusV46/);assert.match(e,/decodePartyEventReadTransportV39/);assert.match(e,/Verified event status unavailable/);assert.match(e,/partyEventSupplyProgress/);

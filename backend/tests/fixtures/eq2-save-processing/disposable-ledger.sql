@@ -123,3 +123,9 @@ alter table eq2_save_qa.special_scout_receipts enable row level security;
 revoke all on eq2_save_qa.special_scout_reservations,eq2_save_qa.special_scout_receipts from public;
 create trigger immutable_special_scout_reservation before update or delete on eq2_save_qa.special_scout_reservations for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
 create trigger immutable_special_scout_receipt before update or delete on eq2_save_qa.special_scout_receipts for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+
+-- Disposable exact combat snapshot binding; no production relation.
+create table eq2_save_qa.combat_activity_bindings(activity_id text primary key references eq2_save_qa.external_activity_leases(activity_id),account_id text not null,character_id text not null,snapshot_digest text not null check(length(snapshot_digest)=64),source_revision bigint not null check(source_revision>=0),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create trigger immutable_combat_activity_binding before update or delete on eq2_save_qa.combat_activity_bindings for each row execute function eq2_save_qa.guard_external_completion();
+alter table eq2_save_qa.combat_activity_bindings enable row level security;
+revoke all on eq2_save_qa.combat_activity_bindings from public;

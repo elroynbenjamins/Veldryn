@@ -51,6 +51,9 @@ export interface CombatV2RewardSqlStoreDeps {
  readonly writers:CombatV2RewardWriters;
  /** Explicitly server-approved policy versions; no implicit defaults. */
  readonly approvedPolicyIds:readonly string[];
+ /** Disposable saved-state activity bridge only. Called once on the pinned
+  * first-write transaction, before grants; no independent commit permitted. */
+ readonly prepareActivitySettlementQA?:(tx:CombatV2RewardSqlTransaction,scope:TrustedSoloIdentityV2,receipt:SoloRewardReceiptV2)=>Promise<void>;
  /** Hidden Gold-only projection rehearsal; never enabled by public routes. */
  readonly canonicalGoldReviewOnly?:true;
  /** Hidden account Essence-only projection rehearsal, mutually exclusive with Gold. */
@@ -544,6 +547,8 @@ export function transactionalSoloRewardStoreV2(
  if(canonicalModes>1)fail('currency_review_modes_conflict');
  if(canonicalClaimedHistoryReviewOnly&&canonicalModes!==1)fail('history_requires_canonical_review_mode');
  if(canonicalMixedReviewOnly&&!canonicalClaimedHistoryReviewOnly)fail('mixed_review_requires_claimed_history');
+ const prepareActivitySettlementQA=deps.prepareActivitySettlementQA;
+ if(prepareActivitySettlementQA!==undefined&&(typeof prepareActivitySettlementQA!=='function'||canonicalModes!==0))fail('activity_bridge_requires_disposable_writers');
  const applyGrant=deps.writers.applyGrant.bind(deps.writers);
  const appendInbox=deps.writers.appendInbox.bind(deps.writers);
  return {
@@ -623,6 +628,7 @@ export function transactionalSoloRewardStoreV2(
     // validateReceipt already pins every source to its exact receipt index.
     // Each writer reads the new locked revision, so all grants remain atomic,
     // with one revision increment per grant and exactly one history/receipt.
+    if(prepareActivitySettlementQA)await prepareActivitySettlementQA(grantTx,clone(scope),clone(receipt));
     for(const grant of receipt.grants){
      const proof=canonicalGoldReviewOnly||(canonicalMixedReviewOnly&&grant.kind==='gold')
       ?await creditCanonicalGoldReview(grantTx,scope,grant)

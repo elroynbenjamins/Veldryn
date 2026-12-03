@@ -65,6 +65,39 @@ async function run(){
   const oldStarter=grant(5);await apply(starter,oldStarter);await assert.rejects(()=>apply(saved,oldStarter),/material_route_conflict/);
   assert.deepEqual(await read(),processed);
   await apply(saved,blocked);assert.equal((await read()).save.revision,'5');
+  // Real transactional reward store, synthetic persisted snapshot and quote.
+  // Closing ownership before the grant is safe only within this transaction.
+  const {transactionalSoloRewardStoreV2}=require(build+'combat/v2/solo-reward-transactional-store.js');
+  const {enemyV2SnapshotDigest}=require(build+'combat/v2/enemy-engine-authority.js');
+  const {bindSavedCombatActivityQA,savedCombatActivitySettlementHookQA,SAVE_COMBAT_ACTIVITY_RELEASED}=require(build+'equipment/equipment-crafting-v2-combat-activity-save-sql.js');
+  assert.equal(SAVE_COMBAT_ACTIVITY_RELEASED,false);
+  assert.throws(()=>savedCombatActivitySettlementHookQA(),/disabled/);
+  await db.exec("create table private.combat_v2_solo_snapshots_v1(encounter_id text primary key,account_id uuid,character_id uuid,snapshot_digest text,payload jsonb);create table private.combat_v2_solo_reward_receipts_v1(encounter_id text primary key,account_id uuid,character_id uuid,source_key text unique,snapshot_digest text,outcome_digest text,grant_digest text,receipt_digest text,policy_id text,receipt jsonb)");
+  const linked={...scope,encounterId:'QA_LINKED_COMBAT'},snapshotBody={...linked,gameRevision:5},snapshotDigest=enemyV2SnapshotDigest(snapshotBody);
+  await q('insert into private.combat_v2_solo_snapshots_v1 values($1,$2,$3,$4,$5::jsonb)',[linked.encounterId,linked.accountId,linked.characterId,snapshotDigest,JSON.stringify({...snapshotBody,snapshotDigest})]);
+  await assert.rejects(()=>bindSavedCombatActivityQA(db,linked,4,50000),/snapshot_revision/);
+  const binding=await bindSavedCombatActivityQA(db,linked,5,50000);assert.equal(binding.lease.start_revision,'6');
+  assert.equal((await bindSavedCombatActivityQA(db,linked,5,50000)).replayed,true);
+  const linkedGrant={kind:'material',resourceId:'WISP_DUST',amount:3,grantSourceId:'combat-v2:solo:'+linked.encounterId+':0'};
+  const body={schemaVersion:1,...linked,sourceKey:'combat-v2:solo:'+linked.encounterId,snapshotDigest,outcomeDigest:'a'.repeat(64),policyId:'fixture-linked-policy',grants:[linkedGrant],grantDigest:enemyV2SnapshotDigest([linkedGrant])};
+  const receipt={...body,receiptDigest:enemyV2SnapshotDigest(body)};
+  // PGlite fixture is sequential here; the real store owns BEGIN/COMMIT.
+  const pool={async connect(){return {query:async(sql,params)=>sql.includes('pg_advisory_xact_lock')?{rows:[]}:db.query(sql,params),release(){}};}};
+  const hook=savedCombatActivitySettlementHookQA(true,51000);
+  const store=transactionalSoloRewardStoreV2({pool,writers:saved,approvedPolicyIds:[body.policyId],prepareActivitySettlementQA:hook});
+  const linkedBefore=await read();
+  const failStore=transactionalSoloRewardStoreV2({pool,writers:{...saved,async appendInbox(){throw Error('linked inbox failure');}},approvedPolicyIds:[body.policyId],prepareActivitySettlementQA:hook});
+  await assert.rejects(()=>failStore.commitOnce(linked,receipt),/linked inbox failure/);
+  assert.deepEqual(await read(),linkedBefore);
+  assert.equal((await q("select status from eq2_save_qa.external_activity_leases where activity_id=$1",[linked.encounterId])).rows[0].status,'active');
+  assert.equal((await q("select count(*)::text as n from eq2_save_qa.external_activity_completions where activity_id=$1",[linked.encounterId])).rows[0].n,'0');
+  assert.equal(await count(global,linkedGrant),0);
+  assert.deepEqual(await store.commitOnce(linked,receipt),receipt);
+  const linkedAfter=await read();assert.equal(linkedAfter.save.revision,'8');
+  assert.equal((await q("select status from eq2_save_qa.external_activity_leases where activity_id=$1",[linked.encounterId])).rows[0].status,'closed');
+  assert.equal(await count(global,linkedGrant),1);assert.equal(await count(receipts,linkedGrant),1);
+  for(let i=0;i<16;i++)assert.deepEqual(await store.commitOnce(linked,receipt),receipt);
+  assert.deepEqual(await read(),linkedAfter);
   console.log('PASS: shared combat grant marker, saved stock feeds processing, 16 retries, cross-route rejection and atomic rollback');
  }finally{await db.close();}
 }

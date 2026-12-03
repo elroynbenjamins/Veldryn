@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs';
 import {loadDisabledCoreCatalogue,coreDigest} from '../../../equipment/equipment-crafting-v2-core-catalogue';
 import {CORE_AFFIXES,CORE_RARITY_BANDS,previewCoreRoll,coreRollCandidateConsistent,coreQualityMultiplier} from '../../../equipment/equipment-crafting-v2-core-roll-policy';
 import {V2_SERVER_RARITY_BASE_MULTIPLIER} from '../../../equipment/equipment-crafting-v2-rolls';
-import {EQUIPMENT_AFFIXES_V2} from '../equipment-affixes';
+import type {CombatantDefinition} from '../../types';
+import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
+import {compileVerifiedCoreCandidateAffixesQA,validateTrustedAffixesV2,EQUIPMENT_AFFIXES_V2,type ServerAffixPolicyV2} from '../equipment-affixes';
 import type {GearSlotV2} from '../build-contract';
 const [stagePath,templatePath,joinPath]=process.argv.slice(2);
 assert(stagePath&&templatePath&&joinPath);
@@ -22,6 +24,12 @@ const bands=CORE_RARITY_BANDS.map((b,i)=>({...b,start:CORE_RARITY_BANDS.slice(0,
 const round=(n:number)=>Math.round(n*100)/100;
 const drawForQuality=(q:number)=>{for(let n=0;n<1000000;n+=100){if(Math.floor(Math.pow(n/1000000,1.25)*101)===q)return n;}throw Error('missing_quality_sample');};
 const q75=drawForQuality(75);
+const policy:ServerAffixPolicyV2={
+ limits:Object.fromEntries(Object.keys(EQUIPMENT_AFFIXES_V2).map(id=>{const a=CORE_AFFIXES.find(a=>a.id===id);const bounds=a?.ranges[4]??[0,0];return [id,{min:bounds[0]/100,max:bounds[1]/100}];})) as ServerAffixPolicyV2['limits'],
+ countsByTierRarity:{'T5:common':1,'T5:rare':1},maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10,
+ maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,abilityDamagePct:1,forgeHealingPowerPct:1,tenacityPp:0}
+};
+let compiledCases=0,innateBlockedCases=0,negativeCases=0;
 const rows=join.joined.map((j:{id:string;recipeId:string;termsDigest:string;templateDigest:string})=>{
  const c=catalogue.lookup(j.recipeId);assert(c);assert.equal(c.identity.pieceId,j.id);
  assert.equal(c.identity.recipeTermsDigest,j.termsDigest);assert.equal(c.identity.templateDigest,j.templateDigest);
@@ -42,7 +50,29 @@ const rows=join.joined.map((j:{id:string;recipeId:string;termsDigest:string;temp
    assert(!coreRollCandidateConsistent({...r,recipeTermsDigest:'f'.repeat(64)},c.identity));
    const base=c.template.baseStats;
    const scaled={attack:round(base.attack*r.baseStatMultiplier),defense:round(base.defense*r.baseStatMultiplier),hp:round(base.hp*r.baseStatMultiplier)};
-   examples.push({rarity,affix:r.affixes[0],slotCompatible:eligible.includes(r.affixes[0].id),scaledBase:scaled,rollDigest:coreDigest(r)});
+   const classId=(c.template.template.classRestriction??Object.keys(CLASS_ROLES_V2).find(k=>CLASS_ROLES_V2[k as ClassIdV2]===c.template.template.role)) as ClassIdV2;
+   assert(CLASS_ROLES_V2[classId]);
+   const principal={accountId:'QA_ACCOUNT',characterId:'QA_CHAR_'+classId,classId,level:60};
+   const actor:CombatantDefinition={id:'QA_PLAYER_'+classId,classId,name:'QA',team:'players',role:CLASS_ROLES_V2[classId],level:60,
+    stats:{maxHp:1000+scaled.hp,attackPower:100+scaled.attack,defense:100+scaled.defense,healingPower:50,accuracy:450,evasion:200,critChance:.05,critMultiplier:1.5,haste:0},
+    basicAttackMs:2400,basicAttackCoeff:1,abilities:[],tags:['combat-v2-gear-base-resolved'],combatV2:{version:2,resource:'fury',specializationId:'QA_SPEC'}};
+   const receipt={accountId:principal.accountId,characterId:principal.characterId,candidateId:'QA_ITEM_'+j.id,equippedSlot:slot,roll:r,mayMint:false as const,mayEquip:false as const};
+   const selected=[{candidateId:receipt.candidateId,slot}];
+   const compile=(p=principal,stored=receipt)=>compileVerifiedCoreCandidateAffixesQA(actor,p,selected,id=>catalogue.lookup(id),id=>id===stored.candidateId?stored:undefined,policy);
+   if(c.template.innate.length){assert.throws(()=>compile(),/core_candidate_qa_contract/);innateBlockedCases++;}
+   else {
+    const out=compile();assert.equal(out.sources.length,1);assert.equal(out.sources[0].id,r.affixes[0].id);
+    assert(Math.abs(out.sources[0].value-r.affixes[0].percent/100)<1e-8);
+    assert.deepEqual(out,compile());compiledCases++;
+    assert.throws(()=>compile({...principal,accountId:'QA_FOREIGN'}),/core_candidate_qa_custody/);
+    assert.throws(()=>compile(principal,{...receipt,roll:{...r,templateDigest:'f'.repeat(64)}}),/core_candidate_qa_contract/);
+    assert.throws(()=>compile(principal,{...receipt,characterId:'QA_SIBLING'}),/core_candidate_qa_custody/);
+    negativeCases+=3;
+    const generic={instanceId:receipt.candidateId,slot,tier:'T5',rarity:r.rarity,quality:r.quality,affixes:[{id:r.affixes[0].id,value:r.affixes[0].percent/100}]};
+    if(blocked.includes(r.affixes[0].id)){assert.throws(()=>validateTrustedAffixesV2(generic,policy),/slot_ineligible/);negativeCases++;}
+    else assert.equal(validateTrustedAffixesV2(generic,policy).length,1);
+   }
+   examples.push({rarity,affix:r.affixes[0],slotCompatible:eligible.includes(r.affixes[0].id),scaledBase:scaled,rollDigest:coreDigest(r),qaCompiled:c.template.innate.length===0});
   }
  }
  return {id:j.id,slot,eligible,blocked,examples,mayEquip:false};
@@ -50,6 +80,6 @@ const rows=join.joined.map((j:{id:string;recipeId:string;termsDigest:string;temp
 assert.equal(rows.length,64);
 const examples=rows.flatMap((r:typeof rows[number])=>r.examples);
 assert.equal(examples.length,1280);
-console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
+console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
  currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
- rows,limits:'No persisted assembly claim, no actual combat compilation, no slot bypass. Resolve version-bound provenance and authored affix eligibility before equipping.'},null,2));
+ rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Innate items remain blocked. Generic slot policy unchanged.'},null,2));

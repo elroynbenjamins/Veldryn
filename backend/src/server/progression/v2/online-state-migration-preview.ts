@@ -164,3 +164,75 @@ export function previewLegacySingleCharacterSnapshotMigrationV2(
     ...row,state:{...state,otherCharacters:[]},
   });
 }
+
+/** A full roster is required for every migration, not merely omitted legacy
+ * rosters. Both the row and this proof MUST originate from the same
+ * server-authenticated consistent database snapshot. This is a review guard,
+ * not authorization, a transaction, or a live migration. */
+export function previewVerifiedOwnedSnapshotMigrationV2(
+ row:OnlineSnapshotRowV1, proof:LegacySingleCharacterRosterProofV2,
+):OnlineSnapshotMigrationV2 {
+ if(!row||!isUuid(row.account_id)||!proof||!isUuid(proof.accountId)||
+    proof.accountId.toLowerCase()!==row.account_id.toLowerCase()||
+    proof.gameRevision!==row.revision||!Array.isArray(proof.completeOwnedCharacterIds)||
+    proof.completeOwnedCharacterIds.length>5)
+   throw Error('state_migration_v2_unverified_roster');
+ const ids=new Set<string>();
+ for(const id of proof.completeOwnedCharacterIds){
+   if(!isUuid(id)||ids.has(id.toLowerCase()))throw Error('state_migration_v2_unverified_roster');
+   ids.add(id.toLowerCase());
+ }
+ const state=object(row.state);
+ const result=state&&!Object.prototype.hasOwnProperty.call(state,'otherCharacters')
+   ?previewLegacySingleCharacterSnapshotMigrationV2(row,proof)
+   :previewOnlineSnapshotMigrationV2(row);
+ if(ids.size!==result.characters.length||result.characters.some(c=>!ids.has(c.characterId)))
+   throw Error('state_migration_v2_unverified_roster');
+ return result;
+}
+
+/** Canonical comparison of JSONB values. Key order is not meaningful;
+ * array order, missing vs null, numeric values and every unknown field are.
+ * Reject non-JSON values instead of dropping them via JSON.stringify. */
+function canonicalPersistedJsonV2(value:unknown):string {
+ if(value===null||typeof value==='boolean'||typeof value==='string')return JSON.stringify(value);
+ if(typeof value==='number'&&Number.isFinite(value))return JSON.stringify(value);
+ if(Array.isArray(value)){
+   const values:string[]=[];
+   for(let i=0;i<value.length;i++){
+     if(!Object.prototype.hasOwnProperty.call(value,i))throw Error('state_migration_v2_invalid_json');
+     values.push(canonicalPersistedJsonV2(value[i]));
+   }
+   return '['+values.join(',')+']';
+ }
+ if(value!==null&&typeof value==='object'&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null)){
+   const obj=value as Record<string,unknown>;
+   return '{'+Object.keys(obj).sort().map(key=>JSON.stringify(key)+':'+canonicalPersistedJsonV2(obj[key])).join(',')+'}';
+ }
+ throw Error('state_migration_v2_invalid_json');
+}
+
+/** A sidecar-only migration must leave the entire legacy row unchanged.
+ * Bind the expected revision and full JSON BEFORE any future sidecar write;
+ * compare against a fresh persisted read inside the SAME transaction.
+ * Do not compare two aliases of one mutable JS object. No live writer here.
+ */
+export function captureLegacySnapshotPreservationV2(row:OnlineSnapshotRowV1){
+ if(!row||!isUuid(row.account_id)||!(row.character_id===null||isUuid(row.character_id))||
+    !Number.isSafeInteger(row.revision)||Number(row.revision)<0||!object(row.state))
+   throw Error('state_migration_v2_invalid_row');
+ const accountId=row.account_id.toLowerCase();
+ const characterId=row.character_id===null?null:row.character_id.toLowerCase();
+ const revision=row.revision;
+ const original=canonicalPersistedJsonV2(row.state);
+ return Object.freeze({
+   expectedSnapshotRevision:revision,
+   assertUnchanged(after:OnlineSnapshotRowV1):void{
+     if(!after||!isUuid(after.account_id)||after.account_id.toLowerCase()!==accountId||
+        !(after.character_id===null||isUuid(after.character_id))||
+        (after.character_id===null?null:after.character_id.toLowerCase())!==characterId||
+        after.revision!==revision||canonicalPersistedJsonV2(after.state)!==original)
+       throw Error('state_migration_v2_legacy_snapshot_changed');
+   },
+ });
+}

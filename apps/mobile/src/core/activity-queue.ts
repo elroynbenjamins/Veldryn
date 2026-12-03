@@ -30,15 +30,16 @@ export function normalizeQueueCombatRecovery(value:unknown):{needsHealing:boolea
 export function normalizeActivityQueueGoal(value:unknown):ActivityQueueGoal|undefined{
  if(!value||typeof value!=='object'||Array.isArray(value))return undefined;
  const row=value as Record<string,unknown>;
- if(!['duration_seconds','item_quantity','skill_level','session_kills'].includes(String(row.kind))||!Number.isSafeInteger(row.value)||Number(row.value)<1)return undefined;
- const kind=row.kind as ActivityQueueGoal['kind'],maximum=kind==='skill_level'?100:kind==='duration_seconds'?30*3600:1_000_000;
+ if(!['duration_seconds','item_quantity','skill_level','session_kills','character_level','next_cycle'].includes(String(row.kind))||!Number.isSafeInteger(row.value)||Number(row.value)<1)return undefined;
+ const kind=row.kind as ActivityQueueGoal['kind'],maximum=kind==='next_cycle'?1:kind==='skill_level'||kind==='character_level'?100:kind==='duration_seconds'?30*3600:1_000_000;
  return Number(row.value)<=maximum?{kind,value:Number(row.value)}:undefined;
 }
 export function activityQueueGoalLabel(goal:ActivityQueueGoal){
- return goal.kind==='duration_seconds'?`${goal.value/60} min`:goal.kind==='skill_level'?`Level ${goal.value}`:goal.kind==='session_kills'?`${goal.value.toLocaleString()} defeats`:`${goal.value.toLocaleString()} in storage`;
+ return goal.kind==='next_cycle'?'After current action':goal.kind==='character_level'?`Character level ${goal.value}`:goal.kind==='duration_seconds'?`${goal.value/60} min`:goal.kind==='skill_level'?`Level ${goal.value}`:goal.kind==='session_kills'?`${goal.value.toLocaleString()} defeats`:`${goal.value.toLocaleString()} in storage`;
 }
 /** The same inventory + bank + overflow totals used by idle rule completion. */
 export function activityQueueGoalCurrentValue(state:GameState,activity:Pick<QueuedActivity,'kind'|'targetId'|'goal'>):number|undefined{
+ if(activity.kind==='combat'&&activity.goal?.kind==='character_level')return state.character?.level??1;
  if(activity.kind!=='gathering')return undefined;
  const node=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
  if(!node)return undefined;
@@ -49,6 +50,7 @@ export function activityQueueGoalCurrentValue(state:GameState,activity:Pick<Queu
 /** Reject already-completed goals at creation and again before a saved entry starts. */
 export function activityQueueGoalIssue(state:GameState,activity:Pick<QueuedActivity,'kind'|'targetId'|'goal'>):string|undefined{
  const goal=activity.goal;
+ if(activity.kind==='combat'&&goal?.kind==='character_level'&&goal.value<=(state.character?.level??1))return 'Choose a character level above the current level.';
  if(!goal||activity.kind!=='gathering'||(goal.kind!=='skill_level'&&goal.kind!=='item_quantity'))return undefined;
  const current=activityQueueGoalCurrentValue(state,activity);
  if(current===undefined||goal.value>current)return undefined;
@@ -119,8 +121,8 @@ export function currentActivityHandoffGoalIssue(state:GameState,targetId:string,
  if(activity.queueGoalCompletedAtMs!==undefined)return 'The current activity has already reached its goal. Collect results before choosing a new handoff.';
  if(!['combat','mining','woodcutting','fishing','herbalism'].includes(activity.kind))return 'This activity does not support a custom queue handoff. Wait for it to finish or stop it manually.';
  if(activity.kind==='combat'){
-  if(goal.kind!=='duration_seconds'&&goal.kind!=='session_kills')return 'Combat handoffs require a time or defeat target.';
- }else if(!['duration_seconds','item_quantity','skill_level'].includes(goal.kind))return 'Gathering handoffs require a time, inventory or skill target.';
+  if(!['duration_seconds','session_kills','character_level','next_cycle'].includes(goal.kind))return 'Combat handoffs require a time or defeat target.';
+ }else if(!['duration_seconds','item_quantity','skill_level','next_cycle'].includes(goal.kind))return 'Gathering handoffs require a time, inventory or skill target.';
  if(!normalizeActivityQueueGoal(goal))return 'Choose a valid handoff target.';
  return activityQueueGoalIssue(state,{kind:activity.kind==='combat'?'combat':'gathering',targetId,goal});
 }
@@ -141,7 +143,7 @@ export function normalizeQueuedActivity(value:unknown):QueuedActivity|undefined{
  const row=value as Record<string,unknown>,kind=row.kind,targetId=typeof row.targetId==='string'?row.targetId.trim():'';
  if((kind!=='combat'&&kind!=='gathering'&&kind!=='faith'&&kind!=='exploration'&&kind!=='alchemy'&&kind!=='processing')||!targetId||targetId.length>100)return undefined;
  const goal=normalizeActivityQueueGoal(row.goal);
- if(row.goal!==undefined&&(!goal||(kind==='combat'&&!['duration_seconds','session_kills'].includes(goal.kind))||(kind==='gathering'&&goal.kind==='session_kills')||(kind==='faith'||kind==='alchemy'||kind==='processing')||(kind==='exploration'&&goal.kind!=='duration_seconds')))return undefined;
+ if(row.goal!==undefined&&(!goal||(kind==='combat'&&!['duration_seconds','session_kills','character_level','next_cycle'].includes(goal.kind))||(kind==='gathering'&&['session_kills','character_level'].includes(goal.kind))||(kind==='faith'||kind==='alchemy'||kind==='processing')||(kind==='exploration'&&goal.kind!=='duration_seconds')))return undefined;
  if(kind==='gathering')return {kind,targetId,...(goal?{goal}:{})};
  if(kind==='exploration')return {kind,targetId,...(goal?{goal}:{})};
  if(kind==='faith'){
@@ -213,6 +215,8 @@ export function currentQueueProgressLabel(state:GameState,nowMs=Date.now()):stri
  const a=state.activity;if(!a)return undefined;
  if(a.queueGoalCompletedAtMs!==undefined)return 'Goal reached';
  const goal=a.queueGoal;
+ if(goal?.kind==='next_cycle')return 'After current action';
+ if(goal?.kind==='character_level')return `Level ${state.character?.level??1} → ${goal.value}`;
  if(goal?.kind==='duration_seconds'){
   const remaining=Math.max(0,Math.ceil((a.startedAtMs+goal.value*1000-nowMs)/60000));
   return remaining===0?'Goal due · awaiting settlement':`~${remaining} min remaining`;

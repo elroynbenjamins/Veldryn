@@ -17,11 +17,15 @@ export type BossTellIdV2=keyof typeof BOSS_TELL_ART_V2;
 export function bossTellArtV2(id:string){
  return Object.prototype.hasOwnProperty.call(BOSS_TELL_ART_V2,id)?BOSS_TELL_ART_V2[id as BossTellIdV2]:undefined;
 }
-export function pixelRunsV2(id:ElementVisualIdV2){
+/** Distinct anticipation and dissipation frames around the existing impact art. */
+export const ELEMENT_PIXEL_OUTER_FRAMES_V2={"fire":[[".........",".........","....2....","...12....","...123...","..12321..","..12321..","...222...","....1...."],[".2.....2.",".........","..1...1..","....2....","..2.3.2..","...232...","..1.2.1..",".........","....1...."]],"frost":[[".........","....2....",".........","...323...","..23332..","...323...",".........","....2....","........."],["2.......2","....1....","..2...2..",".........","1...3...1",".........","..2...2..","....1....","2.......2"]],"lightning":[["......2..",".....23..","....23...","...23....","...232...",".....2...","....2....",".........","........."],[".1.....1.",".....2...","....2....","..1..2...","...23....",".....1...","..2......","......1..",".1......."]],"nature":[[".........",".........",".........","....2....","...232...","....2....","....2....","...121...","..11111.."],["..2...2..",".2.....2.","....2....","..2...2..","...232...","....2....",".1..2..1.","....2....","..11111.."]],"solar":[[".........",".........","....2....","...232...","..23332..","...232...","....2....",".........","........."],["2...1...2",".........","..2...2..",".........","1...3...1",".........","..2...2..",".........","2...1...2"]],"shadow":[[".........",".........","...121...","..23332..","..23.32..","..23332..","...121...",".........","........."],["1.......1","..2...2..",".........",".2.....2.","....1....",".2.....2.",".........","..2...2..","1.......1"]]} as const;
+export type ElementFrameV2=0|1|2;
+export function pixelRunsV2(id:ElementVisualIdV2,frame:ElementFrameV2=1){
  const art=ELEMENT_PIXEL_ART_V2[id];
  if(!art)return [];
  const runs:{x:number;y:number;width:number;color:string}[]=[];
- art.rows.forEach((row,y)=>{
+ const rows=frame===1?art.rows:ELEMENT_PIXEL_OUTER_FRAMES_V2[id][frame===0?0:1];
+ rows.forEach((row,y)=>{
   for(let x=0;x<row.length;){
    const value=row[x];let end=x+1;
    while(end<row.length&&row[end]===value)end++;

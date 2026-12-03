@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {CORE_PROFESSION_ENTRY,CORE_GATHER_TOOL_ENTRY_LEVELS,CORE_PROFESSION_ENTRY_RELEASED,requireCoreTrainingEntry,reviewCoreProfessionEntry}=require(build+'progression/v2/core-profession-entry-review.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
-const {TRAINING_RECIPES}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
+const {TRAINING_RECIPES,T4_SMITHING_TRAINING_RECIPE}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {TRAINING_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const root=join(__dirname,'../..'),read=p=>readFileSync(join(root,p),'utf8');
 const gathering=JSON.parse(read('docs/2-0/gathering-v2-resource-families-review-v1.json'));
@@ -19,13 +19,7 @@ const skills=read('apps/mobile/src/content/skills.ts');
   assert.equal(entries.length,5);
   for(const [i,row] of entries.entries()){
    const tier=i+1;
-   if(!row){
-    assert.equal(skill,'smithing');assert.equal(tier,4);
-    assert.equal(reviewCoreProfessionEntry(skill,tier,professionTotalXpForLevelV2(100)).hasTrainingLevel,false);
-    assert.throws(()=>requireCoreTrainingEntry(skill,tier,'SMELT_SUNSTONE_INGOT'),/target_mismatch/);
-    rows.push({skill,tier,entryLevel:null,reason:'dedicated_t4_training_recipe_not_authored'});
-    continue;
-   }
+   assert(row,'Every core training tier needs an exact entry');
    if(['mining','woodcutting','fishing','herbalism'].includes(skill)){
     const nodes=gathering.resources.filter(r=>r.skill===skill&&r.tier===tier&&r.source.kind==='targeted_node');
     const floor=r=>(r.source.authoredLocation??r.source.locationCandidate).unlockLevel;
@@ -36,6 +30,12 @@ const skills=read('apps/mobile/src/content/skills.ts');
     assert.equal(training.tiers[i].recipeId,row.targetId);assert.equal(training.tiers[i].professionLevel,row.level);
     assert.equal(TRAINING_RECIPES[i].level,row.level);
     assert.equal(TRAINING_GATHER_SOURCES.find(s=>s.itemId===TRAINING_RECIPES[i].input).level,row.level);
+   }else if(tier===4){
+    assert.equal(row.targetId,training.t4Smithing.id);assert.equal(row.level,training.t4Smithing.level);
+    const {releaseEnabled,profession,baseGold,gold,...recipe}=T4_SMITHING_TRAINING_RECIPE;
+    assert.deepEqual(recipe,{id:training.t4Smithing.id,outputId:training.t4Smithing.outputId,level:training.t4Smithing.level,inputs:training.t4Smithing.inputs,outputQuantity:training.t4Smithing.outputQuantity,xp:training.t4Smithing.xp,seconds:training.t4Smithing.seconds,repeatableTraining:true});
+    assert.equal(profession,'smithing');assert.equal(baseGold,training.t4Smithing.gold);assert.equal(gold,240);assert.equal(releaseEnabled,false);
+    assert.equal(row.level,CORE_PROFESSION_ENTRY.tailoring[i].level);
    }else{
     const line=skills.split('\n').find(l=>l.includes("id:'"+row.targetId+"'")&&l.includes("skillId:'smithing'"));
     assert(line);assert(line.includes('repeatableTraining:true'));

@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {ActivityIndicator,Pressable,StyleSheet,Text,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
+import {ActivityIndicator,Pressable,StyleSheet,Text,View,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
 import {radii,spacing,touchTargetMin,touchTargetPreferred,typography} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';

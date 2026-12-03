@@ -17,8 +17,8 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
  const capacity=activityQueueCapacity(state),queue=normalizeActivityQueue(state.character?.activityQueue,capacity),paused=state.character?.activityQueuePausedReason,handoff=activityQueueHandoffStatus(state);
  const canResume=!!state.character?.activityQueueCombatRecovery&&state.activity?.kind!=='combat'&&state.activity?.queueGoalCompletedAtMs!==undefined&&queue[0]?.kind==='combat';
  const progress=currentQueueProgressLabel(state),estimate=estimateActivityQueue(state);
- const active=state.activity,activeLevel=active?.kind==='combat'?state.character?.level:state.skills.find(skill=>skill.skillId===active?.kind)?.level;
- const handoffOptions:Array<{label:string;goal:ActivityQueueGoal}>=[{label:gt('After current action'),goal:{kind:'next_cycle',value:1}},{label:'30m',goal:{kind:'duration_seconds',value:1800}},{label:'1h',goal:{kind:'duration_seconds',value:3600}},{label:'2h',goal:{kind:'duration_seconds',value:7200}},...(activeLevel!==undefined&&activeLevel<100?[{label:gt(active?.kind==='combat'?'Next character level':'Next skill level'),goal:{kind:active?.kind==='combat'?'character_level' as const:'skill_level' as const,value:activeLevel+1}}]:[])];
+ const active=state.activity;
+ const handoffOptions:Array<{label:string;goal:ActivityQueueGoal}>=[15,30,60,120].map(minutes=>({label:formatBalanceDuration(minutes*60),goal:{kind:'duration_seconds',value:minutes*60}}));
  const handoffIssue=selectedHandoff?currentActivityHandoffGoalIssue(state,selectedHandoff.targetId,selectedHandoff.goal):undefined;
  const saveHandoff=async()=>{if(!selectedHandoff||handoffIssue||handoffBusy||!onSetCurrentHandoff)return;setHandoffBusy(true);try{if(await onSetCurrentHandoff(selectedHandoff.targetId,selectedHandoff.goal)){setEditHandoff(false);setSelectedHandoff(null);}}finally{setHandoffBusy(false);}};
  const blocker=!handoff.nextReady?handoff.nextBlocker:undefined;

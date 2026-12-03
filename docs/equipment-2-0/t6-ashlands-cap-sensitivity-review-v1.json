@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "eq2-ashlands-cap-sensitivity-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-gem-enchanting-review-v1.json",
+      "ref": "design/eq2-t6-catalogue-foundation-20261203",
+      "blob": "420f485e6a937ab05fa0f1956fc7fa8c7f971537"
+    },
+    {
+      "path": "backend/src/server/combat/v2/socket-stacking-cap-review.ts",
+      "ref": "072e588170ed86ee08fab798781d31908b27747b",
+      "blob": "3c04a78dbe494b7df7c0ec7dc12ce7e892f7670a"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "appliedToCombat": false,
+    "noApprovedCapChange": true,
+    "earlierCurveRepurposedForCombinedGearOnlySensitivity": true,
+    "earlierCurveOriginalScope": "affix plus same-unit stat gems; excluded innate/set sources",
+    "higherCurveNotRecommendationOfFinalCaps": true,
+    "notFinalCombatProbabilityCaps": true,
+    "excludeClassBaseTalentsFaithCompanionsConsumablesAndEffectGems": true,
+    "conditionalEffectsNotModeled": true,
+    "oneSharedCurvePerSemanticallyCompatibleChannel": true,
+    "rounding": "nearest integer basis point; diagnostic",
+    "simulationRequired": true
+  },
+  "rows": [
+    {
+      "classId": "IRONWARDEN",
+      "channel": "defense_pct",
+      "gearBps": 8160,
+      "gemBps": 4200,
+      "rawBps": 12360,
+      "earlierCurve": {
+        "kneeBps": 2500,
+        "hardBps": 4500,
+        "slopeAfterKnee": 0.5,
+        "gearBps": 4500,
+        "totalBps": 4500,
+        "marginalGemBps": 0
+      },
+      "specializationSensitivity": {
+        "kneeBps": 6500,
+        "hardBps": 11000,
+        "slopeAfterKnee": 0.65,
+        "gearBps": 7579,
+        "totalBps": 10309,
+        "marginalGemBps": 2730
+      }
+    },
+    {
+      "classId": "BASTION",
+      "channel": "max_hp_pct",
+      "gearBps": 9090,
+      "gemBps": 6000,
+      "rawBps": 15090,
+      "earlierCurve": {
+        "kneeBps": 3000,
+        "hardBps": 5500,
+        "slopeAfterKnee": 0.5,
+        "gearBps": 5500,
+        "totalBps": 5500,
+        "marginalGemBps": 0
+      },
+      "specializationSensitivity": {
+        "kneeBps": 7500,
+        "hardBps": 13500,
+        "slopeAfterKnee": 0.65,
+        "gearBps": 8534,
+        "totalBps": 12434,
+        "marginalGemBps": 3900
+      }
+    },
+    {
+      "classId": "DREADGUARD",
+      "channel": "attack_pct",
+      "gearBps": 4350,
+      "gemBps": 3780,
+      "rawBps": 8130,
+      "earlierCurve": {
+        "kneeBps": 2500,
+        "hardBps": 4500,
+        "slopeAfterKnee": 0.5,
+        "gearBps": 3425,
+        "totalBps": 4500,
+        "marginalGemBps": 1075
+      },
+      "specializationSensitivity": {
+        "kneeBps": 5000,
+        "hardBps": 9000,
+        "slopeAfterKnee": 0.65,
+        "gearBps": 4350,
+        "totalBps": 7035,
+        "marginalGemBps": 2685
+      }
+    },
+    {
+      "classId": "WAYFINDER",
+      "channel": "crit_rate_pp",
+      "gearBps": 2115,
+      "gemBps": 864,
+      "rawBps": 2979,
+      "earlierCurve": {
+        "kneeBps": 800,
+        "hardBps": 1800,
+        "slopeAfterKnee": 0.5,
+        "gearBps": 1458,
+        "totalBps": 1800,
+        "marginalGemBps": 342
+      },
+      "specializationSensitivity": {
+        "kneeBps": 1800,
+        "hardBps": 3500,
+        "slopeAfterKnee": 0.65,
+        "gearBps": 2005,
+        "totalBps": 2566,
+        "marginalGemBps": 561
+      }
+    },
+    {
+      "classId": "KNIFE_DANCER",
+      "channel": "evasion_pp",
+      "gearBps": 2665,
+      "gemBps": 756,
+      "rawBps": 3421,
+      "earlierCurve": {
+        "kneeBps": 800,
+        "hardBps": 1800,
+        "slopeAfterKnee": 0.5,
+        "gearBps": 1733,
+        "totalBps": 1800,
+        "marginalGemBps": 67
+      },
+      "specializationSensitivity": {
+        "kneeBps": 1800,
+        "hardBps": 3500,
+        "slopeAfterKnee": 0.65,
+        "gearBps": 2362,
+        "totalBps": 2854,
+        "marginalGemBps": 492
+      }
+    }
+  ]
+}

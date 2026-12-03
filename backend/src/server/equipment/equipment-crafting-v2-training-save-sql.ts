@@ -3,6 +3,7 @@
  * trusted clock and a pinned transactional connection. Legacy game writers
  * and global activity queue are NOT coordinated with this fixture.
  */
+import {freezeTrainingRareTerms,TRAINING_RARE_CATALOGUE_BLOB} from './equipment-crafting-v2-training-rare';
 import {previewLegacyTrainingToolEffects,freezeLegacyTrainingToolTerms} from './equipment-crafting-v2-training-legacy-tools';
 import {planOwnedTrainingReservation} from './equipment-crafting-v2-training-owned-stock';
 import {processingRecipe,type ProcessingProfession} from './equipment-crafting-v2-training-catalogue';
@@ -172,7 +173,7 @@ function gatherColumn(skill:TrainingGatherRun['source']['skill']){
 }
 /** Exact matching fixture grant evidence is required for every equipped
  * legacy tool. Real receipt/escrow authority must replace this QA table. */
-async function frozenGatherToolTerms(sql:StarterSqlTransaction,p:Principal,v:Snapshot,skill:TrainingGatherRun['source']['skill'],seconds:number){
+async function frozenGatherToolTerms(sql:StarterSqlTransaction,p:Principal,v:Snapshot,skill:TrainingGatherRun['source']['skill'],seconds:number,rareAuthorityVerified:boolean){
  const character=obj(v.state.character);
  const present=['equippedToolIds','equippedToolIdsByTier','equippedToolInstanceIdsByTier'].some(key=>
   character[key]!==undefined&&Object.prototype.hasOwnProperty.call(obj(character[key]),skill));
@@ -192,8 +193,8 @@ async function frozenGatherToolTerms(sql:StarterSqlTransaction,p:Principal,v:Sna
   const match=await sql.query<{matches:boolean}>('select $1::jsonb is not distinct from $2::jsonb as matches',[JSON.stringify(g.source_roll),JSON.stringify(t.sourceRoll)]);
   if(match.rows[0]?.matches!==true)return fail('tool_conversion_required');
  }
- if(snapshot.requiresRareAuthority)return fail('rare_tool_authority_required');
- const frozen=freezeLegacyTrainingToolTerms(row,proof,skill,seconds);
+ if(snapshot.requiresRareAuthority&&!rareAuthorityVerified)return fail('rare_tool_authority_required');
+ const frozen=freezeLegacyTrainingToolTerms(row,proof,skill,seconds,rareAuthorityVerified);
  return {cycleMs:frozen.cycleMs,bonuses:{speedBps:Math.round((seconds*1000/frozen.cycleMs-1)*10000),xpBps:frozen.xpBps},legacyToolEffects:snapshot};
 }
 export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:{activityId:string;nodeId:string;expectedRevision:number},now:number,serviceKey:string,queueManaged=false){
@@ -212,8 +213,13 @@ export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:
   const column=gatherColumn(source.skill);
   const xp=number(one((await sql.query<{xp:string}>('select '+column+'::text as xp from eq2_save_qa.wallets where character_id=$1',[p.characterId])).rows,'missing_wallet').xp);
   if(professionLevelFromXpV2(xp)<source.level)fail('profession_level');
-  const terms=await frozenGatherToolTerms(sql,p,v,source.skill,source.seconds),reward=gatheringActionXp(source.skill,source.seconds,terms.bonuses);
-  const run:TrainingGatherRun={...p,activityId:request.activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest,progressionPolicy:TRAINING_PROGRESSION_POLICY,...terms,professionXpPerAction:reward.professionXp,overallXpPerAction:reward.overallXp};
+  const candidate=freezeTrainingRareTerms(source,0);
+  const registration=(await sql.query<{item_id:string;catalogue_blob:string}>('select item_id,catalogue_blob from eq2_save_qa.gather_rare_sources where node_id=$1 for update',[source.nodeId])).rows[0];
+  if(registration&&(registration.item_id!==candidate.itemId||registration.catalogue_blob!==TRAINING_RARE_CATALOGUE_BLOB))return fail('rare_registration_mismatch');
+  const terms=await frozenGatherToolTerms(sql,p,v,source.skill,source.seconds,!!registration),reward=gatheringActionXp(source.skill,source.seconds,terms.bonuses);
+  const rareBps=Math.round(((terms.legacyToolEffects?.effects.rarityChanceMultiplier??1)-1)*10000);
+  const rareTerms=registration?freezeTrainingRareTerms(source,rareBps):undefined;
+  const run:TrainingGatherRun={...p,activityId:request.activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest,progressionPolicy:TRAINING_PROGRESSION_POLICY,...terms,...(rareTerms?{rareTerms}:{}),professionXpPerAction:reward.professionXp,overallXpPerAction:reward.overallXp};
   const saveRevision=await write(sql,p,v,v.state,v.gold,v.smithingXp,v.tailoringXp,v.overallXp);
   one((await sql.query("insert into eq2_save_qa.gather_runs(account_id,character_id,activity_id,start_revision,run,status) values($1,$2,$3,$4,$5::jsonb,'active') returning activity_id",[p.accountId,p.characterId,request.activityId,request.expectedRevision,JSON.stringify(run)])).rows,'gather_start_conflict');
   return {replayed:false,run,status:'active' as const,saveRevision};
@@ -233,6 +239,7 @@ export async function claimSaveGather(db:StarterSqlDatabase,p:Principal,activity
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
   const result=calculateTrainingGatherReceipt(old.run,stop,now,serviceKey),state=JSON.parse(JSON.stringify(v.state)) as Json;
   credit(state,'inventory',result.itemId,result.quantity);
+  if(result.rare)credit(state,'inventory',result.rare.itemId,result.rare.quantity);
   const column=gatherColumn(old.run.source.skill),xp=number(one((await sql.query<{xp:string}>('select '+column+'::text as xp from eq2_save_qa.wallets where character_id=$1',[p.characterId])).rows,'missing_wallet').xp);
   const saveRevision=await write(sql,p,v,state,v.gold,v.smithingXp,v.tailoringXp,sum(v.overallXp,result.overallXp));
   one((await sql.query('update eq2_save_qa.wallets set '+column+'=$2 where character_id=$1 and '+column+'=$3 returning character_id',[p.characterId,sum(xp,result.professionXp),xp])).rows,'wallet_conflict');

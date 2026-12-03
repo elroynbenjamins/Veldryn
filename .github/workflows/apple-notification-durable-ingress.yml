@@ -2,6 +2,7 @@ name: Apple durable notification ingress
 on:
   pull_request:
     paths:
+      - 'docs/operations/apple-managed-auth-bridge-candidate.sql'
       - 'backend/apple-signed-data/notification-http.mjs'
       - 'backend/apple-signed-data/notification-http.test.mjs'
       - 'backend/apple-signed-data/notification-inbox-db.mjs'
@@ -122,7 +123,7 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-writer-grants.test.sql
       - name: Validate atomic Supporter renewals, grace, refunds and badge progress
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-atomic.test.sql
-      - name: Validate combined Apple roles, Supporter badge and trusted erasure boundary
+      - name: Validate all Apple roles under managed non-superuser Auth ownership, badge and erasure
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-writer-grants.test.sql
       - name: Validate committed-only notification receipt recovery without replay
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-receipt-recovery.test.sql

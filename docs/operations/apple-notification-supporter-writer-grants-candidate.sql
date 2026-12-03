@@ -14,13 +14,9 @@ grant veldryn_apple_supporter_writer_candidate
 
 -- Requires the permanent writer grants candidate FIRST (shared inert lock columns).
 grant usage on schema private to veldryn_apple_supporter_writer_candidate;
-grant usage on schema private,auth to veldryn_apple_supporter_writer_owner_candidate;
--- No UPDATE on auth.users. The atomic function reads linked status after
--- acquiring the shared erasure gate; actual Auth lifecycle must be audited
--- to ensure ALL destructive paths respect that gate before deployment.
-grant select(id,is_anonymous) on auth.users to veldryn_apple_supporter_writer_owner_candidate;
-create policy apple_supporter_owner_linked_read_candidate on auth.users
- for select to veldryn_apple_supporter_writer_owner_candidate using(true);
+grant usage on schema private to veldryn_apple_supporter_writer_owner_candidate;
+-- Linked identity is validated by the private managed Auth bridge.
+grant execute on function private.apple_auth_linked_candidate(uuid) to veldryn_apple_supporter_writer_owner_candidate;
 
 grant select(account_id,lock_slot),update(lock_slot)
  on private.account_erasure_serial_gate_candidate to veldryn_apple_supporter_writer_owner_candidate;
@@ -122,10 +118,10 @@ create policy apple_supporter_owner_snapshot_update_candidate on private.apple_s
 -- Existing source-aware checkpoint is SECURITY DEFINER and takes an account
 -- argument. Remove PUBLIC execution; the outer settlement derives that ID
 -- from the immutable notification. Never give either gateway this helper.
--- Audit the actual checkpoint owner, dependencies and existing trusted callers
--- when integrating the production migration; this is not a drop-in ACL patch.
+-- Preserve the existing service_role EXECUTE found in both live environments.
+-- Audit its actual caller contract separately; never grant it to a new gateway.
 revoke execute on function private.refresh_supporter_badge_progress_v2(uuid)
- from public,anon,authenticated,service_role,veldryn_apple_permanent_writer_candidate,
+ from public,anon,authenticated,veldryn_apple_permanent_writer_candidate,
  veldryn_apple_permanent_writer_owner_candidate,veldryn_apple_permanent_writer_login,
  veldryn_apple_supporter_writer_candidate,veldryn_apple_supporter_writer_login;
 grant execute on function private.refresh_supporter_badge_progress_v2(uuid)
@@ -158,13 +154,25 @@ create policy apple_supporter_owner_receipt_insert_candidate on private.apple_no
 -- Same signature as the attested server adapter; change the execution
 -- principal, not the existing gate/lease/receipt validation. Only a narrow
 -- non-login owner executes the body. Empty search_path remains unchanged.
+-- Managed PostgreSQL 16+: CREATEROLE alone does not imply SET ROLE.
+-- The trusted migration administrator receives SET-only membership in the
+-- newly created execution owner, not inherited privileges. Never grant
+-- this owner role to any gateway/login. Set ACLs BEFORE transferring ownership.
+do $owner_transfer$
+begin
+ if not pg_catalog.pg_has_role(current_user,'veldryn_apple_supporter_writer_owner_candidate','SET') then
+  execute pg_catalog.format('grant %I to %I with inherit false,set true',
+   'veldryn_apple_supporter_writer_owner_candidate',current_user);
+ end if;
+end $owner_transfer$;
 grant create on schema private to veldryn_apple_supporter_writer_owner_candidate;
 alter function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
  security definer;
-alter function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
- owner to veldryn_apple_supporter_writer_owner_candidate;
-revoke create on schema private from veldryn_apple_supporter_writer_owner_candidate;
+
 revoke all on function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
  from public,anon,authenticated,service_role;
 grant execute on function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
  to veldryn_apple_supporter_writer_candidate;
+alter function private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)
+ owner to veldryn_apple_supporter_writer_owner_candidate;
+revoke create on schema private from veldryn_apple_supporter_writer_owner_candidate;

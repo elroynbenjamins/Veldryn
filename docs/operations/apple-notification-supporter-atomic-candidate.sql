@@ -34,7 +34,6 @@ declare
  v_old private.apple_subscription_snapshot_candidate%rowtype;
  v_persisted private.apple_transactions_candidate%rowtype;
  v_fenced boolean;
- v_anonymous boolean;
  v_token uuid;
  v_now bigint;
  v_sequence bigint;
@@ -81,10 +80,8 @@ begin
  select fenced into v_fenced from private.account_erasure_write_fence_candidate
  where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'SUPPORTER_WRITE_FENCED';end if;
- select is_anonymous into v_anonymous from auth.users
- where id=v_event.account_id;
- -- Shared erasure gate precedes the read; never grant Auth UPDATE for a lock.
- if not found or v_anonymous is distinct from false
+ -- The shared account gate is held before this private boolean check.
+ if not private.apple_auth_linked_candidate(v_event.account_id)
  then raise exception 'SUPPORTER_LINKED_ACCOUNT_REQUIRED';end if;
  select * into v_task from private.apple_notification_tasks_candidate
  where notification_id=p_notification for update;

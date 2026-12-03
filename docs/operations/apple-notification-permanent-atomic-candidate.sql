@@ -17,7 +17,6 @@ declare
  v_event private.apple_notification_inbox_candidate%rowtype;
  v_token uuid;
  v_fenced boolean;
- v_anonymous boolean;
  v_outcome text;
  v_fact private.apple_transactions_candidate%rowtype;
  v_now bigint;
@@ -53,11 +52,8 @@ begin
  select fenced into v_fenced from private.account_erasure_write_fence_candidate
  where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'ACCOUNT_FENCED_OR_UNREGISTERED';end if;
- select is_anonymous into v_anonymous from auth.users
- where id=v_event.account_id;
- -- The shared account erasure gate already serializes trusted deletion.
- -- Do not grant the restricted writer UPDATE on Auth merely for FOR SHARE.
- if not found or v_anonymous is distinct from false
+ -- The shared account gate is held before this private boolean check.
+ if not private.apple_auth_linked_candidate(v_event.account_id)
  then raise exception 'ACCOUNT_NOT_LINKED';end if;
 
  select * into v_task from private.apple_notification_tasks_candidate

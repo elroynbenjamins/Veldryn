@@ -12,7 +12,6 @@ declare
  v_task private.apple_notification_tasks_candidate%rowtype;
  v_receipt private.apple_notification_receipts_candidate%rowtype;
  v_fenced boolean;
- v_anonymous boolean;
  v_token uuid;
  v_matches integer;
  v_valid boolean:=false;
@@ -35,10 +34,8 @@ begin
  select fenced into v_fenced from private.account_erasure_write_fence_candidate
  where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'RECOVERY_ACCOUNT_FENCED';end if;
- select is_anonymous into v_anonymous from auth.users
- where id=v_event.account_id;
- -- Auth remains read-only; destructive paths must share the serial gate.
- if not found or v_anonymous is distinct from false
+ -- The shared account gate is held before this private boolean check.
+ if not private.apple_auth_linked_candidate(v_event.account_id)
  then raise exception 'RECOVERY_ACCOUNT_INVALID';end if;
  select * into v_task from private.apple_notification_tasks_candidate
  where notification_id=p_notification for update;

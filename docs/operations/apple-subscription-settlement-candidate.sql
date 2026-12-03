@@ -35,15 +35,12 @@ revoke all on sequence private.apple_subscription_requests_candidate_sequence_id
 
 create function private.apple_subscription_session_candidate(a uuid,s uuid,t uuid)
 returns void language plpgsql volatile security invoker set search_path='' as $$
-declare v_anonymous boolean;
 begin
  -- Allocation and commit independently acquire the shared serial gate.
  -- No locks are retained across the Apple HTTP provider call.
  perform private.apple_settlement_account_guard_candidate(a);
- select is_anonymous into v_anonymous from auth.users where id=a;
- if not found or v_anonymous is distinct from false then raise exception 'APPLE_LINKED_ACCOUNT_REQUIRED';end if;
- perform 1 from auth.sessions where id=s and user_id=a and (not_after is null or not_after>clock_timestamp()) for share;
- if not found then raise exception 'ACTIVE_SESSION_REQUIRED';end if;
+ if not private.apple_auth_linked_candidate(a) then raise exception 'APPLE_LINKED_ACCOUNT_REQUIRED';end if;
+ if not private.apple_auth_lock_session_candidate(a,s) then raise exception 'ACTIVE_SESSION_REQUIRED';end if;
  perform 1 from private.apple_account_bindings_candidate where account_id=a and app_account_token=t for update;
  if not found then raise exception 'BINDING_CONFLICT';end if;
 end $$;

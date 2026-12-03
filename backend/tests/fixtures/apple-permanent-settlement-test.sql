@@ -18,6 +18,7 @@ alter table private.account_erasure_write_fence_candidate enable row level secur
 revoke all on table private.account_erasure_write_fence_candidate from public,anon,authenticated,service_role;
 
 \ir ../../../docs/operations/apple-erasure-serialization-gate-candidate.sql
+\ir ../../../docs/operations/apple-managed-auth-bridge-candidate.sql
 \ir ../../../docs/operations/apple-commerce-reader-candidate.sql
 \ir ../../../docs/operations/apple-permanent-settlement-candidate.sql
 insert into auth.users values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');

@@ -13,6 +13,7 @@ alter table auth.users enable row level security;
 alter table private.account_erasure_write_fence_candidate enable row level security;
 alter table private.apple_account_bindings_candidate enable row level security;
 \i docs/operations/apple-notification-inbox-candidate.sql
+\i docs/operations/apple-managed-auth-bridge-candidate.sql
 \i docs/operations/apple-notification-worker-candidate.sql
 \i docs/operations/apple-notification-queue-grants-candidate.sql
 \i docs/operations/apple-notification-ingress-reader-grants-candidate.sql

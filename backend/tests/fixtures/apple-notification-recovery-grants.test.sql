@@ -12,6 +12,7 @@ create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table private.account_erasure_write_fence_candidate(
  account_id uuid primary key,fenced boolean not null);
 \i docs/operations/apple-erasure-serialization-gate-candidate.sql
+\i docs/operations/apple-managed-auth-bridge-candidate.sql
 create table private.apple_notification_inbox_candidate(
  notification_id uuid primary key,state text not null,task_kind text not null,
  account_id uuid,original_transaction_id text,transaction_id text);

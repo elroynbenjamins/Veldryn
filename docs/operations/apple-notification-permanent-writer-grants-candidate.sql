@@ -22,13 +22,9 @@ alter table private.apple_original_chains_candidate
  add column writer_lock_slot smallint not null default 0 check(writer_lock_slot=0);
 
 grant usage on schema private to veldryn_apple_permanent_writer_candidate;
-grant usage on schema private,auth to veldryn_apple_permanent_writer_owner_candidate;
--- No UPDATE on auth.users. The atomic function reads linked status after
--- acquiring the shared erasure gate; actual Auth lifecycle must be audited
--- to ensure ALL destructive paths respect that gate before deployment.
-grant select(id,is_anonymous) on auth.users to veldryn_apple_permanent_writer_owner_candidate;
-create policy apple_permanent_owner_linked_read_candidate on auth.users
- for select to veldryn_apple_permanent_writer_owner_candidate using(true);
+grant usage on schema private to veldryn_apple_permanent_writer_owner_candidate;
+-- Linked identity is validated by the private managed Auth bridge.
+grant execute on function private.apple_auth_linked_candidate(uuid) to veldryn_apple_permanent_writer_owner_candidate;
 
 grant select(account_id,lock_slot),update(lock_slot)
  on private.account_erasure_serial_gate_candidate to veldryn_apple_permanent_writer_owner_candidate;
@@ -124,13 +120,25 @@ create policy apple_permanent_owner_receipt_insert_candidate on private.apple_no
 -- Same signature as the attested server adapter; change the execution
 -- principal, not the existing gate/lease/receipt validation. Only a narrow
 -- non-login owner executes the body. Empty search_path remains unchanged.
+-- Managed PostgreSQL 16+: CREATEROLE alone does not imply SET ROLE.
+-- The trusted migration administrator receives SET-only membership in the
+-- newly created execution owner, not inherited privileges. Never grant
+-- this owner role to any gateway/login. Set ACLs BEFORE transferring ownership.
+do $owner_transfer$
+begin
+ if not pg_catalog.pg_has_role(current_user,'veldryn_apple_permanent_writer_owner_candidate','SET') then
+  execute pg_catalog.format('grant %I to %I with inherit false,set true',
+   'veldryn_apple_permanent_writer_owner_candidate',current_user);
+ end if;
+end $owner_transfer$;
 grant create on schema private to veldryn_apple_permanent_writer_owner_candidate;
 alter function private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)
  security definer;
-alter function private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)
- owner to veldryn_apple_permanent_writer_owner_candidate;
-revoke create on schema private from veldryn_apple_permanent_writer_owner_candidate;
+
 revoke all on function private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)
  from public,anon,authenticated,service_role;
 grant execute on function private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)
  to veldryn_apple_permanent_writer_candidate;
+alter function private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)
+ owner to veldryn_apple_permanent_writer_owner_candidate;
+revoke create on schema private from veldryn_apple_permanent_writer_owner_candidate;

@@ -2,6 +2,7 @@ name: Apple permanent settlement integration
 on:
   pull_request:
     paths:
+      - 'docs/operations/apple-managed-auth-bridge-candidate.sql'
       - 'docs/operations/apple-permanent-settlement-candidate.sql'
       - 'docs/operations/apple-commerce-reader-candidate.sql'
       - 'backend/tests/fixtures/apple-permanent-settlement-test.sql'

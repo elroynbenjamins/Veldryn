@@ -1,10 +1,6 @@
 -- REVIEW ONLY. Sandbox interactive checkout capabilities, distinct from notification workers.
 -- Requires both notification writer candidates for shared lock slots and badge ACLs.
 -- Auth session RLS is a prerequisite; never silently change the live Auth schema.
-do $$begin
- if not (select relrowsecurity from pg_class where oid='auth.sessions'::regclass)
- then raise exception 'AUTH_SESSION_RLS_REQUIRED';end if;
-end $$;
 alter table private.apple_subscription_requests_candidate
  add column interactive_lock_slot smallint not null default 0 check(interactive_lock_slot=0);
 
@@ -18,13 +14,9 @@ grant veldryn_apple_interactive_permanent_candidate
  to veldryn_apple_interactive_permanent_login with inherit false,set true;
 
 grant usage on schema private to veldryn_apple_interactive_permanent_candidate;
-grant usage on schema private,auth to veldryn_apple_interactive_permanent_owner_candidate;
--- No UPDATE on auth.users. The atomic function reads linked status after
--- acquiring the shared erasure gate; actual Auth lifecycle must be audited
--- to ensure ALL destructive paths respect that gate before deployment.
-grant select(id,is_anonymous) on auth.users to veldryn_apple_interactive_permanent_owner_candidate;
-create policy apple_interactive_permanent_owner_linked_read_candidate on auth.users
- for select to veldryn_apple_interactive_permanent_owner_candidate using(true);
+grant usage on schema private to veldryn_apple_interactive_permanent_owner_candidate;
+-- Linked identity is validated by the private managed Auth bridge.
+grant execute on function private.apple_auth_linked_candidate(uuid) to veldryn_apple_interactive_permanent_owner_candidate;
 
 grant select(account_id,lock_slot),update(lock_slot)
  on private.account_erasure_serial_gate_candidate to veldryn_apple_interactive_permanent_owner_candidate;
@@ -39,17 +31,8 @@ create policy apple_interactive_permanent_owner_fence_read_candidate on private.
 grant execute on function private.apple_settlement_account_guard_candidate(uuid)
  to veldryn_apple_interactive_permanent_owner_candidate;
 
--- Live session row lock without permitting an actual session update.
--- PostgreSQL row locking requires UPDATE privilege on at least one column;
--- restrictive WITH CHECK(false) denies every changed row, even if another
--- permissive policy exists. The nonlogin owner is never granted to the caller.
-grant select(id,user_id,not_after),update(id) on auth.sessions to veldryn_apple_interactive_permanent_owner_candidate;
-create policy apple_interactive_permanent_session_read on auth.sessions
- for select to veldryn_apple_interactive_permanent_owner_candidate using(true);
-create policy apple_interactive_permanent_session_lock on auth.sessions
- for update to veldryn_apple_interactive_permanent_owner_candidate using(true) with check(false);
-create policy apple_interactive_permanent_session_no_write on auth.sessions
- as restrictive for update to veldryn_apple_interactive_permanent_owner_candidate using(true) with check(false);
+-- The private Auth bridge locks the session without granting Auth access.
+grant execute on function private.apple_auth_lock_session_candidate(uuid,uuid) to veldryn_apple_interactive_permanent_owner_candidate;
 grant select on private.apple_account_bindings_candidate,private.apple_original_chains_candidate,
  private.apple_transactions_candidate to veldryn_apple_interactive_permanent_owner_candidate;
 grant update(writer_lock_slot) on private.apple_account_bindings_candidate,
@@ -95,11 +78,23 @@ create policy apple_interactive_permanent_owner_projection_update_candidate on p
  for update to veldryn_apple_interactive_permanent_owner_candidate using(true) with check(true);
 
 
+-- Managed PostgreSQL 16+: CREATEROLE alone does not imply SET ROLE.
+-- The trusted migration administrator receives SET-only membership in the
+-- newly created execution owner, not inherited privileges. Never grant
+-- this owner role to any gateway/login. Set ACLs BEFORE transferring ownership.
+do $owner_transfer$
+begin
+ if not pg_catalog.pg_has_role(current_user,'veldryn_apple_interactive_permanent_owner_candidate','SET') then
+  execute pg_catalog.format('grant %I to %I with inherit false,set true',
+   'veldryn_apple_interactive_permanent_owner_candidate',current_user);
+ end if;
+end $owner_transfer$;
 grant create on schema private to veldryn_apple_interactive_permanent_owner_candidate;
 alter function private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint) security definer;
-alter function private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint) owner to veldryn_apple_interactive_permanent_owner_candidate;
+
 revoke all on function private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint) from public,anon,authenticated,service_role;
 grant execute on function private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint) to veldryn_apple_interactive_permanent_candidate;
+alter function private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint) owner to veldryn_apple_interactive_permanent_owner_candidate;
 revoke create on schema private from veldryn_apple_interactive_permanent_owner_candidate;
 
 create role veldryn_apple_interactive_supporter_owner_candidate
@@ -113,13 +108,9 @@ grant veldryn_apple_interactive_supporter_candidate
 
 -- Requires the permanent writer grants candidate FIRST (shared inert lock columns).
 grant usage on schema private to veldryn_apple_interactive_supporter_candidate;
-grant usage on schema private,auth to veldryn_apple_interactive_supporter_owner_candidate;
--- No UPDATE on auth.users. The atomic function reads linked status after
--- acquiring the shared erasure gate; actual Auth lifecycle must be audited
--- to ensure ALL destructive paths respect that gate before deployment.
-grant select(id,is_anonymous) on auth.users to veldryn_apple_interactive_supporter_owner_candidate;
-create policy apple_interactive_supporter_owner_linked_read_candidate on auth.users
- for select to veldryn_apple_interactive_supporter_owner_candidate using(true);
+grant usage on schema private to veldryn_apple_interactive_supporter_owner_candidate;
+-- Linked identity is validated by the private managed Auth bridge.
+grant execute on function private.apple_auth_linked_candidate(uuid) to veldryn_apple_interactive_supporter_owner_candidate;
 
 grant select(account_id,lock_slot),update(lock_slot)
  on private.account_erasure_serial_gate_candidate to veldryn_apple_interactive_supporter_owner_candidate;
@@ -134,17 +125,8 @@ create policy apple_interactive_supporter_owner_fence_read_candidate on private.
 grant execute on function private.apple_settlement_account_guard_candidate(uuid)
  to veldryn_apple_interactive_supporter_owner_candidate;
 
--- Live session row lock without permitting an actual session update.
--- PostgreSQL row locking requires UPDATE privilege on at least one column;
--- restrictive WITH CHECK(false) denies every changed row, even if another
--- permissive policy exists. The nonlogin owner is never granted to the caller.
-grant select(id,user_id,not_after),update(id) on auth.sessions to veldryn_apple_interactive_supporter_owner_candidate;
-create policy apple_interactive_supporter_session_read on auth.sessions
- for select to veldryn_apple_interactive_supporter_owner_candidate using(true);
-create policy apple_interactive_supporter_session_lock on auth.sessions
- for update to veldryn_apple_interactive_supporter_owner_candidate using(true) with check(false);
-create policy apple_interactive_supporter_session_no_write on auth.sessions
- as restrictive for update to veldryn_apple_interactive_supporter_owner_candidate using(true) with check(false);
+-- The private Auth bridge locks the session without granting Auth access.
+grant execute on function private.apple_auth_lock_session_candidate(uuid,uuid) to veldryn_apple_interactive_supporter_owner_candidate;
 grant select on private.apple_account_bindings_candidate,private.apple_original_chains_candidate,
  private.apple_transactions_candidate to veldryn_apple_interactive_supporter_owner_candidate;
 grant update(writer_lock_slot) on private.apple_account_bindings_candidate,
@@ -213,13 +195,26 @@ create policy apple_interactive_supporter_owner_projection_update_candidate on p
  for update to veldryn_apple_interactive_supporter_owner_candidate using(true) with check(true);
 
 
+-- Managed PostgreSQL 16+: CREATEROLE alone does not imply SET ROLE.
+-- The trusted migration administrator receives SET-only membership in the
+-- newly created execution owner, not inherited privileges. Never grant
+-- this owner role to any gateway/login. Set ACLs BEFORE transferring ownership.
+do $owner_transfer$
+begin
+ if not pg_catalog.pg_has_role(current_user,'veldryn_apple_interactive_supporter_owner_candidate','SET') then
+  execute pg_catalog.format('grant %I to %I with inherit false,set true',
+   'veldryn_apple_interactive_supporter_owner_candidate',current_user);
+ end if;
+end $owner_transfer$;
 grant create on schema private to veldryn_apple_interactive_supporter_owner_candidate;
 alter function private.apple_allocate_subscription_request_candidate(uuid,uuid,uuid,text) security definer;
-alter function private.apple_allocate_subscription_request_candidate(uuid,uuid,uuid,text) owner to veldryn_apple_interactive_supporter_owner_candidate;
+
 revoke all on function private.apple_allocate_subscription_request_candidate(uuid,uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function private.apple_allocate_subscription_request_candidate(uuid,uuid,uuid,text) to veldryn_apple_interactive_supporter_candidate;
 alter function private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz) security definer;
-alter function private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz) owner to veldryn_apple_interactive_supporter_owner_candidate;
+
 revoke all on function private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz) to veldryn_apple_interactive_supporter_candidate;
+alter function private.apple_allocate_subscription_request_candidate(uuid,uuid,uuid,text) owner to veldryn_apple_interactive_supporter_owner_candidate;
+alter function private.apple_commit_subscription_candidate(uuid,uuid,uuid,text,bigint,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,timestamptz) owner to veldryn_apple_interactive_supporter_owner_candidate;
 revoke create on schema private from veldryn_apple_interactive_supporter_owner_candidate;

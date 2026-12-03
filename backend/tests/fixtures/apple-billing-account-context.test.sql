@@ -26,6 +26,7 @@ alter table auth.sessions enable row level security;
 alter table private.account_erasure_write_fence_candidate enable row level security;
 alter table private.apple_account_bindings_candidate add column writer_lock_slot smallint not null default 0 check(writer_lock_slot=0);
 \i docs/operations/apple-erasure-serialization-gate-candidate.sql
+\i docs/operations/apple-managed-auth-bridge-candidate.sql
 \i docs/operations/apple-server-context-candidate.sql
 \i docs/operations/apple-server-context-grants-candidate.sql
 insert into auth.users values

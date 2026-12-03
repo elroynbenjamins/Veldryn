@@ -10,6 +10,7 @@ create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
 create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null);
 \i docs/operations/apple-erasure-serialization-gate-candidate.sql
+\i docs/operations/apple-managed-auth-bridge-candidate.sql
 create table private.account_commerce_entitlements_v1(
  account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
  supporter_active boolean default false,supporter_expires_at timestamptz

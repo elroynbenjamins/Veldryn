@@ -11,11 +11,8 @@ begin
  -- Shared lock order with commerce settlement and account erasure:
  -- account registry first, then auth identity/session and Apple binding.
  perform private.apple_settlement_account_guard_candidate(a);
- perform 1 from auth.users u where u.id=a and u.is_anonymous is false;
- if not found then raise exception 'APPLE_LINKED_ACCOUNT_REQUIRED';end if;
- perform 1 from auth.sessions q where q.id=s and q.user_id=a
-  and (q.not_after is null or q.not_after>pg_catalog.clock_timestamp()) for share;
- if not found then raise exception 'APPLE_SESSION_REQUIRED';end if;
+ if not private.apple_auth_linked_candidate(a) then raise exception 'APPLE_LINKED_ACCOUNT_REQUIRED';end if;
+ if not private.apple_auth_lock_session_candidate(a,s) then raise exception 'APPLE_SESSION_REQUIRED';end if;
  select app_account_token into token from private.apple_account_bindings_candidate
   where account_id=a for update;
  if not found then

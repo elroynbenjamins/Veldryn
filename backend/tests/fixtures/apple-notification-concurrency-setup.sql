@@ -20,6 +20,7 @@ create table private.apple_subscription_requests_candidate(
  app_account_token uuid not null,original_transaction_id text not null,
  session_id uuid);
 \i docs/operations/apple-erasure-serialization-gate-candidate.sql
+\i docs/operations/apple-managed-auth-bridge-candidate.sql
 \i docs/operations/apple-notification-inbox-candidate.sql
 \i docs/operations/apple-notification-worker-candidate.sql
 \i docs/operations/apple-notification-receipt-recovery-candidate.sql

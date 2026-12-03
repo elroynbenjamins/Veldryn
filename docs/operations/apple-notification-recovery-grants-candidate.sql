@@ -10,11 +10,9 @@ create role veldryn_apple_notification_recovery_login
 grant veldryn_apple_notification_recovery_candidate
  to veldryn_apple_notification_recovery_login with inherit false,set true;
 grant usage on schema private to veldryn_apple_notification_recovery_candidate;
-grant usage on schema private,auth to veldryn_apple_notification_recovery_owner_candidate;
+grant usage on schema private to veldryn_apple_notification_recovery_owner_candidate;
 
-grant select(id,is_anonymous) on auth.users to veldryn_apple_notification_recovery_owner_candidate;
-create policy apple_recovery_owner_auth_read_candidate on auth.users
- for select to veldryn_apple_notification_recovery_owner_candidate using(true);
+grant execute on function private.apple_auth_linked_candidate(uuid) to veldryn_apple_notification_recovery_owner_candidate;
 grant select(account_id,lock_slot),update(lock_slot) on private.account_erasure_serial_gate_candidate
  to veldryn_apple_notification_recovery_owner_candidate;
 grant select(account_id,fenced) on private.account_erasure_write_fence_candidate
@@ -79,23 +77,34 @@ create function private.apple_notification_recovery_scan_candidate(p_after uuid)
  join private.apple_notification_inbox_candidate e on e.notification_id=t.notification_id
  join private.account_erasure_serial_gate_candidate g on g.account_id=e.account_id
  join private.account_erasure_write_fence_candidate f on f.account_id=e.account_id
- join auth.users u on u.id=e.account_id
- where t.state in ('review','reconcile') and f.fenced=false and u.is_anonymous=false
+ where t.state in ('review','reconcile') and f.fenced=false and private.apple_auth_linked_candidate(e.account_id)
   and (p_after is null or t.notification_id>p_after)
   and exists(select 1 from private.apple_notification_receipts_candidate r
    where r.notification_id=t.notification_id)
  order by t.notification_id limit 1
 $$;
+-- Managed PostgreSQL 16+: CREATEROLE alone does not imply SET ROLE.
+-- The trusted migration administrator receives SET-only membership in the
+-- newly created execution owner, not inherited privileges. Never grant
+-- this owner role to any gateway/login. Set ACLs BEFORE transferring ownership.
+do $owner_transfer$
+begin
+ if not pg_catalog.pg_has_role(current_user,'veldryn_apple_notification_recovery_owner_candidate','SET') then
+  execute pg_catalog.format('grant %I to %I with inherit false,set true',
+   'veldryn_apple_notification_recovery_owner_candidate',current_user);
+ end if;
+end $owner_transfer$;
 grant create on schema private to veldryn_apple_notification_recovery_owner_candidate;
 alter function private.apple_notification_recover_receipt_candidate(uuid) security definer;
-alter function private.apple_notification_recover_receipt_candidate(uuid)
- owner to veldryn_apple_notification_recovery_owner_candidate;
-alter function private.apple_notification_recovery_scan_candidate(uuid)
- owner to veldryn_apple_notification_recovery_owner_candidate;
-revoke create on schema private from veldryn_apple_notification_recovery_owner_candidate;
+
 revoke all on function private.apple_notification_recover_receipt_candidate(uuid),
  private.apple_notification_recovery_scan_candidate(uuid)
  from public,anon,authenticated,service_role;
 grant execute on function private.apple_notification_recover_receipt_candidate(uuid),
  private.apple_notification_recovery_scan_candidate(uuid)
  to veldryn_apple_notification_recovery_candidate;
+alter function private.apple_notification_recover_receipt_candidate(uuid)
+ owner to veldryn_apple_notification_recovery_owner_candidate;
+alter function private.apple_notification_recovery_scan_candidate(uuid)
+ owner to veldryn_apple_notification_recovery_owner_candidate;
+revoke create on schema private from veldryn_apple_notification_recovery_owner_candidate;

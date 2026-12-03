@@ -1,13 +1,36 @@
 \set ON_ERROR_STOP on
--- Disposable PostgreSQL16. No real Auth users, Apple network, payments.
+-- Disposable PostgreSQL managed-Auth ownership simulation. No real Auth users, Apple network, payments.
 begin;
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin;
-create schema auth;
-create schema private;
+-- Reproduce the actual managed boundary: migration actor can read and
+-- lock Auth rows and create private objects, but does NOT own Auth,
+-- cannot grant Auth schema USAGE or UPDATE and is not superuser.
+create role veldryn_ci_auth_owner nologin noinherit nosuperuser;
+create role veldryn_ci_migration_actor nologin noinherit nosuperuser nocreatedb createrole bypassrls;
+create schema auth authorization veldryn_ci_auth_owner;
+create schema private authorization veldryn_ci_migration_actor;
+set local role veldryn_ci_auth_owner;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
+alter table auth.users enable row level security;
+alter table auth.sessions enable row level security;
+grant usage on schema auth to veldryn_ci_migration_actor;
+grant select,references on auth.users to veldryn_ci_migration_actor;
+grant select,update on auth.sessions to veldryn_ci_migration_actor;
+reset role;
+set local role veldryn_ci_migration_actor;
+set local createrole_self_grant='';
+do $managed_install$
+begin
+ if (select rolsuper from pg_roles where rolname=current_user)
+  or pg_has_role(current_user,'veldryn_ci_auth_owner','MEMBER')
+  or has_schema_privilege(current_user,'auth','USAGE WITH GRANT OPTION')
+  or has_column_privilege(current_user,'auth.sessions','id','UPDATE WITH GRANT OPTION')
+  or not has_column_privilege(current_user,'auth.sessions','id','UPDATE')
+ then raise exception 'INVALID_MANAGED_MIGRATION_SIMULATION';end if;
+end $managed_install$;
 create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null default false);
 -- Synthetic intake table with the reviewed migration's exact columns and
 -- constraints; no production migration copied or applied in this fixture.
@@ -22,6 +45,7 @@ create table private.online_account_deletion_requests_v1 (
 );
 alter table private.online_account_deletion_requests_v1 enable row level security;
 \i docs/operations/apple-erasure-serialization-gate-candidate.sql
+\i docs/operations/apple-managed-auth-bridge-candidate.sql
 \i docs/operations/account-erasure-begin-candidate.sql
 create table private.account_commerce_entitlements_v1(
  account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
@@ -66,6 +90,8 @@ create table private.supporter_badge_progress_v2(
 -- The complete actual badge coverage + checkpoint functions, intentionally
 -- excludes player_badges_v1, which requires unrelated user-facing tables.
 \i backend/tests/fixtures/apple-supporter-badge-functions-only.sql
+revoke execute on function private.refresh_supporter_badge_progress_v2(uuid) from public,anon,authenticated;
+grant execute on function private.refresh_supporter_badge_progress_v2(uuid) to service_role;
 \i docs/operations/apple-notification-inbox-candidate.sql
 \i docs/operations/apple-notification-worker-candidate.sql
 \i docs/operations/apple-notification-supporter-atomic-candidate.sql
@@ -77,10 +103,13 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-recovery-grants-candidate.sql
 \i docs/operations/apple-notification-ingress-reader-grants-candidate.sql
 \i docs/operations/apple-notification-executor-preflight-candidate.sql
-alter table auth.sessions enable row level security;
 \i docs/operations/apple-interactive-writer-grants-candidate.sql
 \i docs/operations/apple-server-context-candidate.sql
 \i docs/operations/apple-server-context-grants-candidate.sql
+-- All candidate DDL above ran as the managed non-superuser actor.
+-- The CI harness now returns to its superuser solely to seed synthetic data
+-- and switch between the actual restricted roles for the regression.
+reset role;
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -99,6 +128,26 @@ insert into private.commerce_promo_entitlements_v1(
  values('00000000-0000-4000-8000-000000000001',false,true);
 insert into private.apple_commerce_projection_candidate(
  account_id,vip,vip_plus) values('00000000-0000-4000-8000-000000000001',true,false);
+
+-- All newly installed Apple roles are independent of managed Auth.
+do $managed_auth$
+declare r record;
+begin
+ for r in select rolname from pg_roles where rolname like 'veldryn_apple_%' loop
+  if has_schema_privilege(r.rolname,'auth','USAGE')
+   or has_any_column_privilege(r.rolname,'auth.users','SELECT')
+   or has_any_column_privilege(r.rolname,'auth.users','UPDATE')
+   or has_any_column_privilege(r.rolname,'auth.sessions','SELECT')
+   or has_any_column_privilege(r.rolname,'auth.sessions','UPDATE')
+  then raise exception 'APPLE_ROLE_HAS_MANAGED_AUTH_ACCESS: %',r.rolname;end if;
+  if r.rolname not like '%_owner_candidate' and (
+   has_function_privilege(r.rolname,'private.apple_auth_linked_candidate(uuid)','EXECUTE') or
+   has_function_privilege(r.rolname,'private.apple_auth_lock_session_candidate(uuid,uuid)','EXECUTE'))
+  then raise exception 'APPLE_GATEWAY_HAS_RAW_AUTH_HELPER: %',r.rolname;end if;
+ end loop;
+ if not has_function_privilege('service_role','private.refresh_supporter_badge_progress_v2(uuid)','EXECUTE')
+ then raise exception 'EXISTING_BADGE_SERVICE_ACL_LOST';end if;
+end $managed_auth$;
 
 -- Both writer principals coexist; prove actual gateway and owner isolation.
 do $permissions$

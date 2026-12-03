@@ -65,17 +65,28 @@ begin
   p_id,p_revision,p_token,p_outcome,p_receipt,false,p_error_code);
 end $$;
 
+-- Managed PostgreSQL 16+: CREATEROLE alone does not imply SET ROLE.
+-- The trusted migration administrator receives SET-only membership in the
+-- newly created execution owner, not inherited privileges. Never grant
+-- this owner role to any gateway/login. Set ACLs BEFORE transferring ownership.
+do $owner_transfer$
+begin
+ if not pg_catalog.pg_has_role(current_user,'veldryn_apple_notification_queue_owner_candidate','SET') then
+  execute pg_catalog.format('grant %I to %I with inherit false,set true',
+   'veldryn_apple_notification_queue_owner_candidate',current_user);
+ end if;
+end $owner_transfer$;
 grant create on schema private to veldryn_apple_notification_queue_owner_candidate;
-alter function private.apple_notification_queue_claim_candidate(text)
- owner to veldryn_apple_notification_queue_owner_candidate;
-alter function private.apple_notification_queue_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)
- owner to veldryn_apple_notification_queue_owner_candidate;
-revoke create on schema private from veldryn_apple_notification_queue_owner_candidate;
 revoke all on function private.apple_notification_queue_claim_candidate(text),
  private.apple_notification_queue_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)
  from public,anon,authenticated,service_role;
 grant execute on function private.apple_notification_queue_claim_candidate(text),
  private.apple_notification_queue_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)
  to veldryn_apple_notification_queue_candidate;
+alter function private.apple_notification_queue_claim_candidate(text)
+ owner to veldryn_apple_notification_queue_owner_candidate;
+alter function private.apple_notification_queue_finish_candidate(uuid,bigint,uuid,text,uuid,boolean,text)
+ owner to veldryn_apple_notification_queue_owner_candidate;
+revoke create on schema private from veldryn_apple_notification_queue_owner_candidate;
 -- No inbox writes, receipt minting, ledger, projection, Auth, fence or recovery
 -- rights. Receipt recovery and trusted ingress remain separate capabilities.

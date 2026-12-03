@@ -55,6 +55,9 @@ allocate="select private.apple_allocate_subscription_request_candidate('$b','000
 (p -c "begin;$purchase;select pg_advisory_lock(981190::bigint);select pg_sleep(3);commit;" >"$scratch/purchase.log" 2>&1) &
 pid=$!
 wait_lock 981190
+# The private SECURITY DEFINER session check must keep FOR SHARE until
+# the enclosing settlement COMMIT, not just until the helper returns.
+expect_error 'lock timeout' "$scratch/session-lock.log" "update auth.sessions set not_after=clock_timestamp() where id='00000000-0000-4000-8000-000000000111'"
 expect_error 'lock timeout' "$scratch/early-delete.log" "$begin_a"
 wait "$pid" || { cat "$scratch/purchase.log"; exit 1; }
 p -c "$begin_a"

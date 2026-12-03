@@ -2,6 +2,7 @@ name: Apple billing account context validation
 on:
   pull_request:
     paths:
+      - 'docs/operations/apple-managed-auth-bridge-candidate.sql'
       - 'backend/apple-signed-data/account-context.mjs'
       - 'backend/apple-signed-data/account-context.test.mjs'
       - 'backend/apple-signed-data/verified-session.mjs'

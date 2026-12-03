@@ -59,7 +59,7 @@ assert.match(accountShell,/__DEV__&&process\.env\.EXPO_PUBLIC_INTRO_V2_ACCOUNT_P
 assert.match(accountShell,/cinematic\?<View style=\{s\.cinematicFrame\}>.*\{children\}<\/View>:children/);
 assert.match(read('App.tsx'),/<AccountWelcomeScreen scene=\{startupScene\}><OnlineAccountPanel state=\{state\?\?newGame\(Date\.now\(\)\)\}\/><\/AccountWelcomeScreen>/);
 assert.match(src,/accessibilityState=\{\{selected:foodChoice===food\}\}/);
-assert.match(src,/activity:hunt==='running'\?\{kind:'combat',targetId:'MOSS_RAT'\}:null/);
+assert.match(src,/activity:hunt==='running'\?\{kind:'combat',targetId:'MOSS_RAT'\}:gather==='running'/);
 assert.match(src,/status:hunt==='claimed'\?'claimed':completed\?'complete':'active'/);
 assert.match(src,/progress:completed\?5:0/);
 assert.match(src,/setHuntDemo\('running'\)/);

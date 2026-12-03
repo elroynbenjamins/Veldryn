@@ -28,3 +28,12 @@ const byId=new Map(TRAINING_RECIPES.map(r=>[r.id,r]));
 if(byId.size!==5||new Set(TRAINING_RECIPES.map(r=>r.output)).size!==5)throw Error('eq2_training_duplicate_recipe');
 export function trainingRecipe(id:string){return byId.get(id);}
 export function assertTrainingReleased(){if(!TRAINING_RELEASED)throw Error('eq2_training_not_released');}
+
+/** Dedicated T4 Smithing definition. Multi-input reservation is not mounted
+ * in the single-input Tailoring pilot; do not expose this as a craft command. */
+export const T4_SMITHING_TRAINING_RECIPE=Object.freeze({
+ id:'SMELT_EQ2_GLASSBOUND_ALLOY_BAR',outputId:'EQ2_GLASSBOUND_ALLOY_BAR',
+ level:requireCoreTrainingEntry('smithing',4,'SMELT_EQ2_GLASSBOUND_ALLOY_BAR'),
+ inputs:Object.freeze([Object.freeze({id:'SUNSTONE_ORE',quantity:2}),Object.freeze({id:'EQ2_GLASSBOUND_DUST',quantity:3})]),
+ outputQuantity:1,xp:370,seconds:128,baseGold:200,gold:240,profession:'smithing' as const,repeatableTraining:true as const,releaseEnabled:false as const,
+});

@@ -1,7 +1,7 @@
 import {randomUUID,randomInt} from 'node:crypto';
 import {isValidEquipmentV2ServerProjection} from './equipment-crafting-v2-server-projection';
 import {assertEquipmentCraftingV2Released} from './equipment-crafting-v2-gate';
-import {v2ServerLaunchRecipeAllowed,v2ServerRecipeAndPiece,V2_SERVER_MANIFEST_VERSION,type V2ServerPiece,type V2ServerProfession} from './equipment-crafting-v2-manifest';
+import {v2ServerLaunchRecipeAllowed,v2ServerRecipeAndPiece,v2ServerArchivedRecipeAndPiece,V2_ARCHIVED_MANIFEST_VERSION,V2_SERVER_MANIFEST_VERSION,type V2ServerPiece,type V2ServerProfession} from './equipment-crafting-v2-manifest';
 import {draftEquipmentV2Outcome,EQUIPMENT_V2_SERVER_RULES_VERSION,type V2DraftRollOutcome} from './equipment-crafting-v2-rolls';
 import {v2ServerCreateExactTemplate,type V2ExactEquipmentTemplate} from './equipment-crafting-v2-instances';
 
@@ -180,12 +180,13 @@ function applyClaim(state:V2DraftSnapshot,command:Extract<V2DraftCommand,{kind:'
    throw new V2DraftCraftError('unknown_owned_job');
  if(job.status==='claimed')fail('already_claimed');
  if(ctx.nowMs<job.finishesAtMs)fail('job_not_finished');
- const matched=v2ServerRecipeAndPiece(job.recipeId);
+ const contract=job.craftContract;
+ if(!contract||contract.manifestVersion!==V2_ARCHIVED_MANIFEST_VERSION||contract.rulesVersion!==EQUIPMENT_V2_SERVER_RULES_VERSION)fail('v2_queued_contract_version_mismatch');
+ const matched=v2ServerArchivedRecipeAndPiece(contract.manifestVersion,job.recipeId);
  if(!matched||matched.recipe.pieceId!==job.pieceId)
    throw new V2DraftCraftError('unknown_job_recipe');
  const {recipe,piece}=matched;
- const contract=job.craftContract;
- if(!contract||contract.manifestVersion!==V2_SERVER_MANIFEST_VERSION
+ if(contract.manifestVersion!==V2_ARCHIVED_MANIFEST_VERSION
   ||contract.rulesVersion!==EQUIPMENT_V2_SERVER_RULES_VERSION
   ||contract.recipeId!==job.recipeId||contract.piece.id!==job.pieceId
   ||JSON.stringify(contract.piece)!==JSON.stringify(piece)
@@ -195,7 +196,7 @@ function applyClaim(state:V2DraftSnapshot,command:Extract<V2DraftCommand,{kind:'
  if(state.equipment.filter(item=>item.outcome.pieceId===piece.id).length>=MAX_CRAFTED_COPIES_PER_PIECE)fail('copy_limit_reached');
  const outcome=draftEquipmentV2Outcome({recipeId:recipe.id,pieceId:piece.id,slot:piece.slot,role:piece.role,tier:piece.tier},
   ctx.randomInt??randomInt);
- const exactItem=v2ServerCreateExactTemplate(piece,outcome);
+ const exactItem=v2ServerCreateExactTemplate(piece,outcome,contract.manifestVersion);
  const instanceId=(ctx.randomId??randomUUID)();
  if(!instanceId||state.equipment.some(item=>item.id===instanceId))fail('invalid_item_id_generated');
  const item:V2DraftItem={id:instanceId,accountId:ctx.accountId,ownerCharacterId:job.ownerCharacterId,

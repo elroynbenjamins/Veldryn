@@ -51,8 +51,22 @@ jobs:
         run: |
           set -o pipefail
           node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js | tee frost-wyrm-launch60.log
+      - name: Compare equipped healing potions at baseline boss strength
+        if: matrix.pressure == 10000
+        env:
+          FROST_WYRM_LAUNCH_REVIEW: ${{ matrix.boss == 'frost-wyrm' && '1' || '0' }}
+          SAND_TYRANT_LAUNCH_REVIEW: ${{ matrix.boss == 'sand-tyrant' && '1' || '0' }}
+          FROST_WYRM_PRESSURE_BPS: '10000'
+        run: |
+          set -euo pipefail
+          node backend/dist/server/combat/v2/__tests__/solo-potion-review-test.js
+          for profile in riverheart1 riverheart5 oathbloom5; do
+            SOLO_POTION_REVIEW_PROFILE="$profile" node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js | tee "regional-$profile.log"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: regional-launch-${{ matrix.boss }}-${{ matrix.pressure }}
-          path: frost-wyrm-launch60.log
+          path: |
+            frost-wyrm-launch60.log
+            regional-*.log

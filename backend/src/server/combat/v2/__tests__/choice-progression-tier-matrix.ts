@@ -18,11 +18,16 @@ import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-r
 
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
+import {SOLO_POTION_REVIEW_EVENT,type SoloPotionReviewV2} from '../solo-potion-review';
 import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2} from './frost-wyrm-launch-balance-review';
 const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1'||process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const sandMode=process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const pressureBps=Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000');
 const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps)):undefined;
+const potionProfile=process.env.SOLO_POTION_REVIEW_PROFILE??'none';
+const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart5:{itemId:'RIVERHEART_DRAUGHT',quantity:5,thresholdPct:50},oathbloom5:{itemId:'OATHBLOOM_DRAUGHT',quantity:5,thresholdPct:50}};
+if(potionProfile!=='none'&&(!launchMode||!Object.hasOwn(potionProfiles,potionProfile)))throw Error('invalid_solo_potion_profile');
+const soloPotionReview=potionProfile==='none'?undefined:potionProfiles[potionProfile];
 const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
 const sourcePieces=sourceMode?loadCandidateEquipmentV2():[];
 const tiers:readonly (1|2|3|4|5)[]=launchMode?(sandMode?[4]:[5]):[1,2,3,4,5];
@@ -35,7 +40,7 @@ type Kind='normal'|'elite'|'boss';
 const kinds:readonly Kind[]=launchMode?['boss']:['normal','elite','boss'];
 type Arm='unallocated'|PathKind;
 const arms:readonly Arm[]=['unallocated',...PATHS];
-type Row={rarity:'common'|'rare';classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
+type Row={potionsUsed:number;potionHealing:number;rarity:'common'|'rare';classId:ClassIdV2;spec:string;role:string;tier:number;level:number;quality:number;kind:Kind;arm:Arm;spent:number;wasted:number;partial:number;unusedElement:number;attackGainPct:number;hpGainPct:number;defenseGainPct:number;healGainPct:number;damage:number;healing:number;damageTaken:number;remainingHpPct:number;remainingEnemyPct:number;durationMs:number;victory:boolean;reason:string;retaliation:number;incomingChannel:DamageType;dps:number;hps:number};
 const rows:Row[]=[];
 const round=(v:number)=>Math.round(v*100)/100;
 const gain=(a:number,b:number)=>round((a/b-1)*100);
@@ -117,7 +122,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind,players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
      const run=(ids:readonly string[])=>{
       const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
-      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{choice:{
+      return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{soloPotionReview,choice:{
        players:[source],enemies:[{actorId:enemy.id,kitId:'QA_SYNTHETIC_KIT',revision:1,resistanceBps:elementalProfile.resistanceBps}],verify:()=>true}});
      };
      const baseline=run([]),base=baseline.combat.players[0].definition.stats;
@@ -140,7 +145,10 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
       if(tier===(sandMode?4:5)&&quality===75&&kind==='boss'&&arm==='utility'){
        assert.deepEqual(run(choice!.ids),result);repeatChecks++;
       }
-      rows.push({rarity,classId,spec:spec.id,role,tier,level,quality,kind,arm,spent:choice?.ids.length??0,wasted:choice?.spentWithoutEffect??0,
+      const potionEvents=result.combat.events.filter(e=>e.type==='heal'&&e.abilityId?.startsWith(SOLO_POTION_REVIEW_EVENT));
+      assert.ok(potionEvents.length<=(soloPotionReview?.quantity??0));
+      assert.ok(potionEvents.every(e=>e.abilityId===SOLO_POTION_REVIEW_EVENT+soloPotionReview?.itemId&&e.actorId===actor.id&&e.targetId===actor.id&&(e.amount??0)>0));
+      rows.push({potionsUsed:potionEvents.length,potionHealing:round(potionEvents.reduce((n,e)=>n+(e.amount??0),0)),rarity,classId,spec:spec.id,role,tier,level,quality,kind,arm,spent:choice?.ids.length??0,wasted:choice?.spentWithoutEffect??0,
        partial:choice?.partialCapNodes??0,unusedElement:choice?.unusedElementNodes??0,
        attackGainPct:gain(after.attackPower,base.attackPower),hpGainPct:gain(after.maxHp,base.maxHp),
        defenseGainPct:gain(after.defense,base.defense),healGainPct:gain(after.healingPower,base.healingPower),
@@ -162,10 +170,10 @@ if(launchMode){
  const optimized=rows.filter(r=>r.quality===75&&r.rarity==='rare'&&r.arm!=='unallocated');
  const bySpec=Object.keys(CLASS_ROLES_V2).flatMap(classId=>SPECIALIZATIONS_V2.filter(s=>s.classId===classId).map(s=>{
   const group=optimized.filter(r=>r.classId===classId&&r.spec===s.id);
-  return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct}))};
+  return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct,potionsUsed:r.potionsUsed,potionHealing:r.potionHealing}))};
  }));
  const classesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!optimized.some(r=>r.classId===c&&r.victory));
- console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,profiles:['Q25 common','Q75 common','Q75 rare + one 3% affix per slot'].map((profile,i)=>{const group=rows.filter(r=>r.quality===(i===0?25:75)&&r.rarity===(i===2?'rare':'common'));return {profile,cases:group.length,wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,unallocatedWins:group.filter(r=>r.victory&&r.arm==='unallocated').length,medianVictoryMs:group.filter(r=>r.victory).map(r=>r.durationMs).sort((a,b)=>a-b)[Math.floor(group.filter(r=>r.victory).length/2)]??null};}),optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
+ console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,potionProfile,potionConfig:soloPotionReview??null,totalPotionsUsed:rows.reduce((n,r)=>n+r.potionsUsed,0),totalPotionHealing:round(rows.reduce((n,r)=>n+r.potionHealing,0)),boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,profiles:['Q25 common','Q75 common','Q75 rare + one 3% affix per slot'].map((profile,i)=>{const group=rows.filter(r=>r.quality===(i===0?25:75)&&r.rarity===(i===2?'rare':'common'));return {profile,cases:group.length,potionsUsed:group.reduce((n,r)=>n+r.potionsUsed,0),wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,unallocatedWins:group.filter(r=>r.victory&&r.arm==='unallocated').length,medianVictoryMs:group.filter(r=>r.victory).map(r=>r.durationMs).sort((a,b)=>a-b)[Math.floor(group.filter(r=>r.victory).length/2)]??null};}),optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
 }
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));
 const summary=tiers.flatMap(tier=>arms.map(arm=>{

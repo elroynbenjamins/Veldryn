@@ -154,7 +154,9 @@ export interface TrustedChoiceReviewPortV2{
  readonly enemies:readonly ChoiceEnemySource[];
  readonly verify:Parameters<typeof prepareChoiceEncounterV2>[3];
 }
+import type {SoloPotionReviewV2} from './solo-potion-review';
 export interface UnifiedEncounterReviewOptionsV2 {
+ readonly soloPotionReview?:SoloPotionReviewV2;
  readonly choice?:TrustedChoiceReviewPortV2;
  readonly synchronizationMode?:SyncModeV2;
  readonly synchronization?:TrustedPartySyncRehearsalV2;
@@ -386,7 +388,7 @@ export function simulateUnifiedEquipmentCombatV2(
       dungeonRewardPort.verifyPersisted):undefined;
   return {
     combat:simulateCombatWithServerAuthoritiesV2(finalInput,{
-     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,
+     enemy:authority,equipmentTrait:traitAuthority,dungeonReward:rewardAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,soloPotionReview:review?.soloPotionReview,
     }),
     enemyMechanicLabels:proof.preview.flatMap(p=>[
       ...p.abilityNames.map(name=>p.enemyId+': '+name),
@@ -409,7 +411,7 @@ export function simulateUnifiedEquipmentCombatV2(
   throw Error('combat_v2_sync_rehearsal_roster_mismatch');
  const syncAuthority=rehearsal?issuePartySyncAuthorityV2(rehearsal.scope,finalInput,rehearsal.verifyPersisted):undefined;
  return {
-  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority}),
+  combat:simulateCombatWithServerAuthoritiesV2(finalInput,{partySync:syncAuthority,aiPolicy:review?.aiPolicy,choice:choice.authority,soloPotionReview:review?.soloPotionReview}),
   enemyMechanicLabels:enemies.mechanicLabels,
   equipmentEvidence:evidence,
   ...(synchronizationReview?{synchronizationReview}:{}),

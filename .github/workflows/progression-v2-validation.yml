@@ -2,6 +2,7 @@ name: Progression 2.0 isolated contracts
 on:
   pull_request:
     paths:
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'backend/src/server/progression/v2/**'
       - 'backend/tsconfig.progression-v2.json'
       - 'backend/package.json'

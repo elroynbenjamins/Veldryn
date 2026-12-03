@@ -1,0 +1,101 @@
+name: Enemies and Bosses 2.0 isolated review
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/components/BossV2CounterplayPreview.tsx'
+      - 'apps/mobile/src/content/boss-v2-*.ts'
+      - 'apps/mobile/tests/boss-v2-preview-*.cjs'
+      - 'backend/src/server/combat/enemy-v2-prototype.ts'
+      - 'backend/src/server/combat/boss-v2-*-prototype.ts'
+      - 'backend/src/server/combat/v2/enemy-engine-authority.ts'
+      - 'backend/src/server/combat/v2/enemy-kit-composer.ts'
+      - 'backend/src/server/combat/v2/enemy-t1-intro-kit.ts'
+      - 'backend/src/server/combat/v2/boss-counterplay-contract.ts'
+      - 'backend/src/server/combat/v2/balance-diagnostics.ts'
+      - 'backend/src/server/combat/v2/boss-pacing-diagnostics.ts'
+      - 'backend/src/server/combat/v2/__tests__/balance-diagnostics.ts'
+      - 'backend/src/server/combat/v2/__tests__/boss-counterplay-contract.ts'
+      - 'backend/src/server/combat/v2/__tests__/boss-pacing-diagnostics.ts'
+      - 'backend/src/server/combat/v2/__tests__/boss-trait-runtime.ts'
+      - 'backend/src/server/combat/v2/__tests__/enemy-kit-composer.ts'
+      - 'backend/src/server/combat/v2/__tests__/enemy-t1-intro-kit.ts'
+      - 'backend/tsconfig.enemies-bosses-v2-review.json'
+      - '.github/workflows/enemies-bosses-v2-review.yml'
+  workflow_dispatch:
+
+jobs:
+  isolated-enemies-bosses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install backend
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Install mobile
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Prove Enemies/Bosses slice stays independent of cross-system V2 authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          paths=(
+            backend/src/server/combat/enemy-v2-prototype.ts
+            backend/src/server/combat/boss-v2-asterfall-prototype.ts
+            backend/src/server/combat/boss-v2-regional-prototype.ts
+            backend/src/server/combat/v2/enemy-engine-authority.ts
+            backend/src/server/combat/v2/enemy-kit-composer.ts
+            backend/src/server/combat/v2/enemy-t1-intro-kit.ts
+            backend/src/server/combat/v2/boss-counterplay-contract.ts
+            backend/src/server/combat/v2/balance-diagnostics.ts
+            backend/src/server/combat/v2/boss-pacing-diagnostics.ts
+            backend/src/server/combat/v2/__tests__/balance-diagnostics.ts
+            backend/src/server/combat/v2/__tests__/boss-counterplay-contract.ts
+            backend/src/server/combat/v2/__tests__/boss-pacing-diagnostics.ts
+            backend/src/server/combat/v2/__tests__/boss-trait-runtime.ts
+            backend/src/server/combat/v2/__tests__/enemy-kit-composer.ts
+            backend/src/server/combat/v2/__tests__/enemy-t1-intro-kit.ts
+          )
+          if grep -n -E "skill-catalog|build-contract|resource-runtime|unified-equipment-encounter|equipment-affixes|equipment-scaling-policy|solo-reward|solo-encounter" "${paths[@]}"; then
+            echo "Enemies/Bosses isolated review crossed into Skills/Equipment/solo settlement."
+            exit 1
+          fi
+      - name: Compile isolated server contracts
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.enemies-bosses-v2-review.json
+      - name: Run isolated Enemy/Boss contract tests
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=.enemies-bosses-v2-review-build/server/combat/v2/__tests__
+          for test_file in             "$root/balance-diagnostics.js"             "$root/boss-counterplay-contract.js"             "$root/boss-pacing-diagnostics.js"             "$root/boss-trait-runtime.js"             "$root/enemy-kit-composer.js"             "$root/enemy-t1-intro-kit.js"; do
+            test -s "$test_file"
+            node "$test_file"
+          done
+      - name: Validate hidden mobile boss preview
+        working-directory: apps/mobile
+        run: |
+          node tests/boss-v2-preview-runtime.cjs
+          node tests/boss-v2-preview-ui.cjs
+          pnpm typecheck
+      - name: Prove preview is not mounted in live routes
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n 'BossV2CounterplayPreview\|boss-v2-replay-preview' App.tsx src/screens; then
+            echo "Boss V2 preview entered a live screen."
+            exit 1
+          fi

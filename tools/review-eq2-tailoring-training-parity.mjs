@@ -81,7 +81,16 @@ const rows=plan.tiers.map(t=>{
  // Preserve explicit uncertainty: future gathering timing/bonuses could alter parity.
  const sensitivity={ifAllMetalNodesUsePreviewTiming:round(relative(selfSourced.tailoring,rate(s.xp,s.seconds+previewSmithSeconds))),
   ifFibreYieldsOnlyOne:round(relative(rate(tailoring.xp,tailoring.seconds+t.inputQuantity*fibre.seconds),selfSourced.smithing))};
- return {tier:t.tier,smithing:s,tailoring,fibre,sourceSeconds:round(sourceSeconds),fibreSeconds:round(fibreSeconds),stocked,selfSourced,ratio,sensitivity};
+ // The complete pilot now uses preview cycles for metal AND fibre. Historical
+ // parity is not sufficient to authorize a release under these source terms.
+ const launchSmith=rate(s.xp,s.seconds+previewSmithSeconds);
+ const launchRatio=selfSourced.tailoring/launchSmith;
+ // Keep stocked XP/hour and Gold/XP proportional, and balance end-to-end
+ // time against actual proposed acquisition effort. Diagnostic only.
+ const scaleToFibre=previewSmithSeconds/fibreSeconds;
+ const recalibration={xp:Math.round(tailoring.xp*scaleToFibre),seconds:Math.round(tailoring.seconds*scaleToFibre),baseGold:Math.round(tailoring.gold*scaleToFibre),authorized:false};
+ const launchSourceParity={smithingXpPerHour:round(launchSmith),tailoringXpPerHour:selfSourced.tailoring,tailoringRelativePct:round(100*launchRatio),withinTolerance:launchRatio>=.95&&launchRatio<=1.05,smithingAcquisitionSeconds:round(previewSmithSeconds),candidateSmithingTerms:recalibration};
+ return {tier:t.tier,smithing:s,tailoring,fibre,sourceSeconds:round(sourceSeconds),fibreSeconds:round(fibreSeconds),stocked,selfSourced,ratio,sensitivity,launchSourceParity};
 });
 const toolUses=plan.nonEquipmentUse.existingToolSubstitutions.map(u=>{
  const line=tools.split('\n').find(l=>l.includes("tool({id:'"+u.toolId+"'"));
@@ -105,5 +114,5 @@ if(recipePath){
  assert(demand.every(d=>d.recursive>0),'Each training product must have core equipment demand');
  assert(catalogue.recipes.some(b=>Object.hasOwn(b.batches,plan.t4Smithing.outputId)),'Alloy bar needs core equipment demand');
 }
-console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',rows,demand,toolUses,
+console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',launchBalanceStatus:rows.every(r=>r.launchSourceParity.withinTolerance)?'WITHIN_MODEL_TOLERANCE_NOT_AUTHORIZED':'BLOCKED_PREVIEW_SOURCE_PARITY',rows,demand,toolUses,
  limits:['Smithing uses actual existing source definitions and raw recipe XP/time/pre-surcharge gold; fibre uses the candidate 1–2 yield midpoint.','No buffs, travel, bank handling, combat or selling assumed. Rates are comparable model estimates, not measured player outcomes.','T4 uses existing Sunstone node timing and a candidate Glassbound Dust node; verify actual throughput before release.','Tool substitutions are proposals, not live changes. Processing XP and Gold require authoritative settlement.']},null,2));

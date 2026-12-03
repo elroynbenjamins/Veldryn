@@ -38,10 +38,10 @@ export function previewLegacyTrainingToolEffects(row:Row,proof:Proof,skill:Gathe
  * Preserve fractional XP basis points as stored; cycle rounded once to ms.
  * Rare rolls must not be silently ignored by a base-only settlement.
  */
-export function freezeLegacyTrainingToolTerms(row:Row,proof:Proof,skill:GatheringSkillId,baseSeconds:number){
+export function freezeLegacyTrainingToolTerms(row:Row,proof:Proof,skill:GatheringSkillId,baseSeconds:number,rareAuthorityVerified=false){
  if(!Number.isSafeInteger(baseSeconds)||baseSeconds<1||baseSeconds>108000)fail('invalid_cycle');
  const snapshot=previewLegacyTrainingToolEffects(row,proof,skill);
- if(snapshot.requiresRareAuthority)return fail('rare_authority_required');
+ if(snapshot.requiresRareAuthority&&!rareAuthorityVerified)return fail('rare_authority_required');
  const timeMultiplier=snapshot.tools.length?snapshot.effects.timeMultiplier:1;
  const xpBps=Math.round((snapshot.effects.skillXpMultiplier-1)*10000);
  const cycleMs=Math.round(baseSeconds*1000*timeMultiplier);

@@ -16,25 +16,26 @@ import {useGameTheme} from '../theme/ThemeContext';
  */
 export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const [checkedIn,setCheckedIn]=useState<boolean|null>(null);
  const {session}=useAuthSession(),accountId=session?.user.id;
+ const [muster,setMuster]=useState<{accountId:string;checkedIn:boolean}|null>(null);
+ const checkedIn=muster?.accountId===accountId?muster.checkedIn:null;
  const activeAccount=useRef(accountId);activeAccount.current=accountId;
  const [attention,setAttention]=useState<{accountId:string;count:number}|null>(null);
  const mounted=useRef(true),generation=useRef(0),inFlight=useRef(false);
 
  const load=async()=>{
-  if(!mounted.current||!accountId||inFlight.current||AppState.currentState!=='active')return;
+  if(!mounted.current||!accountId||inFlight.current||(AppState.currentState!=='active'&&AppState.currentState!==null))return;
   const request=++generation.current;inFlight.current=true;
   try{
    const [musterResult,attentionResult]=await Promise.allSettled([loadOnlineGuildMuster(),loadOnlineGuildRewardAttention()]);
    if(!mounted.current||generation.current!==request||activeAccount.current!==accountId)return;
-   setCheckedIn(musterResult.status==='fulfilled'?musterResult.value?.state?.checkedIn===true:null);
+   setMuster(musterResult.status==='fulfilled'&&musterResult.value?.state?{accountId,checkedIn:musterResult.value.state.checkedIn===true}:null);
    setAttention(attentionResult.status==='fulfilled'&&attentionResult.value!==null?{accountId,count:attentionResult.value}:null);
   }finally{if(generation.current===request)inFlight.current=false;}
  };
 
  useEffect(()=>{
-  mounted.current=true;inFlight.current=false;setAttention(null);setCheckedIn(null);
+  mounted.current=true;inFlight.current=false;setAttention(null);setMuster(null);
   void load();
   const listener=AppState.addEventListener('change',next=>{if(next==='active')void load()});
   return()=>{mounted.current=false;generation.current++;inFlight.current=false;listener.remove();};
@@ -53,7 +54,7 @@ export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
    </View>
    <Text style={s.line}>{ready>0
     ? `${ready} Guild Token reward${ready===1?'':'s'} ready to claim`
-    : checkedIn?'Attendance recorded today':'Open to record today’s Muster'}</Text>
+    : checkedIn===null?'Open Guild to check today’s rewards':checkedIn?'Attendance recorded today':'Open to record today’s Muster'}</Text>
   </View>
   {ready>0
    ?<GameButton compact title={`Claim ${ready}`} onPress={onOpenGuild}/>

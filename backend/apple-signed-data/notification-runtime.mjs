@@ -8,7 +8,7 @@ import {handleAppleNotificationHttp} from './notification-http.mjs';
 const STAGE='https://iqfmmpvwanvvmxcftfxw.supabase.co';
 export function createAppleSandboxNotificationRuntime({config,verifier,db,pool,now=Date.now}){
  if(config?.enabled!==true||config.supabaseUrl!==STAGE||
-  config.ingressReleased!==true||config.verifierReady!==true||config.inboxReady!==true||
+  config.ingressReleased!==true||config.verifierReady!==true||config.inboxReady!==true||db===pool||
   typeof verifier?.notification!=='function'||typeof verifier?.notificationTransaction!=='function'||
   typeof verifier?.renewal!=='function'||typeof now!=='function')
   throw Error('APPLE_NOTIFICATION_RUNTIME_DISABLED');

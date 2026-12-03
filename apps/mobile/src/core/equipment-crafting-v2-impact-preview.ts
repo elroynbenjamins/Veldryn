@@ -29,11 +29,12 @@ export function characterImpactPresentationV2(payload:CharacterImpactV2|undefine
  if(sets.some(s=>s.milestones.some(m=>m.appliedLive!==false||m.beforeReached!==(s.before>=m.pieces)||m.afterReached!==(s.after>=m.pieces)||m.change!==(m.beforeReached===m.afterReached?'unchanged':m.afterReached?'gained':'lost'))))return null;
  const focus=payload.focus?.scope==='display_priority_only'&&Array.isArray(payload.focus.priorityStats)?payload.focus:null;
  const retired=new Set(['shieldStrengthPct','hexPotencyPct','tenacityPp']);
- if(payload.effects.some(r=>retired.has(r.stat)&&(r.before!==0||r.after!==0)))return null;
+ if([...payload.stats,...payload.effects].some(r=>retired.has(r.stat)&&(r.before!==0||r.after!==0)))return null;
+ const supportedStats=payload.stats.filter(r=>!retired.has(r.stat));
  const supportedEffects=payload.effects.filter(r=>!retired.has(r.stat));
- const formatted=[...payload.stats,...supportedEffects].map(r=>({...formatImpactRowV2(r),stat:r.stat,priority:focus?.priorityStats.includes(r.stat)??false}));
+ const formatted=[...supportedStats,...supportedEffects].map(r=>({...formatImpactRowV2(r),stat:r.stat,priority:focus?.priorityStats.includes(r.stat)??false}));
  // Sorting is presentation only: retain every changed row, including losses.
  const rank=(stat:string)=>{const i=focus?.priorityStats.indexOf(stat)??-1;return i<0?Number.MAX_SAFE_INTEGER:i;};
  const ordered=[...formatted].sort((a,b)=>rank(a.stat)-rank(b.stat));
- return {status:payload.status,stats:payload.stats.map(formatImpactRowV2),effects:supportedEffects.map(formatImpactRowV2),ordered,focus,sets,pending:payload.setImpact.pending};
+ return {status:payload.status,stats:supportedStats.map(formatImpactRowV2),effects:supportedEffects.map(formatImpactRowV2),ordered,focus,sets,pending:payload.setImpact.pending};
 }

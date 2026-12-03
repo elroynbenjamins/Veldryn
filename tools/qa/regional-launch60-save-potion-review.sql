@@ -32,13 +32,13 @@ REVOKE ALL ON ALL TABLES IN SCHEMA launch60_save_potion_qa FROM PUBLIC;
 -- Replay is independent of the current active save. Acquire the same first
 -- two locks, then inspect the durable hold before touching the active state.
 CREATE FUNCTION launch60_save_potion_qa.lock_owner(a text,c text)
-RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
 BEGIN
  PERFORM 1 FROM eq2_save_qa.accounts WHERE id=a FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_account_missing'; END IF;
  PERFORM 1 FROM eq2_save_qa.characters WHERE id=c AND account_id=a FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'save_potion_foreign_character'; END IF;
-END $;
+END $$;
 -- Validate exact active save and wallet mirror; lock order matches R18.
 CREATE FUNCTION launch60_save_potion_qa.lock_save(a text,c text)
 RETURNS eq2_save_qa.saves LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $$
@@ -84,14 +84,14 @@ BEGIN
  RETURN jsonb_set(state,'{inventory,stacks}',rows);
 END $$;
 CREATE FUNCTION launch60_save_potion_qa.active_work(a text)
-RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
  SELECT EXISTS(SELECT 1 FROM eq2_save_qa.jobs WHERE account_id=a AND terminal IS NULL)
  OR EXISTS(SELECT 1 FROM eq2_save_qa.gather_runs WHERE account_id=a AND status='active')
  OR EXISTS(SELECT 1 FROM eq2_save_qa.assembly_jobs WHERE account_id=a AND status='reserved')
  OR EXISTS(SELECT 1 FROM eq2_save_qa.activity_queues q JOIN eq2_save_qa.characters c ON c.id=q.character_id
   WHERE c.account_id=a AND (q.state->'active' IS DISTINCT FROM 'null'::jsonb
   OR q.state->'pending' IS DISTINCT FROM '[]'::jsonb))
-$;
+$$;
 CREATE FUNCTION launch60_save_potion_qa.reserve(a text,c text,attempt text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE s launch60_save_potion_qa.start_proof%ROWTYPE; v eq2_save_qa.saves%ROWTYPE;
@@ -162,14 +162,14 @@ CREATE TRIGGER potion_processing_fence BEFORE INSERT ON eq2_save_qa.jobs FOR EAC
 CREATE TRIGGER potion_gather_fence BEFORE INSERT ON eq2_save_qa.gather_runs FOR EACH ROW EXECUTE FUNCTION launch60_save_potion_qa.guard_processing();
 CREATE TRIGGER potion_assembly_fence BEFORE INSERT ON eq2_save_qa.assembly_jobs FOR EACH ROW EXECUTE FUNCTION launch60_save_potion_qa.guard_processing();
 -- Queue insertion/edit/advance uses the same account lock as existing controller.
-CREATE FUNCTION launch60_save_potion_qa.guard_queue() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $
+CREATE FUNCTION launch60_save_potion_qa.guard_queue() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE a text;
 BEGIN
  SELECT account_id INTO STRICT a FROM eq2_save_qa.characters WHERE id=NEW.character_id;
  PERFORM 1 FROM eq2_save_qa.accounts WHERE id=a FOR UPDATE;
  IF EXISTS(SELECT 1 FROM launch60_save_potion_qa.hold WHERE account_id=a AND used IS NULL) THEN RAISE EXCEPTION 'save_potion_active_hold'; END IF;
  RETURN NEW;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION launch60_save_potion_qa.guard_queue() FROM PUBLIC;
 CREATE TRIGGER potion_queue_fence BEFORE INSERT OR UPDATE ON eq2_save_qa.activity_queues FOR EACH ROW EXECUTE FUNCTION launch60_save_potion_qa.guard_queue();
 

@@ -20,7 +20,7 @@ def verify(capture, checkout):
     if len(rows) != 1:
         raise ValueError("Missing or duplicate gameplay metadata")
     row = rows[0]
-    if (row.get("version") != 77 or row.get("status") != "ACTIVE"
+    if (str(row.get("version")) != "77" or row.get("status") != "ACTIVE"
         or row.get("verify_jwt") is not False or row.get("ezbr_sha256") != EXPECTED_PACKAGE):
         raise ValueError("Production gameplay metadata changed; re-evaluate hotfix")
     source = capture / "functions" / "gameplay"
@@ -29,7 +29,7 @@ def verify(capture, checkout):
         raise ValueError("Unexpected deployed source files")
     live = (source / "index.ts").read_bytes()
     base = subprocess.check_output(["git", "show", BASE + ":" + BUNDLE], cwd=checkout)
-    blob = hashlib.sha1(("blob " + str(len(base)) + "\\0").encode() + base).hexdigest()
+    blob = hashlib.sha1(("blob " + str(len(base)) + "\0").encode() + base).hexdigest()
     if blob != EXPECTED_BLOB:
         raise ValueError("Pinned Git baseline blob mismatch")
     if live != base:

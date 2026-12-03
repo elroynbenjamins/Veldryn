@@ -891,7 +891,8 @@
         "seconds": 15,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 35
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1052,7 +1053,8 @@
         "seconds": 24,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 55
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1213,7 +1215,8 @@
         "seconds": 72,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 80
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1535,7 +1538,8 @@
         "seconds": 93,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 130
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1697,7 +1701,8 @@
         "seconds": 14,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 35
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1859,7 +1864,8 @@
         "seconds": 24,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 55
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -2021,7 +2027,8 @@
         "seconds": 69,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 80
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -2345,7 +2352,8 @@
         "seconds": 90,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null
+        "bonusChance": null,
+        "rareReferenceSeconds": 130
       },
       "releaseEnabled": false,
       "mayGrant": false,

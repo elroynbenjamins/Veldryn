@@ -584,13 +584,14 @@ function VeldrynApp(){
   },[loadOptionalContent,ready,syncLiveEventRuntime]);
   // Online presentation consumes confirmed gameplay state, never a parallel public RPC.
   const confirmedEventRuntime=online.snapshot?.state.account.liveEvent;
+  const confirmedEventActive=!!confirmedEventRuntime&&confirmedEventRuntime.enabled&&confirmedEventRuntime.startsAtMs<=(online.snapshot?.serverNow??0)&&(online.snapshot?.serverNow??0)<confirmedEventRuntime.endsAtMs;
   useEffect(()=>{
-    if(!serverGameplayEnabled||!loadOptionalContent||!ready||!EVENTS_RELEASED||!confirmedEventRuntime||!auth.session?.user.id)return;
+    if(!serverGameplayEnabled||!loadOptionalContent||!ready||!EVENTS_RELEASED||!confirmedEventRuntime||!confirmedEventActive||!auth.session?.user.id)return;
     const runtime=confirmedEventRuntime,scope=auth.session.user.id;let disposed=false;
     if(tabRef.current==='Events'){void eventAnnouncementStore.markSeen(scope,runtime,Date.now()).catch(()=>{});setEventStartPopup(null);}
     else if(canAnnounceLiveEventStart(stateRef.current?.character?.level))void eventAnnouncementStore.claim(scope,runtime,Date.now()).then(shouldShow=>{if(shouldShow&&!disposed&&tabRef.current!=='Events')setEventStartPopup(runtime);}).catch(()=>{});
     return()=>{disposed=true;};
-  },[loadOptionalContent,ready,auth.session?.user.id,confirmedEventRuntime?.eventId,confirmedEventRuntime?.enabled,confirmedEventRuntime?.startsAtMs,confirmedEventRuntime?.endsAtMs,confirmedEventRuntime?.graceEndsAtMs,online.snapshot?.state.character?.level,online.foregroundRevision]);
+  },[loadOptionalContent,ready,auth.session?.user.id,confirmedEventRuntime?.eventId,confirmedEventRuntime?.enabled,confirmedEventRuntime?.startsAtMs,confirmedEventRuntime?.endsAtMs,confirmedEventRuntime?.graceEndsAtMs,confirmedEventActive,online.snapshot?.state.character?.level]);
    useEffect(()=>{if(tab!=='Events')return;setEventStartPopup(null);const runtime=state?.account.liveEvent;if(!runtime)return;void eventAnnouncementStore.markSeen(auth.session?.user.id??state?.character?.id??'device',runtime);},[tab,auth.session?.user.id,state?.account.liveEvent?.eventId,state?.account.liveEvent?.startsAtMs,state?.character?.id]);
   const needsLiveClock=!!state?.activity||!!state?.character?.classTraining;
   const needsFastClock=needsLiveClock&&(tab==='Home'||tab==='Combat');

@@ -53226,7 +53226,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
     ...run.graph.generatorVersion === "event-route-v5-endurance-v2" && current ? { endurance: { normalRoomsCleared: Math.min(run.graph.preBossNodeCount, Math.max(0, current.kind === "boss" || run.phase === "failed" ? current.depth - 1 : current.depth)), maxNormalRooms: run.graph.preBossNodeCount }, practiceOnly: run.practiceOnly === true, ...run.prelaunchPractice ? { prelaunchPractice: true } : {} } : {},
     team: run.players.map((member, index) => {
       const state = run.persistentState.actors[member.id], companionId = (member.tags ?? []).find((tag) => tag.startsWith("companion:"))?.slice("companion:".length), bodyTag = (member.tags ?? []).find((tag) => tag.startsWith("body:"))?.slice("body:".length), bodyPresentation = bodyTag === "female" ? "female" : bodyTag === "male" ? "male" : void 0;
-      return { memberId: member.id, displayName: member.name, role: role(member.role), classId: member.classId ?? "", bodyPresentation, companionId, kind: index === 0 ? "controller" : "echo", effectiveLevel: member.level, currentHp: state?.hp ?? member.stats.maxHp, maximumHp: member.stats.maxHp, downed: state?.downed ?? false };
+      return { memberId: member.id, displayName: member.name, role: role(member.role), classId: member.classId ?? "", bodyPresentation, companionId, kind: index === 0 ? "controller" : member.id.startsWith("npc:qmode:") ? "npc" : "echo", effectiveLevel: member.level, currentHp: state?.hp ?? member.stats.maxHp, maximumHp: member.stats.maxHp, downed: state?.downed ?? false };
     }),
     options,
     mechanic,
@@ -53294,17 +53294,25 @@ var OnlineEventExpeditionRuntime = class {
       }
     }
     const seed = this.services.randomId() + this.services.randomId();
-    const selected2 = recruitEligibleEchoes({ serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles });
-    const selectedSources = selected2.map((echo) => raw2.find((item) => item.profileId === echo.profileId)).filter((value) => Boolean(value));
-    const scaling = definition.levelScaling, averageLobbyLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record.combatScalingLevel ?? record.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
-    const controller = freeze(record, averageLobbyLevel), snapshots = [controller, ...selectedSources.map((echo) => freeze(echo.record, averageLobbyLevel))], runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
-    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
-    const members = snapshots.map((snapshot, index) => {
-      if (index === 0) return { snapshot, sourceHash: onlineCoopLoadoutHash(record), profileId: null };
-      const chosen = selected2[index - 1], source = selectedSources[index - 1];
+    const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles };
+    const allies = frostfall2 ? recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: requiredLevel, syncLevel: requiredLevel, controllerLevel: record.characterLevel }) }) : recruitEligibleEchoes(recruitment).map((echo) => ({ kind: "echo", snapshot: echo.snapshot, echo }));
+    const sourceFor = (ally) => raw2.find((item) => item.profileId === ally.echo?.profileId);
+    const selectedSources = allies.flatMap((ally) => {
+      if (ally.kind === "npc") return [];
+      const source = sourceFor(ally);
       if (!source) throw new GameplayError("echo_no_longer_eligible", 409);
-      return { snapshot, sourceHash: onlineCoopLoadoutHash(source.record), profileId: chosen.profileId };
+      return [source];
     });
+    const scaling = definition.levelScaling, averageLobbyLevel = frostfall2 ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record.combatScalingLevel ?? record.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
+    const controller = freeze(record, averageLobbyLevel);
+    const members = [{ memberKind: "human", snapshot: controller, sourceHash: onlineCoopLoadoutHash(record), profileId: null }, ...allies.map((ally) => {
+      if (ally.kind === "npc") return { memberKind: "npc", snapshot: ally.snapshot, sourceHash: ally.snapshot.snapshotHash, profileId: null };
+      const source = sourceFor(ally);
+      if (!source || !ally.echo) throw new GameplayError("echo_no_longer_eligible", 409);
+      return { memberKind: "echo", snapshot: freeze(source.record, averageLobbyLevel), sourceHash: onlineCoopLoadoutHash(source.record), profileId: ally.echo.profileId };
+    })];
+    const snapshots = members.map((member) => member.snapshot), runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
+    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
     return this.services.rpc("start_online_event_expedition_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: runId, p_live_event_id: liveEventId, p_private_state: { run, seed, liveEventId }, p_client_projection: projectOnlineEventRun(run, 1, liveEventId, game.serverNow), p_members: members, p_seed_hash: digest3(seed) });
   }
   async load(accountId, runId) {

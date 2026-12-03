@@ -11,7 +11,7 @@ export function modifier(state: CombatantState, tag: string, now: number): numbe
   return total;
 }
 
-export function chooseEnemy(actor: CombatantState, enemies: CombatantState[], rng: CombatRng, label: string): CombatantState | undefined {
+export function chooseEnemy(actor: CombatantState, enemies: CombatantState[], rng: Pick<CombatRng, 'pick'>, label: string): CombatantState | undefined {
   const live=living(enemies); if (!live.length) return undefined;
   if (actor.definition.team === 'enemies') {
     const tank = live.find(x=>x.definition.role==='tank');
@@ -40,7 +40,7 @@ export function threatenedAlly(allies:CombatantState[],enemies:CombatantState[])
   return best?.target;
 }
 
-export function targetsFor(rule: TargetRule, actor: CombatantState, allies: CombatantState[], enemies: CombatantState[], rng: CombatRng, label: string): CombatantState[] {
+export function targetsFor(rule: TargetRule, actor: CombatantState, allies: CombatantState[], enemies: CombatantState[], rng: Pick<CombatRng, 'pick'>, label: string): CombatantState[] {
   switch(rule) {
     case 'self': return [actor];
     case 'lowest_hp_ally': { const live=living(allies); return live.length ? [live.reduce((a,b)=>hpPct(b)<hpPct(a)?b:a)] : []; }

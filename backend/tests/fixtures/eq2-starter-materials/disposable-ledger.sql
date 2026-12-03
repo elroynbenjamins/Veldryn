@@ -65,7 +65,9 @@ create table eq2_starter_qa.training_wallets (
 create table eq2_starter_qa.training_jobs (
  account_id text not null, character_id text not null, request_id text not null,
  job jsonb not null check(jsonb_typeof(job)='object'),
- status text not null check(status in ('reserved','completed')),
+ status text not null check(status in ('reserved','completed','cancelled')),
+ cancellation jsonb,
+ check((status='cancelled' and cancellation is not null and jsonb_typeof(cancellation)='object') or (status<>'cancelled' and cancellation is null)),
  primary key(account_id,request_id),
  foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
 );

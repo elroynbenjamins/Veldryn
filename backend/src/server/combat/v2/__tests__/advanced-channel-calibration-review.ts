@@ -25,3 +25,13 @@ assert.equal(report.cells[0].outcomes.find(x=>x.metric==='dps')!.negative,2);
 assert.equal(report.cells[0].outcomes.find(x=>x.metric==='enemyHp')!.median,2);
 assert.equal(report.cpApproved,false);assert.equal(report.canGateContent,false);
 console.log('PASS: advanced channel units, reversal, separate outcomes and legacy exclusion');
+
+const tagged=(kind:string)=>({...actor,tags:['combat-v2-core-unified-output-v1'],abilities:[{effects:[{kind}]}]}) as unknown as CombatantDefinition;
+assert.equal(advancedApplicabilityQA('abilityDamagePct',tagged('dot'),[boss]),'potentially_applicable');
+assert.equal(advancedApplicabilityQA('forgeHealingPowerPct',tagged('shield'),[boss]),'potentially_applicable');
+assert.equal(advancedApplicabilityQA('shieldStrengthPct',tagged('shield'),[boss]),'excluded_legacy');
+const unifiedWard=observeAdvancedChannelQA({...input,actor:tagged('shield')});
+assert(unifiedWard&&unifiedWard.kind==='isolated');
+const partition=summarizeAdvancedChannelsQA([a,unifiedWard]);
+assert.equal(partition.cells.length,2);
+assert.equal(partition.cells.filter(c=>c.launchEvidenceEligible).length,1);

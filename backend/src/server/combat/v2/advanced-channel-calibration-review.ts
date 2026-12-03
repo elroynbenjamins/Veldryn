@@ -23,8 +23,10 @@ export function advancedApplicabilityQA(channel:AdvancedChannelQA,actor:Combatan
  const effects=actor.abilities.flatMap(a=>a.effects);
  if(channel==='shieldStrengthPct'&&!effects.some(e=>e.kind==='shield'))return 'no_matching_selected_skill';
  if(channel==='hexPotencyPct'&&!effects.some(e=>e.kind==='dot'&&['shadow','arcane','nature'].includes(e.damageType??'')))return 'no_matching_selected_skill';
- if(channel==='abilityDamagePct'&&!effects.some(e=>e.kind==='damage'))return 'no_matching_selected_skill';
- if(channel==='forgeHealingPowerPct'&&!effects.some(e=>e.kind==='heal'||e.kind==='hot'))return 'no_matching_selected_skill';
+ const unified=actor.tags?.includes('combat-v2-core-unified-output-v1')??false;
+ if(unified&&(channel==='shieldStrengthPct'||channel==='hexPotencyPct'))return 'excluded_legacy';
+ if(channel==='abilityDamagePct'&&!effects.some(e=>e.kind==='damage'||(unified&&e.kind==='dot')))return 'no_matching_selected_skill';
+ if(channel==='forgeHealingPowerPct'&&!effects.some(e=>e.kind==='heal'||e.kind==='hot'||(unified&&e.kind==='shield')))return 'no_matching_selected_skill';
  // Potential is deliberately not actual exposure: boss phases, capped hit
  // chance, reactive shield grants and overheal may change realized value.
  return 'potentially_applicable';
@@ -46,27 +48,28 @@ export function observeAdvancedChannelQA(t:Trial){
  if(changed.length!==1)return {kind:'mixed_channels' as const,channels:changed.map(c=>c.channel)};
  const {channel,units}=changed[0];
  const applicability=advancedApplicabilityQA(channel,t.actor,t.enemies);
+ const outputSemantics=t.actor.tags?.includes('combat-v2-core-unified-output-v1')?'unified_core' as const:'historical' as const;
  // Both gain and loss directions are normalized to an increment of one
  // percentage point / one percent, never to a raw decimal fraction.
  const responses=Object.fromEntries(metrics.map(k=>{
   if(!finite(t.before[k])||!finite(t.after[k]))return fail('outcome');
   return [k,round((t.after[k]-t.before[k])*(k==='enemyHp'?-1:1)/units)];
  })) as Record<typeof metrics[number],number>;
- return {kind:'isolated' as const,classId:t.classId,role:CLASS_ROLES_V2[t.classId],spec:t.spec,boss:t.boss,arm:t.arm,channel,units,applicability,responses};
+ return {kind:'isolated' as const,classId:t.classId,role:CLASS_ROLES_V2[t.classId],spec:t.spec,boss:t.boss,arm:t.arm,channel,units,applicability,outputSemantics,responses};
 }
 export type AdvancedObservationQA=NonNullable<ReturnType<typeof observeAdvancedChannelQA>>;
 export function summarizeAdvancedChannelsQA(rows:readonly AdvancedObservationQA[]){
  const mixed=rows.filter(r=>r.kind==='mixed_channels').length;
  const isolated=rows.filter((r):r is Extract<AdvancedObservationQA,{kind:'isolated'}>=>r.kind==='isolated');
  const groups=new Map<string,typeof isolated>();
- for(const r of isolated){const k=[r.channel,r.role,r.classId,r.spec,r.boss,r.applicability].join('|');const cell=groups.get(k)??[];cell.push(r);groups.set(k,cell);}
+ for(const r of isolated){const k=[r.channel,r.role,r.classId,r.spec,r.boss,r.applicability,r.outputSemantics].join('|');const cell=groups.get(k)??[];cell.push(r);groups.set(k,cell);}
  const cells=[...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([key,rs])=>{
   const first=rs[0];
   const outcomes=metrics.map(metric=>{
    const values=rs.map(r=>r.responses[metric]).sort((a,b)=>a-b),mid=Math.floor(values.length/2);
    return {metric,mean:round(values.reduce((a,b)=>a+b,0)/values.length),median:round(values.length%2?values[mid]:(values[mid-1]+values[mid])/2),min:values[0],max:values[values.length-1],positive:values.filter(x=>x>0).length,negative:values.filter(x=>x<0).length,zero:values.filter(x=>x===0).length};
   });
-  return {key,channel:first.channel,...definitions[first.channel],role:first.role,classId:first.classId,spec:first.spec,boss:first.boss,applicability:first.applicability,trials:rs.length,outcomes};
+  return {key,channel:first.channel,...definitions[first.channel],role:first.role,classId:first.classId,spec:first.spec,boss:first.boss,applicability:first.applicability,outputSemantics:first.outputSemantics,launchEvidenceEligible:first.outputSemantics==='unified_core'&&!['tenacityPp','hexPotencyPct','shieldStrengthPct'].includes(first.channel),trials:rs.length,outcomes};
  });
  return {scope:'ISOLATED_ADVANCED_CHANNEL_RESPONSE_PER_UNIT' as const,isolatedTrials:isolated.length,mixedTrialsExcluded:mixed,channels:ADVANCED_CHANNELS_QA.map(channel=>({channel,...definitions[channel],trials:isolated.filter(r=>r.channel===channel).length,eligibleForLaunchValuation:!['tenacityPp','hexPotencyPct','shieldStrengthPct'].includes(channel)})),cells,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const,
  limitations:['synthetic_gear','matched_five_percent_probes_not_full_response_curve','potential_applicability_not_event_exposure','party_absorption_not_actor_attribution','retired_tenacity_hex_and_shield_channels_historical_only','original_marginal_matrix_precedes_unified_output_semantics','no_approved_cp_coefficients'] as const};

@@ -105,3 +105,30 @@ const basic={...core({},hit),abilities:[],basicAttackMs:1500};
 const basicBonus={...basic,combatV2:{...basic.combatV2!,equipmentEffects:{...zero,abilityDamagePct:.20}}};
 assert.deepEqual(simulateCombat(encounter(basic,enemy(),'unified-basic')).events,simulateCombat(encounter(basicBonus,enemy(),'unified-basic')).events,'Basic attacks remain excluded');
 console.log('PASS: core unified direct/periodic damage and class shielding; historical channels isolated');
+
+// Targeted response probes for the consolidated output channels. These
+// are matched synthetic scenarios, not final balance or CP evidence.
+const heal:AbilityDefinition={...shield,id:'TEST_HEAL',name:'Mend',effects:[{kind:'heal',coeff:.15}]};
+const hot:AbilityDefinition={...shield,id:'TEST_HOT',name:'Renew',effects:[{kind:'hot',coeff:.1,durationMs:6000,tickMs:1000}]};
+const probes=[
+ {skill:hit,event:'damage',key:'abilityDamagePct'},
+ {skill:hex,event:'dot_tick',key:'abilityDamagePct'},
+ {skill:physicalDoT,event:'dot_tick',key:'abilityDamagePct'},
+ {skill:shield,event:'shield',key:'forgeHealingPowerPct'},
+ {skill:heal,event:'heal',key:'forgeHealingPowerPct'},
+ {skill:hot,event:'hot_tick',key:'forgeHealingPowerPct'},
+] as const;
+const responses=probes.map(({skill,event,key})=>{
+ const samples=[0,.05,.10,.20].map(value=>{
+  const player=core({[key]:value},skill);
+  const result=simulateCombat(encounter(player,enemy(),'unified-response-'+skill.id));
+  const amount=result.events.filter(e=>e.type===event&&e.actorId===player.id&&e.abilityId===skill.id).reduce((n,e)=>n+(e.amount??0),0);
+  assert(Number.isFinite(amount)&&amount>0,'Expected positive matched output: '+skill.id);
+  return {percent:value*100,amount};
+ });
+ // Output is measured after encounter mechanics; it can plateau through
+ // overheal and other caps. Do not equate total output with raw multiplier.
+ assert(samples[3].amount>=samples[0].amount,'20% must not reduce isolated output: '+skill.id);
+ return {skill:skill.id,event,channel:key,samples};
+});
+console.log('UNIFIED_OUTPUT_RESPONSE '+JSON.stringify({scope:'SYNTHETIC_ISOLATED_CORE_OUTPUT',cpApproved:false,releaseEnabled:false,responses}));

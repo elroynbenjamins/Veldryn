@@ -11,6 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = ROOT / "docs/art/eq2-recovered-masters.json"
+MASTERS = ROOT / "apps/mobile/art-review/eq2-recovered-masters"
 CAT = ROOT / "apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 DEST = ROOT / "apps/mobile/assets/equipment-2-0/recovered"
 MAP = ROOT / "apps/mobile/src/theme/eq2-review-art.generated.ts"
@@ -31,14 +32,9 @@ def main():
     report = []
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        refs = {}
-        for ref in sorted({e["ref"] for e in entries}):
-            if not re.fullmatch(r"art/equipment-2-[a-z0-9-]+", ref):
-                raise ValueError("unexpected source ref")
-            git("fetch", "--no-tags", "--depth=1", "origin", "refs/heads/" + ref)
-            refs[ref] = git("rev-parse", "FETCH_HEAD").decode().strip()
         for e in sorted(entries, key=lambda x: x["id"]):
-            raw = git("show", refs[e["ref"]] + ":" + e["path"])
+            local = MASTERS / (e["id"] + ".png")
+            raw = local.read_bytes()
             blob = hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest()
             if blob != e["blob"]:
                 raise ValueError("source blob changed: " + e["id"])
@@ -49,7 +45,7 @@ def main():
             subprocess.run(["python", "tools/pack-equipment-v2-atlas.py", "icon", "--slot", e["slot"], "--input", str(source), "--out", str(target), "--report", str(metrics)], cwd=ROOT, check=True)
             subprocess.run(["python", "tools/validate-equipment-v2-art.py", str(target), "--kind", "icon"], cwd=ROOT, check=True)
             data = target.read_bytes()
-            report.append({**e, "sourceCommit":refs[e["ref"]], "exportPath":str((DEST / target.name).relative_to(ROOT)), "bytes":len(data), "sha256":hashlib.sha256(data).hexdigest(), "encoding":json.loads(metrics.read_text())})
+            report.append({**e, "sourceCommit": "87677c03259ecfabc01f5d1725965f8f7ae78353", "localMasterPath": str(local.relative_to(ROOT)), "exportPath":str((DEST / target.name).relative_to(ROOT)), "bytes":len(data), "sha256":hashlib.sha256(data).hexdigest(), "encoding":json.loads(metrics.read_text())})
         if len({r["sha256"] for r in report}) != len(report):
             raise ValueError("duplicate image content")
         # No writes to the project until every source and technical check passed.

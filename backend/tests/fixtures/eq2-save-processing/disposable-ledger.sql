@@ -33,5 +33,8 @@ alter table eq2_save_qa.activity_queue_receipts enable row level security;
 create table eq2_save_qa.gather_tool_proofs(character_id text not null references eq2_save_qa.characters(id),skill text not null check(skill in ('mining','woodcutting','fishing')),tier integer not null check(tier between 1 and 4),item_id text not null,copy_id text,source_roll jsonb,primary key(character_id,skill,tier),check((copy_id is null and source_roll is null) or (copy_id is not null and jsonb_typeof(source_roll)='object')));
 create unique index eq2_save_qa_unique_tool_proof on eq2_save_qa.gather_tool_proofs(copy_id) where copy_id is not null;
 alter table eq2_save_qa.gather_tool_proofs enable row level security;
+-- Explicit disposable source registration; never use a client-supplied rare ID.
+create table eq2_save_qa.gather_rare_sources(node_id text primary key,item_id text not null,catalogue_blob text not null check(length(catalogue_blob)=40));
+alter table eq2_save_qa.gather_rare_sources enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

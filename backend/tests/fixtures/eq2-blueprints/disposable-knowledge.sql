@@ -20,11 +20,12 @@ create table eq2_blueprint_qa.awards (
 create table eq2_blueprint_qa.copies (
  id text primary key,
  source_id text not null unique references eq2_blueprint_qa.awards(source_id),
+ award_account_id text not null references eq2_starter_qa.accounts(id),
  account_id text not null references eq2_starter_qa.accounts(id),
  blueprint_id text not null references eq2_blueprint_qa.catalogue(id),
  location text not null check(location in ('inventory','escrow','learned')),
  unique(id,account_id,blueprint_id),
- foreign key(source_id,account_id,blueprint_id) references eq2_blueprint_qa.awards(source_id,account_id,blueprint_id)
+ foreign key(source_id,award_account_id,blueprint_id) references eq2_blueprint_qa.awards(source_id,account_id,blueprint_id)
 );
 create table eq2_blueprint_qa.knowledge (
  account_id text not null references eq2_starter_qa.accounts(id),
@@ -114,7 +115,7 @@ begin
  select * into existing from eq2_blueprint_qa.copies where source_id=p_source;
  if found then return existing.id; end if;
  copy_id:='bp:'||p_source;
- insert into eq2_blueprint_qa.copies values(copy_id,p_source,a.account_id,a.blueprint_id,'inventory');
+ insert into eq2_blueprint_qa.copies values(copy_id,p_source,a.account_id,a.account_id,a.blueprint_id,'inventory');
  return copy_id;
 end;
 $$;

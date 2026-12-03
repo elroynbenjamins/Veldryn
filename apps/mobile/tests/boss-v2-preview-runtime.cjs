@@ -22,7 +22,7 @@ function load(name){
  mod.filename=file;
  mod.paths=NodeModule._nodeModulePaths(path.dirname(file));
  mod.require=(id)=>{
-  if(id==='./boss-v2-preview-locales')return load('boss-v2-preview-locales');
+  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2'].includes(id))return load(id.slice(2));
   throw Error('Unapproved runtime import: '+id);
  };
  // Compile only the two checked-in fixed-id content modules, not app routes.
@@ -158,3 +158,42 @@ const crowd=Array.from({length:10},(_,i)=>e(100+i,'damage',1));
 const cap=call(crowd,110,call(crowd,0).cursor);
 assert.equal(cap.cues.length,4);assert.deepEqual(cap.cues.map(c=>c.index),[6,7,8,9]);
 console.log('PASS: elemental frame bounds and outcome replay cues, same-timestamp append, scope, freshness, background, rewind and cap');
+
+
+const identity=load('server-skill-visual-identity-v2');
+const catalogue=load('skills-v2-preview');
+const slug=name=>name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+let mapped=0,capstoneCount=0,passiveCount=0;
+for(const [classId,baseIds] of Object.entries(identity.SERVER_BASE_VISUAL_IDS_V2)){
+ const cls=catalogue.SKILLS_V2_DESIGN_CATALOGUE[catalogue.SKILLS_V2_CLASS_NAMES[classId]];
+ assert.equal(Object.keys(baseIds).length,6);
+ for(const [id,name] of Object.entries(baseIds)){
+  const skill=cls.a.find(s=>s[0]===name);
+  assert.ok(skill);
+  for(let i=0;i<3;i++){
+   const visual=identity.resolveServerVisualIdentityV2(classId,id+':v2:'+i);
+   assert.equal(visual.kind,'skill');assert.equal(visual.name,name);assert.equal(visual.variant,skill[2][i]);assert.ok(visual.visual);mapped++;
+  }
+  assert.equal(identity.resolveServerVisualIdentityV2(classId,id),undefined);
+  assert.equal(identity.resolveServerVisualIdentityV2(classId,id+':v2:3'),undefined);
+ }
+ for(const [,name] of cls.s){
+  const visual=identity.resolveServerVisualIdentityV2(classId,'v2:capstone:'+slug(classId)+':'+slug(name));
+  assert.equal(visual.kind,'capstone');assert.ok(visual.visual);capstoneCount++;
+ }
+ for(const branch of cls.p)for(const name of branch){
+  const visual=identity.resolveServerVisualIdentityV2(classId,'v2:passive:'+slug(classId)+':'+slug(name));
+  assert.equal(visual.kind,'passive');assert.equal(visual.visual,undefined);passiveCount++;
+ }
+}
+assert.deepEqual([mapped,capstoneCount,passiveCount],[162,18,81]);
+assert.equal(identity.resolveServerVisualIdentityV2('BASTION','IW_TAUNT:v2:0'),undefined);
+assert.equal(identity.resolveServerVisualIdentityV2('IRONWARDEN','v2:capstone:ironwarden:forged'),undefined);
+const status=load('persistent-combat-visuals-v2');
+const scope={encounterId:'qa-fight',actorId:'hero',serverCursorMs:1000};
+const snapshot={encounterId:scope.encounterId,actorId:scope.actorId,atMs:1000,alive:true,downed:false,shield:10,periodic:[{kind:'dot',tag:'bleed',expiresAt:2000},{kind:'dot',tag:'bleed',expiresAt:2500},{kind:'hot',expiresAt:2000},{kind:'dot',tag:'poison',expiresAt:1000}],modifiers:[{kind:'buff',tag:'haste',expiresAt:2000},{kind:'buff',tag:'elemental_ward',expiresAt:2000},{kind:'debuff',tag:'damage_taken',expiresAt:2000}]};
+assert.deepEqual(status.projectPersistentVisualsV2(snapshot,scope),['barrier','ward','healing','haste','bleed','debuff']);
+assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,shield:0,periodic:[],modifiers:[]},scope),[]);
+for(const patch of [{atMs:999},{actorId:'enemy'},{encounterId:'other'},{alive:false},{downed:true},{shield:-1},{periodic:[{kind:'dot',expiresAt:NaN}]}])assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,...patch},scope),[]);
+assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,periodic:[{kind:'dot',damageType:'shadow',expiresAt:2000}],modifiers:[],shield:0},scope),['dot']);
+console.log('PASS: 162 exact compiled variant IDs, 18 capstones, 81 passive identities, scoped persistent status snapshots');

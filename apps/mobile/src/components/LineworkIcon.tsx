@@ -9,12 +9,12 @@ type LineworkName='chat'|'back'|'character'|'skills'|'world'|'inventory'|'accoun
 const navigationNames:Record<QuickNavDestination,LineworkName>={Home:'home',Character:'character',Skills:'skills',World:'world',Inventory:'inventory',More:'account',Account:'account',Guild:'guild',Dungeon:'dungeon',Quests:'quests',Companions:'companions',Friends:'friends',Settings:'settings',Social:'search',Party:'party',Events:'events',Activity:'roster',ResourceCodex:'codex',Forge:'skills',Pets:'companions',Collections:'collection',Empty:'empty'};
 const navigationName=(value:QuickNavDestination)=>navigationNames[value];
 
-export function LineworkNavigationIcon({destination,size=32,muted=false}:{destination:QuickNavDestination;size?:number;muted?:boolean}){
-  const name=navigationName(destination);return name?<LineworkIcon name={name} size={size} muted={muted}/>:null;
+export function LineworkNavigationIcon({destination,size=32,muted=false,tint}:{destination:QuickNavDestination;size?:number;muted?:boolean;tint?:string}){
+  const name=navigationName(destination);return name?<LineworkIcon name={name} size={size} muted={muted} tint={tint}/>:null;
 }
 
-export function LineworkIcon({name,size=24,muted=false}:{name:UiIconName|LineworkName;size?:number;muted?:boolean}){
-  const C=useGameTheme(),color=muted?C.muted:C.accent;
+export function LineworkIcon({name,size=24,muted=false,tint}:{name:UiIconName|LineworkName;size?:number;muted?:boolean;tint?:string}){
+  const C=useGameTheme(),color=muted?C.muted:tint??C.accent;
   if(name in navigationLinework)return <NavigationLinework name={name as keyof typeof navigationLinework} size={size} color={color}/>;
   const stroke={borderColor:color};
   const box={width:size,height:size};

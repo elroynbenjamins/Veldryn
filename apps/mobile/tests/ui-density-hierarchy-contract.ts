@@ -281,7 +281,7 @@ ok(character.includes('identityKicker')&&character.includes('characterName')&&ch
 ok(!character.includes('pageHeading')&&!character.includes('headingCopy'),'Character must not regress to the duplicate heading stack');
 ok(!character.includes("profileT(language,'NEXT ACTION')")&&character.includes('s.itemFocus')&&character.includes('s.rarityLabel')&&character.includes('selected.item?localizedItemName'),"Character equipment must show the selected item directly without redundant next-action guidance");
 ok(!character.includes('>Lv. {character.level}<')&&character.includes('selectedDecision.stats'),"Character preview must not repeat the character level beside readiness");
-ok(character.includes('baseCell:{flex:1,minWidth:60,alignItems:')&&character.includes('s.baseGrid')&&character.includes('visibleBaseStats.map'),'Character equipment stats must use compact responsive cells');
+ok(character.includes("baseCell:{flexDirection:'row',flexWrap:'wrap',alignItems:'center'")&&character.includes('headerStatsInline')&&character.includes('s.baseRailCell')&&character.includes('s.baseGrid')&&character.includes('visibleBaseStats.map'),'Character equipment stats must use compact responsive cells');
 ok(character.includes('s.focusButtons')&&character.includes("tone={selectedDecision?'secondary':'primary'}")&&character.includes("onPress={()=>openEnhancement('upgrade')}"),'Character equipment must keep a clear primary action and secondary swap');
 ok(!character.includes("title={showLoadouts?'Hide guides':'Build guides'}"),'Build Guides disclosure must not be duplicated by a second global button');
 ok(character.includes('disclosureOpen:{borderColor:C.info,backgroundColor:C.infoSurface}'),'Character secondary disclosures must show a clean selected/open state');

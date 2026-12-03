@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const src=read('src/content/combat-ui-reference-v2.ts');
+const get=name=>JSON.parse(src.match(new RegExp(name+'=([^\\n]+) as const;'))[1]);
+const traits=get('COMBAT_TRAIT_REFERENCE_V2'),classes=get('CLASS_RESOURCE_REFERENCE_V2'),casts=get('BOSS_CAST_REFERENCE_V2');
+assert.equal(traits.length,18);assert.equal(traits.filter(t=>t.implemented).length,9);assert.equal(classes.length,9);assert.equal(casts.length,7);
+assert.equal(new Set(traits.map(t=>t.id)).size,18);assert.equal(new Set(classes.map(c=>c.id)).size,9);
+const hud=read('src/components/CombatUiV2Review.tsx'),boss=read('src/components/BossV2CounterplayPreview.tsx');
+assert.match(hud,/synthetic HUD frames/);assert.match(hud,/No encounter, damage, timers or rewards are simulated/);
+assert.match(hud,/accessibilityRole="progressbar"/);assert.match(hud,/t.group===group&&t.implemented/);
+assert.match(boss,/projectBossV2Replay\(preview,events,serverCursorMs\)/);
+assert.match(boss,/BOSS_V2_PREVIEW_PUBLIC_ENABLED\|\|!state\|\|!preview/);
+assert.match(boss,/bossV2LocalizedCast\(current.abilityId,locale\)\?\.counter/);
+assert.doesNotMatch(hud,/setInterval|Date.now|BossV2CounterplayPreview/);
+assert.match(read('src/dev/GameShellV2Review.tsx'),/detail==='combat'\?<CombatUiV2Review/);
+assert.doesNotMatch(read('App.tsx'),/CombatUiV2Review|BossV2CounterplayPreview/);
+console.log('PASS: combat reference shape, HUD isolation and verified replay guard');

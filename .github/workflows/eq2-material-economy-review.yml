@@ -103,6 +103,13 @@ jobs:
           node tools/review-eq2-rare-standalone-overlay.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json "$p/rare-legacy" /tmp/eq2-rare-standalone.json
           node tools/review-eq2-rare-standalone-overlay.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json "$p/rare-legacy" "$p/rare-standalone-repeat.json"
           cmp /tmp/eq2-rare-standalone.json "$p/rare-standalone-repeat.json"
+      - name: Consolidate blueprint pools and verify fixed-credit gathering discovery
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-unified-blueprints.mjs /tmp/eq2-staged-registration.json /tmp/eq2-rare-standalone.json /tmp/eq2-blueprint-unified.json
+          node tools/review-eq2-unified-blueprints.mjs /tmp/eq2-staged-registration.json /tmp/eq2-rare-standalone.json "$p/eq2-blueprint-unified-repeat.json"
+          cmp /tmp/eq2-blueprint-unified.json "$p/eq2-blueprint-unified-repeat.json"
+          node tools/review-eq2-blueprint-gathering-ledger.mjs /tmp/eq2-blueprint-unified.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

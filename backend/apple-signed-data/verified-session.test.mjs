@@ -71,12 +71,15 @@ test('fail closed when wrong project, SDK methods or disabled config are used',(
 
 test('verified Auth composes with the private account-context reader, without client-owned IDs',async()=>{
  const f=fixture(),calls=[];
- const db={query:async(sql,args)=>{
+ const db={connect:async()=>({query:async(sql,args)=>{
+  if(sql.includes('current_user::text'))return {rows:[{role_name:'veldryn_apple_context_candidate',login_name:'veldryn_apple_context_login'}]};
+  if(sql==='COMMIT')return {command:'COMMIT'};
+  if(!sql.includes('private.apple_current_context_candidate'))return {command:sql};
   calls.push({sql,args});
   return {rows:[{app_account_token:'00000000-0000-4000-8000-000000000003',vip:false,vip_plus:true,supporter:false}]};
- }};
+ },release(){}})};
  const ctx=createAppleSandboxBillingAccountAdapters({
-  config:{enabled:true,supabaseUrl:stage,checkoutReleased:false,restoreReleased:false},
+  config:{enabled:true,supabaseUrl:stage,contextIdentityVerified:true,checkoutReleased:false,restoreReleased:false},
   auth:f.auth,db,now:()=>now
  });
  const owner=await ctx.sessions.resolve('header.payload.signature');

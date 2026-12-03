@@ -94,6 +94,8 @@ export async function reviewSaveCharacterSwitchQA(sql:StarterSqlTransaction,p:Pr
   "select character_id,'processing' as lane from eq2_save_qa.jobs where account_id=$1 and terminal is null union all select character_id,'gathering' as lane from eq2_save_qa.gather_runs where account_id=$1 and status='active' union all select character_id,'assembly' as lane from eq2_save_qa.assembly_jobs where account_id=$1 and status='reserved'",
   [p.accountId])).rows;
  for(const lane of lanes)blockers.push({characterId:lane.character_id,lane:lane.lane,reason:'settlement_required'});
+ const external=(await sql.query<{character_id:string;lane:string}>("select character_id,lane from eq2_save_qa.external_activity_leases where account_id=$1 and status='active'",[p.accountId])).rows;
+ for(const lane of external)blockers.push({characterId:lane.character_id,lane:lane.lane,reason:'external_completion_required'});
  const queues=(await sql.query<{character_id:string;state:unknown}>('select q.character_id,q.state from eq2_save_qa.activity_queues q join eq2_save_qa.characters c on c.id=q.character_id where c.account_id=$1',[p.accountId])).rows;
  for(const row of queues){
   const q=obj(row.state);
@@ -116,6 +118,7 @@ export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Princ
  const boundary=reviewGlobalActivityBoundary(v.state);
  if(!boundary.canStartRehearsal)return fail(boundary.reasons[0]);
  await assertNoParkedSaveWorkQA(sql,p);
+ if((await sql.query("select 1 from eq2_save_qa.external_activity_leases where account_id=$1 and status='active'",[p.accountId])).rows.length)return fail('external_activity_active');
  return v;
 }
 async function load(sql:StarterSqlTransaction,p:Principal,requestId:string){

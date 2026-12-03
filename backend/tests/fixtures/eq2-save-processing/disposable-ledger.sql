@@ -103,3 +103,14 @@ create trigger immutable_scouting_elite_decision before update or delete on eq2_
 create table eq2_save_qa.switch_execute_receipts(account_id text not null references eq2_save_qa.accounts(id),request_id text not null,fingerprint text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,request_id));
 alter table eq2_save_qa.switch_execute_receipts enable row level security;
 revoke all on eq2_save_qa.switch_execute_receipts from public;
+
+-- Disposable external-lane ownership; completion evidence is synthetic QA only.
+create table eq2_save_qa.external_activity_leases(activity_id text primary key,account_id text not null,character_id text not null,lane text not null check(lane in ('combat','faith','exploration')),status text not null check(status in ('active','closed')),source_revision bigint not null check(source_revision>=0),start_revision bigint not null check(start_revision=source_revision+1),started_at_ms bigint not null check(started_at_ms>=0),completion_id text unique,close_revision bigint,unique(activity_id,account_id,character_id,lane),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id),check((status='active' and completion_id is null and close_revision is null) or (status='closed' and completion_id is not null and close_revision>start_revision)));
+create unique index eq2_save_qa_one_external_lane on eq2_save_qa.external_activity_leases(account_id) where status='active';
+create table eq2_save_qa.external_activity_completions(completion_id text primary key,activity_id text not null unique,account_id text not null,character_id text not null,lane text not null,completed_at_ms bigint not null check(completed_at_ms>=0),outcome text not null check(outcome in ('completed','cancelled')),unique(completion_id,activity_id),foreign key(activity_id,account_id,character_id,lane) references eq2_save_qa.external_activity_leases(activity_id,account_id,character_id,lane));
+alter table eq2_save_qa.external_activity_leases add foreign key(completion_id,activity_id) references eq2_save_qa.external_activity_completions(completion_id,activity_id);
+create function eq2_save_qa.guard_external_completion() returns trigger language plpgsql set search_path=pg_catalog,eq2_save_qa as $$begin raise exception 'external_completion_immutable'; end$$;
+create trigger immutable_external_completion before update or delete on eq2_save_qa.external_activity_completions for each row execute function eq2_save_qa.guard_external_completion();
+alter table eq2_save_qa.external_activity_leases enable row level security;
+alter table eq2_save_qa.external_activity_completions enable row level security;
+revoke all on eq2_save_qa.external_activity_leases,eq2_save_qa.external_activity_completions from public;

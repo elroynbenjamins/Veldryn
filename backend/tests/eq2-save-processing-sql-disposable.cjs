@@ -304,6 +304,39 @@ async function main(){
   const resumedRun=(await advanceSaveQueue(db,p,'resume-queue-advance',resumedState.revision,resumeAt,queueKey)).receipt;
   assert.deepEqual(resumedRun.completed,[]);assert.equal(resumedRun.state.active.entry.id,'switch-queue-tail');
   assert.equal(resumedRun.state.active.endsAtMs,resumeAt+7200000);
+  // External services share ownership without granting rewards themselves.
+  const {beginExternalActivityQA,closeExternalActivityQA,EXTERNAL_ACTIVITY_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-external-activity-save-sql.js');
+  assert.equal(EXTERNAL_ACTIVITY_RELEASED,false);
+  const ep={accountId:'external-account',characterId:'external-hero'};
+  const externalState={character:{id:ep.characterId,gold:1000},activity:null,otherCharacters:[{character:{id:'external-alt',gold:0},activity:null}],inventory:{capacity:4,stacks:[]},bank:{capacity:4,stacks:[]}};
+  await sql("insert into eq2_save_qa.accounts(id) values($1)",[ep.accountId]);
+  await sql("insert into eq2_save_qa.characters values($1,$2),('external-alt',$2)",[ep.characterId,ep.accountId]);
+  await sql("insert into eq2_save_qa.saves values($1,$2,0,$3::jsonb)",[ep.accountId,ep.characterId,JSON.stringify(externalState)]);
+  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values($1,1000,0,0,0)",[ep.characterId]);
+  let externalRev=0;
+  for(const lane of ['combat','faith','exploration']){
+   const activityId='external-'+lane,completionId='done-'+lane,rev=externalRev;
+   const beginExternal=()=>beginExternalActivityQA(db,ep,activityId,lane,rev,2000000);
+   const started=await Promise.all(Array.from({length:16},()=>beginExternal()));
+   assert.equal(started.filter(x=>!x.replayed).length,1);assert.equal(started[0].lease.start_revision,String(rev+1));
+   await assert.rejects(()=>beginExternalActivityQA(db,ep,'conflicting-'+lane,'combat',rev+1,2000001),/external_activity_active/);
+   await assert.rejects(()=>reserveSaveProcessing(db,ep,{requestId:'blocked-'+lane,recipeId,batches:1,expectedRevision:rev+1},2000001),/external_activity_active/);
+   await assert.rejects(()=>enqueueSaveActivity(db,ep,{id:'blocked-queue-'+lane,kind:'gathering',targetId:node,durationSeconds:7200},0,2000001),/external_activity_active/);
+   const externalReview=await db.transaction(tx=>reviewSaveCharacterSwitchQA(tx,ep,'external-alt',rev+1));
+   assert.deepEqual(externalReview.blockers,[{characterId:ep.characterId,lane,reason:'external_completion_required'}]);
+   const closeExternal=(revision=rev+1)=>closeExternalActivityQA(db,ep,activityId,completionId,revision,2000100);
+   await assert.rejects(()=>closeExternal(),/missing_completion/);
+   await sql("insert into eq2_save_qa.external_activity_completions values($1,$2,$3,$4,$5,2000050,'completed')",[completionId,activityId,ep.accountId,ep.characterId,lane]);
+   await assert.rejects(()=>closeExternal(rev+2),/stale_revision/);
+   assert.equal((await sql("select status from eq2_save_qa.external_activity_leases where activity_id=$1",[activityId])).rows[0].status,'active');
+   const closed=await Promise.all(Array.from({length:16},()=>closeExternal()));
+   assert.equal(closed.filter(x=>!x.replayed).length,1);
+   externalRev=rev+2;
+   assert.equal(closed[0].lease.close_revision,String(externalRev));
+   assert.equal((await db.transaction(tx=>reviewSaveCharacterSwitchQA(tx,ep,'external-alt',externalRev))).activityDrained,true);
+  }
+  const externalEnd=(await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[ep.accountId])).rows[0];
+  assert.equal(externalEnd.revision,'6');assert.deepEqual(externalEnd.state,externalState);
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
   await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);

@@ -8,6 +8,7 @@ import {ActionFeedback} from '../components/ActionFeedback';
 import {EmptyState} from '../components/EmptyState';
 import {LoadingState} from '../components/LoadingState';
 import {achievementsClient,achievementsOnlineConfigured} from '../online/achievements-client';
+import {useAuthSession} from '../online/AuthSessionProvider';
 import type {AchievementClaimResult,AchievementSnapshotProjection} from '../core/achievement-types';
 import {spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -36,7 +37,12 @@ function AchievementClaimMomentCard({moment,reduceMotion,onProfile}:{moment:Achi
  </Animated.View>;
 }
 
-export function AchievementsScreen({reduceMotion=false,onProfile}:{reduceMotion?:boolean;onProfile?:()=>void}={}){
+type AchievementScreenProps={reduceMotion?:boolean;onProfile?:()=>void};
+export function AchievementsScreen(props:AchievementScreenProps={}){
+ const {session}=useAuthSession();
+ return <AchievementsViewer key={session?.user.id??'signed-out'} {...props}/>;
+}
+function AchievementsViewer({reduceMotion=false,onProfile}:AchievementScreenProps){
   const contextLanguage=useGameLanguage(),language=contextLanguage;
   const t=(key:ProgressionKey,params?:Record<string,string|number>)=>progressionT(language,key,params);
   const p=(text:string)=>progressionText(language,text);

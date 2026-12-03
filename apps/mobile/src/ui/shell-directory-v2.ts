@@ -32,7 +32,7 @@ export const SYSTEM_DIRECTORY_V2={
     [
       "class-sync",
       "Class sync",
-      "Cross-character class synergy and diminishing returns",
+      "Compatible classes and group encounter synchronization",
       "magic"
     ],
     [
@@ -46,6 +46,24 @@ export const SYSTEM_DIRECTORY_V2={
       "Activity loadouts",
       "Combat and per-gathering equipment, pet and faith selections",
       "inventory"
+    ],
+    [
+      "tools",
+      "Tools & gathering upgrades",
+      "Tool affixes, skill XP, yield and speed",
+      "gathering"
+    ],
+    [
+      "companions",
+      "Companions",
+      "Bond, ascension, trials and expedition progression",
+      "companions"
+    ],
+    [
+      "pets",
+      "Pets",
+      "Collection, active selection and passive bonuses",
+      "companions"
     ]
   ],
   "Skills": [
@@ -60,12 +78,6 @@ export const SYSTEM_DIRECTORY_V2={
       "Crafting professions",
       "Refining, components, alchemy, smithing and tailoring",
       "crafting"
-    ],
-    [
-      "tools",
-      "Tools & gathering upgrades",
-      "Tool affixes, skill XP, yield and speed",
-      "gathering"
     ],
     [
       "recipes",
@@ -140,6 +152,18 @@ export const SYSTEM_DIRECTORY_V2={
       "Seasonal events",
       "Event activities and seasonal rewards",
       "events"
+    ],
+    [
+      "guild",
+      "Guild",
+      "Members, projects, quests, progression and shop",
+      "social"
+    ],
+    [
+      "party",
+      "Party & friends",
+      "Persistent parties, contracts and recruitment",
+      "social"
     ]
   ],
   "Inventory": [
@@ -169,30 +193,6 @@ export const SYSTEM_DIRECTORY_V2={
     ]
   ],
   "Account": [
-    [
-      "guild",
-      "Guild",
-      "Members, projects, quests, progression and shop",
-      "social"
-    ],
-    [
-      "party",
-      "Party & friends",
-      "Persistent parties, contracts and recruitment",
-      "social"
-    ],
-    [
-      "companions",
-      "Companions",
-      "Bond, ascension, trials and expedition progression",
-      "companions"
-    ],
-    [
-      "pets",
-      "Pets",
-      "Collection, active selection and passive bonuses",
-      "companions"
-    ],
     [
       "collections",
       "Collections & cosmetics",
@@ -256,3 +256,6 @@ export function searchSystemsV2(query:string,active:PrimaryDestinationV2){
  const needle=query.trim().toLowerCase();
  return PRIMARY_DESTINATIONS_V2.flatMap(owner=>SYSTEM_DIRECTORY_V2[owner].map(entry=>({owner,entry}))).filter(({owner,entry})=>needle?[owner,...entry].join(' ').toLowerCase().includes(needle):owner===active);
 }
+
+export const HUB_SECTIONS_V2={"Character":[{"id":"stats","label":"Stats","items":["builds","passive-tree","faith","class-sync","mastery"]},{"id":"tools","label":"Tools","items":["tools"]},{"id":"gear","label":"Equipment","items":["equipment","activity-loadouts"]},{"id":"allies","label":"Companions & pets","items":["companions","pets"]}],"Skills":[{"id":"gather","label":"Gathering","items":["gathering","profession-mastery"]},{"id":"craft","label":"Crafting","items":["crafting","recipes"]}],"World":[{"id":"combat","label":"Combat","items":["combat","enemy-mastery","world-bosses"]},{"id":"dungeons","label":"Dungeons","items":["dungeons"]},{"id":"explore","label":"Exploration","items":["regions","scouting","journal"]},{"id":"social","label":"Social","items":["guild","party","party-events"]},{"id":"goals","label":"Quests & events","items":["quests","events"]}],"Inventory":[{"id":"storage","label":"Storage","items":["bag"]},{"id":"trade","label":"Market","items":["market"]},{"id":"enhance","label":"Enhance","items":["forge","codex"]}],"Account":[{"id":"profile","label":"Profile","items":["collections"]},{"id":"shops","label":"Shops","items":["shops"]},{"id":"settings","label":"Settings","items":["settings"]}]} as const;
+export function systemSectionV2(owner:PrimaryDestinationV2,id:string){return HUB_SECTIONS_V2[owner].find(section=>section.items.some(item=>item===id))?.id;}

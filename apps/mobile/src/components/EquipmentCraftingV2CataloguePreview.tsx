@@ -7,6 +7,7 @@ import {defaultEquipmentBrowserFiltersV2,equipmentBrowserClassV2,equipmentBrowse
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
+import {MaterialRowV2,MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
 import type {ThemeColors} from '../theme/theme';
 
 /** Detached internal preview only. No public route, item grant, purchase or craft command.
@@ -26,6 +27,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const [expandedFilter,setExpandedFilter]=useState<FilterKey|null>(null);
  const [selectedId,setSelectedId]=useState<string>();
  const [inspectOpen,setInspectOpen]=useState(false);
+ const [material,setMaterial]=useState<string|null>(null);
  const [recipeId,setRecipeId]=useState<string>();
  const [setBonusesOpen,setSetBonusesOpen]=useState(false);
  const scoped=useMemo(()=>({...filters,profession:profession??'all',membership:mode==='sets'?'set':filters.membership} as EquipmentBrowserFiltersV2),[filters,profession,mode]);
@@ -37,8 +39,8 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const route=routes.find(r=>r.id===recipeId)??routes[0];
  const tiers=useMemo(()=>equipmentBrowserTiersV2(),[]);
  const rows=useMemo<Row[]>(()=>mode==='sets'?sets.map(group=>({kind:'set',group})):items.map(piece=>({kind:'item',piece})),[mode,sets,items]);
- const selectItem=(id:string)=>{setSelectedId(id);setInspectOpen(true);setRecipeId(undefined);setSetBonusesOpen(false);};
- const reset=()=>{setFilters(defaultEquipmentBrowserFiltersV2);setMode('items');setExpandedFilter(null);setSelectedId(undefined);setInspectOpen(false);setRecipeId(undefined);setSetBonusesOpen(false);};
+ const selectItem=(id:string)=>{setSelectedId(id);setMaterial(null);setInspectOpen(true);setRecipeId(undefined);setSetBonusesOpen(false);};
+ const reset=()=>{setFilters(defaultEquipmentBrowserFiltersV2);setMode('items');setExpandedFilter(null);setSelectedId(undefined);setMaterial(null);setInspectOpen(false);setRecipeId(undefined);setSetBonusesOpen(false);};
  const change=<K extends FilterKey>(key:K,value:EquipmentBrowserFiltersV2[K])=>{
   setFilters(prev=>({...prev,[key]:value}));setExpandedFilter(null);setRecipeId(undefined);setSetBonusesOpen(false);
  };
@@ -69,15 +71,15 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
     {artwork(row.piece.id,row.piece.slot,52)}<View style={s.copy}><Text style={s.label}>{row.piece.name}</Text><Text style={s.note}>T{row.piece.tier} · {slotNames[row.piece.slot]} · {equipmentBrowserClassV2(row.piece)?className(equipmentBrowserClassV2(row.piece)!):'Universal'}</Text><Text style={s.note}>{row.piece.setId?'Set piece':'Standalone'} · {row.piece.role}</Text></View><Text style={s.label}>›</Text>
    </Pressable>:<View style={s.panel}><Text style={s.label}>{row.group.set.name} · T{row.group.set.tier}</Text><Text style={s.note}>{row.group.set.pieces.length} actual pieces · {row.group.matchingIds.length} matching</Text><View style={s.chips}>{row.group.members.map(({piece,entry})=><Pressable key={piece.id} disabled={!entry||!row.group.matchingIds.includes(piece.id)} accessibilityRole="button" accessibilityState={{selected:selected?.id===piece.id,disabled:!entry||!row.group.matchingIds.includes(piece.id)}} onPress={()=>selectItem(piece.id)} style={[s.member,selected?.id===piece.id&&s.active,!row.group.matchingIds.includes(piece.id)&&s.unmatched]}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></Pressable>)}</View></View>}
   />
-  <GameModalSurface visible={inspectOpen&&!!selected} onClose={()=>setInspectOpen(false)} surfaceStyle={s.inspectSurface}>
-   {selected?<><GameModalHeader title={selected.name} onClose={()=>setInspectOpen(false)}/><ScrollView style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled"><View style={s.panel}>
+  <GameModalSurface visible={inspectOpen&&!!selected} onClose={()=>{setMaterial(null);setInspectOpen(false)}} surfaceStyle={s.inspectSurface}>
+   {selected?<><GameModalHeader title={selected.name} onClose={()=>{setMaterial(null);setInspectOpen(false)}}/><ScrollView style={s.inspectScroll} contentContainerStyle={s.inspectContent} keyboardShouldPersistTaps="handled">{material?<MaterialSourceInspectorV2 key={material} itemId={material} onClose={()=>setMaterial(null)}/>:<View style={s.panel}>
     <View style={s.item}>{artwork(selected.id,selected.slot,72)}<View style={s.copy}><Text style={s.label}>{slotNames[selected.slot]}</Text><Text style={s.note}>T{selected.tier} · {slotNames[selected.slot]} · {selected.role}</Text><Text style={s.note}>{equipmentBrowserClassV2(selected)?className(equipmentBrowserClassV2(selected)!):'Universal equipment'}</Text></View></View>
     {routes.length>1?<View style={s.chips}>{routes.map(r=>chip(className(r.route),route?.id===r.id,()=>setRecipeId(r.id),r.id))}</View>:null}
-    {route?<View style={s.panel}><Text style={s.label}>Draft recipe · {className(route.profession)}</Text><Text style={s.note}>{route.gold} Gold · {route.xp} XP · {route.seconds}s · Lv {route.professionLevel} profession / Lv {route.characterLevel} character</Text>{route.inputs.map(input=><Text key={input.itemId} style={s.note}>{className(input.itemId)} × {input.quantity}</Text>)}</View>:null}
+    {route?<View style={s.panel}><Text style={s.label}>Draft recipe · {className(route.profession)}</Text><Text style={s.note}>{route.gold} Gold · {route.xp} XP · {route.seconds}s · Lv {route.professionLevel} profession / Lv {route.characterLevel} character</Text>{route.inputs.map(input=><MaterialRowV2 key={input.itemId} itemId={input.itemId} quantity={input.quantity} onInspect={setMaterial}/>)}</View>:null}
     {selectedSet?<View style={s.panel}><Text style={s.label}>{selectedSet.set.name} · {selectedSet.set.pieces.length} pieces</Text><View style={s.chips}>{selectedSet.members.map(({piece})=><View key={piece.id} style={s.member}>{artwork(piece.id,piece.slot,48)}<Text style={s.note}>{slotNames[piece.slot]}</Text></View>)}</View><Pressable accessibilityRole="button" accessibilityState={{expanded:setBonusesOpen}} onPress={()=>setSetBonusesOpen(v=>!v)} style={s.fieldButton}><Text style={s.label}>Set bonuses {setBonusesOpen?'−':'+'}</Text></Pressable>{setBonusesOpen?selectedSet.set.bonuses.map((b,i)=><Text key={i} style={s.note}>{b.pieces} pieces · +{b.percent}% {b.affix}</Text>):null}</View>:null}
     {onInspect?<Pressable accessibilityRole="button" onPress={()=>{setInspectOpen(false);onInspect(selected.id);}} style={s.chip}><Text style={s.label}>Inspect draft item ›</Text></Pressable>:null}
     <Text style={s.note}>Preview only. Costs, stats and availability are not final release entitlements.</Text>
-   </View></ScrollView></>:null}
+   </View>}</ScrollView></>:null}
   </GameModalSurface>
  </View>;
 }

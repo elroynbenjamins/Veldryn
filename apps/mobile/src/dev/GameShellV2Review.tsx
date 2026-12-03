@@ -4,12 +4,14 @@ import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
 import {GameThemeProvider,useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameShellV2} from '../components/GameShellV2';
-import {PRIMARY_DESTINATIONS_V2,SHELL_CONTEXTS_V2,searchSystemsV2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
+import {PRIMARY_DESTINATIONS_V2,SHELL_CONTEXTS_V2,HUB_SECTIONS_V2,systemSectionV2,searchSystemsV2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
 import {spacing,typography,touchTargetMin,type UiThemeId} from '../theme/theme';
 import {SkillsV2PreviewScreen} from '../screens/SkillsV2PreviewScreen';
 import {ClassSyncReferenceV2} from '../components/ClassSyncReferenceV2';
 import {FaithLoadoutV2Review} from './FaithLoadoutV2Review';
 import {GatheringCareerV2Review} from '../components/GatheringCareerV2Review';
+import {CraftingSourcesV2Review} from '../components/CraftingSourcesV2Review';
+import {TabsV2} from '../components/GameUiV2';
 import {EquipmentCraftingV2CataloguePreview} from '../components/EquipmentCraftingV2CataloguePreview';
 
 export default function GameShellV2Review(){
@@ -19,24 +21,26 @@ export default function GameShellV2Review(){
 function Review({theme,onTheme}:{theme:UiThemeId;onTheme:(value:UiThemeId)=>void}){
  const C=useGameTheme(),[active,setActive]=useState<PrimaryDestinationV2>('Character'),[context,setContext]=useState<ShellContextV2>('standard'),[query,setQuery]=useState(''),[detail,setDetail]=useState<string|null>(null),[notice,setNotice]=useState('');
  const [controls,setControls]=useState(false);
- const navigate=(id:PrimaryDestinationV2)=>{setActive(id);setQuery('');setDetail(null);setNotice('');};
- const open=(owner:PrimaryDestinationV2,id:string)=>{navigate(owner);setDetail(id);};
- const rows=searchSystemsV2(query,active);
+ const [section,setSection]=useState<string>('stats');
+ const navigate=(id:PrimaryDestinationV2)=>{setActive(id);setSection(HUB_SECTIONS_V2[id][0].id);setQuery('');setDetail(null);setNotice('');};
+ const open=(owner:PrimaryDestinationV2,id:string)=>{navigate(owner);setSection(systemSectionV2(owner,id)??HUB_SECTIONS_V2[owner][0].id);setDetail(id);};
+ const rows=searchSystemsV2(query,active).filter(({owner,entry})=>query.trim()||systemSectionV2(owner,entry[0])===section);
  const selected=detail?searchSystemsV2(detail,active).find(row=>row.entry[0]===detail):undefined;
  const control=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={[s.control,{borderColor:selected?C.selectionLine:C.line,backgroundColor:selected?C.selection:C.panel}]}><Text style={{color:C.text}}>{label}</Text></Pressable>;
  return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:C.bg}}>
   <Pressable accessibilityRole="button" accessibilityState={{expanded:controls}} onPress={()=>setControls(v=>!v)} style={s.control}><Text style={[typography.bodyStrong,{color:C.text}]}>Private UI 2.0 review · {controls?'Hide':'Show'} QA controls</Text></Pressable>
   {controls?<View style={{maxHeight:180}}><ScrollView contentContainerStyle={s.controls}><View style={s.wrap}>{(['obsidian','ember','ivory'] as const).map(id=>control(id,theme===id,()=>onTheme(id)))}</View><View style={s.wrap}>{(Object.keys(SHELL_CONTEXTS_V2) as ShellContextV2[]).map(id=>control(id,context===id,()=>{setContext(id);setDetail(null);setQuery('');}))}</View></ScrollView></View>:null}
   <GameShellV2 context={context} active={active} labelFor={id=>id} onNavigate={navigate} environment={{label:'Asterfall · Snow',onPress:()=>setNotice('Environment details · fixture only')}} goldLabel="4,500 Gold" shortcuts={[
-   {id:'Guild',label:'Guild',domain:'social',onPress:()=>open('Account','guild')},
+   {id:'Guild',label:'Guild',domain:'social',onPress:()=>open('World','guild')},
    {id:'Dungeon',label:'Dungeon',domain:'dungeons',onPress:()=>open('World','dungeons')},
    {id:'Quests',label:'Quests',domain:'quests',onPress:()=>open('World','quests')},
    {id:'Activity',label:'Activity',domain:'gathering',onPress:()=>open('Skills','gathering')},
    {id:'Settings',label:'Settings',onPress:()=>open('Account','settings')}
   ]} activity={{label:'Woodcutting',detail:'Greenwood · gathering fixture',domain:'gathering',onPress:()=>open('Skills','gathering')}} chat={{label:context==='dungeonLive'?'Party chat':'World chat',detail:'Local review · no network feed',onPress:()=>setNotice('Chat preview only; no messages sent')}}>
    {notice?<Text accessibilityLiveRegion="polite" style={[typography.body,{color:C.text,padding:spacing.sm}]}>{notice}</Text>:null}
-   {context==='dungeonOffline'||context==='dungeonLive'?<ScrollView contentContainerStyle={s.content}><Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,'dungeons')}]}>{context==='dungeonLive'?'Live dungeon':'Offline dungeon'}</Text><Text style={{color:C.text}}>Immersive shell fixture. Gameplay and rewards are not connected.</Text>{control('Exit review encounter',false,()=>setContext('standard'))}</ScrollView>:detail==='builds'?<SkillsV2PreviewScreen classId="IRONWARDEN" level={25} onClose={()=>setDetail(null)}/>:detail==='class-sync'?<ClassSyncReferenceV2 onClose={()=>setDetail(null)}/>:detail==='faith'?<FaithLoadoutV2Review onClose={()=>setDetail(null)}/>:detail==='gathering'||detail==='tools'||detail==='profession-mastery'?<GatheringCareerV2Review key={detail} initialMode={detail==='tools'?'tools':detail==='profession-mastery'?'progression':'resources'} onClose={()=>setDetail(null)}/>:detail==='recipes'?<View style={{flex:1}}>{control('Back to Skills',false,()=>setDetail(null))}<EquipmentCraftingV2CataloguePreview activeClass="IRONWARDEN"/></View>:selected?<ScrollView contentContainerStyle={s.content}>{control('Back to '+active,false,()=>setDetail(null))}<Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,selected.entry[3])}]}>{selected.entry[1]}</Text><Text style={[typography.body,{color:C.text}]}>{selected.entry[2]}</Text><Text style={[typography.caption,{color:C.muted}]}>Proposed navigation destination. Screen integration pending; no live action is available here.</Text></ScrollView>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+   {context==='dungeonOffline'||context==='dungeonLive'?<ScrollView contentContainerStyle={s.content}><Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,'dungeons')}]}>{context==='dungeonLive'?'Live dungeon':'Offline dungeon'}</Text><Text style={{color:C.text}}>Immersive shell fixture. Gameplay and rewards are not connected.</Text>{control('Exit review encounter',false,()=>setContext('standard'))}</ScrollView>:detail==='builds'?<SkillsV2PreviewScreen classId="IRONWARDEN" level={25} onClose={()=>setDetail(null)}/>:detail==='class-sync'?<ClassSyncReferenceV2 onClose={()=>setDetail(null)}/>:detail==='faith'?<FaithLoadoutV2Review onClose={()=>setDetail(null)}/>:detail==='gathering'||detail==='tools'||detail==='profession-mastery'?<GatheringCareerV2Review key={detail} initialMode={detail==='tools'?'tools':detail==='profession-mastery'?'progression':'resources'} onClose={()=>setDetail(null)}/>:detail==='crafting'||detail==='codex'?<CraftingSourcesV2Review key={detail} initialMode={detail==='codex'?'codex':'recipes'} onClose={()=>setDetail(null)}/>:detail==='recipes'?<View style={{flex:1}}>{control('Back to Skills',false,()=>setDetail(null))}<EquipmentCraftingV2CataloguePreview activeClass="IRONWARDEN"/></View>:selected?<ScrollView contentContainerStyle={s.content}>{control('Back to '+active,false,()=>setDetail(null))}<Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,selected.entry[3])}]}>{selected.entry[1]}</Text><Text style={[typography.body,{color:C.text}]}>{selected.entry[2]}</Text><Text style={[typography.caption,{color:C.muted}]}>Proposed navigation destination. Screen integration pending; no live action is available here.</Text></ScrollView>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
     <Text accessibilityRole="header" style={[typography.hero,{color:C.text}]}>{active}</Text>
+    <TabsV2<string> domain={active==='Character'?'combat':active==='World'?'dungeons':active==='Skills'?'crafting':active==='Inventory'?'inventory':'social'} active={section} options={HUB_SECTIONS_V2[active].map(x=>({id:x.id,label:x.label}))} onChange={id=>{setSection(id);setQuery('')}}/>
     <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Find a system" placeholder="Find a system…" placeholderTextColor={C.muted} style={[s.search,{color:C.text,borderColor:C.line,backgroundColor:C.panel}]}/>
     {rows.map(({owner,entry})=><Pressable key={entry[0]} accessibilityRole="button" onPress={()=>open(owner,entry[0])} style={({pressed})=>[s.row,{borderColor:C.line},pressed&&{opacity:.72}]}><View style={{flex:1,minWidth:0}}><Text style={[typography.bodyStrong,{color:gameplayAccentV2(C,entry[3])}]}>{entry[1]}</Text><Text style={[typography.caption,{color:C.muted}]}>{query.trim()?owner+' · ':''}{entry[2]}</Text></View><Text style={{color:C.text,fontSize:20}}>›</Text></Pressable>)}
     {!rows.length?<Text style={{color:C.text}}>No matching systems. Try another search.</Text>:null}

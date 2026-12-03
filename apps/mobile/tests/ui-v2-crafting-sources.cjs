@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const src=read('src/content/crafting-plans-reference-v2.ts'),plans=JSON.parse(src.match(/CRAFTING_PLANS_V2:readonly CraftingPlanV2\[\]=([^\n]+);/)[1]);
+assert.equal(plans.length,55);assert.equal(new Set(plans.map(p=>p.id)).size,55);
+assert.ok(plans.every(p=>p.quantity>0&&p.inputs.every(i=>i.quantity>0)));
+const d=read('src/ui/shell-directory-v2.ts'),hubs=JSON.parse(d.match(/SYSTEM_DIRECTORY_V2=([\s\S]*?) as const satisfies/)[1]),sections=JSON.parse(d.match(/HUB_SECTIONS_V2=([^\n]+) as const;/)[1]);
+for(const [hub,rows] of Object.entries(hubs))assert.deepEqual(sections[hub].flatMap(s=>s.items).sort(),rows.map(r=>r[0]).sort());
+assert.equal(Object.values(hubs).flat().filter(r=>r[0]==='quests').length,1);
+assert.deepEqual(sections.Character.map(s=>s.label),['Stats','Tools','Equipment','Companions & pets']);
+assert.ok(sections.World.some(s=>s.label==='Dungeons'));assert.ok(sections.World.some(s=>s.label==='Exploration'));
+const ui=read('src/components/MaterialSourceInspectorV2.tsx'),model=read('src/core/item-sources-review-v2.ts');
+assert.match(model,/path.includes\(id\)\|\|path.length>=12/);assert.match(ui,/No verified source/);assert.match(ui,/Not a separately selectable node/);
+assert.match(read('src/components/EquipmentCraftingV2CataloguePreview.tsx'),/<MaterialRowV2 key=\{input.itemId\}/);
+assert.match(read('src/dev/GameShellV2Review.tsx'),/<CraftingSourcesV2Review/);assert.doesNotMatch(read('App.tsx'),/CraftingSourcesV2Review|MaterialSourceInspectorV2/);
+console.log('PASS: component source browser, single canonical homes, private preview scope');

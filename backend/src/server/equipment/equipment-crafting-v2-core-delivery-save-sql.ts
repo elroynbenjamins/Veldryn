@@ -25,7 +25,7 @@ function storage(raw:unknown,cap:boolean){
  if(cap&&(!int(s.capacity)||rows.length>s.capacity))return fail('invalid_capacity');
  return {s,rows,space:cap&&int(s.capacity)&&rows.length<s.capacity};
 }
-function physicalIds(state:Json){
+export function physicalIds(state:Json){
  const ids:string[]=[];
  const stacks=(x:unknown,cap:boolean)=>{for(const r of storage(x,cap).rows)if(typeof r.instanceId==='string')ids.push(r.instanceId);};
  const character=(x:unknown)=>{const c=obj(x);if(c.equipmentPouch!=null)stacks(c.equipmentPouch,true);if(c.equipmentInstanceIds!=null)for(const v of Object.values(obj(c.equipmentInstanceIds)))if(typeof v==='string')ids.push(v);};
@@ -35,7 +35,7 @@ function physicalIds(state:Json){
  if(account.craftedGearInstances!==undefined){if(!Array.isArray(account.craftedGearInstances))return fail('invalid_instances');for(const raw of account.craftedGearInstances){const r=obj(raw);if(typeof r.id!=='string')return fail('invalid_instance');ids.push(r.id);}}
  return ids;
 }
-function exactCopy(job:Job,result:Result){
+export function exactCopy(job:Job,result:Result){
   const exact={version:CORE_ASSEMBLY_VERSION,rollVersion:CORE_ROLL_VERSION,identity:job.contract.identity,template:job.contract.template.template,wearLevelCandidate:job.contract.terms.wearLevelCandidate,roll:result.roll,baseStats:result.baseStats,innate:result.innate,gemSlots:[],enhancementRank:0,mayEquip:false,mayTrade:false};
   const text=JSON.stringify(exact),digest=coreDigest(exact),candidateId=result.candidateId,itemId=result.roll.pieceId;
  return {text,digest,candidateId,itemId};

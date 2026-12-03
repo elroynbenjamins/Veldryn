@@ -188,6 +188,27 @@ async function saveBacked(){
   assert.deepEqual(chainEnd.save.state.account,state.account);
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'3');
   assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'3');
+  // Exact inspection and pair comparison from the same saved revision.
+  const {inspectSaveEquipmentQA,SAVE_EQUIPMENT_INSPECTION_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-inspection-save-sql.js');
+  assert.equal(SAVE_EQUIPMENT_INSPECTION_RELEASED,false);
+  const candidate=chainEnd.save.state.character.equipmentPouch.stacks[0].instanceId,current=chainEnd.save.state.inventory.stacks[0].instanceId;
+  const pair=await inspectSaveEquipmentQA(db,p,[candidate,current],key);
+  assert.equal(pair.revision,Number(chainEnd.save.revision));assert.equal(pair.items[0].location,'equipment_pouch');assert.equal(pair.items[1].location,'inventory');
+  assert.equal(pair.items[0].itemId,recipes[22].terms.pieceId);assert.equal(pair.comparison.comparable,true);assert.equal(pair.comparison.combatPowerDelta,null);
+  for(const row of pair.comparison.baseStats)assert.equal(row.delta,Math.round((row.after-row.before)*100)/100);
+  assert.equal(pair.items[0].mayEquip,false);assert.equal(pair.items[0].mayTrade,false);
+  assert.deepEqual(await read(),chainEnd);
+  await assert.rejects(()=>inspectSaveEquipmentQA(db,p,['qa:'+'0'.repeat(64)],key),/copy_not_owned/);
+  await assert.rejects(()=>inspectSaveEquipmentQA(db,p,[candidate],key+'wrong'),/entropy_key_mismatch/);
+  const exact=(await q('select exact_text from eq2_save_qa.equipment_copies where candidate_id=$1',[candidate])).rows[0].exact_text;
+  await q('update eq2_save_qa.equipment_copies set exact_text=$2 where candidate_id=$1',[candidate,JSON.stringify({...JSON.parse(exact),enhancementRank:1})]);
+  await assert.rejects(()=>inspectSaveEquipmentQA(db,p,[candidate],key),/exact_copy_mismatch/);
+  await q('update eq2_save_qa.equipment_copies set exact_text=$2 where candidate_id=$1',[candidate,exact]);
+  const duplicate=structuredClone(chainEnd.save.state);duplicate.bank.stacks.push({...duplicate.character.equipmentPouch.stacks[0]});
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(duplicate)]);
+  await assert.rejects(()=>inspectSaveEquipmentQA(db,p,[candidate],key),/custody_mismatch/);
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(chainEnd.save.state)]);
+  console.log('PASS: exact read-only inspection, comparison, tamper rejection and physical custody checks');
   console.log('PASS: offline processing-to-assembly handoff, exact component consumption and 16 replay-safe queue advances');
   console.log('PASS: cancellation rollback and 16 duplicate refunds, exact queue duration, manual claim exclusion, queue cancellation and completion');
   console.log('PASS: save-backed assembly spends processing output and split storage once, excludes parallel activity, preserves account data and returns disabled candidate');

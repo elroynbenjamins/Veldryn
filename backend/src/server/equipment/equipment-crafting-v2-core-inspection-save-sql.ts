@@ -35,9 +35,9 @@ function project(row:Row,p:StarterPrincipal,state:Json,allIds:readonly string[],
   if(occurrences!==1||rows(store).filter(r=>r.instanceId===row.candidate_id&&r.itemId===row.item_id&&r.quantity===1).length!==1)return fail('custody_mismatch');
  }
  const t=job.contract.template.template;
- return {instanceId:row.candidate_id,itemId:row.item_id,name:t.name,tier:t.tier,slot:t.slot,role:t.role,material:t.material,setId:t.setId??null,classRestriction:t.classRestriction??null,hands:t.hands??null,wearLevel:job.contract.terms.wearLevelCandidate,rarity:result.roll.rarity,quality:result.roll.quality,baseStats:result.baseStats,affixes:result.roll.affixes,innate:result.innate,location:row.location,expiresAtMs:null,mayEquip:false as const,mayTrade:false as const,stagingOnly:true as const};
+ return {contract:job.contract,roll:result.roll,view:{instanceId:row.candidate_id,itemId:row.item_id,name:t.name,tier:t.tier,slot:t.slot,role:t.role,material:t.material,setId:t.setId??null,classRestriction:t.classRestriction??null,hands:t.hands??null,wearLevel:job.contract.terms.wearLevelCandidate,rarity:result.roll.rarity,quality:result.roll.quality,baseStats:result.baseStats,affixes:result.roll.affixes,innate:result.innate,location:row.location,expiresAtMs:null,mayEquip:false as const,mayTrade:false as const,stagingOnly:true as const}};
 }
-export type SaveEquipmentInspectionView=ReturnType<typeof project>;
+export type SaveEquipmentInspectionView=ReturnType<typeof project>['view'];
 type View=SaveEquipmentInspectionView;
 const delta=(a:number,b:number)=>Math.round((a-b)*100)/100;
 export function compareSaveEquipmentCopiesQA(candidate:View,current:View){
@@ -64,7 +64,7 @@ export async function inspectSaveEquipmentQA(db:StarterSqlDatabase,p:StarterPrin
  });
 }
 /** Caller must hold the account lock and use the same save snapshot. */
-export async function readExactEquipmentCopiesQA(sql:StarterSqlTransaction,p:StarterPrincipal,state:Json,instanceIds:readonly string[],key:string){
+export async function readExactEquipmentEvidenceQA(sql:StarterSqlTransaction,p:StarterPrincipal,state:Json,instanceIds:readonly string[],key:string){
  if(instanceIds.length<1||instanceIds.length>11||instanceIds.some(x=>!instance(x))||new Set(instanceIds).size!==instanceIds.length)return fail('invalid_request');
  const allIds=physicalIds(state);
  const found=(await sql.query<Row>(`select c.*,j.job_text,j.job_digest,j.status,j.result_text,j.candidate_id as assembly_candidate_id
@@ -72,6 +72,9 @@ export async function readExactEquipmentCopiesQA(sql:StarterSqlTransaction,p:Sta
    where c.account_id=$1 and c.character_id=$2 and c.candidate_id=any($3::text[]) for update of c,j`,[p.accountId,p.characterId,[...instanceIds]])).rows;
  if(found.length!==instanceIds.length)return fail('copy_not_owned');
  return instanceIds.map(x=>{const row=found.find(r=>r.candidate_id===x);if(!row)return fail('copy_not_owned');return project(row,p,state,allIds,key);});
+}
+export async function readExactEquipmentCopiesQA(sql:StarterSqlTransaction,p:StarterPrincipal,state:Json,instanceIds:readonly string[],key:string){
+ return (await readExactEquipmentEvidenceQA(sql,p,state,instanceIds,key)).map(e=>e.view);
 }
 /** Automatically resolve the comparison slot from the server-held character.
  * Never compare legacy gear against an invented EQ2 equivalent.

@@ -19,7 +19,7 @@ const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templat
 const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
 const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest});
 assert.equal(catalogue.count,469);
-const p={accountId:'generated-save-account',characterId:'generated-save-hero'},key='generated-save-fixture-only-service-key';
+const p={accountId:'QA_generated-save-account',characterId:'QA_generated-save-hero'},key='generated-save-fixture-only-service-key';
 async function main(){
  const db=new PGlite();await db.waitReady;
  try{
@@ -191,6 +191,32 @@ async function main(){
   assert.deepEqual(delivered.wallet,beforeDelivery.wallet);
   assert.deepEqual(delivered.save.state.overflow,beforeDelivery.save.state.overflow);
   assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'469');
+  // Verified exact-copy projection using an explicit synthetic class+skill
+  // baseline and fixture-only affix policy. No real class or CP calibration.
+  const {projectSaveEquipmentReplacementQA}=require(build+'equipment/equipment-crafting-v2-core-stat-projection-save-sql.js');
+  const {CORE_AFFIXES,CORE_RARITY_BANDS}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
+  const {CLASS_ROLES_V2}=require(build+'combat/v2/build-contract.js');
+  const {EQUIPMENT_AFFIXES_V2}=require(build+'combat/v2/equipment-affixes.js');
+  const itemRows=delivered.save.state.inventory.stacks.filter(x=>x.instanceId);
+  const choice=itemRows.find(x=>{const t=templates.templates.find(t=>t.template.id===x.itemId);return t&&t.innate.length===0&&!['weapon','offhand'].includes(t.template.slot);});
+  assert(choice);
+  const authored=templates.templates.find(t=>t.template.id===choice.itemId);
+  const cls=authored.template.classRestriction??Object.keys(CLASS_ROLES_V2).find(k=>CLASS_ROLES_V2[k]===authored.template.role)??'BASTION';
+  assert(CLASS_ROLES_V2[cls]);
+  const ready=structuredClone(delivered.save.state);ready.character.level=60;ready.character.classId=cls;ready.character.equipment={};ready.character.equipmentInstanceIds={};
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
+  const baseline={...p,revision,policyVersion:'synthetic-fixture-only',actor:{id:'QA_PLAYER_saved',name:'QA',classId:cls,level:60,team:'players',role:CLASS_ROLES_V2[cls],stats:{maxHp:1000,attackPower:100,defense:100,healingPower:50,accuracy:450,evasion:200,critChance:.05,critMultiplier:1.5,haste:0},basicAttackMs:2400,basicAttackCoeff:1,abilities:[],tags:['combat-v2-class-base-only','combat-v2'],combatV2:{version:2,resource:'fury',specializationId:'QA_SPEC'}}};
+  const policy={limits:Object.fromEntries(Object.keys(EQUIPMENT_AFFIXES_V2).map(id=>[id,{min:0,max:1}])),countsByTierRarity:Object.fromEntries([1,2,3,4,5].flatMap(t=>CORE_RARITY_BANDS.map(b=>['T'+t+':'+b.rarity,t>=3?b.affixesHighTier:b.affixesLowTier]))),maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10,maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,abilityDamagePct:1,forgeHealingPowerPct:1,tenacityPp:0}};
+  const beforeProjection=await read();
+  const projection=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy);
+  assert.equal(projection.status,'base_and_affix_projection');assert.equal(projection.stats.length,9);assert.equal(projection.combatPowerDelta,null);
+  assert.deepEqual(await read(),beforeProjection);
+  const exact=JSON.parse((await q('select exact_text from eq2_save_qa.equipment_copies where candidate_id=$1',[choice.instanceId])).rows[0].exact_text);
+  // No attack affix in core rolls: exact stored attack added only once.
+  assert.equal(projection.stats.find(r=>r.stat==='attackPower').delta,exact.baseStats.attack);
+  await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,revision:revision-1},policy),/baseline_mismatch/);
+  await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,actor:{...baseline.actor,tags:[...baseline.actor.tags,'combat-v2-gear-base-resolved']}},policy),/baseline_mismatch/);
+  report.savedStatProjection=true;
   report.equipmentDeliveryCopies=469;report.autoDeferred=autoDeferred.length;report.deferredRecovery=true;
   report.regionalBaseSources=REGIONAL_GATHER_SOURCES.length;
   report.blueprintKnowledge=4;report.blueprintSourceCategoriesExercised=5;report.unlearnedDuplicateCopies=1;

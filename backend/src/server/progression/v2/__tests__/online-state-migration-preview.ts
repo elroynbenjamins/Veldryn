@@ -1,4 +1,4 @@
-import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2} from '../online-state-migration-preview';
+import {previewOnlineSnapshotMigrationV2,previewLegacySingleCharacterSnapshotMigrationV2,previewVerifiedOwnedSnapshotMigrationV2,captureLegacySnapshotPreservationV2} from '../online-state-migration-preview';
 import {
   legacySkillTotalXpAtLevelV1,legacyCombatLevelFromXpV1,
 } from '../legacy-migration-preview';
@@ -137,3 +137,67 @@ eq(anchor.proposedCombat.xp,4842232,'lifetime XP preserved');
 eq(anchor.proposedCombat.requiresAccessReview,true,'level reduction requires access review');
 eq(anchor.proposedCombat.requiresSavedLevelReconciliation,false,'consistent old level');
 eq(JSON.stringify(anchored),anchorBefore,'no source mutation');
+
+/** Full-roster proof and all-field legacy preservation guard. Synthetic
+ * values use persisted GameState field names, never actual player data. */
+const fullProof={accountId:account,gameRevision:19,completeOwnedCharacterIds:[parkedId,activeId]};
+eq(previewVerifiedOwnedSnapshotMigrationV2(live,fullProof).characters.length,2,'complete roster regardless relational ordering');
+for(const ids of [[activeId],[parkedId],[activeId,activeId],[activeId,parkedId,account],[]])
+ fails(()=>previewVerifiedOwnedSnapshotMigrationV2(live,{...fullProof,completeOwnedCharacterIds:ids}),'missing/foreign/duplicate roster rejected');
+fails(()=>previewVerifiedOwnedSnapshotMigrationV2(live,{...fullProof,gameRevision:18}),'stale roster rejected');
+eq(previewVerifiedOwnedSnapshotMigrationV2(oldSingle,rosterProof).characters.length,1,'legacy omission still requires exact proof');
+eq(previewVerifiedOwnedSnapshotMigrationV2(nullActive,{...fullProof,completeOwnedCharacterIds:[]}).characters.length,0,'empty account verified');
+const saved={...live,state:{...live.state,
+ character:{...live.state.character,gold:1423,equipment:{weapon:'copy-01'}},
+ inventory:{stacks:[{itemId:'MOSS_FIBER',quantity:24}]},
+ bank:{stacks:[{itemId:'SUNSTONE_ORE',quantity:14}]},
+ overflow:{stacks:[{itemId:'MOSS_FIBER',quantity:1}]},
+ activity:{kind:'processing',targetId:'existing-recipe',remaining:3,queue:[{targetId:'existing-node'}]},
+ account:{premiumCurrencyBalance:120,entitlements:{vip:true,founder:true},
+ craftedGearInstances:[{id:'copy-01',quality:0,rarity:'rare'}],
+ craftedGatheringToolInstances:[{id:'tool-copy-01',quality:100}],
+ equipmentCraftingQueue:[{id:'reserved-forge-job'}],gemPouch:{stacks:[]},
+ unlockedCosmeticPetIds:['pet-1'],eventCurrencyBalanceById:{frostfall:32},
+ unknownFutureField:{retained:true}},
+ otherCharacters:[{...live.state.otherCharacters[0],inventory:{stacks:[{itemId:'old-gear',quantity:1}]}}],
+ settings:{lockedItemIds:['copy-01'],favoriteItemIds:['old-gear']},
+ unknownLegacyField:{explicitNull:null,values:[0,false,'']},
+}};
+const clone=()=>JSON.parse(JSON.stringify(saved));
+const guard=captureLegacySnapshotPreservationV2(saved);
+eq(guard.expectedSnapshotRevision,19,'revision pinned');
+guard.assertUnchanged(clone());
+const reordered=clone();reordered.state=Object.fromEntries(Object.entries(reordered.state).reverse());guard.assertUnchanged(reordered);
+for(const mutate of [
+ (r:any)=>r.state.character.gold++,
+ (r:any)=>delete r.state.character.equipment,
+ (r:any)=>r.state.inventory.stacks[0].quantity--,
+ (r:any)=>r.state.bank.stacks=[],
+ (r:any)=>r.state.overflow.stacks=[],
+ (r:any)=>r.state.otherCharacters[0].inventory.stacks=[],
+ (r:any)=>r.state.activity.remaining--,
+ (r:any)=>r.state.activity.queue=[],
+ (r:any)=>r.state.account.premiumCurrencyBalance=0,
+ (r:any)=>r.state.account.entitlements.vip=false,
+ (r:any)=>r.state.account.craftedGearInstances[0].quality=100,
+ (r:any)=>r.state.account.craftedGatheringToolInstances=[],
+ (r:any)=>r.state.account.equipmentCraftingQueue=[],
+ (r:any)=>delete r.state.account.gemPouch,
+ (r:any)=>r.state.account.unlockedCosmeticPetIds=[],
+ (r:any)=>r.state.account.eventCurrencyBalanceById.frostfall=0,
+ (r:any)=>r.state.settings.lockedItemIds=[],
+ (r:any)=>delete r.state.account.unknownFutureField,
+ (r:any)=>delete r.state.unknownLegacyField.explicitNull,
+ (r:any)=>r.state.unknownLegacyField.values.reverse(),
+ (r:any)=>r.revision++,
+ (r:any)=>r.character_id=parkedId,
+ (r:any)=>r.account_id=parkedId,
+ (r:any)=>r.state.unknownLegacyField.values.push(undefined),
+]){
+ const candidate=clone();mutate(candidate);
+ fails(()=>guard.assertUnchanged(candidate),'all-field save mutation rejected');
+}
+const mutable=clone(),immutableGuard=captureLegacySnapshotPreservationV2(mutable);
+mutable.state.account.premiumCurrencyBalance++;
+fails(()=>immutableGuard.assertUnchanged(mutable),'capture not aliased to mutable source');
+console.log('PASS: complete roster proof and sidecar-only legacy row preservation including inventory, custody, currencies, entitlements, reservations and unknown fields');

@@ -15,6 +15,7 @@ for(const cl of Object.keys(classes))check(d.items.filter(x=>x.slot==='weapon'&&
 for(const role of ['tank','damage','support'])check(d.items.filter(x=>x.category==='rare_standalone'&&x.role===role).length===4,'role coverage '+role);
 for(const x of d.items){
  const ref=items.get(x.referenceStandardT6Id),r=x.recipe,st=stats.get(x.referenceStandardT6Id);
+ check(!b.items.some(y=>y.name.toLowerCase()===x.name.toLowerCase())&&d.items.filter(y=>y.name.toLowerCase()===x.name.toLowerCase()).length===1,'display name '+x.id);
  check(!items.has(x.id)&&!e.equipmentRecipes.some(y=>y.id===r.id||y.outputId===x.id),'collision '+x.id);
  check(x.tier===6&&x.region==='ASHLANDS'&&x.acquisition==='rare_blueprint_craft_candidate'&&x.sourceId===null&&x.wearLevel===null,'identity '+x.id);
  check(['mayMint','mayCraft','mayDrop','mayEquip','mayTrade','releaseApproved'].every(k=>x[k]===false)&&r.registered===false,'authority '+x.id);

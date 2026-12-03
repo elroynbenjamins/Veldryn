@@ -1,18 +1,26 @@
 import {useGameplayText} from '../i18n/gameplay';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import type {GameState} from '../core/types';
-import {activityQueueCapacity,activityQueueRegion,activityQueueHandoffStatus,activityQueueLabel,activityQueueGoalLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
+import type {ActivityQueueGoal,GameState} from '../core/types';
+import {activityQueueCapacity,activityQueueRegion,activityQueueHandoffStatus,activityQueueLabel,activityQueueGoalLabel,currentQueueProgressLabel,currentActivityHandoffGoalIssue,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
 import {GameButton} from './GameButton';
+import {estimateActivityQueue} from '../core/activity-queue-estimates';
+import {formatBalanceDuration} from '../core/balance-projection';
 import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
-export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAdd,onResolve,onSetCurrentHandoff}:{state:GameState;onAdd?:()=>void;onResolve?:(destination:'Inventory'|'World'|'Skills')=>void;onSetCurrentHandoff?:()=>void;onRemove:(index:number)=>void;onMove:(index:number,direction:'up'|'down')=>void;onClear:()=>void;onStartNext:()=>void}){
+export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAdd,onResolve,onSetCurrentHandoff}:{state:GameState;onAdd?:()=>void;onResolve?:(destination:'Inventory'|'World'|'Skills')=>void;onSetCurrentHandoff?:(targetId:string,goal:ActivityQueueGoal)=>Promise<boolean>;onRemove:(index:number)=>void;onMove:(index:number,direction:'up'|'down')=>void;onClear:()=>void;onStartNext:()=>void}){
  const {gt,gl,language}=useGameplayText();
- const [managing,setManaging]=useState(false),[confirmClear,setConfirmClear]=useState(false);
+ const [managing,setManaging]=useState(false),[confirmClear,setConfirmClear]=useState(false),[editHandoff,setEditHandoff]=useState(false),[handoffBusy,setHandoffBusy]=useState(false);
+ const [selectedHandoff,setSelectedHandoff]=useState<{targetId:string;goal:ActivityQueueGoal}|null>(null);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<480||fontScale>=1.25;
  const capacity=activityQueueCapacity(state),queue=normalizeActivityQueue(state.character?.activityQueue,capacity),paused=state.character?.activityQueuePausedReason,handoff=activityQueueHandoffStatus(state);
  const canResume=!!state.character?.activityQueueCombatRecovery&&state.activity?.kind!=='combat'&&state.activity?.queueGoalCompletedAtMs!==undefined&&queue[0]?.kind==='combat';
+ const progress=currentQueueProgressLabel(state),estimate=estimateActivityQueue(state);
+ const active=state.activity;
+ const handoffOptions:Array<{label:string;goal:ActivityQueueGoal}>=[15,30,60,120].map(minutes=>({label:formatBalanceDuration(minutes*60),goal:{kind:'duration_seconds',value:minutes*60}}));
+ const handoffIssue=selectedHandoff?currentActivityHandoffGoalIssue(state,selectedHandoff.targetId,selectedHandoff.goal):undefined;
+ const saveHandoff=async()=>{if(!selectedHandoff||handoffIssue||handoffBusy||!onSetCurrentHandoff)return;setHandoffBusy(true);try{if(await onSetCurrentHandoff(selectedHandoff.targetId,selectedHandoff.goal)){setEditHandoff(false);setSelectedHandoff(null);}}finally{setHandoffBusy(false);}};
  const blocker=!handoff.nextReady?handoff.nextBlocker:undefined;
  const problem=blocker??paused;
  const nextStep=problem&&/travel to|not available in/i.test(problem)?{destination:'World' as const,label:gt('Open World')}:problem&&/heal|injured|food|health|restock|storage|overflow|free slot/i.test(problem)?{destination:'Inventory' as const,label:gt('Open food & gear')}:problem&&(queue[0]?.kind==='alchemy'||/ingredients|alchemy|materials|gold/i.test(problem))?{destination:'Skills' as const,label:gt('Open Skills')}:undefined;
@@ -21,7 +29,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
   const activity=state.activity;
   if(!activity?.queueManaged)return onAdd?<View style={s.panel}><View style={s.header}><View style={s.flex}><Text style={s.kicker}>{gt('ACTION QUEUE')} · 0/{capacity}</Text><Text style={s.sub}>{gt('Plan your next activity here.')}</Text></View></View><GameButton title={gt('＋ Add activity')} tone="secondary" onPress={onAdd}/></View>:null;
   const complete=activity.queueGoalCompletedAtMs!==undefined;
-  return <View style={s.panel}><View style={s.handoff}><Text style={s.handoffTitle}>{complete?(state.character?.activityQueueCombatRecovery?gt("GATHERING CONTINUES"):gt("ALL QUEUE GOALS COMPLETED")):gt("CURRENT ACTIVITY GOAL")}</Text><Text style={s.pauseText}>{complete?gt("Still {activity}",{activity:gl(activity.kind==='combat'?'Hunt':activity.kind)}):activity.queueGoal?gl(activityQueueGoalLabel(activity.queueGoal)):gl(activity.huntGoal?.label)||gt("Open-ended activity")}</Text></View>{onAdd?<GameButton compact title={gt('＋ Add activity')} tone="secondary" onPress={onAdd}/>:null}</View>;
+  return <View style={s.panel}><View style={s.handoff}><Text style={s.handoffTitle}>{complete?(state.character?.activityQueueCombatRecovery?gt("GATHERING CONTINUES"):gt("ALL QUEUE GOALS COMPLETED")):gt("CURRENT ACTIVITY GOAL")}</Text><Text style={s.pauseText}>{complete?gt("Still {activity}",{activity:gl(activity.kind==='combat'?'Hunt':activity.kind)}):activity.queueGoal?gl(activityQueueGoalLabel(activity.queueGoal)):gl(activity.huntGoal?.label)||gt("Open-ended activity")}</Text>{progress?<Text style={s.sub}>{gl(progress)}</Text>:null}</View>{onAdd?<GameButton compact title={gt('＋ Add activity')} tone="secondary" onPress={onAdd}/>:null}</View>;
  }
  return <View style={s.panel}>
   <View style={[s.header,stackRows&&s.headerStack]}>
@@ -40,14 +48,14 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
   {paused&&<View style={s.pause}><Text style={s.pauseTitle}>{handoff.nextReady&&(!state.activity||canResume)?gt('READY TO RETRY'):state.activity?gt("QUEUED ACTIVITY WAITING"):gt("QUEUE PAUSED")}</Text><Text style={s.pauseText}>{handoff.nextReady&&(!state.activity||canResume)?gt('The blocker has cleared. You can start the next queued action.'):gl(paused)}</Text></View>}
   {onSetCurrentHandoff&&state.activity&&state.activity.queueGoalCompletedAtMs===undefined&&!handoff.armed&&['combat','mining','woodcutting','fishing','herbalism'].includes(state.activity.kind)?<View style={s.waiting}>
    <Text style={s.waitingTitle}>{gt('Current activity handoff required')}</Text>
-   <Text style={s.pauseText}>{gt('Your current activity will keep running until it has a stop goal. Give it a 4-hour limit so the waiting queue can start automatically.')}</Text>
-   <GameButton compact title={gt('Stop current activity after 4 hours')} tone="secondary" onPress={onSetCurrentHandoff}/>
+   <Text style={s.pauseText}>{gt('The queue waits until the current activity stops.')}</Text>
+   {!editHandoff?<GameButton compact title={gt('Choose a stop condition.')} tone="secondary" onPress={()=>{setSelectedHandoff(null);setEditHandoff(true)}}/>:<><View style={s.handoffChips}>{handoffOptions.map(option=>{const selected=selectedHandoff?.targetId===active?.targetId&&selectedHandoff?.goal.kind===option.goal.kind&&selectedHandoff?.goal.value===option.goal.value;return <Pressable key={option.label} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:handoffBusy}} disabled={handoffBusy} onPress={()=>{if(active)setSelectedHandoff({targetId:active.targetId,goal:option.goal})}} style={[s.handoffChip,selected&&s.handoffSelected]}><Text style={s.name}>{selected?'✓ ':''}{option.label}</Text></Pressable>})}</View>{handoffIssue?<Text accessibilityRole="alert" style={s.blocker}>{gl(handoffIssue)}</Text>:null}<View style={s.clearButtons}><GameButton compact title={gt('Cancel')} tone="secondary" disabled={handoffBusy} onPress={()=>setEditHandoff(false)}/><GameButton compact title={gt('Save')} disabled={!selectedHandoff||!!handoffIssue||handoffBusy} loading={handoffBusy} onPress={()=>void saveHandoff()}/></View></>}
   </View>:null}
-  {!paused&&state.activity&&<View style={handoff.armed?(handoff.nextReady?s.handoff:s.blocked):s.waiting}><Text style={handoff.armed?(handoff.nextReady?s.handoffTitle:s.blockedTitle):s.waitingTitle}>{handoff.armed?(handoff.nextReady?gt("HANDOFF ARMED"):gt("HANDOFF WILL PAUSE")):gt("QUEUE WAITING")}</Text><Text style={s.pauseText}>{handoff.armed?(handoff.nextReady?`${gl(handoff.sourceLabel)} → ${gl(handoff.nextLabel)}`:gt("{source} can stop this activity, but {next} cannot start yet.",{source:gl(handoff.sourceLabel),next:gl(handoff.nextLabel)})):gt("Current activity has no handoff goal. Queued activities are waiting.")}</Text>{handoff.armed&&!handoff.nextReady&&handoff.nextBlocker?<Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text>:null}{handoff.armed&&handoff.safetyEnabled?<Text style={s.safety}>{gt("Combat recovery blocks hunting; storage safety stops all activities.")}</Text>:null}</View>}
+  {!paused&&state.activity&&<View style={handoff.armed?(handoff.nextReady?s.handoff:s.blocked):s.waiting}><Text style={handoff.armed?(handoff.nextReady?s.handoffTitle:s.blockedTitle):s.waitingTitle}>{handoff.armed?(handoff.nextReady?gt("HANDOFF ARMED"):gt("HANDOFF WILL PAUSE")):gt("QUEUE WAITING")}</Text><Text style={s.pauseText}>{handoff.armed?(handoff.nextReady?`${gl(handoff.sourceLabel)} → ${gl(handoff.nextLabel)}`:gt("{source} can stop this activity, but {next} cannot start yet.",{source:gl(handoff.sourceLabel),next:gl(handoff.nextLabel)})):gt("Current activity has no handoff goal. Queued activities are waiting.")}</Text>{progress?<Text style={s.sub}>{gl(progress)}</Text>:null}{handoff.armed&&!handoff.nextReady&&handoff.nextBlocker?<Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text>:null}{handoff.armed&&handoff.safetyEnabled?<Text style={s.safety}>{gt("Combat recovery blocks hunting; storage safety stops all activities.")}</Text>:null}</View>}
   {queue.map((entry,index)=>{const readiness=queuedActivityReadiness(state,entry),label=gl(activityQueueLabel(entry)),region=activityQueueRegion(entry);return <View key={`${index}:${entry.kind}:${entry.targetId}`} style={[s.row,managing&&stackRows&&s.rowStack]}>
    <View style={s.rowInfo}><View style={s.index}><Text style={s.indexText}>{index+1}</Text></View>
     <View style={s.flex}><Text style={s.name}>{label}</Text>
-     <Text style={readiness.ready?s.readyMeta:s.blockedMeta}>{entry.kind==='combat'?gt("Hunt"):entry.kind==='gathering'?gt("Gathering"):gl(entry.kind)}{index===0?' · '+gt('next'):''}{region?' · '+region.name:''} · {readiness.ready?gt("Ready"):gl(readiness.blocker)||gt("Blocked")}</Text>
+     <Text style={readiness.ready?s.readyMeta:s.blockedMeta}>{entry.kind==='combat'?gt("Hunt"):entry.kind==='gathering'?gt("Gathering"):gl(entry.kind)}{index===0?' · '+gt('next'):''}{region?' · '+region.name:''} · {readiness.ready?gt("Ready"):gl(readiness.blocker)||gt("Blocked")}</Text>{estimate.entrySeconds[index]!==undefined?<Text style={s.meta}>{gt('Work remaining')}: ~{formatBalanceDuration(estimate.entrySeconds[index])}</Text>:null}
     </View>
    </View>
    {managing?<View style={[s.controls,stackRows&&s.controlsStack]}>
@@ -56,6 +64,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
     <View style={[s.remove,stackRows&&s.removeStack]}><GameButton compact title={gt("Remove")} tone="secondary" onPress={()=>onRemove(index)}/></View>
    </View>:null}
   </View>})}
+  <View style={s.estimate}><View style={s.estimateRow}><Text style={[s.sub,s.flex]}>{gt('Estimated queue completion')}</Text><Text style={s.name}>{estimate.totalSeconds!==undefined?'~'+formatBalanceDuration(estimate.totalSeconds):gt(estimate.manualHandoff?'No automatic handoff':'Estimate unavailable')}</Text></View>{estimate.totalSeconds!==undefined&&estimate.conditional?<Text style={s.sub}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}</View>
   {!state.activity&&!handoff.nextReady&&handoff.nextBlocker?<View style={s.blocked}><Text style={s.blockedTitle}>{gt("NEXT ACTION BLOCKED")}</Text><Text style={s.blocker}>{gl(handoff.nextBlocker)}</Text></View>:null}
   {staleGoal?<Text style={s.blocker}>{gt('This goal was already reached. Remove it and add the activity again with a higher target or a time goal.')}</Text>:null}
   {onResolve&&nextStep&&!handoff.nextReady?<GameButton compact title={nextStep.label} tone="secondary" onPress={()=>onResolve(nextStep.destination)}/>:null}
@@ -69,6 +78,8 @@ function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);retur
  kicker:{...typography.caption,color:equipmentColors.goldSoft,fontWeight:'900',letterSpacing:.8},sub:{...typography.caption,color:C.muted},
  row:{minHeight:52,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.sm,borderRadius:radii.sm,backgroundColor:C.panel2},rowStack:{alignItems:'stretch',flexDirection:'column'},rowInfo:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:spacing.sm},
  index:{width:28,height:28,alignItems:'center',justifyContent:'center',borderRadius:14,borderWidth:1,borderColor:C.info},indexText:{...typography.caption,color:C.info,fontWeight:'900'},
+ handoffChips:{flexDirection:'row',flexWrap:'wrap',gap:6,paddingVertical:4},handoffChip:{minHeight:44,justifyContent:'center',paddingHorizontal:10,paddingVertical:6,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel},handoffSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
+ estimate:{gap:3,paddingTop:6,borderTopWidth:1,borderTopColor:C.line},estimateRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
  name:{...typography.bodyStrong,color:C.text},meta:{...typography.caption,color:C.muted},readyMeta:{...typography.caption,color:C.good},blockedMeta:{...typography.caption,color:C.warning},
  pause:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.warning,backgroundColor:C.warningSurface},pauseTitle:{...typography.caption,color:C.warning,fontWeight:'900',letterSpacing:.7},pauseText:{...typography.caption,color:C.text},handoff:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.good,backgroundColor:C.goodSurface},handoffTitle:{...typography.caption,color:C.good,fontWeight:'900',letterSpacing:.7},waiting:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.panel2},waitingTitle:{...typography.caption,color:C.info,fontWeight:'900',letterSpacing:.7},blocked:{gap:2,padding:spacing.sm,borderLeftWidth:3,borderLeftColor:C.warning,backgroundColor:C.warningSurface},blockedTitle:{...typography.caption,color:C.warning,fontWeight:'900',letterSpacing:.7},blocker:{...typography.caption,color:C.warning,fontWeight:'800'},safety:{...typography.caption,color:C.muted}
 });}

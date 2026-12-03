@@ -1,7 +1,8 @@
 import {claimActivity,createCharacter,newGame,offlineCapSeconds,startCombat,startGathering} from '../src/core/game';
 import {activityQueueHandoffStatus,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff,normalizeActivityQueueGoal} from '../src/core/activity-queue';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
-import {totalXpAtLevel} from '../src/core/progression';
+import {totalXpAtLevel,characterTotalXpAtLevel} from '../src/core/progression';
+import {estimateActivityQueue} from '../src/core/activity-queue-estimates';
 import {normalizeSave} from '../src/core/save-normalization';
 
 function ok(value:unknown,message:string):asserts value{if(!value)throw new Error(message)}
@@ -91,4 +92,27 @@ eq(claimActivity(repaired.state,at+14460_000).state.activity?.targetId,'MEADOW_P
 const command=validateGameCommand({type:'queue_add',args:{...fish,handoffTargetId:'GREENWOOD_TREE',handoffGoal:goal4h}});
 eq(command.type,'queue_add','New atomic fields allowed by trusted validator');
 
+// New goals use authoritative completed actions, not a duration guess.
+const nextCycle=atomic({handoffTargetId:'GREENWOOD_TREE',handoffGoal:{kind:'next_cycle',value:1}},t).state;
+const nextCycleReloaded=normalizeSave(JSON.parse(JSON.stringify(nextCycle)));
+eq(nextCycleReloaded.activity?.queueGoal?.kind,'next_cycle','Next-cycle goal survives save normalization');
+const singleCycle=claimActivity(nextCycleReloaded,t+60_000);
+eq(singleCycle.reward.activityResults?.[0].reward.kills,1,'Gathering handoff settles exactly one completed cycle');
+eq(singleCycle.state.activity?.targetId,'MEADOW_PERCH_POOL','Next-cycle goal advances queue offline');
+eq(singleCycle.reward.activityResults?.[0].goalReached,true,'Completed cycle reports a goal');
+rejects(()=>atomic({handoffTargetId:'GREENWOOD_TREE',handoffGoal:{kind:'next_cycle',value:2}}),'Next-cycle goal only permits one action');
+rejects(()=>atomic({handoffTargetId:'GREENWOOD_TREE',handoffGoal:{kind:'character_level',value:2}}),'Gathering cannot set character-level goal');
+const nearLevel=base();
+const nearLevelCombat=startCombat({...nearLevel,character:{...nearLevel.character!,xp:characterTotalXpAtLevel(2)-1}},'MOSS_RAT',t);
+const levelHandoff=executeGameCommand(nearLevelCombat,{type:'queue_add',args:{...fish,handoffTargetId:'MOSS_RAT',handoffGoal:{kind:'character_level',value:2}}},t).state;
+const reached=claimActivity(levelHandoff,t+60_000);
+ok(reached.state.character!.level>=2,'Combat reaches character level using actual awarded XP');
+eq(reached.state.activity?.targetId,'MEADOW_PERCH_POOL','Character-level goal advances queue');
+rejects(()=>executeGameCommand(nearLevelCombat,{type:'queue_set_goal',args:{id:'MOSS_RAT',goal:{kind:'character_level',value:1}}},t),'Already reached character-level goal rejected');
+const estimates=estimateActivityQueue(added.state,at);
+eq(estimates.currentSeconds,14400,'Duration estimate starts at confirmed handoff');
+eq(estimates.entrySeconds[0],60,'Queued time goal estimates exact work duration');
+eq(estimates.totalSeconds,14460,'Total includes active plus queued work');
+eq(estimateActivityQueue(keep,t).manualHandoff,true,'Open-ended work explicitly needs manual handoff');
+eq(estimateActivityQueue(keep,t).totalSeconds,undefined,'Open-ended work has no promised total');
 console.log('PASS: atomic 4-hour current-activity handoff, strict goals, explicit open-ended wait, offline queue and AFK cap');

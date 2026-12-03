@@ -95,6 +95,17 @@ const noIngredients=createCharacter(newGame(now),'WAYFINDER','Future Brew'),futu
 ok(queuedActivityPlanningReadiness(noIngredients,futureBrew).ready&&!queuedActivityReadiness(noIngredients,futureBrew).ready,'An unlocked brew may be planned before gathering its materials but must not execute without them');
 ok(!queuedActivityPlanningReadiness(noIngredients,{kind:'alchemy',targetId:'BREW_CINDERHEART_ELIXIR'}).ready,'Planning must retain Alchemy level gates');
 
+// Explicit finite crafting goals survive normalization and cannot silently shrink.
+const exactBase=createCharacter(newGame(now),'WAYFINDER','Exact Batch Queue');
+const futureExact=executeGameCommand(exactBase,{type:'queue_add',args:{kind:'processing',id:'SMELT_COPPER_INGOT',count:2}},now).state;
+ok(futureExact.character?.activityQueue?.[0]?.craftBatchCount===2,'Exact planned batch count survives queue normalization');
+ok(!queuedActivityReadiness(futureExact,futureExact.character?.activityQueue?.[0]).ready,'Missing materials block the full requested amount');
+rejects(()=>executeGameCommand(futureExact,{type:'queue_start'},now),'Unfunded exact batch cannot start or silently shrink');
+rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'processing',id:'SMELT_COPPER_INGOT',count:0}}),'Zero batches rejected');
+rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'alchemy',id:'BREW_DEWLEAF_DRAUGHT',count:10001}}),'Oversized brew count rejected');
+const exactFunded={...futureExact,character:{...futureExact.character!,gold:100000},inventory:{...futureExact.inventory,stacks:[...futureExact.inventory.stacks,{itemId:'COPPER_ORE',quantity:100},{itemId:'GREENWOOD_LOG',quantity:100}]}};
+const exactStarted=executeGameCommand(exactFunded,{type:'queue_start'},now).state;
+ok(exactStarted.activity?.processing?.totalBatches===2,'Exactly two batches reserved when materials become available');
 let processingQueued=createCharacter(newGame(now),'WAYFINDER','Processing Queue');
 ok(queueSkillReadiness(processingQueued,'smithing').ready&&queueSkillReadiness(processingQueued,'cooking').ready,'Cooking and Smithing are normal queue choices for every character');
 const futureSmelt={kind:'processing' as const,targetId:'SMELT_COPPER_INGOT'};

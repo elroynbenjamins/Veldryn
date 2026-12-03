@@ -23,16 +23,13 @@ async function latencyReadOverlap(){
  // A stored stale window must never override the account-scoped authority.
  const stale={startsAt:new Date(0).toISOString(),endsAt:new Date(72*3600000).toISOString()};
  state.frostfallRedeemWindow=stale;
- let promoProjection:unknown=promo;let promoReads=0;
+ let promoProjection:unknown=promo;
  const requestHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('{"args":{},"type":"claim"}')))).map(b=>b.toString(16).padStart(2,'0')).join('');
  let analyticsActive=false,readActive=false,overlaps=0,analyticsCalls=0,authoritativeCalls=0;
  const services:GameplayServices={
   authenticate:async token=>token==='alice-token'?'alice':null,
   randomId:()=>{throw new Error('unexpected_random');},randomRoll:()=>{throw new Error('unexpected_random');},
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
-   if(name==='frostfall_redeem_window_server_v1'){
-    assert.equal(args.p_account_id,'alice');promoReads++;return promoProjection as T;
-   }
    if(name==='record_player_activity_server_v1'){
     assert.equal(args.p_account_id,'alice');
     analyticsCalls++;analyticsActive=true;
@@ -45,7 +42,7 @@ async function latencyReadOverlap(){
     authoritativeCalls++;readActive=true;
     if(analyticsActive)overlaps++;
     await nextTurn();readActive=false;
-    return (name==='read_online_game_receipt_server_v1'?{requestHash,response:saved}:{state:structuredClone(state),version:7,serverNow:1000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{}}) as T;
+    return (name==='read_online_game_receipt_server_v1'?{requestHash,response:saved}:{state:structuredClone(state),version:7,serverNow:1000,characterId:state.character!.id,walletGold:state.character!.gold,guildMember:false,communityProgress:{},frostfallRedeemWindow:promoProjection}) as T;
    }
    if(name==='record_online_command_outcome_server_v1')return null as T;
    throw new Error('unexpected mutation: '+name);
@@ -59,7 +56,6 @@ async function latencyReadOverlap(){
  const snapshot=await get.json();
  assert.equal(snapshot.version,7);
  assert.deepEqual(snapshot.state.frostfallRedeemWindow,promo,'Authenticated account-wide promotion is projected even outside a guild');
- assert.equal(promoReads,1);
  assert.equal(overlaps,1,'GET analytics and authoritative snapshot read must overlap');
  const replay=await handle(new Request('https://example.invalid/gameplay',{method:'POST',headers,body:JSON.stringify({requestId:'replay-overlap-01',expectedVersion:6,command:{type:'claim'}})}));
  assert.equal(replay.status,200,'Receipt replay remains available when analytics fails');
@@ -67,15 +63,13 @@ async function latencyReadOverlap(){
  assert.equal(overlaps,2,'POST analytics and receipt read must overlap');
  assert.equal(authoritativeCalls,2,'Replay avoids a second full game read');
  assert.equal(analyticsCalls,2);
- assert.equal(promoReads,1,'Receipt replay never recomputes promotion');
  promoProjection=null;
  const noClaim=await handle(new Request('https://example.invalid/gameplay',{headers}));
  assert.equal(noClaim.status,200);
  assert.equal((await noClaim.json()).state.frostfallRedeemWindow,undefined,'Unclaimed account cannot inherit a stored promotional interval');
  promoProjection={...promo,endsAt:new Date(1000+73*3600000).toISOString()};
  const invalidClaim=await handle(new Request('https://example.invalid/gameplay',{headers}));
- assert.equal(invalidClaim.status,200);
- assert.equal((await invalidClaim.json()).state.frostfallRedeemWindow,undefined,'Malformed authoritative interval must not grant rewards');
+ assert.equal(invalidClaim.status,503,'Malformed authoritative interval requires retry instead of losing earned rewards');
  console.log('PASS gameplay read overlap, analytics failure isolation and authoritative receipt replay');
 }
 

@@ -3,6 +3,7 @@
  * trusted clock and a pinned transactional connection. Legacy game writers
  * and global activity queue are NOT coordinated with this fixture.
  */
+import {reviewGlobalActivityBoundary} from './equipment-crafting-v2-training-global-boundary';
 import {freezeTrainingRareTerms,TRAINING_RARE_CATALOGUE_BLOB} from './equipment-crafting-v2-training-rare';
 import {previewLegacyTrainingToolEffects,freezeLegacyTrainingToolTerms} from './equipment-crafting-v2-training-legacy-tools';
 import {planOwnedTrainingReservation} from './equipment-crafting-v2-training-owned-stock';
@@ -38,7 +39,8 @@ export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Princ
  const w=one((await sql.query<{gold:string;smithing_xp:string;tailoring_xp:string;overall_xp:string}>('select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id=$1 for update',[p.characterId])).rows,'missing_wallet');
  const v={revision:number(s.revision),state:obj(s.state),gold:number(w.gold),smithingXp:number(w.smithing_xp),tailoringXp:number(w.tailoring_xp),overallXp:number(w.overall_xp)};
  if(obj(v.state.character).id!==p.characterId||obj(v.state.character).gold!==v.gold)fail('wallet_or_owner_drift');
- if(v.state.activity!==null)fail('legacy_activity_not_drained');
+ const boundary=reviewGlobalActivityBoundary(v.state);
+ if(!boundary.canStartRehearsal)return fail(boundary.reasons[0]);
  return v;
 }
 async function load(sql:StarterSqlTransaction,p:Principal,requestId:string){

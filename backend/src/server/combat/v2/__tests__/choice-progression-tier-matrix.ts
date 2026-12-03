@@ -25,7 +25,7 @@ const sandMode=process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const pressureBps=Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000');
 const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps)):undefined;
 const potionProfile=process.env.SOLO_POTION_REVIEW_PROFILE??'none';
-const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart5:{itemId:'RIVERHEART_DRAUGHT',quantity:5,thresholdPct:50},oathbloom5:{itemId:'OATHBLOOM_DRAUGHT',quantity:5,thresholdPct:50}};
+const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart3:{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},oathbloom3:{itemId:'OATHBLOOM_DRAUGHT',quantity:3,thresholdPct:50}};
 if(potionProfile!=='none'&&(!launchMode||!Object.hasOwn(potionProfiles,potionProfile)))throw Error('invalid_solo_potion_profile');
 const soloPotionReview=potionProfile==='none'?undefined:potionProfiles[potionProfile];
 const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';

@@ -1,11 +1,11 @@
 /** Explicit private solo-story balance probe, not an inventory or gameplay authority.
- * Match the existing story boss cap (5) and shared authored potion fractions.
+ * Use the owner-selected 2.0 story boss cap (3) and shared authored potion fractions.
  * Each run has its own equipped stock. No revival, free heals or class modifiers.
  */
 import {healingPotionFraction,type HealingPotionId} from '../../../shared/healing-potion-catalog';
 import type {CombatInput,CombatantState,CombatEvent} from '../types';
 export type SoloPotionReviewV2=Readonly<{itemId:HealingPotionId;quantity:number;thresholdPct:number}>;
-export const SOLO_POTION_REVIEW_CAP=5;
+export const SOLO_POTION_REVIEW_CAP=3;
 export const SOLO_POTION_REVIEW_EVENT='QA_STORY_HEALING_POTION:';
 export function soloPotionReviewPlanV2(input:CombatInput,config:SoloPotionReviewV2|undefined,choiceAuthorized:boolean){
  if(config===undefined)return undefined;

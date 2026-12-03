@@ -23,7 +23,7 @@ jobs:
     env:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       CONFIRMATION: ${{ inputs.confirmation }}
-      APPROVED_CANDIDATE_SHA: 8d81184d57965731fede7f4353a6b9712522fad8
+      APPROVED_CANDIDATE_SHA: RELEASE_HOLD_NOT_PINNED
     steps:
       - name: Require exact reviewed candidate
         run: |
@@ -71,7 +71,7 @@ jobs:
     env:
       PROJECT_REF: iqfmmpvwanvvmxcftfxw
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
-      APPROVED_CANDIDATE_SHA: 8d81184d57965731fede7f4353a6b9712522fad8
+      APPROVED_CANDIDATE_SHA: RELEASE_HOLD_NOT_PINNED
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,6 +115,17 @@ jobs:
           process.stdout.write('ONLINE_SMOKE_SUPABASE_URL=' + origin + '\n');
           process.stdout.write('ONLINE_SMOKE_SUPABASE_ANON_KEY=' + main.EXPO_PUBLIC_SUPABASE_ANON_KEY + '\n');
           process.stdout.write('ONLINE_SMOKE_APP_VERSION=' + require('./verified-edge/app.json').expo.version + '\n');
+          NODE
+      - name: Require independent staging iOS policy before deploying aliases
+        run: |
+          node --input-type=module <<'NODE'
+          import {preflightIndependentIosPolicy} from './tools/ios-staging-policy-preflight.mjs';
+          await preflightIndependentIosPolicy({
+            origin:process.env.ONLINE_SMOKE_SUPABASE_URL,
+            anonKey:process.env.ONLINE_SMOKE_SUPABASE_ANON_KEY,
+            version:process.env.ONLINE_SMOKE_APP_VERSION,
+          });
+          console.log('PASS unique independent iOS policy permits pinned version');
           NODE
       - name: Verify required credentials are configured
         env:

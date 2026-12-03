@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {preflightIndependentIosPolicy} from './ios-staging-policy-preflight.mjs';
 /**
  * Live staging smoke for the authoritative gameplay Edge Function.
  *
@@ -34,6 +35,7 @@ const anonKey=process.env.ONLINE_SMOKE_SUPABASE_ANON_KEY;
 const appConfig=JSON.parse(readFileSync(new URL('../apps/mobile/app.json',import.meta.url),'utf8'));
 const appVersion=(process.env.ONLINE_SMOKE_APP_VERSION??appConfig.expo.version).trim();
 if(!(appVersion.split('.').length===3&&appVersion.split('.').every(part=>part.length>0&&Number.isSafeInteger(Number(part))&&String(Number(part))===part)))throw new Error('Invalid Android version for staging smoke.');
+if(candidateSuffix)await preflightIndependentIosPolicy({origin:base,anonKey,version:appVersion});
 const headers={apikey:anonKey,'Content-Type':'application/json'};
 const response=await fetch(`${base}/auth/v1/token?grant_type=password`,{method:'POST',headers,body:JSON.stringify({email:process.env.ONLINE_SMOKE_EMAIL,password:process.env.ONLINE_SMOKE_PASSWORD})});
 const session=await response.json();

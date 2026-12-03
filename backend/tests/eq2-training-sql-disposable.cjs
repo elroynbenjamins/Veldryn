@@ -7,6 +7,7 @@ const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {TRAINING_RECIPES,resolveFrostmarchSourceIdentity,FROSTMARCH_SOURCE_IDENTITIES,assertTrainingReleased}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot,cancelTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
 const {TRAINING_GATHER_SOURCES,beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
+const {resolveTrainingToolBonuses,gatheringActionXp}=require(build+'equipment/equipment-crafting-v2-training-progression.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
 const root=join(__dirname,'../..');
 const read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
@@ -83,7 +84,7 @@ async function run(){
   const end=partial.job.startedAtMs+first.seconds*1000+100;
   const cancelled=await Promise.all(Array.from({length:16},()=>cancelTrainingPilot(db,owner,'partial',end)));
   assert.equal(cancelled.filter(x=>!x.replayed).length,1);
-  assert.deepEqual(cancelled[0].cancellation,{completedBatches:1,refundedBatches:2,refundedInput:8,refundedGold:2*first.gold,awardedOutput:1,awardedXp:first.xp,cancelledAtMs:end});
+  assert.deepEqual(cancelled[0].cancellation,{completedBatches:1,refundedBatches:2,refundedInput:8,refundedGold:2*first.gold,awardedOutput:1,awardedXp:first.xp,awardedOverallXp:Math.floor(first.seconds/2),cancelledAtMs:end});
   assert.equal(await bal(first.input),16);assert.equal(await bal(first.output),1);
   assert.deepEqual(await wallet(),{gold:old.gold-first.gold,xp:old.xp+first.xp});
   await assert.rejects(()=>claim('partial',partial.job.finishesAtMs),/job_cancelled/);
@@ -144,6 +145,50 @@ async function run(){
     gatherStart=v.job.finishesAtMs+1000;
    }else gatherStart=stop+1000;
   }
+  // Owned tool copies are cumulative across tiers, frozen on activation.
+  const sourceDef=TRAINING_GATHER_SOURCES[4];
+  const {reviewModifiers}=await import('../../tools/gathering-v2-modifier-review.mjs');
+  const copies=[
+   {copyId:'tool1',definitionId:'EQ2_GATHER_TOOL_HERBALISM_T1',slot:'active',roll:{kind:'xp',value:4}},
+   {copyId:'tool2',definitionId:'EQ2_GATHER_TOOL_HERBALISM_T2',slot:'active',roll:{kind:'speed',value:5}},
+   {copyId:'tool3',definitionId:'EQ2_GATHER_TOOL_HERBALISM_T3',slot:'active',roll:{kind:'xp',value:6}},
+   {copyId:'tool4',definitionId:'EQ2_GATHER_TOOL_HERBALISM_T4',slot:'active',roll:{kind:'speed',value:7}},
+   {copyId:'tool5',definitionId:'EQ2_GATHER_TOOL_HERBALISM_T5',slot:'active',roll:{kind:'xp',value:9}},
+  ];
+  const expectedBonus=reviewModifiers({skill:'herbalism',level:46,activeTools:copies}).bonusesBps;
+  assert.deepEqual(resolveTrainingToolBonuses('herbalism',46,copies),{speedBps:expectedBonus.speed,xpBps:expectedBonus.xp});
+  assert.deepEqual(expectedBonus,{speed:1200,yield:0,rare:0,xp:1900});
+  assert.throws(()=>resolveTrainingToolBonuses('herbalism',46,[copies[0],{...copies[0],copyId:'duplicate-tier'}]),/tool_identity/);
+  assert.throws(()=>resolveTrainingToolBonuses('mining',46,copies),/tool_identity/);
+  assert.throws(()=>resolveTrainingToolBonuses('herbalism',45,copies),/tool_identity/);
+  assert.throws(()=>resolveTrainingToolBonuses('herbalism',46,[{...copies[0],roll:{kind:'xp',value:99}}]),/affix_range/);
+  assert.throws(()=>resolveTrainingToolBonuses('herbalism',46,[{...copies[0],roll:{kind:'rare',value:3}}]),/unsupported_affix/);
+  for(const copy of copies)await db.query('insert into eq2_starter_qa.training_tool_copies values($1,$2,$3,$4::jsonb)',[copy.copyId,owner.characterId,'herbalism',JSON.stringify(copy)]);
+  const xpWallet=async()=>{const v=(await db.query("select herbalism_xp::text,overall_xp::text from eq2_starter_qa.training_wallets where character_id='qa-hero'")).rows[0];return {skill:Number(v.herbalism_xp),overall:Number(v.overall_xp)};};
+  await db.query("update eq2_starter_qa.training_wallets set herbalism_xp=$1 where character_id='qa-hero'",[professionTotalXpForLevelV2(46)]);
+  const pre=await xpWallet(),stockBefore=await bal(sourceDef.itemId);
+  const boosted=await beginTrainingGather(db,owner,'boosted',sourceDef.nodeId,gatherStart,key);
+  const expectedXp=gatheringActionXp('herbalism',sourceDef.seconds,{speedBps:1200,xpBps:1900});
+  assert.equal(boosted.run.cycleMs,Math.round(sourceDef.seconds*1000/1.12));
+  assert.equal(boosted.run.professionXpPerAction,160);assert.equal(boosted.run.overallXpPerAction,67);
+  // Gear changes after starting cannot change accepted activity terms.
+  await db.query("delete from eq2_starter_qa.training_tool_copies where character_id='qa-hero'");
+  const claimAt=gatherStart+boosted.run.cycleMs*4+10;
+  await db.query("update eq2_starter_qa.training_wallets set overall_xp=9007199254740991 where character_id='qa-hero'");
+  await assert.rejects(()=>claimTrainingGather(db,owner,'boosted',0,false,claimAt,key),/xp_overflow/);
+  assert.equal(await bal(sourceDef.itemId),stockBefore);
+  await db.query("update eq2_starter_qa.training_wallets set overall_xp=$1 where character_id='qa-hero'",[pre.overall]);
+  const boostedClaims=await Promise.all(Array.from({length:16},()=>claimTrainingGather(db,owner,'boosted',0,false,claimAt,key)));
+  assert.equal(boostedClaims.filter(x=>!x.replayed).length,1);
+  assert.equal(boostedClaims[0].receipt.actions,4);
+  assert.deepEqual(await xpWallet(),{skill:pre.skill+4*expectedXp.professionXp,overall:pre.overall+4*expectedXp.overallXp});
+  const stopBoost=await claimTrainingGather(db,owner,'boosted',1,true,claimAt+boosted.run.cycleMs*2,key);
+  assert.equal(stopBoost.receipt.actions,2);
+  assert.deepEqual(await xpWallet(),{skill:pre.skill+6*expectedXp.professionXp,overall:pre.overall+6*expectedXp.overallXp});
+  const post=await beginTrainingGather(db,owner,'no-tools',sourceDef.nodeId,claimAt+boosted.run.cycleMs*2+1,key);
+  assert.equal(post.run.cycleMs,sourceDef.seconds*1000);
+  await claimTrainingGather(db,owner,'no-tools',0,true,post.run.startedAtMs,key);
+  console.log('PASS: owned cumulative tool bonuses match reference, frozen terms, skill/overall XP, overflow rollback and repeat-safe claims');
   console.log('PASS: partial cancellation refunds, terminal replay, six canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
   console.log('PASS: five canonical training recipes, Frostmarch source identity, 16 retries, atomic reservation and XP/output claim, ownership and restart');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}

@@ -32,7 +32,7 @@ ok(enemyArt.includes("'bell-warden':'Oathglass Sentinel'")&&enemyArt.includes("'
 
 ok(card.includes('enemyStatusRow:{height:22')&&card.includes('enemyStatusEffects')&&card.includes('castInlineName')&&!card.includes('enemyInfoCasting'),'Boss casts must share a fixed-height status row without changing boss-card height');
 ok(card.includes('BossCastInline')&&card.includes('castInlineTrack')&&card.includes('castInlineFill')&&card.includes('Animated.timing(progress'),'Boss casts retain compact animated progress feedback inside their inline chip');
-ok(card.includes('bossCast?1:Math.min(statusLimit,2)')&&card.includes('phaseInline')&&!card.includes('bossPhaseRow:{'),'Cast and phase summaries must share one reserved row, with overflow-safe effect pills');
+ok(card.includes('bossCast?<BossCastInline')&&card.includes('phaseInline')&&card.includes('height:Math.ceil(24*Math.max(1,fontScale))+4')&&!card.includes('bossPhaseRow:{'),'Cast and phase share a reserved scaled row');
 ok(stage.includes('displayDurationMs:playbackCastDisplayMs(currentBossCast,effectivePlaybackSpeed)')&&stage.includes('animationKey:`${replayKey}:${cueIndex}`'),'Cast animation must follow fixed replay playback time and reset for every cast');
 ok(stage.includes('reduceMotion={reduceMotion} onPress={()=>toggleInspect(key)}')&&stage.includes("reduceMotion={reduceMotion} onPress={()=>toggleInspect('enemy:fallback')}"),'Reduced-motion preference must reach real and fallback boss cards');
 // Keep enemy portraits unobstructed in normal and boss rooms. Their names remain
@@ -48,7 +48,7 @@ ok(card.includes('Animated.View')&&card.includes('feedbackStyle'),'Damage, heal,
 ok(stage.includes('playbackAdvanceDelayMs')&&read('src/core/dungeon-combat-playback.ts').includes('playbackCastDisplayMs(current,speed)'),'Combat playback must reserve readable time for boss casts');
 ok(stage.includes('bossPhaseLabel')&&stage.includes('bossCast={bossEncounter?bossCast:undefined}'),'Vertical battlefield must feed phase and cast state into the boss card');
 ok(card.includes('AnimatedHealthBar')&&card.includes('animateHealth'),'Combat HP bars must animate between authoritative replay states and honor reduced motion');
-ok(card.includes('BARRIER +')&&card.includes('barrierTrack'),'Party combat cards must show active replay-time barriers');
+ok(card.includes("ui('BARRIER +{amount}'")&&card.includes('barrierTrack'),'Party combat cards must show localized replay-time barriers');
 ok(card.includes('boss?st("BOSS HP"):st("HP")')&&card.includes('enemyHpTrack'),'Enemy and boss cards must show localized replay-time HP');
 ok(card.includes('enemyPct===undefined?(preview?ui("Preparing battle"):st("Syncing"))')&&card.includes('enemyPct===undefined?<View style={s.enemyHpTrack}/>')&&!card.includes('{enemyPct!==undefined?<><View style={s.enemyHpHead}>'),'Boss HP heading and empty track must remain visible when neither preview nor authoritative HP is available');
 ok(stage.includes('playbackCombatantState')&&stage.includes('currentHp={state?.hp}')&&stage.includes('combatShield={state?.shield??0}'),'Battlefield must drive each replay enemy HP and shield from authoritative snapshots');
@@ -57,16 +57,16 @@ ok(card.includes('LOW')&&card.includes('criticalInline'),'Party cards must call 
 ok(card.includes('phaseThreshold')&&card.includes('phase.hpPct'),'Boss HP bar must show authoritative phase threshold markers');
 ok(stage.includes('bossPhases={bossEncounter?run.bossMechanic?.telegraph?.phases:undefined}'),'Battlefield must pass authoritative boss phase thresholds into the encounter card');
 ok(card.includes('CombatStatusStrip')&&card.includes('statusStrip'),'Combat cards must render a compact status-effect strip');
-ok(card.includes("return 'DOT'")&&card.includes("return 'HOT'")&&card.includes("'VULN'")&&card.includes("'HEAL↓'")&&card.includes("'HASTE'"),'Status pills must distinguish damage, healing-pressure, healing and common buff states');
-ok(card.includes('const effectBudget=Math.max(0,maxPills-(gemProc?1:0)-(shieldActive?1:0))')&&card.includes('visibleLimit=allStatuses.length>effectBudget?Math.max(0,effectBudget-1):effectBudget')&&card.includes('statusOverflow'),'Status pills, gem procs and shields must respect a shared capped budget without adding a wrap row');
-ok(card.includes('statusStrip:{height:22')&&!card.includes('if(!combined.length&&!gemProc)return null'),'Every enemy and party member must retain a fixed-height effect strip even with zero active effects');
-ok(card.includes('shieldAmount={combatShield}')&&card.includes('shieldRatio={shieldPct}')&&card.includes('shieldRatio={enemyShieldPct}')&&card.includes('barrierBadge')&&!card.includes('s.barrierRow')&&!card.includes('s.enemyBarrierRow'),'Temporary shields must use the same reserved strip rather than shift party, regular enemy or boss cards');
-ok(card.includes('...effectDescriptions')&&card.includes('accessible={shieldActive||gemProc||allStatuses.length>0}'),'When shield or effect pills are clipped by narrow screens the full effects must remain accessible');
-ok(card.includes('Effect Gem proc')&&card.includes('{st("GEM")}'),'Current Effect Gem procs must receive localized compact card feedback without becoming persistent fake buffs');
+ok(card.includes("status.kind==='dot'||status.kind==='debuff'")&&card.includes('all.filter(s=>!harmful(s)).map(label)')&&card.includes('all.filter(harmful).map(label)'),'Beneficial and harmful lanes use authoritative status kinds');
+ok(card.includes('numberOfLines={1} ellipsizeMode="tail"')&&card.includes("names.join(' - ')")&&card.includes('height:lineHeight*2+4'),'Full effect labels use two fixed nonwrapping lanes');
+ok(card.includes('height:lineHeight*2+4')&&card.includes("line(helpful,C.good,st('Buff'))")&&card.includes("line(bad,C.bad,st('Debuff'))")&&!card.includes('if(!combined.length&&!gemProc)return null'),'Both effect lanes retain scaled height including empty state');
+ok(card.includes('shieldAmount={combatShield}')&&card.includes('shieldRatio={shieldPct}')&&card.includes('shieldRatio={enemyShieldPct}')&&card.includes('trackStyle={styles.barrierTrack}')&&!card.includes('s.barrierRow')&&!card.includes('s.enemyBarrierRow'),'Shields occupy the reserved strip');
+ok(card.includes("accessibilityLabel={kind+': '+(names.length?names.join(' - '):'—')}")&&inspect.includes('target.statuses.map')&&!inspect.includes('target.statuses.slice'),'Full effect descriptions remain accessible and inspectable');
+ok(card.includes("gemProc?[ui('Effect Gem proc')]:[]")&&card.includes('gemProc={gemProcActive}'),'Gem feedback is tied to current proc state');
 ok(stage.includes('playbackCombatantStatuses')&&stage.includes('statuses={statuses}'),'Battlefield must resolve status windows independently for enemy and party cards');
-ok(card.includes('GEM_STATUS_CODES')&&card.includes("'gem:momentum':'MOM'")&&card.includes("'gem:flow':'FLOW'")&&card.includes("'gem:unyielding':'UNY'"),'Persistent Effect Gem stacks need compact named combat codes');
-ok(card.includes("'gem:retaliation_ready':'RETAL'")&&card.includes("'gem:benediction_charge':'BENE'")&&card.includes("'gem:opportunist_ready':'OPP'"),'Ready, charge and harmful Effect Gem states need distinct compact codes');
-ok(card.includes("status.source==='gem'")&&card.includes('styles.statusGem'),'Persistent beneficial Effect Gem states must use the gem visual treatment while harmful marks remain harmful');
+ok(card.includes('localizedDungeonEffectLabel(language,status)')&&card.includes("ui('{count} stacks'"),'Named effects preserve localization and stack counts');
+ok(['gem:momentum','gem:flow','gem:unyielding','gem:retaliation_ready','gem:benediction_charge','gem:opportunist_ready'].every(id=>read('src/i18n/dungeon-effect-copy.ts').includes('"'+id+'"')),'Named gem states preserve canonical IDs in the localization catalogue');
+ok(card.includes('all.filter(harmful).map(label)')&&inspect.includes("status.source==='gem'")&&inspect.includes("status.kind==='dot'||status.kind==='debuff'"),'Inspect preserves gem provenance and harmful effect classification');
 ok(!stage.includes('DUNGEON_PLAYBACK_SPEEDS')&&stage.includes('fastReplayAvailable=vipPlus&&!pending&&!anticipation')&&stage.includes('effectivePlaybackSpeed=fastReplayAvailable?playbackSpeed:1'),'VIP+ replay may speed up finished Solo combat; pending/live combat uses normal timing and speed controls stay outside the battlefield');
 ok(!stage.includes('Skip combat replay to result')&&!stage.includes('Pause combat replay'),'Dungeon theater must advance automatically without Live or Solo transport controls');
 ok(stage.includes('playbackAdvanceDelayMs(current,next,effectivePlaybackSpeed)')&&read('src/core/dungeon-combat-playback.ts').includes('playbackCastDisplayMs(current,speed)'),'Dungeon combat cues and casts use the authorized replay speed');
@@ -95,7 +95,7 @@ ok(card.includes('combatantId?currentCue.targetId===combatantId:currentCue.targe
 ok(stage.includes('combatantId={enemy.id}')&&stage.includes('selectedForInspect={inspectKey===key}'),'Each enemy card must bind replay state and inspection to its authoritative combatant id');
 ok(stage.includes('layout={layout}')&&card.includes('layout?:DungeonCombatLayout'),'Party combat cards must receive the responsive density contract');
 ok(card.includes('layout.cardMinHeight')&&/layout\??\.sceneHeight/.test(card)&&card.includes('layout.portraitWidth'),'Responsive combat cards must adapt height, portrait window and scene height without changing formation');
-ok(card.includes('limit={layout?.statusLimit??3}'),'Narrow phones must reduce visible status-pill count rather than widen cards');
+ok(card.includes('numberOfLines={1} ellipsizeMode="tail"')&&card.includes('height:lineHeight*2+4'),'Narrow phones truncate visually without hiding accessibility or changing geometry');
 ok(stage.includes('layout.contributionIdentityMinWidth')&&stage.includes('layout.contributionIdentityWidthPct'),'Narrow displays must adapt contribution recap width');
 ok(read('src/theme/theme.ts').includes('touchTargetMin=44'),'The shared minimum touch target must stay at least 44px');
 ok(!stage.includes('replayButton:{')&&!stage.includes('Replay combat recap'),'Dungeon combat must not have replay controls after completion');
@@ -107,7 +107,7 @@ ok(stage.includes('const toggleInspect=(key:string)=>setInspectKey('),'Combatant
 ok(stage.includes('<CombatantInspectPanel')&&stage.includes('onClose={()=>setInspectKey(undefined)}'),'Selected combatant must render a closable compact inspection panel');
 ok(inspect.includes('COMBAT INSPECT')&&inspect.includes('ACTIVE EFFECTS'),'Inspection panel must clearly separate combat identity and effect details');
 ok(inspect.includes('close:{minWidth:touchTargetMin,minHeight:touchTargetMin'),'Combat inspection must have a full-size close touch target');
-ok(inspect.includes('status.label')&&inspect.includes('status.stacks>1')&&inspect.includes('remaining(status.remainingMs)'),'Inspection panel must show full effect name, stacks and remaining duration rather than only compact codes');
+ok(inspect.includes('localizedDungeonEffectLabel(language,status)')&&inspect.includes('status.stacks>1')&&inspect.includes('remaining(status.remainingMs)'),'Inspect shows localized full effect name, stacks and duration');
 ok(inspect.includes("status.source==='gem'")&&inspect.includes("return st('Effect Gem')")&&inspect.includes("return st('Damage over time')")&&inspect.includes("return st('Healing over time')"),'Inspection panel must explain translated Effect Gem and timed-effect sources in player-facing terms');
 ok(inspect.includes('BARRIER')&&inspect.includes('COMPANION')&&inspect.includes('PHASE'),'Inspection panel must surface combat barrier, companion and boss phase context when available');
 ok(inspect.includes('INTERRUPTIBLE CAST')&&inspect.includes('Focus →'),'Boss inspection must retain cast interruptibility and authoritative focus target context');

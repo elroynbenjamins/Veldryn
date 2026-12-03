@@ -164,7 +164,8 @@ assert.ok(homeStage.includes('!motion.enabled||isLive'),'Home must not play cosm
 assert.ok(homeStage.includes('current={displayStat(fight?.enemyHp??view.enemyHp)}'),'Home displays authoritative projected enemy HP on the canonical x10 UI scale');
 const combatTab=fs.readFileSync('src/components/HuntingPreview.tsx','utf8');
 const liveHunt=fs.readFileSync('src/components/useLiveHuntProjection.ts','utf8');
-assert.ok(combatTab.includes('useLiveHuntProjection(state,active)')&&liveHunt.includes('activeCombatHitProjection(state,clock'),'Combat tab must use real hit projection through the shared store');
+assert.ok(combatTab.includes('useLiveHuntProjection(state,active,paused)')&&liveHunt.includes('activeCombatHitProjection(state,clock'),'Combat tab must use real hit projection through the shared store');
+assert.ok(liveHunt.includes('const subscribe=paused?inactiveStore.subscribe:store.subscribe')&&combatTab.includes('useMotionEnabled(state.settings.reduceMotion,active&&!paused)'),'Paused preview must suspend its live subscription and animation');
 assert.ok(liveHunt.includes('activeCombatHitProjection(state,clock,snapshot.fight?.cursor)'),'Combat tab must reuse incremental projections');
 assert.ok(combatTab.includes('liveHuntNarration('),'Combat tab must show event-driven class and encounter narration');
 const homeAbilityCues=homeStage.includes('<HuntAbilityCues effects={recentSkillEffects}');

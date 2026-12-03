@@ -42,7 +42,8 @@ function storeFor(state:GameState){
  if(existing)return existing;
  const store=createStore(state);stores.set(state,store);return store;
 }
-export function useLiveHuntProjection(state:GameState,active:boolean){
+export function useLiveHuntProjection(state:GameState,active:boolean,paused=false){
  const store=useMemo(()=>active?storeFor(state):inactiveStore,[state,active]);
- return useSyncExternalStore(store.subscribe,store.getSnapshot,store.getSnapshot);
+ const subscribe=paused?inactiveStore.subscribe:store.subscribe;
+ return useSyncExternalStore(subscribe,store.getSnapshot,store.getSnapshot);
 }

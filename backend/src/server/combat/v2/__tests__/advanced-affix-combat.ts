@@ -1,0 +1,134 @@
+import {strict as assert} from 'node:assert';
+import {launchPlayer} from '../../content/launch-combat';
+import {simulateCombat} from '../../engine-v2-review';
+import type {CombatantDefinition,CombatV2EquipmentEffects,AbilityDefinition} from '../../types';
+import {RESOURCE_BY_CLASS_V2} from '../resource-runtime';
+
+const zero:CombatV2EquipmentEffects={
+ accuracyPp:0,evasionPp:0,penetrationPp:0,wardPp:0,
+ shieldStrengthPct:0,hexPotencyPct:0,
+};
+const encounter=(actor:CombatantDefinition,enemy:CombatantDefinition,seed:string)=>({
+ seed,players:[actor],enemies:[enemy],maxDurationMs:12000,
+});
+const profile=(mods:Partial<CombatV2EquipmentEffects>,skill:AbilityDefinition):CombatantDefinition=>{
+ const p=launchPlayer('Hexweaver',25);
+ return {...p,abilities:[skill],basicAttackMs:999999,
+  combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2.HEXWEAVER,
+    specializationId:'synthetic-spec',equipmentEffects:{...zero,...mods}},
+  tags:['combat-v2'],stats:{...p.stats,maxHp:100000,accuracy:700,
+    defense:400,critChance:0,haste:0},
+ };
+};
+const enemy=(skill?:AbilityDefinition):CombatantDefinition=>({
+ id:'ENEMY_TRAINING',name:'Synthetic enemy',team:'enemies',role:'enemy',level:25,
+ stats:{maxHp:1e8,attackPower:160,healingPower:0,defense:1700,
+   accuracy:900,evasion:620,critChance:0,critMultiplier:1.5,haste:0},
+ basicAttackMs:skill?999999:2700,basicAttackCoeff:.7,
+ abilities:skill?[skill]:[],
+});
+const hit:AbilityDefinition={id:'TEST_HIT',name:'Test strike',cooldownMs:1600,
+ castTimeMs:0,target:'current_target',priority:100,
+ effects:[{kind:'damage',coeff:1,damageType:'physical'}]};
+const hitZero=simulateCombat(encounter(profile({},hit),enemy(),'hit-probe'));
+const hitGear=simulateCombat(encounter(profile({accuracyPp:.50,penetrationPp:.30},hit),enemy(),'hit-probe'));
+assert.ok(hitGear.players[0].damageDone>hitZero.players[0].damageDone,
+ 'Accuracy and penetration must improve dealt damage on the same seed');
+const penetrationOnly=simulateCombat(encounter(profile({penetrationPp:.30},hit),enemy(),'hit-probe'));
+assert.ok(penetrationOnly.players[0].damageDone>hitZero.players[0].damageDone,
+ 'Penetration must reduce physical defense mitigation');
+const evasionBase=simulateCombat(encounter(profile({},hit),enemy(),'evasion-probe'));
+const evasionGear=simulateCombat(encounter(profile({evasionPp:.80},hit),enemy(),'evasion-probe'));
+assert.ok(evasionGear.players[0].damageTaken<=evasionBase.players[0].damageTaken,
+ 'Evasion must not increase incoming direct hit damage');
+const enemySpell:AbilityDefinition={id:'TEST_SHADOW',name:'Shadow pulse',
+ cooldownMs:1500,castTimeMs:0,target:'current_target',priority:100,
+ effects:[{kind:'damage',coeff:1,damageType:'shadow'}]};
+const magicalBase=simulateCombat(encounter(profile({},hit),enemy(enemySpell),'ward-probe'));
+const ward=simulateCombat(encounter(profile({wardPp:.40},hit),enemy(enemySpell),'ward-probe'));
+assert.ok(ward.players[0].damageTaken<magicalBase.players[0].damageTaken,
+ 'Ward must mitigate nonphysical damage');
+const physicalEnemy=enemy({...enemySpell,effects:[{kind:'damage',coeff:1,damageType:'physical'}]});
+const physicalBase=simulateCombat(encounter(profile({},hit),physicalEnemy,'physical-ward'));
+const physicalWard=simulateCombat(encounter(profile({wardPp:.40},hit),physicalEnemy,'physical-ward'));
+assert.deepEqual(physicalWard.events,physicalBase.events,
+ 'Ward must have no effect against physical attack event damage');
+assert.equal(physicalWard.players[0].damageTaken,physicalBase.players[0].damageTaken);
+const shield:AbilityDefinition={id:'TEST_SHIELD',name:'Protect',
+ cooldownMs:2500,castTimeMs:0,target:'self',priority:100,
+ effects:[{kind:'shield',coeff:1}]};
+const shieldBase=simulateCombat(encounter(profile({},shield),enemy(),'shield-probe'));
+const shieldBuff=simulateCombat(encounter(profile({shieldStrengthPct:.20},shield),enemy(),'shield-probe'));
+const shieldAmount=(r:ReturnType<typeof simulateCombat>)=>
+ r.events.filter(e=>e.type==='shield').reduce((x,e)=>x+(e.amount??0),0);
+assert.ok(shieldAmount(shieldBuff)>shieldAmount(shieldBase),
+ 'Shield strength must increase actual generated shield amount');
+const hex:AbilityDefinition={id:'TEST_HEX',name:'Shadow curse',cooldownMs:2500,
+ castTimeMs:0,target:'current_target',priority:100,
+ effects:[{kind:'dot',coeff:.4,damageType:'shadow',durationMs:6000,tickMs:1000}]};
+const curseBase=simulateCombat(encounter(profile({},hex),enemy(),'hex-probe'));
+const curseBuff=simulateCombat(encounter(profile({hexPotencyPct:.20},hex),enemy(),'hex-probe'));
+assert.ok(curseBuff.players[0].damageDone>curseBase.players[0].damageDone,
+ 'Hex potency must increase own shadow DoT damage');
+const physicalDoT={...hex,effects:[{kind:'dot' as const,coeff:.4,
+ damageType:'physical' as const,durationMs:6000,tickMs:1000}]};
+const physicalDotBase=simulateCombat(encounter(profile({},physicalDoT),enemy(),'physical-dot'));
+const physicalDotHex=simulateCombat(encounter(profile({hexPotencyPct:.20},physicalDoT),enemy(),'physical-dot'));
+assert.deepEqual(physicalDotHex.events,physicalDotBase.events,
+ 'Hex potency must not modify physical DoT events');
+assert.equal(physicalDotHex.players[0].damageDone,physicalDotBase.players[0].damageDone);
+const legacy=launchPlayer('Hexweaver',25);
+const legacyCombat=simulateCombat(encounter(legacy,enemy(),'legacy-parity'));
+assert.deepEqual(simulateCombat(encounter(legacy,enemy(),'legacy-parity')),legacyCombat,
+ 'Legacy class replay must remain deterministic');
+console.log('PASS: hit/evasion, penetration, ward, shields and hex DoT effect channels; physical and legacy isolation');
+
+// Launch core semantics: unified damage and recovery, historical tests above unchanged.
+const core=(mods:Partial<CombatV2EquipmentEffects>,skill:AbilityDefinition):CombatantDefinition=>{
+ const actor=profile(mods,skill);return {...actor,tags:[...actor.tags!,'combat-v2-core-unified-output-v1']};
+};
+for(const ability of [hex,physicalDoT]){
+ const a=simulateCombat(encounter(core({},ability),enemy(),'unified-dot'));
+ const b=simulateCombat(encounter(core({abilityDamagePct:.20},ability),enemy(),'unified-dot'));
+ assert.ok(b.players[0].damageDone>a.players[0].damageDone,'Ability Damage covers class DoTs of every damage type');
+ const legacyIgnored=simulateCombat(encounter(core({hexPotencyPct:.20},ability),enemy(),'unified-dot'));
+ assert.deepEqual(legacyIgnored.events,a.events,'Retired Hex Potency has no core effect');
+}
+const coreShieldBase=simulateCombat(encounter(core({},shield),enemy(),'unified-shield'));
+const coreShieldBonus=simulateCombat(encounter(core({forgeHealingPowerPct:.20},shield),enemy(),'unified-shield'));
+assert.ok(shieldAmount(coreShieldBonus)>shieldAmount(coreShieldBase),'Healing bonus covers authored class shields');
+assert.deepEqual(simulateCombat(encounter(core({shieldStrengthPct:.20},shield),enemy(),'unified-shield')).events,coreShieldBase.events,'Retired shield strength has no core effect');
+const coreHitBase=simulateCombat(encounter(core({},hit),enemy(),'unified-hit'));
+const coreHitBonus=simulateCombat(encounter(core({abilityDamagePct:.20},hit),enemy(),'unified-hit'));
+assert.ok(coreHitBonus.players[0].damageDone>coreHitBase.players[0].damageDone);
+const basic={...core({},hit),abilities:[],basicAttackMs:1500};
+const basicBonus={...basic,combatV2:{...basic.combatV2!,equipmentEffects:{...zero,abilityDamagePct:.20}}};
+assert.deepEqual(simulateCombat(encounter(basic,enemy(),'unified-basic')).events,simulateCombat(encounter(basicBonus,enemy(),'unified-basic')).events,'Basic attacks remain excluded');
+console.log('PASS: core unified direct/periodic damage and class shielding; historical channels isolated');
+
+// Targeted response probes for the consolidated output channels. These
+// are matched synthetic scenarios, not final balance or CP evidence.
+const heal:AbilityDefinition={...shield,id:'TEST_HEAL',name:'Mend',effects:[{kind:'heal',coeff:.15}]};
+const hot:AbilityDefinition={...shield,id:'TEST_HOT',name:'Renew',effects:[{kind:'hot',coeff:.1,durationMs:6000,tickMs:1000}]};
+const probes=[
+ {skill:hit,event:'damage',key:'abilityDamagePct'},
+ {skill:hex,event:'dot_tick',key:'abilityDamagePct'},
+ {skill:physicalDoT,event:'dot_tick',key:'abilityDamagePct'},
+ {skill:shield,event:'shield',key:'forgeHealingPowerPct'},
+ {skill:heal,event:'heal',key:'forgeHealingPowerPct'},
+ {skill:hot,event:'hot_tick',key:'forgeHealingPowerPct'},
+] as const;
+const responses=probes.map(({skill,event,key})=>{
+ const samples=[0,.05,.10,.20].map(value=>{
+  const player=core({[key]:value},skill);
+  const result=simulateCombat(encounter(player,enemy(),'unified-response-'+skill.id));
+  const amount=result.events.filter(e=>e.type===event&&e.actorId===player.id&&e.abilityId===skill.id).reduce((n,e)=>n+(e.amount??0),0);
+  assert.ok(Number.isFinite(amount)&&amount>0,'Expected positive matched output: '+skill.id);
+  return {percent:value*100,amount};
+ });
+ // Output is measured after encounter mechanics; it can plateau through
+ // overheal and other caps. Do not equate total output with raw multiplier.
+ assert.ok(samples[3].amount>=samples[0].amount,'20% must not reduce isolated output: '+skill.id);
+ return {skill:skill.id,event,channel:key,samples};
+});
+console.log('UNIFIED_OUTPUT_RESPONSE '+JSON.stringify({scope:'SYNTHETIC_ISOLATED_CORE_OUTPUT',cpApproved:false,releaseEnabled:false,responses}));

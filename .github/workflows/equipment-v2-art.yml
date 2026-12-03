@@ -21,6 +21,7 @@ on:
       - 'tools/audit-equipment-v2-bundle.py'
       - 'tools/test_equipment_v2_optimization.py'
       - 'tools/test_equipment_v2_art.py'
+      - 'tools/test_equipment_v2_runtime_registry.py'
       - 'docs/art/EQUIPMENT_2_0_ICON_STANDARD.md'
       - 'docs/art/equipment-2-0-generation-queue.json'
       - 'apps/mobile/assets/equipment-2-0/**'
@@ -38,6 +39,7 @@ on:
       - 'tools/audit-equipment-v2-bundle.py'
       - 'tools/test_equipment_v2_optimization.py'
       - 'tools/test_equipment_v2_art.py'
+      - 'tools/test_equipment_v2_runtime_registry.py'
       - 'docs/art/EQUIPMENT_2_0_ICON_STANDARD.md'
       - 'docs/art/equipment-2-0-generation-queue.json'
       - 'apps/mobile/assets/equipment-2-0/**'
@@ -78,3 +80,4 @@ jobs:
           done
       - name: Audit EQ2 mobile bundle duplicates and raw source leaks
         run: python tools/audit-equipment-v2-bundle.py
+

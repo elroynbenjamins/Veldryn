@@ -1,0 +1,78 @@
+name: Hidden Equipment 2.0 browser validation
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/core/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/src/core/equipment-launch-preview-v2.ts'
+      - 'apps/mobile/tests/equipment-launch-preview-v2.ts'
+      - 'tools/build-eq2-ui-catalogue.mjs'
+      - 'tools/review-eq2-catalogue-material-crosswalk.mjs'
+      - 'tools/review-eq2-individual-recipes.mjs'
+      - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
+      - 'apps/mobile/src/components/MaterialSourceInspectorV2.tsx'
+      - 'apps/mobile/src/components/ItemIdentityV2.tsx'
+      - 'apps/mobile/src/components/ReviewBackScopeV2.tsx'
+      - 'apps/mobile/tests/ui-v2-expanded-catalogue.cjs'
+      - 'apps/mobile/src/content/equipment-v2-*.ts'
+      - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/tsconfig.equipment-v2-preview.json'
+      - 'tools/audit-eq2-browser-art.cjs'
+      - 'docs/art/equipment-2-0-generation-queue.json'
+      - 'apps/mobile/assets/equipment-2-0/**'
+      - '.github/workflows/equipment-v2-browser-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-only:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir ../../backend install --frozen-lockfile
+      - name: Run isolated canonical catalog regression
+        run: |
+          node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-preview.json
+          node .eq2-browser-build/apps/mobile/tests/equipment-browser-v2-preview.js
+          node .eq2-browser-build/apps/mobile/tests/equipment-launch-preview-v2.js
+      - name: Verify generated catalogue against pinned authored inputs
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/eq2-ui-pins"
+          mkdir -p "$dir"
+          node --input-type=module -e 'import {PINS} from "./tools/review-eq2-catalogue-material-crosswalk.mjs"; import {EXTRA_PINS} from "./tools/build-eq2-ui-catalogue.mjs"; for(const [key,commit,file] of [...PINS,...EXTRA_PINS]) console.log([key,commit,file].join("|"));' > "$dir/pins.txt"
+          while IFS='|' read -r key commit file; do
+            git cat-file -e "$commit^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$commit"
+            git show "$commit:$file" > "$dir/$key"
+          done < "$dir/pins.txt"
+          node tools/build-eq2-ui-catalogue.mjs "$dir" "$RUNNER_TEMP/eq2-ui-regenerated.ts"
+          cmp apps/mobile/src/content/equipment-v2-launch-preview.generated.ts "$RUNNER_TEMP/eq2-ui-regenerated.ts"
+      - name: Report exact-ID artwork coverage for the compiled browser
+        run: node ../../tools/audit-eq2-browser-art.cjs > eq2-browser-art-coverage.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eq2-browser-art-coverage
+          path: apps/mobile/eq2-browser-art-coverage.json
+          if-no-files-found: error
+      - name: Verify the browser stays detached from production routes
+        run: |
+          if grep -R -n 'EquipmentCraftingV2CataloguePreview\|equipment-browser-v2-preview\|equipment-launch-preview-v2\|equipment-v2-launch-preview.generated' App.tsx src/screens; then exit 1; fi
+      - name: Verify expanded catalogue UI contracts
+        run: node tests/ui-v2-expanded-catalogue.cjs
+      - name: Typecheck mobile preview
+        run: pnpm typecheck

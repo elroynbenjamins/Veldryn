@@ -1,0 +1,75 @@
+# Candidate only: canonical generation; never deploy or write main.
+name: Veldryn 2.0 core/save candidate Edge reconciliation
+on:
+  push:
+    branches: ['integration/v2-core-save-release-20261203']
+    paths:
+      - '.github/workflows/v2-core-save-candidate-edge-reconcile.yml'
+      - 'apps/mobile/src/**'
+      - 'backend/online/**'
+      - 'backend/src/**'
+      - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'apps/mobile/package.json'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'tools/build-online.mjs'
+      - 'tools/verify-gameplay-edge.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v2-core-save-candidate-edge-reconcile
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    if: github.ref == 'refs/heads/integration/v2-core-save-release-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install pinned dependencies
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - name: Rebuild and verify both canonical Edge bundles
+        run: |
+          pnpm --dir backend build:online
+          node tools/verify-gameplay-edge.mjs
+      - name: Commit only verified generated bundles to candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=integration/v2-core-save-release-20261203
+          unexpected=$(git diff --name-only HEAD | grep -Ev '^backend/supabase/functions/(gameplay|coop)/index\.ts$' || true)
+          if [ -n "$unexpected" ]; then
+            printf 'Unexpected tracked changes:\n%s\n' "$unexpected"
+            exit 1
+          fi
+          git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$branch")" ]; then
+            echo 'Candidate source moved; refusing stale generation.'
+            exit 1
+          fi
+          git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+          if git diff --cached --quiet; then
+            echo 'Both candidate Edge bundles already match.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build(edge): reconcile consolidated 2.0 candidate bundles'
+          git push origin "HEAD:refs/heads/$branch"
+          echo 'Verified bundle-only commit; full release regression required on new SHA.'

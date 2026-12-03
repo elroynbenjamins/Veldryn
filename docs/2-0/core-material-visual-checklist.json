@@ -1,0 +1,4609 @@
+{
+  "schema": "eq2-core-visual-checklist-v1",
+  "scope": "T1-T5 equipment material families, all core gathering resources and master blueprints; candidate and optional identities included, no T6+.",
+  "releaseEnabled": false,
+  "notes": [
+    "Exact current runtime map keys only. Unmapped does not prove art was never drawn; locate/reuse existing matching artwork before creating it.",
+    "Mapped icons are not visually approved. CI checks referenced files; small-size transparency, framing, distinctiveness and native render still require review.",
+    "Two exact Frostmarch draft item aliases are consolidated into their canonical IDs. No placeholder is treated as complete.",
+    "Equipment-piece and enemy sprite coverage are separate reviews."
+  ],
+  "counts": {
+    "MAPPED_DIRECT": 35,
+    "MAPPED_ATLAS": 11,
+    "SHARED_ART_REVIEW": 2,
+    "NEEDS_ICON_MAPPING_OR_ART": 149
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "total": 31,
+      "unmapped": 22,
+      "shared": 0
+    },
+    {
+      "tier": 2,
+      "total": 32,
+      "unmapped": 19,
+      "shared": 0
+    },
+    {
+      "tier": 3,
+      "total": 37,
+      "unmapped": 29,
+      "shared": 0
+    },
+    {
+      "tier": 4,
+      "total": 34,
+      "unmapped": 27,
+      "shared": 2
+    },
+    {
+      "tier": 5,
+      "total": 63,
+      "unmapped": 52,
+      "shared": 0
+    }
+  ],
+  "rows": [
+    {
+      "id": "COPPER_INGOT",
+      "name": "Copper Ingot",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/copper_ingot.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BOAR_LEATHER",
+      "name": "Boar Leather",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BONE_CLASP",
+      "name": "Bone Clasp",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GREENWOOD_PLANK",
+      "name": "Greenwood Plank",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_MOSS_CLOTH",
+      "name": "Moss Cloth",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_STARTER_SOFT_LEATHER",
+      "name": "Starter Soft Leather",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_WISP_POLISH",
+      "name": "Wisp Polish",
+      "tier": 1,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_DAWN_HEARTWOOD",
+      "name": "Dawn Heartwood",
+      "tier": 1,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_DAWN_OPAL",
+      "name": "Dawn Opal",
+      "tier": 1,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_DAWNBLOSSOM",
+      "name": "Dawnblossom",
+      "tier": 1,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_PEARLSCALE",
+      "name": "Pearlscale",
+      "tier": 1,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "BOAR_HIDE",
+      "name": "Boar Hide",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v2/boar_hide.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "COPPER_ORE",
+      "name": "Copper Ore",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "GREENFIELDS_COPPER_OUTCROP",
+          "skill": "mining"
+        }
+      ],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/copper_ore.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "GREENFIELDS_COPPER_OUTCROP",
+          "skill": "mining",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/rock-copper-ore.png",
+              "../../assets/pixel-scenes-v1/chunk-copper-ore.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "DEWLEAF",
+      "name": "Dewleaf",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "DEWLEAF_PATCH",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/dewleaf.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "DEWLEAF_PATCH",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_BOAR_TUSK",
+      "name": "Boar Tusk",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_AMBER_SAP",
+      "name": "Amber Sap",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_AMBER_SAP",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_AMBER_SAP",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_BROOK_MUSSEL",
+      "name": "Brook Mussel",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_BROOK_MUSSEL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_BROOK_MUSSEL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_CHALK",
+      "name": "Chalk",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_CHALK",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_CHALK",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_CLEAR_QUARTZ",
+      "name": "Clear Quartz",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_CLEAR_QUARTZ",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_CLEAR_QUARTZ",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_EARTHROOT",
+      "name": "Earthroot",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_EARTHROOT",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_EARTHROOT",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_FIELDSTONE",
+      "name": "Fieldstone",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FIELDSTONE",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FIELDSTONE",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GREENWOOD_BARK",
+      "name": "Greenwood Bark",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GREENWOOD_BARK",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GREENWOOD_BARK",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GREENWOOD_PITCH",
+      "name": "Greenwood Pitch",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GREENWOOD_PITCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GREENWOOD_PITCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SPRINGWOOD_BRANCH",
+      "name": "Springwood Branch",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SPRINGWOOD_BRANCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SPRINGWOOD_BRANCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_MOSS_RAT_PELT",
+      "name": "Moss Rat Pelt",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIVERSTONE",
+      "name": "Riverstone",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_RIVERSTONE_FIND",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_RIVERSTONE_FIND",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "GREENWOOD_LOG",
+      "name": "Greenwood Log",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "GREENWOOD_TREE",
+          "skill": "woodcutting"
+        }
+      ],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/greenwood_log.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "GREENWOOD_TREE",
+          "skill": "woodcutting",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/tree-greenwood-log.png",
+              "../../assets/pixel-scenes-v1/log-greenwood-log.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "MEADOW_PERCH",
+      "name": "Meadow Perch",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "MEADOW_PERCH_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/meadow_perch.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "MEADOW_PERCH_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "MOSS_FIBER",
+      "name": "Moss Fibre",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_MOSS_FIBER",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v2/moss_fiber.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_MOSS_FIBER",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "SILVERFIN",
+      "name": "Silverfin",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SILVERBROOK_SHOAL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/silverfin.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SILVERBROOK_SHOAL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "WISP_DUST",
+      "name": "Wisp Dust",
+      "tier": 1,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v2/wisp_dust.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "ASTER_IRON_INGOT",
+      "name": "Aster-Iron Ingot",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/aster_iron_ingot.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_IRONWOOD_FASTENING",
+      "name": "Ironwood Fastening",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_IRONWOOD_PLANK",
+      "name": "Ironwood Plank",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_REINFORCED_PELT",
+      "name": "Reinforced Pelt",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_THORN_CLOTH",
+      "name": "Thorn Cloth",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_TROLL_BOWSTRING",
+      "name": "Troll Bowstring",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_WOLF_LEATHER",
+      "name": "Wolf Leather",
+      "tier": 2,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_OATH_HEARTWOOD",
+      "name": "Oath Heartwood",
+      "tier": 2,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_OATH_RUBY",
+      "name": "Oath Ruby",
+      "tier": 2,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_OATHPETAL",
+      "name": "Oathpetal",
+      "tier": 2,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_ROYAL_PEARL",
+      "name": "Royal Pearl",
+      "tier": 2,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "ASTER_IRON_ORE",
+      "name": "Aster-Iron Ore",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "ASTER_IRON_VEIN",
+          "skill": "mining"
+        }
+      ],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/aster_iron_ore.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "ASTER_IRON_VEIN",
+          "skill": "mining",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/rock-aster-iron-ore.png",
+              "../../assets/pixel-scenes-v1/chunk-aster-iron-ore.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "CROWN_CARP",
+      "name": "Crown Carp",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "CROWN_CARP_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/crown_carp.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "CROWN_CARP_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "CROWNWOOD_LOG",
+      "name": "Crownwood Log",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "CROWNWOOD_TREE",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/crownwood_log.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "CROWNWOOD_TREE",
+          "skill": "woodcutting",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/tree-crownwood-log.png",
+              "../../assets/pixel-scenes-v1/log-crownwood-log.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ECHO_QUARTZ",
+      "name": "Echo Quartz",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "ECHO_QUARTZ_GEODE",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/echo_quartz.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "ECHO_QUARTZ_GEODE",
+          "skill": "mining",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/rock-echo-quartz.png",
+              "../../assets/pixel-scenes-v1/chunk-echo-quartz.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_IRON_SULPHUR",
+      "name": "Iron Sulphur",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRON_SULPHUR",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRON_SULPHUR",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_IRONBANK_CLAM",
+      "name": "Ironbank Clam",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONBANK_CLAM",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONBANK_CLAM",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_IRONBARK",
+      "name": "Ironbark",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONBARK",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONBARK",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_IRONROOT",
+      "name": "Ironroot",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONROOT",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONROOT",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_IRONWOOD_PITCH",
+      "name": "Ironwood Pitch",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONWOOD_PITCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_IRONWOOD_PITCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_THORN_RESIN",
+      "name": "Thorn Resin",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_THORN_RESIN",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_THORN_RESIN",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_THORN_FIBRE",
+      "name": "Thorn Fibre",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_THORN_FIBRE_PATCH",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_THORN_FIBRE_PATCH",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_THORNSTONE",
+      "name": "Thornstone",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_THORNSTONE_FIND",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_THORNSTONE_FIND",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_TROLL_SINEW",
+      "name": "Troll Sinew",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "IRONWOOD_FANG",
+      "name": "Ironwood Fang",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v2/ironwood_fang.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "IRONWOOD_LOG",
+      "name": "Ironwood Log",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "IRONWOOD_TREE",
+          "skill": "woodcutting"
+        }
+      ],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/ironwood_log.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "IRONWOOD_TREE",
+          "skill": "woodcutting",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/tree-ironwood-log.png",
+              "../../assets/pixel-scenes-v1/log-ironwood-log.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "OATHSCALE_PIKE",
+      "name": "Oathscale Pike",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "OATHSCALE_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/oathscale_pike.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "OATHSCALE_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "RIVER_EEL",
+      "name": "River Eel",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "RIVER_EEL_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/river_eel.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "RIVER_EEL_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "RIVER_MINT",
+      "name": "River Mint",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "RIVER_MINT_BED",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/river_mint_runtime.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "RIVER_MINT_BED",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "RUNEBOUND_CORE",
+      "name": "Runebound Core",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/runebound_core.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "TROLL_HIDE",
+      "name": "Troll Hide",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/troll_hide.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "WOLF_PELT",
+      "name": "Wolf Pelt",
+      "tier": 2,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Asterfall",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v2/wolf_pelt.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_DUNE_ARMOR_LINING",
+      "name": "Dune Armor Lining",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_DUNE_BOWSTRING",
+      "name": "Dune Bowstring",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_DUNE_CLOTH",
+      "name": "Dune Cloth",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_DUNE_RESIN",
+      "name": "Dune Resin",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_FEATHER_FLETCHING",
+      "name": "Heatproof Fletching",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_REED_BINDING",
+      "name": "Reed Binding",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SHELL_LAMINATE",
+      "name": "Shell Laminate",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SUNSCAR_LEATHER",
+      "name": "Sunscar Leather",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_TREATED_DUNEWOOD",
+      "name": "Treated Dunewood",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_VENOM_TREATED_GRIP",
+      "name": "Venom-Treated Grip",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "SUNSTONE_INGOT",
+      "name": "Sunstone Ingot",
+      "tier": 3,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/sunstone_ingot.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_EMBER_HEARTWOOD",
+      "name": "Ember Heartwood",
+      "tier": 3,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_EMBERBLOOM",
+      "name": "Emberbloom",
+      "tier": 3,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_TOPAZ",
+      "name": "Mirage Topaz",
+      "tier": 3,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_SUN_PEARL",
+      "name": "Sun Pearl",
+      "tier": 3,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "CHARBARK",
+      "name": "Charbark",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_006",
+          "skill": "woodcutting"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 0,
+        "row": 1,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_006",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "DUNEWOOD",
+      "name": "Dunewood",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "DUNEWOOD_TREE",
+          "skill": "woodcutting"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 4,
+        "row": 0,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "DUNEWOOD_TREE",
+          "skill": "woodcutting",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/tree-dunewood.png",
+              "../../assets/pixel-scenes-v1/log-dunewood.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_ASH_FEATHER",
+      "name": "Ash Feather",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_DUNE_FIBRE",
+      "name": "Dune Fibre",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_DUNE_FIBRE_PATCH",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_DUNE_FIBRE_PATCH",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_DUNE_EEL",
+      "name": "Dune Eel",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_DUNE_EEL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_DUNE_EEL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_DUNE_SLATE",
+      "name": "Dune Slate",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_DUNE_SLATE",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_DUNE_SLATE",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_DUNEBARK",
+      "name": "Dunebark",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_DUNEBARK",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_DUNEBARK",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GOLDEN_RESIN",
+      "name": "Golden Resin",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GOLDEN_RESIN",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GOLDEN_RESIN",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_OASIS_BRANCH",
+      "name": "Oasis Branch",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_OASIS_BRANCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_OASIS_BRANCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_OASIS_REED",
+      "name": "Oasis Reed",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_OASIS_REED",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_OASIS_REED",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SALT_MINERAL",
+      "name": "Salt Mineral",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SALT_MINERAL",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SALT_MINERAL",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SUN_CRYSTAL",
+      "name": "Sun Crystal",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUN_CRYSTAL",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUN_CRYSTAL",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SUNROOT",
+      "name": "Sunroot",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUNROOT",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUNROOT",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SUNSCAR_CRAB",
+      "name": "Sunscar Crab",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUNSCAR_CRAB",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUNSCAR_CRAB",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SUNWOOD_PITCH",
+      "name": "Sunwood Pitch",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUNWOOD_PITCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SUNWOOD_PITCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_SUNSCAR_HIDE",
+      "name": "Sunscar Hide",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SUNSCAR_SCALE",
+      "name": "Sunscar Shell Scale",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "OASIS_CARP",
+      "name": "Oasis Carp",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "OASIS_CARP_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 1,
+        "row": 1,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "OASIS_CARP_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "SAFFRON_REED",
+      "name": "Saffron Reed",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_003",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 2,
+        "row": 0,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_003",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "SCORPION_VENOM",
+      "name": "Scorpion Venom",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/scorpion_venom.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "SUNSCALE",
+      "name": "Sunscale Bloom",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNSCALE_BLOOM",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/sunscale.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SUNSCALE_BLOOM",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "SUNSTONE_ORE",
+      "name": "Sunstone Ore",
+      "tier": 3,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNSTONE_OUTCROP",
+          "skill": "mining"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/sunstone_ore-v2_runtime.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SUNSTONE_OUTCROP",
+          "skill": "mining",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/rock-sunstone-ore.png",
+              "../../assets/pixel-scenes-v1/chunk-sunstone-ore.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "EQ2_AMBER_FOCUS",
+      "name": "Amber Focus",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GLASSBOUND_ALLOY_BAR",
+      "name": "Glassbound Alloy Bar",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GLASSBOUND_RIVETS",
+      "name": "Glassbound Rivets",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_HARDENED_SUNSCAR_LEATHER",
+      "name": "Hardened Sunscar Leather",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_MIRAGE_THREAD",
+      "name": "Mirage Thread",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SOULWEAVE_CLOTH",
+      "name": "Soulweave Cloth",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "GLASSBOUND_BINDER",
+      "name": "Glassbound Binding Resin",
+      "tier": 4,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "SHARED_ART_REVIEW",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/equipment-infusions/oathglass_solvent.webp"
+      },
+      "sharedWith": [
+        "OATHGLASS_SOLVENT"
+      ],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_HEARTWOOD",
+      "name": "Mirage Heartwood",
+      "tier": 4,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_ORCHID",
+      "name": "Mirage Orchid",
+      "tier": 4,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_PEARL",
+      "name": "Mirage Pearl",
+      "tier": 4,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_SOLAR_DIAMOND",
+      "name": "Solar Diamond",
+      "tier": 4,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "AMBERGLASS",
+      "name": "Amberglass",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_002",
+          "skill": "mining"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/amberglass-v2.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_002",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "ASTRAL_SCRIPT",
+      "name": "Astral Script",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/astral_script.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_GLASS_CRYSTAL",
+      "name": "Glass Crystal",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASS_CRYSTAL",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASS_CRYSTAL",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSBARK_SAP",
+      "name": "Glassbark Sap",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSBARK_SAP",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSBARK_SAP",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSBOUND_ORE",
+      "name": "Glassbound Ore",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSBOUND_ORE",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSBOUND_ORE",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSSCALE",
+      "name": "Glassscale",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSSCALE",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSSCALE",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSWATER_CLAM",
+      "name": "Glasswater Clam",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWATER_CLAM",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWATER_CLAM",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSWOOD_BARK",
+      "name": "Glasswood Bark",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_BARK",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_BARK",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSWOOD_LOG",
+      "name": "Glasswood Log",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_LOG",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_LOG",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLASSWOOD_PITCH",
+      "name": "Glasswood Pitch",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_PITCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLASSWOOD_PITCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLOOMROOT",
+      "name": "Gloomroot",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLOOMROOT",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLOOMROOT",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_BRANCH",
+      "name": "Mirage Branch",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_MIRAGE_BRANCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_MIRAGE_BRANCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_EEL",
+      "name": "Mirage Eel",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_MIRAGE_EEL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_MIRAGE_EEL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_MIRAGE_SAGE",
+      "name": "Mirage Sage",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_MIRAGE_SAGE",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_MIRAGE_SAGE",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GLASSBOUND_DUST",
+      "name": "Glassbound Dust",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GLASSBOUND_DUST_SEAM",
+          "skill": "mining"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GLASSBOUND_DUST_SEAM",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GLASSBOUND_PLATE",
+      "name": "Glassbound Plate",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GLASSBOUND_SHARD",
+      "name": "Glassbound Shard",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GLASSBOUND_SHARD_SEAM",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GLASSBOUND_SHARD_SEAM",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_MIRAGE_ESSENCE",
+      "name": "Mirage Essence",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SOUL_FIBRE",
+      "name": "Soul Fibre",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_SOUL_FIBRE_PATCH",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_SOUL_FIBRE_PATCH",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "GLASSBOUND_CORE",
+      "name": "Glassbound Core",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "SHARED_ART_REVIEW",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/blackglass_core.webp"
+      },
+      "sharedWith": [
+        "BLACKGLASS_CORE"
+      ],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "GLASSFIN",
+      "name": "Glassfin",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "GLASSFIN_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 2,
+        "row": 1,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "GLASSFIN_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "MIRAGE_BLOOM",
+      "name": "Mirage Bloom",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_004",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 3,
+        "row": 0,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_004",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "ROYAL_CHITIN",
+      "name": "Royal Chitin",
+      "tier": 4,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Sunscar",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/royal_chitin.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_BLOODSTEEL",
+      "name": "Frostmarch Bloodsteel Master Blueprint",
+      "tier": 5,
+      "kind": "blueprint",
+      "scopes": [
+        "equipment_master_blueprint"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_CITADEL",
+      "name": "Frostmarch Citadel Master Blueprint",
+      "tier": 5,
+      "kind": "blueprint",
+      "scopes": [
+        "equipment_master_blueprint"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_DAWNSPIRE",
+      "name": "Frostmarch Dawnspire Master Blueprint",
+      "tier": 5,
+      "kind": "blueprint",
+      "scopes": [
+        "equipment_master_blueprint"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BP_RARE_T5_SHARDRUNNER",
+      "name": "Frostmarch Shardrunner Master Blueprint",
+      "tier": 5,
+      "kind": "blueprint",
+      "scopes": [
+        "equipment_master_blueprint"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_ANTLER_FRAME",
+      "name": "Antler Frame",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_BELLFIN_INLAY",
+      "name": "Bellfin Inlay",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_CHOIR_FOCUS",
+      "name": "Choir Focus",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_CHOIR_TREATMENT",
+      "name": "Choir Treatment",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_FROSTFLAX_WEAVE",
+      "name": "Frostflax Weave",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_FROSTIRON_FASTENING",
+      "name": "Frostiron Fastening",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_HORN_INLAY",
+      "name": "Snowhorn Inlay",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_INSIGNIA_SETTING",
+      "name": "Frostbound Insignia Setting",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_INSULATED_LINING",
+      "name": "Insulated Lining",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_NEEDLEFANG_REINFORCEMENT",
+      "name": "Needlefang Reinforcement",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMEBOUND_THREAD",
+      "name": "Rimebound Thread",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMECAP_FOCUS",
+      "name": "Rimecap Focus",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMEFANG_CLASP",
+      "name": "Rimefang Clasp",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMEFANG_FOCUS",
+      "name": "Rimefang Focus",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMEWOLF_LEATHER",
+      "name": "Rimewolf Leather",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SALT_CURED_LEATHER",
+      "name": "Salt-Cured Leather",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SALT_TEMPERED_PLATE",
+      "name": "Salt-Tempered Plate",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_WHITEPINE_PLANK",
+      "name": "Whitepine Plank",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_WINTER_OIL",
+      "name": "Winter Oil",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_WYRM_LAMINATE",
+      "name": "Wyrm Laminate",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "FROSTIRON_INGOT",
+      "name": "Frostiron Ingot",
+      "tier": 5,
+      "kind": "component",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/frostiron_ingot.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_FROST_PEARL",
+      "name": "Frost Pearl",
+      "tier": 5,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_GLACIAL_SAPPHIRE",
+      "name": "Glacial Sapphire",
+      "tier": 5,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_MOONPETAL",
+      "name": "Moonpetal",
+      "tier": 5,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_GATHER_WINTER_HEARTWOOD",
+      "name": "Winter Heartwood",
+      "tier": 5,
+      "kind": "rare_gathering",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "BELLFIN_SCALE",
+      "name": "Bellfin Scale",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 4,
+        "row": 2,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "CHOIR_BLOOM",
+      "name": "Choir Bloom",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/choir_bloom.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_CHOIR_CRYSTAL",
+      "name": "Choir Crystal",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_FROSTBOUND_INSIGNIA",
+      "name": "Frostbound Insignia",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_FROSTCLOTH",
+      "name": "Frostcloth",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_FROSTFLAX",
+      "name": "Frostflax",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [
+        "EQ2_T5_FROSTFLAX"
+      ],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_T5_FROSTFLAX_PATCH",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_T5_FROSTFLAX_PATCH",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_FROSTSALT",
+      "name": "Frostsalt",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [
+        "EQ2_GATHER_FROST_SALT"
+      ],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FROST_SALT",
+          "skill": "mining"
+        }
+      ],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FROST_SALT",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_FROST_EEL",
+      "name": "Frost Eel",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FROST_EEL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FROST_EEL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_FROSTPINE_BRANCH",
+      "name": "Frostpine Branch",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FROSTPINE_BRANCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_FROSTPINE_BRANCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_GLACIAL_SAP",
+      "name": "Glacial Sap",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLACIAL_SAP",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_GLACIAL_SAP",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_ICE_QUARTZ",
+      "name": "Ice Quartz",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_ICE_QUARTZ",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_ICE_QUARTZ",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_RIME_SCALE",
+      "name": "Rime Scale",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_RIME_SCALE",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_RIME_SCALE",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_RIME_SLATE",
+      "name": "Rime Slate",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_RIME_SLATE",
+          "skill": "mining"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_RIME_SLATE",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SNOWCAP",
+      "name": "Snowcap",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SNOWCAP",
+          "skill": "herbalism"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SNOWCAP",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_SNOWCRAB",
+      "name": "Snowcrab",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SNOWCRAB",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_SNOWCRAB",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_WHITEPINE_BARK",
+      "name": "Whitepine Bark",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_WHITEPINE_BARK",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_WHITEPINE_BARK",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_GATHER_WHITEPINE_PITCH",
+      "name": "Whitepine Pitch",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_WHITEPINE_PITCH",
+          "skill": "woodcutting"
+        }
+      ],
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "EQ2_GATHER_NODE_GATHER_WHITEPINE_PITCH",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_NEEDLEFANG_PELT",
+      "name": "Needlefang Pelt",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RESONANT_ICE",
+      "name": "Resonant Ice",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIME_ESSENCE",
+      "name": "Rime Essence",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIME_FANG",
+      "name": "Rime Fang",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMECAP_HEART",
+      "name": "Rimecap Heart",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_RIMEWOLF_HIDE",
+      "name": "Rimewolf Hide",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SNOWHORN_FUR",
+      "name": "Snowhorn Fur",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_SNOWHORN_HORN",
+      "name": "Snowhorn Horn",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "EQ2_WINTER_ANTLER",
+      "name": "Winter Antler",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "NEEDS_ICON_MAPPING_OR_ART",
+      "iconEvidence": null,
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "FROSTIRON",
+      "name": "Frostiron",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "FROSTIRON_VEIN",
+          "skill": "mining"
+        }
+      ],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/frostiron.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "FROSTIRON_VEIN",
+          "skill": "mining",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/rock-frostiron.png",
+              "../../assets/pixel-scenes-v1/chunk-frostiron.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "FROZEN_HEART",
+      "name": "Frozen Heart",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 1,
+        "row": 3,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "ICEFIN",
+      "name": "Icefin",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "ICEFISH_POOL",
+          "skill": "fishing"
+        }
+      ],
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/icefin.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "ICEFISH_POOL",
+          "skill": "fishing",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "RIME_RESIN",
+      "name": "Rime Resin",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 1,
+        "row": 2,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "RIMEGLASS",
+      "name": "Rimeglass",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/ingredient-assets.ts",
+        "asset": "../../assets/ingredient-icons-v1/rimeglass.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    },
+    {
+      "id": "WHITEPINE_LOG",
+      "name": "Whitepine Log",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "WHITEPINE_TREE",
+          "skill": "woodcutting"
+        }
+      ],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_DIRECT",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/resource-assets.ts",
+        "asset": "../../assets/items/resources/whitepine_log.webp"
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "WHITEPINE_TREE",
+          "skill": "woodcutting",
+          "status": "EXACT_SCENE_MAPPING",
+          "evidence": {
+            "file": "apps/mobile/src/theme/pixel-scene-assets.ts",
+            "assets": [
+              "../../assets/pixel-scenes-v1/tree-whitepine-log.png",
+              "../../assets/pixel-scenes-v1/log-whitepine-log.png"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "WINTERMINT",
+      "name": "Wintermint",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family",
+        "gathering_core"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [
+        {
+          "id": "WINTERMINT_PATCH",
+          "skill": "herbalism"
+        }
+      ],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 2,
+        "row": 2,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": [
+        {
+          "id": "WINTERMINT_PATCH",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "WYRMSCALE",
+      "name": "Wyrm Scale",
+      "tier": 5,
+      "kind": "raw",
+      "scopes": [
+        "equipment_material_family"
+      ],
+      "draftAliases": [],
+      "gatheringNodes": [],
+      "region": "Frostmarch",
+      "iconStatus": "MAPPED_ATLAS",
+      "iconEvidence": {
+        "file": "apps/mobile/src/theme/regional-resource-assets.ts",
+        "column": 0,
+        "row": 3,
+        "assets": [
+          "../../assets/regional-resources-v2.png"
+        ],
+        "embedded": []
+      },
+      "sharedWith": [],
+      "visualReview": "NOT_VISUALLY_INSPECTED",
+      "nodeVisuals": []
+    }
+  ]
+}

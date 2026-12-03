@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {soloPotionReviewPlanV2,SOLO_POTION_REVIEW_EVENT} from '../solo-potion-review';
+import type {CombatInput,CombatantState,CombatantDefinition,CombatEvent} from '../../types';
+const actor={id:'QA_PLAYER_TEST',team:'players',combatV2:{version:2},stats:{maxHp:101}} as CombatantDefinition;
+const boss={id:'BOSS_002',team:'enemies',boss:true} as CombatantDefinition;
+const input={players:[actor],enemies:[boss],seed:'choice-matrix-test'} as CombatInput;
+const state=(definition:CombatantDefinition,hp:number,alive=true)=>({definition,hp,alive,downed:!alive} as CombatantState);
+const plan=soloPotionReviewPlanV2(input,{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},true)!;
+const p=state(actor,50),e=state(boss,100),events:CombatEvent[]=[];
+plan.afterIncomingHit(1,e,p,1,events);assert.equal(p.hp,86);assert.equal(events[0].amount,36);
+plan.afterIncomingHit(2,e,p,1,events);assert.equal(events.length,1);
+p.hp=0;plan.afterIncomingHit(3,e,p,50,events);assert.equal(p.hp,0);
+p.hp=25;plan.afterIncomingHit(4,e,p,0,events);assert.equal(events.length,1);
+for(let i=0;i<8;i++){p.hp=25;plan.afterIncomingHit(5+i,e,p,1,events);}
+assert.equal(events.length,3);assert(events.every(e=>e.abilityId===SOLO_POTION_REVIEW_EVENT+'RIVERHEART_DRAUGHT'));
+const oath=soloPotionReviewPlanV2(input,{itemId:'OATHBLOOM_DRAUGHT',quantity:1,thresholdPct:90},true)!;
+p.hp=90;const out:CombatEvent[]=[];oath.afterIncomingHit(20,e,p,1,out);assert.equal(p.hp,101);assert.equal(out[0].amount,11);
+p.hp=5;oath.afterIncomingHit(21,e,p,1,out);assert.equal(p.hp,5);
+assert.equal(soloPotionReviewPlanV2(input,undefined,false),undefined);
+assert.throws(()=>soloPotionReviewPlanV2(input,{itemId:'OATHBLOOM_DRAUGHT',quantity:4,thresholdPct:50},true));
+assert.throws(()=>soloPotionReviewPlanV2(input,{itemId:'OATHBLOOM_DRAUGHT',quantity:1,thresholdPct:50},false));
+assert.throws(()=>soloPotionReviewPlanV2({...input,enemies:[{...boss,id:'OTHER'}]},{itemId:'OATHBLOOM_DRAUGHT',quantity:1,thresholdPct:50},true));
+console.log('PASS: private solo healing potion stock, threshold, max HP, nonlethal, scope and cap');

@@ -1,0 +1,399 @@
+{
+  "schema": "eq2-frostmarch-launch60-source-review-v1",
+  "releaseEnabled": false,
+  "sourceAuthorityVerified": false,
+  "sources": [
+    {
+      "id": "FROSTIRON",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_003"
+      ],
+      "areaId": "ZONE_011",
+      "candidateCombatFloor": 45,
+      "professionLevel": 46,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "WHITEPINE_LOG",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_001"
+      ],
+      "areaId": "ZONE_012",
+      "candidateCombatFloor": 47,
+      "professionLevel": 48,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "RIME_RESIN",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_002"
+      ],
+      "areaId": "ZONE_012",
+      "candidateCombatFloor": 47,
+      "professionLevel": 53,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "RIMEGLASS",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_004"
+      ],
+      "areaId": "ZONE_014",
+      "candidateCombatFloor": 55,
+      "professionLevel": 60,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "WINTERMINT",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_005"
+      ],
+      "areaId": "ZONE_012",
+      "candidateCombatFloor": 47,
+      "professionLevel": 49,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "CHOIR_BLOOM",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_006"
+      ],
+      "areaId": "ZONE_014",
+      "candidateCombatFloor": 55,
+      "professionLevel": 61,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "BELLFIN_SCALE",
+      "kind": "gather",
+      "sourceIds": [
+        "FRRES_008"
+      ],
+      "areaId": "ZONE_013",
+      "candidateCombatFloor": 51,
+      "professionLevel": 57,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "EQ2_RIMEWOLF_HIDE",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_002"
+      ],
+      "candidateCombatFloor": 46,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_SNOWHORN_FUR",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_001"
+      ],
+      "candidateCombatFloor": 45,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_FROSTCLOTH",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_003"
+      ],
+      "candidateCombatFloor": 49,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_NEEDLEFANG_PELT",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_005"
+      ],
+      "candidateCombatFloor": 50,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_RIME_ESSENCE",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_006"
+      ],
+      "candidateCombatFloor": 51,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_WINTER_ANTLER",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_007"
+      ],
+      "candidateCombatFloor": 53,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_CHOIR_CRYSTAL",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_011"
+      ],
+      "candidateCombatFloor": 55,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_RESONANT_ICE",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_012"
+      ],
+      "candidateCombatFloor": 56,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "WYRMSCALE",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_015",
+        "FRMON_016"
+      ],
+      "candidateCombatFloor": 58,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "FROZEN_HEART",
+      "kind": "post_boss",
+      "sourceIds": [
+        "BOSS_003"
+      ],
+      "candidateCombatFloor": 60,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_RIME_FANG",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_002"
+      ],
+      "candidateCombatFloor": 46,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_FROSTFLAX",
+      "kind": "gather",
+      "sourceIds": [
+        "EQ2_T5_FROSTFLAX_PATCH"
+      ],
+      "areaId": "ZONE_011",
+      "candidateCombatFloor": 45,
+      "professionLevel": 46,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "EQ2_FROSTSALT",
+      "kind": "gather",
+      "sourceIds": [
+        "EQ2_GATHER_NODE_GATHER_FROST_SALT"
+      ],
+      "areaId": "ZONE_011",
+      "candidateCombatFloor": 45,
+      "professionLevel": 46,
+      "sourceAuthorityVerified": false,
+      "safeProfessionRouteRequired": true
+    },
+    {
+      "id": "EQ2_FROSTBOUND_INSIGNIA",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_003"
+      ],
+      "candidateCombatFloor": 49,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_SNOWHORN_HORN",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_001"
+      ],
+      "candidateCombatFloor": 45,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "EQ2_RIMECAP_HEART",
+      "kind": "combat",
+      "sourceIds": [
+        "FRMON_006"
+      ],
+      "candidateCombatFloor": 51,
+      "professionLevel": null,
+      "sourceAuthorityVerified": false
+    }
+  ],
+  "bills": [
+    {
+      "id": "T5_ENTRY_PLATE_EXAMPLE",
+      "kind": "ordinary_entry",
+      "rawIds": [
+        "FROSTIRON",
+        "WHITEPINE_LOG",
+        "EQ2_SNOWHORN_FUR",
+        "EQ2_FROSTCLOTH",
+        "EQ2_RIMEWOLF_HIDE",
+        "WINTERMINT"
+      ],
+      "candidateCombatFloor": 49,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_RANGER_EXAMPLE",
+      "kind": "ordinary_later",
+      "rawIds": [
+        "EQ2_RIMEWOLF_HIDE",
+        "EQ2_NEEDLEFANG_PELT",
+        "RIME_RESIN",
+        "WHITEPINE_LOG",
+        "EQ2_WINTER_ANTLER",
+        "EQ2_SNOWHORN_FUR",
+        "EQ2_FROSTCLOTH",
+        "WINTERMINT"
+      ],
+      "candidateCombatFloor": 53,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_CHOIR_ROBE_EXAMPLE",
+      "kind": "unique",
+      "rawIds": [
+        "EQ2_FROSTCLOTH",
+        "EQ2_RIME_ESSENCE",
+        "RIME_RESIN",
+        "EQ2_SNOWHORN_FUR",
+        "RIMEGLASS",
+        "EQ2_CHOIR_CRYSTAL",
+        "EQ2_RESONANT_ICE",
+        "BELLFIN_SCALE",
+        "CHOIR_BLOOM",
+        "WINTERMINT"
+      ],
+      "candidateCombatFloor": 56,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_WYRMSCALE_PLATE_EXAMPLE",
+      "kind": "unique",
+      "rawIds": [
+        "FROSTIRON",
+        "WHITEPINE_LOG",
+        "WYRMSCALE",
+        "EQ2_RESONANT_ICE",
+        "EQ2_RIMEWOLF_HIDE",
+        "EQ2_SNOWHORN_FUR",
+        "EQ2_FROSTCLOTH",
+        "CHOIR_BLOOM",
+        "RIME_RESIN",
+        "WINTERMINT"
+      ],
+      "candidateCombatFloor": 58,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_FROZEN_HEART_RELIC_EXAMPLE",
+      "kind": "prestige_boss_review",
+      "rawIds": [
+        "RIMEGLASS",
+        "EQ2_CHOIR_CRYSTAL",
+        "EQ2_RESONANT_ICE",
+        "WHITEPINE_LOG",
+        "EQ2_WINTER_ANTLER",
+        "RIME_RESIN",
+        "FROZEN_HEART"
+      ],
+      "candidateCombatFloor": 60,
+      "postBoss": true,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_RIMEFANG_BLUEPRINT_EXAMPLE",
+      "kind": "unique",
+      "rawIds": [
+        "EQ2_RIMEWOLF_HIDE",
+        "EQ2_SNOWHORN_FUR",
+        "EQ2_FROSTCLOTH",
+        "EQ2_RIME_FANG",
+        "FROSTIRON",
+        "WHITEPINE_LOG",
+        "EQ2_RIME_ESSENCE"
+      ],
+      "candidateCombatFloor": 51,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_COLD_RESISTANT_ARMOR_EXAMPLE",
+      "kind": "ordinary_entry",
+      "rawIds": [
+        "FROSTIRON",
+        "WHITEPINE_LOG",
+        "EQ2_FROSTSALT",
+        "WINTERMINT",
+        "EQ2_FROSTFLAX",
+        "EQ2_RIMEWOLF_HIDE",
+        "EQ2_SNOWHORN_FUR",
+        "EQ2_FROSTCLOTH"
+      ],
+      "candidateCombatFloor": 49,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    },
+    {
+      "id": "T5_SIGNATURE_COMPONENT_REVIEW",
+      "kind": "unique",
+      "rawIds": [
+        "EQ2_FROSTBOUND_INSIGNIA",
+        "FROSTIRON",
+        "WHITEPINE_LOG",
+        "EQ2_SNOWHORN_HORN",
+        "EQ2_RIMECAP_HEART",
+        "EQ2_RIME_ESSENCE",
+        "EQ2_FROSTFLAX"
+      ],
+      "candidateCombatFloor": 51,
+      "postBoss": false,
+      "sourceAuthorityVerified": false
+    }
+  ],
+  "limits": [
+    "Candidate combat-zone reachability, not verified profession travel or item grants.",
+    "Gathering profession floors preserved, including levels above combat cap.",
+    "Example bills are not the complete 469-item design.",
+    "No Frozen Heart dependency in pre-boss gear."
+  ]
+}

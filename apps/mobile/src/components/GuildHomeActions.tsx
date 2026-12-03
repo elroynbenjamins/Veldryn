@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {guildGuideLibraryText} from '../i18n/guild-guide-library';
@@ -11,13 +11,14 @@ export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread
  onProjects:()=>void;onQuests:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onRoadmap:()=>void;onGuide?:()=>void;
 }){
  const C=useGameTheme(),language=useGameLanguage(),guideLabel=guildGuideLibraryText(language,'Guild Guide');
+ const {width,fontScale}=useWindowDimensions(),stackWeek=width<350||fontScale>=1.3;
  const week=[{title:'Guild Projects',detail:'Weekly shared progress',icon:'guild' as const,action:onProjects},{title:'Guild Boss',detail:'Weekly & event encounters',icon:'dungeon' as const,action:onPve}];
  const more=[{title:'Token Shop',action:onShop},...(onGuide?[{title:guideLabel,action:onGuide}]:[]),...(canManage?[{title:'Manage',action:onManage}]:[]),{title:'Roadmap',action:onRoadmap}];
  return <View style={s.stack}>
   <View accessibilityRole="group" accessibilityLabel="Your Guild actions" style={s.priority}>{summary}{voteReminder}</View>
   <View accessibilityRole="group" accessibilityLabel="This week's Guild activities" style={s.section}>
    <Text style={[s.kicker,{color:C.accentSoft}]}>This week</Text>
-   <View style={s.weekGrid}>{week.map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={'Open '+item.title} onPress={item.action} style={({pressed})=>[s.weekCard,{borderColor:C.line,backgroundColor:C.panel},pressed&&s.pressed]}>
+   <View style={[s.weekGrid,stackWeek&&s.weekGridStack]}>{week.map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={'Open '+item.title} onPress={item.action} style={({pressed})=>[s.weekCard,{borderColor:C.line,backgroundColor:C.panel},pressed&&s.pressed]}>
     <View style={[s.weekIcon,{backgroundColor:C.panel2,borderColor:C.lineStrong}]}><ThemedIcon name={item.icon} size={23}/></View>
     <Text style={[s.weekTitle,{color:C.text}]}>{item.title}</Text>
     <Text style={[s.weekDetail,{color:C.muted}]}>{item.detail}</Text>
@@ -55,7 +56,7 @@ export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread
 const s=StyleSheet.create({
  stack:{gap:12},priority:{gap:8},section:{gap:7},notice:{gap:5},
  kicker:{fontSize:13,lineHeight:18,fontWeight:'700'},
- weekGrid:{flexDirection:'row',gap:8},weekCard:{flex:1,minWidth:0,minHeight:106,gap:4,padding:10,borderWidth:0,borderRadius:12},
+ weekGrid:{flexDirection:'row',gap:8},weekGridStack:{flexDirection:'column'},weekCard:{flex:1,minWidth:0,minHeight:106,gap:4,padding:10,borderWidth:0,borderRadius:12},
  weekIcon:{width:36,height:36,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:0},
  weekTitle:{fontSize:13,lineHeight:18,fontWeight:'900'},weekDetail:{fontSize:10.5,lineHeight:15,flexGrow:1},
  open:{fontSize:11,lineHeight:16,fontWeight:'800'},questRow:{minHeight:52,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:12,paddingVertical:8,borderWidth:0,borderRadius:10},

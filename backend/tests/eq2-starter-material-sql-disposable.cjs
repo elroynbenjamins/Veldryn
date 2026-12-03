@@ -23,7 +23,7 @@ async function run(){
   const settle=(locator,principal=owner)=>settleStarterMaterialPilot(store,principal,locator);
   const balance=async id=>Number((await db.query('select quantity::text from eq2_starter_qa.balances where character_id=$1 and material_id=$2',[owner.characterId,id])).rows[0]?.quantity??0);
   const receipts=async()=>Number((await db.query('select count(*)::text as count from eq2_starter_qa.receipts')).rows[0].count);
-  assert.equal((await db.query('select id from eq2_starter_qa.materials')).rows.length,29);
+  assert.equal((await db.query('select id from eq2_starter_qa.materials')).rows.length,37);
   await assert.rejects(()=>db.query("insert into eq2_starter_qa.balances values ('qa-hero','EQ2_FAKE_GEAR',1)"),/foreign key/);
   const r=await Promise.all(Array.from({length:16},()=>settle(first)));
   assert.equal(r.filter(x=>x.status==='applied').length,1);assert.equal(await balance(STARTER_PELT),1);

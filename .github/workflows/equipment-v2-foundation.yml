@@ -1,0 +1,84 @@
+name: Equipment 2.0 isolated foundation
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
+      - 'apps/mobile/src/content/equipment-v2-*.ts'
+      - 'apps/mobile/src/core/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/src/core/equipment-crafting-v2-*.ts'
+      - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/tsconfig.equipment-v2-preview.json'
+      - 'backend/src/server/equipment/equipment-crafting-v2-*'
+      - 'backend/src/server/equipment/__tests__/equipment-crafting-v2-*'
+      - 'backend/src/server/equipment/equipment-v2-exclusive-acquisition-policy.mjs'
+      - 'backend/tsconfig.json'
+      - 'backend/tsconfig.equipment-v2-foundation.json'
+      - 'tools/choice-equipment-source-review.mjs'
+      - 'tools/test-choice-equipment-source-review.mjs'
+      - '.github/workflows/equipment-v2-foundation.yml'
+  workflow_dispatch:
+
+jobs:
+  equipment-foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - name: Install backend
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Install mobile preview dependencies
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
+      - name: Prove isolated Equipment slice has no Combat V2 import
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n -E "from ['\"][^'\"]*combat/v2|require\(['\"][^'\"]*combat/v2|import\(['\"][^'\"]*combat/v2"             backend/src/server/equipment/equipment-crafting-v2-*             backend/src/server/equipment/__tests__/equipment-crafting-v2-*             apps/mobile/src/core/equipment-crafting-v2-*             apps/mobile/src/content/equipment-v2-*; then
+            echo "Equipment foundation must not depend on Combat V2."
+            exit 1
+          fi
+      - name: Compile isolated Equipment server foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
+      - name: Run Equipment foundation tests
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=(.equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-*.test.js)
+          test "${#tests[@]}" -gt 0
+          test -f .equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-game-state.test.js
+          for test_file in "${tests[@]}"; do
+            node "$test_file"
+          done
+      - name: Check standalone Equipment policies
+        working-directory: backend
+        run: |
+          node --check src/server/equipment/equipment-crafting-v2-blueprint-policy.mjs
+          node --check src/server/equipment/equipment-v2-exclusive-acquisition-policy.mjs
+      - name: Run mobile Equipment catalogue preview regression
+        working-directory: apps/mobile
+        run: |
+          node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-preview.json
+          node .eq2-browser-build/apps/mobile/tests/equipment-browser-v2-preview.js
+      - name: Keep preview detached from production routes
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n 'EquipmentCraftingV2CataloguePreview\|equipment-browser-v2-preview' App.tsx src/screens; then
+            exit 1
+          fi

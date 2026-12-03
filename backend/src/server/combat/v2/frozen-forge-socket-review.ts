@@ -7,7 +7,7 @@ import type {CombatantDefinition,CombatStats} from '../types';
 import type {VerifiedSkillBuildV2} from './skill-effects';
 import {compileRealFrozenForgeActorV2,type TrustedFrozenForgeCombatSourceV2} from './equipment-frozen-forge-bridge';
 import {reviewPermanentGemSourcesV2} from './permanent-gem-source-review';
-import {GEM_BALANCE_REVIEW_V2,type GemBalanceReviewPolicyV2} from '../../equipment/gems/gem-catalog-v1';
+import {GEM_BALANCE_REVIEW_V2,type GemBalanceReviewPolicyV2} from '../../equipment/gems/gem-catalog-v2-review';
 import type {V2GemSidecarState} from '../../equipment/equipment-crafting-v2-gem-sidecar-types';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 

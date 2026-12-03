@@ -1,5 +1,5 @@
 /** Disposable base gathering pilot, compatible with the balanced/no-bonus
- * yield stream of tools/gathering-v2-settlement-review.mjs. No production
+ * yield stream of the isolated gathering reference fixtures. No production
  * travel, item grant, rare loot, gathering XP or equipment modifier authority.
  */
 import {createHmac,createHash} from 'node:crypto';
@@ -11,7 +11,7 @@ import {lockOwner} from './equipment-crafting-v2-training-sql';
 import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 export const TRAINING_GATHERING_RELEASED=false as const;
-const source=(nodeId:string,draftItemId:string,skill:'herbalism'|'mining',level:number,seconds:number,zoneId:string,areaId:string|null)=>Object.freeze({
+const source=(nodeId:string,draftItemId:string,skill:'herbalism'|'mining'|'woodcutting',level:number,seconds:number,zoneId:string,areaId:string|null)=>Object.freeze({
  nodeId,draftItemId,itemId:resolveFrostmarchSourceIdentity(nodeId,skill,draftItemId)??draftItemId,skill,level,seconds,zoneId,areaId,
 });
 export const TRAINING_GATHER_SOURCES=Object.freeze([
@@ -23,6 +23,13 @@ export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('EQ2_GATHER_NODE_GATHER_FROST_SALT','EQ2_GATHER_FROST_SALT','mining',46,145,'FROSTMARCH','ZONE_011'),
  source('SUNSTONE_OUTCROP','SUNSTONE_ORE','mining',requireCoreTrainingEntry('mining',3,'SUNSTONE_OUTCROP'),80,'SUNSCAR','ZONE_006'),
  source('EQ2_GLASSBOUND_DUST_SEAM','EQ2_GLASSBOUND_DUST','mining',34,120,'SUNSCAR','ZONE_007'),
+ source('GREENFIELDS_COPPER_OUTCROP','COPPER_ORE','mining',1,35,'GREENFIELDS',null),
+ source('ASTER_IRON_VEIN','ASTER_IRON_ORE','mining',8,55,'OLD_MINES',null),
+ source('FROSTIRON_VEIN','FROSTIRON','mining',46,130,'FROSTMARCH','ZONE_011'),
+ source('GREENWOOD_TREE','GREENWOOD_LOG','woodcutting',1,35,'GREENFIELDS',null),
+ source('IRONWOOD_TREE','IRONWOOD_LOG','woodcutting',7,55,'IRONWOOD',null),
+ source('DUNEWOOD_TREE','DUNEWOOD','woodcutting',26,80,'SUNSCAR','ZONE_006'),
+ source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,130,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
 type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};
@@ -41,9 +48,9 @@ export async function beginTrainingGather(db:StarterSqlDatabase,p:StarterPrincip
   const old=(await sql.query<Stored>('select run,status from eq2_starter_qa.training_gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,activityId])).rows[0];
   if(old){if(old.run.characterId!==p.characterId||old.run.source.nodeId!==nodeId||old.run.keyDigest!==keyDigest)fail('activity_collision');return {replayed:true,...old};}
   const source=TRAINING_GATHER_SOURCES.find(s=>s.nodeId===nodeId);if(!source)return fail('unknown_node');
-  const access=(await sql.query<{herbalism_xp:string;mining_xp:string}>('select w.herbalism_xp::text,w.mining_xp::text from eq2_starter_qa.training_wallets w join eq2_starter_qa.training_gather_access a on a.character_id=w.character_id where w.character_id=$1 and a.node_id=$2 and a.safe_route_verified=true',[p.characterId,nodeId])).rows[0];
+  const access=(await sql.query<{herbalism_xp:string;mining_xp:string;woodcutting_xp:string}>('select w.herbalism_xp::text,w.mining_xp::text,w.woodcutting_xp::text from eq2_starter_qa.training_wallets w join eq2_starter_qa.training_gather_access a on a.character_id=w.character_id where w.character_id=$1 and a.node_id=$2 and a.safe_route_verified=true',[p.characterId,nodeId])).rows[0];
   if(!access)return fail('route_unavailable');
-  const xp=Number(source.skill==='herbalism'?access.herbalism_xp:access.mining_xp);
+  const xp=Number(source.skill==='herbalism'?access.herbalism_xp:source.skill==='mining'?access.mining_xp:access.woodcutting_xp);
   if(!int(xp)||professionLevelFromXpV2(xp)<source.level)fail('profession_level');
   if((await sql.query("select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status='reserved'",[p.characterId])).rows.length)fail('active_processing');
   if((await sql.query("select 1 from eq2_starter_qa.training_gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
@@ -86,7 +93,7 @@ export async function claimTrainingGather(db:StarterSqlDatabase,p:StarterPrincip
    if(credit.rows.length!==1)fail('output_overflow');
   }
   if(actions){
-   const column=r.source.skill==='herbalism'?'herbalism_xp':'mining_xp';
+   const column=r.source.skill==='herbalism'?'herbalism_xp':r.source.skill==='mining'?'mining_xp':'woodcutting_xp';
    const xp=await sql.query('update eq2_starter_qa.training_wallets set '+column+'='+column+'+$2::bigint,overall_xp=overall_xp+$3::bigint where character_id=$1 and '+column+'<=9007199254740991-$2::bigint and overall_xp<=9007199254740991-$3::bigint returning character_id',[p.characterId,professionXp,overallXp]);
    if(xp.rows.length!==1)fail('xp_overflow');
   }

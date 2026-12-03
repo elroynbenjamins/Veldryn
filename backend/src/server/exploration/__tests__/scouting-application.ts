@@ -24,6 +24,15 @@ assert.throws(()=>parseScoutingDispatchBody({requestId:'request_03',kind:'survey
 assert.throws(()=>parseScoutingDispatchBody({requestId:'request_04',kind:'practice',routeId:'r',companionIds:[],trainingMinutes:7}),/INVALID_TRAINING_DURATION/);
 assert.throws(()=>parseScoutingDispatchBody({requestId:'request_05',kind:'camp',missionId:'m',companionIds:['x','x'],earnExplorationXp:false,food:[]}),/INVALID_COMPANION_TEAM/);
 assert.deepEqual(parseScoutingClaimBody({requestId:'request_06',assignmentId:'CA_1'}),{requestId:'request_06',assignmentId:'CA_1'});
+// Server authority: reject coercion, ambiguous nonces and client-controlled settlement fields.
+const routeBody={requestId:'request_11',kind:'route',routeId:'scout2:SCOUT_GREENFIELDS',companionIds:[]};
+for(const requestId of ['request:11',' request_11','request_11 ','request/11'])assert.throws(()=>parseScoutingDispatchBody({...routeBody,requestId}),/INVALID_REQUEST_ID/);
+for(const trainingMinutes of ['5',[5],true,null])assert.throws(()=>parseScoutingDispatchBody({...routeBody,kind:'practice',trainingMinutes}),/INVALID_TRAINING_DURATION/);
+for(const quantity of ['34',[34],true,null])assert.throws(()=>parseScoutingDispatchBody({requestId:'request_12',kind:'camp',missionId:'m',companionIds:['x'],earnExplorationXp:false,food:[{itemId:'TRAVEL_RATION',quantity}]}),/INVALID_FOOD/);
+for(const fields of [{xp:100000},{reward:{gold:10000}},{nowMs:0},{accountId:'other'},{trainingMinutes:5}])assert.throws(()=>parseScoutingDispatchBody({...routeBody,...fields}),/INVALID_REQUEST_FIELDS/);
+assert.throws(()=>parseScoutingClaimBody({requestId:'request_13',assignmentId:'CA_1',reward:{gold:10000}}),/INVALID_REQUEST_FIELDS/);
+assert.throws(()=>parseScoutingDispatchBody({requestId:'request_14',kind:'camp',missionId:'m',companionIds:['x'],earnExplorationXp:false,food:[{itemId:'TRAVEL_RATION',quantity:1,healingHp:99999}]}),/INVALID_REQUEST_FIELDS/);
+assert.deepEqual(parseScoutingDispatchBody(routeBody),{requestId:'request_11',command:{kind:'route',routeId:'scout2:SCOUT_GREENFIELDS',companionIds:[]}});
 const memory=new Memory(),service=new ScoutingApplicationService(memory),http=new ScoutingHttpApplication(service,()=>1234);
 void Promise.all([
  service.snapshot('a','c'),service.dispatch('a','c',{requestId:'request_07',kind:'route',routeId:'r',companionIds:[]},0),

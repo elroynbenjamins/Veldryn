@@ -1,0 +1,87 @@
+name: Verify Frostfall v77 production source (read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type VERIFY_V77_SOURCE_READ_ONLY
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: supabase-deploy-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: supabase-production
+    timeout-minutes: 15
+    steps:
+      - name: Require reviewed main workflow and exact confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$CONFIRMATION" = VERIFY_V77_SOURCE_READ_ONLY
+      - uses: actions/checkout@v4
+        with:
+          ref: 77c00d317f37516ac8042c596b68edac487f07b7
+          path: pinned
+          persist-credentials: false
+      - name: Verify pinned public source identity
+        run: |
+          set -euo pipefail
+          test "$(git -C pinned rev-parse HEAD)" = 77c00d317f37516ac8042c596b68edac487f07b7
+          test "$(git hash-object pinned/backend/supabase/functions/gameplay/index.ts)" = 82a14ab20cfe7601996a48e56a4e03625d10b46c
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Compare deployed source in an ephemeral private directory
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: nyjwigipamnvpdvpauuv
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::Production environment token is not configured"; exit 1; }
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/veldryn-source-check.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          expected="$GITHUB_WORKSPACE/pinned/backend/supabase/functions/gameplay/index.ts"
+          cd "$work"
+          supabase init > init.log 2>&1 || { echo "::error::CLI init failed"; exit 1; }
+          list_help="$(supabase functions list --help)"
+          download_help="$(supabase functions download --help)"
+          list_args=()
+          download_args=()
+          if grep -q -- '--project-ref' <<<"$list_help"; then list_args+=(--project-ref "$PROJECT_REF")
+          elif grep -q -- '--remote' <<<"$list_help"; then list_args+=(--remote="$PROJECT_REF")
+          else echo "::error::No explicit project selector"; exit 1; fi
+          if grep -q -- '--project-ref' <<<"$download_help"; then download_args+=(--project-ref "$PROJECT_REF")
+          elif grep -q -- '--remote' <<<"$download_help"; then download_args+=(--remote="$PROJECT_REF")
+          else echo "::error::No explicit download project selector"; exit 1; fi
+          grep -q -- '--use-api' <<<"$download_help" || { echo "::error::API download unsupported"; exit 1; }
+          snapshot() {
+            supabase functions list "${list_args[@]}" -o json 2> list-error.log | jq -eS '
+              (if type == "array" then . else .functions end)
+              | map(select(.slug == "gameplay" or .slug == "coop"))
+              | sort_by(.slug)
+            '
+          }
+          snapshot > before.json
+          jq -e 'length == 2 and
+            any(.[]; .slug == "gameplay" and (.version|tostring) == "77" and .status == "ACTIVE" and .verify_jwt == false and .ezbr_sha256 == "fbe740f4d797ea09a91335cdf708308e0dfe75262e91bc101240370ac232daf5") and
+            any(.[]; .slug == "coop" and (.version|tostring) == "46" and .status == "ACTIVE" and .verify_jwt == false)' before.json >/dev/null || { echo "::error::Production metadata drifted"; exit 1; }
+          supabase functions download gameplay "${download_args[@]}" --use-api > download.log 2>&1 || { echo "::error::Read-only source download failed"; exit 1; }
+          snapshot > after.json
+          cmp -s before.json after.json || { echo "::error::Deployment changed during verification"; exit 1; }
+          source="supabase/functions/gameplay"
+          test -s "$source/index.ts"
+          test -z "$(find "$source" -type l -print -quit)"
+          test "$(find "$source" -type f | wc -l)" -eq 1
+          cmp -s "$source/index.ts" "$expected" || { echo "::error::Live source does not match pinned v77. Do not deploy the hotfix."; exit 1; }
+          echo "PASS: exact live gameplay v77 source matches reviewed repository baseline."
+          echo "## Production source verification: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pinned baseline: 77c00d317f37516ac8042c596b68edac487f07b7; production gameplay v77 and co-op v46 metadata unchanged." >> "$GITHUB_STEP_SUMMARY"
+          echo "No deployed source, database state, credentials or private artifacts uploaded. No deploy performed. Retain the separate private local rollback capture before any production change." >> "$GITHUB_STEP_SUMMARY"

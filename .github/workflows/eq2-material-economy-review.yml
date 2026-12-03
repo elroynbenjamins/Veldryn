@@ -105,6 +105,9 @@ jobs:
       - name: Install locked backend dependencies for generated catalogue SQL test
         working-directory: backend
         run: pnpm install --frozen-lockfile
+      - name: Install locked mobile dependencies required by foundation types
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
       - name: Compile isolated Equipment server foundation
         working-directory: backend
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json

@@ -32,7 +32,7 @@ jobs:
       - name: Exercise full settings HTTP command and mobile validation regressions
         run: |
           node backend/dist/online/backend/online/tests/gameplay.js
-          node tools/run-mobile-tests.mjs claim-and-settings-regressions
+          node tools/run-mobile-tests.mjs claim-and-settings-regressions faith forge-mastery daily-supplies supply-journey-forge-speed
       - name: Save generated candidate only
         run: |
           git diff --name-only | grep -vE '^backend/supabase/functions/(gameplay|coop)/index\.ts

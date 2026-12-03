@@ -8,8 +8,8 @@ import {
 
 const owner={accountId:'qa-account',characterId:'qa-hero'};
 const other={accountId:'other-account',characterId:'other-hero'};
-const victory=(id:string):StarterCompletedSource=>({...owner,id,kind:'combat_reward',completed:true,completedAtMs:2000,monsterId:'MOSS_RAT',victory:true});
-const process=(id:string):StarterCompletedSource=>({...owner,id,kind:'processing_claim',completed:true,completedAtMs:23000,startedAtMs:2000,processId:STARTER_LEATHER_PROCESS.id,professionLevelAtStart:1,batches:1});
+const victory=(id:string):Extract<StarterCompletedSource,{kind:'combat_reward'}>=>({...owner,id,kind:'combat_reward',completed:true,completedAtMs:2000,monsterId:'MOSS_RAT',victory:true});
+const processing=(id:string):Extract<StarterCompletedSource,{kind:'processing_claim'}>=>({...owner,id,kind:'processing_claim',completed:true,completedAtMs:23000,startedAtMs:2000,processId:STARTER_LEATHER_PROCESS.id,professionLevelAtStart:1,batches:1});
 const key=(x:StarterSourceLocator)=>x.kind+':'+x.id;
 const sources=new Map<string,StarterCompletedSource>();
 const add=(x:StarterCompletedSource)=>{sources.set(key(x),x);return {kind:x.kind,id:x.id};};
@@ -53,7 +53,7 @@ async function run(){
  assert.equal(isStarterMaterialId(STARTER_LEATHER),true);
  const first=add(victory('first'));
  const second=add(victory('second'));
- const claim=add(process('leather'));
+ const claim=add(processing('leather'));
  const retries=await Promise.all(Array.from({length:16},()=>settleStarterMaterialPilot(store,owner,first)));
  assert.equal(retries.filter(r=>r.status==='applied').length,1);
  assert.equal(state.balances['qa-hero'][STARTER_PELT],1);
@@ -75,8 +75,8 @@ async function run(){
  await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...victory('defeat'),victory:false})),/ineligible_combat/);
  await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...victory('wrong-monster'),monsterId:'FIELD_WISP'})),/ineligible_combat/);
  await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...victory('old'),completedAtMs:1000})),/unverified_source/);
- await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...process('too-early'),completedAtMs:21000})),/ineligible_processing/);
- await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...process('bad-level'),professionLevelAtStart:0})),/ineligible_processing/);
+ await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...processing('too-early'),completedAtMs:21000})),/ineligible_processing/);
+ await assert.rejects(()=>settleStarterMaterialPilot(store,owner,add({...processing('bad-level'),professionLevelAtStart:0})),/ineligible_processing/);
  await assert.rejects(()=>settleStarterMaterialPilot(store,owner,{kind:'combat_reward',id:'invented'}),/unverified_source/);
  // Changing a persisted source under an existing receipt cannot cause another grant.
  add({...victory('first'),completedAtMs:3000});

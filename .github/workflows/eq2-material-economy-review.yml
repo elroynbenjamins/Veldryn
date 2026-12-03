@@ -14,6 +14,7 @@ on:
       - 'apps/mobile/src/content/skills.ts'
       - 'apps/mobile/src/content/herbalism.ts'
       - 'backend/src/server/content/*region-v2*.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-*manifest.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -68,6 +69,10 @@ jobs:
         run: |
           node tools/review-eq2-core-release-gaps.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-core-gaps.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-core-gaps.json","utf8")); console.log(JSON.stringify({status:d.status,tiers:d.tierResults,sourceGaps:d.sourceGaps.map(x=>({id:x.id,distinctPieces:x.distinctPieces,classification:x.classification}))},null,2));'
+      - name: Reconcile exact launch design against checked-out server crafting manifest
+        run: |
+          node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-server-registration.json
+          node -e 'const d=require("/tmp/eq2-server-registration.json"); console.log(JSON.stringify({status:d.status,designCount:d.designCount,serverFoundationCount:d.serverFoundationCount,exactRecipeCount:d.exactRecipeCount,missingFoundationCount:d.missingFoundationCount,tiers:d.tiers,extraServer:d.extraServer},null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -164,7 +164,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    ]);
   }
   const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
-   if(!body||!command)return json(compactWire?await encodeGameplayWireV1(readSnapshot,accountId,knownWireToken,null,false,hash):readSnapshot);
+   if(!body||!command)return json(compactWire?await encodeGameplayWireV1(readSnapshot,accountId,knownWireToken,null,false,hash).catch(()=>readSnapshot):readSnapshot);
   if(body.expectedVersion!==loaded.version){
    // Another request may commit this key between the first receipt read and state read.
    const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
@@ -172,7 +172,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
   }
   // Compare the exact projected baseline before any command can mutate state.
-  const wireBase=compactWire?await matchingWireBaselineV1(readSnapshot,accountId,knownWireToken,hash):null;
+  const wireBase=compactWire?await matchingWireBaselineV1(readSnapshot,accountId,knownWireToken,hash).catch(()=>null):null;
   if(command.type==='roster_delete'){
    const characterId=(command.args as {id:string}).id;
    const guard=await services.rpc<{blocked:boolean;reason?:string}>('character_delete_coop_guard_server_v1',{p_account_id:accountId,p_character_id:characterId});
@@ -228,6 +228,6 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   await recordOutcome('committed');
   // Compact only the HTTP response after the full authoritative receipt commits.
   // Earlier replay/conflict/private-view branches retain their existing wire shapes.
-  return json(compactWire?await encodeGameplayWireV1(committed,accountId,knownWireToken,wireBase,true,hash):committed);
+  return json(compactWire?await encodeGameplayWireV1(committed,accountId,knownWireToken,wireBase,true,hash).catch(()=>committed):committed);
  }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
 };}

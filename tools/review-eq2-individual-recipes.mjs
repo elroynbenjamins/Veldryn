@@ -101,6 +101,27 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
   }
  }
  assert.equal(result.length,469);
+ // Deterministic T5 assembly budget, based on the actual T4 foundation
+ // slot medians, not on raw-unit counts across unlike material families.
+ // Rare pieces already have a signature and blueprint acquisition cost.
+ // Do not add a second premium or alternative recipe.
+ const median=values=>{const a=[...values].sort((a,b)=>a-b);assert(a.length);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;};
+ const t4=result.filter(r=>r.tier===4);
+ const slotEconomics=Object.fromEntries(Object.keys(slotScale).map(slot=>{
+  const peers=t4.filter(r=>r.slot===slot);
+  assert(peers.length>0&&peers.every(r=>['gold','xp','seconds'].every(k=>Number.isSafeInteger(r[k])&&r[k]>0)));
+  const base={gold:median(peers.map(r=>r.gold)),xp:median(peers.map(r=>r.xp)),seconds:median(peers.map(r=>r.seconds))};
+  return [slot,{peers:peers.length,base,gold:Math.max(100,Math.round(base.gold*1.15/100)*100),xp:Math.round(base.xp*1.20),seconds:Math.round(base.seconds*1.20)}];
+ }));
+ for(const r of result.filter(r=>r.tier===5)){
+  const e=slotEconomics[r.slot];assert(e);
+  assert(['smithing','tailoring'].includes(r.profession)&&Number.isSafeInteger(r.professionLevel)&&r.professionLevel>0);
+  assert(r.gold===null&&r.xp===null&&r.seconds===null);
+  Object.assign(r,{gold:e.gold,xp:e.xp,seconds:e.seconds,economicsPolicy:'eq2-t5-slot-median-v1'});
+ }
+ assert.equal(result.filter(r=>r.tier===5).length,96);
+ assert.equal(result.filter(r=>r.tier===5&&r.blueprintRequired).length,20);
+ assert(result.every(r=>['gold','xp','seconds','professionLevel'].every(k=>Number.isSafeInteger(r[k])&&r[k]>0)&&['smithing','tailoring'].includes(r.profession)));
  const byPiece=new Map();
  for(const r of result){const a=byPiece.get(r.pieceId)??[];a.push(r);byPiece.set(r.pieceId,a);}
  assert.equal(byPiece.size,469);
@@ -109,7 +130,7 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
   const rows=result.filter(r=>r.tier===tier),types=rows.map(r=>Object.keys(r.raw).length);
   return {tier,routes:rows.length,pieces:new Set(rows.map(r=>r.pieceId)).size,meanRawTypes:round(types.reduce((a,b)=>a+b,0)/types.length),minRawTypes:Math.min(...types),maxRawTypes:Math.max(...types),rareRoutes:rows.filter(r=>r.rareIds.length).length};
  });
- return {status:'REVIEW_ONLY_NOT_AUTHORIZED',pieces:byPiece.size,routes:result.length,recipePolicy:'one_per_item',retiredHistoricalAlternateRoutes:373,preservedDungeonDrops:walk.rows.filter(r=>r.acquisition==='dungeon_drop_candidate').length,tiers,recipes:result,limits:'Initial slot-scaled quantities, not balanced effort. No source registration, drop rates, profession or cross-profession feasibility, rare blueprint drop chance, T5 Gold/XP/time or unique premium validated. One canonical foundation route per craftable identity; historical alternatives excluded. Raw batch totals assume zero stock and one recipe; set-wide batching differs. T1-T4 original Gold/XP/time retained; T5 unresolved.'};
+ return {status:'REVIEW_ONLY_NOT_AUTHORIZED',pieces:byPiece.size,routes:result.length,recipePolicy:'one_per_item',retiredHistoricalAlternateRoutes:373,preservedDungeonDrops:walk.rows.filter(r=>r.acquisition==='dungeon_drop_candidate').length,tiers,t5Economics:{policy:'eq2-t5-slot-median-v1',goldMultiplier:1.15,xpMultiplier:1.20,durationMultiplier:1.20,slots:slotEconomics,releaseEnabled:false},recipes:result,limits:'Initial slot-scaled quantities, not balanced effort. No source registration, drop rates, profession or cross-profession feasibility, rare blueprint drop chance or end-to-end acquisition balance validated. T5 assembly economics are modeled against T4 slot medians. One canonical foundation route per craftable identity; historical alternatives excluded. Raw batch totals assume zero stock and one recipe; set-wide batching differs. T1-T4 original Gold/XP/time retained; T5 has one proposed slot-based assembly budget.'};
 }
 /** Compare recursively expanded raw demand, not just displayed components.
  * Quantities are per-design zero-stock estimates, never player demand forecasts.

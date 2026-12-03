@@ -3,6 +3,7 @@
  * travel, item grant, rare loot, gathering XP or equipment modifier authority.
  */
 import {createHmac,createHash} from 'node:crypto';
+import {TRAINING_RARE_POLICY,freezeTrainingRareTerms,type TrainingRareTerms} from './equipment-crafting-v2-training-rare';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 import {requireCoreTrainingEntry} from '../progression/v2/core-profession-entry-review';
 import {resolveFrostmarchSourceIdentity} from './equipment-crafting-v2-training-catalogue';
@@ -32,9 +33,9 @@ export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,90,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
-export type TrainingGatherRun=StarterPrincipal&{legacyToolEffects?:ReturnType<typeof import('./equipment-crafting-v2-training-legacy-tools').previewLegacyTrainingToolEffects>;activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};
+export type TrainingGatherRun=StarterPrincipal&{rareTerms?:TrainingRareTerms;legacyToolEffects?:ReturnType<typeof import('./equipment-crafting-v2-training-legacy-tools').previewLegacyTrainingToolEffects>;activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};
 type Stored={run:TrainingGatherRun;status:'active'|'stopped'};
-export type TrainingGatherResult={itemId:string;quantity:number;actions:number;professionXp:number;overallXp:number;next:TrainingGatherRun;stopped:boolean;discardedMs:number};
+export type TrainingGatherResult={rare?:{itemId:string;quantity:number};itemId:string;quantity:number;actions:number;professionXp:number;overallXp:number;next:TrainingGatherRun;stopped:boolean;discardedMs:number};
 const fail=(s:string):never=>{throw Error('eq2_training_gather_'+s);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -48,15 +49,18 @@ export function calculateTrainingGatherReceipt(r:TrainingGatherRun,stop:boolean,
  const elapsed=now-r.lastClaimAtMs,eligible=Math.min(cap,elapsed),cycleMs=r.cycleMs;
  const progress=r.remainderMs+eligible,actions=Math.floor(progress/cycleMs);
  if(!int(r.ordinal+actions)||!int(r.revision+1))fail('counter_overflow');
- let quantity=0;
+ const rare=r.rareTerms;
+ if(rare){const expected=freezeTrainingRareTerms(r.source,rare.toolRareBps);if(rare.policy!==TRAINING_RARE_POLICY||rare.nodeId!==expected.nodeId||rare.itemId!==expected.itemId||rare.chanceBps!==expected.chanceBps)return fail('invalid_rare_terms');}
+ let quantity=0,rareQuantity=0;
  for(let i=0;i<actions;i++){
   const key=JSON.stringify([r.accountId,r.characterId,r.activityId,r.source.nodeId,r.startedAtMs,r.ordinal+i,'yield']);
   quantity+=1+Math.floor(createHmac('sha256',serviceKey).update(key).digest().readUInt32BE(0)/4294967296*2);
+  if(rare){const rareKey=JSON.stringify([r.accountId,r.characterId,r.activityId,r.source.nodeId,r.startedAtMs,r.ordinal+i,'rare']);if(createHmac('sha256',serviceKey).update(rareKey).digest().readUInt32BE(0)/4294967296<rare.chanceBps/10000)rareQuantity++;}
  }
  const next:TrainingGatherRun={...r,lastClaimAtMs:now,ordinal:r.ordinal+actions,revision:r.revision+1,remainderMs:stop?0:progress%cycleMs};
  const professionXp=actions*r.professionXpPerAction,overallXp=actions*r.overallXpPerAction;
  if(!int(professionXp)||!int(overallXp))return fail('xp_overflow');
- return {itemId:r.source.itemId,quantity,actions,professionXp,overallXp,next,stopped:stop,discardedMs:elapsed-eligible};
+ return {...(rare?{rare:{itemId:rare.itemId,quantity:rareQuantity}}:{}),itemId:r.source.itemId,quantity,actions,professionXp,overallXp,next,stopped:stop,discardedMs:elapsed-eligible};
 }
 export async function beginTrainingGather(db:StarterSqlDatabase,p:StarterPrincipal,activityId:string,nodeId:string,now:number,serviceKey:string){
  if(!id(activityId)||!id(nodeId))fail('invalid_request');

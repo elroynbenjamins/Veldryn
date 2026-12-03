@@ -88,8 +88,8 @@ export async function advanceSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,
  validate(p,requestId,expectedRevision,now);trainingGatherKeyDigest(key);
  return db.transaction(async sql=>{
   const {s}=await load(sql,p,now);
-  const old=(await sql.query<{receipt:Receipt;expected_revision:string}>('select receipt,expected_revision::text from eq2_save_qa.activity_queue_receipts where character_id=$1 and request_id=$2',[p.characterId,requestId])).rows[0];
-  if(old){if(Number(old.expected_revision)!==expectedRevision)fail('request_collision');return {replayed:true,receipt:old.receipt};}
+  const old=(await sql.query<{receipt:Receipt;expected_revision:string;operation:string}>('select receipt,expected_revision::text,operation from eq2_save_qa.activity_queue_receipts where character_id=$1 and request_id=$2',[p.characterId,requestId])).rows[0];
+  if(old){if(old.operation!=='advance'||Number(old.expected_revision)!==expectedRevision)fail('request_collision');return {replayed:true,receipt:old.receipt};}
   if(s.revision!==expectedRevision)fail('stale_revision');
   if(now<s.lastAdvancedAtMs)fail('clock_regression');
   if(!s.active)await ensureNoManualActivity(sql,p);
@@ -128,6 +128,84 @@ export async function advanceSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,
   const v=await readSaveTrainingSnapshot(sql,p),receipt:Receipt={state:s,completed,interrupted,discardedMs,saveRevision:v.revision};
   await persist(sql,p,s);
   one((await sql.query('insert into eq2_save_qa.activity_queue_receipts(character_id,request_id,expected_revision,receipt) values($1,$2,$3,$4::jsonb) returning request_id',[p.characterId,requestId,expectedRevision,JSON.stringify(receipt)])).rows,'receipt_write');
+  return {replayed:false,receipt};
+ });
+}
+
+/** Pending entries never hold resources. Their original entry ID remains
+ * consumed forever, even if removed or resized. Active terms are immutable. */
+export type SaveQueueEdit=
+ |{kind:'remove';entryId:string}
+ |{kind:'duration';entryId:string;durationSeconds:number}
+ |{kind:'reorder';entryIds:readonly string[]}
+ |{kind:'cancel-active';entryId:string};
+type EditReceipt=Receipt&{edit:SaveQueueEdit;removed:string[];cancelled:string[]};
+function canonicalEdit(edit:SaveQueueEdit):SaveQueueEdit{
+ if(!edit||typeof edit!=='object')return fail('invalid_edit');
+ if(edit.kind==='reorder'){
+  if(!Array.isArray(edit.entryIds)||edit.entryIds.length>3||edit.entryIds.some(x=>!id(x))||new Set(edit.entryIds).size!==edit.entryIds.length)return fail('invalid_order');
+  return {kind:'reorder',entryIds:[...edit.entryIds]};
+ }
+ if(!id(edit.entryId))return fail('invalid_edit');
+ if(edit.kind==='duration'){
+  if(!int(edit.durationSeconds)||edit.durationSeconds<1||edit.durationSeconds>TRAINING_QUEUE_MAX_SECONDS)return fail('invalid_duration');
+  return {kind:'duration',entryId:edit.entryId,durationSeconds:edit.durationSeconds};
+ }
+ if(edit.kind==='remove'||edit.kind==='cancel-active')return {kind:edit.kind,entryId:edit.entryId};
+ return fail('invalid_edit');
+}
+/** Edit pending tasks only at a settled clock boundary. Cancellation settles
+ * exactly the selected active child up to the trusted clock/offline cap, and
+ * never starts the tail implicitly. Completed-at-boundary work is a claim,
+ * not a refund. Keep the queue edit receipt and all child writes atomic. */
+export async function editSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,expectedRevision:number,rawEdit:SaveQueueEdit,now:number,key:string){
+ validate(p,requestId,expectedRevision,now);trainingGatherKeyDigest(key);
+ const edit=canonicalEdit(rawEdit),fingerprint=JSON.stringify(edit);
+ return db.transaction(async sql=>{
+  const {s}=await load(sql,p,now);
+  const old=(await sql.query<{receipt:EditReceipt;expected_revision:string;operation:string;fingerprint:string|null}>('select receipt,expected_revision::text,operation,fingerprint from eq2_save_qa.activity_queue_receipts where character_id=$1 and request_id=$2',[p.characterId,requestId])).rows[0];
+  if(old){if(old.operation!=='edit'||old.fingerprint!==fingerprint||Number(old.expected_revision)!==expectedRevision)fail('request_collision');return {replayed:true,receipt:old.receipt};}
+  if(s.revision!==expectedRevision)fail('stale_revision');
+  if(now<s.lastAdvancedAtMs)fail('clock_regression');
+  const removed:string[]=[],cancelled:string[]=[],completed:string[]=[],interrupted:string[]=[];
+  let discardedMs=0;
+  if(edit.kind==='cancel-active'){
+   const a=s.active;
+   if(!a||a.entry.id!==edit.entryId)return fail('active_entry_mismatch');
+   const end=Math.min(now,s.lastAdvancedAtMs+TRAINING_QUEUE_OFFLINE_MS);
+   discardedMs=now-end;
+   const at=Math.min(end,a.endsAtMs);
+   await settle(sql,p,a,at,true,key);
+   if(at===a.endsAtMs)completed.push(a.entry.id);
+   else {cancelled.push(a.entry.id);if(discardedMs>0)interrupted.push(a.entry.id);}
+   s.active=null;s.blocked=null;s.lastAdvancedAtMs=now;
+  }else{
+   if((s.active||s.pending.length)&&now!==s.lastAdvancedAtMs)fail('advance_required');
+   if(!s.active)await ensureNoManualActivity(sql,p);
+   const previousHead=s.pending[0]?.id;
+   if(edit.kind==='reorder'){
+    const byId=new Map(s.pending.map(e=>[e.id,e]));
+    if(edit.entryIds.length!==s.pending.length||edit.entryIds.some(x=>!byId.has(x)))fail('invalid_order');
+    s.pending=edit.entryIds.map(x=>byId.get(x)!);
+   }else{
+    const i=s.pending.findIndex(e=>e.id===edit.entryId);
+    if(i<0)fail('pending_entry_not_found');
+    if(edit.kind==='remove'){removed.push(edit.entryId);s.pending.splice(i,1);}
+    else if(edit.kind==='duration'){
+     const entry={...s.pending[i],durationSeconds:edit.durationSeconds};validateEntry(entry);
+     if(!int(now+entry.durationSeconds*1000))fail('invalid_duration');
+     s.pending[i]=entry;
+    }
+   }
+   if(s.pending[0]?.id!==previousHead||!s.pending.length||edit.kind==='duration'&&edit.entryId===previousHead)s.blocked=null;
+   s.lastAdvancedAtMs=now;
+  }
+  if(!int(s.revision+1))fail('revision_overflow');
+  s.revision++;
+  const v=await readSaveTrainingSnapshot(sql,p);
+  const receipt:EditReceipt={state:s,completed,interrupted,discardedMs,saveRevision:v.revision,edit,removed,cancelled};
+  await persist(sql,p,s);
+  one((await sql.query("insert into eq2_save_qa.activity_queue_receipts(character_id,request_id,expected_revision,receipt,operation,fingerprint) values($1,$2,$3,$4::jsonb,'edit',$5) returning request_id",[p.characterId,requestId,expectedRevision,JSON.stringify(receipt),fingerprint])).rows,'receipt_write');
   return {replayed:false,receipt};
  });
 }

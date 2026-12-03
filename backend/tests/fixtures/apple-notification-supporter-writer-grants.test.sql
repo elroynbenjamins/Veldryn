@@ -260,6 +260,44 @@ begin
    (claim->>'leaseToken')::uuid,'done',receipt,false,null)<>'done'
  then raise exception 'ACTIVE_NOTIFICATION_NOT_FINISHED';end if;
 
+ -- A valid lease for a different account must not take over a chain
+ -- already owned by the first account or allocate a durable receipt.
+ insert into auth.users values('00000000-0000-4000-8000-000000000004',false);
+ insert into private.account_erasure_write_fence_candidate values
+  ('00000000-0000-4000-8000-000000000004',false);
+ insert into private.account_erasure_serial_gate_candidate(account_id)
+  values('00000000-0000-4000-8000-000000000004');
+ insert into private.apple_account_bindings_candidate(account_id,app_account_token)
+  values('00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000005');
+ perform private.apple_accept_notification_candidate(
+  '12345678-1234-4234-8234-123456789abc',repeat('9',64),now_ms-4000,'DID_RENEW',
+  'reconcile_subscription','00000000-0000-4000-8000-000000000004','1001','1009');
+ claim:=private.apple_notification_claim_kind_candidate('reconcile_subscription');
+ if claim->>'notificationId' is distinct from '12345678-1234-4234-8234-123456789abc'
+ then raise exception 'CROSS_OWNER_CLAIM_WRONG';end if;
+ execute 'set local role veldryn_apple_supporter_writer_candidate';
+ denied:=false;
+ begin
+  perform private.apple_notification_commit_supporter_candidate(
+   '12345678-1234-4234-8234-123456789abc',1,(claim->>'leaseToken')::uuid,
+   '1009','1009','1001',purchase_ms,signed_ms,active_expires,
+   null,renew_ms,1,null,false,true,observed_ms,repeat('9',64));
+ exception when raise_exception then
+  if sqlerrm<>'SUPPORTER_CHAIN_CONFLICT' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'CROSS_ACCOUNT_SUPPORTER_ACCEPTED';end if;
+ execute 'reset role';
+ if exists(select 1 from private.apple_transactions_candidate where transaction_id='1009')
+  or exists(select 1 from private.apple_commerce_projection_candidate where account_id='00000000-0000-4000-8000-000000000004')
+  or exists(select 1 from private.supporter_badge_progress_v2 where account_id='00000000-0000-4000-8000-000000000004')
+  or exists(select 1 from private.apple_subscription_requests_candidate where notification_id='12345678-1234-4234-8234-123456789abc')
+  or exists(select 1 from private.apple_notification_receipts_candidate where notification_id='12345678-1234-4234-8234-123456789abc')
+ then raise exception 'CROSS_ACCOUNT_SUPPORTER_WRITE_PERSISTED';end if;
+ perform private.apple_notification_finish_candidate(
+  '12345678-1234-4234-8234-123456789abc',1,(claim->>'leaseToken')::uuid,
+  'review',null,false,'owner_mismatch');
+
  -- New renewal transaction in the same original chain. Event tx is new;
  -- the status may point to a later signed transaction as well.
  perform private.apple_accept_notification_candidate(

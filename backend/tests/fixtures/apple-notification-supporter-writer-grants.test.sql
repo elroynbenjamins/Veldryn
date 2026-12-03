@@ -235,6 +235,13 @@ begin
    or has_function_privilege('veldryn_apple_permanent_writer_candidate',pf,'EXECUTE')
    or has_function_privilege('veldryn_apple_supporter_writer_candidate',sf,'EXECUTE')
    or pg_has_role(pgw,po,'MEMBER') or pg_has_role(sgw,so,'MEMBER')
+   or pg_has_role('veldryn_apple_interactive_permanent_login',po,'MEMBER')
+   or pg_has_role('veldryn_apple_interactive_supporter_login',so,'MEMBER')
+   or exists(select 1 from pg_roles where rolname in
+     (pgw,sgw,po,so,'veldryn_apple_interactive_permanent_login','veldryn_apple_interactive_supporter_login')
+     and (rolcanlogin or rolsuper or rolbypassrls or rolinherit or rolcreaterole or rolcreatedb))
+   or has_function_privilege(pgw,'private.apple_notification_commit_permanent_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,text)','EXECUTE')
+   or has_function_privilege(sgw,'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)','EXECUTE')
    or has_function_privilege('veldryn_apple_interactive_permanent_login',pf,'EXECUTE')
    or has_function_privilege('veldryn_apple_interactive_supporter_login',sf,'EXECUTE')
    or has_any_column_privilege(pgw,'auth.sessions','SELECT')
@@ -270,6 +277,18 @@ begin
     purchase_ms,signed_ms,active_expires,null,renew_ms,1,null,false,true,clock_timestamp());
    if result->>'disposition' is distinct from 'delivered'
    then raise exception 'RESTRICTED_SUPPORTER_NOT_DELIVERED';end if;
+   execute 'reset role';
+   execute 'set local role veldryn_apple_interactive_supporter_owner_candidate';
+   if exists(select 1 from private.apple_transactions_candidate where transaction_id='7501')
+   then raise exception 'INTERACTIVE_SUPPORTER_READ_PERMANENT';end if;
+   update private.apple_transactions_candidate set signed_ms=signed_ms+1 where transaction_id='7501';
+   if found then raise exception 'INTERACTIVE_SUPPORTER_CHANGED_PERMANENT';end if;
+   execute 'reset role';
+   execute 'set local role veldryn_apple_interactive_permanent_owner_candidate';
+   if exists(select 1 from private.apple_transactions_candidate where transaction_id='7502')
+   then raise exception 'INTERACTIVE_PERMANENT_READ_SUPPORTER';end if;
+   update private.apple_transactions_candidate set signed_ms=signed_ms+1 where transaction_id='7502';
+   if found then raise exception 'INTERACTIVE_PERMANENT_CHANGED_SUPPORTER';end if;
    execute 'reset role';
    if not exists(select 1 from private.apple_transactions_candidate where transaction_id='7501')
     or not exists(select 1 from private.apple_transactions_candidate where transaction_id='7502')

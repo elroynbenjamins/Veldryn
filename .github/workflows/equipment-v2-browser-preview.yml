@@ -14,6 +14,8 @@ on:
       - 'apps/mobile/tsconfig.equipment-v2-preview.json'
       - 'tools/audit-eq2-browser-art.cjs'
       - 'tools/audit-eq2-launch-material-art.cjs'
+      - 'tools/audit-eq2-blueprint-art.cjs'
+      - 'apps/mobile/src/components/ReviewBlueprintArtworkV2.tsx'
       - 'docs/art/eq2-*-*.json'
       - 'apps/mobile/src/theme/eq2-*.ts'
       - 'apps/mobile/src/components/ReviewMaterialArtworkV2.tsx'
@@ -68,6 +70,7 @@ jobs:
       - name: Verify resource coverage and private renderer contracts
         run: |
           node ../../tools/audit-eq2-launch-material-art.cjs
+          node ../../tools/audit-eq2-blueprint-art.cjs
           node tests/ui-v2-art-gesture-safety.cjs
       - name: Report exact-ID artwork coverage for the compiled browser
         run: node ../../tools/audit-eq2-browser-art.cjs > eq2-browser-art-coverage.json

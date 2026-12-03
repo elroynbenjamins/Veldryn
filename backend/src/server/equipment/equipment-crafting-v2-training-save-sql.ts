@@ -51,6 +51,47 @@ export async function assertNoParkedSaveWorkQA(sql:StarterSqlTransaction,p:Princ
   if(q.active!==null||q.pending.length>0)fail('parked_queue_not_drained');
  }
 }
+/** Read-only switch preflight in the caller's locked QA transaction.
+ * No switch, cancellation, refund, or activation is authorized by this result.
+ * A future writer must recheck inside its own atomic switch transaction.
+ */
+export async function reviewSaveCharacterSwitchQA(sql:StarterSqlTransaction,p:Principal,targetCharacterId:string,expectedRevision:number){
+ if(!id(p.accountId)||!id(p.characterId)||!id(targetCharacterId)||targetCharacterId===p.characterId||!int(expectedRevision))return fail('invalid_switch_request');
+ await lockSaveTrainingOwner(sql,p);
+ const row=one((await sql.query<{state:Json;revision:string}>('select state,revision::text from eq2_save_qa.saves where account_id=$1 and character_id=$2 for update',[p.accountId,p.characterId])).rows,'inactive_character');
+ if(number(row.revision)!==expectedRevision)return fail('stale_revision');
+ const state=obj(row.state),active=obj(state.character);
+ if(active.id!==p.characterId||!Array.isArray(state.otherCharacters)||state.otherCharacters.length>4)return fail('invalid_switch_roster');
+ const parked=new Map<string,Json>();
+ for(const raw of state.otherCharacters){
+  const entry=obj(raw),character=obj(entry.character),characterId=character.id;
+  if(!id(characterId)||characterId===p.characterId||parked.has(characterId))return fail('invalid_switch_roster');
+  parked.set(characterId,entry);
+ }
+ const owned=(await sql.query<{id:string}>('select id from eq2_save_qa.characters where account_id=$1 order by id for update',[p.accountId])).rows;
+ if(owned.length!==parked.size+1||owned.some(r=>r.id!==p.characterId&&!parked.has(r.id)))return fail('invalid_switch_roster');
+ if(!parked.has(targetCharacterId))return fail('foreign_switch_target');
+ const blockers:{characterId:string;lane:string;reason:string}[]=[];
+ for(const [characterId,entry] of [[p.characterId,state] as const,...parked.entries()]){
+  const boundary=reviewGlobalActivityBoundary(entry);
+  for(const reason of boundary.reasons)blockers.push({characterId,lane:'legacy',reason});
+ }
+ const lanes=(await sql.query<{character_id:string;lane:string}>(
+  "select character_id,'processing' as lane from eq2_save_qa.jobs where account_id=$1 and terminal is null union all select character_id,'gathering' as lane from eq2_save_qa.gather_runs where account_id=$1 and status='active' union all select character_id,'assembly' as lane from eq2_save_qa.assembly_jobs where account_id=$1 and status='reserved'",
+  [p.accountId])).rows;
+ for(const lane of lanes)blockers.push({characterId:lane.character_id,lane:lane.lane,reason:'settlement_required'});
+ const queues=(await sql.query<{character_id:string;state:unknown}>('select q.character_id,q.state from eq2_save_qa.activity_queues q join eq2_save_qa.characters c on c.id=q.character_id where c.account_id=$1',[p.accountId])).rows;
+ for(const row of queues){
+  const q=obj(row.state);
+  if(!Array.isArray(q.pending)||!Object.prototype.hasOwnProperty.call(q,'active'))blockers.push({characterId:row.character_id,lane:'queue',reason:'invalid_queue'});
+  else{
+   if(q.active!==null)blockers.push({characterId:row.character_id,lane:'queue',reason:'active_child'});
+   if(q.pending.length)blockers.push({characterId:row.character_id,lane:'queue',reason:'pending_entries'});
+  }
+ }
+ blockers.sort((a,b)=>a.characterId.localeCompare(b.characterId)||a.lane.localeCompare(b.lane)||a.reason.localeCompare(b.reason));
+ return {accountId:p.accountId,fromCharacterId:p.characterId,toCharacterId:targetCharacterId,expectedRevision,blockers,activityDrained:blockers.length===0,authorizesSwitch:false as const,releaseEnabled:false as const};
+}
 export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Principal):Promise<Snapshot>{
  const s=one((await sql.query<{state:Json;revision:string}>('select state,revision::text from eq2_save_qa.saves where account_id=$1 and character_id=$2 for update',[p.accountId,p.characterId])).rows,'inactive_character');
  const w=one((await sql.query<{gold:string;smithing_xp:string;tailoring_xp:string;woodcutting_xp:string;alchemy_xp:string;overall_xp:string}>('select gold::text,smithing_xp::text,tailoring_xp::text,woodcutting_xp::text,alchemy_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id=$1 for update',[p.characterId])).rows,'missing_wallet');

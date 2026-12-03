@@ -23,3 +23,4 @@ jobs:
       - run: node tools/validate-equipment-t6-specialized-variants-review.mjs
       - run: node tools/validate-equipment-t6-percentage-gathering-review.mjs
       - run: node tools/validate-equipment-t6-ordinary-affix-review.mjs
+      - run: node tools/validate-equipment-t6-professions-loadout-review.mjs

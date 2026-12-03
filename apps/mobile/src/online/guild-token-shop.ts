@@ -1,3 +1,4 @@
+import {guildRewardAttentionCount} from '../core/screen-read-policy-v2';
 import {versionedFetch as fetch} from './versioned-fetch';
 import {guildConstructionBenefits,GUILD_SHOP_ITEM_QUALITY,GUILD_SHOP_QUALITY_TIER,type GuildShopQuality} from '../content/guild-construction-benefits';
 import {supabase,supabasePublicEndpoint,supabasePublicKey} from './supabase';
@@ -161,7 +162,7 @@ export async function loadOnlineGuildRewardAttention():Promise<number|null>{
   }
   const old=validateSnapshot(value);
   if(old.unavailableSections?.some(section=>section==='weeklyRewards'||section==='eventBonuses'))throw Error('Guild reward attention unavailable.');
-  return old.weeklyRewards.filter(row=>row.eligible&&!row.claimed).length+old.eventBonuses.filter(row=>!row.claimed).length;
+  return guildRewardAttentionCount(old.weeklyRewards,old.eventBonuses);
  }finally{clearTimeout(timeout);}
 }
 

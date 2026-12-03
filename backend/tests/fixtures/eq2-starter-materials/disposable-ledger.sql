@@ -1,0 +1,47 @@
+-- DISPOSABLE QA ONLY. Not a Supabase migration or production inventory.
+begin;
+create schema eq2_starter_qa;
+revoke all on schema eq2_starter_qa from public;
+create table eq2_starter_qa.materials (
+ id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER')),
+ name text not null,
+ kind text not null check(kind='stackable_material'),
+ tier int not null check(tier=1)
+);
+insert into eq2_starter_qa.materials values
+ ('EQ2_MOSS_RAT_PELT','Moss Rat Pelt','stackable_material',1),
+ ('EQ2_STARTER_SOFT_LEATHER','Starter Soft Leather','stackable_material',1);
+create table eq2_starter_qa.accounts (
+ id text primary key, activated_at_ms bigint check(activated_at_ms>=0)
+);
+create table eq2_starter_qa.characters (
+ id text primary key, account_id text not null references eq2_starter_qa.accounts(id),
+ unique(id,account_id)
+);
+create table eq2_starter_qa.completed_sources (
+ kind text not null check(kind in ('combat_reward','processing_claim')),
+ id text not null, account_id text not null, character_id text not null,
+ payload jsonb not null,
+ primary key(kind,id),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id),
+ check(jsonb_typeof(payload)='object')
+);
+create table eq2_starter_qa.receipts (
+ source_key text primary key, account_id text not null, character_id text not null,
+ receipt jsonb not null check(jsonb_typeof(receipt)='object'),
+ foreign key(character_id,account_id) references eq2_starter_qa.characters(id,account_id)
+);
+create table eq2_starter_qa.balances (
+ character_id text not null references eq2_starter_qa.characters(id),
+ material_id text not null references eq2_starter_qa.materials(id),
+ quantity bigint not null check(quantity between 0 and 9007199254740991),
+ primary key(character_id,material_id)
+);
+alter table eq2_starter_qa.materials enable row level security;
+alter table eq2_starter_qa.accounts enable row level security;
+alter table eq2_starter_qa.characters enable row level security;
+alter table eq2_starter_qa.completed_sources enable row level security;
+alter table eq2_starter_qa.receipts enable row level security;
+alter table eq2_starter_qa.balances enable row level security;
+revoke all on all tables in schema eq2_starter_qa from public;
+commit;

@@ -149,7 +149,16 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     </Animated.View>:null}
    </Animated.View>
   </View>
-  {(!sceneOnly||showVitals)&&fight?<View style={{paddingHorizontal:12,paddingVertical:10,gap:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
+  {sceneOnly&&showVitals&&fight?<View style={{paddingHorizontal:12,paddingVertical:8,flexDirection:'row',gap:12,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
+   {[{id:'player',label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good,available:true},{id:'enemy',label:monster.name,hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad,available:!fight.searching&&!fight.stoppedReason}].map(row=><View key={row.id} style={{flex:1,minWidth:0,gap:3}}>
+    <Text numberOfLines={1} style={{fontFamily:font,color:C.text,fontSize:11,fontWeight:'700'}}>{row.label}</Text>
+    <Text numberOfLines={1} style={{fontFamily:font,color:C.muted,fontSize:11,fontVariant:['tabular-nums']}}>{row.available?hpText(row.hp)+' / '+hpText(row.max):'—'}</Text>
+    <View accessible={row.available} accessibilityRole={row.available?'progressbar':undefined} accessibilityLabel={row.label+' HP'} accessibilityValue={row.available?{min:0,max:Math.max(1,row.max),now:Math.max(0,Math.min(row.max,row.hp))}:undefined} style={{height:6,borderRadius:3,overflow:'hidden',backgroundColor:C.line}}>
+     <View style={{height:'100%',width:(row.available?Math.max(0,Math.min(100,row.hp/Math.max(1,row.max)*100)):0)+'%' as `${number}%`,backgroundColor:row.color}}/>
+    </View>
+   </View>)}
+  </View>:null}
+  {!sceneOnly&&fight?<View style={{paddingHorizontal:12,paddingVertical:10,gap:8,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
    <Text style={{fontFamily:font,color:C.text,fontSize:12,fontWeight:'800'}}>{tr(fight.stoppedReason?'Combat stopped':fight.searching?'Searching for an encounter...':'Live combat')}</Text>
    {(fight.searching
       ?[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good}]

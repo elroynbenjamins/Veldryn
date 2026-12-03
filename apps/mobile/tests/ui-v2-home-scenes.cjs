@@ -14,7 +14,9 @@ assert.ok(review.includes("['idle','woodcutting','mining','fishing','combat']"))
 assert.ok(hunt.includes('useLiveHuntProjection(state,active,paused)'));
 assert.ok(read('src/components/useLiveHuntProjection.ts').includes('const subscribe=paused?inactiveStore.subscribe:store.subscribe'));
 assert.ok(home.includes('showVitals'));
-assert.ok(hunt.includes('(!sceneOnly||showVitals)&&fight'));
+assert.ok(hunt.includes('sceneOnly&&showVitals&&fight'));
+assert.ok(hunt.includes('!sceneOnly&&fight'));
+assert.ok(hunt.includes('available:!fight.searching&&!fight.stoppedReason'));
 assert.ok(hunt.includes('useMotionEnabled(state.settings.reduceMotion,active&&!paused)'));
 assert.ok(dungeon.includes('...(data.eventExpeditions??[])'));
 assert.doesNotMatch(home,/executeGameCommand|claimRewards\(|stopActivity\(|AsyncStorage|supabase/);

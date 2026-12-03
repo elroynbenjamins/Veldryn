@@ -27,6 +27,7 @@ create table eq2_save_qa.activity_queue_entries(character_id text not null refer
 create table eq2_save_qa.activity_queue_receipts(character_id text not null references eq2_save_qa.characters(id),request_id text not null,expected_revision bigint not null check(expected_revision>=0),receipt jsonb not null,primary key(character_id,request_id));
 alter table eq2_save_qa.activity_queues enable row level security;
 alter table eq2_save_qa.activity_queue_entries enable row level security;
+alter table eq2_save_qa.activity_queue_receipts add column operation text not null default 'advance' check(operation in ('advance','edit')),add column fingerprint text,add check((operation='advance' and fingerprint is null) or (operation='edit' and fingerprint is not null));
 alter table eq2_save_qa.activity_queue_receipts enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

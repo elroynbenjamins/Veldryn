@@ -75,6 +75,9 @@ async function main(){
   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'scout-pending'),/invalid_scouting_completion/);
   await scoutCompletion('scout-no-award',null);
   for(let i=0;i<8;i++)assert.deepEqual(await acquireScoutingBlueprintQA(db,catalogue,p,'scout-no-award'),{awarded:false,copy:null});
+  await assert.rejects(()=>q("update eq2_save_qa.scouting_blueprint_completions set recipe_id=$1 where completion_id='scout-no-award'",[rare.recipeId]),/settled_scouting_completion_immutable/);
+  await assert.rejects(()=>q("delete from eq2_save_qa.scouting_blueprint_completions where completion_id='scout-no-award'"),/settled_scouting_completion_immutable/);
+  await assert.rejects(()=>q("update eq2_save_qa.scouting_blueprint_completions set source_target='other' where completion_id='scout-pending'"),/scouting_completion_identity_immutable/);
   await scoutCompletion('scout-wrong-digest',rare.blueprintId,'exploration','settled','0'.repeat(64));
   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'scout-wrong-digest'),/catalogue_mismatch/);
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.blueprint_copies")).rows[0].n,'0');

@@ -68,3 +68,13 @@ commit;
 create table eq2_save_qa.scouting_blueprint_completions(completion_id text primary key,account_id text not null,character_id text not null,source_kind text not null check(source_kind in ('exploration','exploration_elite')),source_target text not null,status text not null check(status in ('pending','settled')),recipe_id text,catalogue_digest text not null check(length(catalogue_digest)=64),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
 alter table eq2_save_qa.scouting_blueprint_completions enable row level security;
 revoke all on eq2_save_qa.scouting_blueprint_completions from public;
+
+-- Completion and no-award decisions become immutable after settlement.
+create function eq2_save_qa.guard_scouting_blueprint_completion() returns trigger language plpgsql set search_path=pg_catalog,eq2_save_qa as $$
+begin
+ if old.status='settled' then raise exception 'settled_scouting_completion_immutable'; end if;
+ if tg_op='DELETE' then return old; end if;
+ if (old.completion_id,old.account_id,old.character_id,old.source_kind,old.source_target,old.catalogue_digest) is distinct from (new.completion_id,new.account_id,new.character_id,new.source_kind,new.source_target,new.catalogue_digest) then raise exception 'scouting_completion_identity_immutable'; end if;
+ return new;
+end $$;
+create trigger immutable_scouting_blueprint_completion before update or delete on eq2_save_qa.scouting_blueprint_completions for each row execute function eq2_save_qa.guard_scouting_blueprint_completion();

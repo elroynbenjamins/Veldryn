@@ -40,6 +40,7 @@ eq "$(grep -hxc t "$tmp"/r* | awk '{s+=$1} END{print s}')" 1
 eq "$(p -c 'SELECT revision FROM eq2_save_qa.saves')" 8
 eq "$(p -c "SELECT jsonb_array_length(state#>'{inventory,stacks}') FROM eq2_save_qa.saves")" 2
 denied 'save_potion_active_hold' p -c "INSERT INTO eq2_save_qa.jobs VALUES('A','A1','PROCESS2','{}',null)"
+denied 'save_potion_switch_blocked' p -c "UPDATE eq2_save_qa.saves SET character_id='A2' WHERE account_id='A'"
 denied 'save_potion_usage_missing' g "SELECT * FROM launch60_save_potion_qa.finish('A','A1','OK')"
 denied 'permission denied' g "UPDATE eq2_save_qa.saves SET revision=999"
 p -c "INSERT INTO launch60_save_potion_qa.usage_proof VALUES('OK','S',repeat('b',64),'RIVERHEART_DRAUGHT',1)"
@@ -62,6 +63,14 @@ eq "$(grep -hxc '1|1|t|9' "$tmp"/f* | awk '{s+=$1} END{print s}')" 7
 eq "$(p -c "SELECT (s.state #- '{inventory,stacks}')=(o.state #- '{inventory,stacks}') FROM eq2_save_qa.saves s CROSS JOIN launch60_save_potion_qa.original_snapshot o")" t
 eq "$(p -c "SELECT gold||'|'||smithing_xp||'|'||tailoring_xp||'|'||overall_xp FROM eq2_save_qa.wallets")" '100|20|30|40'
 eq "$(p -c 'SELECT count(*) FROM launch60_completion_review.claim')" 2
+# Completed attempts remain readable after a legitimate switch. No old
+# inventory, wallet or completion is touched by retrying the old request.
+p -c "UPDATE eq2_save_qa.saves SET character_id='A2',state=jsonb_set(state,'{character,id}',to_jsonb('A2'::text)) WHERE account_id='A'"
+eq "$(g "SELECT launch60_save_potion_qa.reserve('A','A1','OK')")" f
+eq "$(g "SELECT * FROM launch60_save_potion_qa.finish('A','A1','OK')")" '1|1|t|9'
+eq "$(p -c "SELECT character_id||'|'||revision FROM eq2_save_qa.saves")" 'A2|9'
+denied 'save_potion_inactive_character' g "SELECT launch60_save_potion_qa.reserve('A','A1','NEXT')"
+p -c "UPDATE eq2_save_qa.saves SET character_id='A1',state=jsonb_set(state,'{character,id}',to_jsonb('A1'::text)) WHERE account_id='A'"
 eq "$(g "SELECT launch60_save_potion_qa.reserve('A','A1','NEXT')")" t
 p -c "INSERT INTO launch60_save_potion_qa.usage_proof VALUES('NEXT','T',repeat('b',64),'RIVERHEART_DRAUGHT',1)"
 eq "$(g "SELECT * FROM launch60_save_potion_qa.finish('A','A1','NEXT')")" '1|0|f|11'

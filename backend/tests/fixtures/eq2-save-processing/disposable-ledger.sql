@@ -114,3 +114,12 @@ create trigger immutable_external_completion before update or delete on eq2_save
 alter table eq2_save_qa.external_activity_leases enable row level security;
 alter table eq2_save_qa.external_activity_completions enable row level security;
 revoke all on eq2_save_qa.external_activity_leases,eq2_save_qa.external_activity_completions from public;
+
+-- Disposable one-time special scouting settlement. Reservation authority is synthetic.
+create table eq2_save_qa.special_scout_reservations(completion_id text primary key,account_id text not null,character_id text not null,mission_id text not null,landmark_id text not null,ends_at_ms bigint not null check(ends_at_ms>=0),paid boolean not null,materials jsonb not null check(jsonb_typeof(materials)='array'),policy text not null,unique(account_id,mission_id),unique(completion_id,account_id,character_id,mission_id,landmark_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create table eq2_save_qa.special_scout_receipts(completion_id text primary key,account_id text not null,character_id text not null,mission_id text not null,landmark_id text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),unique(account_id,landmark_id),foreign key(completion_id,account_id,character_id,mission_id,landmark_id) references eq2_save_qa.special_scout_reservations(completion_id,account_id,character_id,mission_id,landmark_id));
+alter table eq2_save_qa.special_scout_reservations enable row level security;
+alter table eq2_save_qa.special_scout_receipts enable row level security;
+revoke all on eq2_save_qa.special_scout_reservations,eq2_save_qa.special_scout_receipts from public;
+create trigger immutable_special_scout_reservation before update or delete on eq2_save_qa.special_scout_reservations for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+create trigger immutable_special_scout_receipt before update or delete on eq2_save_qa.special_scout_receipts for each row execute function eq2_save_qa.guard_scouting_elite_immutable();

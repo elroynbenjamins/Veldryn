@@ -18,7 +18,7 @@ type Props={activeClass?:ClassId;profession?:'smithing'|'tailoring';textScale?:n
  renderArtwork?:(itemId:string,size:number)=>ReactNode;onInspect?:(id:string)=>void};
 const slotNames:Record<GearSlot,string>={helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',weapon:'Weapon',offhand:'Off-hand',cape:'Cape',amulet:'Amulet',ring:'Ring'};
 const className=(id:string)=>id.toLowerCase().split('_').map(s=>s[0]?.toUpperCase()+s.slice(1)).join(' ');
-type FilterKey='tier'|'classScope'|'slot'|'membership';
+type FilterKey='tier'|'classScope'|'slot'|'membership'|'profession';
 type Row={kind:'item';piece:EquipmentV2CraftablePiece}|{kind:'set';group:ReturnType<typeof equipmentBrowserSetsV2>[number]};
 export function EquipmentCraftingV2CataloguePreview({activeClass,profession,textScale=1,hideHeading=false,renderArtwork,onInspect}:Props){
  const C=useGameTheme(),s=useMemo(()=>style(C),[C]),{width,fontScale}=useWindowDimensions();
@@ -30,7 +30,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const [inspectOpen,setInspectOpen]=useState(false);
  const [material,setMaterial]=useState<string|null>(null);
  const [setBonusesOpen,setSetBonusesOpen]=useState(false);
- const scoped=useMemo(()=>({...filters,profession:profession??'all',acquisition:profession?'craft':filters.acquisition,membership:mode==='sets'?'set':filters.membership} as EquipmentBrowserFiltersV2),[filters,profession,mode]);
+ const scoped=useMemo(()=>({...filters,profession:profession??(filters.acquisition==='dungeon'?'all':filters.profession),acquisition:profession?'craft':filters.acquisition,membership:mode==='sets'?'set':filters.membership} as EquipmentBrowserFiltersV2),[filters,profession,mode]);
  const items=useMemo(()=>equipmentBrowserItemsV2(scoped,activeClass),[scoped,activeClass]);
  const sets=useMemo(()=>equipmentBrowserSetsV2(items),[items]);
  const selected=inspectOpen?items.find(p=>p.id===selectedId):equipmentBrowserSelectedV2(items,selectedId);
@@ -62,9 +62,10 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
    {!profession?<View style={s.chips}>{chip('Crafting designs',scoped.acquisition==='craft',()=>switchAcquisition('craft'))}{chip('Dungeon drops',scoped.acquisition==='dungeon',()=>switchAcquisition('dungeon'))}</View>:null}
    <View style={s.chips}>{chip('Items',mode==='items',()=>setMode('items'))}{chip('Sets',mode==='sets',()=>{setMode('sets');setExpandedFilter(null);setSetBonusesOpen(false);})}</View>
    <View style={s.fields}>
-    {field('tier','Tier',filters.tier==='all'?'All authored tiers':'T'+filters.tier,<>{chip('All',filters.tier==='all',()=>change('tier','all'))}{tiers.map(t=>chip('T'+t,filters.tier===t,()=>change('tier',t)))}</>)}
+    {field('tier','Tier',filters.tier==='all'?'All authored tiers':'T'+filters.tier,<>{chip('All',filters.tier==='all',()=>change('tier','all'))}{tiers.filter(t=>scoped.acquisition!=='dungeon'||t===5).map(t=>chip('T'+t,filters.tier===t,()=>change('tier',t)))}</>)}
     {field('classScope','Class',classScope==='compatible'?(activeClass?className(activeClass)+' + universal':'Universal (no class selected)'):classScope==='all'?'All classes':className(classScope),<>{chip('My class + universal',classScope==='compatible',()=>change('classScope','compatible'))}{chip('All classes',classScope==='all',()=>change('classScope','all'))}{EQUIPMENT_V2_CLASS_WEAPONS.map(w=>chip(className(w.classId),classScope===w.classId,()=>change('classScope',w.classId),w.classId))}</>)}
     {field('slot','Equipment type',filters.slot==='all'?'All types':slotNames[filters.slot],<>{chip('All types',filters.slot==='all',()=>change('slot','all'))}{(Object.keys(slotNames) as GearSlot[]).map(slot=>chip(slotNames[slot],filters.slot===slot,()=>change('slot',slot)))}</>)}
+    {!profession&&scoped.acquisition==='craft'?field('profession','Profession',filters.profession==='all'?'All professions':className(filters.profession),<>{chip('All professions',filters.profession==='all',()=>change('profession','all'))}{chip('Smithing',filters.profession==='smithing',()=>change('profession','smithing'))}{chip('Tailoring',filters.profession==='tailoring',()=>change('profession','tailoring'))}</>):null}
     {showMembership?field('membership','Set membership',filters.membership==='all'?'All equipment':filters.membership==='set'?'Set pieces':'Standalone',<>{chip('All equipment',filters.membership==='all',()=>change('membership','all'))}{chip('Set pieces',filters.membership==='set',()=>change('membership','set'))}{chip('Standalone',filters.membership==='standalone',()=>change('membership','standalone'))}</>):null}
    </View>
    <View style={s.line}><Text accessibilityLiveRegion="polite" style={s.note}>{rows.length} {mode==='sets'?'matching sets':'matching items'}</Text>{chip('Reset filters',false,reset)}</View>

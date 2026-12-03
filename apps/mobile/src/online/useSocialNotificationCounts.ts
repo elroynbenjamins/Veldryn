@@ -42,7 +42,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
   const pollHealth=useRef({solo:false,failures:0});
   activeAccount.current=accountId;
   const refresh=useCallback((force=true)=>{
-    if(activeAccount.current!==accountId)return Promise.resolve();
+    if(activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return Promise.resolve();
     if(!accountId){countsAccount.current=accountId;setCounts(ZERO);return Promise.resolve();}
     if(inFlight.current?.accountId===accountId){if(force)inFlight.current.refreshAgain=true;return inFlight.current.promise;}
     const request={accountId,promise:Promise.resolve(),refreshAgain:false};inFlight.current=request;
@@ -54,7 +54,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
       const loadGuildCounts=async()=>{
         const mine=await myGuild(!forceGuildRead).catch(()=>undefined);
         // Do not start dependent reads after the owning account has changed.
-        if(inFlight.current!==request||activeAccount.current!==accountId||(mine&&mine.account_id!==accountId))return null;
+        if(inFlight.current!==request||activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null)||(mine&&mine.account_id!==accountId))return null;
         // Start both guild reads as soon as membership is known, rather than
         // waiting for unrelated friend/invitation/chat requests to finish.
         const [guildProjectRewards,guildApplicationsCount]=await Promise.all([
@@ -64,7 +64,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
         return {mine,guildProjectRewards,guildApplicationsCount};
       };
       const [social,guildCounts]=await Promise.all([
-        socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId).catch(()=>({incoming:undefined,invites:null,chat:null})),
+        socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null)).catch(()=>({incoming:undefined,invites:null,chat:null})),
         loadGuildCounts(),
       ]);
       if(!guildCounts||inFlight.current!==request||activeAccount.current!==accountId)return;
@@ -102,7 +102,7 @@ export function useSocialNotificationCounts(pollEnabled=true){
     }
     // A read acknowledgement or invitation action may finish during the old
     // snapshot request. One serial reread keeps its badge update from being lost.
-    }while(request.refreshAgain&&inFlight.current===request&&activeAccount.current===accountId);
+    }while(request.refreshAgain&&inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null));
     })().finally(()=>{if(inFlight.current===request)inFlight.current=null;});
     request.promise=promise;return promise;
   },[accountId]);

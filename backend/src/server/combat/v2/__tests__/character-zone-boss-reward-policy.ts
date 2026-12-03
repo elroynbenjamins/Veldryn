@@ -13,7 +13,7 @@ assert.equal(CHARACTER_ZONE_BOSS_REVIEW_RELEASED,false);
 assert.equal(status(a).remaining,0);assert.equal(status(a).canStart,false);
 assert.equal(status(b).remaining,3);assert.equal(status(c).remaining,3);
 assert.equal(status(frost).remaining,3);assert.equal(status(knight).remaining,3);
-assert.equal(status(a).resetAtMs,midnight);assert.equal(status(a,rows,midnight).remaining,3);
+assert.equal(status(a).resetAtMs,monday);assert.equal(status(a,rows,midnight).remaining,0);assert.equal(status(a,rows,monday).remaining,3);assert.equal(status(frost).resetAtMs,monday);
 assert.equal(status(knight).resetAtMs,monday);
 const k=receipt(knight,'k1',now-3000);
 assert.equal(status(knight,[k]).remaining,2);assert.equal(status(knight,[k],midnight).remaining,2);assert.equal(status(knight,[k],monday).remaining,3);
@@ -39,9 +39,21 @@ assert.throws(()=>reviewCharacterBossVictory(a,rows,v,verify),/unverified_boss_r
 assert.throws(()=>reviewCharacterBossVictory(b,rows,v,()=>false),/unverified_boss_receipt/);
 assert.throws(()=>reviewCharacterBossVictory(a,rows,receipt(a,'a4',now-2000),()=>true),/character_boss_cap/);
 assert.equal(reviewCharacterBossVictory(b,rows,fail,()=>true).ordinaryRewardEligible,false);
-const crossing={...receipt(c,'cross',midnight-500),completedAtMs:midnight+500};
-assert.equal(status(c,[crossing],midnight+1000).victories,0);
-assert.equal(status(c,[crossing],midnight+1000).canStart,false); // original cooldown survives reset
+const crossing={...receipt(c,'cross',monday-500),completedAtMs:monday+500};
+assert.equal(status(c,[crossing],monday+1000).victories,0);
+assert.equal(status(c,[crossing],monday+1000).canStart,false); // original cooldown survives reset
 assert.equal(reviewCharacterBossVictory(c,[],crossing,()=>true).ordinaryRewardEligible,true);
-assert.equal(status(c,[crossing],midnight+300000).canStart,true);
+assert.equal(status(c,[crossing],monday+300000).canStart,true);
+const fullRoster:BossReceipt[]=[];
+for(const actor of [a,b,c])for(const bossId of ['FALLEN_KNIGHT','BOSS_002','BOSS_003'] as const)for(let i=0;i<3;i++){
+ const scope={...actor,bossId};
+ fullRoster.push(receipt(scope,scope.characterId+':'+bossId+':'+i,now-(3-i)*600000));
+}
+assert.equal(fullRoster.length,27);
+for(const actor of [a,b,c])for(const bossId of ['FALLEN_KNIGHT','BOSS_002','BOSS_003'] as const){
+ const scope={...actor,bossId};
+ assert.equal(status(scope,fullRoster).remaining,0);
+ assert.equal(status(scope,fullRoster,midnight).remaining,0);
+ assert.equal(status(scope,fullRoster,monday).remaining,3);
+}
 console.log('PASS: independent character/boss cadence, UTC reset, defeat, cooldown, pending, shared boss pity identity, scope, cap, duplicate and crossing-reset review');

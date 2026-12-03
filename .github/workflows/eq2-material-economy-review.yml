@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/eq2-material-economy-review.yml'
       - 'tools/review-eq2-*.mjs'
+      - 'apps/mobile/src/theme/*assets.ts'
+      - 'apps/mobile/src/theme/guild-upgrade-component-art.ts'
+      - 'apps/mobile/assets/**'
+      - 'docs/2-0/core-material-visual-checklist.json'
       - 'backend/tests/eq2-generated-assembly-sql-disposable.cjs'
       - 'backend/tests/fixtures/eq2-starter-materials/**'
       - 'backend/src/server/equipment/equipment-crafting-v2-core-*.ts'
@@ -78,6 +82,8 @@ jobs:
         run: |
           node tools/review-eq2-core-release-gaps.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-core-gaps.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-core-gaps.json","utf8")); console.log(JSON.stringify({status:d.status,tiers:d.tierResults,sourceGaps:d.sourceGaps.map(x=>({id:x.id,distinctPieces:x.distinctPieces,classification:x.classification}))},null,2));'
+      - name: Verify resource and component visual backlog and prioritize by recipe demand
+        run: node tools/review-eq2-core-visual-checklist.mjs /tmp/eq2-individual.json
       - name: Reconcile exact launch design against checked-out server crafting manifest
         run: |
           node tools/review-eq2-server-catalogue-registration.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$RUNNER_TEMP/eq2-pins/rare-inherited" "$RUNNER_TEMP/eq2-pins/rare-expansion" > /tmp/eq2-server-registration.json

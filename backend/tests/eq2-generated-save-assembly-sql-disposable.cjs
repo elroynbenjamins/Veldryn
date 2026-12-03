@@ -388,6 +388,22 @@ async function main(){
   for(const lane of ['legacy','ordinary_camp','training','trial','equipped']){
    await assert.rejects(()=>reserveScoutExternalCustodyQA(db,dispatchOwner,{sourceId:'blocked_'+lane,lane,companionIds:['UNIT_001'],endsAtMs:dispatch.endsAtMs+1000},dispatch.endsAtMs),/companion_unavailable/);
   }
+  // Distinct companions still contend for the same camp, even across lanes.
+  for(const cid of ['UNIT_002','UNIT_003'])await q('insert into eq2_save_qa.special_scout_companions(account_id,companion_id,blocked,level,bond_level) values($1,$2,false,10,1)',[dispatchOwner.accountId,cid]);
+  const campLock={sourceId:'ordinary_002',lane:'ordinary_camp',companionIds:['UNIT_002'],endsAtMs:dispatch.endsAtMs+1000};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,campLock,1001);
+  await assert.rejects(()=>reserveScoutExternalCustodyQA(db,dispatchOwner,{...campLock,sourceId:'legacy_003',lane:'legacy',companionIds:['UNIT_003']},1001),/camp_full/);
+  await assert.rejects(()=>reserveSaveSpecialScoutingQA(db,dispatchOwner,{...next,companionIds:['UNIT_003']},1001),/camp_full/);
+  // Expiry releases the special mission's camp slot, but its team remains locked.
+  const thirdLock={...campLock,sourceId:'legacy_003',lane:'legacy',companionIds:['UNIT_003']};
+  await reserveScoutExternalCustodyQA(db,dispatchOwner,thirdLock,dispatch.endsAtMs);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,campLock.sourceId,campLock.lane);
+  await releaseScoutExternalCustodyQA(db,dispatchOwner,thirdLock.sourceId,thirdLock.lane);
+  const beforeDrift=await dispatchRead();
+  await q('delete from eq2_save_qa.special_scout_companion_leases where account_id=$1 and completion_id=$2',[dispatchOwner.accountId,cmd.completionId]);
+  await assert.rejects(()=>settleSaveSpecialScoutingQA(db,dispatchOwner,cmd.completionId,dispatch.endsAtMs),/custody_drift/);
+  assert.deepEqual(await dispatchRead(),beforeDrift);
+  await q('insert into eq2_save_qa.special_scout_companion_leases(account_id,companion_id,completion_id) values($1,$2,$3)',[dispatchOwner.accountId,'UNIT_001',cmd.completionId]);
   const settled=await settleSaveSpecialScoutingQA(db,dispatchOwner,cmd.completionId,dispatch.endsAtMs);assert.equal(settled.revision,3);
   assert.equal((await dispatchRead()).state.character.gold,900);
   await db.transaction(sql=>assertSaveSpecialScoutCompanionIdleQA(sql,dispatchOwner.accountId,'UNIT_001'));

@@ -139,6 +139,14 @@ export async function settleSaveSpecialScoutingQA(db:StarterSqlDatabase,p:Starte
   const prior=(await sql.query<{receipt:Receipt}>('select receipt from eq2_save_qa.special_scout_receipts where completion_id=$1 for update',[completionId])).rows;
   if(prior.length===1)return {replayed:true,...prior[0].receipt};
   if(prior.length)return fail('duplicate_receipt');
+  // Actual paid-dispatch receipts must still own the exact frozen team.
+  // Synthetic settlement-only fixtures do not have a dispatch receipt.
+  const dispatched=(await sql.query<{receipt:DispatchReceipt}>('select receipt from eq2_save_qa.special_scout_dispatches where account_id=$1 and completion_id=$2 for update',[p.accountId,completionId])).rows[0];
+  if(dispatched){
+   const f=dispatched.receipt;
+   const locked=(await sql.query<{companion_id:string}>('select companion_id from eq2_save_qa.special_scout_companion_leases where account_id=$1 and completion_id=$2 order by companion_id for update',[p.accountId,completionId])).rows.map(x=>x.companion_id);
+   if(f.completionId!==completionId||f.missionId!==r.mission_id||String(f.endsAtMs)!==r.ends_at_ms||!Array.isArray(f.companionIds)||f.companionIds.length<1||f.companionIds.length>3||JSON.stringify([...f.companionIds].sort())!==JSON.stringify(locked))return fail('custody_drift');
+  }
   const ends=Number(r.ends_at_ms);
   if(!Number.isSafeInteger(ends)||ends<0||nowMs<ends)return fail('not_ready');
   if(!Array.isArray(r.materials)||r.materials.length!==m.materials.length||r.materials.some((x,i)=>x.itemId!==m.materials[i].itemId||x.quantity!==m.materials[i].quantity))return fail('invalid_terms');

@@ -106,10 +106,10 @@ async function run(){
   for(const s of TRAINING_GATHER_SOURCES){
    const ref=gathering.resources.find(r=>r.itemId===s.draftItemId);
    assert(ref);assert.equal(ref.source.candidateNodeId,s.nodeId);assert.equal(ref.preview.seconds,s.seconds);
-   const p={...owner,activityId:'gather:'+s.level+':'+s.skill,nodeId:s.nodeId,skillId:s.skill,zoneId:s.zoneId,areaId:s.areaId,startedAtMs:gatherStart,revision:0,professionLevel:s.level};
+   const p={...owner,activityId:'gather:'+s.nodeId,nodeId:s.nodeId,skillId:s.skill,zoneId:s.zoneId,areaId:s.areaId,startedAtMs:gatherStart,revision:0,professionLevel:s.level};
    await assert.rejects(()=>beginTrainingGather(db,owner,p.activityId,s.nodeId,gatherStart,key),/route_unavailable/);
    await db.query("insert into eq2_starter_qa.training_gather_access values($1,$2,true)",[owner.characterId,s.nodeId]);
-   const col=s.skill==='herbalism'?'herbalism_xp':'mining_xp';
+   const col=s.skill==='herbalism'?'herbalism_xp':s.skill==='mining'?'mining_xp':'woodcutting_xp';
    if(s.level>1){
     await db.query('update eq2_starter_qa.training_wallets set '+col+'=0 where character_id=$1',[owner.characterId]);
     await assert.rejects(()=>beginTrainingGather(db,owner,p.activityId,s.nodeId,gatherStart,key),/profession_level/);
@@ -189,7 +189,7 @@ async function run(){
   assert.equal(post.run.cycleMs,sourceDef.seconds*1000);
   await claimTrainingGather(db,owner,'no-tools',0,true,post.run.startedAtMs,key);
   console.log('PASS: owned cumulative tool bonuses match reference, frozen terms, skill/overall XP, overflow rollback and repeat-safe claims');
-  console.log('PASS: partial cancellation refunds, terminal replay, eight canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
+  console.log('PASS: partial cancellation refunds, terminal replay, fifteen canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
   console.log('PASS: five canonical training recipes, Frostmarch source identity, 16 retries, atomic reservation and XP/output claim, ownership and restart');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

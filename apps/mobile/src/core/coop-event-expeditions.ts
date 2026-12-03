@@ -47,7 +47,7 @@ export interface CoopEventRunServerProjection{
   prelaunchPractice?:true;
   decisionId?:string;
   decisionRevision?:number;
-  team:Array<{memberId:string;displayName:string;role:CoopRole;classId:string;bodyPresentation?:'male'|'female';companionId?:string;kind:'controller'|'echo';effectiveLevel:number;currentHp?:number;maximumHp?:number;downed?:boolean}>;
+  team:Array<{memberId:string;displayName:string;role:CoopRole;classId:string;bodyPresentation?:'male'|'female';companionId?:string;kind:'controller'|'echo'|'npc';effectiveLevel:number;currentHp?:number;maximumHp?:number;downed?:boolean}>;
   options:Array<{nodeId:string;kind:string;risk:number;rewardTag:string;title?:string;mechanicDelta?:number;objectiveDelta?:number;reactionLabel?:string;encounterPreview?:CoopEncounterPreviewView}>;
   mechanic?:{id:string;label:string;description:string;value:number;maxValue:number;lowThreshold:number;highThreshold:number;status:'critical'|'steady'|'strong';bossAttackMultiplier:number;rewardBonus:number;bossEffect:string};
   objective?:{id:string;label:string;description:string;count:number;maxCount:number;effect:string;completed:boolean;bossAttackMultiplier:number;bossHpMultiplier:number;bossDefenseMultiplier:number;rewardBonus:number;preBossHealPct:number;effectText:string};

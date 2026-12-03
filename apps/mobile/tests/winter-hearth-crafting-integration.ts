@@ -11,18 +11,13 @@ const ok=(value:unknown,message:string)=>{if(!value)throw new Error(message);};
 const qty=(s:GameState,id:string)=>[s.inventory.stacks,s.bank.stacks,s.overflow.stacks].flat().filter(row=>row.itemId===id).reduce((n,row)=>n+row.quantity,0);
 if(WINTER_HEARTH_GUILD_RELEASED){
  for(const [index,skill] of (['smithing','tailoring'] as const).entries()){
-  const recipe=WINTER_HEARTH_LIGHT_RECIPE_IDS[index],primary='COPPER_ORE';
+  const recipe=WINTER_HEARTH_LIGHT_RECIPE_IDS[index],primary=skill==='smithing'?'COPPER_ORE':'MOSS_FIBER';
   const end=WINTER_HEARTH_2026_END_MS,start=end-60000;
   let state=createCharacter(newGame(start),'IRONWARDEN','Winter QA');
   state={...state,account:{...state.account,liveEvent:{eventId:WINTER_HEARTH_2026_ID,enabled:true,startsAtMs:WINTER_HEARTH_2026_START_MS,endsAtMs:end}},character:{...state.character!,gold:10000},skills:state.skills.map(row=>row.skillId===skill?{...row,level:4,xp:totalXpAtLevel(4)}:row),inventory:{...state.inventory,stacks:[{itemId:primary,quantity:24},{itemId:'DEWLEAF',quantity:12},{itemId:'WISP_DUST',quantity:3}]}};
-  if(skill==='tailoring'){
-    const noCopper={...state,inventory:{...state.inventory,stacks:state.inventory.stacks.filter(row=>row.itemId!=='COPPER_ORE')}};
-    ok(!processingAvailability(noCopper,recipe,1,false,start).ready,'Tailoring requires Copper Ore');
-   }
    const reserved=startProcessingBatch(state,recipe,3,start);
   const batch=reserved.activity!.processing!,gold=batch.goldPerBatch;
   ok(qty(reserved,primary)===0&&qty(reserved,'DEWLEAF')===0&&qty(reserved,'WISP_DUST')===0,'Original inputs reserved exactly: '+skill);
-   ok(qty(reserved,'COPPER_ORE')===0,'Copper Ore reserved exactly: '+skill);
   ok(reserved.character!.gold===10000-3*gold,'Gold reserved exactly');
   ok(batch.seasonEndsAtMs===end,'Season deadline stored in reservation');
   const restored=normalizeSave(reserved);
@@ -38,7 +33,6 @@ if(WINTER_HEARTH_GUILD_RELEASED){
   ok(preview.xp===settled.reward.xp,'Preview and settlement XP agree: '+skill);
   ok(qty(settled.state,WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID)===expected*5,'Only completed lights minted');
   ok(qty(settled.state,primary)===(3-expected)*8&&qty(settled.state,'DEWLEAF')===(3-expected)*4&&qty(settled.state,'WISP_DUST')===3-expected,'Unfinished inputs refunded exactly');
-   ok(qty(settled.state,'COPPER_ORE')===(3-expected)*8,'Unfinished Copper Ore refunded exactly');
   ok(settled.state.character!.gold===10000-expected*gold,'Unfinished Gold refunded exactly');
   const again=claimActivity(settled.state,end+7200000);
   ok(qty(again.state,primary)===qty(settled.state,primary)&&qty(again.state,'COPPER_ORE')===qty(settled.state,'COPPER_ORE')&&qty(again.state,WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID)===qty(settled.state,WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID),'No second refund or mint');
@@ -50,7 +44,7 @@ if(WINTER_HEARTH_GUILD_RELEASED){
  // Cross-profession and cross-character reservation/claim cap.
  const start=WINTER_HEARTH_2026_START_MS+60000,smith=WINTER_HEARTH_LIGHT_RECIPE_IDS[0],tailor=WINTER_HEARTH_LIGHT_RECIPE_IDS[1];
  let base=createCharacter(newGame(start),'IRONWARDEN','Winter Cap QA');
- base={...base,account:{...base.account,liveEvent:{eventId:WINTER_HEARTH_2026_ID,enabled:true,startsAtMs:WINTER_HEARTH_2026_START_MS,endsAtMs:WINTER_HEARTH_2026_END_MS}},character:{...base.character!,gold:100000},skills:base.skills.map(row=>row.skillId==='smithing'||row.skillId==='tailoring'?{...row,level:4,xp:totalXpAtLevel(4)}:row),inventory:{...base.inventory,stacks:[{itemId:'COPPER_ORE',quantity:1000},{itemId:'DEWLEAF',quantity:1000},{itemId:'WISP_DUST',quantity:1000}]}};
+ base={...base,account:{...base.account,liveEvent:{eventId:WINTER_HEARTH_2026_ID,enabled:true,startsAtMs:WINTER_HEARTH_2026_START_MS,endsAtMs:WINTER_HEARTH_2026_END_MS}},character:{...base.character!,gold:100000},skills:base.skills.map(row=>row.skillId==='smithing'||row.skillId==='tailoring'?{...row,level:4,xp:totalXpAtLevel(4)}:row),inventory:{...base.inventory,stacks:[{itemId:'COPPER_ORE',quantity:1000},{itemId:'MOSS_FIBER',quantity:1000},{itemId:'DEWLEAF',quantity:1000},{itemId:'WISP_DUST',quantity:1000}]}};
  const throws=(work:()=>unknown,message:string)=>{let blocked=false;try{work();}catch{blocked=true;}ok(blocked,message);};
  ok(processingAvailability(base,smith,1,false,start).maxBatches===50,'Initial weekly capacity 50 batches');
  const prior={...base,account:{...base.account,professionMasteryByAction:{[smith]:{actionId:smith,points:49,updatedAtMs:start}}}};
@@ -59,7 +53,7 @@ if(WINTER_HEARTH_GUILD_RELEASED){
  const priorSettled=claimActivity(priorRun,start+Math.ceil(priorRun.activity!.processing!.cycleSeconds*1000)+1000);
  ok(winterHearthRemainingCraftBatches(priorSettled.state,start)===0,'Recovered allowance and new settlement cannot exceed cap');
  ok(winterHearthRemainingCraftBatches(priorSettled.state,winterHearthCraftWeekEndMs(start))===50,'Recovered legacy usage does not leak into future weeks');
- ok(processingAvailability(base,tailor,1,false,start).maxBatches===50,'Tailoring has identical costs and requires no Moss Fiber');
+ ok(processingAvailability(base,tailor,1,false,start).maxBatches===50,'Tailoring preserves released-client material costs');
  throws(()=>startProcessingBatch(base,smith,51,start),'Cannot reserve 255 lights');
  throws(()=>craftRecipe(base,smith,start),'No instant seasonal craft bypass');
  const altRun=startProcessingBatch(base,smith,20,start);
@@ -72,7 +66,7 @@ if(WINTER_HEARTH_GUILD_RELEASED){
  const legacyRestored=normalizeSave(legacy);
  ok(legacyRestored.activity?.processing?.inputsPerBatch.some(input=>input.itemId==='MOSS_FIBER'),'Live legacy Tailoring reservation preserves original ingredients');
  const legacyCancelled=stopActivity(legacyRestored,start);
- ok(qty(legacyCancelled,'MOSS_FIBER')===240,'Legacy cancellation refunds prepaid Moss Fiber, not Copper Ore');
+ ok(qty(legacyCancelled,'MOSS_FIBER')===qty(base,'MOSS_FIBER'),'Legacy cancellation refunds prepaid Moss Fiber, not Copper Ore');
  ok(winterHearthRemainingCraftBatches(reserved,start)===0,'All reserved batches consume shared allowance');
  const cancelled=stopActivity(reserved,start);
  ok(winterHearthRemainingCraftBatches(cancelled,start)===30,'Cancelling releases uncompleted allowance');

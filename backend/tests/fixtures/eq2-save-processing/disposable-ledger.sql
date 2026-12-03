@@ -81,3 +81,8 @@ begin
  return new;
 end $$;
 create trigger immutable_scouting_blueprint_completion before update or delete on eq2_save_qa.scouting_blueprint_completions for each row execute function eq2_save_qa.guard_scouting_blueprint_completion();
+
+-- Disposable switch preparation replay ledger. No roster mutation.
+create table eq2_save_qa.switch_prepare_receipts(account_id text not null references eq2_save_qa.accounts(id),request_id text not null,fingerprint text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,request_id));
+alter table eq2_save_qa.switch_prepare_receipts enable row level security;
+revoke all on eq2_save_qa.switch_prepare_receipts from public;

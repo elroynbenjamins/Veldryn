@@ -4,7 +4,7 @@
 import {createHash} from 'node:crypto';
 import type {CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {reserveSaveAssemblyQA,claimSaveAssemblyQA,cancelSaveAssemblyQA} from './equipment-crafting-v2-core-assembly-save-sql';
-import {assertNoSaveAssembly,lockSaveTrainingOwner,readSaveTrainingSnapshot,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
+import {assertNoSaveAssembly,lockSaveTrainingOwner,readSaveTrainingSnapshot,reviewSaveCharacterSwitchQA,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
 import {TRAINING_GATHER_SOURCES,trainingGatherKeyDigest} from './equipment-crafting-v2-training-gathering';
 import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
 import {TRAINING_QUEUE_PRESETS,TRAINING_QUEUE_MAX_SECONDS,TRAINING_QUEUE_OFFLINE_MS,type QueueEntry as LegacyQueueEntry} from './equipment-crafting-v2-training-queue';
@@ -224,6 +224,55 @@ export async function editSaveQueue(db:StarterSqlDatabase,p:StarterPrincipal,req
   const receipt:EditReceipt={state:s,completed,interrupted,discardedMs,saveRevision:v.revision,edit,removed,cancelled};
   await persist(sql,p,s);
   one((await sql.query("insert into eq2_save_qa.activity_queue_receipts(character_id,request_id,expected_revision,receipt,operation,fingerprint) values($1,$2,$3,$4::jsonb,'edit',$5) returning request_id",[p.characterId,requestId,expectedRevision,JSON.stringify(receipt),fingerprint])).rows,'receipt_write');
+  return {replayed:false,receipt};
+ });
+}
+
+/** Explicit stop-and-settle preparation, NOT a character switch. Only the
+ * outgoing manual lane can be drained. Queued work, parked work and legacy
+ * ownership remain untouched; the actual switch writer must recheck.
+ * Caller owns clock/key and has obtained explicit stop confirmation.
+ */
+export async function prepareSaveCharacterSwitchQA(db:StarterSqlDatabase,p:StarterPrincipal,request:{requestId:string;targetCharacterId:string;expectedRevision:number;confirmStop:true},now:number,key:string){
+ validate(p,request.requestId,request.expectedRevision,now);
+ if(request.confirmStop!==true||!id(request.targetCharacterId)||request.targetCharacterId===p.characterId)return fail('invalid_switch_request');
+ const keyDigest=trainingGatherKeyDigest(key);
+ const fingerprint=JSON.stringify([p.characterId,request.targetCharacterId,request.expectedRevision,keyDigest]);
+ type SwitchReceipt={fromCharacterId:string;toCharacterId:string;sourceRevision:number;saveRevision:number;settled:{lane:string;runId:string;outcome:string}|null;activityDrained:true;authorizesSwitch:false;releaseEnabled:false};
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const old=(await sql.query<{fingerprint:string;receipt:SwitchReceipt}>('select fingerprint,receipt from eq2_save_qa.switch_prepare_receipts where account_id=$1 and request_id=$2',[p.accountId,request.requestId])).rows[0];
+  if(old){if(old.fingerprint!==fingerprint)return fail('switch_request_collision');return {replayed:true,receipt:old.receipt};}
+  const before=await reviewSaveCharacterSwitchQA(sql,p,request.targetCharacterId,request.expectedRevision);
+  if(before.blockers.some(b=>b.characterId!==p.characterId||b.lane==='legacy'||b.lane==='queue'))return fail('switch_ownership_blocked');
+  if(before.blockers.length>1)return fail('switch_multiple_lanes');
+  let settled:SwitchReceipt['settled']=null;
+  const lane=before.blockers[0]?.lane;
+  const v=await readSaveTrainingSnapshot(sql,p);
+  if(lane==='processing'){
+   const row=one((await sql.query<{request_id:string;job:{endsAtMs:number;startedAtMs:number}}>('select request_id,job from eq2_save_qa.jobs where account_id=$1 and character_id=$2 and terminal is null',[p.accountId,p.characterId])).rows,'switch_lane_missing');
+   if(!int(row.job.startedAtMs)||!int(row.job.endsAtMs)||row.job.endsAtMs<row.job.startedAtMs||now<row.job.startedAtMs)return fail('switch_invalid_clock');
+   const outcome=now>=row.job.endsAtMs?'claim':'cancel';
+   await settleSaveProcessing(scoped(sql),p,row.request_id,outcome,v.revision,now);
+   settled={lane,runId:row.request_id,outcome};
+  }else if(lane==='gathering'){
+   const row=one((await sql.query<{activity_id:string;run:{revision:number}}>("select activity_id,run from eq2_save_qa.gather_runs where account_id=$1 and character_id=$2 and status='active'",[p.accountId,p.characterId])).rows,'switch_lane_missing');
+   await claimSaveGather(scoped(sql),p,row.activity_id,v.revision,row.run.revision,true,now,key);
+   settled={lane,runId:row.activity_id,outcome:'stop_and_claim'};
+  }else if(lane==='assembly'){
+   const row=one((await sql.query<{request_id:string;job_text:string}>("select request_id,job_text from eq2_save_qa.assembly_jobs where account_id=$1 and character_id=$2 and status='reserved'",[p.accountId,p.characterId])).rows,'switch_lane_missing');
+   const job=JSON.parse(row.job_text) as {finishesAtMs:number;startedAtMs:number};
+   if(!int(job.startedAtMs)||!int(job.finishesAtMs)||job.finishesAtMs<job.startedAtMs||now<job.startedAtMs)return fail('switch_invalid_clock');
+   const outcome=now>=job.finishesAtMs?'claim':'cancel';
+   if(outcome==='claim')await claimSaveAssemblyQA(scoped(sql),p,row.request_id,v.revision,now,key);
+   else await cancelSaveAssemblyQA(scoped(sql),p,row.request_id,v.revision,now,key);
+   settled={lane,runId:row.request_id,outcome};
+  }else if(lane!==undefined)return fail('switch_unknown_lane');
+  const after=await readSaveTrainingSnapshot(sql,p);
+  const verified=await reviewSaveCharacterSwitchQA(sql,p,request.targetCharacterId,after.revision);
+  if(!verified.activityDrained)return fail('switch_not_drained');
+  const receipt:SwitchReceipt={fromCharacterId:p.characterId,toCharacterId:request.targetCharacterId,sourceRevision:request.expectedRevision,saveRevision:after.revision,settled,activityDrained:true,authorizesSwitch:false,releaseEnabled:false};
+  one((await sql.query('insert into eq2_save_qa.switch_prepare_receipts(account_id,request_id,fingerprint,receipt) values($1,$2,$3,$4::jsonb) returning request_id',[p.accountId,request.requestId,fingerprint,JSON.stringify(receipt)])).rows,'switch_receipt_write');
   return {replayed:false,receipt};
  });
 }

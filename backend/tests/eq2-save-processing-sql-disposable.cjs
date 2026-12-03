@@ -181,8 +181,36 @@ async function main(){
   console.log('PASS: saved gathering stock feeds crafting, split-claim invariance, storage rollback, route/skill/tool gates, shared activity exclusion and persistent receipts');
   // Duration-only queue uses the same saved stock; a blocked head never
   // retroactively receives time after new resources become available.
-  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
+  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,prepareSaveCharacterSwitchQA,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
   assert.equal(SAVE_QUEUE_RELEASED,false);assert.deepEqual(SAVE_QUEUE_PRESETS,[7200,14400,28800]);
+  // Explicit switch preparation settles outgoing manual work atomically,
+  // but does not change active character or erase parked/queued legacy work.
+  const readyRoster=structuredClone(final.save.state);readyRoster.otherCharacters[0].activity=null;readyRoster.inventory.capacity=20;
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(readyRoster)]);
+  const switchRun=await beginSaveGather(db,p,{activityId:'switch-gather',nodeId:node,expectedRevision:16},629000,key);
+  const switchRequest={requestId:'switch-prepare',targetCharacterId:'alt',expectedRevision:switchRun.saveRevision,confirmStop:true};
+  const prepare=(request=switchRequest,now=869000)=>prepareSaveCharacterSwitchQA(db,p,request,now,key);
+  const switchBefore=await read();
+  await assert.rejects(()=>prepare({...switchRequest,confirmStop:false}),/invalid_switch_request/);
+  await assert.rejects(()=>prepare({...switchRequest,expectedRevision:16}),/stale_revision/);
+  await sql("insert into eq2_save_qa.activity_queues values('hero',$1::jsonb)",[JSON.stringify({active:null,pending:[{id:'preserve'}]})]);
+  await assert.rejects(()=>prepare(),/switch_ownership_blocked/);
+  await sql("delete from eq2_save_qa.activity_queues where character_id='hero'");
+  assert.deepEqual(await read(),switchBefore);
+  await db.exec("create function eq2_save_qa.reject_switch_receipt() returns trigger language plpgsql as $begin raise exception 'fixture switch receipt failure'; end$;create trigger reject_switch_receipt before insert on eq2_save_qa.switch_prepare_receipts for each row execute function eq2_save_qa.reject_switch_receipt()");
+  await assert.rejects(()=>prepare(),/fixture switch receipt failure/);assert.deepEqual(await read(),switchBefore);
+  assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='switch-gather'")).rows[0].status,'active');
+  await db.exec("drop trigger reject_switch_receipt on eq2_save_qa.switch_prepare_receipts;drop function eq2_save_qa.reject_switch_receipt()");
+  const prepared=await Promise.all(Array.from({length:16},()=>prepare()));
+  assert.equal(prepared.filter(x=>!x.replayed).length,1);
+  assert.equal(prepared[0].receipt.activityDrained,true);assert.equal(prepared[0].receipt.authorizesSwitch,false);
+  assert.deepEqual(prepared[0].receipt.settled,{lane:'gathering',runId:'switch-gather',outcome:'stop_and_claim'});
+  const switched=await read();assert.equal(switched.save.revision,'18');assert.equal(switched.save.state.character.id,'hero');
+  assert.deepEqual(switched.save.state.otherCharacters,readyRoster.otherCharacters);
+  assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='switch-gather'")).rows[0].status,'stopped');
+  await assert.rejects(()=>prepare({...switchRequest,expectedRevision:18}),/switch_request_collision/);
+  assert.deepEqual((await prepare(switchRequest,999000)).receipt,prepared[0].receipt);
+  assert.deepEqual(await read(),switched);
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
   await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);

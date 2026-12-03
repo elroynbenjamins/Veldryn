@@ -33,6 +33,12 @@ const common={
  "Estimate assumes goals are reachable and supplies remain available.":["Estimate assumes goals are reachable and supplies remain available.","Schätzung setzt erreichbare Ziele und verfügbare Ressourcen voraus.","La estimación supone objetivos alcanzables y recursos disponibles.","De schatting gaat uit van haalbare doelen en beschikbare middelen.","La stima presuppone obiettivi raggiungibili e risorse disponibili.","L’estimation suppose des objectifs atteignables et des ressources disponibles."],
  "Work remaining":["Work remaining","Verbleibende Arbeit","Trabajo restante","Resterend werk","Lavoro rimanente","Travail restant"],
  "Queue may pause":["Queue may pause","Warteschlange kann pausieren","La cola puede pausarse","Wachtrij kan pauzeren","La coda può fermarsi","La file peut se mettre en pause"],
+ "Emotes":["Emotes","Emotes","Gestos","Emotes","Emote","Emotes"],
+ "Titles":["Titles","Titel","Títulos","Titels","Titoli","Titres"],
+ "Pets & Companions":["Pets & Companions","Haustiere & Begleiter","Mascotas y compañeros","Huisdieren en metgezellen","Animali e compagni","Familiers et compagnons"],
+ "Cosmetics":["Cosmetics","Kosmetik","Cosméticos","Cosmetica","Cosmetici","Cosmétiques"],
+ "Resources & Materials":["Resources & Materials","Rohstoffe & Materialien","Recursos y materiales","Grondstoffen en materialen","Risorse e materiali","Ressources et matériaux"],
+ "Consumables":["Consumables","Verbrauchsgegenstände","Consumibles","Verbruiksartikelen","Consumabili","Consommables"],
  "Cosmetic only · No gameplay bonus":["Cosmetic only · No gameplay bonus","Nur kosmetisch · Kein Spielbonus","Solo cosmético · Sin bonificación de juego","Alleen cosmetisch · Geen gameplaybonus","Solo estetico · Nessun bonus di gioco","Cosmétique uniquement · Aucun bonus de jeu"],
  // Frostfall surplus exchange.
  "Loading exchange…":["Loading exchange…","Tausch wird geladen…","Cargando intercambio…","Ruil laden…","Caricamento scambio…","Chargement de l’échange…"],

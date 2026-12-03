@@ -25,7 +25,7 @@ FROM (VALUES ('K','A','A1','FALLEN_KNIGHT',25,'victory',true,0,20),
  ('S','A','A1','BOSS_002',45,'victory',true,0,20),('F','A','A1','BOSS_003',60,'victory',true,0,20),
  ('R','A','A1','FALLEN_KNIGHT',25,'victory',true,0,20),('W','A','A2','FALLEN_KNIGHT',25,'wipe',false,8,0),
  ('L','A','A2','FALLEN_KNIGHT',24,'victory',true,0,20)) v(id,a,c,b,l,r,ok,eh,ph);
-INSERT INTO launch60_completion_review.terminal_fixture
+INSERT INTO launch60_completion_review.terminal_fixture (receipt_id,account_id,character_id,boss_id,level_at_start,input_digest,event_digest,kind,ruleset,reason,victory,enemy_hp,player_hp,completed_at_ms,prerequisite_quest_id,prerequisite_receipt_id)
 SELECT id,account_id,character_id,boss_id,l,input_digest,event_digest,kind,rs,reason,victory,enemy_hp,player_hp,completed_at_ms,q,qr
 FROM launch60_completion_review.terminal_fixture CROSS JOIN (VALUES
  ('LOW',44,'completion-v2-launch60-review','SUNQ_008','QS'),
@@ -78,5 +78,5 @@ eq "$(service "SELECT * FROM launch60_completion_review.settle('A','A1','F')")" 
 eq "$(service "SELECT * FROM launch60_completion_review.settle('A','A1','R')")" 't|4|t|t|t|f|f|f'
 eq "$(service "SELECT * FROM launch60_completion_review.settle('A','A1','R')")" 't|4|t|t|t|f|f|f'
 eq "$(p -c 'SELECT count(*) FROM launch60_completion_review.claim')" 4
-denied 'duplicate key' p -c "INSERT INTO launch60_completion_review.terminal_fixture SELECT receipt_id,'A','A2',boss_id,level_at_start,input_digest,event_digest,kind,ruleset,reason,victory,enemy_hp,player_hp,completed_at_ms,prerequisite_quest_id,prerequisite_receipt_id FROM launch60_completion_review.terminal_fixture WHERE receipt_id='K'"
+denied 'duplicate key' p -c "INSERT INTO launch60_completion_review.terminal_fixture (receipt_id,account_id,character_id,boss_id,level_at_start,input_digest,event_digest,kind,ruleset,reason,victory,enemy_hp,player_hp,completed_at_ms,prerequisite_quest_id,prerequisite_receipt_id) SELECT receipt_id,'A','A2',boss_id,level_at_start,input_digest,event_digest,kind,ruleset,reason,victory,enemy_hp,player_hp,completed_at_ms,prerequisite_quest_id,prerequisite_receipt_id FROM launch60_completion_review.terminal_fixture WHERE receipt_id='K'"
 echo 'PG17 regional completion: 8 concurrent sessions, one first clear, 7 replays, rollback, access order, ownership, receipt uniqueness and restricted roles passed.'

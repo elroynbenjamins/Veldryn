@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const app=read('App.tsx'),slider=read('src/components/CraftQuantitySelector.tsx'),forge=read('src/components/ForgeOddsGuide.tsx'),pager=read('src/components/OptionPager.tsx'),top=read('src/components/GameTopBar.tsx'),art=read('src/components/ItemArtwork.tsx'),activity=read('src/components/ActivityArtwork.tsx'),material=read('src/components/MaterialSourceInspectorV2.tsx');
 assert.equal((app.match(/backSwipe\.panHandlers/g)||[]).length,3);
-assert.match(app,/disableHistorySwipe\?\{\}:backSwipe\.panHandlers\)\}><PrimaryNavigation/);
+assert.match(app,/disableHistorySwipe\|\|foodGuideActive\?\{\}:backSwipe\.panHandlers\)\}>/);
 assert.ok(app.indexOf('</ScreenTransition>')<app.indexOf('backSwipe.panHandlers'));
 assert.match(app,/const disableHistorySwipe=immersiveDungeonFlow\|\|foodGuideActive/);
 assert.match(app,/gesture.numberActiveTouches===1/);

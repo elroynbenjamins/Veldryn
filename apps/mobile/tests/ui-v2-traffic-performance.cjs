@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const app=read('App.tsx'),online=read('src/online/useOnlineGame.ts'),events=read('src/online/live-events.ts'),policy=read('src/core/event-schedule-refresh-v2.ts'),rem=read('src/online/useRemembrance.ts'),badges=read('src/online/useSocialNotificationCounts.ts'),edge=read('src/online/versioned-fetch.ts'),sdk=read('src/online/supabase.ts'),metrics=read('src/core/network-request-metrics.ts');
-assert.match(app,/if\(serverGameplayEnabled\|\|!loadOptionalContent\|\|!ready\|\|!EVENTS_RELEASED\|\|!onlineConfigured\)return/);
+assert.match(app,/if\(!loadOptionalContent\|\|!ready\|\|!EVENTS_RELEASED\|\|!onlineConfigured\)return/);
 assert.match(app,/confirmedEventRuntime=online.snapshot\?\.state.account.liveEvent/);
 assert.match(app,/confirmedEventActive/);
 assert.match(online,/fetchActiveEventRuntime\(Date.now\(\),true\)/);

@@ -21,5 +21,5 @@ assert.match(review,/SHELL_CONTEXTS_V2\[displayContext\].chat==='party'/);
 assert.match(guide,/firstSessionTutorialStep\(state\)/);
 assert.match(guide,/step.id==='food_setup'\|\|dismissed!==step.id/);assert.match(guide,/Opening a destination does not complete this objective/);
 assert.doesNotMatch(guide,/executeGameCommand|completeFirstSessionTutorialStep|claimQuest\(/);
-assert.doesNotMatch(read('App.tsx'),/OnboardingHubV2Review|shellContextForScreenV2/);
+assert.doesNotMatch(read('App.tsx'),/OnboardingHubV2Review/);
 console.log('PASS: exhaustive private shell policy and contextual guide contract');

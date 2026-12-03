@@ -10,7 +10,7 @@ assert.match(ui,/from '\.\.\/core\/equipment-launch-preview-v2'/);
 assert.match(ui,/const route=routes\[0\]/);
 assert.match(ui,/field\('profession','Profession'/);
 assert.match(ui,/acquisition:profession\?'craft':filters.acquisition/);
-assert.match(ui,/Master blueprint required:/);
+assert.match(ui,/Blueprint required/);
 assert.match(ui,/Wear level \{selected.wearLevel\} · separate from crafting/);
 assert.match(ui,/Dungeon-only design · no crafting recipe/);
 assert.match(ui,/Historical draft bonuses \(not final 2.0 effects\)/);

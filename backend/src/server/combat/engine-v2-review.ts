@@ -7,7 +7,6 @@ import {authorizePartySyncV2,type PartySyncAuthorityV2} from './v2/party-sync-au
 import type {SyncStatV2} from './v2/party-synchronization';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
-import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
 import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
@@ -54,29 +53,25 @@ export interface ServerCombatAuthoritiesV2 {
  readonly privateDamageGem?:PrivateDamageGemAuthorityV2;
  /** Hidden choice review only; never supplied by public gameplay. */
  readonly choice?:ChoiceEngineAuthority;
- /** Private solo balance only; never part of CombatInput or a public route. */
- readonly soloPotionReview?:SoloPotionReviewV2;
 }
 export function simulateCombatWithServerAuthoritiesV2(
  input:CombatInput,authorities:ServerCombatAuthoritiesV2,
 ):CombatResult{
  if(!authorities||typeof authorities!=='object'||Array.isArray(authorities)||
-   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','soloPotionReview'].includes(key)))
+   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice'].includes(key)))
   throw Error('combat_v2_unknown_authority_channel');
  if(authorities.aiPolicy!==undefined&&authorities.aiPolicy!=='tactical'&&authorities.aiPolicy!=='authored-priority')
   throw Error('combat_v2_unknown_ai_policy');
  return simulateCombat(input,authorities.enemy,authorities.equipmentTrait,
-  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.soloPotionReview);
+  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice);
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
-export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2): CombatResult {
+export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority): CombatResult {
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
   if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
     throw Error('combat_v2_mixed_choice_review_authority');
   const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
-  // Choice profiles include enemies as well as players; a solo boss has two.
-  const potionReview=soloPotionReviewPlanV2(input,soloPotionReview,choiceAuthority!==undefined&&input.players.length===1&&input.enemies.length===1&&choiceProfiles.size===2&&choiceProfiles.has(input.players[0].id)&&choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects=authorizeEnemyV2EngineExecution(input,enemyV2Authority);
   // No token -> no equipment trait runtime actions, preserving every legacy
   // and previously compiled V2 run. Exact-token validation is server-owned.
@@ -326,9 +321,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
        source.definition.combatV2?.capstoneId?.endsWith(':final_verdict')&&hpPct(target)<.30)
       raw*=target.definition.boss?1.08:1.18;
     // Exact Forge Ability Damage applies only to direct original player class abilities.
-    // BASIC attacks, trait/gem echoes and capstones cannot borrow this roll.
-    // In the core launch policy, original class DoTs receive their multiplier
-    // once at periodic creation, not here on every tick.
+    // BASIC attacks, DoTs, trait/gem echoes and capstones cannot borrow this roll.
     if(v2Encounter&&eventType==='damage'&&source.definition.combatV2&&
        source.definition.team==='players'&&abilityId!=='BASIC'&&
        !abilityId.startsWith('V2_')&&
@@ -610,8 +603,6 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(source.hp<=0){source.alive=false;source.downed=source.definition.team==='players';events.push({atMs:now,type:source.downed?'down':'death',targetId:source.definition.id,actorId:owner.definition.id,abilityId:'COMPANION_REFLECT'});}
     }
     if(target.reflectiveShields)target.reflectiveShields=target.reflectiveShields.filter(s=>s.remaining>0);
-    // Private QA only. Heal after a nonlethal incoming HP hit, without class/gem/trait procs.
-    potionReview?.afterIncomingHit(now,source,target,dealt,events);
     if(target.hp<=0&&target.alive){
       const kill=privateDamageGem?.onOriginalKill(now,source,target,abilityId,privateOriginalLethal);
       if(kill){
@@ -758,10 +749,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(effect.kind==='shield'){if(v2Encounter&&!target.alive)return;const requested=Math.max(0,(source.definition.stats.healingPower*(effect.coeff??0)+(effect.flat??0))*gemShieldMultiplierV1(source,now)*(source.definition.alchemyModifiers?.shielding??1)*
       thresholdSupportMultiplier(source,target,abilityId,effect.shieldBelowHpPct,effect.shieldBonus)*
       (source.combatV2?reactiveShieldMultiplierV2(source,target,now):1)*
-      (v2Encounter?(source.definition.tags?.includes('combat-v2-core-unified-output-v1')?
-        (source.definition.team==='players'&&source.definition.combatV2&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='shield'))?
-          1+clamp(source.definition.combatV2.equipmentEffects?.forgeHealingPowerPct??0,0,1):1):
-        1+clamp(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct??0,0,1)):1)*
+      (v2Encounter?1+clamp(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct??0,0,1):1)*
       (1+sync(source,'shield_strength_pct'))*(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'shield')??1));
       const privateAegis=privateDamageGem?.aegisBarrier(now,source,target,abilityId,requested,effect);
       const amt=privateAegis?.amount??(enemyV2Effects&&target.definition.team==='enemies'
@@ -785,19 +773,15 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(effect.kind==='dot'||effect.kind==='hot'){
       const isHex=effect.kind==='dot'&&
         (effect.damageType==='shadow'||effect.damageType==='arcane'||effect.damageType==='nature');
-      const unifiedOutput=source.definition.tags?.includes('combat-v2-core-unified-output-v1');
-      const periodicDamageBonus=unifiedOutput?
-        (v2Encounter&&effect.kind==='dot'&&source.definition.team==='players'&&source.definition.combatV2&&
-         !abilityId.startsWith('V2_')&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='dot'))?
-          clamp(source.definition.combatV2.equipmentEffects?.abilityDamagePct??0,0,1):0):
-        (isHex&&v2Encounter?clamp(source.definition.combatV2?.equipmentEffects?.hexPotencyPct??0,0,1):0);
+      const hexBonus=isHex&&v2Encounter?
+        clamp(source.definition.combatV2?.equipmentEffects?.hexPotencyPct??0,0,1):0;
       const expiresAt=now+(effect.kind==='dot'?
         forgeStatusDuration(source,target,abilityId,effect.durationMs??3000):
         effect.durationMs??3000);
       const harmfulResist=effect.kind==='dot'&&source.definition.team==='enemies'&&target.definition.team==='players'
         ?sync(target,'harmful_effect_resist_pct'):0;
       const periodic:CombatantState['periodic'][number]={sourceId:source.definition.id,effectId:abilityId,kind:effect.kind,
-        coeff:(effect.coeff??0)*(1+periodicDamageBonus)*(1-harmfulResist),flat:(effect.flat??0)*(1+periodicDamageBonus)*(1-harmfulResist),
+        coeff:(effect.coeff??0)*(1+hexBonus)*(1-harmfulResist),flat:(effect.flat??0)*(1+hexBonus)*(1-harmfulResist),
         damageType:effect.damageType,tag:effect.tag??effect.damageType??effect.kind,
         nextTickAt:now+(effect.tickMs??1000),expiresAt,tickMs:effect.tickMs??1000,
         ...(source.combatV2&&abilityId.includes(':v2:')?{v2AppliedAtMs:now}:{})};

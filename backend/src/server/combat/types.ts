@@ -4,26 +4,38 @@ export type DamageType = 'physical' | 'fire' | 'ice' | 'shadow' | 'arcane' | 'na
 export type TargetRule = 'self' | 'current_target' | 'lowest_hp_ally' | 'lowest_hp_ally_with_dot' | 'two_lowest_hp_allies' | 'all_allies' | 'all_enemies' | 'random_enemy' | 'interruptible_casting_enemy' | 'threatened_ally';
 export type EffectKind = 'damage' | 'heal' | 'shield' | 'dot' | 'hot' | 'interrupt' | 'taunt' | 'buff' | 'debuff' | 'cleanse';
 
-/** Hidden Combat 2.0 review metadata. All additions are type-only and optional
- * at live boundaries; only verified server-side V2 adapters populate them. */
+/** Server-owned, opt-in Combat 2.0 encounter resource state. */
 export type CombatV2Resource='guard'|'barrier'|'dread'|'focus'|'fury'|'threads'|'rhythm'|'radiance'|'resonance';
 export interface CombatV2EquipmentEffects {
+  /** Percentage-point changes to hit and evade probability. */
   accuracyPp:number;
   evasionPp:number;
+  /** Fraction of target defense bypassed by direct hits. */
   penetrationPp:number;
+  /** Reduction to incoming nonphysical, nontrue damage. */
   wardPp:number;
+  /** Fractional outgoing shield strength bonus. */
   shieldStrengthPct:number;
+  /** Fractional outgoing shadow/arcane/nature DoT strength bonus. */
   hexPotencyPct:number;
+  /**
+   * HIDDEN Forge 2.0 sources only; explicitly optional for legacy and older
+   * synthetic Combat V2 copies. Never inferred from generic Potency.
+   */
   tenacityPp?:number;
+  /** Direct authored class skills only; excludes BASIC, DoT, trait/gem hits. */
   abilityDamagePct?:number;
+  /** Actual healing by authored class abilities (direct and HoT), not shields. */
   forgeHealingPowerPct?:number;
 }
 export interface CombatV2LoadoutMeta {
   version:2;
+  /** Added only by the verified 2.0 equipment compiler. */
   equipmentEffects?:Readonly<CombatV2EquipmentEffects>;
   resource:CombatV2Resource;
   specializationId:string;
   capstoneId?:string;
+  /** Sanitized rank map compiled only from a fully validated server loadout. */
   passiveRanks?:Readonly<Record<string,number>>;
 }
 export interface CombatV2State {
@@ -38,6 +50,7 @@ export interface CombatV2State {
   pendingCritMultiplierBonus:number;
   pendingHealingBonus:number;
   scheduledTotemAt:number[];
+  /** One server-authored Stonecaller Thunder Totem per character; never saved between encounters. */
   activeTotem?:{abilityId:string;nextPulseAtMs:number;pulsesRemaining:number;pulseCoeff:number};
 }
 export interface CombatV2AbilityMeta {
@@ -62,21 +75,28 @@ export interface AbilityEffect {
   executeBonus?:number;
   /** Optional bounded bonus to direct hits against targets already carrying a debuff. */
   bonusVsDebuffed?:number;
+  /** Combat 2.0: bounded, server-authored passive effects only. */
   penetrationPct?:number;
   criticalDamageBonusVsMarked?:number;
   criticalHitBonusVsMarked?:number;
   additionalExecuteBelowHpPct?:number;
   additionalExecuteBonus?:number;
+  /** V2-only: consume a current own DoT and convert part of its remaining
+   * authored strength into capped direct damage, without recursion. */
   consumeOwnedDotFraction?:number;
+  /** V2-only: self-heal from real HP damage (not absorbed shields). */
   lifestealPct?:number;
+  /** Server-authored one-shot critical multiplier bonus for Combat 2.0. */
   critMultiplierBonus?:number;
+  /** Only applied to v2 direct heals; no changes to legacy healing. */
   healBelowHpPct?:number;
   healBonus?:number;
+  /** V2 class shield only: additional fractional strength below recipient HP threshold. */
   shieldBelowHpPct?:number;
   shieldBonus?:number;
   shieldReflectPct?:number;
   kind: EffectKind;
-  /** Optional per-effect target for compound V2 abilities. */
+  /** Optional per-effect target for Combat 2.0 compound abilities. Existing effects keep ability target. */
   target?: TargetRule;
   coeff?: number;
   flat?: number;
@@ -90,7 +110,7 @@ export interface AbilityEffect {
 }
 
 export interface AbilityDefinition {
-  /** Authored by the hidden Combat 2.0 server adapter only. */
+  /** Authored by the Combat 2.0 server adapter only. */
   combatV2?:CombatV2AbilityMeta;
   id: string;
   name: string;
@@ -125,7 +145,7 @@ export interface CombatGemEffect {
 }
 
 export interface CombatantDefinition {
-  /** Installed only by the verified V2 compiler, never raw client input. */
+  /** Not accepted from clients or live routes; installed by verified v2 compiler. */
   combatV2?:CombatV2LoadoutMeta;
   id: string;
   classId?: string;
@@ -158,6 +178,7 @@ export interface ActivePeriodicEffect {
   expiresAt: number;
   tickMs: number;
   extendedV2?:boolean;
+  /** V2 class-skill application tick, used only for exact-source refresh policy. */
   v2AppliedAtMs?:number;
 }
 
@@ -169,6 +190,7 @@ export interface ActiveTimedModifier {
   createdAt?: number;
   kind?: 'buff'|'debuff'|'gem';
   v2CapstoneId?:string;
+  /** V2 class ability provenance for refresh-only buffs and debuffs. */
   v2SourceAbilityId?:string;
 }
 

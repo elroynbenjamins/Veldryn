@@ -5,7 +5,7 @@
  * authored abilities are QA fixtures, NOT claims about a final class balance.
  */
 import {strict as assert} from 'node:assert';
-import {simulateCombat} from '../../engine-v2-review';
+import {simulateCombat} from '../../engine';
 import type {CombatInput,CombatStats,CombatantDefinition,AbilityDefinition} from '../../types';
 import {V2_SERVER_RECIPES,v2ServerPiece} from '../../../equipment/equipment-crafting-v2-manifest';
 import {

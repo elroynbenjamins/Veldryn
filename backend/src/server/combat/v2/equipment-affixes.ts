@@ -9,12 +9,10 @@
  * points depending on the stat. Advanced effects require explicit server caps.
  */
 import type {CombatantDefinition,CombatStats,CombatV2EquipmentEffects} from '../types';
-import type {GearSlotV2,ClassIdV2} from './build-contract';
-import {CLASS_NAMES_V2} from './skill-catalog';
+import type {GearSlotV2} from './build-contract';
 import {v2ServerPiece,v2ServerRecipeAndPiece} from '../../equipment/equipment-crafting-v2-manifest';
 import {v2ServerCreateExactTemplate,v2ServerExactTemplateConsistent,
  type V2ExactEquipmentTemplate} from '../../equipment/equipment-crafting-v2-instances';
-import {coreRollCandidateConsistent} from '../../equipment/equipment-crafting-v2-core-roll-policy';
 import {V2_SERVER_AFFIX_RANGES,type V2Affix} from '../../equipment/equipment-crafting-v2-rolls';
 import type {V2DraftItem} from '../../equipment/equipment-crafting-v2-transaction';
 export type EquipmentAffixIdV2=
@@ -157,7 +155,6 @@ function compileAffixesWithSourcePolicy(
  policy:ServerAffixPolicyV2,
  serverEnabled=false,
  originalForgeVerified=false,
- fixedSources:readonly AppliedEquipmentAffixV2[]=[],
 ):CompiledEquipmentAffixesV2{
  if(!serverEnabled)return {actor,sources:[]};
  if(actor.team!=='players'||!actor.combatV2||!actor.tags?.includes('combat-v2-gear-base-resolved')||
@@ -177,9 +174,6 @@ function compileAffixesWithSourcePolicy(
      all.push({instanceId:item.instanceId,id:affix.id,value:affix.value,unit:definition.unit});
    }
  }
- // Fixed innate sources have already been checked against immutable QA templates.
- // Do not count these as random rolls or scale them by item rarity/quality.
- all.push(...fixedSources);
  // Sum percentage-point affixes additively; relative %-rolls multiply the
  // final authoritative base+equipment stats ONCE (not repeated per item).
  const get=(id:EquipmentAffixIdV2)=>all.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
@@ -296,53 +290,4 @@ export function compileOriginalFrozenForgeAffixesV2(
  // its immutable mint/claim provenance. No client-provided "Forge" tag,
  // policy exception or generic affix snapshot can reach this branch.
  return compileAffixesWithSourcePolicy(actor,rows,policy,true,true);
-}
-
-/** Isolated launch QA only. Generic combat and historical Forge entrypoints
- * remain unchanged. The issuer callback MUST read a trusted fixture ledger;
- * structural roll validation alone is not ownership or entropy proof.
- * No production route may call this entrypoint. */
-export function compileVerifiedCoreCandidateAffixesQA(
- actor:CombatantDefinition,
- principal:{accountId:string;characterId:string;classId:string;level:number},
- selected:readonly {candidateId:string;slot:GearSlotV2}[],
- lookup:(id:string)=>import('../../equipment/equipment-crafting-v2-core-catalogue').CoreContract|undefined,
- readVerified:(id:string)=>{accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;roll:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollCandidate;mayMint:false;mayEquip:false}|undefined,
- policy:ServerAffixPolicyV2,
-):CompiledEquipmentAffixesV2&{readonly fixedInnateSources:readonly AppliedEquipmentAffixV2[]}{
- if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
- (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||!Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||
- !selected.length||selected.length>10)throw Error('core_candidate_qa_scope');
- const fixedInnateSources:AppliedEquipmentAffixV2[]=[];
- const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{
-  const r=readVerified(s.candidateId);
-  if(!r||r.candidateId!==s.candidateId||r.accountId!==principal.accountId||r.characterId!==principal.characterId||
-  r.equippedSlot!==s.slot||r.mayMint!==false||r.mayEquip!==false)throw Error('core_candidate_qa_custody');
-  const c=lookup(r.roll.recipeId);
-  if(!c||c.version!=='eq2-core-assembly-candidate-v1'||c.rollVersion!=='eq2-core-roll-candidate-v1'||
-  c.identity.pieceId!==r.roll.pieceId||c.template.template.slot!==s.slot||
-  (c.template.template.role!=='all'&&c.template.template.role!==actor.role)||
-  (c.template.template.classRestriction&&c.template.template.classRestriction!==principal.classId)||
-  principal.level<c.terms.wearLevelCandidate||
-  !coreRollCandidateConsistent(r.roll,c.identity))throw Error('core_candidate_qa_contract');
-  const fixedIds=new Set<string>();
-  for(const innate of c.template.innate){
-   if(!c.terms.blueprintRequired||!c.terms.blueprintId||innate.scaleWithRarityOrQuality!==false||
-    !Number.isFinite(innate.value)||innate.value<=0||innate.value>100||
-    !Array.isArray(innate.blockers)||innate.blockers.length!==0||
-    !Object.hasOwn(EQUIPMENT_AFFIXES_V2,innate.stat)||fixedIds.has(innate.stat)||
-    ['tenacity_pp','resolute_pp','hex_potency_pct','shield_strength_pct'].includes(innate.stat))throw Error('core_candidate_qa_innate_blocked');
-   const id=innate.stat as EquipmentAffixIdV2,def=EQUIPMENT_AFFIXES_V2[id];
-   if(def.unit!==innate.unit||def.runtime!=='supported'||!def.slots.includes(s.slot))throw Error('core_candidate_qa_innate_blocked');
-   fixedIds.add(id);fixedInnateSources.push({instanceId:r.candidateId,id,unit:def.unit,value:percent(innate.value/100)});
-  }
-  return {instanceId:r.candidateId,slot:s.slot,tier:'T'+r.roll.tier,rarity:r.roll.rarity,quality:r.roll.quality,
-   affixes:r.roll.affixes.map(a=>{const def=EQUIPMENT_AFFIXES_V2[a.id];if(!def||def.unit!==a.unit||def.runtime!=='supported')throw Error('core_candidate_qa_affix');
-    return {id:a.id,value:a.percent/100};})};
- });
- const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedInnateSources);
- // Version the interpretation, not the immutable original item rolls.
- // Historical Forge and synthetic replay paths keep their old semantics.
- if(compiled.actor.combatV2?.equipmentEffects?.hexPotencyPct||compiled.actor.combatV2?.equipmentEffects?.shieldStrengthPct)throw Error('core_candidate_qa_retired_output_channel');
- return {...compiled,actor:{...compiled.actor,tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1']},fixedInnateSources};
 }

@@ -6,7 +6,7 @@ import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-check
 import {CLASS_ROLES_V2,type ClassIdV2,type GearSlotV2} from '../build-contract';
 import {CLASS_NAMES_V2} from '../skill-catalog';
 import {launchPlayer} from '../../content/launch-combat';
-import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
+import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 import {simulateUnifiedEquipmentPersistedPartyCombatV2,type TrustedPersistedPartyExecutionV2,type TrustedEquipmentRuntimeV2} from '../unified-equipment-encounter';
 import {selectReviewSkillLoadoutV2} from '../ability-counterplay-strategies';
 import {preparePartyEnemyKitsV2,type PersistedEnemyKitV2} from '../enemy-kit-composer';
@@ -15,8 +15,6 @@ import {EQUIPMENT_AFFIXES_V2,type EquipmentAffixIdV2} from '../equipment-affixes
 import {compileExactEquipmentTraitSourceV2,type TrustedEquipmentTraitReceiptPortV2} from '../equipment-trait-exact-copy-adapter';
 import type {VerifiedSkillBuildV2} from '../skill-effects';
 import {bosses,profiles,setup} from './ten-slot-boss-fixture';
-import {compareRoleRatingCandidatesQA,summarizeRoleRatingTrialsQA,type RatingTrialQA} from '../role-rating-candidate-review';
-import {observeAdvancedChannelQA,summarizeAdvancedChannelsQA,type AdvancedObservationQA} from '../advanced-channel-calibration-review';
 
 const classes=Object.keys(CLASS_NAMES_V2) as ClassIdV2[];
 const parties:ClassIdV2[][]=[
@@ -99,8 +97,6 @@ function measure(r:CombatResult,i:number){
 type Measurement=ReturnType<typeof measure>;
 type Row={classId:ClassIdV2;spec:number;boss:string;arm:Arm;before:Measurement;after:Measurement;statDelta:Record<string,number>};
 const rows:Row[]=[];
-const ratingTrials:RatingTrialQA[]=[];
-const advancedTrials:AdvancedObservationQA[]=[];
 const fixedReference=new Map(bosses.map(boss=>{
  const roster=classes.map(c=>launchPlayer(CLASS_NAMES_V2[c],boss.level));
  return [boss.id,{averageHp:roster.reduce((n,p)=>n+p.stats.maxHp,0)/roster.length,
@@ -180,12 +176,6 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
    }
    const before=measure(base.combat,i),after=measure(next.combat,i);
    assert.ok([...Object.values(before),...Object.values(after)].every(Number.isFinite));
-   // Reuse the already computed matched encounters: no extra simulation,
-   // no rescaling of the reference after gear changes.
-   ratingTrials.push({classId,spec,boss:boss.id,arm,before,after,rating:compareRoleRatingCandidatesQA(classId,a.statStages.afterSkills,a.statStages.afterAffixes,b.statStages.afterAffixes,base.combat.players[i].definition.combatV2?.equipmentEffects,next.combat.players[i].definition.combatV2?.equipmentEffects)});
-   // Only single-channel matched changes are used for per-unit evidence.
-   const advanced=observeAdvancedChannelQA({classId,spec,boss:boss.id,arm,before,after,beforeEffects:base.combat.players[i].definition.combatV2?.equipmentEffects,afterEffects:next.combat.players[i].definition.combatV2?.equipmentEffects,actor:base.combat.players[i].definition,enemies:base.combat.enemies.map(e=>e.definition)});
-   if(advanced)advancedTrials.push(advanced);
    rows.push({classId,spec,boss:boss.id,arm,before,after,statDelta:Object.fromEntries(statKeys.map(k=>[k,b.statStages.afterAffixes[k]-a.statStages.afterAffixes[k]]))});
   }
  }
@@ -209,16 +199,3 @@ console.log('EQUIPMENT_MARGINAL_PRESSURE '+JSON.stringify({kind:'SYNTHETIC_GEAR_
  base:'ten epic Q50, six-piece set, no ordinary or sidecar rolls, existing signature traits',
  byClass:Object.fromEntries([...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([key,rs])=>[key,summarize(rs)])),
  caveat:'5% rolls are QA probes, not authored mint ranges; no gem projection or final CP certification'}));
-
-const ratingReview=summarizeRoleRatingTrialsQA(ratingTrials);
-assert.equal(ratingReview.comparisons,rows.length);
-assert.equal(ratingReview.coverage.classes,9);assert.equal(ratingReview.coverage.classSpecs,18);assert.equal(ratingReview.coverage.bosses,6);
-assert.equal(ratingReview.cpApproved,false);
-console.log('ROLE_RATING_CANDIDATES '+JSON.stringify(ratingReview));
-
-const advancedReview=summarizeAdvancedChannelsQA(advancedTrials);
-assert.equal(advancedReview.channels.length,9);
-assert.ok(advancedReview.channels.every(c=>c.trials>0),'Each advanced channel must appear in matched probes');
-assert.equal(advancedReview.mixedTrialsExcluded,0);
-for(const retired of ['tenacityPp','hexPotencyPct','shieldStrengthPct'])assert.equal(advancedReview.channels.find(c=>c.channel===retired)!.eligibleForLaunchValuation,false);
-console.log('ADVANCED_CHANNEL_CALIBRATION '+JSON.stringify(advancedReview));

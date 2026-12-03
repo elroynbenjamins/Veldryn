@@ -1,8 +1,7 @@
 /** Private effect gem aggregation; only verified worn-copy review calls
  * this module. Do not mount as combat authority or trust a client payload.
  */
-import {findEffectGem,gemItemId,type GemGrade} from '../../equipment/gems/gem-catalog-v1';
-import {findEffectGemReviewV2} from '../../equipment/gems/gem-catalog-v2-review';
+import {findEffectGemReviewV2,findEffectGem,gemItemId,type GemGrade} from '../../equipment/gems/gem-catalog-v1';
 export const EFFECT_RESONANCE_REVIEW_V2='effect-resonance-review-v2-20261126' as const;
 export interface EffectGemReviewCopyV2{
  instanceId:string;gemId:string;familyId:string;grade:GemGrade;

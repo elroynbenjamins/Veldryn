@@ -1,6 +1,6 @@
 // Isolated 2.0 fixture. NOT a reward issuer, authenticated receipt, runtime import or DB adapter.
 import {createHmac} from 'node:crypto';
-import {catalogue,gatheringReviewView} from './gathering-v2-resource-review.mjs';
+import {catalogue,gatheringReviewView,rareDiscoveryBasisPoints} from './gathering-v2-resource-review.mjs';
 import {settleFractionalYield} from './gathering-v2-yield-review.mjs';
 import {reviewModifiers} from './gathering-v2-modifier-review.mjs';
 const sources=new Map(catalogue.resources.filter(r=>r.source.kind==='targeted_node').map(r=>[r.source.candidateNodeId,r]));
@@ -32,7 +32,7 @@ export function makeReviewSnapshot(input,fixtureSecret){
  const bonuses=Object.freeze({...modifier.bonusesBps});
  const rule=methods[method],cycleMs=Math.round(r.preview.seconds*1000*rule.time/(10000+bonuses.speed));
  const rare=gatheringReviewView(r.skill,r.tier).find(x=>x.source.kind==='bonus_discovery');
- const snapshot=Object.freeze({accountId:input.accountId,characterId:input.characterId,activityId:input.activityId,nodeId:input.nodeId,skillId:r.skill,itemId:r.itemId,rareId:rare.itemId,startedAtMs:input.startedAtMs,lastClaimAtMs:input.startedAtMs,revision:input.revision,ordinal:0,remainderMs:0,yieldRemainder:0,method,cycleMs,min:r.preview.quantityMin,max:r.preview.quantityMax,rareBp:Math.min(10000,Math.round(rare.preview.bonusChance*rule.rare*(1+bonuses.rare/10000))),yieldBp:Math.round(rule.yield*(1+bonuses.yield/10000)),bonusesBps:bonuses});
+ const snapshot=Object.freeze({accountId:input.accountId,characterId:input.characterId,activityId:input.activityId,nodeId:input.nodeId,skillId:r.skill,itemId:r.itemId,rareId:rare.itemId,startedAtMs:input.startedAtMs,lastClaimAtMs:input.startedAtMs,revision:input.revision,ordinal:0,remainderMs:0,yieldRemainder:0,method,cycleMs,min:r.preview.quantityMin,max:r.preview.quantityMax,rareBp:rareDiscoveryBasisPoints(r,rare,rule.rare,bonuses.rare),yieldBp:Math.round(rule.yield*(1+bonuses.yield/10000)),bonusesBps:bonuses});
  snapshots.set(snapshot,fixtureSecret);
  return {...deny('review_only'),snapshot};
 }

@@ -3,7 +3,6 @@
  * ownership and ledger row locked (or equivalent serializable CAS).
  * No RPC exposure, client-supplied result, reward grant, or travel mutation. */
 import {reviewCompletionVictoryV2,completionAccessReviewV2,type CompletionLedgerReviewV2,type CompletionVictoryEvidenceV2} from './regional-completion-ledger-review';
-import type {CompletionReviewRuleset} from './regional-completion-launch-policy';
 type Identity={accountId:string;characterId:string};
 type StoredLedger={revision:number;ledger:CompletionLedgerReviewV2};
 export interface CompletionTransactionReviewV2 {
@@ -11,14 +10,14 @@ export interface CompletionTransactionReviewV2 {
  loadLedger(identity:Identity):Promise<StoredLedger>;
  loadTerminalVictory(receiptId:string):Promise<CompletionVictoryEvidenceV2|undefined>;
  // Unique across ALL characters, including later rematch receipts.
- reserveReceiptIdentity(receiptId:string,identity:Identity,bossId:string,inputDigest:string,eventDigest:string,ruleset:CompletionReviewRuleset,prerequisiteQuestId?:string,prerequisiteReceiptId?:string):Promise<'inserted'|'same'|'conflict'>;
+ reserveReceiptIdentity(receiptId:string,identity:Identity,bossId:string,inputDigest:string,eventDigest:string):Promise<'inserted'|'same'|'conflict'>;
  compareAndSetLedger(identity:Identity,expectedRevision:number,next:CompletionLedgerReviewV2):Promise<boolean>;
 }
 export interface CompletionTransactionStoreReviewV2 {
  // Roll back EVERY operation on rejection, including receipt reservation.
  transaction<T>(work:(tx:CompletionTransactionReviewV2)=>Promise<T>):Promise<T>;
 }
-export async function settleCompletionTransactionReviewV2(store:CompletionTransactionStoreReviewV2,authenticated:Identity,receiptId:string,expectedRuleset:CompletionReviewRuleset='completion-v2-review'){
+export async function settleCompletionTransactionReviewV2(store:CompletionTransactionStoreReviewV2,authenticated:Identity,receiptId:string){
  if(!authenticated.accountId||!authenticated.characterId||!receiptId)throw Error('invalid_completion_request');
  const identity=Object.freeze({...authenticated});
  return store.transaction(async tx=>{
@@ -32,8 +31,8 @@ export async function settleCompletionTransactionReviewV2(store:CompletionTransa
   // Only terminal stored server evidence, never a request body. The
   // adapter must verify the reservation/input/result provenance before load.
   const next=reviewCompletionVictoryV2(current.ledger,evidence,x=>Object.keys(evidence).every(k=>
-   x[k as keyof CompletionVictoryEvidenceV2]===evidence[k as keyof CompletionVictoryEvidenceV2]),expectedRuleset);
-  const reserved=await tx.reserveReceiptIdentity(receiptId,identity,evidence.bossId,evidence.inputDigest,evidence.eventDigest,evidence.ruleset,evidence.prerequisiteQuestId,evidence.prerequisiteReceiptId);
+   x[k as keyof CompletionVictoryEvidenceV2]===evidence[k as keyof CompletionVictoryEvidenceV2]));
+  const reserved=await tx.reserveReceiptIdentity(receiptId,identity,evidence.bossId,evidence.inputDigest,evidence.eventDigest);
   if(reserved==='conflict')throw Error('completion_receipt_identity_conflict');
   const changed=next.ledger!==current.ledger;
   if((reserved==='same')===changed)throw Error('completion_ledger_receipt_inconsistent');

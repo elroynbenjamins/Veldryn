@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {simulateCombatWithServerAuthoritiesV2} from '../../engine';
+import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
 const simulateCombat=(input:CombatInput,_enemy?:undefined,_trait?:undefined,partySync?:PartySyncAuthorityV2)=>
  simulateCombatWithServerAuthoritiesV2(input,{partySync,aiPolicy:'tactical'});
 import type {AbilityDefinition,CombatInput,CombatantDefinition,CombatResult} from '../../types';

@@ -2,17 +2,18 @@ name: Private EQ2 recovered artwork export
 on:
   push:
     branches:
-      - integration/v2-core-save-release-20261203
+      - review/eq2-icon-recovery-wiring-20261203
     paths:
       - '.github/workflows/eq2-recovered-art.yml'
       - 'tools/export-eq2-recovered-art.py'
       - 'docs/art/eq2-recovered-masters.json'
+      - 'apps/mobile/art-review/eq2-recovered-masters/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   export:
-    if: github.ref == 'refs/heads/integration/v2-core-save-release-20261203'
+    if: github.ref == 'refs/heads/review/eq2-icon-recovery-wiring-20261203'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,6 +24,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install Pillow==11.3.0
       - run: python tools/export-eq2-recovered-art.py
+      - run: python tools/audit-equipment-v2-bundle.py --json
       - uses: actions/upload-artifact@v4
         with:
           name: eq2-recovered-webp-and-registry

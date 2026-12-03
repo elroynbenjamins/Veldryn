@@ -11,12 +11,7 @@
     "src/server/equipment/equipment-crafting-v2-*.ts",
     "src/server/equipment/__tests__/equipment-crafting-v2-*.test.ts",
     "../apps/mobile/src/core/equipment-crafting-v2-*.ts",
-    "src/server/combat/v2/solo-reward-disposable-qa-writers.ts",
-    "src/server/exploration/scouting-special-missions-review.ts",
-    "src/server/exploration/scouting-elite-material-review.ts",
-    "src/types/**/*.d.ts",
-    "src/server/combat/content/launch-combat.ts",
-    "src/server/exploration/scouting-elite-discovery-roll-review.ts"
+    "src/types/**/*.d.ts"
   ],
   "exclude": []
 }

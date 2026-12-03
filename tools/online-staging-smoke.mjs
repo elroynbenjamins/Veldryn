@@ -80,6 +80,26 @@ if(candidateSuffix){
   }
   console.log('PASS: isolated candidate routes reject unauthenticated access');
 }
+// The protected alias rehearsal must also prove the pinned iOS version can
+// read both authenticated endpoints before any gameplay mutation is attempted.
+// Use the same dedicated account; no second settings write or receipt.
+async function probeIosCandidateRead({read,accountId}){
+  const snapshot=await read('gameplay');
+  if(snapshot?.accountId!==accountId||!snapshot.state?.character||!Number.isSafeInteger(snapshot.version)||snapshot.version<0)
+    throw Error('iOS candidate gameplay snapshot invalid');
+  const entry=await read('coop/entry');
+  if(!Number.isSafeInteger(entry?.gameVersion)||entry.gameVersion<0||!Number.isFinite(entry.serverNow)||!Array.isArray(entry.dungeons)||!Array.isArray(entry.loadouts))
+    throw Error('iOS candidate co-op projection invalid');
+}
+if(candidateSuffix){
+  const iosHeaders={...gameplayHeaders,'x-app-platform':'ios'};
+  await probeIosCandidateRead({accountId:session.user.id,read:async endpoint=>{
+    const result=await fetch(`${base}/functions/v1/${candidateEndpoint(endpoint)}`,{method:'GET',headers:iosHeaders,signal:AbortSignal.timeout(20000)});
+    if(!result.ok)throw Error('iOS candidate read failed: '+endpoint+' HTTP '+result.status);
+    return result.json();
+  }});
+  console.log('PASS: authenticated iOS candidate gameplay and co-op reads with pinned app version');
+}
 const before=await gameplay('GET');
 if(before.accountId!==session.user.id||!before.state||!Number.isSafeInteger(before.version))throw new Error('Gameplay read returned an invalid account-scoped snapshot.');
 if(before.state.activity)throw new Error('Dedicated smoke account must be idle before the settings idempotency check.');
@@ -106,4 +126,4 @@ if(candidateSuffix){
   const median=values=>{const sorted=[...values].sort((a,b)=>a-b);return (sorted[2]+sorted[3])/2;};
   console.log(JSON.stringify({candidateSuffix,gameplayGetSamplesMs:timings,medianMs:{canonical:median(timings.canonical),candidate:median(timings.candidate)},scope:'six interleaved dedicated-account GET samples per target, not a Q-mode benchmark'}));
 }
-console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry','android_version_headers','staging_origin_guard']}));
+console.log(JSON.stringify({status:'PASS',initialVersion:before.version,committedVersion:committed.version,checks:['authenticated_read','authoritative_write','idempotent_retry','authenticated_coop_entry','android_version_headers',...(candidateSuffix?['ios_version_headers_authenticated_reads']:[]),'staging_origin_guard']}));

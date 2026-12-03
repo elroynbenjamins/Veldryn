@@ -181,7 +181,7 @@ async function main(){
   console.log('PASS: saved gathering stock feeds crafting, split-claim invariance, storage rollback, route/skill/tool gates, shared activity exclusion and persistent receipts');
   // Duration-only queue uses the same saved stock; a blocked head never
   // retroactively receives time after new resources become available.
-  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,prepareSaveCharacterSwitchQA,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
+  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,prepareSaveCharacterSwitchQA,executeSaveCharacterSwitchQA,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
   assert.equal(SAVE_QUEUE_RELEASED,false);assert.deepEqual(SAVE_QUEUE_PRESETS,[7200,14400,28800]);
   // Explicit switch preparation settles outgoing manual work atomically,
   // but does not change active character or erase parked/queued legacy work.
@@ -197,7 +197,7 @@ async function main(){
   await assert.rejects(()=>prepare(),/switch_ownership_blocked/);
   await sql("delete from eq2_save_qa.activity_queues where character_id='hero'");
   assert.deepEqual(await read(),switchBefore);
-  await db.exec("create function eq2_save_qa.reject_switch_receipt() returns trigger language plpgsql as $begin raise exception 'fixture switch receipt failure'; end$;create trigger reject_switch_receipt before insert on eq2_save_qa.switch_prepare_receipts for each row execute function eq2_save_qa.reject_switch_receipt()");
+  await db.exec("create function eq2_save_qa.reject_switch_receipt() returns trigger language plpgsql as $$begin raise exception 'fixture switch receipt failure'; end$$;create trigger reject_switch_receipt before insert on eq2_save_qa.switch_prepare_receipts for each row execute function eq2_save_qa.reject_switch_receipt()");
   await assert.rejects(()=>prepare(),/fixture switch receipt failure/);assert.deepEqual(await read(),switchBefore);
   assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='switch-gather'")).rows[0].status,'active');
   await db.exec("drop trigger reject_switch_receipt on eq2_save_qa.switch_prepare_receipts;drop function eq2_save_qa.reject_switch_receipt()");
@@ -211,6 +211,40 @@ async function main(){
   await assert.rejects(()=>prepare({...switchRequest,expectedRevision:18}),/switch_request_collision/);
   assert.deepEqual((await prepare(switchRequest,999000)).receipt,prepared[0].receipt);
   assert.deepEqual(await read(),switched);
+  // Complete canonical snapshots: character-owned fields move, shared fields stay.
+  const complete=structuredClone(switched.save.state);
+  Object.assign(complete,{skills:[],quests:[],currentRegionId:'SUNSCAR',unlockedMonsterIds:['MOSS_RAT'],exploredRouteIds:['SCOUT_IRONWOOD'],defeatedBossIds:['FALLEN_KNIGHT'],outOfCombatSinceMs:900000});
+  Object.assign(complete.otherCharacters[0],{inventory:{capacity:4,stacks:[]},overflow:{stacks:[],expiresAtMs:null},skills:[],quests:[],currentRegionId:'GREENFIELDS',unlockedMonsterIds:['MOSS_RAT'],exploredRouteIds:[],defeatedBossIds:[]});
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(complete)]);
+  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values('alt',33,0,0,0)");
+  const live=await beginSaveGather(db,p,{activityId:'atomic-switch-gather',nodeId:node,expectedRevision:18},900000,key);
+  const atomicRequest={requestId:'atomic-switch',targetCharacterId:'alt',expectedRevision:live.saveRevision,confirmStop:true};
+  const execute=(req=atomicRequest)=>executeSaveCharacterSwitchQA(db,p,req,1140000,key);
+  const atomicBefore=await read();
+  await sql("update eq2_save_qa.wallets set gold=34 where character_id='alt'");
+  await assert.rejects(()=>execute(),/switch_target_wallet_drift/);
+  assert.deepEqual(await read(),atomicBefore);
+  assert.equal((await sql("select status from eq2_save_qa.gather_runs where activity_id='atomic-switch-gather'")).rows[0].status,'active');
+  await sql("update eq2_save_qa.wallets set gold=33 where character_id='alt'");
+  await db.exec("create function eq2_save_qa.reject_switch_execute() returns trigger language plpgsql as $$begin raise exception 'fixture atomic switch failure'; end$$;create trigger reject_switch_execute before insert on eq2_save_qa.switch_execute_receipts for each row execute function eq2_save_qa.reject_switch_execute()");
+  await assert.rejects(()=>execute(),/fixture atomic switch failure/);assert.deepEqual(await read(),atomicBefore);
+  await db.exec("drop trigger reject_switch_execute on eq2_save_qa.switch_execute_receipts;drop function eq2_save_qa.reject_switch_execute()");
+  const executions=await Promise.all(Array.from({length:16},()=>execute()));
+  assert.equal(executions.filter(x=>!x.replayed).length,1);
+  const afterSwitch=await read(),receipt=executions[0].receipt;
+  assert.equal(receipt.saveRevision,21);assert.equal(afterSwitch.save.revision,'21');
+  assert.equal(afterSwitch.save.state.character.id,'alt');assert.equal(afterSwitch.save.state.character.gold,33);
+  assert.equal(afterSwitch.save.state.currentRegionId,'GREENFIELDS');assert.deepEqual(afterSwitch.save.state.defeatedBossIds,[]);
+  assert.equal(afterSwitch.save.state.otherCharacters[0].character.id,'hero');
+  assert.equal(afterSwitch.save.state.otherCharacters[0].currentRegionId,'SUNSCAR');
+  assert.deepEqual(afterSwitch.save.state.otherCharacters[0].defeatedBossIds,['FALLEN_KNIGHT']);
+  assert.equal(afterSwitch.save.state.otherCharacters[0].outOfCombatSinceMs,900000);
+  assert.equal(afterSwitch.save.state.outOfCombatSinceMs,undefined);
+  for(const field of ['account','bank','unknownField'])assert.deepEqual(afterSwitch.save.state[field],complete[field]);
+  assert.deepEqual((await execute()).receipt,receipt);assert.deepEqual(await read(),afterSwitch);
+  await assert.rejects(()=>execute({...atomicRequest,expectedRevision:21}),/switch_request_collision/);
+  const back=await executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},{requestId:'switch-back',targetCharacterId:'hero',expectedRevision:21,confirmStop:true},1140000,key);
+  assert.equal(back.receipt.saveRevision,22);assert.equal((await read()).save.state.character.id,'hero');
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
   await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);

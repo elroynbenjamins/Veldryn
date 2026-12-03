@@ -276,3 +276,70 @@ export async function prepareSaveCharacterSwitchQA(db:StarterSqlDatabase,p:Start
   return {replayed:false,receipt};
  });
 }
+
+/** Exact snapshot exchange using the persisted roster field ownership.
+ * No legacy normalization, travel unlock, or public route. Unsupported
+ * or incomplete snapshots fail rather than losing unknown parked fields.
+ */
+const switchRequiredFields=['character','inventory','overflow','activity','skills','quests','currentRegionId','unlockedMonsterIds','exploredRouteIds','defeatedBossIds'] as const;
+const switchOptionalFields=['outOfCombatSinceMs','outOfCombatRegenRemainder'] as const;
+const switchFields=[...switchRequiredFields,...switchOptionalFields];
+function switchObject(value:unknown):Record<string,unknown>{
+ if(!value||typeof value!=='object'||Array.isArray(value))return fail('switch_invalid_snapshot');
+ return value as Record<string,unknown>;
+}
+function switchSnapshot(value:unknown,parked:boolean){
+ const row=switchObject(value);
+ if(switchRequiredFields.some(k=>!Object.prototype.hasOwnProperty.call(row,k))||parked&&Object.keys(row).some(k=>!switchFields.some(f=>f===k)))return fail('switch_incomplete_snapshot');
+ const character=switchObject(row.character),inventory=switchObject(row.inventory),overflow=switchObject(row.overflow);
+ if(!id(character.id)||!int(character.gold)||!int(inventory.capacity)||!Array.isArray(inventory.stacks)||inventory.stacks.length>inventory.capacity||!Array.isArray(overflow.stacks)||row.activity!==null||!id(row.currentRegionId)||!Array.isArray(row.skills)||!Array.isArray(row.quests))return fail('switch_invalid_snapshot');
+ for(const k of ['unlockedMonsterIds','exploredRouteIds','defeatedBossIds'] as const)if(!Array.isArray(row[k])||!(row[k] as unknown[]).every(id))return fail('switch_invalid_snapshot');
+ return Object.fromEntries(switchFields.filter(k=>Object.prototype.hasOwnProperty.call(row,k)).map(k=>[k,row[k]]));
+}
+function swapSwitchSnapshot(state:Record<string,unknown>,target:string){
+ const outgoing=switchSnapshot(state,false);
+ if(!Array.isArray(state.otherCharacters))return fail('switch_invalid_snapshot');
+ const index=state.otherCharacters.findIndex(e=>switchObject(switchObject(e).character).id===target);
+ if(index<0)return fail('switch_invalid_snapshot');
+ const incoming=switchSnapshot(state.otherCharacters[index],true);
+ // Seasonal compatibility mirrors require the real migration/projection
+ // authority; never copy outgoing personal quest progress onto an alt.
+ const account=switchObject(state.account);
+ const seasonal=['seasonalContractProgress','seasonalContractClaimIds','seasonalContractRewardChoices','personalSeasonalClaimLedger'];
+ if(seasonal.some(k=>Object.prototype.hasOwnProperty.call(account,k))||[outgoing,incoming].some(e=>Object.prototype.hasOwnProperty.call(switchObject(e.character),'personalSeasonal')))return fail('switch_seasonal_projection_required');
+ const next={...state};
+ for(const k of switchFields)delete next[k];
+ Object.assign(next,incoming);
+ const rest=state.otherCharacters.slice();rest[index]=outgoing;
+ next.otherCharacters=rest;
+ return next;
+}
+/** Single transaction for stop/claim, exact roster exchange and replay.
+ * Source and target wallets remain character-owned. No live save mount.
+ */
+export async function executeSaveCharacterSwitchQA(db:StarterSqlDatabase,p:StarterPrincipal,request:{requestId:string;targetCharacterId:string;expectedRevision:number;confirmStop:true},now:number,key:string){
+ validate(p,request.requestId,request.expectedRevision,now);
+ if(request.confirmStop!==true||!id(request.targetCharacterId)||request.targetCharacterId===p.characterId)return fail('invalid_switch_request');
+ const fingerprint=JSON.stringify([p.characterId,request.targetCharacterId,request.expectedRevision,trainingGatherKeyDigest(key)]);
+ type Receipt={fromCharacterId:string;toCharacterId:string;sourceRevision:number;saveRevision:number;settled:unknown;releaseEnabled:false};
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const old=(await sql.query<{fingerprint:string;receipt:Receipt}>('select fingerprint,receipt from eq2_save_qa.switch_execute_receipts where account_id=$1 and request_id=$2',[p.accountId,request.requestId])).rows[0];
+  if(old){if(old.fingerprint!==fingerprint)return fail('switch_request_collision');return {replayed:true,receipt:old.receipt};}
+  const preparationId='switch-'+createHash('sha256').update(JSON.stringify([p.accountId,request.requestId])).digest('hex');
+  const prepared=await prepareSaveCharacterSwitchQA(scoped(sql),p,{...request,requestId:preparationId},now,key);
+  const v=await readSaveTrainingSnapshot(sql,p);
+  if(v.revision!==prepared.receipt.saveRevision)return fail('stale_revision');
+  const verified=await reviewSaveCharacterSwitchQA(sql,p,request.targetCharacterId,v.revision);
+  if(!verified.activityDrained)return fail('switch_not_drained');
+  const next=swapSwitchSnapshot(v.state,request.targetCharacterId);
+  const targetGold=switchObject(next.character).gold;
+  const targetWallet=one((await sql.query<{gold:string}>('select gold::text from eq2_save_qa.wallets where character_id=$1 for update',[request.targetCharacterId])).rows,'switch_target_wallet_missing');
+  if(!int(targetGold)||targetWallet.gold!==String(targetGold))return fail('switch_target_wallet_drift');
+  const revision=v.revision+1;if(!int(revision))return fail('revision_overflow');
+  one((await sql.query('update eq2_save_qa.saves set character_id=$3,state=$4::jsonb,revision=$5 where account_id=$1 and character_id=$2 and revision=$6 returning account_id',[p.accountId,p.characterId,request.targetCharacterId,JSON.stringify(next),revision,v.revision])).rows,'switch_write_failed');
+  const receipt:Receipt={fromCharacterId:p.characterId,toCharacterId:request.targetCharacterId,sourceRevision:request.expectedRevision,saveRevision:revision,settled:prepared.receipt.settled,releaseEnabled:false};
+  one((await sql.query('insert into eq2_save_qa.switch_execute_receipts(account_id,request_id,fingerprint,receipt) values($1,$2,$3,$4::jsonb) returning request_id',[p.accountId,request.requestId,fingerprint,JSON.stringify(receipt)])).rows,'switch_receipt_write');
+  return {replayed:false,receipt};
+ });
+}

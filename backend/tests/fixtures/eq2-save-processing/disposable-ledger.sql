@@ -98,3 +98,8 @@ create function eq2_save_qa.guard_scouting_elite_immutable() returns trigger lan
 begin raise exception 'scouting_elite_evidence_immutable'; end $$;
 create trigger immutable_scouting_elite_survey before update or delete on eq2_save_qa.scouting_elite_survey_proofs for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
 create trigger immutable_scouting_elite_decision before update or delete on eq2_save_qa.scouting_elite_decisions for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+
+-- Disposable atomic roster switch receipts; never a production migration.
+create table eq2_save_qa.switch_execute_receipts(account_id text not null references eq2_save_qa.accounts(id),request_id text not null,fingerprint text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,request_id));
+alter table eq2_save_qa.switch_execute_receipts enable row level security;
+revoke all on eq2_save_qa.switch_execute_receipts from public;

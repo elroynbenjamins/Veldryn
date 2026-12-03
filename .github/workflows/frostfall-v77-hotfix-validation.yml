@@ -4,6 +4,8 @@ on:
     branches: [hotfix/frostfall-redeem-v77]
     paths:
       - '.github/workflows/frostfall-v77-hotfix-validation.yml'
+      - 'apps/mobile/src/core/**'
+      - 'backend/online/**'
   workflow_dispatch:
 permissions:
   contents: write

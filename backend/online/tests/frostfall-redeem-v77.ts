@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {newGame,createCharacter,startGathering,beginProcessingBatch,previewActivityReward,claimActivity} from '../../../apps/mobile/src/core/game';
+import {newGame,createCharacter,startGathering,beginProcessingBatch,beginAlchemyBatch,previewActivityReward,claimActivity} from '../../../apps/mobile/src/core/game';
 import {frostfallRedeemFactor,validateFrostfallRedeemWindow,winterHearthGatheringTimeline} from '../../../apps/mobile/src/core/winter-hearth-bonus-windows';
 const start=Date.parse('2026-12-03T12:00:00Z'),end=start+72*3600000,window={startsAt:new Date(start).toISOString(),endsAt:new Date(end).toISOString()};
 assert.deepEqual(validateFrostfallRedeemWindow(window),window);
@@ -12,6 +12,7 @@ const result=claimActivity(boosted,at);assert.equal(result.reward.xp,promo.xp);a
 console.log('PASS v77 Frostfall window, gathering speed, skill XP and replay');
 
 import {dailySupplyCraftCompletionClock} from '../../../apps/mobile/src/core/daily-supplies';
+import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
 import {startFaithPractice} from '../../../apps/mobile/src/core/faith';
 import {FAITH_TIERS,HOLY_WATER_ID} from '../../../apps/mobile/src/content/faith';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
@@ -31,6 +32,14 @@ const first=claimActivity(craft,t+20000),second=claimActivity(first.state,t+4000
 const fast:GameState={...craft,account:{...craft.account,dailySupplies:{schemaVersion:2,totalClaims:14,lastClaimDayKey:'2026-12-03',bank:{},active:{crafting_speed:{type:'crafting_speed',bonus:.25,seconds:7200,remainingSeconds:7200}},queued:{}}}};
 assert.equal(dailySupplyCraftCompletionClock(fast)(t+10000),t+8000);
 assert.equal(previewActivityReward(fast,t+32000).xp,430,'Three completions occur before expiry under +25% craft speed');
+
+const brewRecipe=alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')!;
+assert.ok(brewRecipe);
+const brewBase:GameState={...materials,inventory:{...materials.inventory,stacks:brewRecipe.inputs.map(row=>({itemId:row.itemId,quantity:row.quantity*4}))}};
+const brew=beginAlchemyBatch(brewBase,brewRecipe.id,t,4);
+const brewing:GameState={...brew,activity:{...brew.activity!,brew:{...brew.activity!.brew!,cycleSeconds:10,xpPerBatch:100}}};
+assert.equal(previewActivityReward(brewing,t+40000).xp,420);
+assert.equal(claimActivity(brewing,t+40000).reward.xp,420,'Alchemy preview and settlement use the same expiry boundary');
 
 const faithStart=end-60000,faithBase=startFaithPractice({...materials,activity:null},FAITH_TIERS[0].id,3,faithStart);
 const faithReward=previewActivityReward(faithBase,faithStart+90000);

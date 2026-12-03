@@ -1,3 +1,4 @@
+import {guildRewardAttentionCount} from '../../apps/mobile/src/core/screen-read-policy-v2';
 import { GUILD_SHOP_CATALOGUE, GUILD_CONSTRUCTION_TEMPLATES } from "../../packages/guild-shop/src/catalogue";
 import { buildGuildShopCards } from "../../packages/guild-shop/src/view-model";
 export interface GuildShopSnapshot {
@@ -48,8 +49,7 @@ export function guildShopReadHandler(services: GuildShopReadServices) {
      services.rpc<unknown>("guild_shop_weekly_rewards_server_v1",args),
      services.rpc<unknown>("guild_shop_event_community_rewards_server_v1",args),
     ]);
-    if(!Array.isArray(weekly)||!Array.isArray(events)||weekly.some(row=>!row||typeof row.eligible!=='boolean'||typeof row.claimed!=='boolean')||events.some(row=>!row||typeof row.claimed!=='boolean'))throw Error('invalid_attention');
-    return json({projection:'attention-v1',readyCount:weekly.filter(row=>row.eligible&&!row.claimed).length+events.filter(row=>!row.claimed).length});
+    return json({projection:'attention-v1',readyCount:guildRewardAttentionCount(weekly,events)});
    }
    // Wallet, owned rewards and balances are required; optional projections
    // should not take down the entire shop if a guild feature is temporarily

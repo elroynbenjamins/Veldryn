@@ -14,6 +14,14 @@ export const TRAINING_GATHERING_RELEASED=false as const;
 const source=(nodeId:string,draftItemId:string,skill:'herbalism'|'mining'|'woodcutting',level:number,seconds:number,zoneId:string,areaId:string|null)=>Object.freeze({
  nodeId,draftItemId,itemId:resolveFrostmarchSourceIdentity(nodeId,skill,draftItemId)??draftItemId,skill,level,seconds,zoneId,areaId,
 });
+// Regional hook IDs are the exact authored source identities, not new live nodes.
+// These additional cycles are provisional QA terms; regional access remains explicit.
+export const REGIONAL_GATHER_SOURCES=Object.freeze([
+ source('SUNRES_002','AMBERGLASS','mining',36,120,'SUNSCAR','ZONE_009'),
+ source('SUNRES_003','SAFFRON_REED','herbalism',32,85,'SUNSCAR','ZONE_008'),
+ source('SUNRES_004','MIRAGE_BLOOM','herbalism',36,110,'SUNSCAR','ZONE_008'),
+ source('SUNRES_006','CHARBARK','woodcutting',33,90,'SUNSCAR','ZONE_007'),
+]);
 export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('EQ2_GATHER_NODE_MOSS_FIBER','MOSS_FIBER','herbalism',requireCoreTrainingEntry('herbalism',1,'EQ2_GATHER_NODE_MOSS_FIBER'),40,'GREENFIELDS',null),
  source('EQ2_THORN_FIBRE_PATCH','EQ2_THORN_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',2,'EQ2_THORN_FIBRE_PATCH'),60,'IRONWOOD',null),
@@ -32,6 +40,7 @@ export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,90,'FROSTMARCH','ZONE_011'),
  source('SUNSCALE_BLOOM','SUNSCALE','herbalism',26,80,'SUNSCAR','ZONE_006'),
  source('WINTERMINT_PATCH','WINTERMINT','herbalism',48,130,'FROSTMARCH','ZONE_011'),
+ ...REGIONAL_GATHER_SOURCES,
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
 type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};

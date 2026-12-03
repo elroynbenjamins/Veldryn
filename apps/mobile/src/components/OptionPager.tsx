@@ -46,6 +46,7 @@ export function OptionPager({options,value,onChange,accessibilityLabel,previousL
    else if(gesture.dx>=SWIPE_DISTANCE)step(-1);
    settle();
   },
+  onPanResponderTerminationRequest:()=>false,
   onPanResponderTerminate:settle,
  }),[reduceMotion]);
 

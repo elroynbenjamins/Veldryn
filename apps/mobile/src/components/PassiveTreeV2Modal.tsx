@@ -1,8 +1,7 @@
 /** Hidden 2.0 screen. No live navigation or client-side allocation authority. */
 import React,{memo,useEffect,useMemo,useRef,useState} from 'react';
 import {FlatList,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type GestureResponderEvent} from 'react-native';
-import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
-import {reviewMobileLayoutV2} from '../core/mobile-layout-v2-review';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {GameButton} from './GameButton';
 import {TabsV2} from './GameUiV2';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -47,8 +46,7 @@ const Graph=memo(function Graph({tree,radius,C}:{tree:PassiveTreeUiV2;radius:num
 type Gesture={origin:TreePoint;camera:TreeCamera;start:NonNullable<ReturnType<typeof touchGeometry>>;last:TreePoint;moved:boolean};
 export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Props){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const {width:screenWidth,height:screenHeight,fontScale}=useWindowDimensions();
- const layout=reviewMobileLayoutV2(screenWidth,screenHeight,fontScale),compact=layout.compact||layout.short||fontScale>1.2;
+ const {width:screenWidth,height:screenHeight,fontScale}=useWindowDimensions(),compact=screenWidth<360||screenHeight<650||fontScale>1.2;
  const identity=classTreeStyleV2(tree.classId),tint=classColor(tree.classId,C);
  const [size,setSize]=useState<TreeViewport>({width:0,height:0}),[camera,setCamera]=useState<TreeCamera>(FIT_TREE_CAMERA);
  const cameraRef=useRef(camera),gesture=useRef<Gesture|null>(null),pendingRef=useRef(false);
@@ -74,11 +72,11 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  useEffect(()=>{setConfirmation(null);},[tree.revision,focus,mode]);
  useEffect(()=>{if(awaitingRevision!==null&&tree.revision>awaitingRevision)setAwaitingRevision(null);},[tree.revision,awaitingRevision]);
  const node=tree.nodes.find(n=>n.id===focus);
- const routes=useMemo(()=>visible?buildPassiveRoutesV2(tree.nodes,tree.edges):buildPassiveRoutesV2([],[]),[visible,tree.nodes,tree.edges]);
+ const routes=useMemo(()=>buildPassiveRoutesV2(tree.nodes,tree.edges),[tree.nodes,tree.edges]);
  const destination=tree.nodes.find(n=>n.id===routeTarget)??node;
  const shortest=destination?routes.get(destination.id):undefined;
  const showRoute=routeTarget!==null;
- const options=useMemo(()=>visible&&showRoute&&destination&&shortest?alternativePassiveRoutesV2(tree.nodes,tree.edges,destination.id,shortest,2,routeOptionId?.split('|')??[]):[],[visible,tree.nodes,tree.edges,showRoute,destination,shortest,routeOptionId]);
+ const options=useMemo(()=>showRoute&&destination&&shortest?alternativePassiveRoutesV2(tree.nodes,tree.edges,destination.id,shortest,2,routeOptionId?.split('|')??[]):[],[tree.nodes,tree.edges,showRoute,destination,shortest,routeOptionId]);
  const activeOption=options.find(o=>o.id===routeOptionId)??(routeOptionId?options.find(o=>o.kind==='continued'):undefined)??options[0];
  const route=activeOption??shortest;
  useEffect(()=>{setRouteOptionId(null);},[scope,routeTarget]);
@@ -86,7 +84,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  useEffect(()=>{if(routeTarget&&!tree.nodes.some(n=>n.id===routeTarget&&!n.allocated))setRouteTarget(null);},[tree.nodes,routeTarget]);
  const routeNodes=useMemo(()=>{const by=new Map(tree.nodes.map(n=>[n.id,n]));return (route?.steps??[]).map(id=>by.get(id)).filter((n):n is PassiveTreeNodeUiV2=>!!n);},[tree.nodes,route]);
  const nextStep=routeNodes[0];
- const plan=useMemo(()=>visible&&route?previewPassiveRouteV2(tree.nodes,tree.edges,route.steps,tree.pointsAvailable):null,[visible,tree.nodes,tree.edges,tree.pointsAvailable,route]);
+ const plan=useMemo(()=>route?previewPassiveRouteV2(tree.nodes,tree.edges,route.steps,tree.pointsAvailable):null,[tree.nodes,tree.edges,tree.pointsAvailable,route]);
  const comparisons=useMemo(()=>options.map(o=>({option:o,preview:previewPassiveRouteV2(tree.nodes,tree.edges,o.steps,tree.pointsAvailable)})),[options,tree.nodes,tree.edges,tree.pointsAvailable]);
  const totalEffect=node?tree.effects.find(e=>e.stat===node.stat)?.value??0:0;
  const localTouches=(e:GestureResponderEvent,origin:TreePoint)=>e.nativeEvent.touches.map(t=>({x:t.pageX-origin.x,y:t.pageY-origin.y}));
@@ -132,16 +130,16 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
  const selectNode=(n:PassiveTreeNodeUiV2)=>{setFocus(n.id);if(mode!=='map'){deferredFocus.current=n;setMode('map');}else changeCamera(focusTree(n,Math.max(3,cameraRef.current.zoom),size));};
  const radius=treeRadius(size);
  const neighbors=useMemo(()=>new Set(tree.edges.flatMap(e=>e.from===focus?[e.to]:e.to===focus?[e.from]:[])),[tree.edges,focus]);
- const labels=useMemo(()=>!visible||mode!=='map'||dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[visible,mode,dragging,tree.nodes,neighbors,focus,camera,size]);
- const list=useMemo(()=>visible&&mode==='list'?searchPassiveNodesV2(tree.nodes,routes,search,filter,notablesOnly):[],[visible,mode,tree.nodes,routes,search,filter,notablesOnly]);
+ const labels=useMemo(()=>dragging?[]:treeDetailLabels(tree.nodes,neighbors,focus,camera,size),[dragging,tree.nodes,neighbors,focus,camera,size]);
+ const list=useMemo(()=>searchPassiveNodesV2(tree.nodes,routes,search,filter,notablesOnly),[tree.nodes,routes,search,filter,notablesOnly]);
  const disabled=pending||tree.busy||!onMutate||!!error||awaitingRevision!==null;
  return <Modal visible={visible} presentationStyle="fullScreen" allowSwipeDismissal={false} animationType="none"
   onRequestClose={()=>{/* Native Android back and edge gestures must not dismiss this map. Use Back. */}}>
-  <SafeAreaProvider style={{flex:1}}><SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
+  <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
    <View style={[s.header,compact&&s.headerCompact]}>
     <GameButton title="‹ Back" tone="secondary" compact disabled={pending} onPress={onClose}/>
     <View style={[s.crest,{borderColor:tint}]} accessibilityLabel={identity.name}><Text style={[s.crestText,{color:tint}]}>{identity.crest}</Text></View><View style={s.flex}><Text accessibilityRole="header" style={[s.title,{color:tint}]}>{tree.name}</Text><Text style={s.muted}>{identity.name} · Lv {tree.level}</Text></View>
-    <View style={[s.points,layout.largeText&&{flexBasis:'100%',flexDirection:'row',alignItems:'center',justifyContent:'flex-end',gap:6}]}><Text style={s.point}>{tree.pointsAvailable}</Text><Text style={s.muted}>Points left / {tree.pointsTotal}</Text></View>
+    <View style={s.points}><Text style={s.point}>{tree.pointsAvailable}</Text><Text style={s.muted}>Points left / {tree.pointsTotal}</Text></View>
    </View>
    <View style={s.progressTrack} accessibilityRole="progressbar" accessibilityLabel={tree.pointsSpent+' of '+tree.pointsTotal+' passive points spent'} accessibilityValue={{min:0,max:100,now:Math.floor(Math.max(0,Math.min(100,tree.pointsTotal?100*tree.pointsSpent/tree.pointsTotal:0)))}}><View style={{width:`${Math.max(0,Math.min(100,(tree.pointsTotal?tree.pointsSpent/tree.pointsTotal:0)*100))}%` as `${number}%`,height:3,backgroundColor:tint}}/></View>
    <TabsV2<'map'|'list'|'stats'> domain="magic" active={mode} onChange={setMode} options={[{id:'map',label:'Tree'},{id:'list',label:'Nodes'},{id:'stats',label:'Stats'}]}/>
@@ -173,13 +171,13 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     <TabsV2<'all'|'available'|'allocated'> domain="magic" active={filter} onChange={setFilter} options={[{id:'all',label:'All'},{id:'available',label:'Available'},{id:'allocated',label:'Spent'}]}/>
     <View style={s.row}><Text style={[s.muted,s.flex]}>{list.length} nodes</Text><GameButton compact tone="secondary" selected={notablesOnly} title="Notables" onPress={()=>setNotablesOnly(v=>!v)}/></View>
     <TextInput accessibilityLabel="Search passive stats" placeholder="Search stats…" placeholderTextColor={C.muted} value={search} onChangeText={setSearch} autoCorrect={false} style={s.search}/>
-    <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} initialNumToRender={12} maxToRenderPerBatch={10} windowSize={7} renderItem={({item:n})=><Pressable accessibilityRole="button" accessibilityState={{selected:focus===n.id}} accessibilityLabel={n.display.label+', '+value(n.display)+', '+(n.allocated?'Spent':n.canAllocate?'Available':n.capped?'Capped':'Locked')} onPress={()=>setFocus(n.id)} style={[s.listRow,focus===n.id&&s.selectedRow]}><View style={[s.statGlyph,{borderColor:nodeColor(n,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(n.stat,C.dark).color}]}>{passiveStatStyleV2(n.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Available':routes.has(n.id)?routes.get(n.id)!.points+' pt path':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
+    <FlatList showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" data={list} keyExtractor={n=>n.id} renderItem={({item:n})=><Pressable accessibilityRole="button" accessibilityState={{selected:focus===n.id}} accessibilityLabel={n.display.label+', '+value(n.display)+', '+(n.allocated?'Spent':n.canAllocate?'Available':n.capped?'Capped':'Locked')} onPress={()=>setFocus(n.id)} style={[s.listRow,focus===n.id&&s.selectedRow]}><View style={[s.statGlyph,{borderColor:nodeColor(n,C)}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(n.stat,C.dark).color}]}>{passiveStatStyleV2(n.stat,C.dark).glyph}</Text></View><View style={s.flex}><Text style={s.flexText}>{n.display.label}</Text>{n.root||n.kind==='notable'?<Text style={s.muted}>{n.root?'Class origin':'Notable'}</Text>:null}</View><Text style={s.stat}>{value(n.display)}</Text><Text style={s.muted}>{n.allocated?'Spent':n.canAllocate?'Available':routes.has(n.id)?routes.get(n.id)!.points+' pt path':'Locked'}</Text></Pressable>} ListEmptyComponent={<Text style={s.muted}>No nodes in this filter.</Text>}/>
    </View>:<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={s.flex} contentContainerStyle={s.stats}>
     {showRoute&&destination&&plan?<View style={s.planPanel}><Text style={s.flexText}>Planned route · {destination.display.label}</Text><Text style={s.muted}>{plan.points} points · {plan.missingPoints?plan.missingPoints+' more needed':'Within current budget'} · Preview only</Text>{comparisons.length>1?<View style={{gap:4}}>{comparisons.map(({option:o,preview:p})=><Pressable key={o.id} accessibilityRole="button" accessibilityState={{selected:activeOption?.id===o.id}} onPress={()=>setRouteOptionId(o.id)} style={[s.optionRow,{borderColor:activeOption?.id===o.id?tint:C.line}]}><View style={s.flex}><Text style={s.flexText}>{o.kind==='shortest'?'Shortest path':o.kind==='continued'?'Continue selected path':o.kind==='focused'?'More target stat':'Alternative path'}</Text><Text style={s.muted}>{o.points} points{o.extraPoints>0?' · +'+o.extraPoints+' extra':''}{p?.missingPoints?' · need '+p.missingPoints+' more':''}</Text>{p?<Text style={s.muted} numberOfLines={2}>{p.rows.filter(r=>r.gain>0).map(r=>r.label+' '+value({...r,value:r.gain})).join(' · ')||'No additional effective stats'}</Text>:null}</View><Text style={{color:activeOption?.id===o.id?tint:C.muted}}>{activeOption?.id===o.id?'Selected':'View'}</Text></Pressable>)}</View>:null}{plan.rows.map(r=><View key={r.stat} style={s.planRow}><Text style={[s.flexText,s.flex]}>{r.label}</Text><View style={{alignItems:'flex-end'}}><Text style={s.stat}>{value({...r,value:r.current})} → {value({...r,value:r.projected})}</Text>{r.clipped>0?<Text style={s.warning}>{value({...r,value:r.clipped})} limited by cap</Text>:null}</View></View>)}<Text style={s.muted}>Passive bonuses only.</Text></View>:null}
     <Text style={s.flexText}>Current passive bonuses</Text>
     {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><View style={[s.statGlyph,{borderColor:C.lineStrong}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(e.stat,C.dark).color}]}>{passiveStatStyleV2(e.stat,C.dark).glyph}</Text></View><Text style={[s.flexText,s.flex]}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
    </ScrollView>}
-   <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={[s.footerScroll,compact&&s.footerCompact,{maxHeight:layout.treeFooterMaxHeight}]} contentContainerStyle={s.footer} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+   <ScrollView style={[s.footerScroll,compact&&s.footerCompact]} contentContainerStyle={s.footer} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
     {tree.busy?<Text style={s.warning}>Locked during combat.</Text>:null}
     {!onMutate?<Text style={s.muted}>Read-only preview.</Text>:null}
     {awaitingRevision!==null&&!error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.muted,s.flex]}>Updating tree…</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}
@@ -194,7 +192,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     {!confirmation&&destination&&!destination.allocated&&plan&&route&&showRoute?<GameButton compact tone="secondary" title={mode==='stats'?'Return to planned route':'Preview route gains'} onPress={()=>{if(mode==='stats')selectNode(destination);else{setRouteTarget(destination.id);setMode('stats');}}}/>:null}
     {mode==='stats'&&!confirmation?<GameButton compact tone="danger" title="Reset tree" disabled={disabled||!tree.resetAllowed} onPress={()=>setConfirmation({kind:'reset'})}/>:null}
    </ScrollView>
-  </SafeAreaView></SafeAreaProvider>
+  </SafeAreaView>
  </Modal>;
 }
 const styles=(C:ThemeColors)=>StyleSheet.create({

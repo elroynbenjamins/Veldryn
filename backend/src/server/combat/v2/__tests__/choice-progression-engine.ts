@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert';
-import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
+import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../../engine';
 import {compileElementalGearV2,ELEMENTAL_EQUIPMENT_VERSION,type StoredElementalRollV2} from '../choice-elemental-equipment';
-import {CombatRng} from '../../deterministic-rng-v2-review';
+import {CombatRng} from '../../deterministic-rng';
 import {hitChance} from '../../calculations';
 import {launchPlayer} from '../../content/launch-combat';
 import type {AbilityDefinition,CombatantDefinition,CombatInput,DamageType} from '../../types';
@@ -151,7 +151,7 @@ assert.throws(()=>prepareChoiceEncounterV2({...i,enemyDamageProfile:'qmode-v1'},
 const legacy={...i,players:[launchPlayer('Dawnkeeper',25)]};
 assert.deepEqual(simulateCombat(legacy),simulateCombatWithServerAuthoritiesV2(legacy,{}));
 assert.throws(()=>simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,rngReviewPolicy:'action-stream-qa-v2-full-range'}),/mixed_choice_review_authority/);
-assert.throws(()=>simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,partySync:{} as NonNullable<import('../../engine-v2-review').ServerCombatAuthoritiesV2['partySync']>}),/mixed_choice_review_authority/);
+assert.throws(()=>simulateCombatWithServerAuthoritiesV2(prepared.input,{choice:prepared.authority,partySync:{} as NonNullable<import('../../engine').ServerCombatAuthoritiesV2['partySync']>}),/mixed_choice_review_authority/);
 assert.throws(()=>prepareChoiceEncounterV2(legacy,[source([])],[foe()],()=>true),/player_source/);
 const profileRows:Partial<Record<ClassIdV2,ApprovedClassProfileV2>>={};
 for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){

@@ -7,13 +7,13 @@ assert.match(shell,/detail==='quests'\|\|detail==='journal'\|\|detail==='events'
 assert.match(shell,/displayContext=context==='standard'/);
 assert.match(ui,/function ScreenHeadingV2/);
 assert.match(ui,/function ProgressLineV2/);
-assert.match(ui,/tabWide:\{flexBasis:'46%',flexGrow:0\}/);
+assert.match(ui,/responsiveColumnsV2\(width,options.length,88,spacing.xs,fontScale,3\)/);
 assert.match(ui,/fontWeight:'600'/);
 assert.match(hud,/Math.max\(0,Math.min\(progress.max,progress.now\)\)/);
 assert.match(shell,/setDungeonMode\('seasonal'\)/);
 assert.match(shell,/<WorldDungeonHubV2 key=\{dungeonMode\} initialMode=\{dungeonMode\}/);
 assert.match(shell,/<ActivityLoadoutPreview hideHeading\/>/);
 assert.match(shell,/<EquipmentCraftingV2CataloguePreview activeClass="IRONWARDEN" hideHeading\/>/);
-assert.match(ui,/threeColumns\?s.tabMedium/);
+assert.match(ui,/s.tab,\{width:layout.cellWidth\}/);
 assert.doesNotMatch(read('App.tsx'),/GoalsHubV2Review/);
 console.log('PASS: isolated goals routes and shared UX polish source contracts');

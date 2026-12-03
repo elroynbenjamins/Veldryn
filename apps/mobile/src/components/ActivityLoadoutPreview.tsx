@@ -2,7 +2,6 @@
  * The existing pure route review determines the candidate at a simulated boundary. */
 import {useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
-import {reviewMobileLayoutV2,reviewGridCellWidthV2} from '../core/mobile-layout-v2-review';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
@@ -37,10 +36,7 @@ function routeFor(drafts:readonly Draft[],slots:number,auto:boolean,category:Cat
 }
 const gearCount=(d:Draft)=>Object.values(d.gear).filter(v=>v!=='None').length;
 export function ActivityLoadoutPreview({hideHeading=false}:{hideHeading?:boolean}={}){
- const C=useGameTheme(),{width,height,fontScale}=useWindowDimensions();
- const layout=reviewMobileLayoutV2(width,height,fontScale);
- const [gearWidth,setGearWidth]=useState(0);
- const cellWidth=reviewGridCellWidthV2(gearWidth||Math.max(0,width-56),layout.gearColumns,spacing.xs);
+ const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>=1.25;
  const [slots,setSlots]=useState(3),[auto,setAuto]=useState(true),[drafts,setDrafts]=useState(initial);
  const [active,setActive]=useState<ActivePreview|null>(null),[target,setTarget]=useState<Category>('mining'),[editing,setEditing]=useState<number|null>(null);
  const [draft,setDraft]=useState<Draft|null>(null),[picker,setPicker]=useState<string|null>(null),[tab,setTab]=useState<EditTab>('gear'),[discard,setDiscard]=useState(false);
@@ -74,14 +70,14 @@ export function ActivityLoadoutPreview({hideHeading=false}:{hideHeading?:boolean
    <View style={s.row}><Text style={[typography.body,s.flex,{color:C.text}]}>Automatic switching for next activity</Text><GameButton compact tone="secondary" title={auto?'On':'Off'} selected={auto} onPress={()=>setAuto(v=>!v)}/></View>
    <Text style={[typography.caption,{color:C.muted}]}>QA slot count</Text><View style={s.wrap}>{[1,2,3,4,5].map(n=>chip(String(n),slots===n,()=>setSlots(n)))}</View>
   </SectionV2>
-  <GameModalSurface visible={draft!==null} presentation={layout.short||layout.largeText?'fullscreen':'sheet'} reduceMotion onClose={close} dismissOnBackdrop={false}>
+  <GameModalSurface visible={draft!==null} presentation="fullscreen" onClose={close} dismissOnBackdrop={false}>
    <GameModalHeader title={picker?'Choose '+picker.replace('faith:',''): 'Edit saved loadout'} onClose={close} titleColor={gameplayAccentV2(C,'inventory')}/>
-   {draft?<><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flex:1,minHeight:0}} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+   {draft?<><ScrollView style={{flex:1,minHeight:0}} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
     {picker?<>{options.map(option=><GameButton key={option} tone="secondary" title={picker==='category'?label(option):option} onPress={()=>choose(option)}/>)}</>:<>
      <TextInput accessibilityLabel="Loadout name" value={draft.name} maxLength={28} onChangeText={name=>setDraft({...draft,name})} style={[s.input,{color:C.text,borderColor:C.line,backgroundColor:C.inputBg}]}/>
      <GameButton compact tone="secondary" title={'Assigned activity · '+label(draft.category)} onPress={()=>setPicker('category')}/>
      <TabsV2<EditTab> domain="inventory" active={tab} onChange={setTab} options={[{id:'gear',label:'Equipment',domain:'inventory'},{id:'extras',label:'Pet & Faith',domain:'magic'}]}/>
-     {tab==='gear'?<><View style={s.wrap} onLayout={e=>setGearWidth(e.nativeEvent.layout.width)}>{ACTIVITY_LOADOUT_GEAR_SLOTS.map(slot=><Pressable key={slot} accessibilityRole="button" accessibilityLabel={label(slot)+', '+(draft.gear[slot]??'Empty')} onPress={()=>setPicker(slot)} style={[s.gear,{width:cellWidth,flexGrow:0,backgroundColor:C.panel2,borderColor:draft.gear[slot]?C.selectionLine:C.line}]}><Text style={[typography.bodyStrong,{color:C.text}]}>{label(slot)}</Text><Text style={[typography.caption,{color:C.muted}]}>{draft.gear[slot]??'Empty'}</Text></Pressable>)}</View>{draftBonuses?<GatheringBonusReviewPanel input={draftBonuses} title="Saved equipment preview"/>:draft.category==='herbalism'?<Text style={[typography.caption,{color:C.muted}]}>Herbalism equipment catalogue pending.</Text>:null}</>:<>
+     {tab==='gear'?<><View style={s.wrap}>{ACTIVITY_LOADOUT_GEAR_SLOTS.map(slot=><Pressable key={slot} accessibilityRole="button" accessibilityLabel={label(slot)+', '+(draft.gear[slot]??'Empty')} onPress={()=>setPicker(slot)} style={[s.gear,{flexBasis:compact?'46%':'30%',backgroundColor:C.panel2,borderColor:draft.gear[slot]?C.selectionLine:C.line}]}><Text style={[typography.bodyStrong,{color:C.text}]}>{label(slot)}</Text><Text style={[typography.caption,{color:C.muted}]}>{draft.gear[slot]??'Empty'}</Text></Pressable>)}</View>{draftBonuses?<GatheringBonusReviewPanel input={draftBonuses} title="Saved equipment preview"/>:draft.category==='herbalism'?<Text style={[typography.caption,{color:C.muted}]}>Herbalism equipment catalogue pending.</Text>:null}</>:<>
       <SectionV2 title="Pet" domain="companions"><GameButton tone="secondary" title={draft.pet} onPress={()=>setPicker('pet')}/></SectionV2>
       <SectionV2 title="Faith blessings" domain="magic" summary={Object.keys(draft.faith).length+'/4'}>{groups.map(group=><GameButton key={group} tone="secondary" title={group+' · '+(draft.faith[group]??'None')} onPress={()=>setPicker('faith:'+group)}/>)}</SectionV2>
      </>}

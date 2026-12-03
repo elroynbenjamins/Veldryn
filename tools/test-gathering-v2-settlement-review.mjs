@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {catalogue,previewGathering,rareDiscoveryBasisPoints} from './gathering-v2-resource-review.mjs';
+import {catalogue} from './gathering-v2-resource-review.mjs';
 import {makeReviewSnapshot,previewClaim,makeFixtureLedger} from './gathering-v2-settlement-review.mjs';
 import {economyAudit,estimateRecipeEffort} from './gathering-v2-economy-review.mjs';
 const secret='fixture-only-not-live-entropy';
@@ -30,21 +30,6 @@ for(const r of catalogue.resources.filter(r=>r.source.kind==='targeted_node')){
   assert.equal(ledger.read().revision,8);
  }
 }
-// Preserve the eight previous preview rare/hour budgets while allowing
-// faster base acquisition. All other source chances and modifier semantics stay.
-const preserved={COPPER_ORE:35,GREENWOOD_LOG:35,ASTER_IRON_ORE:55,IRONWOOD_LOG:55,SUNSTONE_ORE:80,DUNEWOOD:80,FROSTIRON:130,WHITEPINE_LOG:130};
-for(const target of catalogue.resources.filter(r=>r.source.kind==='targeted_node')){
- const rare=catalogue.resources.find(r=>r.skill===target.skill&&r.tier===target.tier&&r.source.kind==='bonus_discovery');
- assert.equal(target.preview.rareReferenceSeconds,preserved[target.itemId]);
- const bp=rareDiscoveryBasisPoints(target,rare),snapshot=initial(target).snapshot;
- assert.equal(snapshot.rareBp,bp);
- const expected=3600/(preserved[target.itemId]??target.preview.seconds)*rare.preview.bonusChance;
- const actual=3600/target.preview.seconds*bp/10000;
- assert(Math.abs(actual/expected-1)<.01,'rare/hour drift '+target.itemId);
- assert.equal(previewGathering(target.itemId,100).bonusDiscovery.expectedUnitsPerHour,actual);
- assert(rareDiscoveryBasisPoints(target,rare,10000,1000)>=bp);
-}
-console.log('PASS: rare per-hour normalization on eight faster sources, unchanged other sources and frozen split-claim odds');
 const herb=catalogue.resources.find(r=>r.itemId==='DEWLEAF');
 assert.equal(initial(herb,'quick',{professionLevel:1}).reason,'method_locked');
 assert.equal(initial(herb,'constructor').reason,'method_locked');

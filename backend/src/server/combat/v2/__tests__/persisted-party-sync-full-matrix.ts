@@ -28,7 +28,7 @@ import {
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
 import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 
-import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
+import {ACTION_STREAM_RNG_QA_V1,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
 const args=process.argv.slice(2);
 const seedArgs=args.filter(a=>a.startsWith('--seed-batch='));
 assert.ok(args.every(a=>a==='--action-stream-review'||a==='--full-range-review'||a==='--long-window-review'||a==='--hex-build-review'||/^--seed-batch=[123]$/.test(a))&&
@@ -38,10 +38,6 @@ const seedBatch=seedArgs.length?Number(seedArgs[0].slice('--seed-batch='.length)
 const rngReviewPolicy=args.includes('--full-range-review')?ACTION_STREAM_RNG_QA_V2:
  args.includes('--action-stream-review')?ACTION_STREAM_RNG_QA_V1:undefined;
 const rngEvidencePolicy=rngReviewPolicy??'legacy-cursor';
-// A shared global cursor is deterministic but not a valid matched A/B random stream once
-// Synchronization changes haste/action ordering. Keep it as drift diagnostics only.
-// Numerical, victory-loss and tempo release fences require action-identity streams.
-const pairedRngEvidence=rngReviewPolicy!==undefined;
 // Full-range evidence now exercises the explicit verified run balance version,
 // not a raw caller override. Historical v1 and legacy diagnostic arms remain.
 const balanceVersion=rngReviewPolicy===ACTION_STREAM_RNG_QA_V2?PARTY_V2_FULL_RANGE_BALANCE_REVIEW:'balance_v2';
@@ -362,29 +358,15 @@ assert.equal(roleReport.cells.reduce((n,x)=>n+x.cases,0),1728);
 assert.equal(roleReport.cpApproved,false);
 assert.deepEqual(roleReport,summarizeRoleCalibrationV2([...roleObservations].reverse()));
 assert.throws(()=>summarizeRoleCalibrationV2([...roleObservations,roleObservations[0]]),/duplicate_or_invalid_observation/);
-// Emit compact gate evidence before the large calibration report. In piped
-// CI output, Node can exit on the assertion while stdout is still draining.
-const victoryLossCases=victoryTransitions.filter(row=>row.baseline.reason==='victory'&&row.synchronized.reason!=='victory');
-assert.equal(victoryLossCases.length,overall.victoryLosses,'victory-loss evidence must cover every counted regression');
-const victoryLossEvidence={rngEvidencePolicy,pairedRngEvidence,seedBatch,reviewWindowMs,cases:victoryLossCases,releaseApproved:false};
+console.log('ROLE_POWER_CALIBRATION_NOT_CP '+JSON.stringify(roleReport));
 
-console.log('PERSISTED_SYNC_TEMPO_EVIDENCE '+JSON.stringify({rngEvidencePolicy,pairedRngEvidence,seedBatch,reviewWindowMs,bothWin:matchedVictoryTempoRatios.length,mean:matchedVictoryTempoRatios.length?matchedVictoryTempoRatios.reduce((a,b)=>a+b,0)/matchedVictoryTempoRatios.length:null,min:matchedVictoryTempoRatios.length?Math.min(...matchedVictoryTempoRatios):null,max:matchedVictoryTempoRatios.length?Math.max(...matchedVictoryTempoRatios):null,tempoOutliers,releaseApproved:false}));
-console.log('PERSISTED_SYNC_BALANCE_FENCES '+JSON.stringify({rngEvidencePolicy,pairedRngEvidence,seedBatch,damage:[.85,1.50],healing:[.80,1.60],violations:balanceViolations,victoryLosses:overall.victoryLosses}));
+console.log('PERSISTED_SYNC_TEMPO_EVIDENCE '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,bothWin:matchedVictoryTempoRatios.length,mean:matchedVictoryTempoRatios.length?matchedVictoryTempoRatios.reduce((a,b)=>a+b,0)/matchedVictoryTempoRatios.length:null,min:matchedVictoryTempoRatios.length?Math.min(...matchedVictoryTempoRatios):null,max:matchedVictoryTempoRatios.length?Math.max(...matchedVictoryTempoRatios):null,tempoOutliers,releaseApproved:false}));
+console.log('PERSISTED_SYNC_BALANCE_FENCES '+JSON.stringify({rngEvidencePolicy,seedBatch,damage:[.85,1.50],healing:[.80,1.60],violations:balanceViolations,victoryLosses:overall.victoryLosses}));
 assert.equal(victoryTransitions.length,overall.victoryGains+overall.victoryLosses);
 console.log('PERSISTED_SYNC_VICTORY_TRANSITIONS '+JSON.stringify({rngEvidencePolicy,seedBatch,reviewWindowMs,transitions:victoryTransitions,releaseApproved:false}));
-console.log('PERSISTED_SYNC_VICTORY_LOSSES '+JSON.stringify(victoryLossEvidence));
-console.log('ROLE_POWER_CALIBRATION_NOT_CP '+JSON.stringify(roleReport));
-// Keep the fences unchanged, but only apply paired A/B assertions when each
-// action identity receives its own deterministic random stream. The legacy cursor
-// remains useful evidence for schedule sensitivity and must still execute all cases.
-if(pairedRngEvidence){
- assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture: '+JSON.stringify(victoryLossEvidence));
- assert.equal(balanceViolations.length,0,'persisted Synchronization numerical outliers: '+JSON.stringify(balanceViolations));
- if(reviewWindowMs===30000){
-  assert.ok(matchedVictoryTempoRatios.length>0,'long-window tempo evidence must include matched victories');
-  assert.equal(tempoOutliers.length,0,'persisted Synchronization tempo outliers: '+JSON.stringify(tempoOutliers));
- }
-}else{
- assert.equal(rngEvidencePolicy,'legacy-cursor');
- assert.equal(cases,432,'legacy cursor diagnostics must still exercise the full matrix');
+assert.equal(overall.victoryLosses,0,'Synchronization must not turn a matched baseline victory into a loss in this fixture');
+assert.equal(balanceViolations.length,0,'persisted Synchronization numerical outliers: '+JSON.stringify(balanceViolations));
+if(reviewWindowMs===30000){
+ assert.ok(matchedVictoryTempoRatios.length>0,'long-window tempo evidence must include matched victories');
+ assert.equal(tempoOutliers.length,0,'persisted Synchronization tempo outliers: '+JSON.stringify(tempoOutliers));
 }

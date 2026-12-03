@@ -28,8 +28,7 @@ import {runRegionalCompletionLedgerReviewV2} from './regional-completion-ledger-
 import {createCompletionLedgerReviewV2,reviewCompletionVictoryV2,completionAccessReviewV2} from './regional-completion-ledger-review';
 import {completionEventDigestReviewV2,replayRegionalCompletionReceiptReviewV2} from './regional-completion-engine-receipt-review';
 import {runCompletionTransactionReviewV2} from './regional-completion-transaction-boundaries';
-import {STAT_GEMS_V1,EFFECT_GEMS_V1,gemItemId,type GemGrade} from '../../../equipment/gems/gem-catalog-v1';
-import {GEM_BALANCE_REVIEW_V2,STAT_GEM_BASELINE_REVIEW_V2,STAT_GEMS_REVIEW_V2,EFFECT_GEMS_REVIEW_V2,EFFECT_GEM_REVIEW_MULTIPLIERS_V2} from '../../../equipment/gems/gem-catalog-v2-review';
+import {STAT_GEMS_V1,EFFECT_GEMS_V1,gemItemId,type GemGrade,GEM_BALANCE_REVIEW_V2,STAT_GEM_BASELINE_REVIEW_V2,STAT_GEMS_REVIEW_V2,EFFECT_GEMS_REVIEW_V2,EFFECT_GEM_REVIEW_MULTIPLIERS_V2} from '../../../equipment/gems/gem-catalog-v1';
 import type {V2GemSidecarState} from '../../../equipment/equipment-crafting-v2-gem-sidecar-types';
 import {writeFileSync} from 'node:fs';
 import {launchPlayer} from '../../content/launch-combat';
@@ -68,7 +67,7 @@ import {simulateOriginalForgeAuthoredBossReviewV2}
  from '../equipment-original-forge-authored-boss';
 import {prepareSoloEnemyKitsV2,verifyPersistedEnemyKitsV2} from '../enemy-kit-composer';
 import {issueEnemyV2EngineAuthority,enemyV2SnapshotDigest} from '../enemy-engine-authority';
-import {simulateCombat} from '../../engine-v2-review';
+import {simulateCombat} from '../../engine';
 import {issueEq2PrivateHitQaV22,type Eq2PrivateHitIdV22} from '../equipment-private-hit-qa-v22';
 import {runPrivateConditionalBoundaries,runPrivateSupportBoundaries} from './equipment-private-conditional-boundaries';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';

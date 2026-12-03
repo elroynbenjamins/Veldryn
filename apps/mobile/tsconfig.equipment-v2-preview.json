@@ -7,9 +7,6 @@
   "include": [
     "src/core/equipment-browser-v2-preview.ts",
     "src/content/equipment-v2-*.ts",
-    "tests/equipment-browser-v2-preview.ts",
-    "tests/equipment-inspection-v2-preview.ts",
-    "src/core/equipment-launch-preview-v2.ts",
-    "tests/equipment-launch-preview-v2.ts"
+    "tests/equipment-browser-v2-preview.ts"
   ]
 }

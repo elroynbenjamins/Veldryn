@@ -13,7 +13,7 @@ const additiveStats=new Set(['crit_chance_pp','armor_penetration_pct','penetrati
 export function ClassSyncReferenceV2({onClose}:{onClose:()=>void}){
  const C=useGameTheme(),[filter,setFilter]=useState<string>('IRONWARDEN'),[expanded,setExpanded]=useState<string|null>(null),[showRules,setShowRules]=useState(false);
  const pairs=SYNC_REFERENCE_PAIRS_V2.filter(p=>filter==='all'||p.classes.some(id=>id===filter));
- return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   <View style={s.heading}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,'social')}]}>Class synchronization</Text><GameButton title="Back" tone="secondary" compact onPress={onClose}/></View>
   <Text style={[typography.body,{color:C.text}]}>Compatible classes can form links when participating together in eligible group encounters.</Text>
   <Text style={[typography.caption,{color:C.muted}]}>Draft reference only · not active bonuses, personal CP or confirmed release balance.</Text>

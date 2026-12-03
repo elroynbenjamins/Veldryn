@@ -58,7 +58,10 @@ export function useCoopRunSync({runId,mode,urgency,enabled,refresh,setError}:{
     const connected=status==='SUBSCRIBED';
     if(connected===realtimeConnected)return;
     realtimeConnected=connected;
-    if(!inFlight&&!failures&&!coalescing)schedule(interval());
+    if(!inFlight&&!failures&&!coalescing){
+     // A connection-status change must not postpone an already due read.
+     if(timer===undefined)schedule(interval());else adjustWatchdog.current?.();
+    }
    });
   return()=>{stopped=true;adjustWatchdog.current=null;clearTimer();if(channel)void supabase?.removeChannel(channel);};
  },[runId,enabled]);

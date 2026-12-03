@@ -23,6 +23,7 @@ async function authenticatePlayer(token:string){
  return {accountId:user.id,adminQa:meta.admin_qa===true||(Array.isArray(meta.roles)&&meta.roles.includes('admin_qa'))};
 }
 const services:GameplayServices={
+ compactSnapshotWireV1:Deno.env.get('GAMEPLAY_COMPACT_WIRE_V1')==='true',
  // Both opt-in flags require the unified server schema and completed rendering QA.
  ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',
  ultraLuxeFullSetAuthority:Deno.env.get('ULTRA_LUXE_FULL_SET_AUTHORITY')==='true',

@@ -42,8 +42,8 @@ const makeCoopSurface=(coopColors:CoopColors)=>StyleSheet.create({
 function CombatStatusStrip({statuses,gemProc=false,shieldAmount=0,shieldRatio=0,animateHealth=true,styles}:{statuses?:PlaybackCombatStatus[];gemProc?:boolean;shieldAmount?:number;shieldRatio?:number;animateHealth?:boolean;styles:ReturnType<typeof makeStyles>;limit?:number}){
  const st=useSocialText(),language=useGameLanguage(),ui=useDungeonCombatUiText(),C=useGameTheme(),{fontScale}=useWindowDimensions();
  const all=statuses??[],harmful=(status:PlaybackCombatStatus)=>status.kind==='dot'||status.kind==='debuff';
- const label=(status:PlaybackCombatStatus)=>localizedDungeonEffectLabel(language,status)+(status.stacks>1?' · '+ui('{count} stacks',{count:status.stacks}):'');
- const helpful=[...(shieldAmount>0?[ui('BARRIER +{amount}',{amount:Math.round(shieldAmount)})]:[]),...all.filter(s=>!harmful(s)).map(label),...(gemProc?[ui('Effect Gem proc')]:[])];
+ const label=(status:PlaybackCombatStatus)=>localizedDungeonEffectLabel(language,status)+(status.stacks>1?' ×'+status.stacks:'');
+ const helpful=[...(shieldAmount>0?[ui('BARRIER +{amount}',{amount:Math.round(shieldAmount)})]:[]),...all.filter(s=>!harmful(s)).map(label),...(gemProc?[st("GEM")]:[])];
  const bad=all.filter(harmful).map(label),lineHeight=Math.ceil(14*Math.max(1,fontScale))+2;
  const line=(names:string[],color:string,kind:string)=><Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={kind+': '+(names.length?names.join(' - '):'—')} style={[styles.statusPillText,{height:lineHeight,color:names.length?color:C.muted}]}>{names.length?names.join(' - '):'—'}</Text>;
  return <View style={[styles.statusStrip,{height:lineHeight*2+4}]}>{line(helpful,C.good,st('Buff'))}{line(bad,C.bad,st('Debuff'))}
@@ -85,7 +85,7 @@ export function CombatantProfileCard({slot,active=false,targeted=false,assistPro
    <View style={[s.identityPlate,layout&&{left:layout.portraitWidth+6}]}><View style={[s.identityHead,stackIdentity&&s.identityHeadStacked]}><IdentityArtwork name={slot.name} profileIconId={slot.profileIconId} className={slot.iconClassId??slot.classId} size={identitySize}/><Text numberOfLines={1} style={[s.roleText,!stackIdentity&&s.identityRole,{color:accent}]}>{ui(roleLabel(slot.role))}</Text></View><Text numberOfLines={1} style={s.name}>{slot.name}</Text><Text numberOfLines={1} style={s.className}>{avatar?.label??slot.classId??slot.role}</Text></View>
   </View>
   <View style={[s.combatInfo]}>
-   <View style={s.hpHead}><View style={[s.hpLabelRow,s.hpLabelFlow,stackIdentity&&s.hpLabelAccessibleFlow]}><Text style={s.hpLabel}>{level?`Lv ${level}`:st("HP")}</Text>{slot.echo?<View style={s.echoPill}><Text style={s.echoText}>ECHO</Text></View>:null}<Text numberOfLines={1} style={[s.criticalInline,{opacity:pct<=.25&&slot.ready!==false?1:0}]}>{st("LOW")}</Text></View><Text numberOfLines={1} style={s.hpValue}>{previewState?`~${Math.round(pct*100)}%`:slot.currentHp!==undefined&&slot.maximumHp!==undefined?`${Math.max(0,Math.round(slot.currentHp)).toLocaleString()} / ${Math.max(1,Math.round(slot.maximumHp)).toLocaleString()}`:`${Math.round(pct*100)}%`}</Text></View>
+   <View style={s.hpHead}><View style={[s.hpLabelRow,s.hpLabelFlow]}><Text style={s.hpLabel}>{level?`Lv ${level}`:st("HP")}</Text>{slot.echo?<View style={s.echoPill}><Text style={s.echoText}>ECHO</Text></View>:null}<Text numberOfLines={1} style={[s.criticalInline,{opacity:pct<=.25&&slot.ready!==false?1:0}]}>{st("LOW")}</Text></View><Text numberOfLines={1} style={s.hpValue}>{previewState?`~${Math.round(pct*100)}%`:slot.currentHp!==undefined&&slot.maximumHp!==undefined?`${Math.max(0,Math.round(slot.currentHp)).toLocaleString()} / ${Math.max(1,Math.round(slot.maximumHp)).toLocaleString()}`:`${Math.round(pct*100)}%`}</Text></View>
    <AnimatedHealthBar key={previewState?'preview-hp':'confirmed-hp'} pct={pct} color={pct<=.25?C.bad:pct<=.55?C.warning:C.good} trackStyle={s.hpTrack} fillStyle={s.hpFill} animate={animateHealth}/>
    <CombatStatusStrip statuses={statuses} gemProc={gemProcActive} shieldAmount={combatShield} shieldRatio={shieldPct} animateHealth={animateHealth} styles={s} limit={layout?.statusLimit??3}/>
 
@@ -134,7 +134,6 @@ export function EnemyCombatProfileCard({name,combatantId,boss=false,compact=fals
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  hpLabelFlow:{flexWrap:'nowrap',maxWidth:'100%',overflow:'hidden'},
- hpLabelAccessibleFlow:{flexWrap:'wrap',overflow:'visible'},
  card:{flex:1,minHeight:116,borderWidth:1,borderRadius:radii.md,overflow:'hidden',backgroundColor:C.panel,shadowColor:'#000',shadowOpacity:.18,shadowRadius:3,elevation:1},
  active:{borderWidth:1,borderColor:C.info,shadowColor:C.info,shadowOpacity:.32,shadowRadius:6,elevation:3},targeted:{borderWidth:1,borderColor:C.bad},inspectSelected:{borderWidth:1,borderColor:C.info,shadowColor:C.info,shadowOpacity:.28,shadowRadius:5,elevation:3},down:{opacity:.48},inspectHitbox:{...StyleSheet.absoluteFill,zIndex:20,borderRadius:radii.md},inspectPressed:{backgroundColor:C.infoSurface},
  scene:{height:78,position:'relative',alignItems:'center',justifyContent:'flex-end',overflow:'hidden',backgroundColor:'transparent'},

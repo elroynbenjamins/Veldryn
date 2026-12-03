@@ -888,11 +888,10 @@
         "equipment"
       ],
       "preview": {
-        "seconds": 15,
+        "seconds": 35,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 35
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1050,11 +1049,10 @@
         "equipment"
       ],
       "preview": {
-        "seconds": 24,
+        "seconds": 55,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 55
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1212,11 +1210,10 @@
         "equipment"
       ],
       "preview": {
-        "seconds": 72,
+        "seconds": 80,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 80
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1535,11 +1532,10 @@
         "equipment"
       ],
       "preview": {
-        "seconds": 93,
+        "seconds": 130,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 130
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1698,11 +1694,10 @@
         "tools"
       ],
       "preview": {
-        "seconds": 14,
+        "seconds": 35,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 35
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -1861,11 +1856,10 @@
         "tools"
       ],
       "preview": {
-        "seconds": 24,
+        "seconds": 55,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 55
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -2024,11 +2018,10 @@
         "tools"
       ],
       "preview": {
-        "seconds": 69,
+        "seconds": 80,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 80
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,
@@ -2349,11 +2342,10 @@
         "tools"
       ],
       "preview": {
-        "seconds": 90,
+        "seconds": 130,
         "quantityMin": 1,
         "quantityMax": 2,
-        "bonusChance": null,
-        "rareReferenceSeconds": 130
+        "bonusChance": null
       },
       "releaseEnabled": false,
       "mayGrant": false,

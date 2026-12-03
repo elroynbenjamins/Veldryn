@@ -1,4 +1,4 @@
-import {Image,View} from 'react-native';
+import {memo} from 'react';
 import {itemDef} from '../content/items';
 import {EquipmentArtwork,hasEquipmentArtwork} from './EquipmentArtwork';
 import {GatheringToolArtwork} from './GatheringToolArtwork';
@@ -8,11 +8,8 @@ import {hasResourceArtwork} from '../theme/resource-assets';
 import {UiIcon} from './UiIcon';
 import {GemArtwork} from './GemArtwork';
 import {hasGemArtworkV1,hasRawGemArtworkV1} from '../theme/gem-assets';
-import {equipmentV2RuntimeArtworkSource} from '../theme/equipment-v2-runtime-art.generated';
 /** Known items use their artwork. Uncatalogued materials retain a neutral bag marker and a text name. */
-export function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
- const eq2Artwork=equipmentV2RuntimeArtworkSource(itemId);
- if(eq2Artwork)return <Image source={eq2Artwork} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
+export const ItemArtwork=memo(function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
  if(hasRawGemArtworkV1(itemId))return <GemArtwork itemId={itemId} size={size} framed={false}/>;
  if(hasGemArtworkV1(itemId))return <GemArtwork itemId={itemId} size={size} framed={false}/>;
  if(hasResourceArtwork(itemId))return <ResourceArtwork itemId={itemId} size={size} framed={false}/>;
@@ -21,7 +18,6 @@ export function ItemArtwork({itemId,size=40}:{itemId:string;size?:number}){
  let item:ReturnType<typeof itemDef>;
  try{item=itemDef(itemId)}catch{return <UiIcon name="inventory" size={size}/>;}
  if(item.type==='tool'&&hasGatheringToolArtwork(itemId))return <GatheringToolArtwork itemId={itemId} size={size} framed={false}/>;
- if(item.type==='gear'&&hasEquipmentArtwork(item))return <View style={{width:size,height:size,overflow:'hidden',alignItems:'center',justifyContent:'center'}}><View style={{width:48,height:48,transform:[{scale:size/48}]}}><EquipmentArtwork item={item} compact framed={false}/></View></View>;
+ if(item.type==='gear'&&hasEquipmentArtwork(item))return <EquipmentArtwork item={item} size={size} compact framed={false}/>;
  return <UiIcon name="inventory" size={size}/>;
-}
-
+});

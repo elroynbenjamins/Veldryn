@@ -1,6 +1,5 @@
 import {useState} from 'react';
-import {SkillEffectPreviewV2} from './SkillEffectPreviewV2';
-import {type StatusVisualIdV2} from '../content/skill-effects-v2';
+import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {CombatCastSlotV2,CombatEffectsSlotV2,type CombatHudEffectV2} from './CombatHudStableV2';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -12,7 +11,6 @@ import {CLASS_RESOURCE_REFERENCE_V2,COMBAT_TRAIT_REFERENCE_V2,BOSS_CAST_REFERENC
 import {BOSS_V2_PRESENTATION_IDS} from '../content/boss-v2-replay-preview';
 import {bossV2LocalizedCast} from '../content/boss-v2-preview-locales';
 type Tab='encounter'|'traits'|'bosses';
-const statusSamples:Readonly<Record<StatusVisualIdV2,string>>={burn:'Burning',poison:'Poison',frost:'Frost',bleed:'Bleeding',barrier:'Barrier',healing:'Healing',ward:'Elemental Ward',stun:'Stun',hex:'Hex',haste:'Haste',cleanse:'Cleanse'};
 const names:Record<string,string>={IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',STONECALLER:'Stonecaller'};
 const bosses:Record<string,string>={BOSS_EXP_ROOT:'Rootbound Heart',BOSS_EXP_BELL:'Bell-Warden',BOSS_EXP_SOLAR:'The Buried Heliarch',BOSS_EXP_SPHINX:'The Veiled Sphinx',BOSS_EXP_BELLBEAST:'The Bellbeast of Shiverlake',BOSS_EXP_CANTOR:'The Frozen Cantor'};
 const traitHelp:Record<string,string>={savage:'Higher attack power. Prioritize survival.',swift:'Faster attacks. Prepare for sustained pressure.',keen:'Higher critical chance. Maintain a health buffer.',stonehide:'Higher defense. Consider penetration or an appropriate damage type.',fortified:'An initial shield. Wear it down before committing burst.',regenerating:'Can recover health when weakened. Maintain damage pressure.',venomous:'Poison over time. Cleanse when available or sustain through it.',rending:'Physical bleed. Cleanse or recover; elemental ward is not a bleed immunity.',hexing:'Shadow hit and reduced outgoing damage. Ward the hit and wait out the weakness.'};
@@ -28,17 +26,16 @@ function Meter({label,value,max,color}:{label:string;value:number;max:number;col
  return <View style={s.details}><View style={{height:Math.ceil(24*Math.max(1,fontScale))}}><Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{label}</Text></View><View style={{height:Math.ceil(22*Math.max(1,fontScale))}}><Text numberOfLines={1} accessibilityLabel={label+', '+value+' of '+max+', '+percent+'%'} style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{value.toLocaleString('en-US')} / {max.toLocaleString('en-US')} · {percent}%</Text></View><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max,now:Math.max(0,Math.min(value,max))}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:percent+'%' as `${number}%`,height:'100%',backgroundColor:color}}/></View></View>;
 }
 /** Explicitly synthetic HUD frames, not a stored replay or client combat engine. */
-export function CombatUiV2Review({onClose}:{onClose:()=>void}){
+export function CombatUiV2Review({onClose,guided=false}:{onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('encounter'),[frame,setFrame]=useState(0),[classIndex,setClassIndex]=useState(0),[bossId,setBossId]=useState('BOSS_EXP_ROOT'),[expanded,setExpanded]=useState<string|null>(null),[showUnavailable,setShowUnavailable]=useState(false);
- const [statusSample,setStatusSample]=useState<StatusVisualIdV2>('burn');
  const f=frames[frame],resource=CLASS_RESOURCE_REFERENCE_V2[classIndex],accent=gameplayAccentV2(C,'combat');
  const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?accent:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:active?accent:C.text}]}>{title}</Text></Pressable>;
- return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:accent}]}>Combat 2.0</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private design review · synthetic HUD frames and pinned upstream mechanics. No encounter, damage, timers or rewards are simulated.</Text>
   <TabsV2<Tab> domain="combat" active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'encounter',label:'Encounter'},{id:'traits',label:'Enemy traits'},{id:'bosses',label:'Boss mechanics',domain:'dungeons'}]}/>
   {tab==='encounter'?<>
-   <SectionV2 title="Combat stage" domain="combat" summary="HUD review">
+   <SectionV2 title="Combat stage" domain="combat" summary="HUD review">{guided?<TutorialCueV2 label="Inspect health and the combat preview"/>:null}
     <View style={[s.stage,{backgroundColor:C.stage,borderColor:C.line}]}>
      <View style={[s.actor,{borderLeftColor:C.good}]}><Text style={[typography.title,{color:C.text}]}>{names[resource.id]}</Text><Meter label="Player health" value={f.hp} max={1000} color={C.good}/><Meter label={resource.resource} value={f.resource} max={resource.cap} color={gameplayAccentV2(C,'magic')}/></View>
      <View style={[s.actor,{borderLeftColor:accent}]}><Text style={[typography.title,{color:accent}]}>Example enemy</Text><Meter label="Enemy health" value={f.enemy} max={1800} color={accent}/></View>
@@ -46,7 +43,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     <CombatCastSlotV2 active={f.cast} title={f.cast?'Example incoming cast':'No incoming cast'} timing={f.cast?'Interruptible · fixture':'Waiting for enemy action'} detail={f.cast?'Interrupt if available. Otherwise guard and recover.':'No cast warning in this frame.'} fallback="Illustrative warning · no live cast timer or action."/>
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>
-   <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/><Text style={[typography.caption,{color:C.muted}]}>Illustrative effect samples, not active encounter statuses.</Text><View style={s.wrap}>{(Object.keys(statusSamples) as StatusVisualIdV2[]).map(id=>chip(statusSamples[id],statusSample===id,()=>setStatusSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={statusSamples[statusSample]} status={statusSample}/></SectionV2>
+   <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/></SectionV2>
    <SectionV2 title="Class resource reference" domain="magic"><View style={s.wrap}>{CLASS_RESOURCE_REFERENCE_V2.map((c,i)=>chip(names[c.id],i===classIndex,()=>setClassIndex(i)))}</View><StatStripV2 domain="magic" items={[{label:'Resource',value:resource.resource},{label:'Upstream draft cap',value:String(resource.cap)}]}/><Text style={[typography.caption,{color:C.muted}]}>Ability availability and cooldowns require the actual authenticated combat projection. No invented ability buttons or readiness values.</Text></SectionV2>
   </>:tab==='traits'?<>
    <StatStripV2 domain="combat" items={[{label:'Draft trait catalogue',value:String(COMBAT_TRAIT_REFERENCE_V2.length)},{label:'Implemented upstream',value:String(COMBAT_TRAIT_REFERENCE_V2.filter(t=>t.implemented).length)}]}/>

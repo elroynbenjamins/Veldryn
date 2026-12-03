@@ -56,7 +56,7 @@ export function CommerceHubV2Review({mode,onClose,onOpenSource,eventPhase='activ
   const source=r.kind==='scene'?profileBackgroundPreviewById.get(r.id)?.source:r.kind==='frame'?profileBorderSourceById.get(r.id):r.kind==='pet'?petArtSource(r.id):undefined;
   return <View style={[s.thumb,{borderColor:C.line,backgroundColor:C.panel2}]}>{r.kind==='icon'?<ProfileIcon id={r.id} classId={state.character?.classId??'IRONWARDEN'} size={42}/>:source?<Image accessible={false} source={source} resizeMode="contain" style={s.art}/>:<Text accessible={false} style={{color:C.muted}}>{r.clear?'—':r.kind==='title'?'✦':r.kind==='effect'?'✧':'◇'}</Text>}</View>;
  };
- return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}>
   <ScreenHeadingV2 title={mode==='shops'?'Shops':'Collections & wardrobe'} domain="events" onBack={onClose} backLabel="Back to Account"/>
   {note('Private review · example account · no purchases or equip writes')}
   {mode==='shops'?<>

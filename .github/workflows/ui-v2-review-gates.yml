@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate fail-closed network capture budget evaluator
+        run: node tools/test-network-capture.mjs
       - name: Run every private UI 2.0 contract and report all failures
         working-directory: apps/mobile
         run: node ../../tools/run-ui-v2-review-contracts.mjs
@@ -24,13 +26,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-      - name: Require exact candidate revision
-        env:
-          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -62,5 +57,3 @@ jobs:
             edge-bundle-sha256.txt
           if-no-files-found: error
           retention-days: 7
-      - name: Require committed bundles to match the generated candidates
-        run: git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts

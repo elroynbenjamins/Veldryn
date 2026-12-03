@@ -4,6 +4,8 @@ on:
     paths:
       - 'docs/operations/apple-*-candidate.sql'
       - 'backend/tests/fixtures/apple-*-settlement-test.sql'
+      - 'docs/operations/account-erasure-begin-candidate.sql'
+      - 'backend/tests/apple-interactive-erasure-race.sh'
       - '.github/workflows/apple-subscription-settlement.yml'
 permissions:
   contents: read
@@ -33,3 +35,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-subscription-settlement-test.sql
+
+      - name: Validate interactive checkout and trusted erasure concurrent lock order
+        run: bash backend/tests/apple-interactive-erasure-race.sh

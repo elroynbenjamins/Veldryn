@@ -1,6 +1,8 @@
 import type {Language} from './languages';
 import {createTranslator,interpolateTranslation} from './translator';
 import {spanishUiGap} from './spanish-ui-gaps';
+import {upgradeGuideText} from './upgrade-guide';
+import {dungeonGuideText} from './dungeon-home-guide';
 
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
@@ -1740,6 +1742,10 @@ const templates=(Object.keys(accountTranslationRows) as AccountKey[]).filter(key
 export function accountText(language:Language,text:string,params?:Record<string,string|number>):string{
   if(Object.prototype.hasOwnProperty.call(accountTranslationRows,text))return accountT(language,text as AccountKey,params);
   if(language==='en')return interpolateTranslation(text,params);
+  // Share the reviewed Solo advisory copy with the Settings guide list and search.
+  if(text==="Reach Level 10 to explore Solo/NPC dungeons; Combat Power is advisory in Solo.")return interpolateTranslation(dungeonGuideText(language,text),params);
+  // Shared reviewed Faith guidance is used by both Settings and the contextual guide.
+  if(text==='Recover Holy Water, train Faith and choose one active blessing per category.'||text==="Train Faith, then select one unlocked blessing per category. Changing a blessing replaces only that category's choice.")return upgradeGuideText(language,text,params);
   const normalized=text
     .replace(/^\+1 saved loadout$/,'+1 saved loadouts')
     .replace(/^1 reward stack is waiting\./,'1 reward stacks are waiting.')

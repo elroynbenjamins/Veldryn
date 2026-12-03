@@ -63,6 +63,11 @@ for(const language of ['de','es','nl','it','fr','ru','tr'])for(const english of 
 }
 const guides=load('core/onboarding.ts').GAME_GUIDE;
 for(const guide of guides)for(const field of ['title','summary','unlockHint'])assert.notEqual(accountText('es',guide[field]),guide[field],guide.id+' '+field);
+// Revised guide summaries/hints share the seven-locale contextual guide catalogs.
+for(const language of ['de','es','nl','it','fr','ru','tr']){
+ for(const source of ["Reach Level 10 to explore Solo/NPC dungeons; Combat Power is advisory in Solo.",'Recover Holy Water, train Faith and choose one active blessing per category.'])assert.notEqual(accountText(language,source),source,language+' untranslated revised guide copy');
+ assert.equal(accountText(language,"Reach Level 10 to explore Solo/NPC dungeons; Combat Power is advisory in Solo."),load('i18n/dungeon-home-guide.ts').dungeonGuideText(language,"Reach Level 10 to explore Solo/NPC dungeons; Combat Power is advisory in Solo."));
+}
 const records=load('core/personal-records-v43.ts').PERSONAL_RECORDS_V43;
 for(const record of records)for(const field of ['label','description'])assert.notEqual(accountText('es',record[field]),record[field],record.id+' '+field);
 const bonuses=load('content/commerce-products.ts').COMMERCE_PRODUCT_BONUSES;

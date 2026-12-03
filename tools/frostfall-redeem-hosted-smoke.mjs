@@ -19,6 +19,8 @@ const db=new URL(dsn);
 assert.ok(['postgres:','postgresql:'].includes(db.protocol),'Expected PostgreSQL connection URL');
 assert.ok(db.hostname==='db.'+project+'.supabase.co'||(db.hostname.endsWith('.pooler.supabase.com')&&decodeURIComponent(db.username)==='postgres.'+project),'Refusing non-staging database');
 assert.ok(db.searchParams.get('sslmode')==='require'||db.searchParams.get('sslmode')==='verify-full','Use TLS for the database connection');
+assert.ok(db.username&&db.password&&db.pathname==='/postgres','Expected explicit staging database credentials');
+const dbEnv={PATH:process.env.PATH,HOME:process.env.HOME,PGHOST:db.hostname,PGPORT:db.port||'5432',PGUSER:decodeURIComponent(db.username),PGPASSWORD:decodeURIComponent(db.password),PGDATABASE:'postgres',PGSSLMODE:db.searchParams.get('sslmode'),PGCONNECT_TIMEOUT:'8'};
 for(const [key,role] of [[service,'service_role'],[anon,'anon']]){
  const parts=key.split('.');
  assert.equal(parts.length,3,'Use the staging legacy JWT-form API key for this local acceptance script');
@@ -27,7 +29,7 @@ for(const [key,role] of [[service,'service_role'],[anon,'anon']]){
  assert.equal(claims.role,role,'Unexpected key role');
 }
 function sql(query){
- try{return execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-c',query],{env:{...process.env,PGDATABASE:dsn,PGCONNECT_TIMEOUT:'8'},encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();}
+ try{return execFileSync('psql',['-X','-v','ON_ERROR_STOP=1','-At','-c',query],{env:dbEnv,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();}
  catch{throw Error('Staging SQL failed; inspect local database permissions and migration state. No connection secrets logged.');}
 }
 async function request(path,method,body,token,key=anon){

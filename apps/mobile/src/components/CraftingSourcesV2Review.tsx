@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useReviewNestedBackV2} from './ReviewBackScopeV2';
 import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {CRAFTING_PLANS_V2} from '../content/crafting-plans-reference-v2';
@@ -13,6 +14,7 @@ import {SectionV2,TabsV2} from './GameUiV2';
 type Mode='recipes'|'codex';
 export function CraftingSourcesV2Review({initialMode='recipes',onClose,guided=false}:{initialMode?:Mode;onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),[mode,setMode]=useState<Mode>(initialMode),[profession,setProfession]=useState('all'),[tier,setTier]=useState(1),[query,setQuery]=useState(''),[selected,setSelected]=useState<string|null>(null),[inspect,setInspect]=useState<string|null>(null);
+ useReviewNestedBackV2(!!inspect,10,()=>setInspect(null));
  const needle=query.trim().toLowerCase(),plans=CRAFTING_PLANS_V2.filter(p=>p.tier===tier&&(profession==='all'||p.profession===profession)&&[p.outputId,readableIdV2(p.outputId),p.profession,...p.inputs.map(i=>itemSourcesReviewV2(i.itemId).name)].join(' ').toLowerCase().includes(needle));
  const ids=[...new Set([...GATHERING_CAREER_RESOURCES_V2.filter(r=>r.tier===tier).map(r=>r.id),...CRAFTING_PLANS_V2.filter(p=>p.tier===tier).map(p=>p.outputId)])].filter(id=>[id,itemSourcesReviewV2(id).name].join(' ').toLowerCase().includes(needle));
  const chip=(label:string,active:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:C.text}]}>{label}</Text></Pressable>;

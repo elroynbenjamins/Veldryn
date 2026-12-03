@@ -37,4 +37,5 @@ function simulate(yieldPattern){
 const base=simulate([1,2]),low=simulate([1]),high=simulate([2]);
 assert(low.level50.hours>=base.level50.hours&&base.level50.hours>=high.level50.hours);
 assert.deepEqual(floors,[1,8,26,34,46]);
+assert.deepEqual(CORE_PROFESSION_ENTRY.smithing.map(row=>row.level),floors);
 console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',base,lowYield:low,highYield:high,limits:['No combat, market, travel, tool modifiers or guild bonuses. Gold is assumed available; costs are gross, not self-financing.','Alternating 1/2 is a deterministic mean-yield proxy, not the actual random stream.','Training entries now share the exact authored path; historical general tier licences and tool gates remain separate, not authorizations.','Model trains both professions to each next fibre gate before changing tiers; not an optimal player strategy.']},null,2));

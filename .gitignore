@@ -101,3 +101,6 @@ work/
 **/.visual-polish-core-check/
 **/.online-build/
 backend/dist-*/
+
+# Integrated equipment checks emit outside the standalone backend tree.
+backend/.equipment-v2-foundation-build/

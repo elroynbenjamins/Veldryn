@@ -1,0 +1,137 @@
+/** Private 2.0 choice progression. Nothing here mounts a route or verifies real DB ownership. */
+import policy from './choice-progression-policy.json';
+import {enemyV2SnapshotDigest} from './enemy-engine-authority';
+import type {CombatInput,CombatantDefinition,DamageType} from '../types';
+import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
+import {CLASS_NAMES_V2} from './skill-catalog';
+import {COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,isCompiledElementalGearV2,type ElementalGearEvidenceV2,type Element} from './choice-elemental-equipment';
+export const CHOICE_POLICY_VERSION=policy.version;
+const channels=['physical','fire','ice','shadow','arcane','nature'] as const;
+type Channel=typeof channels[number];
+type ChannelMap=Readonly<Partial<Record<Channel,number>>>;
+type Nodes=Readonly<Record<string,number>>;
+
+const caps:Readonly<Record<string,number>>=Object.freeze({...policy.caps});
+
+const fail=(reason:string):never=>{throw Error('combat_v2_choice_'+reason);};
+const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_:-]{1,128}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
+interface ClassTreeProfile{readonly name:string;readonly paths:readonly string[];readonly roots:readonly string[];readonly rotationSpokes:number;readonly overrides:Readonly<Record<string,{stat:string;amount:number}>>;readonly links:readonly (readonly string[])[]}
+const profiles:Readonly<Record<ClassIdV2,ClassTreeProfile>>=policy.classTrees;
+const scopedId=(cls:ClassIdV2,localId:string)=>cls+':'+localId;
+/** One immutable, class-owned graph. Common lattice is content reuse, not a shared player tree. */
+export function classChoiceTreeV2(classId:ClassIdV2){
+ if(!Object.hasOwn(CLASS_ROLES_V2,classId))return fail('budget_or_class');
+ const profile=profiles[classId],local=new Map(policy.nodes.map(n=>[n.id,{...n,...profile.overrides[n.id],neighbors:[...n.neighbors]}]));
+ for(const [a,b] of profile.links){
+  const one=local.get(a),two=local.get(b);
+  if(!one||!two||a===b||one.neighbors.includes(b)||two.neighbors.includes(a))return fail('invalid_class_tree');
+  one.neighbors.push(b);two.neighbors.push(a);
+ }
+ const nodes=Object.freeze([...local.values()].map(n=>Object.freeze({...n,id:scopedId(classId,n.id),spoke:(n.spoke+profile.rotationSpokes)%36,neighbors:Object.freeze(n.neighbors.map(v=>scopedId(classId,v)))})));
+ return Object.freeze({classId,version:CHOICE_POLICY_VERSION,name:profile.name,paths:Object.freeze([...profile.paths]),roots:Object.freeze(profile.roots.map(v=>scopedId(classId,v))),nodes});
+}
+const classTrees=new Map((Object.keys(CLASS_ROLES_V2) as ClassIdV2[]).map(cls=>{
+ const tree=classChoiceTreeV2(cls);
+ return [cls,{tree,map:new Map(tree.nodes.map(n=>[n.id,n]))}] as const;
+}));
+export function compileChoiceNodesV2(classId:ClassIdV2,level:number,selected:readonly string[]):Nodes{
+ if(!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>100||!Array.isArray(selected)||selected.length>level-1)fail('budget_or_class');
+ const {tree,map}=classTrees.get(classId)!;
+ const ids=new Set(selected);
+ if(ids.size!==selected.length||selected.some(n=>typeof n!=='string'||!map.has(n)))fail('node_identity');
+ const reached=new Set<string>(),pending=tree.roots.filter(n=>ids.has(n));
+ while(pending.length){const n=pending.pop()!;if(reached.has(n))continue;reached.add(n);for(const other of map.get(n)!.neighbors)if(ids.has(other)&&!reached.has(other))pending.push(other);}
+ if(reached.size!==ids.size)fail('disconnected_nodes');
+ const result:Record<string,number>=Object.create(null);
+ for(const n of ids){const row=map.get(n)!;result[row.stat]=Math.min(caps[row.stat],(result[row.stat]??0)+row.amount);}
+ return Object.freeze(result);
+}
+export interface ChoicePlayerSource{
+ readonly actorId:string;readonly accountId:string;readonly characterId:string;
+ readonly classId:ClassIdV2;readonly level:number;readonly revision:number;
+ readonly selectedNodeIds:readonly string[];
+ readonly policyVersion:string;
+}
+export interface ChoiceEnemySource{
+ readonly actorId:string;readonly kitId:string;readonly revision:number;
+ readonly resistanceBps:ChannelMap;
+}
+interface ChannelProfile{readonly outgoing:ChannelMap;readonly resistance:ChannelMap;readonly damageReductionBps:number;readonly retaliationBps:number;readonly ordinaryIds:readonly string[]}
+const ordinaryIds=(a:CombatantDefinition)=>Object.freeze(['BASIC',...a.abilities.map(x=>x.id),...(a.phases??[]).map(x=>x.id)]);
+const brand:unique symbol=Symbol('choice-progression-private');
+export type ChoiceEngineAuthority=Readonly<{readonly [brand]:true}>;
+interface Scope{readonly digest:string;readonly profiles:ReadonlyMap<string,ChannelProfile>}
+const issued=new WeakMap<object,Scope>();
+const get=(nodes:Nodes,key:string)=>nodes[key]??0;
+const mult=(nodes:Nodes,key:string)=>1+get(nodes,key)/10000;
+function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
+ if(!Object.keys(nodes).length)return actor;
+ const s=actor.stats;
+ return {...actor,stats:{...s,maxHp:(s.maxHp+get(nodes,'maxHpFlat'))*mult(nodes,'maxHpBps'),attackPower:s.attackPower+get(nodes,'attackFlat'),defense:(s.defense+get(nodes,'defenseFlat'))*mult(nodes,'defenseBps'),healingPower:(s.healingPower+get(nodes,'healingPowerFlat'))*mult(nodes,'healingPowerBps'),accuracy:s.accuracy+get(nodes,'accuracyFlat'),evasion:s.evasion+get(nodes,'evasionFlat'),critChance:get(nodes,'critChanceBps')>0?Math.min(.75,s.critChance+get(nodes,'critChanceBps')/10000):s.critChance,haste:s.haste+get(nodes,'hasteBps')/10000},
+  // Ward and shield modifiers combine with the existing verified equipment
+  // effects in the same channel, rather than installing a second Ward pass.
+  combatV2:{...actor.combatV2!,equipmentEffects:{
+   accuracyPp:0,evasionPp:0,penetrationPp:0,hexPotencyPct:0,
+   ...actor.combatV2?.equipmentEffects,
+   wardPp:Math.min(1,(actor.combatV2?.equipmentEffects?.wardPp??0)+get(nodes,'wardBps')/10000),
+   shieldStrengthPct:(actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000,
+  }}};
+}
+export function prepareChoiceEncounterV2(input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
+ verify:(original:CombatInput,playerSources:readonly ChoicePlayerSource[],enemySources:readonly ChoiceEnemySource[],compiledDigest:string,gear:readonly ElementalGearEvidenceV2[],effectDigest:string)=>boolean,
+ gear:readonly ElementalGearEvidenceV2[]=[],
+):{input:CombatInput;authority:ChoiceEngineAuthority}{
+ if(typeof verify!=='function'||!input||!Array.isArray(input.players)||!Array.isArray(input.enemies)||!input.players.length||!input.enemies.length||
+ input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0||input.enemyDamageProfile!==undefined||!Array.isArray(players)||!Array.isArray(enemies)||players.length!==input.players.length||enemies.length!==input.enemies.length)fail('complete_new_encounter_required');
+ const ids=[...input.players,...input.enemies].map(a=>a.id);
+ if(ids.some(x=>!id(x))||new Set(ids).size!==ids.length)fail('actor_identity');
+ const profiles=new Map<string,ChannelProfile>(),characters=new Set<string>();
+ if(!Array.isArray(gear)||gear.some(g=>!isCompiledElementalGearV2(g))||new Set(gear.map(g=>g.actorId)).size!==gear.length||gear.some(g=>!players.some(p=>p.actorId===g.actorId&&p.characterId===g.characterId)))fail('gear_identity');
+ const compiled=input.players.map(a=>{
+  const matches=players.filter(p=>p.actorId===a.id);const p=matches[0];
+  if(matches.length!==1||!p||!id(p.accountId)||!id(p.characterId)||characters.has(p.characterId)||!Number.isSafeInteger(p.revision)||p.revision<1||a.team!=='players'||a.combatV2?.version!==2||
+   !Object.hasOwn(CLASS_ROLES_V2,p.classId)||a.role!==CLASS_ROLES_V2[p.classId]||a.classId!==CLASS_NAMES_V2[p.classId]&&a.classId!==p.classId||a.level!==p.level)fail('player_source');
+  characters.add(p.characterId);
+  if(p.policyVersion!==CHOICE_POLICY_VERSION)fail('policy_version');
+  const nodes=compileChoiceNodesV2(p.classId,p.level,p.selectedNodeIds);
+  const outgoing:Partial<Record<Channel,number>>={},resistance:Partial<Record<Channel,number>>={};
+  const equipment=gear.find(g=>g.actorId===a.id);
+  for(const ch of channels){
+   outgoing[ch]=ch==='physical'?get(nodes,ch+'DamageBps'):Math.min(COMBINED_ELEMENTAL_DAMAGE_CAP_BPS,get(nodes,ch+'DamageBps')+(equipment?.outgoing[ch as Element]??0));
+   resistance[ch]=ch==='physical'?0:Math.min(COMBINED_ELEMENTAL_RESISTANCE_CAP_BPS,get(nodes,ch+'ResistanceBps')+(equipment?.resistance[ch as Element]??0));
+  }
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze(outgoing),resistance:Object.freeze(resistance),damageReductionBps:get(nodes,'damageReductionBps'),retaliationBps:get(nodes,'retaliationBps'),ordinaryIds:ordinaryIds(a)}));
+  return applyStats(a,nodes);
+ });
+ for(const a of input.enemies){
+  const matches=enemies.filter(e=>e.actorId===a.id),e=matches[0];
+  if(matches.length!==1||!e||a.team!=='enemies'||!id(e.kitId)||!Number.isSafeInteger(e.revision)||e.revision<1||!e.resistanceBps||Object.entries(e.resistanceBps).some(([k,v])=>!channels.includes(k as Channel)||k==='physical'||typeof v!=='number'||!Number.isSafeInteger(v)||v< -2000||v>3000))fail('enemy_source');
+  profiles.set(a.id,Object.freeze({outgoing:Object.freeze({}),resistance:Object.freeze({...e.resistanceBps}),damageReductionBps:0,retaliationBps:0,ordinaryIds:ordinaryIds(a)}));
+ }
+ const final={...input,players:compiled},digest=enemyV2SnapshotDigest(final);
+ const effectDigest=enemyV2SnapshotDigest({version:CHOICE_POLICY_VERSION,players,enemies,gear,profiles:[...profiles.entries()]});
+ let verified=false;try{verified=verify(input,players,enemies,digest,gear,effectDigest)===true;}catch{}
+ if(!verified)fail('unverified_source');
+ // Scope freezes the compiled digest and derived values, not mutable client input.
+ const token=Object.freeze({[brand]:true}) as ChoiceEngineAuthority;
+ issued.set(token,Object.freeze({digest,profiles}));return {input:final,authority:token};
+}
+export function authorizeChoiceEngineV2(input:CombatInput,token?:ChoiceEngineAuthority):ReadonlyMap<string,ChannelProfile>{
+ if(token===undefined)return new Map();
+ const scope=token&&issued.get(token);
+ if(!scope||scope.digest!==enemyV2SnapshotDigest(input))return fail('invalid_authority');
+ return new Map(scope.profiles);
+}
+export function choiceDamageMultiplierV2(profiles:ReadonlyMap<string,ChannelProfile>,sourceId:string,targetId:string,type:DamageType|undefined,abilityId:string):number{
+ // Use exact original ability/phase IDs from the frozen source, not a broad
+ // V2_ prefix: genuine enemy abilities may start V2_ENEMY_. Generated
+ // counters, gems and other secondary effects never appear in this list.
+ const profile=profiles.get(sourceId);
+ if(!profile?.ordinaryIds.includes(abilityId)||abilityId.startsWith('V2_CAPSTONE')||abilityId.startsWith('V2_PASSIVE')||abilityId.startsWith('V2_COUNTER')||abilityId.startsWith('V2_EQUIPMENT')||abilityId.startsWith('GEM_')||abilityId.startsWith('COMPANION_'))return 1;
+ // Untyped ordinary authored damage already uses physical mitigation and
+ // bypasses Ward. Give it the same passive treatment as explicit physical.
+ const resolved=type??'physical';
+ if(!channels.includes(resolved as Channel))return 1;
+ const ch=resolved as Channel;
+ return (1+(profiles.get(sourceId)?.outgoing[ch]??0)/10000)*(1-(profiles.get(targetId)?.resistance[ch]??0)/10000)*(1-(profiles.get(targetId)?.damageReductionBps??0)/10000);
+}

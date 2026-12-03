@@ -1,0 +1,34 @@
+import {strict as assert} from 'node:assert';
+import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
+import {compareRoleRatingCandidatesQA,summarizeRoleRatingTrialsQA} from '../role-rating-candidate-review';
+import type {CombatStats} from '../../types';
+const ref:CombatStats={maxHp:1000,attackPower:100,healingPower:100,defense:100,accuracy:500,evasion:200,critChance:.05,critMultiplier:1.5,haste:0};
+const ids=Object.keys(CLASS_ROLES_V2) as ClassIdV2[];
+assert.equal(ids.length,9);
+for(const id of ids){
+ const same=compareRoleRatingCandidatesQA(id,ref,ref,ref);assert.equal(same.roleWeighted.before,100);assert.equal(same.roleWeighted.delta,0);
+ const hp=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,maxHp:1100});assert.ok(hp.roleWeighted.delta>0);
+ const heal=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,healingPower:110});
+ const attack=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,attackPower:110});
+ if(CLASS_ROLES_V2[id]==='support')assert.ok(heal.roleWeighted.delta>attack.roleWeighted.delta);
+ if(CLASS_ROLES_V2[id]==='damage')assert.ok(attack.roleWeighted.delta>heal.roleWeighted.delta);
+ const def=compareRoleRatingCandidatesQA(id,ref,ref,{...ref,defense:110});
+ if(CLASS_ROLES_V2[id]==='tank')assert.ok(def.roleWeighted.delta>attack.roleWeighted.delta);
+ const reverse=compareRoleRatingCandidatesQA(id,ref,{...ref,maxHp:1100},ref);assert.equal(reverse.roleWeighted.delta,-hp.roleWeighted.delta);
+ assert.equal(hp.cpApproved,false);assert.equal(hp.canGateContent,false);
+}
+assert.throws(()=>compareRoleRatingCandidatesQA('BASTION',ref,ref,{...ref,attackPower:NaN}),/invalid_stat/);
+const effects={accuracyPp:0,evasionPp:0,penetrationPp:0,wardPp:0,shieldStrengthPct:0,hexPotencyPct:0};
+const blocked=compareRoleRatingCandidatesQA('BASTION',ref,ref,ref,effects,{...effects,wardPp:.03});assert.deepEqual(blocked.changedUnpriced,['wardPp']);
+const before={victory:0,partyAlive:3,partyHp:.4,enemyHp:100,dps:10,healing:5,hpFraction:.4,absorbed:0};
+const after={...before,victory:1,partyAlive:4,partyHp:.5,enemyHp:0,dps:9};
+const rating=compareRoleRatingCandidatesQA('BASTION',ref,ref,{...ref,defense:110});
+const row={classId:'BASTION' as const,spec:0,boss:'fixture',arm:'defense',rating,before,after};
+const report=summarizeRoleRatingTrialsQA([row,{...row,arm:'ward',rating:blocked}]);
+assert.equal(report.cells[0].pricedTrials,1);assert.equal(report.cells[0].unpricedTrials,1);
+const metrics=report.cells[0].candidates[0].metrics;
+assert.equal(metrics.find(m=>m.metric==='victory')!.concordant,1);
+assert.equal(metrics.find(m=>m.metric==='enemyHp')!.concordant,1);
+assert.equal(metrics.find(m=>m.metric==='dps')!.discordant,1);
+assert.equal(metrics.find(m=>m.metric==='healing')!.outcomeTie,1);
+console.log('PASS: role rating hypotheses, unpriced effects, matched outcomes and no CP authority');

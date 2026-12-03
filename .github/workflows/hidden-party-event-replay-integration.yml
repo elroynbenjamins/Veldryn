@@ -1,0 +1,45 @@
+name: Hidden Party Event replay integration review
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/party/**'
+      - 'backend/src/server/combat/**'
+      - 'backend/online/**'
+      - 'apps/mobile/src/**'
+      - 'backend/supabase/functions/**'
+      - '.github/workflows/hidden-party-event-replay-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir backend build
+      - name: Check real compiled ten-slot actors against current core
+        run: node backend/dist/server/party/__tests__/party-event-core-compiler-review.js
+      - name: Verify nonpaying replay provenance and first-receipt transaction fences
+        run: node backend/dist/server/party/__tests__/weekly-party-event-eq2-traits-v92.js
+      - name: Reject public imports of hidden review authority
+        run: |
+          set -euo pipefail
+          if git grep -n -E 'weekly-party-(boss-traits-v90|event-(eq2-traits-v92|result-audit-v95|replay-v96|review-ledger-v97))|preparePartyEventEquipmentActorReviewV2|recordNonpayingPartyReviewV97|reviewFrozenPartyEventReplayV96|simulateFrozenPartyEventEquipmentV92|simulateCompiledPartyEventEquipmentV92|prepareFullyEquippedPartyV92' -- backend/online apps/mobile/src backend/supabase/functions; then
+            echo 'Private Party Event authority in public code'
+            exit 1
+          else
+            code=$?
+            test "$code" -eq 1
+          fi

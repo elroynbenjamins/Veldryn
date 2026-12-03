@@ -1,0 +1,94 @@
+name: Hidden 2.0 mobile platform smoke
+on:
+  pull_request:
+    paths:
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
+      - 'apps/mobile/**'
+      - '.github/workflows/v2-mobile-platform-smoke.yml'
+      - 'tools/audit-v2-mobile-export.mjs'
+      - 'tools/test-v2-mobile-layout-review.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v2-mobile-platform-smoke-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  source-validation:
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'review/v2-core-current-main-rebuild-') || startsWith(github.head_ref, 'fix/v2-release-compile-contracts-') || github.head_ref == 'integration/v2-core-ui-selective-20261203' || github.head_ref == 'integration/v2-core-ui-material-lifecycle-20261203' || github.head_ref == 'integration/v2-core-save-release-20261203' || startsWith(github.head_ref, 'integration/2.0-main-release-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: pnpm
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
+      - run: pnpm exec expo install --check
+      - run: node ../../tools/audit-v2-mobile-export.mjs --self-test
+      - name: Validate narrow screen and large text layout policy
+        run: node --experimental-strip-types ../../tools/test-v2-mobile-layout-review.mjs
+      - run: pnpm typecheck
+      - name: Verify server Forge authority is not included in the mobile type graph
+        run: node tests/eq2-mobile-authority-graph.cjs
+  platform-export:
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.head_ref, 'review/v2-core-current-main-rebuild-') || startsWith(github.head_ref, 'fix/v2-release-compile-contracts-') || github.head_ref == 'integration/v2-core-ui-selective-20261203' || github.head_ref == 'integration/v2-core-ui-material-lifecycle-20261203' || github.head_ref == 'integration/v2-core-save-release-20261203' || startsWith(github.head_ref, 'integration/2.0-main-release-'))
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      CI: 'true'
+      EXPO_NO_DOTENV: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_RELEASE_CHANNEL: 'preview'
+      EXPO_PUBLIC_SERVER_GAMEPLAY: 'false'
+      EXPO_PUBLIC_COOP_ROGUELITE_V1: 'false'
+      EXPO_PUBLIC_COOP_LIVE_READY_V1: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Resolve native plugin configuration
+        run: pnpm exec expo config --type introspect > "$RUNNER_TEMP/expo-config-${{ matrix.platform }}.json"
+      - name: Build platform-specific Metro export (no native signing or upload)
+        run: pnpm exec expo export --platform ${{ matrix.platform }} --output-dir "$RUNNER_TEMP/mobile-${{ matrix.platform }}"
+      - name: Verify existing Android export budget
+        if: matrix.platform == 'android'
+        run: node ../../tools/validate-mobile-export-budget.mjs "$RUNNER_TEMP/mobile-android"
+      - name: Audit logical asset and bundle bytes, without deleting assets
+        run: node ../../tools/audit-v2-mobile-export.mjs "$RUNNER_TEMP/mobile-${{ matrix.platform }}" > "$RUNNER_TEMP/export-${{ matrix.platform }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-export-audit-${{ matrix.platform }}
+          path: ${{ runner.temp }}/export-${{ matrix.platform }}.json
+          retention-days: 7
+      - name: Report export size (not installed-app size)
+        run: du -sh "$RUNNER_TEMP/mobile-${{ matrix.platform }}"

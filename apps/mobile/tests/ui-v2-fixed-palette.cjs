@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const colors=JSON.parse(read('src/theme/veldryn-ui-v2.ts').match(/VELDRYN_UI_V2=([\s\S]*?) as const satisfies/)[1]);
+const accents=JSON.parse(read('src/theme/gameplay-identity-v2.ts').match(/GAMEPLAY_ACCENTS_V2=([\s\S]*?) as const;/)[1]);
+const l=h=>{const x=h.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return x[0]*.2126+x[1]*.7152+x[2]*.0722;};
+const contrast=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
+for(const k of ['bg','panel','panel2','panelRaised','selection','stage','navBg','inputBg'])for(const c of [...Object.values(accents).map(x=>x[0]),colors.text,colors.muted])assert.ok(contrast(c,colors[k])>=4.5,k+' '+c);
+for(const [fg,bg] of [['primaryButtonText','primaryButton'],['secondaryButtonText','secondaryButton'],['dangerButtonText','dangerButton'],['good','goodSurface'],['bad','badSurface'],['warning','warningSurface'],['info','infoSurface'],['special','specialSurface'],['notificationText','notification']])assert.ok(contrast(colors[fg],colors[bg])>=4.5,fg);
+const review=read('src/dev/GameShellV2Review.tsx'),shell=read('src/components/GameShellV2.tsx'),gear=read('src/components/ChoiceLoadoutGearV2.tsx');
+assert.match(review,/GameThemeScope colors=\{resolveVeldrynUiV2\(\)\}/);
+assert.doesNotMatch(review,/setTheme|onTheme|GameThemeProvider/);
+assert.match(shell,/tint=\{accent\(item.domain\)\}/);
+assert.match(gear,/GEAR_RARITIES.find/);assert.match(gear,/<SectionV2 key=\{group\}/);
+assert.match(gear,/disabled=\{blocked\|\|!dirty\|\|!!issue\}/);assert.match(gear,/changeGearDraftV2\(draft,options,slot,id\)/);
+assert.doesNotMatch(read('App.tsx'),/resolveVeldrynUiV2|veldryn-ui-v2/);
+console.log('PASS: fixed 2.0 palette, contrast, domain icons and equipment save guards');

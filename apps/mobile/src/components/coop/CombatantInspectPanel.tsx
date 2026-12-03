@@ -69,10 +69,10 @@ export function CombatantInspectPanel({target,onClose}:{target:CombatantInspectT
   </View>
   {target.cast?<View style={[s.castBox,target.cast.interruptible&&s.castInterruptible]}><View style={s.castHead}><Text style={[s.castLabel,target.cast.interruptible&&{color:C.info}]}>{target.cast.interruptible?st("INTERRUPTIBLE CAST"):st("ACTIVE CAST")}</Text><Text style={s.castTime}>{(Math.max(0,target.cast.durationMs)/1000).toFixed(1)}s</Text></View><Text style={s.castName}>{target.cast.label}</Text>{target.cast.targetLabel?<Text style={s.castTarget}>{st('Focus → {name}',{name:target.cast.targetLabel})}</Text>:null}</View>:null}
   <View style={s.effectsHead}><Text style={s.effectsTitle}>{st("ACTIVE EFFECTS")}</Text><Text style={s.effectsCount}>{target.statuses.length}</Text></View>
-  {target.statuses.length?<View style={s.effects}>{target.statuses.slice(0,8).map((status,index)=>{const harmful=status.kind==='dot'||status.kind==='debuff',gem=status.source==='gem';return <View key={`${status.kind}:${status.tag}:${status.abilityId??status.label}:${index}`} style={s.effectRow}>
+  {target.statuses.length?<View style={s.effects}>{target.statuses.map((status,index)=>{const harmful=status.kind==='dot'||status.kind==='debuff',gem=status.source==='gem';return <View key={`${status.kind}:${status.tag}:${status.abilityId??status.label}:${index}`} style={s.effectRow}>
     <View style={[s.effectDot,{backgroundColor:harmful?C.bad:gem?C.special:C.good}]}/>
     <View style={s.effectCopy}><Text numberOfLines={1} style={s.effectName}>{localizedDungeonEffectLabel(language,status)}{status.stacks>1?` ×${status.stacks}`:''}</Text><Text numberOfLines={1} style={s.effectMeta}>{effectKind(status,st)} · {remaining(status.remainingMs)}</Text></View>
-   </View>})}{target.statuses.length>8?<Text style={s.moreEffects}>{st('+{count} more active effects',{count:target.statuses.length-8})}</Text>:null}</View>:<Text style={s.empty}>{st("No active timed effects at this replay moment.")}</Text>}
+   </View>})}</View>:<Text style={s.empty}>{st("No active timed effects at this replay moment.")}</Text>}
  </View>;
 }
 

@@ -182,6 +182,8 @@ const skillsScreen=read('src/screens/SkillsScreen.tsx');
 const encounterRows=read('src/components/RegionEncounterList.tsx');
 ok(gatheringList.includes('if(readyHere){onGather(activity.id);return;}')&&gatheringList.includes('onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}'),'Resource tap must start immediately; queue must be a separate action');
 ok(skillsScreen.split('onQueue={onQueueGather}').length===3,'Both gathering views must expose the separate queue callback');
+ok(gatheringList.includes('queueTarget===activity.id&&onQueueCommand?<QueueActivitySheet')&&!gatheringList.includes('key={queueTarget} state={state}'),'Gathering queue editor expands under the selected resource instead of the list footer');
+ok(encounterRows.includes('queueTarget===monster.id&&onQueueCommand?<QueueActivitySheet')&&!encounterRows.includes('key={queueTarget} state={state}'),'Combat queue editor expands inside the selected encounter');
 ok(combat.includes('onQueue={onQueue}')&&encounterRows.includes('onStart(monster.id,tacticId,goalId)')&&encounterRows.includes('onPress={()=>onQueueCommand?setQueueTarget(value=>value===monster.id?null:monster.id):onQueue(monster.id,tacticId,goalId)}'),'Hunt tap and explicit queue must use distinct callbacks');
 const actionQueue=read('src/components/ActionQueuePanel.tsx');
 ok(actionQueue.includes('accessibilityState={{disabled:index===0}}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1}}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');

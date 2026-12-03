@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>readFileSync(path.join(root,p),'utf8');
-const [designPath,crosswalkPath,stagedOutputPath]=process.argv.slice(2);
-assert(designPath&&crosswalkPath,'Pass individual recipe and catalogue reports');
+const [designPath,crosswalkPath,stagedOutputPath,rareInheritedPath,rareExpansionPath]=process.argv.slice(2);
+assert(designPath&&crosswalkPath&&rareInheritedPath&&rareExpansionPath,'Pass design, catalogue, staged output and two pinned rare set sources');
 const design=JSON.parse(readFileSync(designPath,'utf8')),catalogue=JSON.parse(readFileSync(crosswalkPath,'utf8'));
 assert.equal(design.status,'REVIEW_ONLY_NOT_AUTHORIZED');
 assert.equal(catalogue.status,'REVIEW_ONLY_NOT_AUTHORIZED');
@@ -60,16 +60,37 @@ const rows=design.recipes.map(r=>{
  // This is intentionally NOT the V2ServerRecipe interface: blueprint, wear
  // gates and full template authority cannot be represented by that old shape.
  const stageVersion='eq2-core-assembly-candidate-v1';
+ const readPinned=(file,blob)=>{
+  const bytes=readFileSync(file);
+  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),blob,'Rare set source drift');
+  return JSON.parse(bytes.toString('utf8'));
+ };
+ const inherited=readPinned(rareInheritedPath,'d918a45319405903e9f9e74d2c0809dbaebf8a8f');
+ const expansion=readPinned(rareExpansionPath,'38defcd1b31b348e0a27d38b83b5421f1b4e5e52');
+ const blueprintByPiece=new Map(),blueprintIds=new Set();
+ for(const set of [...inherited.sets,...expansion.proposedRareSets]){
+  assert(/^EQ2_BP_RARE_T5_[A-Z0-9_]+$/.test(set.masterBlueprintId));
+  assert(!blueprintIds.has(set.masterBlueprintId));blueprintIds.add(set.masterBlueprintId);
+  for(const member of set.members){
+   const pieceId=member.id??member.itemId;
+   assert(!blueprintByPiece.has(pieceId));
+   blueprintByPiece.set(pieceId,{setId:set.setId,blueprintId:set.masterBlueprintId});
+  }
+ }
+ assert.equal(blueprintIds.size,4);assert.equal(blueprintByPiece.size,20);
  const stagedRecipes=design.recipes.map(r=>{
   const c=cross.get(r.pieceId),existing=serverPieces.get(r.pieceId);
   assert(['smithing','tailoring'].includes(r.profession));
   assert(['gold','xp','seconds','professionLevel'].every(k=>Number.isSafeInteger(r[k])&&r[k]>0));
   assert(Number.isSafeInteger(r.wearLevelCandidate)&&r.wearLevelCandidate>0);
   assert(Object.keys(r.inputs).length&&Object.entries(r.inputs).every(([id,q])=>/^[A-Z0-9_]+$/.test(id)&&Number.isSafeInteger(q)&&q>0));
-  const terms={recipeId:r.id,pieceId:r.pieceId,tier:r.tier,route:'foundation',profession:r.profession,professionLevel:r.professionLevel,craftCombatLevelRequired:0,wearLevelCandidate:r.wearLevelCandidate,gold:r.gold,xp:r.xp,seconds:r.seconds,inputs:Object.entries(sortedBill(r.inputs)).map(([itemId,quantity])=>({itemId,quantity})),blueprintRequired:r.blueprintRequired,rareSignatureIds:[...r.rareIds].sort()};
+  const blueprint=blueprintByPiece.get(r.pieceId);
+  assert.equal(Boolean(blueprint),r.blueprintRequired,'Blueprint member mismatch '+r.pieceId);
+  if(blueprint)assert.equal(blueprint.setId,c.setId,'Blueprint set mismatch '+r.pieceId);
+  const terms={recipeId:r.id,pieceId:r.pieceId,tier:r.tier,route:'foundation',profession:r.profession,professionLevel:r.professionLevel,craftCombatLevelRequired:0,wearLevelCandidate:r.wearLevelCandidate,gold:r.gold,xp:r.xp,seconds:r.seconds,inputs:Object.entries(sortedBill(r.inputs)).map(([itemId,quantity])=>({itemId,quantity})),blueprintRequired:r.blueprintRequired,blueprintId:blueprint?.blueprintId??null,rareSignatureIds:[...r.rareIds].sort()};
   return {version:stageVersion,terms,termsDigest:createHash('sha256').update(JSON.stringify(terms)).digest('hex'),
    pieceCandidate:{id:r.pieceId,slot:c.slot,role:c.role,material:c.material,setId:c.setId,classRestriction:c.classRestriction,existingTemplate:existing??null},
-   prerequisites:{exactBlueprintIdRequired:r.blueprintRequired,authoritativeTemplateRequired:true,authoritativeMaterialCustodyRequired:true,authoritativeRollAndSetRulesRequired:true},
+   prerequisites:{exactBlueprintIdRequired:r.blueprintRequired,authoritativeBlueprintOwnershipRequired:r.blueprintRequired,authoritativeTemplateRequired:true,authoritativeMaterialCustodyRequired:true,authoritativeRollAndSetRulesRequired:true},
    state:'STAGED_DISABLED',mayRegister:false,mayStart:false,mayClaim:false,mayMint:false};
  }).sort((a,b)=>a.terms.recipeId.localeCompare(b.terms.recipeId));
  assert.equal(stagedRecipes.length,469);assert.equal(new Set(stagedRecipes.map(r=>r.terms.pieceId)).size,469);
@@ -89,4 +110,4 @@ const tiers=[1,2,3,4,5].map(t=>{
  const group=rows.filter(r=>r.tier===t);
  return {tier:t,designs:group.length,serverFoundations:[...foundations.values()].filter(r=>r.tier===t).length,exactMatched:group.filter(r=>r.exactRecipeId).length,missingFoundation:group.filter(r=>r.blockers.includes('missing_server_foundation')).length,billDiffers:group.filter(r=>r.blockers.includes('ingredient_bill_differs')).length,missingEconomics:group.filter(r=>r.missingEconomics.length).length,blueprints:group.filter(r=>r.blockers.includes('blueprint_authority_required')).length};
 });
-console.log(JSON.stringify({status:'BLOCKED_PENDING_AUTHORITATIVE_REGISTRATION',releaseEnabled:false,mayRegister:false,staging:{version:stageVersion,recipes:stagedRecipes.length,candidateDigest,historicalManifestDigest:staged.historicalManifestDigest,completeEconomics:stagedRecipes.length,missingExistingTemplate:stagedRecipes.filter(r=>!r.pieceCandidate.existingTemplate).length,releaseEnabled:false},designCount:rows.length,serverPieceCount:pieces.length,serverFoundationCount:foundations.size,serverHistoricalAlternates:recipes.length-foundations.size,exactRecipeCount:rows.filter(r=>r.exactRecipeId).length,missingFoundationCount:rows.filter(r=>r.blockers.includes('missing_server_foundation')).length,dungeonExclusiveCount:dungeon.length,extraServer,tiers,rows,limits:['Exact identity and bill comparisons only. Existing server presence is not approval for the revised bill.','Do not bulk-register missing pieces, mint gear, or retire historical receipts. T5 economics and source/blueprint authority must be completed first.']},null,2));
+console.log(JSON.stringify({status:'BLOCKED_PENDING_AUTHORITATIVE_REGISTRATION',releaseEnabled:false,mayRegister:false,staging:{version:stageVersion,recipes:stagedRecipes.length,candidateDigest,historicalManifestDigest:staged.historicalManifestDigest,completeEconomics:stagedRecipes.length,exactBlueprintMembers:blueprintByPiece.size,masterBlueprints:[...blueprintIds].sort(),missingExistingTemplate:stagedRecipes.filter(r=>!r.pieceCandidate.existingTemplate).length,releaseEnabled:false},designCount:rows.length,serverPieceCount:pieces.length,serverFoundationCount:foundations.size,serverHistoricalAlternates:recipes.length-foundations.size,exactRecipeCount:rows.filter(r=>r.exactRecipeId).length,missingFoundationCount:rows.filter(r=>r.blockers.includes('missing_server_foundation')).length,dungeonExclusiveCount:dungeon.length,extraServer,tiers,rows,limits:['Exact identity and bill comparisons only. Existing server presence is not approval for the revised bill.','Do not bulk-register missing pieces, mint gear, or retire historical receipts. T5 economics and source/blueprint authority must be completed first.']},null,2));

@@ -5,6 +5,7 @@ on:
       - '.github/workflows/eq2-material-economy-review.yml'
       - 'tools/review-eq2-*.mjs'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
+      - 'docs/2-0/eq2-blueprint-discovery-review-v1.json'
       - 'docs/2-0/tailoring-training-parity-review-v1.json'
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
       - 'apps/mobile/src/content/gathering-tools.ts'
@@ -51,6 +52,7 @@ jobs:
           expanded-templates|6416159f7fdd7c759496a10f5fca8eaedb89f4ab|docs/equipment-2-0/eq2-expanded-48-set-member-authoring-v1.json
           rare-inherited|087be0d98978c7fdf4889f9a1c4f74c13cafb233|docs/equipment-2-0/t5-rare-set-catalogue-review-v1.json
           rare-expansion|087be0d98978c7fdf4889f9a1c4f74c13cafb233|docs/equipment-2-0/t5-catalogue-expansion-review-v4.json
+          rare-legacy|e53ddb65209353eb7dc682b5d558863fc25e3bfd|backend/src/server/equipment/equipment-crafting-v2-blueprint-policy.mjs
           PINS
       - name: Run source-pinned pacing, acquisition and catalogue checks
         shell: bash
@@ -89,6 +91,11 @@ jobs:
           node tools/review-eq2-complete-template-candidates.mjs /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$p/expanded-templates" "$p/rare-inherited" "$p/rare-expansion" "$RUNNER_TEMP/eq2-template-repeat.json"
           cmp /tmp/eq2-template-candidates.json "$RUNNER_TEMP/eq2-template-repeat.json"
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex"); const {templateCatalogueDigest,...d}=JSON.parse(readFileSync("/tmp/eq2-template-candidates.json","utf8")); assert.equal(hash(d),templateCatalogueDigest); assert.equal(d.templates.length,469); assert.equal(d.releaseEnabled,false); for(const {templateDigest,...t} of d.templates){assert.equal(hash(t),templateDigest);assert(!t.mayRegister&&!t.mayMint&&!t.mayEquip&&!t.combatReady);assert(!d.dungeonExclusiveIds.includes(t.template.id));} console.log("PASS: complete deterministic template candidates remain disabled");'
+      - name: Audit blueprint discovery and permanent knowledge candidates
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-blueprint-discovery.mjs /tmp/eq2-staged-registration.json "$p/rare-inherited" "$p/rare-expansion" "$p/rare-legacy" > /tmp/eq2-blueprint-discovery.json
+          cat /tmp/eq2-blueprint-discovery.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

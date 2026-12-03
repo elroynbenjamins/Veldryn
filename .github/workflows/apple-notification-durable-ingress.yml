@@ -40,6 +40,9 @@ on:
       - 'backend/tests/fixtures/apple-notification-observer-role.test.sql'
       - 'docs/operations/apple-erasure-serialization-gate-candidate.sql'
       - 'docs/operations/account-erasure-begin-candidate.sql'
+      - 'docs/operations/apple-interactive-writer-grants-candidate.sql'
+      - 'backend/apple-signed-data/settlement-db.mjs'
+      - 'backend/apple-signed-data/settlement-db.test.mjs'
       - 'backend/tests/fixtures/apple-erasure-serialization-gate.test.sql'
       - 'backend/tests/fixtures/apple-erasure-serialization-race-setup.sql'
       - 'backend/tests/apple-erasure-serialization-race.sh'
@@ -80,7 +83,7 @@ jobs:
       - name: Install pinned Apple Server API verifier library
         run: npm ci --prefix backend/apple-signed-data --ignore-scripts
       - name: Validate Apple signed notification, writer identity, bounded HTTP and transaction ack contracts
-        run: node --test backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/notification-receipt-recovery.test.mjs backend/apple-signed-data/notification-executor-preflight.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
+        run: node --test backend/apple-signed-data/settlement-db.test.mjs backend/apple-signed-data/notification-http.test.mjs backend/apple-signed-data/notification-inbox-db.test.mjs backend/apple-signed-data/notification-owner-lookup.test.mjs backend/apple-signed-data/notification-runtime.test.mjs backend/apple-signed-data/notification-task-db.test.mjs backend/apple-signed-data/notification-reconcile-worker.test.mjs backend/apple-signed-data/notification-current-state.test.mjs backend/apple-signed-data/notification-permanent-settlement.test.mjs backend/apple-signed-data/notification-permanent-runtime.test.mjs backend/apple-signed-data/notification-supporter-settlement.test.mjs backend/apple-signed-data/notification-supporter-runtime.test.mjs backend/apple-signed-data/notification-receipt-recovery.test.mjs backend/apple-signed-data/notification-executor-preflight.test.mjs backend/apple-signed-data/provider-api.test.mjs backend/apple-signed-data/notification-worker.test.mjs
   postgres-inbox:
     runs-on: ubuntu-latest
     timeout-minutes: 10

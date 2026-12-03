@@ -4,7 +4,7 @@
  * and global activity queue are NOT coordinated with this fixture.
  */
 import {reviewGlobalActivityBoundary} from './equipment-crafting-v2-training-global-boundary';
-import {freezeTrainingRareTerms,TRAINING_RARE_CATALOGUE_BLOB} from './equipment-crafting-v2-training-rare';
+import {freezeTrainingRareTerms,TRAINING_RARE_CATALOGUE_BLOB,TRAINING_RARE_SOURCES} from './equipment-crafting-v2-training-rare';
 import {previewLegacyTrainingToolEffects,freezeLegacyTrainingToolTerms} from './equipment-crafting-v2-training-legacy-tools';
 import {planOwnedTrainingReservation} from './equipment-crafting-v2-training-owned-stock';
 import {processingRecipe,type ProcessingProfession} from './equipment-crafting-v2-training-catalogue';
@@ -222,9 +222,9 @@ export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:
   const column=gatherColumn(source.skill);
   const xp=number(one((await sql.query<{xp:string}>('select '+column+'::text as xp from eq2_save_qa.wallets where character_id=$1',[p.characterId])).rows,'missing_wallet').xp);
   if(professionLevelFromXpV2(xp)<source.level)fail('profession_level');
-  const candidate=freezeTrainingRareTerms(source,0);
+  const candidate=TRAINING_RARE_SOURCES.some(r=>r.nodeId===source.nodeId)?freezeTrainingRareTerms(source,0):undefined;
   const registration=(await sql.query<{item_id:string;catalogue_blob:string}>('select item_id,catalogue_blob from eq2_save_qa.gather_rare_sources where node_id=$1 for update',[source.nodeId])).rows[0];
-  if(registration&&(registration.item_id!==candidate.itemId||registration.catalogue_blob!==TRAINING_RARE_CATALOGUE_BLOB))return fail('rare_registration_mismatch');
+  if(registration&&(!candidate||registration.item_id!==candidate.itemId||registration.catalogue_blob!==TRAINING_RARE_CATALOGUE_BLOB))return fail('rare_registration_mismatch');
   const terms=await frozenGatherToolTerms(sql,p,v,source.skill,source.seconds,!!registration),reward=gatheringActionXp(source.skill,source.seconds,terms.bonuses);
   const rareBps=Math.round(((terms.legacyToolEffects?.effects.rarityChanceMultiplier??1)-1)*10000);
   const rareTerms=registration?freezeTrainingRareTerms(source,rareBps):undefined;

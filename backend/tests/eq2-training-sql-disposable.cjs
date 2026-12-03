@@ -6,7 +6,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {TRAINING_RECIPES,resolveFrostmarchSourceIdentity,FROSTMARCH_SOURCE_IDENTITIES,assertTrainingReleased}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot,cancelTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
-const {TRAINING_GATHER_SOURCES,beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
+const {TRAINING_GATHER_SOURCES,REGIONAL_GATHER_SOURCES,beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
 const {resolveTrainingToolBonuses,gatheringActionXp}=require(build+'equipment/equipment-crafting-v2-training-progression.js');
 const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
 const root=join(__dirname,'../..');
@@ -105,7 +105,15 @@ async function run(){
   const key='disposable-training-gather-fixture-key';let gatherStart=5000000;
   for(const s of TRAINING_GATHER_SOURCES){
    const ref=gathering.resources.find(r=>r.itemId===s.draftItemId);
-   assert(ref);assert.equal(ref.source.candidateNodeId,s.nodeId);assert.equal(ref.preview.seconds,s.seconds);
+   const regional=REGIONAL_GATHER_SOURCES.some(r=>r.nodeId===s.nodeId);
+   if(regional){
+    const graph=JSON.parse(readFileSync(join(__dirname,'../../docs/2-0/sunscar-material-family-review-v1.json'),'utf8'));
+    const authored=graph.sources.find(r=>r.id===s.itemId);
+    assert(authored);assert.equal(authored.source.regionalHook,s.nodeId);assert.equal(authored.source.skill,s.skill);assert.equal(authored.source.level,s.level);
+    const content=readFileSync(join(__dirname,'../src/server/content/sunscar-region-v20.ts'),'utf8');
+    assert(content.split('\n').some(l=>l.includes("id:'"+s.nodeId+"'")&&l.includes('requiredLevel:'+s.level+',')));
+    assert(content.split('\n').some(l=>l.includes("id:'"+s.areaId+"'")&&l.includes("name:'"+authored.source.location+"'")));
+   }else{assert(ref);assert.equal(ref.source.candidateNodeId,s.nodeId);assert.equal(ref.preview.seconds,s.seconds);}
    const p={...owner,activityId:'gather:'+s.nodeId,nodeId:s.nodeId,skillId:s.skill,zoneId:s.zoneId,areaId:s.areaId,startedAtMs:gatherStart,revision:0,professionLevel:s.level};
    await assert.rejects(()=>beginTrainingGather(db,owner,p.activityId,s.nodeId,gatherStart,key),/route_unavailable/);
    await db.query("insert into eq2_starter_qa.training_gather_access values($1,$2,true)",[owner.characterId,s.nodeId]);
@@ -116,22 +124,23 @@ async function run(){
    }
    await db.query('update eq2_starter_qa.training_wallets set '+col+'=$2 where character_id=$1',[owner.characterId,professionTotalXpForLevelV2(s.level)]);
    await seed(s.itemId,0);
-   const reference=makeReviewSnapshot(p,key).snapshot;assert(reference);
+   const reference=regional?null:makeReviewSnapshot(p,key).snapshot;if(!regional)assert(reference);
+   const expectedRegional=(offset,count)=>Array.from({length:count},(_,i)=>1+Math.floor(require('node:crypto').createHmac('sha256',key).update(JSON.stringify([p.accountId,p.characterId,p.activityId,p.nodeId,p.startedAtMs,offset+i,'yield'])).digest().readUInt32BE(0)/4294967296*2)).reduce((a,b)=>a+b,0);
    const started=await beginTrainingGather(db,owner,p.activityId,s.nodeId,gatherStart,key);
    assert.equal(started.run.source.itemId,s.itemId);
    await assert.rejects(()=>start(first,1,'blocked:'+p.activityId,gatherStart),/active_gathering|insufficient_material/);
    await assert.rejects(()=>claimTrainingGather(db,other,p.activityId,0,false,gatherStart,key),/unverified_activity/);
    const split=gatherStart+s.seconds*1000*3+100;
-   const predicted=previewClaim(reference,split);
+   const predicted=reference?previewClaim(reference,split):null;
    const retries=await Promise.all(Array.from({length:16},()=>claimTrainingGather(db,owner,p.activityId,0,false,split,key)));
    assert.equal(retries.filter(r=>!r.replayed).length,1);
-   const expected=predicted.previewItems.find(i=>i.itemId===s.draftItemId)?.quantity??0;
+   const expected=predicted?(predicted.previewItems.find(i=>i.itemId===s.draftItemId)?.quantity??0):expectedRegional(0,3);
    assert.equal(retries[0].receipt.quantity,expected);assert.equal(await bal(s.itemId),expected);
    await assert.rejects(()=>claimTrainingGather(db,owner,p.activityId,0,true,split,key),/revision_collision/);
    const stop=split+s.seconds*1000*3;
-   const predictedNext=previewClaim(predicted.next,stop);
+   const predictedNext=predicted?previewClaim(predicted.next,stop):null;
    const ended=await claimTrainingGather(db,owner,p.activityId,1,true,stop,key);
-   const expectedNext=predictedNext.previewItems.find(i=>i.itemId===s.draftItemId)?.quantity??0;
+   const expectedNext=predictedNext?(predictedNext.previewItems.find(i=>i.itemId===s.draftItemId)?.quantity??0):expectedRegional(3,3);
    assert.equal(ended.receipt.quantity,expectedNext);assert.equal(await bal(s.itemId),expected+expectedNext);
    assert.equal((await claimTrainingGather(db,owner,p.activityId,1,true,stop,key)).replayed,true);
    const recipe=TRAINING_RECIPES.find(r=>r.input===s.itemId);
@@ -189,7 +198,7 @@ async function run(){
   assert.equal(post.run.cycleMs,sourceDef.seconds*1000);
   await claimTrainingGather(db,owner,'no-tools',0,true,post.run.startedAtMs,key);
   console.log('PASS: owned cumulative tool bonuses match reference, frozen terms, skill/overall XP, overflow rollback and repeat-safe claims');
-  console.log('PASS: partial cancellation refunds, terminal replay, fifteen canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
+  console.log('PASS: partial cancellation refunds, terminal replay, twenty-one canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
   console.log('PASS: five canonical training recipes, Frostmarch source identity, 16 retries, atomic reservation and XP/output claim, ownership and restart');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

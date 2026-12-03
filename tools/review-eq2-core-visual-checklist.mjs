@@ -29,7 +29,7 @@ function buildChecklist(sources){
  const aliases={EQ2_T5_FROSTFLAX:"EQ2_FROSTFLAX",EQ2_GATHER_FROST_SALT:"EQ2_FROSTSALT"};
  const rows=new Map();
  const ensure=(id,name,tier,kind)=>{if(!rows.has(id))rows.set(id,{id,name,tier,kind,scopes:[],draftAliases:[],gatheringNodes:[]});const r=rows.get(id);if(r.tier!==tier)r.tierReviewRequired=true;return r;};
- for(const region of [{...sun,region:"Sunscar"},...other.regions])for(const [kind,items] of [["raw",region.sources],["component",region.components]])for(const item of items){const r=ensure(item.id,item.name,item.tier,kind);r.scopes.push("equipment_material_family");r.region=region.region;}
+ for(const region of [{...sun,region:"Sunscar"},...other.regions])for(const [kind,items] of [["raw",region.sources],["component",region.components]])for(const item of items){const r=ensure(item.id,item.name,item.tier,kind);r.scopes.push("equipment_material_family");r.region=region.region;if(kind==="raw"&&region.region==="Sunscar"&&item.source.kind==="gather"&&["SUNRES_002","SUNRES_003","SUNRES_004","SUNRES_006"].includes(item.source.regionalHook))r.gatheringNodes.push({id:item.source.regionalHook,skill:item.source.skill});}
  for(const item of gather.resources.filter(r=>r.tier<=5)){const id=aliases[item.itemId]??item.itemId,r=ensure(id,item.name,item.tier,item.source.kind==="bonus_discovery"?"rare_gathering":"raw");r.scopes.push("gathering_core");if(id!==item.itemId)r.draftAliases.push(item.itemId);if(item.source.kind==="targeted_node")r.gatheringNodes.push({id:item.source.candidateNodeId,skill:item.skill});}
  for(const name of ["CITADEL","BLOODSTEEL","SHARDRUNNER","DAWNSPIRE"]){const id="EQ2_BP_RARE_T5_"+name,r=ensure(id,"Frostmarch "+name[0]+name.slice(1).toLowerCase()+" Master Blueprint",5,"blueprint");r.scopes.push("equipment_master_blueprint");r.region="Frostmarch";}
  const direct=new Map(),cells=new Map(),scenes=new Map(),shared=new Map();
@@ -60,9 +60,18 @@ const target=path.join(root,'docs/2-0/core-material-visual-checklist.json');
 if(process.argv.includes('--write'))writeFileSync(target,JSON.stringify(result,null,2)+'\n');
 else assert.deepEqual(result,JSON.parse(readFileSync(target,'utf8')),'Visual backlog stale; regenerate using --write');
 for(const r of result.rows){
- for(const e of [r.iconEvidence,...r.nodeVisuals.map(n=>n.evidence)].filter(Boolean))for(const f of [e.asset,...(e.assets??[]),...(e.embedded??[])].filter(Boolean))assert(existsSync(path.resolve(root,path.dirname(e.file),f)),'Mapped asset missing '+r.id+' '+f);
+ for(const e of [r.iconEvidence,...r.nodeVisuals.map(n=>n.evidence)].filter(Boolean))for(const f of [e.asset,...(e.assets??[]),...(Array.isArray(e.embedded)?e.embedded:[])].filter(Boolean))assert(existsSync(path.resolve(root,path.dirname(e.file),f)),'Mapped asset missing '+r.id+' '+f);
 }
 const billsPath=process.argv.find(a=>a.endsWith('eq2-individual.json'));
 if(billsPath){const bills=JSON.parse(readFileSync(billsPath,'utf8')),byId=new Map(result.rows.map(r=>[r.id,r]));for(const b of bills.recipes){for(const id of new Set([...Object.keys(b.inputs),...Object.keys(b.raw),...Object.keys(b.batches)])){const r=byId.get(id);assert(r,'Missing visual checklist identity '+id);r.affectedRecipes=(r.affectedRecipes??0)+1;}}}
 console.log(JSON.stringify({counts:result.counts,tiers:result.tiers,needsIcon:result.rows.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART').map(r=>({id:r.id,tier:r.tier,kind:r.kind,affectedRecipes:r.affectedRecipes??0})).sort((a,b)=>b.affectedRecipes-a.affectedRecipes),shared:result.rows.filter(r=>r.iconStatus==='SHARED_ART_REVIEW').map(r=>({id:r.id,sharedWith:r.sharedWith}))},null,2));
-if(billsPath)writeFileSync('/tmp/eq2-visual-coverage.json',JSON.stringify(result,null,2)+'\n');
+if(billsPath){
+ const required=result.rows.filter(r=>r.affectedRecipes>0),masterBlueprints=result.rows.filter(r=>r.kind==='blueprint');
+ const releasePriority=[...required,...masterBlueprints].filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART'||r.iconStatus==='SHARED_ART_REVIEW').sort((a,b)=>(b.affectedRecipes??0)-(a.affectedRecipes??0)||a.tier-b.tier||a.id.localeCompare(b.id));
+ result.requiredMaterialCount=required.length;
+ result.requiredMaterialMissingIcons=required.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART').length;
+ result.requiredBlueprintMissingIcons=masterBlueprints.filter(r=>r.iconStatus==='NEEDS_ICON_MAPPING_OR_ART').length;
+ result.releasePriority=releasePriority.map(r=>({id:r.id,name:r.name,tier:r.tier,kind:r.kind,affectedRecipes:r.affectedRecipes??0,iconStatus:r.iconStatus}));
+ console.log(JSON.stringify({requiredMaterialCount:result.requiredMaterialCount,requiredMaterialMissingIcons:result.requiredMaterialMissingIcons,requiredBlueprintMissingIcons:result.requiredBlueprintMissingIcons,releasePriority:result.releasePriority},null,2));
+ writeFileSync('/tmp/eq2-visual-coverage.json',JSON.stringify(result,null,2)+'\n');
+}

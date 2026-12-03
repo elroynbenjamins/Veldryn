@@ -1839,7 +1839,12 @@
         "equipment_material_family"
       ],
       "draftAliases": [],
-      "gatheringNodes": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_006",
+          "skill": "woodcutting"
+        }
+      ],
       "region": "Sunscar",
       "iconStatus": "MAPPED_ATLAS",
       "iconEvidence": {
@@ -1853,7 +1858,14 @@
       },
       "sharedWith": [],
       "visualReview": "NOT_VISUALLY_INSPECTED",
-      "nodeVisuals": []
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_006",
+          "skill": "woodcutting",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
     },
     {
       "id": "DUNEWOOD",
@@ -2333,7 +2345,12 @@
         "equipment_material_family"
       ],
       "draftAliases": [],
-      "gatheringNodes": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_003",
+          "skill": "herbalism"
+        }
+      ],
       "region": "Sunscar",
       "iconStatus": "MAPPED_ATLAS",
       "iconEvidence": {
@@ -2347,7 +2364,14 @@
       },
       "sharedWith": [],
       "visualReview": "NOT_VISUALLY_INSPECTED",
-      "nodeVisuals": []
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_003",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
     },
     {
       "id": "SCORPION_VENOM",
@@ -2638,7 +2662,12 @@
         "equipment_material_family"
       ],
       "draftAliases": [],
-      "gatheringNodes": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_002",
+          "skill": "mining"
+        }
+      ],
       "region": "Sunscar",
       "iconStatus": "MAPPED_DIRECT",
       "iconEvidence": {
@@ -2647,7 +2676,14 @@
       },
       "sharedWith": [],
       "visualReview": "NOT_VISUALLY_INSPECTED",
-      "nodeVisuals": []
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_002",
+          "skill": "mining",
+          "status": "NO_EXACT_SCENE_MAPPING",
+          "evidence": null
+        }
+      ]
     },
     {
       "id": "ASTRAL_SCRIPT",
@@ -3194,7 +3230,12 @@
         "equipment_material_family"
       ],
       "draftAliases": [],
-      "gatheringNodes": [],
+      "gatheringNodes": [
+        {
+          "id": "SUNRES_004",
+          "skill": "herbalism"
+        }
+      ],
       "region": "Sunscar",
       "iconStatus": "MAPPED_ATLAS",
       "iconEvidence": {
@@ -3208,7 +3249,14 @@
       },
       "sharedWith": [],
       "visualReview": "NOT_VISUALLY_INSPECTED",
-      "nodeVisuals": []
+      "nodeVisuals": [
+        {
+          "id": "SUNRES_004",
+          "skill": "herbalism",
+          "status": "GENERIC_SCENE_OR_SPECIALIZED_ART_UNVERIFIED",
+          "evidence": null
+        }
+      ]
     },
     {
       "id": "ROYAL_CHITIN",

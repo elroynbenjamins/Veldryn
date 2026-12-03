@@ -21,6 +21,7 @@ on:
       - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
       - 'backend/tests/eq2-multi-training-sql-disposable.cjs'
       - 'backend/tests/eq2-core-assembly-sql-disposable.cjs'
+      - 'backend/tests/eq2-core-combat-material-sql-disposable.cjs'
       - 'backend/tests/eq2-save-processing-sql-disposable.cjs'
       - 'backend/tests/eq2-save-components-sql-disposable.cjs'
       - 'backend/tests/fixtures/eq2-save-processing/**'
@@ -126,6 +127,9 @@ jobs:
       - name: Validate shared multi-input Smithing and Tailoring settlement
         working-directory: backend
         run: node tests/eq2-multi-training-sql-disposable.cjs
+      - name: Validate exclusive combat material grant custody
+        run: node tests/eq2-core-combat-material-sql-disposable.cjs
+        working-directory: backend
       - name: Validate versioned core equipment assembly and blueprint custody
         working-directory: backend
         run: node tests/eq2-core-assembly-sql-disposable.cjs

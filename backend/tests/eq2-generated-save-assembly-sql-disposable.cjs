@@ -1,0 +1,94 @@
+// Actual generated catalogue, shared saved stock. Artificial balances and
+// learned blueprints are fixture-only, not production acquisition evidence.
+const assert=require('node:assert/strict');
+const {readFileSync,writeFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {PGlite}=require('@electric-sql/pglite');
+const build='../.equipment-v2-foundation-build/backend/src/server/';
+const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
+const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
+const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
+const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
+const {REGIONAL_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
+const {professionTotalXpForLevelV2}=require(build+'progression/v2/character-progression.js');
+const [stagePath,templatePath,reportPath]=process.argv.slice(2);
+assert(reportPath);
+const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templatePath,'utf8');
+const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
+const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest});
+assert.equal(catalogue.count,469);
+const p={accountId:'generated-save-account',characterId:'generated-save-hero'},key='generated-save-fixture-only-service-key';
+async function main(){
+ const db=new PGlite();await db.waitReady;
+ try{
+  for(const name of ['eq2-starter-materials','eq2-save-processing'])await db.exec(readFileSync(join(__dirname,'fixtures',name,'disposable-ledger.sql'),'utf8'));
+  const q=(s,a=[])=>db.query(s,a);
+  await q('insert into eq2_save_qa.assembly_materials select id from eq2_starter_qa.materials');
+  const registered=new Set((await q('select id from eq2_save_qa.assembly_materials')).rows.map(r=>r.id)),totals=new Map();
+  for(const {terms:t} of stage.recipes)for(const i of t.inputs){
+   assert(registered.has(i.itemId),'Unregistered '+i.itemId);
+   totals.set(i.itemId,(totals.get(i.itemId)??0)+i.quantity);
+  }
+  const inventory=[],bank=[];
+  for(const [itemId,quantity] of totals){
+   const inv=Math.floor(quantity/2);
+   if(inv)inventory.push({itemId,quantity:inv});
+   if(quantity-inv)bank.push({itemId,quantity:quantity-inv});
+  }
+  let gold=1000000000,smith=professionTotalXpForLevelV2(100),tailor=smith,revision=1,now=1000;
+  const state={character:{id:p.characterId,gold},inventory:{capacity:100,stacks:inventory},bank:{capacity:100,stacks:bank},overflow:{stacks:[]},activity:null,account:{entitlements:{vip:true},premiumCurrencyBalance:42},otherCharacters:[]};
+  await q('insert into eq2_save_qa.accounts(id) values($1)',[p.accountId]);
+  await q('insert into eq2_save_qa.characters values($1,$2)',[p.characterId,p.accountId]);
+  await q('insert into eq2_save_qa.saves values($1,$2,$3,$4::jsonb)',[p.accountId,p.characterId,revision,JSON.stringify(state)]);
+  await q('insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp,mining_xp,woodcutting_xp,herbalism_xp) values($1,$2,$3,$3,0,$3,$3,$3)',[p.characterId,gold,smith]);
+  const blueprints=new Set(stage.recipes.map(r=>r.terms.blueprintId).filter(Boolean));
+  assert.equal(blueprints.size,4);
+  const rare=stage.recipes.find(r=>r.terms.blueprintId).terms;
+  await assert.rejects(()=>reserveSaveAssemblyQA(db,catalogue,p,{recipeId:rare.recipeId,requestId:'missing-bp',expectedRevision:revision},now,key),/blueprint_not_owned/);
+  for(const bp of blueprints)await q('insert into eq2_save_qa.assembly_blueprints(account_id,blueprint_id,source_receipt_id) values($1,$2,$3)',[p.accountId,bp,'fixture-'+bp]);
+  const read=async()=>({save:(await q('select state,revision::text from eq2_save_qa.saves')).rows[0],wallet:(await q('select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets')).rows[0]});
+  const candidateIds=new Set(),tiers=[0,0,0,0,0];let index=0,splitFunding=0;
+  for(const {terms:t} of stage.recipes){
+   const request={requestId:'generated-'+index++,recipeId:t.recipeId,expectedRevision:revision};
+   const accepted=await reserveSaveAssemblyQA(db,catalogue,p,request,now,key);
+   assert.equal(accepted.replayed,false);revision++;
+   assert.equal(accepted.job.finishesAtMs,now+t.seconds*1000);
+   assert.deepEqual(accepted.job.funding.map(f=>({itemId:f.itemId,quantity:f.inventory+f.bank})),t.inputs);
+   if(accepted.job.funding.some(f=>f.inventory&&f.bank))splitFunding++;
+   now=accepted.job.finishesAtMs;
+   const claim=await claimSaveAssemblyQA(db,p,request.requestId,revision,now,key);
+   assert.equal(claim.replayed,false);revision++;now++;
+   const r=claim.result;assert.equal(r.ownerCharacterId,p.characterId);assert(!r.mayMint&&!r.mayEquip);assert.equal(r.xpAwarded,t.xp);
+   assert(coreRollCandidateConsistent(r.roll,catalogue.lookup(t.recipeId).identity));
+   assert(!candidateIds.has(r.candidateId));candidateIds.add(r.candidateId);tiers[t.tier-1]++;
+   gold-=t.gold;if(t.profession==='smithing')smith+=t.xp;else tailor+=t.xp;
+  }
+  const final=await read();
+  assert.equal(candidateIds.size,469);assert.equal(revision,939);assert.equal(final.save.revision,String(revision));
+  assert.deepEqual(final.save.state.inventory.stacks,[]);assert.deepEqual(final.save.state.bank.stacks,[]);
+  assert.equal(final.save.state.character.gold,gold);assert.deepEqual(final.save.state.account,state.account);
+  assert.deepEqual(final.wallet,{gold:String(gold),smithing_xp:String(smith),tailoring_xp:String(tailor),overall_xp:'0'});
+  assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'469');
+  for(const id of stage.dungeonExclusiveIds)assert.equal(catalogue.lookup(id+'_FOUNDATION_REVIEW'),undefined);
+  assert(splitFunding>0);
+  const report={status:'QA_ONLY_NO_PRODUCTION_AUTHORITY',recipes:469,tiers,distinctMaterials:totals.size,splitFunding,uniqueCandidates:candidateIds.size,saveRevision:revision,remainingStock:0,gold,smithingXp:smith,tailoringXp:tailor,dungeonExclusions:29};
+  // Separate source checks after assembly reconciliation: no unknown rare grant.
+  for(const [i,source] of REGIONAL_GATHER_SOURCES.entries()){
+   await q('insert into eq2_save_qa.gather_access values($1,$2,true)',[p.characterId,source.nodeId]);
+   const activityId='regional-'+i;
+   await q('insert into eq2_save_qa.gather_rare_sources values($1,$2,$3)',[source.nodeId,'EQ2_UNAUTHORIZED_RARE','0'.repeat(40)]);
+   await assert.rejects(()=>beginSaveGather(db,p,{activityId,nodeId:source.nodeId,expectedRevision:revision},now,key),/rare_registration_mismatch/);
+   assert.equal((await read()).save.revision,String(revision));
+   await q('delete from eq2_save_qa.gather_rare_sources where node_id=$1',[source.nodeId]);
+   const run=await beginSaveGather(db,p,{activityId,nodeId:source.nodeId,expectedRevision:revision},now,key);
+   revision++;assert.equal(run.run.rareTerms,undefined);now+=run.run.cycleMs;
+   const done=await claimSaveGather(db,p,activityId,revision,0,true,now,key);
+   revision++;now++;
+   assert.equal(done.receipt.result.actions,1);assert.equal(done.receipt.result.rare,undefined);
+   const v=await read();assert.equal(v.save.state.inventory.stacks.find(x=>x.itemId===source.itemId).quantity,done.receipt.result.quantity);
+  }
+  report.regionalBaseSources=REGIONAL_GATHER_SOURCES.length;
+  writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
+ }finally{await db.close();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -9,6 +9,8 @@ on:
       - 'apps/mobile/assets/**'
       - 'docs/2-0/core-material-visual-checklist.json'
       - 'backend/tests/eq2-generated-assembly-sql-disposable.cjs'
+      - 'backend/tests/eq2-generated-save-assembly-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-save-processing/**'
       - 'backend/tests/fixtures/eq2-starter-materials/**'
       - 'backend/src/server/equipment/equipment-crafting-v2-core-*.ts'
       - 'backend/tsconfig.equipment-v2-foundation.json'
@@ -105,9 +107,15 @@ jobs:
       - name: Install locked backend dependencies for generated catalogue SQL test
         working-directory: backend
         run: pnpm install --frozen-lockfile
+      - name: Install locked mobile dependencies required by foundation types
+        working-directory: apps/mobile
+        run: pnpm install --frozen-lockfile
       - name: Compile isolated Equipment server foundation
         working-directory: backend
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
+      - name: Exercise actual generated recipes against shared saved stock
+        working-directory: backend
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json
       - name: Exercise all actual generated assembly recipes and audit material registration
         working-directory: backend
         run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-individual.json /tmp/eq2-material-registration-coverage.json

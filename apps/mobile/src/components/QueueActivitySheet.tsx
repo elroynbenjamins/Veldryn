@@ -14,12 +14,12 @@ export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
  const {gt,gl}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat';
  const [kind,setKind]=useState<ActivityQueueGoal['kind']>('duration_seconds'),[amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):'60');
- const [handoff,setHandoff]=useState<'30'|'60'|'120'|'level'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [handoff,setHandoff]=useState<'cycle'|'30'|'60'|'120'|'level'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state),existing=activityQueueHandoffStatus(state);
  const canSet=!!current&&['combat','mining','woodcutting','fishing','herbalism'].includes(current.kind);
- const level=current&&current.kind!=='combat'?state.skills.find(row=>row.skillId===current.kind)?.level:undefined;
+ const level=current?.kind==='combat'?state.character?.level:current?state.skills.find(row=>row.skillId===current.kind)?.level:undefined;
  const nextLevel=level!==undefined&&level<100;
- const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet&&handoff&&handoff!=='manual'?(handoff==='level'?nextLevel?{kind:'skill_level',value:level+1}:undefined:{kind:'duration_seconds',value:Number(handoff)*60}):undefined;
+ const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet&&handoff&&handoff!=='manual'?(handoff==='cycle'?{kind:'next_cycle',value:1}:handoff==='level'?nextLevel?{kind:current?.kind==='combat'?'character_level':'skill_level',value:level!+1}:undefined:{kind:'duration_seconds',value:Number(handoff)*60}):undefined;
  const count=Number(amount),goal=craft?undefined:normalizeActivityQueueGoal({kind,value:kind==='duration_seconds'?count*60:count});
  const job:QueuedActivity={...entry,...(craft?{craftBatchCount:count}:{goal})};
  const currentIssue=currentGoal&&current?currentActivityHandoffGoalIssue(state,current.targetId,currentGoal):undefined;
@@ -29,7 +29,7 @@ export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
  const waiting=needsHandoff&&(!canSet||handoff==='manual');
  const canSave=valid&&!busy&&!full&&ready.ready&&!issue&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
  const chooseKind=(next:ActivityQueueGoal['kind'])=>{
-  setKind(next);setAmount(String(next==='duration_seconds'?60:next==='session_kills'?100:next==='skill_level'?Math.min(100,(activityQueueGoalCurrentValue(state,{...entry,goal:{kind:next,value:1}})??1)+1):(activityQueueGoalCurrentValue(state,{...entry,goal:{kind:next,value:1}})??0)+100));
+  setKind(next);setAmount(String(next==='duration_seconds'?60:next==='session_kills'?100:(next==='skill_level'||next==='character_level')?Math.min(100,(activityQueueGoalCurrentValue(state,{...entry,goal:{kind:next,value:1}})??1)+1):(activityQueueGoalCurrentValue(state,{...entry,goal:{kind:next,value:1}})??0)+100));
  };
  const save=async()=>{
   if(!canSave)return;
@@ -45,12 +45,12 @@ export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
   <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
    <Text style={s.title}>{gl(activityQueueLabel({...entry,goal:undefined}))}</Text>
    <Text style={s.label}>{craft?gt('Batches to craft'):gt('New activity goal')}</Text>
-   {!craft?<View style={s.chips}>{chip('duration',gt('Duration'),kind==='duration_seconds',()=>chooseKind('duration_seconds'))}{combat?chip('kills',gt('Enemies defeated'),kind==='session_kills',()=>chooseKind('session_kills')):<>{chip('items',gt('Resource quantity'),kind==='item_quantity',()=>chooseKind('item_quantity'))}{chip('level',gt('Skill level'),kind==='skill_level',()=>chooseKind('skill_level'))}</>}</View>:null}
-   <View style={s.amountRow}><TextInput accessibilityLabel={craft?gt('Batches to craft'):gt('Queue goal amount')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):kind==='duration_seconds'?gt('Minutes'):kind==='item_quantity'?gt('Total in storage'):kind==='session_kills'?gt('Enemies defeated'):gt('Target skill level')}</Text></View>
+   {!craft?<View style={s.chips}>{chip('duration',gt('Duration'),kind==='duration_seconds',()=>chooseKind('duration_seconds'))}{combat?<>{chip('kills',gt('Enemies defeated'),kind==='session_kills',()=>chooseKind('session_kills'))}{chip('character-level',gt('Character level'),kind==='character_level',()=>chooseKind('character_level'))}</>:<>{chip('items',gt('Resource quantity'),kind==='item_quantity',()=>chooseKind('item_quantity'))}{chip('level',gt('Skill level'),kind==='skill_level',()=>chooseKind('skill_level'))}</>}</View>:null}
+   <View style={s.amountRow}><TextInput accessibilityLabel={craft?gt('Batches to craft'):gt('Queue goal amount')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):kind==='duration_seconds'?gt('Minutes'):kind==='item_quantity'?gt('Total in storage'):kind==='session_kills'?gt('Enemies defeated'):kind==='character_level'?gt('Target character level'):gt('Target skill level')}</Text></View>
    {craft?<View style={s.chips}>{[10,50,100,200].map(n=>chip(String(n),String(n),count===n,()=>setAmount(String(n))))}</View>:null}
    {needsHandoff?<View style={s.section}><Text style={s.label}>{gt('When should the current activity end?')}</Text>
-    {canSet?<View style={s.chips}>{chip('30','30m',handoff==='30',()=>setHandoff('30'))}{chip('60','1h',handoff==='60',()=>setHandoff('60'))}{chip('120','2h',handoff==='120',()=>setHandoff('120'))}{nextLevel?chip('level',gt('Next skill level'),handoff==='level',()=>setHandoff('level')):null}{chip('manual',gt('Manual stop'),handoff==='manual',()=>setHandoff('manual'))}</View>:null}
-    <Text style={waiting?s.warning:s.meta}>{waiting?gt('The queue waits until the current activity stops.'):gt('The stop timer begins when you confirm.')}</Text>
+    {canSet?<View style={s.chips}>{chip('cycle',gt('After current action'),handoff==='cycle',()=>setHandoff('cycle'))}{chip('30','30m',handoff==='30',()=>setHandoff('30'))}{chip('60','1h',handoff==='60',()=>setHandoff('60'))}{chip('120','2h',handoff==='120',()=>setHandoff('120'))}{nextLevel?chip('level',gt(current?.kind==='combat'?'Next character level':'Next skill level'),handoff==='level',()=>setHandoff('level')):null}{chip('manual',gt('Manual stop'),handoff==='manual',()=>setHandoff('manual'))}</View>:null}
+    <Text style={waiting?s.warning:s.meta}>{waiting?gt('The queue waits until the current activity stops.'):handoff==='cycle'?gt('The next completed action triggers the handoff.'):handoff==='level'?gt('The queue starts when the target level is reached.'):handoff?gt('The stop timer begins when you confirm.'):gt('Choose a stop condition.')}</Text>
    </View>:current?<Text style={s.meta}>{existing.sourceLabel?gl(existing.sourceLabel):gt('Existing queue order is preserved.')}</Text>:null}
    {craft&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gt('Materials and Gold are checked at start. Missing inputs pause the queue.')}</Text>:null}
    {full||issue||currentIssue||!ready.ready||error?<Text accessibilityRole="alert" style={s.warning}>{gl(error||currentIssue||issue||(full?'Queue full':ready.blocker))}</Text>:null}

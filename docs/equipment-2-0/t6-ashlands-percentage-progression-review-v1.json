@@ -1,0 +1,1338 @@
+{
+  "schemaVersion": "eq2-percentage-progression-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-stat-review-v1.json",
+      "ref": "993d4b937580f4f918fff159031815fc16268d2e",
+      "blob": "bcc0fe0c59e35e0f8474fb7be9f0f00a733d3a60"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-specialized-variants-review-v1.json",
+      "ref": "993d4b937580f4f918fff159031815fc16268d2e",
+      "blob": "db80dbaed8979d924055e9ef4a56b1d2c16ae045"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "sourceOverlaysOnly": true,
+    "relativeIndexT5Reference": 100,
+    "indicesAreDesignTargetsNotAppliedMultipliers": true,
+    "t6OverridesPriorCandidateValuesOnly": true,
+    "doNotMultiplyT6OverrideAgain": true,
+    "existingInstancesUnchanged": true,
+    "noRarityQualityScalingInnates": true,
+    "conditionalCooldownsUnchanged": true,
+    "existingElementalCapsUnchanged": true,
+    "elementalRollBpsT5": [
+      300,
+      400
+    ],
+    "elementalRollBpsT6": [
+      350,
+      450
+    ],
+    "affixCountUnchanged": true,
+    "fullLoadoutSimulationPending": true,
+    "individualSidegradesNotRequiredToExceedEveryLowerTierItem": true
+  },
+  "tierTargets": [
+    {
+      "tier": 1,
+      "relativeIndex": 65,
+      "percentagePointIndex": 80,
+      "status": "candidate_lower_tier_calibration_only"
+    },
+    {
+      "tier": 2,
+      "relativeIndex": 73,
+      "percentagePointIndex": 85,
+      "status": "candidate_lower_tier_calibration_only"
+    },
+    {
+      "tier": 3,
+      "relativeIndex": 82,
+      "percentagePointIndex": 90,
+      "status": "candidate_lower_tier_calibration_only"
+    },
+    {
+      "tier": 4,
+      "relativeIndex": 91,
+      "percentagePointIndex": 95,
+      "status": "candidate_lower_tier_calibration_only"
+    },
+    {
+      "tier": 5,
+      "relativeIndex": 100,
+      "percentagePointIndex": 100,
+      "status": "candidate_lower_tier_calibration_only"
+    },
+    {
+      "tier": 6,
+      "relativeIndex": 115,
+      "percentagePointIndex": 108,
+      "status": "candidate_t6"
+    },
+    {
+      "tier": 7,
+      "relativeIndex": 130,
+      "percentagePointIndex": 116,
+      "status": "future_projection_only"
+    },
+    {
+      "tier": 8,
+      "relativeIndex": 145,
+      "percentagePointIndex": 124,
+      "status": "future_projection_only"
+    },
+    {
+      "tier": 9,
+      "relativeIndex": 160,
+      "percentagePointIndex": 132,
+      "status": "future_projection_only"
+    }
+  ],
+  "innateOverrides": [
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+      "stat": "evasion_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+      "stat": "evasion_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+      "stat": "evasion_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+      "stat": "evasion_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_HELMET",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_RING",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CHEST",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_FEN_BELL_CAPE",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_HELMET",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_CHEST",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_LEGS",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_VANGUARD_RING",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_GLOVES",
+      "stat": "penetration_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_BOOTS",
+      "stat": "penetration_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_CAPE",
+      "stat": "penetration_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_SHARD_AMULET",
+      "stat": "penetration_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_HELMET",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CHEST",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_CAPE",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_HYMN_RING",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_IRONWARDEN",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_BASTION",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_DREADGUARD",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_WAYFINDER",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_RAVAGER",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_HEXWEAVER",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_KNIFE_DANCER",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_DAWNKEEPER",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_WEAPON_STONECALLER",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_IRONWARDEN",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_BASTION",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_HEXWEAVER",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_DUNGEON_OFFHAND_DAWNKEEPER",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 300,
+      "proposedBps": 420,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+      "stat": "attack_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_WAYFINDER",
+      "stat": "accuracy_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_RAVAGER",
+      "stat": "penetration_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+      "stat": "evasion_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_STONECALLER",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_BASALT_CROWN",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_FURNACE_WALKERS",
+      "stat": "elemental_ward_pp",
+      "unit": "percentage_points",
+      "previousBps": 125,
+      "proposedBps": 150,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CRUCIBLE_MANTLE",
+      "stat": "defense_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OBSIDIAN_HEART",
+      "stat": "elemental_ward_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+      "stat": "crit_rate_pp",
+      "unit": "percentage_points",
+      "previousBps": 125,
+      "proposedBps": 150,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SOOTRUNNER_BOOTS",
+      "stat": "evasion_pp",
+      "unit": "percentage_points",
+      "previousBps": 150,
+      "proposedBps": 180,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+      "stat": "crit_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 300,
+      "proposedBps": 420,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+      "stat": "ability_damage_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_PHOENIX_VEIL",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 250,
+      "proposedBps": 350,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_MYRRHBOUND_VEST",
+      "stat": "elemental_ward_pp",
+      "unit": "percentage_points",
+      "previousBps": 125,
+      "proposedBps": 150,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
+      "stat": "haste_pct",
+      "unit": "relative_percent",
+      "previousBps": 200,
+      "proposedBps": 280,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHSTONE_RING",
+      "stat": "healing_power_pct",
+      "unit": "relative_percent",
+      "previousBps": 225,
+      "proposedBps": 315,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 200,
+      "proposedBps": 280,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY",
+      "stat": "haste_pct",
+      "unit": "relative_percent",
+      "previousBps": 200,
+      "proposedBps": 280,
+      "fixedNotScaledByRarityQuality": true
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY",
+      "stat": "max_hp_pct",
+      "unit": "relative_percent",
+      "previousBps": 200,
+      "proposedBps": 280,
+      "fixedNotScaledByRarityQuality": true
+    }
+  ],
+  "setEffectOverrides": [
+    {
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 16
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "max_hp_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "max_hp_shield_pct",
+          "unit": "recipient_max_hp_percent",
+          "previousBps": 600,
+          "proposedBps": 630,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        },
+        {
+          "pieces": 6,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 200,
+          "proposedBps": 240,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "attack_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 18
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "elemental_ward_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "crit_rate_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "accuracy_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "haste_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 5,
+          "internalCooldownSeconds": 18
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "evasion_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "attack_pct",
+          "unit": "relative_percent",
+          "previousBps": 500,
+          "proposedBps": 575,
+          "durationSeconds": 5,
+          "internalCooldownSeconds": 18
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "penetration_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "penetration_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 18
+        },
+        {
+          "pieces": 6,
+          "kind": "static_review",
+          "stat": "attack_pct",
+          "unit": "relative_percent",
+          "previousBps": 200,
+          "proposedBps": 240,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 5,
+          "internalCooldownSeconds": 18
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "haste_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "max_hp_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        },
+        {
+          "pieces": 6,
+          "kind": "static_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 200,
+          "proposedBps": 240,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "elemental_ward_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "elemental_ward_pp",
+          "unit": "percentage_points",
+          "previousBps": 200,
+          "proposedBps": 210,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "evasion_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "ability_damage_pct",
+          "unit": "relative_percent",
+          "previousBps": 600,
+          "proposedBps": 690,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 18
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "max_hp_shield_pct",
+          "unit": "recipient_max_hp_percent",
+          "previousBps": 400,
+          "proposedBps": 420,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        },
+        {
+          "pieces": 6,
+          "kind": "static_review",
+          "stat": "haste_pct",
+          "unit": "relative_percent",
+          "previousBps": 200,
+          "proposedBps": 240,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "max_hp_shield_pct",
+          "unit": "recipient_max_hp_percent",
+          "previousBps": 600,
+          "proposedBps": 630,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        },
+        {
+          "pieces": 6,
+          "kind": "static_review",
+          "stat": "max_hp_pct",
+          "unit": "relative_percent",
+          "previousBps": 200,
+          "proposedBps": 240,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "max_hp_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "attack_pct",
+          "unit": "relative_percent",
+          "previousBps": 500,
+          "proposedBps": 575,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_FEN_BELL",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "max_hp_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 400,
+          "proposedBps": 460,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERCLASP_AEGIS",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "elemental_ward_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_BASALT_FRAME",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDER_TALONS",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "crit_rate_pp",
+          "unit": "percentage_points",
+          "previousBps": 150,
+          "proposedBps": 165,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "ability_damage_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_LINK",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "max_hp_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_VANGUARD",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "max_hp_shield_pct",
+          "unit": "recipient_max_hp_percent",
+          "previousBps": 500,
+          "proposedBps": 525,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_SHARD",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "penetration_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "ability_damage_pct",
+          "unit": "relative_percent",
+          "previousBps": 600,
+          "proposedBps": 690,
+          "durationSeconds": 5,
+          "internalCooldownSeconds": 20
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_HYMN",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 300,
+          "proposedBps": 360,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        },
+        {
+          "pieces": 4,
+          "kind": "conditional_review",
+          "stat": "max_hp_shield_pct",
+          "unit": "recipient_max_hp_percent",
+          "previousBps": 400,
+          "proposedBps": 420,
+          "durationSeconds": 6,
+          "internalCooldownSeconds": 20
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_OATHBOUND_EMBERS",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "defense_pct",
+          "unit": "relative_percent",
+          "previousBps": 150,
+          "proposedBps": 180,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_CINDERGLASS_RESONANCE",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "ability_damage_pct",
+          "unit": "relative_percent",
+          "previousBps": 150,
+          "proposedBps": 180,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_HEARTHBOUND_GRACE",
+      "thresholds": [
+        {
+          "pieces": 2,
+          "kind": "static_review",
+          "stat": "healing_power_pct",
+          "unit": "relative_percent",
+          "previousBps": 150,
+          "proposedBps": 180,
+          "durationSeconds": null,
+          "internalCooldownSeconds": null
+        }
+      ]
+    }
+  ]
+}

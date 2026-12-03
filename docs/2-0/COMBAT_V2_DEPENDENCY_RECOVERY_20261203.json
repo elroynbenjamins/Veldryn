@@ -1,0 +1,825 @@
+{
+  "schema": 1,
+  "baseRevision": "bab7544d0326d063821ba5ec225412130c7e8e5e",
+  "sourceRevision": "aa1f4cf3eb05727cb30213e3566b0ec6cb72482f",
+  "sourceBranch": "review/v2-regional-counterplay-matched-20261129",
+  "previousBackendJob": 144181184195,
+  "previousDiagnosticCount": 879,
+  "missingDirectCount": 79,
+  "missingDirectCovered": 79,
+  "restored": [
+    {
+      "path": "backend/src/server/combat/boss-v2-asterfall-prototype.ts",
+      "sha": "8bbb0e525d51d77c75d363d0fcfe4841e609d726"
+    },
+    {
+      "path": "backend/src/server/combat/boss-v2-regional-prototype.ts",
+      "sha": "32b4e26b5ab2fd2c83bddd80bee6092017132c58"
+    },
+    {
+      "path": "backend/src/server/combat/combat-state-query.ts",
+      "sha": "8da8941ddaff349fdb93e295425665f0037d7d2c"
+    },
+    {
+      "path": "backend/src/server/combat/enemy-v2-prototype.ts",
+      "sha": "3fc954cc3d451e369679ee500149c54b93c6ca82"
+    },
+    {
+      "path": "backend/src/server/combat/enemy-v2-status-rules.ts",
+      "sha": "1a1fc2edac3cfbe6546ae4e4f934697e1bdb6c98"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/action-stream-rng-review.ts",
+      "sha": "a770a634d0c47c023df22b41f166cae2f8f71622"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/advanced-affix-combat.ts",
+      "sha": "04c51a555c48a43e5240b889c8e7ebb6a3475a4b"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/build-contract.ts",
+      "sha": "930878806abc9b00cb0aa75af5d620038cf426cb"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/build-mutations.ts",
+      "sha": "0e7d46b680a9da4c83ca0c931c68bc1cbfe47cd2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/build-server-service.ts",
+      "sha": "1b050eb65c4cb9a9de2b2cdc6c5e74691582b3ce"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/capstone-runtime.ts",
+      "sha": "c615108266cd72b7c1be5f112a4a4ee5ee4a81a6"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/class-baseline.ts",
+      "sha": "92f981237e3cef582e747530b1aa6d8a19cb9530"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/class-identity-v2.ts",
+      "sha": "13d0ea86b863ab1643e7e536aa1e15ad6a5e2665"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/compact-unified-calibration-fixture.ts",
+      "sha": "fd4641cd734a1a6e9972a722a244dd3103854fab"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/counterplay-cleanse-boss.ts",
+      "sha": "bbf83e09ff7db550448ff89e9b34af8d4918f361"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/counterplay-four-player-cleanse.ts",
+      "sha": "a6fd5543fd27f380fd74eca3eaddfe05da69d25b"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/cross-system-bridge.ts",
+      "sha": "85615fc25b58b86933e9162bba1103536cc2ef33"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/dungeon-reward-reactive-engine.ts",
+      "sha": "937c55d2eda0f85c0cdaf28a34a7ca98053134ce"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/dungeon-rewards-and-combat-matrix.ts",
+      "sha": "bceb02c4185bc12580e4145aafb7a344210b9375"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/effect-gem-event-provenance-review.ts",
+      "sha": "82e8b7564bf7e6f8a3d4ef16255683f5cc5bdc6c"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/effect-gem-lifecycle-review.ts",
+      "sha": "8d2285f97563c1b87ec809a5e5eaba273c8ef7a5"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/effect-gem-trigger-review.ts",
+      "sha": "21c9ca0d313f64032b6e8e88a09f20fa8717bfe9"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/enemy-engine-coexistence.ts",
+      "sha": "e53f817f0e3f2b3ea520e1999c8f923d66c8c795"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-affixes.ts",
+      "sha": "17a9c76c4f6d58f69d3effb92148f63f355e1878"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-expanded-launch-registry.ts",
+      "sha": "1a9c0d34094afa6c1f8e887a53c52004ae20d029"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-expanded-member-source-audit.ts",
+      "sha": "9ba152c7437498303819ac445a434dd7f920ba74"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-forge-crosswalk-review.ts",
+      "sha": "e7fa2d66adb2a90e8bdcca7f9345fe175982ecd8"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-forge-set-balance-proposal.ts",
+      "sha": "81f27d95b64cfae62c4a138d83beaca773affd16"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-forge-set-effect-authoring-review.ts",
+      "sha": "4cb526511ae0ccb26bf086afd30f70171fdb78ba"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-forge-set-identity-review.ts",
+      "sha": "8b8943c2758a38002401f8a0125c5b129099dee3"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-frozen-forge-mechanics.ts",
+      "sha": "886cfdc1f1e1b7dbeb1f1f1e7ff12d5d8c28843d"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-marginal-pressure-matrix.ts",
+      "sha": "b792abeb6edb4e7cbe9b332099c4e9cb1e5adce8"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-private-conditional-boundaries.ts",
+      "sha": "7214a5a3bf86b71d477be453bc089f33c32355ce"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-private-conditional-isolated.ts",
+      "sha": "e2a32b2c9dcc8943eb5666ae1e68d8bf60f3b633"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-scaling-policy.ts",
+      "sha": "388f6048c327a510973c351b6dacfb7677ff2c72"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-set-catalogue-reconciliation-review.ts",
+      "sha": "4fd1a6a2d50157636d4a869fe7d274f8f775a2e0"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-trait-engine.ts",
+      "sha": "8e210250ff196a216e6e704165a0df18845721d5"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-trait-exact-copy-boss-matrix.ts",
+      "sha": "d9168f859eb68b5a1a81c09be399a32c519a2d7f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-universal-forge-affix-preview.ts",
+      "sha": "a4370ebc97019b8a91d5428262320a834aade418"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/forge-rarity-quality-calibration.ts",
+      "sha": "55ffde172301618a47258e0afcd999dff5c088d1"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/full-equipment-role-matrix.ts",
+      "sha": "edb0bda552dcef7b5205122bae374234853e9140"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/gentle-gem-party-pressure-review.ts",
+      "sha": "bc9a02cf69604be8a4e24c59ce6a48969835d919"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/gentle-stat-gem-combat-review.ts",
+      "sha": "31f8581b117797e6ddf39c5526b33dc0cf5c9f18"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/party-sync-ten-slot-all-pairs.ts",
+      "sha": "bb77ab5194b2b57fb05c1034765dfec96482b4ba"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/party-sync-ten-slot-matrix.ts",
+      "sha": "90f26ea1e1ce5b68ad877a50d440a08f4ecdb5a7"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/passive-ability-rules.ts",
+      "sha": "a8e5d0adfcb77ab33131985d9d1b7d0db2b49ea3"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/potent-authored-output-combat-review.ts",
+      "sha": "8bbf1a3b9dca41fa9d370309f70fbf96099619d2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/reactive-passive-runtime.ts",
+      "sha": "eeecc4031bf62ceb5aa7d315a771263c998b5166"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-boss-review.ts",
+      "sha": "bbaaf35631d34524add94831f1b0c8b7a2161516"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-counterplay-review.ts",
+      "sha": "613c2950d9d3830a1efe6c7dcda56a03bbddf8b5"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-engine-receipt-review.ts",
+      "sha": "ec4aafd9cfe40e9a33d67032f966471a06036b81"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-ledger-boundaries.ts",
+      "sha": "a844484264bcc9c0f74421c79749a524818b38e9"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-ledger-review.ts",
+      "sha": "57f50aca68bdceb4b3a350e0b20f2ae1eb4df027"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-transaction-boundaries.ts",
+      "sha": "6c4eac3ed840c9436782730dd4cc9bef6eda9ad1"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-completion-transaction-review.ts",
+      "sha": "bc737362e7acce7a1cf442aaa1f850e7312575bf"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-mechanics-review.ts",
+      "sha": "0ebaaa37c7b50cafda6fb6a7cc970e6ea7355509"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-progression-forge-audit.ts",
+      "sha": "6867f97154cafeca9ea1d0f7a0c2c673a9448853"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/regional-progression-review.ts",
+      "sha": "c866f10a786470a2d703a34fcb1454dd4c9525a8"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/resource-runtime.ts",
+      "sha": "ee2bafa904e3846c032344ecfba80a5205b8f5f2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/role-pressure-calibration-matrix.ts",
+      "sha": "6445d045360aefb0ec14adae146bf8c1f99bcad8"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/secondary-offense-review.ts",
+      "sha": "cc982fdb518d2ba6d93eeb6480ae159a2c29ff48"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/set-catalog.ts",
+      "sha": "994406304e9935c475ade1c3f709ae91334c6e27"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/skill-effects.ts",
+      "sha": "96e672d3c4582baf0e36728cad72b4da6fb035ad"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-counterbuild-review.ts",
+      "sha": "4bbd8a6f296817e1e5fdf7bdac2180b26c5da75e"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-offense-loop-review.ts",
+      "sha": "0c6feb329269beba76ee58e1f9eb07a6fbd72fa4"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-offensive-progression-review.ts",
+      "sha": "a78d95f14dabccf876e661387f34640e2d14a916"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-reward-disposable-qa-writers.ts",
+      "sha": "527986743e2964bb0291c52bafaed32c347a1116"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-role-budget-review.ts",
+      "sha": "7bf6cab9bda2f6740852ca5dcf8e0c240080747a"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/specialization-matrix.ts",
+      "sha": "84e838c3aa74d04a6dbc0aa4c63357233e4a6db2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/ten-slot-boss-fixture.ts",
+      "sha": "382f4193403d35f5bf23b98c43c233fbe3b26a59"
+    },
+    {
+      "path": "backend/src/server/combat/v2/ability-counterplay-strategies.ts",
+      "sha": "d01aaccbdcb4e990865dbffd485370d0f5bee181"
+    },
+    {
+      "path": "backend/src/server/combat/v2/build-contract.ts",
+      "sha": "5ac94d9724ce6ce6e21664746211c88d01fa23f5"
+    },
+    {
+      "path": "backend/src/server/combat/v2/build-mutations.ts",
+      "sha": "6d467da6572970d14290fc9171610972183ed563"
+    },
+    {
+      "path": "backend/src/server/combat/v2/build-server-service.ts",
+      "sha": "4a52b73d594147349e0c0a21a8a851121b5f39ec"
+    },
+    {
+      "path": "backend/src/server/combat/v2/capstone-runtime.ts",
+      "sha": "b09a5d98a505292e3e43a851cbc707a32ab3cac2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/class-baseline-audit.ts",
+      "sha": "fcac6aa81a6fe70a70d029ab3b016f57a17c08f8"
+    },
+    {
+      "path": "backend/src/server/combat/v2/class-baseline.ts",
+      "sha": "f9f9d4aeeaf224931def6af918441233010728fd"
+    },
+    {
+      "path": "backend/src/server/combat/v2/dungeon-reward-engine-v2.ts",
+      "sha": "b8fe7b20ce06e5bbd5d28cf3c86b3ee1e6005819"
+    },
+    {
+      "path": "backend/src/server/combat/v2/dungeon-reward-offers-v2.ts",
+      "sha": "12679e7f553cdd74c18bd32d3bcdbbbfa6f45d16"
+    },
+    {
+      "path": "backend/src/server/combat/v2/dungeon-rewards-v2.ts",
+      "sha": "12cf8802fad1a80c1020a0a719f7a7dbea2f217f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/effect-gem-event-provenance-review.ts",
+      "sha": "a9ec656fa1b718ccddd5c7696485ccdc08d3c5cb"
+    },
+    {
+      "path": "backend/src/server/combat/v2/effect-gem-interaction-review.ts",
+      "sha": "ce940cd2c2114e9cab644b7b17f1e72749547331"
+    },
+    {
+      "path": "backend/src/server/combat/v2/effect-gem-lifecycle-review.ts",
+      "sha": "263989301185a2c34468524a859166ddf0f2b285"
+    },
+    {
+      "path": "backend/src/server/combat/v2/effect-gem-private-damage-authority.ts",
+      "sha": "7c4512307e0b0ce67ca2448497411ce8b8cfadf6"
+    },
+    {
+      "path": "backend/src/server/combat/v2/effect-gem-resonance-review.ts",
+      "sha": "d4e7547f89ee17783d9a73f7a5658a19bfc31e86"
+    },
+    {
+      "path": "backend/src/server/combat/v2/effect-gem-trigger-review.ts",
+      "sha": "3fc2a5cc54abcf88b9e14c6b43dc1681d63877cb"
+    },
+    {
+      "path": "backend/src/server/combat/v2/enemy-bridge.ts",
+      "sha": "9f4104b6c9057f8e3cef800815c87f2cb8ba57f8"
+    },
+    {
+      "path": "backend/src/server/combat/v2/enemy-engine-authority.ts",
+      "sha": "3e11b328e5841dab306f3848c12c6a572a6c4811"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-affixes.ts",
+      "sha": "6913df8c6adb104367dbfeb0a6421b07802c5248"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-base-stats.ts",
+      "sha": "8102bfe6b9e009b424b4168d12b9ee68da90a5f3"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-compatibility.ts",
+      "sha": "37f6f6a9d3b022460e0994aaccac32a554b5262b"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-expanded-launch-registry.ts",
+      "sha": "b72b17ef064fbd6571d2d4be2b3279868e3503ea"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-expanded-member-source-audit.ts",
+      "sha": "05fa58292c0bd78536e819fef6c64ea3db47aa5b"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-expanded-set-synergy-review.ts",
+      "sha": "21092968c7104d930fa19e19c322f7dd9a7fb441"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-forge-crosswalk-review.ts",
+      "sha": "4e70e8628006c77035ca0766e7cafffc4a2c1932"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-forge-set-balance-proposal.ts",
+      "sha": "9825861017c5d2fbad114cc0b656c1505e648436"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-forge-set-boss-opportunity-review.ts",
+      "sha": "306cf25759b60645df063d10c4024a2ce12dfeb3"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-forge-set-effect-authoring-review.ts",
+      "sha": "8781e4d675537bcc02769121c6cc81301091c7b5"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-forge-set-identity-review.ts",
+      "sha": "b3a54fa6cab6809baaedd6b5d166ffe235414f95"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-forge-set-worn-readiness.ts",
+      "sha": "e06f443125f456123e0e548643187185568b85f9"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-frozen-forge-handoff-audit.ts",
+      "sha": "d0984afb47bce7e1451f67c064107c905d3028c1"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-online-cas-recheck.ts",
+      "sha": "c66abe0cd2bea88fcaafbf92f79343b296deb5af"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-online-readback-review.ts",
+      "sha": "81a839a6b1dee1523a4f7a090020f94ebca8aa01"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-original-forge-authored-boss.ts",
+      "sha": "7d5d53ea635ac7ffa4cfa87289a78d03555d1049"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-original-forge-boss-threeway-review.ts",
+      "sha": "067fb6bdf585b7b7268133efc05c677c2330c5da"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-private-hit-qa-v22.ts",
+      "sha": "2e1b70b87ddbabcd3df39f282c84887c055d405d"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-scaling-policy.ts",
+      "sha": "4efec981da709b52de5ef5df01775d9fe9a6305c"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-set-catalogue-reconciliation-review.ts",
+      "sha": "17833d4e64d24e05393bace8933d8f26f8453336"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-set-effects.ts",
+      "sha": "c7b97533b1775f6837d692e373c48aa35042be3d"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-trait-engine-authority.ts",
+      "sha": "a70ecc3cba658d9fa9c2974f5fc053b021d58dd4"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-trait-exact-copy-adapter.ts",
+      "sha": "c93f5ce3a387c5c54c07ce06b8ff137d509ac66f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/frozen-forge-socket-review.ts",
+      "sha": "e6e07d5ab49192dfda4651007b493d25678f6954"
+    },
+    {
+      "path": "backend/src/server/combat/v2/party-encounter-reservation-review.ts",
+      "sha": "ce8848dc248e9523fdad1f86c90721053e20ab17"
+    },
+    {
+      "path": "backend/src/server/combat/v2/party-sync-authority.ts",
+      "sha": "b679d3b6451a8370a769b6d0defc6dbc1c119d71"
+    },
+    {
+      "path": "backend/src/server/combat/v2/party-synchronization.ts",
+      "sha": "1702704eea0a6c5cda09b956afbc6a34499ef311"
+    },
+    {
+      "path": "backend/src/server/combat/v2/passive-ability-rules.ts",
+      "sha": "801156e53004a40a6611f15fed0f7fff72499f1c"
+    },
+    {
+      "path": "backend/src/server/combat/v2/permanent-gem-source-review.ts",
+      "sha": "c499871ee28693a775a8fc7d8f27c7f923803d57"
+    },
+    {
+      "path": "backend/src/server/combat/v2/power-composition.ts",
+      "sha": "c766e4c38cdea1dc8dab1718f9116276a434a660"
+    },
+    {
+      "path": "backend/src/server/combat/v2/reactive-passive-runtime.ts",
+      "sha": "4a09d832510a4d81ecf467fdfb021ea7922bddc0"
+    },
+    {
+      "path": "backend/src/server/combat/v2/resource-runtime.ts",
+      "sha": "2095f75baffe243424f2c7fd0e941ae2a14fbb86"
+    },
+    {
+      "path": "backend/src/server/combat/v2/role-power-calibration-review.ts",
+      "sha": "b652c36729d3e09f36a0d8828a83ea3ab7326baa"
+    },
+    {
+      "path": "backend/src/server/combat/v2/set-catalog.ts",
+      "sha": "b5b0e12e43649a05723c8471cb17de4ac8a0df0b"
+    },
+    {
+      "path": "backend/src/server/combat/v2/skill-catalog.ts",
+      "sha": "eaa8b9a40daf98f1147442d07338f43aaa079733"
+    },
+    {
+      "path": "backend/src/server/combat/v2/socket-stacking-cap-review.ts",
+      "sha": "6d71cee9be8bbd23f0fe4c0b8065a6dc1a9bf5df"
+    },
+    {
+      "path": "backend/src/server/combat/v2/socket-utility-gem-review.ts",
+      "sha": "7916fba9cb66ca2ccba9fef7c9107ce5575415f6"
+    },
+    {
+      "path": "backend/src/server/combat/v2/solo-encounter-rpc-storage.ts",
+      "sha": "4d48c7e4fd413a44e868ce1847a4a2a9e1596dc9"
+    },
+    {
+      "path": "backend/src/server/combat/v2/solo-reward-disposable-qa-writers.ts",
+      "sha": "d3ac41b50038bd9c8c82f38ebf8f532779c9db7f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/specialization-styles.ts",
+      "sha": "b61306f06e8809843b33e27adb191779a8558376"
+    },
+    {
+      "path": "backend/src/server/combat/v2/supabase-build-repository.ts",
+      "sha": "6fa118692e5c83d8d27e3fdf905c5dc8e664b535"
+    },
+    {
+      "path": "backend/src/server/combat/v2/tactical-ai.ts",
+      "sha": "065c36dd47bf819fa28539fc49c9bb72e582ede0"
+    },
+    {
+      "path": "backend/src/server/combat/v2/unified-encounter.ts",
+      "sha": "d50d1a1ae25ab1d19d942e56a67ea5443e728d72"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-armament-manifest.ts",
+      "sha": "800cd8cf98f6641892650b10419f8d0f784c88c6"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-atomic-handoff-v7-review.ts",
+      "sha": "5906c6caca726f9fe3a86fbb1e55ad5f25ffe0c0"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-commit-plan.ts",
+      "sha": "12c5abda442214dcc6adf34b40b81cf2c171e8ae"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-custody.ts",
+      "sha": "9d0e926b68c68aac43074592445877c91d5364bb"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-delivery.ts",
+      "sha": "bdfb2757d71964f223c54a150d4f9feb3422bcea"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-effect-gem-policy.ts",
+      "sha": "b072b94175505bab828ce087da9c7f113b00e976"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-expansion-manifest.ts",
+      "sha": "e338736eb9592ebe8ff64a26d8f79f035a21a60f"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-game-metadata.ts",
+      "sha": "7dcb3e5b3125cfd8864ccac4ba20c41d98f7f66e"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-game-state.ts",
+      "sha": "58aa3fbe452fa8bf39f5edd8d5b79b1682f3089b"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-gate.ts",
+      "sha": "214a5447acbc727b019edce94a784c2b26cd3c5f"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-gem-identity.ts",
+      "sha": "bd2b261a650abf53e381497a8b71c5f055ffeff5"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-gem-sidecar-types.ts",
+      "sha": "69c1c9b4fc162eedcc242ace1befd95cb0c9d664"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-gem-sidecar.ts",
+      "sha": "8210cbb9ed0f9757180e2db3ed60adcec5bb8b1c"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-gem-verifier.ts",
+      "sha": "450b9d7cd8e41b537c651054a456ad431f5a7297"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-instances.ts",
+      "sha": "174a5ef979118e2fe3edfe78b5e3b532b9d29695"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-legacy-custody-view.ts",
+      "sha": "2222f57e8021c63d1dd982bbaae034b8ad8a2a29"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-manifest.ts",
+      "sha": "d9da079bf924f94ac66ad5d8c33ae7221c8edf5d"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-material-origins-v6-review.ts",
+      "sha": "dff2c2dddc28be9e67a839c3079378ec964259c8"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-material-source-review.ts",
+      "sha": "bed6217f424b33e8d0fb5335819fa7497f476992"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-physical-delivery-staging.ts",
+      "sha": "10e702c7bbdb0dbffa7206116e17595ab0c9d9f3"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-pouch-snapshot.ts",
+      "sha": "ea1d6c50de826681af216ef7596054889a656579"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-private-game-state-type.ts",
+      "sha": "bf43853bac59c04cecad14eac37a026240257609"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-readiness-contract.ts",
+      "sha": "bf65a10ff6e83b92d4fbfc31af1f77e54614d62f"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-receipt-coherence.ts",
+      "sha": "0cd5c16b5633f97d25862e2b283c54bf871cf4dc"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-rolls.ts",
+      "sha": "8a18ded7d3f3dfce2f557f55be836cccdac884c6"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-server-projection.ts",
+      "sha": "c226a24b63f2806f4ee207c711355daf0f04d13a"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-shadow-store.ts",
+      "sha": "52f7afa02b8ed259443cc583ae2ec08e92b7be2e"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-skill-xp.ts",
+      "sha": "06c3a6dab1fb1c061ec08f2ae7bc87dcacc0a6b7"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-stackable-material-boundary-review.ts",
+      "sha": "79f7e7bb1cd949e704b06af33ef0d250bb4e3d9f"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-storage-reservations.ts",
+      "sha": "b8e8498ec6bc989d85d82996388e8701e4e96f21"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-transaction.ts",
+      "sha": "3ffe6cd5777320088f346d4bf445ecc3dcc53f26"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-unified-reservation-review.ts",
+      "sha": "7bc646e6c19189aa6024838129c08e7c9909b257"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-universal-affix-preview.ts",
+      "sha": "0239af5940ffe4ce216db5c6c1dd42fecc0f50e6"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-universal-mint-gate-review.ts",
+      "sha": "018eaba8db1db2eea5006a3e41857156f81d9ab3"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-virtual-custody.ts",
+      "sha": "03f014be62c58a10db75928dfc71cf3fa5f448fb"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-virtual-history.ts",
+      "sha": "fc7965b4bbfd49c1f4dc4a9afc11ce781a7566bb"
+    },
+    {
+      "path": "backend/src/server/equipment/equipment-crafting-v2-weapon-families.ts",
+      "sha": "d3ecb753ab19c7379f53d3e05a502dfdd039f60a"
+    }
+  ],
+  "candidateEngine": [
+    {
+      "path": "backend/src/server/combat/deterministic-rng.ts",
+      "base": "18b828e300eb72dade57d0f4633f0de7e11b2905",
+      "sha": "d14bea12c2b132f8ed45b624c133dd4b46ba9720"
+    },
+    {
+      "path": "backend/src/server/combat/engine.ts",
+      "base": "8e2022c4ba0ac28ddd1b1ad1da53522f50a8921d",
+      "sha": "ca9248708edc0bd914117e11800cf74a68732ca2"
+    },
+    {
+      "path": "backend/src/server/combat/types.ts",
+      "base": "5ddfc446abbb14afe721c7e8068c81cade11b20b",
+      "sha": "8926d535101c6743b9f1c95c91469dfb908151e6"
+    }
+  ],
+  "unreconciled": [
+    {
+      "path": "backend/src/server/combat/v2/__tests__/balance-diagnostics.ts",
+      "base": "9c94ed1f653aed4a768e98f87058ec66bc7d718e",
+      "source": "855ac9bf4485ec5f8757c16b83112b13c865de98"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/enemy-kit-composer.ts",
+      "base": "c3cb28fa96f6bfe2785fe65284e819a49678f9ab",
+      "source": "c7ea0dde89656dea69c6b553a37e16475b0c28ea"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/equipment-frozen-forge-bridge.ts",
+      "base": "19996ab740ff2b9dd42e8fd6b6a0a3bcb61cd0f7",
+      "source": "013d9603acff4c28fdb64b5fc1fdadfb2300e11e"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/full-cross-tier-balance-matrix.ts",
+      "base": "a9b86ca2c6942c2502876e3031a22cd3135a499b",
+      "source": "17e61bc0506444d7584c0ddd6128a133869865f3"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/party-dungeon-persistence-review.ts",
+      "base": "c9df63e4219ed283d640750c34d2e3a8d2be4e66",
+      "source": "5f9297ae360be90ebe2a6461f12f768b6b0e4918"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/party-sync-mechanics.ts",
+      "base": "9549f8930b64163395ea97696b22b02c212cda60",
+      "source": "c9341dc24db6442924546947557551a911c49c77"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/persisted-party-sync-full-matrix.ts",
+      "base": "0fa519ad81b43566bc9dc0e7a62af8fadf2c23c5",
+      "source": "0b50ab7478e5df861d33a9865aa40b17780c3e6f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/persisted-party-ten-slot-execution.ts",
+      "base": "c93544657d506bcd71682bc21b2b54be1c7a4962",
+      "source": "9adc3bee595d6fd0d3c62ba9aa17029a642f8db6"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-encounter-persistence.ts",
+      "base": "062e21382e7c45a615f80d6928bd837da0fc2368",
+      "source": "d8be611f2c98bb39fd19e0d3e8ff2f9601ea7fd6"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-reward-settlement.ts",
+      "base": "d63d23dde65349ea6c77ee97626f2e9c27ed080a",
+      "source": "99a1e7f702e59b862b48d006c92c666d69d35b5f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/solo-reward-transactional-store.ts",
+      "base": "7d3fb99fa944adeafef6bfad3e15d81e1dadd088",
+      "source": "2af4dd4b3cd123d29b678570f3460a61ed4e375f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/__tests__/unified-equipment-encounter.ts",
+      "base": "886ee0bcf26851f50e328cb7f410264fbf41041f",
+      "source": "6a9eba461220dddc11f4e90af8d3d91493bf66a5"
+    },
+    {
+      "path": "backend/src/server/combat/v2/balance-diagnostics.ts",
+      "base": "887402f51b43a3257412046b04efdc74ebe8ac1a",
+      "source": "e6c183e44f795dfc35557014abb3d97ec032bff7"
+    },
+    {
+      "path": "backend/src/server/combat/v2/enemy-kit-composer.ts",
+      "base": "40fbc4db20cd6c71e9c30e8f2391507ef227e010",
+      "source": "7b13745b7e1a0294fce2fc3357f231d8ecd9ffe9"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-frozen-forge-bridge.ts",
+      "base": "ed8c1311aabd4eed5f6368737fee14c2152cf884",
+      "source": "7790ac92db3801bd4dd2f65c6f422f7a4a9479c1"
+    },
+    {
+      "path": "backend/src/server/combat/v2/equipment-trait-engine-runtime.ts",
+      "base": "9d0e0ce5069e2499df9afc33ad887ed792992eb9",
+      "source": "df97f64b8cad6c99758578555301a86c47f25e2f"
+    },
+    {
+      "path": "backend/src/server/combat/v2/extra-active-skills.ts",
+      "base": "5821b37537035ef989c61128eb8b48658ebc2892",
+      "source": "ed6680229882c7b5019f77ef291cf65faa723013"
+    },
+    {
+      "path": "backend/src/server/combat/v2/party-dungeon-persistence-review.ts",
+      "base": "d7c3fc485649665396b3f7dc0feafe978ecc8a80",
+      "source": "d7596b469d5d4a430528d911d271d1c00d610359"
+    },
+    {
+      "path": "backend/src/server/combat/v2/party-encounter-recovery.ts",
+      "base": "05415d74c047ae7209818b56f36fe877e26df872",
+      "source": "e721e30280927e361da6588317a9f9ac5eecc6d2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/skill-effects.ts",
+      "base": "bfa978d6b598fe2a80d2ed44079c86376c967a3f",
+      "source": "e5bf2155ae5670eda9e6c592c2a643f829ae5ec2"
+    },
+    {
+      "path": "backend/src/server/combat/v2/solo-encounter-persistence.ts",
+      "base": "179d5cab0a64f5b562fe0475ea58cbaeb0235b2f",
+      "source": "543c0f5bf048774c0f00527083a0e60f64dc3c55"
+    },
+    {
+      "path": "backend/src/server/combat/v2/solo-reward-settlement.ts",
+      "base": "029169c2a486d5e94fa067a10ce739087ea17be2",
+      "source": "872e7e44f2e0b75f5e9f5cdc481461e1b51ee2c6"
+    },
+    {
+      "path": "backend/src/server/combat/v2/solo-reward-transactional-store.ts",
+      "base": "ca1818f7786c62f3cece923f13685b370c636dae",
+      "source": "dd9c6e29be13476894aa1c9daa602111c3f4f952"
+    },
+    {
+      "path": "backend/src/server/combat/v2/unified-equipment-encounter.ts",
+      "base": "a6722b1c1c05e72aeb0f4282b24aa7a902b77db0",
+      "source": "6183c5df03d570494594f67cab9046e8c3b5404d"
+    }
+  ],
+  "unresolved": [],
+  "releaseReady": false
+}

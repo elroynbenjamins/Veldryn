@@ -93,14 +93,15 @@ create function private.apple_commit_permanent_settlement_candidate(
  p_tx text,p_original text,p_purchase bigint,p_signed bigint,p_revoked bigint
 ) returns jsonb language plpgsql volatile security invoker set search_path='' as $$
 declare
- v_fenced boolean; v_outcome text; v_row private.apple_transactions_candidate%rowtype;
+ v_anonymous boolean; v_outcome text; v_row private.apple_transactions_candidate%rowtype;
  v_vip boolean; v_plus boolean; v_disposition text; v_now bigint;
 begin
  if p_product is null or p_product not in ('vip','vipplus') then raise exception 'PERMANENT_PRODUCT_REQUIRED';end if;
- -- Fail closed unless account fence registry has been provisioned and locked.
- -- Same registry lock precedes session and ledger locks, matching #1452.
- select fenced into v_fenced from private.account_erasure_write_fence_candidate where account_id=p_account for update;
- if not found or v_fenced then raise exception 'ACCOUNT_WRITE_FENCED_OR_UNREGISTERED';end if;
+ -- Same gate as the notification writers and trusted erasure begin.
+ -- Hold through COMMIT; the deletion fence is strictly read-only.
+ perform private.apple_settlement_account_guard_candidate(p_account);
+ select is_anonymous into v_anonymous from auth.users where id=p_account;
+ if not found or v_anonymous is distinct from false then raise exception 'APPLE_LINKED_ACCOUNT_REQUIRED';end if;
  perform 1 from auth.sessions s where s.id=p_session and s.user_id=p_account and
   (s.not_after is null or s.not_after>pg_catalog.clock_timestamp()) for share;
  if not found then raise exception 'ACTIVE_SESSION_REQUIRED';end if;

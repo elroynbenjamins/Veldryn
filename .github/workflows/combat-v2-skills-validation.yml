@@ -24,6 +24,8 @@ on:
       - 'apps/mobile/src/content/skills-v2-preview.ts'
       - 'apps/mobile/src/content/skills-v2-preview-descriptions.ts'
       - 'apps/mobile/tests/skills-v2-preview-ui.cjs'
+      - 'apps/mobile/tests/skills-passive-tree-v2-foundation.ts'
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'apps/mobile/tests/eq2-mobile-authority-graph.cjs'
       - 'tools/build-online.mjs'
       - 'tools/audit-v2-edge-candidate.mjs'
@@ -53,6 +55,8 @@ on:
       - 'apps/mobile/src/content/skills-v2-preview.ts'
       - 'apps/mobile/src/content/skills-v2-preview-descriptions.ts'
       - 'apps/mobile/tests/skills-v2-preview-ui.cjs'
+      - 'apps/mobile/tests/skills-passive-tree-v2-foundation.ts'
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'apps/mobile/tests/eq2-mobile-authority-graph.cjs'
       - 'tools/build-online.mjs'
       - 'tools/audit-v2-edge-candidate.mjs'
@@ -112,6 +116,8 @@ jobs:
           fi
       - name: Verify experimental action-stream RNG isolation and replay
         run: node backend/dist/server/combat/v2/__tests__/action-stream-rng-review.js
+      - name: Validate full-range RNG independent deciles and action identity
+        run: node backend/dist/server/combat/v2/__tests__/action-stream-rng-isolated-review.js
       - name: Verify named Synchronization authority and deterministic combat mechanics
         run: node backend/dist/server/combat/v2/__tests__/party-sync-mechanics.js
       - name: Validate source-owned affix ranges and typed combat modifiers
@@ -267,6 +273,8 @@ jobs:
         run: pnpm --dir apps/mobile typecheck
       - name: Verify preview catalogue, accessible interactions and isolation from production
         run: node apps/mobile/tests/skills-v2-preview-ui.cjs
+      - name: Exercise all nine class catalogues and passive route planning
+        run: node tools/run-mobile-tests.mjs skills-passive-tree-v2-foundation
       - name: Reject transitive mobile inclusion of server-only Forge authority
         if: ${{ always() && steps.mobile_dependencies.outcome == 'success' && steps.backend_dependencies.outcome == 'success' }}
         id: forge_graph

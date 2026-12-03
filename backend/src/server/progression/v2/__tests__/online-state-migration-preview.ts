@@ -37,6 +37,9 @@ eq(result.characters.length,2,'active + parked preserved');
 eq(result.characters[0].characterId,activeId,'active character exact');
 eq(result.characters[0].savedCombatLevel,5,'combat level unchanged');
 eq(result.characters[0].savedCombatXp,0,'combat xp unchanged');
+eq(result.characters[0].proposedCombat.level,1,'proposed combat level derived from XP');
+eq(result.characters[0].proposedCombat.requiresSavedLevelReconciliation,true,'saved-level drift flagged');
+eq(result.characters[1].proposedCombat.requiresAccessReview,true,'parked access flagged');
 eq(overallLevelFromXpV2(result.characters[0].overallCharacterXp),96,'pure smith overall level');
 eq(professionLevelFromXpV2(result.characters[0].mappedProfessionXp.smithing!),96,'smithing skill remains 96');
 eq(result.characters[1].characterId,parkedId,'parked character exact');
@@ -190,3 +193,15 @@ const mutable=clone(),immutableGuard=captureLegacySnapshotPreservationV2(mutable
 mutable.state.account.premiumCurrencyBalance++;
 fails(()=>immutableGuard.assertUnchanged(mutable),'capture not aliased to mutable source');
 console.log('PASS: complete roster proof and sidecar-only legacy row preservation including inventory, custody, currencies, entitlements, reservations and unknown fields');
+
+// R35: exact legacy anchor, cap and parked projection without save mutation.
+const anchored={...live,state:{...live.state,character:{...live.state.character,level:40,xp:4842232},otherCharacters:[{...live.state.otherCharacters[0],character:{...live.state.otherCharacters[0].character,level:100,xp:Number.MAX_SAFE_INTEGER}}]}};
+const anchorBefore=JSON.stringify(anchored);
+const projected=previewVerifiedOwnedSnapshotMigrationV2(anchored,{accountId:account,gameRevision:19,completeOwnedCharacterIds:[activeId,parkedId]});
+eq(projected.characters[0].proposedCombat.level,30,'exact 40 to 30 anchor');
+eq(projected.characters[0].proposedCombat.xp,4842232,'lifetime XP preserved');
+eq(projected.characters[0].proposedCombat.requiresAccessReview,true,'level reduction requires review');
+eq(projected.characters[0].proposedCombat.requiresSavedLevelReconciliation,false,'consistent old level');
+eq(projected.characters[1].proposedCombat.level,60,'parked cap');
+eq(projected.characters[1].proposedCombat.xp,Number.MAX_SAFE_INTEGER,'no lifetime XP truncation');
+eq(JSON.stringify(anchored),anchorBefore,'full snapshot immutable');

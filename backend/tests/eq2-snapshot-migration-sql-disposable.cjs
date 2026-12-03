@@ -55,6 +55,8 @@ async function main(){
   const projections=(await sql('select character_id::text,projection from eq2_migration_qa.career_sidecars order by character_id')).rows;
   assert.deepEqual(projections.map(x=>x.projection.characterId),[active,parked]);
   assert.deepEqual(projections.map(x=>x.projection.savedCombatXp),[0,0]);
+  assert.deepEqual(projections.map(x=>x.projection.proposedCombat.level),[1,1]);
+  assert(projections.every(x=>x.projection.proposedCombat.requiresSavedLevelReconciliation&&x.projection.proposedCombat.requiresAccessReview&&x.projection.proposedCombat.xp===x.projection.savedCombatXp));
   assert.equal(projections[0].projection.originalLegacySkills.smithing.level,1);
   await assert.rejects(()=>migration('different-request'),/already_migrated_or_collision/);
   await assert.rejects(()=>migration('request-one',8),/already_migrated_or_collision/);

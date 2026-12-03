@@ -8,6 +8,7 @@
  * compare the revision before committing any future migration transaction.
  */
 import {PROFESSION_IDS_V2,type ProfessionIdV2} from './character-progression';
+import {previewCombatXpMigrationV2} from './combat-xp-curve';
 import {previewLegacyCareerMigrationV2} from './legacy-migration-preview';
 import {previewCombinedClassSkillMigrationV2,type CombinedClassSkillMigrationReviewV2} from '../../combat/v2/solo-reward-xp-projection-review';
 
@@ -30,6 +31,8 @@ export interface CharacterMigrationProjectionV2{
   readonly characterId:string;
   readonly savedCombatLevel:number;
   readonly savedCombatXp:number;
+  /** Separate proposed combat level and access/drift review; never a live gate. */
+  readonly proposedCombat:ReturnType<typeof previewCombatXpMigrationV2>;
   readonly overallCharacterXp:number;
   readonly originalLegacySkills:Readonly<Partial<Record<ProfessionIdV2,{xp:number;level:number}>>>;
   readonly mappedProfessionXp:Readonly<Partial<Record<ProfessionIdV2,number>>>;
@@ -81,6 +84,7 @@ function projectCharacter(characterRaw:unknown,skillsRaw:unknown):CharacterMigra
     characterId:character.id.toLowerCase(),
     savedCombatLevel:character.level,
     savedCombatXp:character.xp,
+    proposedCombat:previewCombatXpMigrationV2(character.level,character.xp),
     overallCharacterXp:proposal.overallCharacterXp,
     originalLegacySkills:original,
     mappedProfessionXp:proposal.professionXpV2,

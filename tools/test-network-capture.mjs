@@ -12,4 +12,5 @@ assert.equal(evaluateCapture(one,{...policy,maxStarted:1}).passed,false);
 assert.equal(evaluateCapture(one,{maxStarted:1,minDurationMs:30000,maxKnownResponseBytes:1000}).passed,false);
 assert.equal(evaluateCapture({...one,snapshot:{...one.snapshot,responsesWithLength:1,reportedResponseBytes:999}},{maxStarted:1,minDurationMs:30000,maxKnownResponseBytes:1000}).passed,true);
 assert.equal(evaluateCapture({...one,snapshot:{...one.snapshot,responsesWithLength:1,reportedResponseBytes:1001}},{maxStarted:1,minDurationMs:30000,maxKnownResponseBytes:1000}).passed,false);
-console.log('PASS 16 capture budget cases (synthetic only)');
+assert.equal(evaluateCapture({...one,snapshot:{...one.snapshot,rows:[null]}},policy).passed,false);
+console.log('PASS 17 capture budget cases (synthetic only)');

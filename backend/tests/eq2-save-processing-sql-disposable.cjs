@@ -115,7 +115,7 @@ async function main(){
   console.log('PASS: saved gathering stock feeds crafting, split-claim invariance, storage rollback, route/skill/tool gates, shared activity exclusion and persistent receipts');
   // Duration-only queue uses the same saved stock; a blocked head never
   // retroactively receives time after new resources become available.
-  const {enqueueSaveActivity,advanceSaveQueue,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
+  const {enqueueSaveActivity,advanceSaveQueue,editSaveQueue,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
   assert.equal(SAVE_QUEUE_RELEASED,false);assert.deepEqual(SAVE_QUEUE_PRESETS,[7200,14400,28800]);
   const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
   const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
@@ -163,6 +163,55 @@ async function main(){
   const capped=(await advance('offline-cap',8,later+48*3600000)).receipt;
   assert.equal(capped.discardedMs,86400000);assert.deepEqual(capped.interrupted,['custom-30h']);
   assert.equal(capped.state.active,null);assert.equal(capped.state.pending[0].id,'tail');
+  // Pending edits do not reserve stock. An original entry ID is permanent.
+  const afterCap=later+48*3600000;
+  const edit=(id,rev,operation,now=afterCap)=>editSaveQueue(db,qp,id,rev,operation,now,qKey);
+  const beforeEdit=await qread();
+  const resized=await edit('resize-tail',9,{kind:'duration',entryId:'tail',durationSeconds:14400});
+  assert.equal(resized.receipt.state.pending[0].durationSeconds,14400);
+  assert.deepEqual(await qread(),beforeEdit);
+  assert.equal((await edit('resize-tail',9,{kind:'duration',entryId:'tail',durationSeconds:14400})).replayed,true);
+  await assert.rejects(()=>edit('resize-tail',9,{kind:'duration',entryId:'tail',durationSeconds:7200}),/request_collision/);
+  await assert.rejects(()=>advance('resize-tail',9,afterCap),/request_collision/);
+  await assert.rejects(()=>edit('advance-first',3,{kind:'remove',entryId:'tail'}),/request_collision/);
+  await enqueue('new-gather','gathering',moss,7200,10,afterCap);
+  await assert.rejects(()=>edit('bad-order',11,{kind:'reorder',entryIds:['tail','tail']}),/invalid_order/);
+  await assert.rejects(()=>edit('bad-order',11,{kind:'reorder',entryIds:['new-gather','unknown']}),/invalid_order/);
+  await assert.rejects(()=>edit('late-edit',11,{kind:'remove',entryId:'tail'},afterCap+1),/advance_required/);
+  const moved=await edit('move-gather',11,{kind:'reorder',entryIds:['new-gather','tail']});
+  assert.deepEqual(moved.receipt.state.pending.map(x=>x.id),['new-gather','tail']);
+  const removes=await Promise.all(Array.from({length:16},()=>edit('remove-gather',12,{kind:'remove',entryId:'new-gather'})));
+  assert.equal(removes.filter(x=>!x.replayed).length,1);assert.deepEqual(removes[0].receipt.removed,['new-gather']);
+  assert.deepEqual(await qread(),beforeEdit);
+  assert.equal((await enqueue('new-gather','gathering',moss,7200,10,afterCap)).replayed,true);
+  // Replenishment fixture: three affordable batches, cancel after one.
+  await sql("update eq2_save_qa.saves set state=jsonb_set(state,'{character,gold}','99'),revision=revision+1 where account_id=$1",[qp.accountId]);
+  await sql("update eq2_save_qa.wallets set gold=99 where character_id=$1",[qp.characterId]);
+  await enqueue('after-cancel','gathering',moss,7200,13,afterCap);
+  const running=(await advance('start-cancellable',14,afterCap)).receipt;
+  assert.equal(running.state.active.entry.id,'tail');assert.equal(running.state.active.endsAtMs,afterCap+96000);
+  assert.equal((await qread()).state.character.gold,0);
+  await assert.rejects(()=>edit('wrong-child',15,{kind:'cancel-active',entryId:'after-cancel'},afterCap+32000),/active_entry_mismatch/);
+  await assert.rejects(()=>edit('resize-active',15,{kind:'duration',entryId:'tail',durationSeconds:7200}),/pending_entry_not_found/);
+  const cancels=await Promise.all(Array.from({length:16},()=>edit('cancel-tail',15,{kind:'cancel-active',entryId:'tail'},afterCap+32000)));
+  assert.equal(cancels.filter(x=>!x.replayed).length,1);
+  const cancelled=cancels[0].receipt;
+  assert.deepEqual(cancelled.cancelled,['tail']);assert.equal(cancelled.state.active,null);
+  assert.equal(cancelled.state.pending[0].id,'after-cancel');
+  const qc=await qread();assert.equal(qc.state.character.gold,66);
+  assert.equal(qc.state.inventory.stacks.find(x=>x.itemId==='EQ2_MOSS_CLOTH').quantity,4);
+  await db.close();db=new PGlite(dir);
+  assert.equal((await edit('cancel-tail',15,{kind:'cancel-active',entryId:'tail'},afterCap+32000)).replayed,true);
+  assert.deepEqual(await qread(),qc);
+  const endTime=afterCap+32000;
+  const following=(await advance('start-following',16,endTime)).receipt;
+  assert.equal(following.state.active.entry.id,'after-cancel');
+  const atFinish=following.state.active.endsAtMs;
+  const finished=(await edit('cancel-at-finish',17,{kind:'cancel-active',entryId:'after-cancel'},atFinish)).receipt;
+  assert.deepEqual(finished.completed,['after-cancel']);assert.deepEqual(finished.cancelled,[]);
+  assert.equal(finished.state.active,null);
+  assert.deepEqual((await qread()).state.account,qs.account);
+  console.log('PASS: immutable active terms, pending duration/reorder/remove, cross-operation receipt collisions, partial cancellation/refund, restart, exact finish claim');
   console.log('PASS: duration presets, trusted capacity, saved gathering funds queued processing, blocked head starts at retry time, direct claims blocked, 16 retries, restart and single offline cap');
   console.log('PASS: save-backed exact reservation, Gold mirror, multi-input refund, physical copy preservation, rollback and durable replay');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}

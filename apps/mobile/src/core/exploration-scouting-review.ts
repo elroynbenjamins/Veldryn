@@ -5,7 +5,6 @@ import {FROSTMARCH_SCOUT_ADDITIONS_V2} from '../content/scouting-ui-reference-v2
 import {LAUNCH_ZONE_BANDS} from '../../../../backend/src/server/progression/v2/combat-launch-balance';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
-import {busyCompanionIds,rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
 import type {CompanionAssignment,OwnedCompanionSnapshot} from '../../../../backend/src/server/companions/domain';
 
 export const EXPLORATION_2_RELEASED=false as const;
@@ -38,6 +37,16 @@ export type ScoutState={accountId:string;characterId:string;explorationLevel:num
 export type ScoutReceipt={accountId:string;characterId:string;requestId:string;routeId:string;kind:ScoutKind;companionIds:readonly string[];loanedGuide:boolean;trainingMinutes?:ScoutTrainingMinutes;startedAt:number;endsAt:number;xp:number;policyVersion:string;status:'active'|'claimed';discovery:boolean};
 export type ScoutCampAssignment={accountId:string;characterId:string;assignmentId:string;missionId:string;companionIds:readonly string[];endsAt:number;status:'active'|'claimed';explorationXp:number};
 export type ScoutAuthority={owned:Record<string,OwnedCompanionSnapshot>;legacyAssignments:CompanionAssignment[];campAssignments?:readonly ScoutCampAssignment[];equipped:ReadonlySet<string>;trialLocked:ReadonlySet<string>;unavailable:ReadonlySet<string>};
+/** Shared review custody: timed completion does not release an unclaimed companion.
+ * Camp capacity may free at completion, but the assigned team remains reserved.
+ * Legacy assignments are already account-scoped by the trusted caller. */
+export function scoutingReservedCompanionIds(accountId:string,authority:ScoutAuthority,receipts:readonly ScoutReceipt[]){
+ const busy=new Set([...authority.equipped,...authority.trialLocked,...authority.unavailable]);
+ for(const a of authority.legacyAssignments)if(a.status!=='claimed'&&a.status!=='cancelled')for(const id of a.companionIds)busy.add(id);
+ for(const a of authority.campAssignments??[])if(a.accountId===accountId&&a.status==='active')for(const id of a.companionIds)busy.add(id);
+ for(const a of receipts)if(a.accountId===accountId&&a.status==='active')for(const id of a.companionIds)busy.add(id);
+ return busy;
+}
 const fail=(why:string):never=>{throw Error(why)};
 const regionOrigin=(zone:string)=>zone==='SUNSCAR'?'REG_SUNSCAR':zone==='FROSTMARCH'?'REG_FROSTMARCH':'REG_001';
 /** Historical progress is never reset. Discoveries are evidence, not grants to unreleased travel or combat. */
@@ -94,11 +103,10 @@ export function reserveScout(input:{state:ScoutState;authority:ScoutAuthority;re
  if(companionIds.length>3||new Set(companionIds).size!==companionIds.length)return fail('invalid_team');
  // Loaned non-collectible guide means basic discovery never requires a rare companion or paid slot.
  if(kind==='survey'&&companionIds.length===0)return fail('companion_required');
- const busy=busyCompanionIds(rolloverCompanionAssignmentStatuses(authority.legacyAssignments,now));
- for(const a of authority.campAssignments??[])if(a.accountId===state.accountId&&a.status==='active'&&a.endsAt>now)for(const id of a.companionIds)busy.add(id);
+ const busy=scoutingReservedCompanionIds(state.accountId,authority,receipts);
  for(const id of companionIds){
   if(!authority.owned[id]||!companionServerDefinition(id))return fail('not_owned');
-  if(busy.has(id)||authority.equipped.has(id)||authority.trialLocked.has(id)||authority.unavailable.has(id))return fail('companion_unavailable');
+  if(busy.has(id))return fail('companion_unavailable');
  }
  const bonus=scoutingTeamBonus(route,companionIds,authority),loanedGuide=companionIds.length===0;
  const baseMs=kind==='route'?route.seconds*1000:minutes!*60000;

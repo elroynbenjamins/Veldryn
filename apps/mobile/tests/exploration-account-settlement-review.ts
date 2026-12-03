@@ -4,7 +4,7 @@ import {totalXpAtLevel,levelFromXp} from '../src/core/progression';
 import {accountSkillLevel,unlockedCharacterSlots} from '../src/core/account-roster';
 import {captureLegacyScoutingRoster} from '../src/core/exploration-scouting-cutover-review';
 import {migrateAccountExploration,projectAccountExploration,characterSlotSkillTotal2Review,unlockedCharacterSlots2Review,ACCOUNT_EXPLORATION_RELEASED} from '../src/core/exploration-account-review';
-import {dispatchTrainingReview,dispatchCampReview,claimScoutingReview,type ScoutLedger} from '../src/core/exploration-scouting-settlement-review';
+import {dispatchTrainingReview,dispatchCampReview,claimScoutingReview,assertScoutingCompanionIdleReview,type ScoutLedger} from '../src/core/exploration-scouting-settlement-review';
 import type {GameState} from '../src/core/types';
 import type {ScoutState} from '../src/core/exploration-scouting-review';
 const base=createCharacter(newGame(1000),'IRONWARDEN','First'),alt=createCharacter(newGame(2000),'IRONWARDEN','Second');
@@ -58,3 +58,9 @@ assert.equal(l.account.xp,account.xp+1800);
 assert.equal(claimScoutingReview(l,'a','c1',mission.requestId,camp.receipt.endsAt+1).ledger,l);
 assert.equal(projectAccountExploration(l.characters.c2,l.account).explorationXp,l.account.xp);
 console.log('PASS shared account XP migration, excluded slots, isolated routes, atomic reference dispatch and idempotent settlement');
+
+// Reciprocal fence blocks reuse on alternate characters until the report settles.
+assert.throws(()=>assertScoutingCompanionIdleReview(beforeClaim,'a','c2',['UNIT_001']),/companion_unavailable/);
+assert.doesNotThrow(()=>assertScoutingCompanionIdleReview(l,'a','c2',['UNIT_001']));
+assert.throws(()=>assertScoutingCompanionIdleReview(l,'other','c2',['UNIT_001']),/owner_mismatch/);
+assert.throws(()=>assertScoutingCompanionIdleReview(l,'a','c2',['UNKNOWN']),/not_owned/);

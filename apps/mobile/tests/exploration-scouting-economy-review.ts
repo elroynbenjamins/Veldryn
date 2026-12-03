@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {scoutingMissionQuote} from '../src/core/exploration-scouting-missions-review';
 import {scoutingCampOverview,scoutingProvisionQuote} from '../src/core/exploration-scouting-economy-review';
-import {reserveScout,type ScoutAuthority,type ScoutState,type ScoutCampAssignment} from '../src/core/exploration-scouting-review';
+import {reserveScout,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutState,type ScoutCampAssignment} from '../src/core/exploration-scouting-review';
 const state:ScoutState={accountId:'a',characterId:'c',explorationLevel:5,explorationXp:1000,discoveredRouteIds:['SCOUT_GREENFIELDS'],visitedZoneIds:['GREENFIELDS']};
 const owned={UNIT_001:{companionId:'UNIT_001',level:10,xp:0,ascensionTier:0 as const,bondLevel:1,bondXp:0,bondTraitUnlocked:false},UNIT_002:{companionId:'UNIT_002',level:10,xp:0,ascensionTier:0 as const,bondLevel:1,bondXp:0,bondTraitUnlocked:false}};
 const authority:ScoutAuthority={owned,legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -26,3 +26,15 @@ assert.equal(scoutingCampOverview(state,busy,[],3,50000).campClaims.length,1);
 const old={...authority,legacyAssignments:[{assignmentId:'legacy',missionId:'MISSION_ASH_12H',companionIds:['UNIT_002'],startedAt:new Date(0).toISOString(),endsAt:new Date(500).toISOString(),missionVersion:2,seed:'legacy-seed',status:'active' as const}]};
 assert.equal(scoutingCampOverview(state,old,[],1,1000).legacyClaims[0].id,'legacy');
 console.log('PASS scouting camps, legacy claims, shared XP slot, custody and exact stamina quotes');
+
+// Completed but unclaimed teams are reserved even when camp capacity is free.
+assert.equal(scoutingMissionQuote({...input,authority:busy,now:50000,pensLevel:2,earnExplorationXp:false,companionIds:['UNIT_002']}).ok,false);
+assert.ok(scoutingMissionQuote({...input,authority:busy,now:50000,pensLevel:2,earnExplorationXp:false}).ok);
+assert.equal(scoutingMissionQuote({...input,authority:old,companionIds:['UNIT_002'],earnExplorationXp:false}).ok,false);
+assert.ok(scoutingReservedCompanionIds('a',old,[]).has('UNIT_002'));
+const claimedOld={...old,legacyAssignments:old.legacyAssignments.map(a=>({...a,status:'claimed' as const}))};
+assert.ok(!scoutingReservedCompanionIds('a',claimedOld,[]).has('UNIT_002'));
+const foreign={...authority,campAssignments:[{...camp,accountId:'other'}]};
+assert.ok(!scoutingReservedCompanionIds('a',foreign,[]).has('UNIT_002'));
+const finished={...authority,campAssignments:[{...camp,status:'claimed' as const}]};
+assert.ok(!scoutingReservedCompanionIds('a',finished,[]).has('UNIT_002'));

@@ -1,6 +1,6 @@
 /** In-memory reference transaction. No live RPC, database or real economy mutation.
  * All inputs except command selection are trusted, server-loaded fixture records. */
-import {reserveScout,scoutClaimPreview,type ScoutAuthority,type ScoutReceipt,type ScoutState,type ScoutKind,type ScoutCampAssignment,type ScoutTrainingMinutes} from './exploration-scouting-review';
+import {reserveScout,scoutClaimPreview,scoutingReservedCompanionIds,type ScoutAuthority,type ScoutReceipt,type ScoutState,type ScoutKind,type ScoutCampAssignment,type ScoutTrainingMinutes} from './exploration-scouting-review';
 import {scoutingMissionQuote} from './exploration-scouting-missions-review';
 import {scoutingProvisionQuote} from './exploration-scouting-economy-review';
 import {creditAccountExploration,projectAccountExploration,type AccountExploration} from './exploration-account-review';
@@ -24,6 +24,13 @@ function owned(ledger:ScoutLedger,accountId:string,characterId:string){
  return projectAccountExploration(state,ledger.account);
 }
 const auth=(l:ScoutLedger):ScoutAuthority=>({...l.authority,campAssignments:l.camps});
+/** Review fence for reciprocal combat, trial, and other companion commands.
+ * Requires the same trusted ledger; production must mount inside the shared account transaction. */
+export function assertScoutingCompanionIdleReview(l:ScoutLedger,accountId:string,characterId:string,companionIds:readonly string[]){
+ owned(l,accountId,characterId);
+ const busy=scoutingReservedCompanionIds(accountId,{...auth(l),equipped:new Set(),trialLocked:new Set()},l.training);
+ for(const id of companionIds){if(!l.authority.owned[id])return fail('not_owned');if(busy.has(id))return fail('companion_unavailable');}
+}
 export function dispatchTrainingReview(l:ScoutLedger,accountId:string,characterId:string,request:{requestId:string;routeId:string;kind:ScoutKind;companionIds:readonly string[];trainingMinutes?:ScoutTrainingMinutes},now:number){
  const state=owned(l,accountId,characterId);
  if(l.camps.some(c=>c.requestId===request.requestId))return fail('nonce_conflict');

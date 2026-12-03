@@ -124,11 +124,29 @@ jobs:
           node backend/dist/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.js
           node backend/dist/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.js /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-template-join.json > /tmp/eq2-launch60-roll-compatibility.json
           node -e 'const d=require("/tmp/eq2-launch60-roll-compatibility.json"); console.log(JSON.stringify({cases:d.cases,compiledCases:d.compiledCases,innateBlockedCases:d.innateBlockedCases,negativeCases:d.negativeCases,slotCompatibleCases:d.slotCompatibleCases,slotRejectedCases:d.slotRejectedCases,currentFixtureDifferences:d.currentFixtureDifferences},null,2))'
+      - name: Execute full Frost Wyrm review using exact generated ordinary gear
+        env:
+          FROST_WYRM_LAUNCH_REVIEW: '1'
+          FROST_WYRM_PRESSURE_BPS: '10000'
+          FROST_WYRM_TUNING_PROFILE: baseline
+          REGIONAL_LAUNCH_GEAR_POLICY: core-roll-v1
+          SOLO_POTION_REVIEW_PROFILE: riverheart3
+          EQ2_STAGE_PATH: /tmp/eq2-staged-registration.json
+          EQ2_TEMPLATE_PATH: /tmp/eq2-template-candidates.json
+        run: |
+          set -euo pipefail
+          for seed in 0 1 2 3 4; do
+            REGIONAL_LAUNCH_SEED_INDEX="$seed" node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js > "/tmp/eq2-core-frost-$seed.log"
+          done
+          node tools/review-launch60-frost-tuning.mjs --core /tmp/eq2-core-frost-*.log > /tmp/eq2-core-frost-summary.json
+          node -e 'const d=require("/tmp/eq2-core-frost-summary.json"); console.log(JSON.stringify({gearPolicy:d.gearPolicy,allocatedCases:d.allocatedCases,summary:d.summary.map(s=>({profile:s.profile,classesWithRobustBuild:s.classesWithRobustBuild,missing:s.missing,totalWins:s.totalWins,totalCases:s.totalCases,medianDamageVictoryMs:s.medianDamageVictoryMs}))},null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: eq2-core-economy-review-${{ github.sha }}
-          path: /tmp/eq2-*.json
+          path: |
+            /tmp/eq2-*.json
+            /tmp/eq2-core-frost-*.log
           if-no-files-found: warn
           retention-days: 14
       - name: Verify read-only checkout

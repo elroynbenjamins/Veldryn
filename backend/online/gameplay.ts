@@ -9,7 +9,7 @@ import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-c
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame} from '../../apps/mobile/src/core/game';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
-import {validateWinterHearthBonusWindows} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
+import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
@@ -149,6 +149,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   state.guildSkillEffects=undefined;
   // The two account-scoped projections are independent; fail closed individually.
   state.winterHearthBonusWindows=undefined;
+  state.frostfallRedeemWindow=undefined;
+  // Personal promotion is independent of guild membership. Keep expired history for offline settlement.
+  try{state.frostfallRedeemWindow=validateFrostfallRedeemWindow(await services.rpc<unknown>('frostfall_redeem_window_server_v1',{p_account_id:accountId}));}catch{/* No unverified promotional reward. */}
   if(state.account.guildMember){
    await Promise.all([
     (async()=>{try{state.guildSkillEffects=await services.rpc('guild_skill_effects_server_v1',{p_account_id:accountId});}catch{/* no bonus this resolution */}})(),

@@ -43053,14 +43053,14 @@ var MONSTERS_RAW = [
   { id: "BANNER_SHADE", name: "Banner Shade", level: 23, hp: 435, attack: 39, defense: 22, xp: 258, gold: 15, secondsPerKill: 26, unlockLevel: 23, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.22, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.28, min: 1, max: 1 }, { itemId: "BANNER_ASH", chance: 0.28, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.1, min: 1, max: 1 }, { itemId: "GLOAM_DUST", chance: 0.18, min: 1, max: 1 }, { itemId: "WOLF_PELT", chance: 0.28, min: 1, max: 1 }, { itemId: "THORN_SAP", chance: 0.24, min: 1, max: 1 }] },
   { id: "FALLEN_SENTINEL", name: "Fallen Sentinel", level: 24, hp: 475, attack: 42, defense: 25, xp: 282, gold: 17, secondsPerKill: 28, unlockLevel: 24, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.28, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.12, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.32, min: 1, max: 2 }, { itemId: "LANTERNSTEEL_SHARD", chance: 0.18, min: 1, max: 1 }, { itemId: "FALLEN_RIVET", chance: 0.28, min: 1, max: 2 }, { itemId: "RUNEBOUND_CORE", chance: 0.12, min: 1, max: 1 }, { itemId: "TROLL_HIDE", chance: 0.2, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_PICKAXE", chance: 0.013, min: 1, max: 1 }] },
   { id: "OATHGLASS_REVENANT", name: "Oathglass Revenant", level: 25, hp: 540, attack: 45, defense: 28, xp: 315, gold: 18, secondsPerKill: 30, unlockLevel: 25, zone: "King's Road", drops: [{ itemId: "OATHGLASS_SHARD", chance: 0.34, min: 1, max: 2 }, { itemId: "OATHGLASS_FRAGMENT", chance: 0.2, min: 1, max: 1 }, { itemId: "ECHO_QUARTZ", chance: 0.15, min: 1, max: 1 }, { itemId: "ECHO_TOUCHED_PELT", chance: 0.18, min: 1, max: 1 }, { itemId: "TORN_OATHCLOTH", chance: 0.35, min: 1, max: 2 }, { itemId: "WOLF_PELT", chance: 0.25, min: 1, max: 1 }, { itemId: "IRONWOOD_FANG", chance: 0.16, min: 1, max: 1 }, { itemId: "BP_OATHSTONE_HATCHET", chance: 0.012, min: 1, max: 1 }] },
-  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Sunscar", areaId: "ZONE_006", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.42, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.36, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.06, min: 1, max: 1 }] },
-  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_007", drops: [{ itemId: "DUNEWOOD", chance: 0.28, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.3, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
-  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_008", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.5, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }, { itemId: "GLASSBOUND_CORE", chance: 0.38, min: 1, max: 1 }] },
-  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.42, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.2, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.08, min: 1, max: 1 }] },
-  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.45, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.05, min: 1, max: 1 }] },
-  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.34, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }] },
-  { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.18, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
-  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.45, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.3, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
+  { id: "SUNSCAR_SCORPION", name: "Sunscar Scorpion", level: 28, hp: 610, attack: 52, defense: 31, xp: 350, gold: 21, secondsPerKill: 31, unlockLevel: 26, zone: "Sunscar", areaId: "ZONE_006", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.24, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.14, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.09, min: 1, max: 1 }] },
+  { id: "DUNE_ORACLE", name: "Dune Oracle", level: 33, hp: 760, attack: 61, defense: 36, xp: 438, gold: 27, secondsPerKill: 35, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_007", drops: [{ itemId: "AMBERGLASS", chance: 0.48, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.37, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.1, min: 1, max: 1 }, { itemId: "DUNEWOOD", chance: 0.1, min: 1, max: 2 }, { itemId: "SWIFT_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
+  { id: "GLASSBOUND_SENTINEL", name: "Glassbound Sentinel", level: 40, hp: 980, attack: 74, defense: 45, xp: 560, gold: 35, secondsPerKill: 40, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_008", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.49, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.2, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.12, min: 1, max: 1 }] },
+  { id: "SAFFRON_MARAUDER", name: "Saffron Marauder", level: 30, hp: 670, attack: 56, defense: 33, xp: 388, gold: 23, secondsPerKill: 33, unlockLevel: 29, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.52, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.13, min: 1, max: 1 }] },
+  { id: "GLASS_DUNE_STRIDER", name: "Glass Dune Strider", level: 35, hp: 815, attack: 66, defense: 38, xp: 474, gold: 29, secondsPerKill: 36, unlockLevel: 34, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.12, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
+  { id: "MIRAGE_SHADE", name: "Mirage Shade", level: 38, hp: 905, attack: 72, defense: 41, xp: 521, gold: 32, secondsPerKill: 39, unlockLevel: 36, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.21, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.06, min: 1, max: 1 }] },
+  { id: "OBSERVATORY_KEEPER", name: "Observatory Keeper", level: 42, hp: 1090, attack: 79, defense: 50, xp: 622, gold: 38, secondsPerKill: 43, unlockLevel: 41, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "ASTRAL_SCRIPT", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.3, min: 1, max: 1 }] },
+  { id: "ROYAL_SANDGUARD", name: "Royal Sandguard", level: 45, hp: 1240, attack: 87, defense: 58, xp: 705, gold: 43, secondsPerKill: 47, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.51, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.08, min: 1, max: 1 }] },
   { id: "FROSTWOLF", name: "Frostwolf", level: 48, hp: 1220, attack: 88, defense: 55, xp: 710, gold: 43, secondsPerKill: 44, unlockLevel: 46, zone: "Frostmarch", areaId: "ZONE_011", drops: [{ itemId: "FROSTIRON", chance: 0.42, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.08, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.06, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_HATCHET", chance: 8e-3, min: 1, max: 1 }] },
   { id: "BELLWRAITH", name: "Bellwraith", level: 56, hp: 1580, attack: 106, defense: 68, xp: 920, gold: 55, secondsPerKill: 50, unlockLevel: 53, zone: "Frostmarch", areaId: "ZONE_012", drops: [{ itemId: "RIMEGLASS", chance: 0.36, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.1, min: 1, max: 1 }, { itemId: "BP_FROSTIRON_PICKAXE", chance: 9e-3, min: 1, max: 1 }] },
   { id: "CHOIR_HUNTER", name: "Choir Hunter", level: 66, hp: 2050, attack: 132, defense: 82, xp: 1180, gold: 70, secondsPerKill: 58, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_015", drops: [{ itemId: "FROSTIRON", chance: 0.5, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.28, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }, { itemId: "BULWARK_SIGIL", chance: 3e-3, min: 1, max: 1 }] },
@@ -43072,10 +43072,10 @@ var MONSTERS_RAW = [
   { id: "BLACKGLASS_MIRELING", name: "Blackglass Mireling", level: 72, hp: 2480, attack: 154, defense: 96, xp: 1450, gold: 86, secondsPerKill: 63, unlockLevel: 71, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.42, min: 1, max: 2 }, { itemId: "BLACKGLASS_CORE", chance: 0.08, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.12, min: 1, max: 1 }] },
   { id: "CINDER_TITAN", name: "Cinder Titan", level: 80, hp: 3200, attack: 185, defense: 118, xp: 1840, gold: 108, secondsPerKill: 72, unlockLevel: 78, zone: "Ashlands", drops: [{ itemId: "SUNSTONE_ORE", chance: 0.34, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.08, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.16, min: 1, max: 1 }, { itemId: "BOSSBANE_SIGIL", chance: 25e-4, min: 1, max: 1 }] },
   { id: "ASHEN_REVENANT", name: "Ashen Revenant", level: 88, hp: 4100, attack: 224, defense: 142, xp: 2320, gold: 136, secondsPerKill: 82, unlockLevel: 86, zone: "Ashlands", drops: [{ itemId: "BANNER_ASH", chance: 0.55, min: 1, max: 2 }, { itemId: "CINDER_HEART", chance: 0.1, min: 1, max: 1 }, { itemId: "REGENT_SIGIL", chance: 0.04, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.28, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.22, min: 1, max: 1 }] },
-  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.38, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.32, min: 1, max: 1 }, { itemId: "SCORPION_VENOM", chance: 0.04, min: 1, max: 1 }] },
-  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.48, min: 1, max: 2 }, { itemId: "AMBERGLASS", chance: 0.23, min: 1, max: 1 }, { itemId: "GLASSBOUND_CORE", chance: 0.12, min: 1, max: 1 }] },
-  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.34, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.16, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.2, min: 1, max: 1 }] },
-  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.32, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.36, min: 1, max: 1 }] },
+  { id: "DUSTVEIL_RUNNER", name: "Dustveil Runner", level: 32, hp: 750, attack: 67, defense: 33, xp: 450, gold: 28, secondsPerKill: 34, unlockLevel: 31, zone: "Sunscar", areaId: "ZONE_006", regionalAreaAutoUnlock: true, drops: [{ itemId: "DUNEWOOD", chance: 0.3, min: 1, max: 2 }, { itemId: "SUNSCALE", chance: 0.48, min: 1, max: 1 }] },
+  { id: "SANDPLATE_JUGGERNAUT", name: "Sandplate Juggernaut", level: 39, hp: 1060, attack: 77, defense: 63, xp: 630, gold: 39, secondsPerKill: 42, unlockLevel: 38, zone: "Sunscar", areaId: "ZONE_007", regionalAreaAutoUnlock: true, drops: [{ itemId: "SUNSTONE_ORE", chance: 0.56, min: 1, max: 2 }, { itemId: "GLASSBOUND_CORE", chance: 0.23, min: 1, max: 1 }] },
+  { id: "PRISM_HEXER", name: "Prism Hexer", level: 45, hp: 1190, attack: 99, defense: 51, xp: 780, gold: 46, secondsPerKill: 44, unlockLevel: 44, zone: "Sunscar", areaId: "ZONE_008", regionalAreaAutoUnlock: true, drops: [{ itemId: "AMBERGLASS", chance: 0.46, min: 1, max: 2 }, { itemId: "ASTRAL_SCRIPT", chance: 0.09, min: 1, max: 1 }, { itemId: "SUNSCALE", chance: 0.09, min: 1, max: 1 }] },
+  { id: "CROWN_EXECUTIONER", name: "Crown Executioner", level: 50, hp: 1590, attack: 114, defense: 77, xp: 1010, gold: 59, secondsPerKill: 51, unlockLevel: 49, zone: "Sunscar", areaId: "ZONE_010", regionalAreaAutoUnlock: true, drops: [{ itemId: "GLASSBOUND_CORE", chance: 0.43, min: 1, max: 1 }, { itemId: "AMBERGLASS", chance: 0.25, min: 1, max: 1 }, { itemId: "ASTRAL_SCRIPT", chance: 0.2, min: 1, max: 1 }] },
   { id: "RIME_BERSERKER", name: "Rime Berserker", level: 57, hp: 1700, attack: 120, defense: 66, xp: 1160, gold: 63, secondsPerKill: 49, unlockLevel: 56, zone: "Frostmarch", areaId: "ZONE_011", regionalAreaAutoUnlock: true, drops: [{ itemId: "FROSTIRON", chance: 0.48, min: 1, max: 2 }, { itemId: "RIME_RESIN", chance: 0.18, min: 1, max: 1 }, { itemId: "RIMEGLASS", chance: 0.1, min: 1, max: 1 }] },
   { id: "FROSTNEEDLE_BROOD", name: "Frostneedle Brood", level: 64, hp: 2080, attack: 135, defense: 81, xp: 1510, gold: 80, secondsPerKill: 52, unlockLevel: 63, zone: "Frostmarch", areaId: "ZONE_012", regionalAreaAutoUnlock: true, drops: [{ itemId: "WHITEPINE_LOG", chance: 0.35, min: 1, max: 2 }, { itemId: "RIMEGLASS", chance: 0.3, min: 1, max: 1 }, { itemId: "CHOIR_BLOOM", chance: 0.12, min: 1, max: 1 }] },
   { id: "CHOIR_DEFILER", name: "Choir Defiler", level: 70, hp: 2530, attack: 160, defense: 96, xp: 1910, gold: 99, secondsPerKill: 60, unlockLevel: 69, zone: "Frostmarch", areaId: "ZONE_013", regionalAreaAutoUnlock: true, drops: [{ itemId: "RIMEGLASS", chance: 0.35, min: 1, max: 2 }, { itemId: "CHOIR_BLOOM", chance: 0.19, min: 1, max: 1 }, { itemId: "RIME_RESIN", chance: 0.13, min: 1, max: 1 }] },
@@ -43749,7 +43749,7 @@ var FROSTFALL_EVENT = {
     closedTitle: "Frostfall festivities are ending",
     closedBody: "No new Frostfall Reputation, daily gifts, contracts, or activity drops can be earned. Completed rewards and shop purchases remain claimable during the grace period."
   },
-  dropRates: { combat: 0.17, gathering: 1.2, crafting: 30, boss: 250 },
+  dropRates: { combat: 0.14, gathering: 0.9, crafting: 6, boss: 175 },
   milestones: () => [
     { points: 400, reward: { kind: "title", id: "title_frostfall_guest", name: "Frostfall Guest", rarity: "common" } },
     { points: 1e3, reward: { kind: "emote", id: "emote_snowbell_ring", name: "Snowbell Ring", rarity: "rare" } },
@@ -43758,15 +43758,15 @@ var FROSTFALL_EVENT = {
     { points: 1e4, reward: { kind: "companion", id: "EVT_UNIT_009", name: "Frostbell Herald", rarity: "epic" } }
   ],
   objectives: [
-    { id: "winter_watch", name: "Winter Watch", description: "Defeat 300 ordinary enemies along the winter roads.", source: "combat", required: 300, rewardCurrency: 300, rewardPrestige: 1 },
-    { id: "winter_provisions", name: "Winter Provisions", description: "Spend 180 active minutes gathering festival supplies.", source: "gathering", required: 180, rewardCurrency: 280, rewardPrestige: 1 },
-    { id: "gift_orders", name: "Gift Orders", description: "Complete 12 crafting recipes for Frostfall.", source: "crafting", required: 12, rewardCurrency: 350, rewardPrestige: 1 },
-    { id: "winter_guardian", name: "Winter Guardian", description: "Defeat an eligible event boss.", source: "boss", required: 1, rewardCurrency: 500, rewardPrestige: 2 }
+    { id: "winter_watch", name: "Winter Watch", description: "Defeat 300 ordinary enemies along the winter roads.", source: "combat", required: 300, rewardCurrency: 240, rewardPrestige: 1 },
+    { id: "winter_provisions", name: "Winter Provisions", description: "Spend 180 active minutes gathering festival supplies.", source: "gathering", required: 180, rewardCurrency: 224, rewardPrestige: 1 },
+    { id: "gift_orders", name: "Gift Orders", description: "Complete 12 crafting recipes for Frostfall.", source: "crafting", required: 12, rewardCurrency: 280, rewardPrestige: 1 },
+    { id: "winter_guardian", name: "Winter Guardian", description: "Defeat an eligible event boss.", source: "boss", required: 1, rewardCurrency: 400, rewardPrestige: 2 }
   ],
   weeklyObjectives: [
-    { id: "weekly_winter_watch", name: "Roadkeeper", description: "Defeat 1,800 ordinary enemies this week.", source: "combat", required: 1800, rewardCurrency: 1e3, rewardPrestige: 2 },
-    { id: "weekly_provisions", name: "Festival Supplier", description: "Spend 900 active minutes gathering this week.", source: "gathering", required: 900, rewardCurrency: 950, rewardPrestige: 2 },
-    { id: "weekly_gifts", name: "Master Giftmaker", description: "Complete 50 crafting recipes this week.", source: "crafting", required: 50, rewardCurrency: 1150, rewardPrestige: 2 }
+    { id: "weekly_winter_watch", name: "Roadkeeper", description: "Defeat 1,800 ordinary enemies this week.", source: "combat", required: 1800, rewardCurrency: 700, rewardPrestige: 2 },
+    { id: "weekly_provisions", name: "Festival Supplier", description: "Spend 900 active minutes gathering this week.", source: "gathering", required: 900, rewardCurrency: 665, rewardPrestige: 2 },
+    { id: "weekly_gifts", name: "Master Giftmaker", description: "Complete 50 crafting recipes this week.", source: "crafting", required: 50, rewardCurrency: 805, rewardPrestige: 2 }
   ],
   shop: [
     { id: "frostfall_wave", reward: { kind: "emote", id: "emote_frostfall_wave", name: "Frostfall Wave", rarity: "rare" }, currency: "common", cost: 900, limit: 1 },
@@ -43781,7 +43781,7 @@ var FROSTFALL_EVENT = {
     { id: "gift_workshop", name: "Gift Workshop", description: "Craft decorations, gifts, and supplies for the festival.", bonusLabel: "+20% Frostbell Tokens from crafting", dropMultipliers: { crafting: 1.2 } },
     { id: "winter_champions", name: "Winter Champions", description: "Challenge powerful threats before they reach the celebrations.", bonusLabel: "+20% boss Frostbell Tokens", dropMultipliers: { boss: 1.2 } }
   ],
-  dailyGifts: [...gifts],
+  dailyGifts: gifts.map((gift) => ({ ...gift, rewardCurrency: Math.floor(gift.rewardCurrency * 0.8) })),
   communityEnabled: true,
   communityGoal: 1e5,
   communityMilestones: [
@@ -43923,7 +43923,7 @@ var FROSTFALL_EVENT2 = {
     closedTitle: "Frostfall festivities are ending",
     closedBody: "No new Frostfall Reputation, daily gifts, contracts, or activity drops can be earned. Completed rewards and shop purchases remain claimable during the grace period."
   },
-  dropRates: { combat: 0.17, gathering: 1.2, crafting: 30, boss: 250 },
+  dropRates: { combat: 0.14, gathering: 0.9, crafting: 6, boss: 175 },
   milestones: () => [
     { points: 400, reward: { kind: "title", id: "title_frostfall_guest", name: "Frostfall Guest", rarity: "common" } },
     { points: 1e3, reward: { kind: "emote", id: "emote_snowbell_ring", name: "Frostbell Cheer", rarity: "rare" } },
@@ -43936,15 +43936,15 @@ var FROSTFALL_EVENT2 = {
     { points: 1e4, reward: { kind: "companion", id: "EVT_UNIT_009", name: "Frostbell Herald", rarity: "epic" } }
   ],
   objectives: [
-    { id: "winter_watch", name: "Winter Watch", description: "Defeat 300 ordinary enemies along the winter roads.", source: "combat", required: 300, rewardCurrency: 300, rewardPrestige: 1 },
-    { id: "winter_provisions", name: "Winter Provisions", description: "Spend 180 active minutes gathering festival supplies.", source: "gathering", required: 180, rewardCurrency: 280, rewardPrestige: 1 },
-    { id: "gift_orders", name: "Gift Orders", description: "Complete 12 crafting recipes for Frostfall.", source: "crafting", required: 12, rewardCurrency: 350, rewardPrestige: 1 },
-    { id: "winter_guardian", name: "Winter Guardian", description: "Defeat an eligible event boss.", source: "boss", required: 1, rewardCurrency: 500, rewardPrestige: 2 }
+    { id: "winter_watch", name: "Winter Watch", description: "Defeat 300 ordinary enemies along the winter roads.", source: "combat", required: 300, rewardCurrency: 240, rewardPrestige: 1 },
+    { id: "winter_provisions", name: "Winter Provisions", description: "Spend 180 active minutes gathering festival supplies.", source: "gathering", required: 180, rewardCurrency: 224, rewardPrestige: 1 },
+    { id: "gift_orders", name: "Gift Orders", description: "Complete 12 crafting recipes for Frostfall.", source: "crafting", required: 12, rewardCurrency: 280, rewardPrestige: 1 },
+    { id: "winter_guardian", name: "Winter Guardian", description: "Defeat an eligible event boss.", source: "boss", required: 1, rewardCurrency: 400, rewardPrestige: 2 }
   ],
   weeklyObjectives: [
-    { id: "weekly_winter_watch", name: "Roadkeeper", description: "Defeat 1,800 ordinary enemies this week.", source: "combat", required: 1800, rewardCurrency: 1e3, rewardPrestige: 2 },
-    { id: "weekly_provisions", name: "Festival Supplier", description: "Spend 900 active minutes gathering this week.", source: "gathering", required: 900, rewardCurrency: 950, rewardPrestige: 2 },
-    { id: "weekly_gifts", name: "Master Giftmaker", description: "Complete 50 crafting recipes this week.", source: "crafting", required: 50, rewardCurrency: 1150, rewardPrestige: 2 }
+    { id: "weekly_winter_watch", name: "Roadkeeper", description: "Defeat 1,800 ordinary enemies this week.", source: "combat", required: 1800, rewardCurrency: 700, rewardPrestige: 2 },
+    { id: "weekly_provisions", name: "Festival Supplier", description: "Spend 900 active minutes gathering this week.", source: "gathering", required: 900, rewardCurrency: 665, rewardPrestige: 2 },
+    { id: "weekly_gifts", name: "Master Giftmaker", description: "Complete 50 crafting recipes this week.", source: "crafting", required: 50, rewardCurrency: 805, rewardPrestige: 2 }
   ],
   shop: [
     // Existing IDs and permanent rewards are preserved.
@@ -43985,7 +43985,7 @@ var FROSTFALL_EVENT2 = {
     { id: "gift_workshop", name: "Gift Workshop", description: "Craft decorations, gifts, and supplies for the festival.", bonusLabel: "+20% Frostbell Tokens from crafting", dropMultipliers: { crafting: 1.2 } },
     { id: "winter_champions", name: "Winter Champions", description: "Challenge powerful threats before they reach the celebrations.", bonusLabel: "+20% boss Frostbell Tokens", dropMultipliers: { boss: 1.2 } }
   ],
-  dailyGifts: [...gifts2],
+  dailyGifts: gifts2.map((gift) => ({ ...gift, rewardCurrency: Math.floor(gift.rewardCurrency * 0.8) })),
   communityEnabled: false,
   // Superseded by the guild-only Winter Hearth market; shared event track stays disabled.
   communityGoal: 1e5,
@@ -46564,6 +46564,7 @@ function characterNameError(value) {
 var QUICK_NAV_DESTINATIONS = [
   "Guild",
   "Quests",
+  "AdventurersJournal",
   "ResourceCodex",
   "Party",
   "Activity",
@@ -53228,7 +53229,7 @@ function projectOnlineEventRun(run, version, liveEventId, serverNow = Date.now()
     ...run.graph.generatorVersion === "event-route-v5-endurance-v2" && current ? { endurance: { normalRoomsCleared: Math.min(run.graph.preBossNodeCount, Math.max(0, current.kind === "boss" || run.phase === "failed" ? current.depth - 1 : current.depth)), maxNormalRooms: run.graph.preBossNodeCount }, practiceOnly: run.practiceOnly === true, ...run.prelaunchPractice ? { prelaunchPractice: true } : {} } : {},
     team: run.players.map((member, index) => {
       const state = run.persistentState.actors[member.id], companionId = (member.tags ?? []).find((tag) => tag.startsWith("companion:"))?.slice("companion:".length), bodyTag = (member.tags ?? []).find((tag) => tag.startsWith("body:"))?.slice("body:".length), bodyPresentation = bodyTag === "female" ? "female" : bodyTag === "male" ? "male" : void 0;
-      return { memberId: member.id, displayName: member.name, role: role(member.role), classId: member.classId ?? "", bodyPresentation, companionId, kind: index === 0 ? "controller" : "echo", effectiveLevel: member.level, currentHp: state?.hp ?? member.stats.maxHp, maximumHp: member.stats.maxHp, downed: state?.downed ?? false };
+      return { memberId: member.id, displayName: member.name, role: role(member.role), classId: member.classId ?? "", bodyPresentation, companionId, kind: index === 0 ? "controller" : member.id.startsWith("npc:qmode:") ? "npc" : "echo", effectiveLevel: member.level, currentHp: state?.hp ?? member.stats.maxHp, maximumHp: member.stats.maxHp, downed: state?.downed ?? false };
     }),
     options,
     mechanic,
@@ -53296,17 +53297,25 @@ var OnlineEventExpeditionRuntime = class {
       }
     }
     const seed = this.services.randomId() + this.services.randomId();
-    const selected2 = recruitEligibleEchoes({ serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles });
-    const selectedSources = selected2.map((echo) => raw2.find((item) => item.profileId === echo.profileId)).filter((value) => Boolean(value));
-    const scaling = definition.levelScaling, averageLobbyLevel = isFrostfallEventExpedition(definition.id) ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record.combatScalingLevel ?? record.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
-    const controller = freeze(record, averageLobbyLevel), snapshots = [controller, ...selectedSources.map((echo) => freeze(echo.record, averageLobbyLevel))], runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
-    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
-    const members = snapshots.map((snapshot, index) => {
-      if (index === 0) return { snapshot, sourceHash: onlineCoopLoadoutHash(record), profileId: null };
-      const chosen = selected2[index - 1], source = selectedSources[index - 1];
+    const recruitment = { serverSecret: seed, requestId: request.requestId, controllerAccountId: accountId, controllerRole: controllerForRole.readiness.role, controllerClassId: controllerForRole.classId, contentVersion: ONLINE_COOP_BALANCE_VERSION, nowMs: game.serverNow, profiles };
+    const allies = frostfall2 ? recruitQModeAllies({ ...recruitment, npcSnapshots: createQModeNpcAllies({ minimumLevel: requiredLevel, syncLevel: requiredLevel, controllerLevel: record.characterLevel }) }) : recruitEligibleEchoes(recruitment).map((echo) => ({ kind: "echo", snapshot: echo.snapshot, echo }));
+    const sourceFor = (ally) => raw2.find((item) => item.profileId === ally.echo?.profileId);
+    const selectedSources = allies.flatMap((ally) => {
+      if (ally.kind === "npc") return [];
+      const source = sourceFor(ally);
       if (!source) throw new GameplayError("echo_no_longer_eligible", 409);
-      return { snapshot, sourceHash: onlineCoopLoadoutHash(source.record), profileId: chosen.profileId };
+      return [source];
     });
+    const scaling = definition.levelScaling, averageLobbyLevel = frostfall2 ? requiredLevel : scaling ? Math.max(scaling.minLevel, Math.min(scaling.maxLevel, Math.round([record.combatScalingLevel ?? record.characterLevel, ...selectedSources.map((echo) => echo.record.combatScalingLevel ?? echo.record.characterLevel)].reduce((sum, level) => sum + level, 0) / (1 + selectedSources.length)))) : definition.minLevel;
+    const controller = freeze(record, averageLobbyLevel);
+    const members = [{ memberKind: "human", snapshot: controller, sourceHash: onlineCoopLoadoutHash(record), profileId: null }, ...allies.map((ally) => {
+      if (ally.kind === "npc") return { memberKind: "npc", snapshot: ally.snapshot, sourceHash: ally.snapshot.snapshotHash, profileId: null };
+      const source = sourceFor(ally);
+      if (!source || !ally.echo) throw new GameplayError("echo_no_longer_eligible", 409);
+      return { memberKind: "echo", snapshot: freeze(source.record, averageLobbyLevel), sourceHash: onlineCoopLoadoutHash(source.record), profileId: ally.echo.profileId };
+    })];
+    const snapshots = members.map((member) => member.snapshot), runId = this.services.randomId(), repository = new MemoryEventRunRepository(), domain = new EventExpeditionService(repository, seed);
+    const run = domain.start({ requestId: request.requestId, runId, accountId, eventId: definition.id, tier: selectedTier, practiceOnly, prelaunchPractice, activeLiveEventId: liveEventId, members: snapshots.map((snapshot) => ({ accountId: snapshot.accountId, characterId: snapshot.characterId, role: snapshot.readiness.role })), players: snapshots.map(player), nowMs: game.serverNow });
     return this.services.rpc("start_online_event_expedition_server_v1", { p_account_id: accountId, p_game_version: game.version, p_request_id: request.requestId, p_request_hash: hash, p_run_id: runId, p_live_event_id: liveEventId, p_private_state: { run, seed, liveEventId }, p_client_projection: projectOnlineEventRun(run, 1, liveEventId, game.serverNow), p_members: members, p_seed_hash: digest3(seed) });
   }
   async load(accountId, runId) {

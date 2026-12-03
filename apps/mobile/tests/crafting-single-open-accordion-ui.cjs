@@ -23,3 +23,14 @@ assert.match(card,/onPress=\{\(\)=>setExpanded\(true\)\}/);
 assert.match(card,/\[wantedQuantity,setWantedQuantity\]=useState\(1\)/,'changing accordion state must not wipe the quantity selection');
 assert.match(skills,/expandedToolId===tool\.id/,'gathering tools also stay one-expanded-at-a-time');
 console.log('PASS: crafting recipe accordion has one expanded card, with deep links and quantities preserved');
+
+// Regression: a six-recipe Ready now section must not lose two recipes when
+// Needs requirements and Locked are present (e.g. Aster-iron Ingot).
+assert.match(browser,/initialRecipeLimits:Record<RecipeGroupTone,number>=\{ready:12,needs:4,locked:4\}/);
+assert.match(browser,/group\.rows\.slice\(0,limits\[group\.tone\]\)/);
+assert.match(browser,/group\.rows\.length>limits\[group\.tone\]\?\x60\$\{limits\[group\.tone\]\}\/\$\{group\.rows\.length\}\x60:group\.rows\.length/);
+assert.match(browser,/group\.rows\.length>limits\[group\.tone\]\?<GameButton[^\n]+onPress=\{\(\)=>showMore\(group\.tone\)\}/);
+assert.match(browser,/setLimits\(current=>\(\{\.\.\.current,\[tone\]:current\[tone\]\+12\}\)\)/);
+assert.doesNotMatch(browser,/limit\/Math\.max\(1,groups\.length\)/);
+assert.match(browser,/readyOnly\?ready\.length===0:matching\.length===0/);
+console.log('PASS: independent crafting section limits, local pagination and empty craftable filter');

@@ -3,6 +3,7 @@ import {ActivityIndicator,AppState,Image,ImageBackground,Pressable,ScrollView,St
 import {FrostfallAmbient} from './FrostfallAmbient';
 import {GameButton} from './GameButton';
 import {Panel} from './Panel';
+import {ResourceIcon} from './ResourceIcon';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import type {GameState} from '../core/types';
 import {WINTER_HEARTH_DONATION_IDS,winterHearthDonationTrack,winterHearthUnlockedStock,winterHearthMaxDonation,winterHearthQuickDonation,winterHearthValidQuantity,type WinterHearthTrack} from '../core/winter-hearth-donations';
@@ -15,7 +16,7 @@ import {GameThemeScope,useGameTheme} from '../theme/ThemeContext';
 import {eventTheme} from '../theme/event-palette';
 import {winterHearthMarketSource,warmNextWinterHearthMarket} from '../theme/winter-hearth-market-assets';
 import {RECIPES} from '../content/skills';
-import {WINTER_HEARTH_LIGHT_RECIPE_IDS,winterHearthStageFromProgress} from '../core/winter-hearth-2026';
+import {WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID,WINTER_HEARTH_LIGHT_RECIPE_IDS,winterHearthStageFromProgress} from '../core/winter-hearth-2026';
 import {FROSTFALL_EVENT} from '../content/annual-events-v2';
 import {getWinterHearthGuildSnapshot,type WinterHearthGuildSnapshot,type WinterHearthDonationReceipt} from '../online/winter-hearth-guild';
 import {useGameplayText} from '../i18n/gameplay';
@@ -94,7 +95,7 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
  };
  const titleStyle={color:C.text,fontWeight:'800' as const,fontSize:15};
  const smallStyle={color:C.muted,fontSize:12,lineHeight:17};
- const renderTrack=(label:string,n:number,total:number,fill:string)=> <View style={s.trackWrap}><View style={s.row}><Text style={titleStyle}>{gl(label)}</Text><Text style={[smallStyle,{color:C.text,fontVariant:['tabular-nums']}]}>{fmt(n)} / {fmt(total)}</Text></View><View accessibilityRole="progressbar" accessibilityLabel={gl(label)} accessibilityValue={{min:0,max:total,now:Math.max(0,Math.min(total,n))}} style={[s.track,{backgroundColor:C.panel2,borderColor:C.line}]}><View style={[s.fill,{width:`${clamp(n/total*100)}%`,backgroundColor:fill}]}/></View></View>;
+ const renderTrack=(label:string,n:number,total:number,fill:string)=> <View style={s.trackWrap}><View style={s.row}><View style={{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:6}}>{label==='Christmas Lights'?<ResourceIcon resourceId={WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID} size={22}/>:null}<Text style={titleStyle}>{gl(label)}</Text></View><Text style={[smallStyle,{color:C.text,fontVariant:['tabular-nums']}]}>{fmt(n)} / {fmt(total)}</Text></View><View accessibilityRole="progressbar" accessibilityLabel={gl(label)} accessibilityValue={{min:0,max:total,now:Math.max(0,Math.min(total,n))}} style={[s.track,{backgroundColor:C.panel2,borderColor:C.line}]}><View style={[s.fill,{width:`${clamp(n/total*100)}%`,backgroundColor:fill}]}/></View></View>;
  return <View style={[s.screen,{backgroundColor:C.bg}]}>
   <View style={[s.header,{borderBottomColor:C.line,backgroundColor:C.panel}]}><GameButton compact tone="secondary" title={gl('← Guild Home')} onPress={onClose}/><Text style={[s.headerText,{color:C.accent}]}>{gl('Frostfall 2026')}</Text></View>
   <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -129,7 +130,7 @@ function WinterHearthContent({onClose,onOpenCrafting,scope,endsAtMs,state,accoun
    <GameModalHeader eyebrow={gl('WINTER HEARTH')} title={gl(donationTrack==='logs'?'Donate Logs':'Donate Christmas Lights')} onClose={()=>{if(!busy)setDonationTrack(null)}} closeDisabled={busy}/>
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:9,paddingBottom:6}}>
     <Text style={smallStyle}>{gl('Choose an unlocked resource in your inventory.')}</Text>
-    {WINTER_HEARTH_DONATION_IDS.filter(id=>winterHearthDonationTrack(id)===donationTrack).map(id=><Pressable key={id} accessibilityRole="button" accessibilityState={{selected:id===selected,disabled:maxFor(id)===0||busy}} disabled={maxFor(id)===0||busy} onPress={()=>{setSelected(id);setQuantity(String(winterHearthQuickDonation(donationTrack??'logs','preset',maxFor(id))))}} style={[s.recipe,{backgroundColor:id===selected?C.selection:C.panel2,borderColor:id===selected?C.accent:C.line,opacity:maxFor(id)===0?.5:1}]}><View style={s.row}><Text style={[titleStyle,{flex:1}]}>{itemName(id)}</Text><Text style={smallStyle}>{fmt(available(id))} {gl('available')}</Text></View></Pressable>)}
+    {WINTER_HEARTH_DONATION_IDS.filter(id=>winterHearthDonationTrack(id)===donationTrack).map(id=><Pressable key={id} accessibilityRole="button" accessibilityState={{selected:id===selected,disabled:maxFor(id)===0||busy}} disabled={maxFor(id)===0||busy} onPress={()=>{setSelected(id);setQuantity(String(winterHearthQuickDonation(donationTrack??'logs','preset',maxFor(id))))}} style={[s.recipe,{backgroundColor:id===selected?C.selection:C.panel2,borderColor:id===selected?C.accent:C.line,opacity:maxFor(id)===0?.5:1}]}><View style={s.row}><ResourceIcon resourceId={id} size={28}/><Text style={[titleStyle,{flex:1}]}>{itemName(id)}</Text><Text style={smallStyle}>{fmt(available(id))} {gl('available')}</Text></View></Pressable>)}
     <View style={s.row}><Text style={titleStyle}>{gl('Quantity')}</Text><Text style={smallStyle}>{gl('Maximum')}: {fmt(max)}</Text></View>
     <TextInput accessibilityLabel={gl('Donation quantity')} keyboardType="number-pad" maxLength={4} selectTextOnFocus editable={!busy&&max>0} value={quantity} onChangeText={value=>setQuantity(value.replace(/[^0-9]/g,'').slice(0,4))} style={[s.input,{color:C.text,borderColor:C.lineStrong,backgroundColor:C.panel}]}/>
     <View style={s.donationRow}>{[donationTrack==='logs'?250:50,'Half','Max'].map(p=><GameButton key={String(p)} style={s.flex} compact tone="secondary" title={gl(String(p))} disabled={busy||max<1} onPress={()=>setQuantity(String(winterHearthQuickDonation(donationTrack??'logs',p==='Max'?'Max':p==='Half'?'Half':'preset',max)))}/>)}</View>

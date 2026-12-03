@@ -130,8 +130,11 @@ export function inspectOwnedTrainingTools(row:Row,proof:Proof){
    result.push(Object.freeze({skill,tier,itemId,copyId,sourceRoll:JSON.parse(JSON.stringify(copy)) as Record<string,unknown>}));
   }
  }
- for(const tiers of Object.values(pointers))for(const id of Object.values(obj(tiers)))
-  if(!identifier(id)||!seen.has(id))return fail('orphan_tool_pointer');
+ const pointerIds=new Set<string>();
+ for(const tiers of Object.values(pointers))for(const id of Object.values(obj(tiers))){
+  if(!identifier(id)||!seen.has(id)||pointerIds.has(id))return fail('orphan_tool_pointer');
+  pointerIds.add(id);
+ }
  for(const [skill,itemId] of Object.entries(old)){
   if(!result.some(r=>r.skill===skill&&r.itemId===itemId))return fail('legacy_tool_mapping_required');
  }

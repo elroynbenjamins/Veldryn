@@ -77,3 +77,46 @@ assert.match(masteryProjection,/evidence.classId!==classId/);
 assert.doesNotMatch(mastery,/\bonCommand\b|\bfetch\(|\bAsyncStorage\b|supabase\./);
 assert.doesNotMatch(app,/CombinedClassMasteryV2|combined-class-mastery-preview-v2/);
 console.log('PASS: hidden single mastery UI, unchanged tab IDs, exact scope and unavailable evidence guard');
+
+
+const visuals=fs.readFileSync(path.join(root,'src/content/skill-effects-v2.ts'),'utf8');
+const effect=fs.readFileSync(path.join(root,'src/components/SkillEffectPreviewV2.tsx'),'utf8');
+const shapes=JSON.parse(visuals.match(/SKILL_EFFECT_SHAPES_V2=(.+) as const;/)[1]);
+const names=classes.flatMap(cls=>cls.a.map(skill=>skill[0]));
+assert.deepEqual(Object.keys(shapes).sort(),names.sort(),'Every current base skill must have a visual; no stale names');
+assert.equal(new Set(Object.values(shapes)).size,17);
+const palette=JSON.parse(visuals.match(/CLASS_EFFECT_COLORS_V2=(.+) as const;/)[1]);
+assert.equal(Object.keys(palette).length,9);
+assert.match(visuals,/EFFECT_BUDGET_V2=\{off:0,minimal:1,standard:5,enhanced:9\}/);
+assert.match(screen,/<SkillEffectPreviewV2 key=\{classId\+': '\+skill.name\}|<SkillEffectPreviewV2 key=\{classId\+':'\+skill.name\}/);
+assert.match(effect,/reduceMotionChanged/);
+assert.match(effect,/isReduceMotionEnabled/);
+assert.match(effect,/AppState.addEventListener/);
+assert.match(effect,/animation.current\?\.stop\(\)/);
+assert.match(effect,/generation.current===token/);
+assert.match(effect,/pointerEvents="none"/);
+assert.match(effect,/useNativeDriver:Platform.OS!=='web'/);
+assert.match(effect,/overflow:'hidden'/);
+assert.doesNotMatch(effect,/setInterval|\bfetch\(|\bAsyncStorage\b|supabase\./);
+assert.doesNotMatch(app,/SkillEffectPreviewV2/);
+console.log('PASS: base skill effect coverage, bounded quality, preview isolation and lifecycle contracts');
+
+
+const variants=JSON.parse(visuals.match(/SKILL_VARIANT_ACCENTS_V2=(.+) as const;/)[1]);
+const capstones=JSON.parse(visuals.match(/CAPSTONE_EFFECTS_V2=(.+) as const;/)[1]);
+assert.deepEqual(Object.keys(variants).sort(),names.sort());
+for(const cls of classes)for(const skill of cls.a){
+ assert.deepEqual(Object.keys(variants[skill[0]]).sort(),[...skill[2]].sort());
+ assert.equal(new Set(Object.values(variants[skill[0]])).size,3);
+}
+assert.equal(Object.values(variants).reduce((n,v)=>n+Object.keys(v).length,0),162);
+assert.deepEqual(Object.keys(capstones).sort(),classes.flatMap(cls=>cls.s.map(spec=>spec[1])).sort());
+assert.match(screen,/variant=\{unlocked\?skill.variants\[variantIndex\]:undefined\}/);
+assert.match(screen,/name=\{specialization.capstone\} capstone/);
+assert.match(effect,/View base effect/);
+assert.match(effect,/statusVisualV2\(status\)/);
+assert.match(effect,/status,showVariant,quality,progress/);
+const combatReview=fs.readFileSync(path.join(root,'src/components/CombatUiV2Review.tsx'),'utf8');
+assert.match(combatReview,/Illustrative effect samples, not active encounter statuses/);
+assert.match(combatReview,/status=\{statusSample\}/);
+console.log('PASS: variant, capstone and status preview coverage');

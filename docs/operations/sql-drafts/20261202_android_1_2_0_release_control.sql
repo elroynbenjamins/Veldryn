@@ -49,11 +49,11 @@ values (
   '1.2.0',
   'Refined Adventures',
   jsonb_build_array(
-    'Frostfall launches December 3 with refined snowfall, event presentation, Winter Hearth scaling and clearer seasonal reward details.',
+    'Frostfall features refined snowfall, seasonal loading artwork and festive music, Winter Hearth scaling and clearer reward details.',
     'Home, World, Character, gathering, storage, Settings, Faith, pets and quests use more compact, readable mobile layouts.',
     'Dungeon preparation is clearer, rewards are easier to inspect and reward totals are simpler to understand.',
     'Crafting and equipment screens provide clearer recipe, rarity, quality and bonus-roll information.',
-    'One-tap quest claims and improved Companion team selection make routine progression faster to manage.',
+    'A dedicated Journal and unified recurring quests make story progress and routine rewards easier to manage.',
     'Out-of-combat HP recovery and several stale-state and reward presentation paths are more reliable.',
     'Reduced redundant social, guild and dungeon requests improve everyday server efficiency.',
     jsonb_build_object(
@@ -72,7 +72,8 @@ values (
           'entries',jsonb_build_array(
             'Equipment crafting now uses a more compact production layout with clearer quantity, cost and action grouping.',
             'Cooking and Alchemy recipe rows are easier to scan on smaller phones and at larger text sizes.',
-            'Recipe search and filtering were consolidated to make large recipe lists easier to navigate.',
+            'Recipe search and filtering were consolidated to make large recipe lists easier to navigate, including craftable ingots.',
+            'Mining, Woodcutting and Fishing tool panels use a compact tier selector with clearer equipped and locked states.',
             'Equipment recipe details expose rarity, quality and possible bonus rolls more directly.'
           )
         ),
@@ -87,10 +88,12 @@ values (
         jsonb_build_object(
           'category','Content & Events',
           'entries',jsonb_build_array(
-            'Frostfall remains scheduled to begin December 3, 2026 at 00:00 UTC, with server-owned activation and claim windows.',
+            'Frostfall uses server-owned activation and claim windows. Seasonal loading artwork and festive startup and town music follow the published festival schedule.',
             'Winter Hearth launch logic, guild-size goal scaling, contribution presentation and seasonal bonus handling received additional release safeguards.',
             'Frostfall event and Aurora Hollow surfaces received refined snowfall, icy accents and improved combat readability.',
-            'Seasonal reward inspection was expanded across event trails, reward cards and milestone details.'
+            'Seasonal reward inspection was expanded across event trails, reward cards and milestone details.',
+            'Sunscar ordinary hunts have more distinct material specialties and alternate sources; combat stats, direct gold and XP are unchanged.',
+            'Christmas Lights, Frostbell Tokens and Aurora Chimes have distinct artwork, and missing material and Bondstone icons were corrected.'
           )
         ),
         jsonb_build_object(
@@ -99,6 +102,9 @@ values (
             'Home, World, Character, gathering and storage headers were compacted for better use of mobile screen space.',
             'Quest, Settings, Faith and pet screens received additional layout polish and clearer navigation.',
             'Personal quest rewards use a more direct one-tap claim flow while retaining non-blocking reward feedback.',
+            'The Journal is a standalone story and records destination; daily, weekly and monthly recurring quests are grouped in Quests.',
+            'Event, Guild Token and Dungeon Marks shops group rewards by category with clearer rarity and purchase details.',
+            'Profile customization separates identity, appearance and showcase controls into a more organized wardrobe.',
             'Dungeon preparation presents key information more directly, with rewards and drop rates available without an extra disclosure step.',
             'German, Spanish and Russian localization coverage and responsive text handling were expanded across recent screens.'
           )

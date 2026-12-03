@@ -8,6 +8,15 @@ import {progressionText} from './progression';
  * Columns: de, es, nl, it, fr, ru, tr. */
 type SevenLocales=readonly [string,string,string,string,string,string,string];
 export const questJournalUiRows={
+  "Journal": ["Tagebuch","Diario","Dagboek","Diario","Journal","Журнал","Günlük"],
+  "Chronicle": ["Chronik","Crónica","Kroniek","Cronaca","Chronique","Хроника","Kronik"],
+  "Records": ["Rekorde","Récords","Records","Record","Records","Рекорды","Rekorlar"],
+  "Quests": ["Quests","Misiones","Missies","Missioni","Quêtes","Задания","Görevler"],
+  "PERSONAL QUESTS": ["PERSÖNLICHE QUESTS","MISIONES PERSONALES","PERSOONLIJKE MISSIES","MISSIONI PERSONALI","QUÊTES PERSONNELLES","ЛИЧНЫЕ ЗАДАНИЯ","KİŞİSEL GÖREVLER"],
+  "PERSONAL QUEST": ["PERSÖNLICHE QUEST","MISIÓN PERSONAL","PERSOONLIJKE MISSIE","MISSIONE PERSONALE","QUÊTE PERSONNELLE","ЛИЧНОЕ ЗАДАНИЕ","KİŞİSEL GÖREV"],
+  "Daily, weekly and monthly quests and contracts": ["Tägliche, wöchentliche und monatliche Quests und Aufträge","Misiones y contratos diarios, semanales y mensuales","Dagelijkse, wekelijkse en maandelijkse missies en contracten","Missioni e contratti giornalieri, settimanali e mensili","Quêtes et contrats quotidiens, hebdomadaires et mensuels","Ежедневные, еженедельные и ежемесячные задания и контракты","Günlük, haftalık ve aylık görevler ve sözleşmeler"],
+  "Story chapters, discoveries and records": ["Geschichtskapitel, Entdeckungen und Rekorde","Capítulos de historia, descubrimientos y récords","Verhaalhoofdstukken, ontdekkingen en records","Capitoli della storia, scoperte e record","Chapitres de l’histoire, découvertes et records","Главы истории, открытия и рекорды","Hikâye bölümleri, keşifler ve rekorlar"],
+  "{count} chapter rewards ready": ["{count} Kapitelbelohnungen bereit","{count} recompensas de capítulo listas","{count} hoofdstukbeloningen klaar","{count} ricompense dei capitoli pronte","{count} récompenses de chapitre disponibles","{count} наград за главы готовы","{count} bölüm ödülü hazır"],
   "Skill XP": ["Fertigkeits-EP","EXP de habilidad","Vaardigheids-XP","PE abilità","XP de compétence","Опыт навыка","Beceri XP"],
   "Choose reward": ["Belohnung wählen","Elegir recompensa","Beloning kiezen","Scegli ricompensa","Choisir une récompense","Выбрать награду","Ödül seç"],
   "Choose": ["Wählen","Elegir","Kiezen","Scegli","Choisir","Выбрать","Seç"],

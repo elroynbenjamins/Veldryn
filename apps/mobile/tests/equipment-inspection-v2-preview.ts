@@ -28,10 +28,10 @@ assert.equal(ordered[0].priority,true);assert.equal(ordered[2].priority,false);
 
 const healingChange={stat:'forge_healing_power_pct',before:3,after:5,delta:2,unit:'relative_percent'};
 const withHealing={...p,comparison:{...p.comparison!,comparable:true as const,innate:[healingChange],baseStats:[],affixes:[],handConfigurationChanged:false,setChanged:false,combatPowerDelta:null,effectiveStatsCalculated:false as const}};
-assert.deepEqual(inspectionPresentationV2(withHealing,'fixture-b')?.groups[2].rows[0],{label:'Healing & shielding bonus',before:'3%',after:'5%',delta:'+2%',direction:'gain'});
+assert.deepEqual(inspectionPresentationV2(withHealing,'fixture-b')?.groups[2].rows[0],{label:OUTPUT_BONUS_LABELS_V2.healingAndShielding,before:'3%',after:'5%',delta:'+2%',direction:'gain'});
 assert.equal(inspectionPresentationV2(withHealing,'fixture-a')?.groups[2].rows[0].direction,'loss');
-assert.equal(formatImpactRowV2({stat:'forgeHealingPowerPct',before:.03,after:.05,delta:.02}).label,'Healing & shielding bonus');
-assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:.03,after:.05,delta:.02}).label,'Ability damage (direct & DoT)');
+assert.equal(formatImpactRowV2({stat:'forgeHealingPowerPct',before:.03,after:.05,delta:.02}).label,OUTPUT_BONUS_LABELS_V2.healingAndShielding);
+assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:.03,after:.05,delta:.02}).label,OUTPUT_BONUS_LABELS_V2.abilityDamage);
 const retired={stat:'shieldStrengthPct',before:0,after:.02,delta:.02};
 assert.equal(characterImpactPresentationV2({...focused,stats:[retired]},1,'fixture-b'),null);
 assert.equal(characterImpactPresentationV2({...focused,effects:[retired]},1,'fixture-b'),null);
@@ -40,3 +40,12 @@ const clean=characterImpactPresentationV2({...focused,stats:[...focused.stats,ze
 assert.deepEqual(clean?.ordered.map(v=>v.stat),ordered.map(v=>v.stat));
 assert.equal(clean?.effects.length,0);
 console.log('PASS: unified output labels and retired channel isolation');
+import {OUTPUT_BONUS_LABELS_V2,OUTPUT_BONUS_DESCRIPTIONS_V2} from '../src/core/equipment-crafting-v2-output-labels';
+const healingItem={...p.items[0],affixes:[{id:'forge_healing_power_pct',unit:'relative_percent',percent:5,grade:80}]};
+const single=inspectionPresentationV2({...p,items:[healingItem],comparison:null},healingItem.instanceId)!;
+assert.equal(single.groups.find(g=>g.title==='Random affixes')!.rows[0].label,'Healing & Shielding');
+assert.equal(formatImpactRowV2({stat:'forgeHealingPowerPct',before:.02,after:.05,delta:.03}).label,OUTPUT_BONUS_LABELS_V2.healingAndShielding);
+assert.equal(formatImpactRowV2({stat:'healingPower',before:100,after:110,delta:10}).label,'Healing power');
+assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:0,after:.05,delta:.05}).label,OUTPUT_BONUS_LABELS_V2.abilityDamage);
+assert(OUTPUT_BONUS_DESCRIPTIONS_V2.healingAndShielding.includes('shields'));
+assert(OUTPUT_BONUS_DESCRIPTIONS_V2.abilityDamage.includes('damage over time'));

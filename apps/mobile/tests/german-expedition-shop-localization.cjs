@@ -71,6 +71,7 @@ const expectedCopy=[
  'Expedition Marks','Permanent account currency','Shop not available yet','Refresh',
  'Weekly supplies reset Monday 00:00 UTC. Permanent collectibles do not rotate.',
  'Supplies','Collections','Owned','Unable to refresh the Dungeon Shop. Please retry.',
+ 'Companion Materials','Cosmetics','Pets','Resources & Materials',
  'Purchase confirmed. Refresh to view your balance and reward.','Already owned. No Marks spent.',
  'Purchase confirmed, but refresh failed. Reopen the shop to synchronize your account.',
  'Unable to confirm purchase. Refresh before retrying.',
@@ -163,4 +164,4 @@ for(const marker of [
  "t('Loading Expedition Shop…')",
  "t('Purchase confirmed. Reopen your inventory to refresh rewards.')",
 ])assert.ok(shell.includes(marker),'Expedition shell translation missing: '+marker);
-console.log('PASS: 24 guarded German Expedition Shop offers, 48 UI keys, eight-language readable benefit tiles, safe previews and a11y wiring');
+console.log('PASS: 24 guarded German Expedition Shop offers, 52 UI keys, eight-language readable benefit tiles, safe previews and a11y wiring');

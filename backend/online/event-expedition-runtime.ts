@@ -4,7 +4,8 @@ import {rebasedCombatLevelFromLegacyLevel as rebaseLevel} from '../../apps/mobil
 import {EVENT_EXPEDITIONS,eventTierMinLevel,eventTierRewardMarks,isFrostfallEventExpedition} from '../src/server/expeditions/content/event-expeditions';
 import {EventExpeditionService,MemoryEventRunRepository,eventBossMechanicProjection,eventMechanicProjection,eventObjectiveProjection,effectiveEventNode,type EventRun} from '../src/server/expeditions/event-service';
 import {resolveAndFreezeLoadout,type AuthoritativeLoadoutRecord,type FrozenLoadoutSnapshot} from '../src/server/coop/loadout-snapshots';
-import {recruitEligibleEchoes,type PublishedEcho} from '../src/server/coop/echo-recruitment';
+import {recruitEligibleEchoes,recruitQModeAllies,type QModeAlly,type PublishedEcho} from '../src/server/coop/echo-recruitment';
+import {createQModeNpcAllies} from '../src/server/coop/qmode-npc-allies';
 import {projectCombatReplay} from '../src/server/coop/combat-replay-projection';
 import {publicCoopRoomOutcome} from '../src/server/coop/qmode-public-projection';
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
@@ -47,7 +48,7 @@ export function projectOnlineEventRun(run:EventRun,version:number,liveEventId:st
   runId:run.id,eventExpeditionId:run.eventId,tier:run.tier??1,liveEventId,eventName:definition.eventName,dungeonName:definition.name,phase:run.phase,
   stateVersion:version,decisionId:run.currentNodeId,decisionRevision:version,
   ...(run.graph.generatorVersion==='event-route-v5-endurance-v2'&&current?{endurance:{normalRoomsCleared:Math.min(run.graph.preBossNodeCount,Math.max(0,current.kind==='boss'||run.phase==='failed'?current.depth-1:current.depth)),maxNormalRooms:run.graph.preBossNodeCount},practiceOnly:run.practiceOnly===true,...(run.prelaunchPractice?{prelaunchPractice:true as const}:{})}:{}),
-  team:run.players.map((member,index)=>{const state=run.persistentState.actors[member.id],companionId=(member.tags??[]).find(tag=>tag.startsWith('companion:'))?.slice('companion:'.length),bodyTag=(member.tags??[]).find(tag=>tag.startsWith('body:'))?.slice('body:'.length),bodyPresentation=bodyTag==='female'?'female' as const:bodyTag==='male'?'male' as const:undefined;return{memberId:member.id,displayName:member.name,role:role(member.role),classId:member.classId??'',bodyPresentation,companionId,kind:index===0?'controller' as const:'echo' as const,effectiveLevel:member.level,currentHp:state?.hp??member.stats.maxHp,maximumHp:member.stats.maxHp,downed:state?.downed??false};}),
+  team:run.players.map((member,index)=>{const state=run.persistentState.actors[member.id],companionId=(member.tags??[]).find(tag=>tag.startsWith('companion:'))?.slice('companion:'.length),bodyTag=(member.tags??[]).find(tag=>tag.startsWith('body:'))?.slice('body:'.length),bodyPresentation=bodyTag==='female'?'female' as const:bodyTag==='male'?'male' as const:undefined;return{memberId:member.id,displayName:member.name,role:role(member.role),classId:member.classId??'',bodyPresentation,companionId,kind:index===0?'controller' as const:member.id.startsWith('npc:qmode:')?'npc' as const:'echo' as const,effectiveLevel:member.level,currentHp:state?.hp??member.stats.maxHp,maximumHp:member.stats.maxHp,downed:state?.downed??false};}),
   options,mechanic,objective,bossMechanic,bossRecap,lastCombat:projectCombatReplay(run.lastResolution),lastRoomOutcome:publicCoopRoomOutcome(run.lastResolution?.nodeId,run.lastResolution?.result.summary),settlement:{status:run.settlement,rewardMarks:run.rewardMarks??(run.practiceOnly?0:promotedEventCurrency(liveEventId,eventTierRewardMarks(definition,run.tier??1)+mechanic.rewardBonus+objective.rewardBonus,serverNow))},
  };
 }
@@ -101,16 +102,21 @@ export class OnlineEventExpeditionRuntime{
    try{profiles.push({profileId:echo.profileId,sourceAccountId:echo.sourceAccountId,publishedAtMs:echo.publishedAtMs,optedIn:true,contentVersion:ONLINE_COOP_BALANCE_VERSION,blockedAccountIds:[],snapshot:freeze(echo.record)});}catch{continue;}
   }
   const seed=this.services.randomId()+this.services.randomId();
-  const selected=recruitEligibleEchoes({serverSecret:seed,requestId:request.requestId,controllerAccountId:accountId,controllerRole:controllerForRole.readiness.role,controllerClassId:controllerForRole.classId,contentVersion:ONLINE_COOP_BALANCE_VERSION,nowMs:game.serverNow,profiles});
-  const selectedSources=selected.map(echo=>raw.find(item=>item.profileId===echo.profileId)).filter((value):value is Echo=>Boolean(value));
-  const scaling=definition.levelScaling,averageLobbyLevel=isFrostfallEventExpedition(definition.id)?requiredLevel:scaling?Math.max(scaling.minLevel,Math.min(scaling.maxLevel,Math.round([record.combatScalingLevel??record.characterLevel,...selectedSources.map(echo=>echo.record.combatScalingLevel??echo.record.characterLevel)].reduce((sum,level)=>sum+level,0)/(1+selectedSources.length)))):definition.minLevel;
-  const controller=freeze(record,averageLobbyLevel),snapshots=[controller,...selectedSources.map(echo=>freeze(echo.record,averageLobbyLevel))],runId=this.services.randomId(),repository=new MemoryEventRunRepository(),domain=new EventExpeditionService(repository,seed);
+  const recruitment={serverSecret:seed,requestId:request.requestId,controllerAccountId:accountId,controllerRole:controllerForRole.readiness.role,controllerClassId:controllerForRole.classId,contentVersion:ONLINE_COOP_BALANCE_VERSION,nowMs:game.serverNow,profiles};
+  const allies:ReadonlyArray<QModeAlly>=frostfall
+   ?recruitQModeAllies({...recruitment,npcSnapshots:createQModeNpcAllies({minimumLevel:requiredLevel,syncLevel:requiredLevel,controllerLevel:record.characterLevel})})
+   :recruitEligibleEchoes(recruitment).map(echo=>({kind:'echo',snapshot:echo.snapshot,echo}));
+  const sourceFor=(ally:QModeAlly)=>raw.find(item=>item.profileId===ally.echo?.profileId);
+  const selectedSources=allies.flatMap(ally=>{if(ally.kind==='npc')return [];const source=sourceFor(ally);if(!source)throw new GameplayError('echo_no_longer_eligible',409);return [source];});
+  const scaling=definition.levelScaling,averageLobbyLevel=frostfall?requiredLevel:scaling?Math.max(scaling.minLevel,Math.min(scaling.maxLevel,Math.round([record.combatScalingLevel??record.characterLevel,...selectedSources.map(echo=>echo.record.combatScalingLevel??echo.record.characterLevel)].reduce((sum,level)=>sum+level,0)/(1+selectedSources.length)))):definition.minLevel;
+  const controller=freeze(record,averageLobbyLevel);
+  const members=[{memberKind:'human',snapshot:controller,sourceHash:onlineCoopLoadoutHash(record),profileId:null},...allies.map(ally=>{
+   if(ally.kind==='npc')return {memberKind:'npc',snapshot:ally.snapshot,sourceHash:ally.snapshot.snapshotHash,profileId:null};
+   const source=sourceFor(ally);if(!source||!ally.echo)throw new GameplayError('echo_no_longer_eligible',409);
+   return {memberKind:'echo',snapshot:freeze(source.record,averageLobbyLevel),sourceHash:onlineCoopLoadoutHash(source.record),profileId:ally.echo.profileId};
+  })];
+  const snapshots=members.map(member=>member.snapshot),runId=this.services.randomId(),repository=new MemoryEventRunRepository(),domain=new EventExpeditionService(repository,seed);
   const run=domain.start({requestId:request.requestId,runId,accountId,eventId:definition.id,tier:selectedTier,practiceOnly,prelaunchPractice,activeLiveEventId:liveEventId,members:snapshots.map(snapshot=>({accountId:snapshot.accountId,characterId:snapshot.characterId,role:snapshot.readiness.role})),players:snapshots.map(player),nowMs:game.serverNow});
-  const members=snapshots.map((snapshot,index)=>{
-   if(index===0)return {snapshot,sourceHash:onlineCoopLoadoutHash(record),profileId:null};
-   const chosen=selected[index-1],source=selectedSources[index-1];if(!source)throw new GameplayError('echo_no_longer_eligible',409);
-   return {snapshot,sourceHash:onlineCoopLoadoutHash(source.record),profileId:chosen.profileId};
-  });
   return this.services.rpc('start_online_event_expedition_server_v1',{p_account_id:accountId,p_game_version:game.version,p_request_id:request.requestId,p_request_hash:hash,p_run_id:runId,p_live_event_id:liveEventId,p_private_state:{run,seed,liveEventId},p_client_projection:projectOnlineEventRun(run,1,liveEventId,game.serverNow),p_members:members,p_seed_hash:digest(seed)});
  }
  async load(accountId:string,runId:string){

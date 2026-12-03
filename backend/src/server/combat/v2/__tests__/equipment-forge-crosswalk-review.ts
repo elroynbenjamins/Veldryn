@@ -22,8 +22,8 @@ assert.deepEqual(audited.candidates,[{
 }]);
 assert.ok(audited.issues.some(issue=>issue.code==='snapshot_untrusted'));
 assert.ok(audited.issues.some(issue=>issue.code==='range_policy_unreconciled'));
-assert.equal(Object.keys(EQUIPMENT_AFFIXES_V2).length,13,
- 'Do not pretend the new 17-stat proposal is an already-active compiler');
+assert.equal(Object.keys(EQUIPMENT_AFFIXES_V2).length,16,
+ 'The compatibility resolver includes three later Forge channels; this historical audit still cannot activate them');
 
 const copied=(patch:Partial<UntrustedForgeSnapshotV2>)=>({...base,...patch});
 const slot=auditUntrustedForgeRollCrosswalkV2(copied({slot:'boots'}));

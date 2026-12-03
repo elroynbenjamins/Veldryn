@@ -17,7 +17,7 @@ import {professionMasteryHallSummary} from '../core/profession-mastery-presentat
 import {MasteryHallPanel} from '../components/MasteryHallPanel';
 
 export type JournalDestination='Collections'|'Profile'|'Bestiary';
-export function AdventurersJournalScreen({state,onNavigate}:{state:GameState;onNavigate:(destination:JournalDestination)=>void}){
+export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{state:GameState;onNavigate:(destination:JournalDestination)=>void;embedded?:boolean}){
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackTiles=width<355||Math.max(fontScale,state.settings.textScale??1)>=1.3;
   const [showMastery,setShowMastery]=useState(false),[showRecords,setShowRecords]=useState(false),[showAchievementInfo,setShowAchievementInfo]=useState(false);
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
@@ -41,7 +41,7 @@ export function AdventurersJournalScreen({state,onNavigate}:{state:GameState;onN
  const nextAchievement=useMemo(()=>JOURNAL_ACHIEVEMENTS_V42.filter(row=>journal?.unlockedAchievements?.[row.id]===undefined).map(row=>({row,progress:Math.max(0,metrics[row.metricKey]??0)})).sort((a,b)=>b.progress/b.row.target-a.progress/a.row.target)[0],[journal,metrics]);
  const discoveryPercent=codexTotal?Math.round(codexDiscovered/codexTotal*100):100;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <View style={s.journalHeader}><Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>
+  <View style={s.journalHeader}>{!embedded?<Text accessibilityRole="header" style={s.heading}>{t("Adventurer's Journal")}</Text>:null}
   <View style={[s.accountTotal,stackTiles&&s.accountTotalStack]}><Text style={s.overline}>{t("Account Progress")}</Text><Text style={s.accountLevels}>{(currentLevels+reserveLevels).toLocaleString(language)}</Text></View>
   <View style={[s.stats,stackTiles&&s.statsStack]}>
     <View style={s.stat}><Text style={s.statValue}>{earnedAchievements}<Text style={s.statTotal}>/{JOURNAL_ACHIEVEMENTS_V42.length}</Text></Text><Text style={s.statLabel}>{t("ACHIEVEMENTS")}</Text></View>

@@ -15,6 +15,7 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Crafting event earnings: {remaining}/{limit} recipes left today (UTC). Weekly progress continues.": ["Доход события за ремесло: сегодня осталось {remaining}/{limit} рецептов (UTC). Недельный прогресс продолжается.","Etkinlik üretim kazancı: bugün {remaining}/{limit} tarif kaldı (UTC). Haftalık ilerleme devam eder."],
   "Apple account": ["Аккаунт Apple","Apple hesabı"],
   "Sign in with Apple": ["Войти через Apple","Apple ile giriş yap"],
   "Link Apple to keep your progress.": ["Привяжите Apple, чтобы сохранить прогресс.","İlerlemeni korumak için Apple hesabını bağla."],

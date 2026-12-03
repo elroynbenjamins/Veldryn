@@ -8,6 +8,9 @@ import {createTranslator} from './translator';
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
 export const profileTranslationRows = {
+  "Owned": ["Im Besitz","En propiedad","In bezit","Posseduti","Possédés"],
+  "All": ["Alle","Todos","Alles","Tutti","Tous"],
+  "No complete sets owned yet.": ["Noch keine vollständigen Sets im Besitz.","Todavía no tienes conjuntos completos.","Je hebt nog geen complete sets.","Non possiedi ancora set completi.","Vous ne possédez encore aucun ensemble complet."],
   "Static cosmetics": ["Statische kosmetische Gegenstände","Cosméticos estáticos","Statische cosmetica","Cosmetici statici","Cosmétiques statiques"],
   "Premium animated sets": ["Animierte Premium-Sets","Conjuntos animados premium","Premium geanimeerde sets","Set animati premium","Ensembles animés premium"],
   "Animated sets": ["Animierte Sets","Conjuntos animados","Geanimeerde sets","Set animati","Ensembles animés"],

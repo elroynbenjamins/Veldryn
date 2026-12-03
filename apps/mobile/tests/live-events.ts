@@ -7,7 +7,7 @@ import {unlockCombatCompanion} from '../src/core/combat-companions';
 import {canUseProfileCosmetic,profileCosmeticReleased} from '../src/core/profile-cosmetics';
 import {profileRewardSource} from '../src/core/profile-customization';
 import {executeGameCommand} from '../src/core/game-commands';
-import {EVENT_BOND_CANDY_MATERIAL_CAP,eventBondCandyMaterialUses,canAnnounceLiveEventStart,acceptEventContract,activeLiveEvent,applyEventDiscoveries,applyEventDrops,chooseEventProject,claimAllEventMilestones,claimEventDailyGift,claimEventDiscovery,claimEventReward,consumeEventCandy,availableEventRepeatCaches,eventCandyStatus,eventCollectionJournal,eventContractBoard,eventDailyGift,eventEffectiveDropRate,eventLifecycle,eventPrestigeBalance,eventProgress,eventRewardClaimed,eventRewardOwned,eventShopOffers,eventOfferPurchaseCount,purchaseEventOffer,setLocalEventEnabled} from '../src/core/live-events';
+import {EVENT_BOND_CANDY_MATERIAL_CAP,eventBondCandyMaterialUses,canAnnounceLiveEventStart,acceptEventContract,activeLiveEvent,applyEventDiscoveries,applyEventDrops,chooseEventProject,claimAllEventMilestones,claimEventDailyGift,claimEventDiscovery,claimEventReward,consumeEventCandy,availableEventRepeatCaches,eventCandyStatus,eventCollectionJournal,eventContractBoard,eventDailyGift,eventEffectiveDropRate,grantEventActivity,timedEventRewards,frostfallCraftReputationUnitsRemaining,eventLifecycle,eventPrestigeBalance,eventProgress,eventRewardClaimed,eventRewardOwned,eventShopOffers,eventOfferPurchaseCount,purchaseEventOffer,setLocalEventEnabled} from '../src/core/live-events';
 
 function ok(condition:boolean,message:string){if(!condition)throw new Error(message);}
 
@@ -224,8 +224,31 @@ for(let day=0;day<24;day++){
  frostGiftJourney=claimEventDailyGift(frostGiftJourney,at);
  ok(eventDailyGift(frostGiftJourney,at)?.claimed===true,'Frostfall daily gifts are one claim per UTC day');
 }
-ok(eventProgress(frostGiftJourney,frostId)===4609,'All 24 Frostfall gifts grant exactly 4,609 Reputation after -25% adjustment');
+ok(eventProgress(frostGiftJourney,frostId)===3690,'All 24 Frostfall gifts grant 3,690 Reputation after friendly rebalance and -25% adjustment');
 ok(eventPrestigeBalance(frostGiftJourney,frostId)===3,'Three Day-7 gifts grant exactly 3 unmodified Aurora Chimes');
 ok(!eventDailyGift(frostGiftJourney,frostGiftEndMs),'No new Frostfall gift may be generated during the claim-only period');
 
 console.log(JSON.stringify({status:'PASS',event:'Veilbreak',progress:eventProgress(state,eventId)},null,2));
+
+// Frostfall: one account-wide daily allowance, including timed offline crafting.
+const balanceAt=Date.UTC(2026,11,4,12),balanceNext=balanceAt+86400000;
+let capState=createCharacter(newGame(balanceAt),'IRONWARDEN','Frostfall cap');
+capState={...capState,account:{...capState.account,liveEvent:{eventId:frostId,enabled:true,startsAtMs:frostGiftStartMs,endsAtMs:frostGiftEndMs,graceEndsAtMs:Date.UTC(2026,11,29)},eventProgressById:{[frostId]:6000},eventCurrencyBalanceById:{[frostId]:6000}}};
+const baseRate=eventEffectiveDropRate(capState,frostId,'crafting',balanceAt);
+ok(liveEventDef(frostId)!.dropRates.crafting===6,'Frostfall direct crafting rate must remain at the rebalanced base');
+capState=grantEventActivity(capState,'crafting',balanceAt,200);
+const capProgress=eventProgress(capState,frostId);
+ok(Math.abs(capProgress-6000-100*baseRate)<1,'Bulk crafting awards at most the first 100 recipes and keeps existing reputation');
+ok(frostfallCraftReputationUnitsRemaining(capState,frostId,balanceAt)===0,'Daily account allowance is exhausted');
+ok(capState.account.eventPeriodActivityById?.[`${frostId}:day:2026-12-04`]?.crafting===200,'All recipes still count towards weekly contracts');
+const noExtra=grantEventActivity(capState,'crafting',balanceAt+1,500);
+ok(eventProgress(noExtra,frostId)===capProgress,'Repeated batches cannot bypass the allowance');
+const cross=timedEventRewards(noExtra,'crafting',[balanceAt+2,balanceNext,balanceNext+1]).eventDrops!;
+ok(cross.length===2&&cross[0].quantity===0&&cross[0].units===1&&cross[1].quantity>0&&cross[1].units===2,'Timed offline crafting follows actual UTC earning days');
+ok(frostfallCraftReputationUnitsRemaining(noExtra,frostId,balanceNext)===100,'UTC midnight resets allowance');
+const next=applyEventDrops(noExtra,cross);
+ok(eventProgress(next,frostId)===capProgress+cross[1].quantity,'Offline reward settlement and progress match');
+
+// Verify the cap is shared by the same account even when the active character changes.
+const otherCharacter={...noExtra,character:{...noExtra.character!,id:'frostfall-other-character'}};
+ok(eventProgress(grantEventActivity(otherCharacter,'crafting',balanceAt+3,20),frostId)===capProgress,'Switching characters cannot reset the account-wide allowance');

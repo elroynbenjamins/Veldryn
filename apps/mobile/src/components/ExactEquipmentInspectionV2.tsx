@@ -5,6 +5,7 @@ import {spacing,typography} from '../theme/theme';
 import {GEAR_RARITIES} from '../core/item-rarity';
 import {inspectionPresentationV2,inspectionLocationV2,type InspectionV2} from '../core/equipment-crafting-v2-inspection-preview';
 import {characterImpactPresentationV2,type CharacterImpactV2} from '../core/equipment-crafting-v2-impact-preview';
+import {OUTPUT_BONUS_LABELS_V2,OUTPUT_BONUS_DESCRIPTIONS_V2} from '../core/equipment-crafting-v2-output-labels';
 import {ItemArtwork} from './ItemArtwork';
 import {GameButton} from './GameButton';
 export function ExactEquipmentInspectionV2({payload,selectedId,impact}:{payload:InspectionV2;selectedId:string;impact?:CharacterImpactV2}){
@@ -16,6 +17,7 @@ export function ExactEquipmentInspectionV2({payload,selectedId,impact}:{payload:
  const model=inspectionPresentationV2(payload,selectedId);
  if(!model)return <Text style={{color:C.warning}}>Exact item data unavailable.</Text>;
  const {selected,other,comparable,groups}=model;
+ const visibleLabels=showImpact&&projected?projected.ordered.filter(r=>showSame||r.direction!=='same').map(r=>r.label):groups.flatMap(g=>g.rows.filter(r=>!comparable||showSame||r.direction!=='same').map(r=>r.label));
  const summaryColor=model.gains&&model.losses?C.warning:model.gains?C.good:model.losses?C.bad:C.muted;
  const header=(item:typeof selected,title:string)=><View style={[s.item,{borderColor:C.line,backgroundColor:C.panel2}]}><Text style={[typography.caption,{color:C.muted}]}>{title}</Text><View style={s.line}><ItemArtwork itemId={item.itemId} size={36}/><View style={s.flex}><Text style={[typography.bodyStrong,{color:GEAR_RARITIES.find(r=>r.id===item.rarity)?.color??C.text}]}>{item.name}</Text><Text style={[typography.caption,{color:C.text}]}>T{item.tier} · {item.rarity} · Q{item.quality}%</Text></View></View><Text style={[typography.caption,{color:C.muted}]}>{inspectionLocationV2(item.location)} · Lv {item.wearLevel}{item.classRestriction?' · '+item.classRestriction:''}</Text></View>;
  return <View style={[s.panel,{borderColor:C.line,backgroundColor:C.panel}]}>
@@ -36,6 +38,7 @@ export function ExactEquipmentInspectionV2({payload,selectedId,impact}:{payload:
    <Text style={[typography.bodyStrong,{color:C.text}]}>Set bonus changes</Text>
    {projected.sets.length?projected.sets.map(set=><View key={set.setId} style={[s.item,{borderColor:C.line,backgroundColor:C.panel2}]}><Text style={[typography.bodyStrong,{color:C.text,textTransform:'capitalize'}]}>{set.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{set.before} → {set.after}{set.memberCount?'/'+set.memberCount:''} pieces</Text>{!set.thresholdsVerified?<Text style={[typography.caption,{color:C.warning}]}>Thresholds unverified</Text>:null}{set.milestones.map(m=><View key={m.pieces} style={s.section}><Text style={[typography.bodyStrong,{color:m.change==='gained'?C.good:m.change==='lost'?C.bad:C.muted}]}>{m.change==='gained'?'↑ Gained':m.change==='lost'?'↓ Lost':m.afterReached?'Reached':'Locked'} · {m.pieces}-piece</Text><Text style={[typography.caption,{color:C.text}]}>{m.description}</Text><Text style={[typography.caption,{color:C.muted}]}>{m.staticCandidate?'Static candidate · not live':'Effect pending · not live'}</Text></View>)}</View>):<Text style={[typography.caption,{color:C.muted}]}>No set membership</Text>}
   </View>:null}
+  {Object.entries(OUTPUT_BONUS_LABELS_V2).filter(([,label])=>visibleLabels.includes(label)).map(([key,label])=><View key={key} style={s.section}><Text style={[typography.caption,{color:C.text}]}>{label}</Text><Text style={[typography.caption,{color:C.muted}]}>{OUTPUT_BONUS_DESCRIPTIONS_V2[key as keyof typeof OUTPUT_BONUS_DESCRIPTIONS_V2]}</Text></View>)}
   <Text style={[typography.caption,{color:C.muted}]}>Review only · CP not calculated · percentage points (pp) differ from relative %.</Text>
  </View>;
 }

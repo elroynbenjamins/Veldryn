@@ -24,12 +24,12 @@ assert.match(skills,/<GatheringToolLoadoutPanel state=\{state\} skillId=\{gather
  'Gathering skills must use the reviewed tier-first tool panel');
 assert.match(toolPanel,/small=width<360\|\|fontScale>=1\.3/,
  'Tool tiers must scale for narrow phones and large text');
-assert.match(toolPanel,/tier:\{minWidth:0,minHeight:72/,
- 'Tier buttons need full-size touch targets without overflowing narrow screens');
-assert.match(toolPanel,/const \[opened,setOpened\]=useState<Tier\|null>\(null\)/,
- 'Only the four tier selectors should be visible before a player inspects a tier');
-assert.match(toolPanel,/expanded=\{opened===tool\.tier\}/,
- 'Each tier must announce expanded/collapsed state');
+assert.match(toolPanel,/tier:\{flexGrow:1,minWidth:65,minHeight:64/,
+ 'Tier selectors retain full-size touch targets');
+assert.match(toolPanel,/<ScrollView ref=\{selector\} horizontal nestedScrollEnabled/,
+ 'Tier selector scrolls horizontally rather than growing vertically');
+assert.match(toolPanel,/accessibilityState=\{\{selected:isSelected\}\}/,
+ 'Each selector announces its selection independently of equipped state');
 assert.match(toolPanel,/minHeight:44/,
  'Tier details and tabs must preserve minimum 44px touch targets');
 assert.match(disclosure,/minHeight:44/, 'Disclosure actions must be large enough for touch');

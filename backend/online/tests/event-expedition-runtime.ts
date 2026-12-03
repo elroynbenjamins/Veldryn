@@ -6,7 +6,7 @@ import type {ClassId,GameState} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout} from '../coop-loadout';
 import {OnlineEventExpeditionRuntime,projectOnlineEventRun} from '../event-expedition-runtime';
 import {EVENT_EXPEDITIONS} from '../../src/server/expeditions/content/event-expeditions';
-import {seasonalEventExpeditionInfo} from '../../../apps/mobile/src/core/coop-event-expeditions';
+import {seasonalEventExpeditionInfo,presentEventExpeditionRun} from '../../../apps/mobile/src/core/coop-event-expeditions';
 import {EventExpeditionService,MemoryEventRunRepository,effectiveEventNode,eventBossMechanicProjection} from '../../src/server/expeditions/event-service';
 import {FROSTFALL_ENDURANCE_GENERATOR} from '../../src/server/expeditions/frostfall-endurance';
 import {launchPlayer} from '../../src/server/combat/content/launch-combat';
@@ -124,7 +124,7 @@ async function main(){
  const controllerRecord=deriveOnlineCoopLoadout('00000000-0000-4000-8000-000000000001',controllerState,7);
  const echoRecords=echoStates.map((state,index)=>deriveOnlineCoopLoadout(`00000000-0000-4000-8000-00000000000${index+2}`,state,3));
  let liveEvent:{eventId:string;enabled:boolean;startsAtMs:number;endsAtMs:number;modules?:string[]}={eventId:'EVT_ANNUAL_006_2026',enabled:true,startsAtMs:now-60_000,endsAtMs:now+60_000};
- let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0;
+ let previewGrant:unknown=null,previewRpcUnavailable=false,budgetReads=0,availableEchoes=echoRecords,dailyBudget=0;
  let stored:{stateVersion:number;eventCursor:number;privateState:any;clientProjection:any;serverNow:number}|undefined;
  let frozenControllerSnapshot:{revision:number;characterId:string;accountId:string;snapshotHash:string}|undefined;
  const randomIds=['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333'];
@@ -133,9 +133,9 @@ async function main(){
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
    if(name==='read_online_coop_receipt_server_v1')return null as T;
    if(name==='frostfall_prelaunch_practice_event_server_v1'){assert.equal(args.p_account_id,controllerRecord.accountId);if(previewRpcUnavailable)throw new Error('missing_rpc');return previewGrant as T;}
-   if(name==='online_event_expedition_daily_budget_server_v1'){budgetReads++;return 0 as T;}
+   if(name==='online_event_expedition_daily_budget_server_v1'){budgetReads++;return dailyBudget as T;}
    if(name==='load_online_game_server_v1')return {state:controllerState,version:7,serverNow:now,liveEvent} as T;
-   if(name==='eligible_online_coop_echoes_server_v1')return echoRecords.map((record,index)=>({profileId:`55555555-5555-4555-8555-55555555555${index}`,sourceAccountId:record.accountId,publishedAtMs:now-1000,record})) as T;
+   if(name==='eligible_online_coop_echoes_server_v1')return availableEchoes.map((record,index)=>({profileId:`55555555-5555-4555-8555-55555555555${index}`,sourceAccountId:record.accountId,publishedAtMs:now-1000,record})) as T;
    if(name==='start_online_event_expedition_server_v1'){
     const members=args.p_members as Array<{snapshot:{revision:number;characterId:string;accountId:string;snapshotHash:string}}>;
     assert.equal(members.length,4,'event roster must commit four frozen loadout snapshots');
@@ -176,6 +176,37 @@ async function main(){
  assert.deepEqual(frostPractice.endurance,{normalRoomsCleared:0,maxNormalRooms:42});
  assert.equal(stored?.privateState.run.practiceOnly,true,'no daily reward slots makes the next Frostfall attempt practice-only');
  assert.equal(stored?.privateState.run.graph.preBossNodeCount,42);
+ // A player with no friends or guild Echoes can still enter every unlocked tier.
+ availableEchoes=[];
+ for(const tier of [1,2,3,4,5]){
+  const solo=await runtime.start(controllerRecord.accountId,{requestId:'frost-npc-tier-'+tier,eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
+  assert.equal(solo.team.filter((member:any)=>member.kind==='npc').length,3);
+  assert.deepEqual(solo.team.map((member:any)=>member.role).sort(),['damage','damage','support','tank']);
+  assert.equal(new Set(solo.team.filter((member:any)=>member.role==='damage').map((member:any)=>member.classId)).size,2);
+  assert.ok(solo.team.every((member:any)=>member.effectiveLevel===10+(tier-1)*5));
+  assert.equal(solo.settlement.rewardMarks,0);
+  assert.equal((await runtime.load(controllerRecord.accountId,solo.runId) as any).team.length,4);
+ }
+ // A reward-eligible solo account can start with the unchanged reward projection.
+ dailyBudget=2;
+ const paidSolo=await runtime.start(controllerRecord.accountId,{requestId:'frost-npc-paid-entry',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
+ assert.equal(paidSolo.practiceOnly,false);
+ assert.equal(paidSolo.team.filter((member:any)=>member.kind==='npc').length,3);
+ assert.ok(paidSolo.settlement.rewardMarks>0);
+ const paidChoice=await runtime.choose(controllerRecord.accountId,paidSolo.runId,{requestId:'frost-npc-paid-choice',decisionId:paidSolo.decisionId,decisionRevision:paidSolo.decisionRevision,optionId:paidSolo.options[0].nodeId}) as any;
+ assert.equal(paidChoice.stateVersion,2);
+ assert.equal(paidChoice.team.filter((member:any)=>member.kind==='npc').length,3);
+ assert.equal(paidChoice.practiceOnly,false);
+ dailyBudget=0;
+ availableEchoes=echoRecords.slice(0,1);
+ const mixed=await runtime.start(controllerRecord.accountId,{requestId:'frost-mixed-roster',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
+ assert.equal(mixed.team.filter((member:any)=>member.kind==='echo').length,1);
+ assert.equal(mixed.team.filter((member:any)=>member.kind==='npc').length,2);
+ const mixedView=presentEventExpeditionRun(mixed);
+ assert.equal(mixedView.roleSlots.filter(member=>member.npc===true).length,2);
+ assert.equal(mixedView.roleSlots.filter(member=>member.echo).length,1);
+ assert.ok(mixedView.roleSlots.filter(member=>member.npc).every(member=>!member.echo));
+ availableEchoes=echoRecords;
  // Explicit rehearsal intent never uses the paid daily budget and fails closed at the grant boundary.
  const rehearsalRequest={requestId:'frost-preview-0001',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7,prelaunchPractice:true as const};
  liveEvent={...liveEvent,enabled:false,startsAtMs:now+60_000,endsAtMs:now+120_000};

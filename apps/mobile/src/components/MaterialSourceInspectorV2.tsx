@@ -18,13 +18,13 @@ export function CraftingPlanDetailsV2({plan,onInspect}:{plan:CraftingPlanV2;onIn
  const C=useGameTheme();
  return <View style={s.details}><Text style={[typography.bodyStrong,{color:C.text}]}>{readableIdV2(plan.profession)} · T{plan.tier} · {plan.quantity} output</Text><Text style={[typography.caption,{color:C.muted}]}>{plan.optionalRare?'Optional rare specialization':'Proposed component route'} · draft quantities</Text>{plan.inputs.map(i=><MaterialRowV2 key={i.itemId} {...i} onInspect={onInspect}/>)}</View>;
 }
-export function MaterialSourceInspectorV2({itemId,onClose}:{itemId:string;onClose:()=>void}){
+export function MaterialSourceInspectorV2({itemId,onClose,returnLabel='Back'}:{itemId:string;onClose:()=>void;returnLabel?:string}){
  const C=useGameTheme(),[path,setPath]=useState<string[]>([itemId]),[uses,setUses]=useState(false),[legacy,setLegacy]=useState(false),[notice,setNotice]=useState('');
  const current=path[path.length-1],data=itemSourcesReviewV2(current),resource=data.resource;
  const go=(id:string)=>{const next=pushMaterialReviewV2(path,id);if(next.length===path.length){setNotice('Already in this path, or depth limit reached.');return;}setNotice('');setUses(false);setLegacy(false);setPath(next);};
  const back=()=>{setNotice('');setUses(false);setLegacy(false);if(path.length>1)setPath(p=>p.slice(0,-1));else onClose();};
  return <View style={s.details}>
-  <View style={s.row}><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>{data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':'Back to recipe'} onPress={back}/></View>
+  <View style={s.row}><Text accessibilityRole="header" style={[typography.title,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>{data.name}</Text><GameButton compact tone="secondary" title={path.length>1?'Back':returnLabel} onPress={back}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>{path.map(id=>itemSourcesReviewV2(id).name).join(' › ')}</Text>
   <Text style={[typography.caption,{color:C.muted}]}>2.0 catalogue review · sources do not grant access or ownership.</Text>
   {notice?<Text accessibilityLiveRegion="polite" style={[typography.caption,{color:C.text}]}>{notice}</Text>:null}

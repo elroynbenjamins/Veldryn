@@ -1,7 +1,6 @@
-import {useState,type ReactNode} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {BackHandler,Image,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
-import {useEffect} from 'react';
 import {CLASSES,type ClassDef} from '../content/classes';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {classSelectionDetails} from '../core/class-selection';
@@ -16,6 +15,7 @@ const ROLES:readonly Role[]=['Tank','Damage','Support'];
 const ROLE_COPY:Record<Role,string>={Tank:'Protect allies and control enemy pressure.',Damage:'Defeat enemies with sustained or burst damage.',Support:'Heal, shield and strengthen the party.'};
 const ROLE_GLYPH:Record<Role,string>={Tank:'◆',Damage:'⚔',Support:'✚'};
 const ROLE_COLOR:Record<Role,string>={Tank:'#9bc8f5',Damage:'#f1b58a',Support:'#a6deb1'};
+const BEST_USE:Record<ClassId,string>={IRONWARDEN:'Party protection · Boss interrupts',BASTION:'Heavy boss hits · Party shields',DREADGUARD:'Long encounters · Self-sustain',WAYFINDER:'Ranged sustained damage · Solo combat',RAVAGER:'Heavy melee · Defense breaking',HEXWEAVER:'Damage over time · Spell interrupts',KNIFE_DANCER:'Critical strikes · Evasion',DAWNKEEPER:'Party healing · Recovery',STONECALLER:'Party shielding · Enemy vulnerability'};
 const THIRD_SLOT_SKILL_LEVEL=800;
 const classById=(id:ClassId)=>CLASSES.find(c=>c.id===id)!;
 const art=GENERAL_STARTUP_SCENE.source;
@@ -25,7 +25,7 @@ function Action({label,onPress,disabled=false,secondary=false}:{label:string;onP
  return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={({pressed})=>[s.action,secondary&&s.secondary,disabled&&s.disabled,pressed&&s.pressed]}><Text style={s.actionText}>{label}</Text></Pressable>;
 }
 function Title({children}:{children:string}){return <Text accessibilityRole="header" style={s.heading}>{children}</Text>;}
-function Scene({children}:{children?:ReactNode}){return <View style={s.scene}><Image accessible={false} source={art} resizeMode="cover" style={StyleSheet.absoluteFill}/><View pointerEvents="none" style={s.sceneShade}/>{children}</View>;}
+function Scene({children}:{children?:ReactNode}){return <View style={s.scene}><Image accessible={false} source={art} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%'}]}/><View pointerEvents="none" style={s.sceneShade}/>{children}</View>;}
 export default function IntroV2Review(){return <SafeAreaProvider><Intro/></SafeAreaProvider>;}
 /** Local QA only: no auth, account writes, RPC, persistence or live tutorial transition. */
 function Intro(){
@@ -53,7 +53,7 @@ function Intro(){
  <Text style={s.note}>You can create one character of each role, in any order.</Text>{roster.length===2&&<Action secondary label={total>=800?'QA: simulate 650 total skill':'QA: simulate 800 total skill'} onPress={()=>setTotal(t=>t>=800?650:800)}/>}</>}
  {page==='class'&&<><Title>Choose your class</Title><View style={s.row}>{ROLES.map(r=><Pressable key={r} accessibilityRole="tab" accessibilityState={{selected:role===r}} onPress={()=>chooseRole(r)} style={[s.tab,role===r&&s.selected]}><Text style={[s.tabText,{color:ROLE_COLOR[r]}]}>{ROLE_GLYPH[r]} {r}</Text>{roster.some(cid=>classById(cid).role===r)&&<Text style={s.note}>Filled</Text>}</Pressable>)}</View><Text style={s.center}>{ROLE_COPY[role]}</Text>
  <View style={s.grid}>{CLASSES.filter(x=>x.role===role).map(d=><Pressable key={d.id} accessibilityRole="button" accessibilityState={{selected:id===d.id}} onPress={()=>chooseClass(d.id)} style={[s.classCard,{width:columns===2?'48%':'31.5%'},id===d.id&&s.selected]}><Image accessible={false} source={classEmblemIconArtwork[d.id]} resizeMode="contain" style={s.classIcon}/><Text style={s.tabText}>{d.name}</Text></Pressable>)}</View>
- <View style={s.hero}><Scene><Image accessible={false} source={classEmblemArtwork[id]} resizeMode="contain" style={s.heroArt}/></Scene><View style={s.heroCopy}><Text style={[s.kicker,{color:ROLE_COLOR[role]}]}>{role}</Text><Text style={s.heroName}>{def.name}</Text><Text style={s.body}>{def.description}</Text></View></View>
+ <View style={s.hero}><Scene><Image accessible={false} source={classEmblemArtwork[id]} resizeMode="contain" style={s.heroArt}/></Scene><View style={s.heroCopy}><Text style={[s.kicker,{color:ROLE_COLOR[role]}]}>{role}</Text><Text style={s.heroName}>{def.name}</Text><Text style={s.body}>{def.description}</Text><Text style={s.note}>Useful for: {BEST_USE[id]}</Text></View></View>
  <Text style={s.label}>Class strengths</Text><View style={s.row}>{ROLES.map(r=>{const score=def.roleRatings[r.toLowerCase() as keyof ClassDef['roleRatings']];return <View key={r} style={s.flex}><Text style={s.note}>{r}</Text><View accessible accessibilityLabel={r+' '+score+' out of 5'} style={s.bars}>{[1,2,3,4,5].map(n=><View key={n} style={[s.bar,n<=score&&{backgroundColor:ROLE_COLOR[r]}]}/>)}</View></View>;})}</View>
  <Text style={s.label}>Signature abilities</Text><View style={s.grid}>{preview.skills.map((a,i)=>{const icon=classSkillIcon(legacyArt.find(x=>x.name===a.name)?.icon??'');return <Pressable key={a.name} accessibilityRole="button" accessibilityState={{selected:i===skill}} onPress={()=>setSkill(i)} style={[s.skillCard,{width:fontScale>1.3?'48%':'31.5%'},i===skill&&s.selected]}>{icon?<Image accessible={false} source={icon} style={s.skillIcon}/>:<Text style={s.skillGlyph}>✦</Text>}<Text style={s.tabText}>{a.name}</Text></Pressable>;})}</View><View style={s.panel}><Text style={s.name}>{currentSkill.name}</Text><Text style={s.body}>{currentSkill.description}</Text><Text style={s.note}>2.0 candidate · {currentSkill.cooldownSeconds}s base cooldown</Text></View>
  <Text style={s.label}>Possible builds · optional</Text><View style={s.row}>{preview.specializations.map((b,i)=><Pressable key={b.name} accessibilityRole="button" accessibilityState={{selected:i===build}} onPress={()=>setBuild(i)} style={[s.tab,i===build&&s.selected]}><Text style={s.tabText}>{b.name}</Text></Pressable>)}</View><View style={s.panel}><Text style={s.body}>{currentBuild.theme}</Text><Text style={s.note}>Explore later through progression. No build is locked in here.</Text></View>

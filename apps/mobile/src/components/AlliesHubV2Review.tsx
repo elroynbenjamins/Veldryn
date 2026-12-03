@@ -1,7 +1,7 @@
 /** Private UI 2.0 review. Local fixture only; no gameplay commands or account writes. */
 import {useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
-import {SectionV2,TabsV2,StatStripV2,DisclosureV2} from './GameUiV2';
+import {SectionV2,TabsV2,StatStripV2,DisclosureV2,ScreenHeadingV2} from './GameUiV2';
 import {createCharacter,newGame} from '../core/game';
 import {unlockCombatCompanion,equipCombatCompanion,companionCurrentLevelCap} from '../core/combat-companions';
 import {companionAvailability,companionView} from '../core/companion-runtime';
@@ -47,12 +47,12 @@ export function AlliesHubV2Review({initialMode,onClose}:{initialMode:'companions
  const missions=activeCompanionMissions(now).definitions,capacity=companionExpeditionPenCapacity(state.account.companionSanctuary?.expeditionPensLevel??0),active=view.assignments.filter(a=>a.status==='active'),ready=view.assignments.filter(a=>a.status==='completed');
  const unlock=earlyFeatureUnlockProgress(state,tab==='pets'?'pets':'companions');
  const portrait=(source:ImageSourcePropType|undefined)=><View style={[s.portrait,{backgroundColor:C.panel,borderColor:C.line}]}>{source?<Image source={source} resizeMode="contain" style={s.art}/>:<Text style={{color:C.muted}}>—</Text>}</View>;
- const row=(id:string,title:string,subtitle:string,status:string,source?:ImageSourcePropType)=><Pressable accessibilityRole="button" accessibilityState={{expanded:selected===id}} onPress={()=>setSelected(old=>old===id?null:id)} style={[s.row,{borderColor:C.line,backgroundColor:selected===id?C.selection:'transparent'}]}>{source?portrait(source):null}<View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text><Text style={[typography.caption,{color:C.muted}]}>{subtitle}</Text></View><Text style={[typography.caption,{color:accent,flexShrink:1}]}>{status}</Text><Text accessible={false} style={{color:C.muted}}>{selected===id?'−':'+'}</Text></Pressable>;
+ const row=(id:string,title:string,subtitle:string,status:string,source?:ImageSourcePropType)=><Pressable accessibilityRole="button" accessibilityState={{expanded:selected===id}} onPress={()=>setSelected(old=>old===id?null:id)} style={[s.row,{borderColor:C.line,backgroundColor:selected===id?C.selection:'transparent'}]}>{portrait(source)}<View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text><Text style={[typography.caption,{color:C.muted}]}>{subtitle}</Text></View><Text style={[typography.caption,{color:accent,flexShrink:1}]}>{status}</Text><Text accessible={false} style={{color:C.muted}}>{selected===id?'−':'+'}</Text></Pressable>;
  const body=(value:string)=><Text style={[typography.body,{color:C.text}]}>{value}</Text>;
  const note=(value:string)=><Text style={[typography.caption,{color:C.muted}]}>{value}</Text>;
  return <ScrollView contentContainerStyle={s.root}>
-  <View style={s.heading}><Pressable accessibilityRole="button" accessibilityLabel="Back to Character allies" onPress={onClose} style={s.back}><Text style={{fontSize:24,color:C.text}}>‹</Text></Pressable><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:accent}]}>Companions & pets</Text></View>
-  <View style={s.heading}>{note('Private fixture · no account actions')}<Pressable accessibilityRole="button" accessibilityLabel="Toggle empty account fixture" onPress={()=>{setEmpty(v=>!v);setSelected(null)}} style={[s.toggle,{borderColor:C.line}]}><Text style={{color:C.text}}>{empty?'Early game':'Unlocked'}</Text></Pressable></View>
+  <ScreenHeadingV2 title="Companions & pets" domain="companions" onBack={onClose} backLabel="Back to Character allies"/>
+  <View style={s.heading}>{note('Private fixture · no account actions')}<Pressable accessibilityRole="button" accessibilityLabel="Toggle empty account fixture" onPress={()=>{setEmpty(v=>!v);setSelected(null);setHelp(false)}} style={[s.toggle,{borderColor:C.line}]}><Text style={{color:C.text}}>{empty?'Early game':'Unlocked'}</Text></Pressable></View>
   <TabsV2<Tab> domain="companions" active={tab} onChange={jump} options={[{id:'roster',label:'Companions'},{id:'expeditions',label:'Expeditions'},{id:'pets',label:'Pets'}]}/>
   {!unlock.unlocked?<SectionV2 title={unlock.title} domain="companions">{body(unlock.requirement)}{note(unlock.description)}</SectionV2>:tab==='roster'?<>
    <SectionV2 title="Active combat companion" domain="companions">{equipped?<View style={s.heading}>{portrait(companionArtSource(equipped.id))}<View style={s.flex}>{body(equipped.name)}{note(equipped.role+' · Lv '+view.owned[equipped.id].level+' · Bond '+view.owned[equipped.id].bondLevel)}</View></View>:body('No companion equipped.')}</SectionV2>
@@ -73,4 +73,4 @@ export function AlliesHubV2Review({initialMode,onClose}:{initialMode:'companions
   </>}
  </ScrollView>;
 }
-const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.sm},heading:{flexDirection:'row',alignItems:'center',gap:spacing.sm,flexWrap:'wrap'},flex:{flex:1,minWidth:0},back:{width:touchTargetMin,height:touchTargetMin,alignItems:'center',justifyContent:'center'},toggle:{minHeight:touchTargetMin,borderWidth:1,borderRadius:6,paddingHorizontal:spacing.sm,justifyContent:'center'},row:{minHeight:touchTargetMin,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs,borderBottomWidth:1},portrait:{width:48,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center'},art:{width:44,height:44},detail:{padding:spacing.sm,gap:spacing.xs}});
+const s=StyleSheet.create({root:{padding:spacing.md,gap:spacing.sm},heading:{flexDirection:'row',alignItems:'center',gap:spacing.sm,flexWrap:'wrap'},flex:{flex:1,minWidth:0},toggle:{minHeight:touchTargetMin,borderWidth:1,borderRadius:6,paddingHorizontal:spacing.sm,justifyContent:'center'},row:{minHeight:touchTargetMin,flexDirection:'row',alignItems:'center',gap:spacing.sm,paddingVertical:spacing.xs,borderBottomWidth:1},portrait:{width:48,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center'},art:{width:44,height:44},detail:{padding:spacing.sm,gap:spacing.xs}});

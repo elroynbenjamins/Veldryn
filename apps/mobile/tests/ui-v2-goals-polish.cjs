@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const goals=read('src/components/GoalsHubV2Review.tsx'),ui=read('src/components/GameUiV2.tsx'),shell=read('src/dev/GameShellV2Review.tsx'),hud=read('src/components/CombatHudStableV2.tsx');
+for(const t of ['questClaimAttention(state,now)','seasonalQuestBoard(state,tab','journalEntries(state,filter','recoveredStoryDiscoveries(state,','eventLifecycle(eventState,now)','eventMilestones(eventState,now)',"event.phase==='active'","event.phase!=='upcoming'"])assert.ok(goals.includes(t),t);
+assert.doesNotMatch(goals,/executeGameCommand|onCommand|claimQuest\(|claimEventReward\(|supabase/);
+assert.match(shell,/detail==='quests'\|\|detail==='journal'\|\|detail==='events'/);
+assert.match(shell,/displayContext=context==='standard'/);
+assert.match(ui,/function ScreenHeadingV2/);
+assert.match(ui,/function ProgressLineV2/);
+assert.match(ui,/tabWide:\{flexBasis:'46%',flexGrow:0\}/);
+assert.match(ui,/fontWeight:'600'/);
+assert.match(hud,/Math.max\(0,Math.min\(progress.max,progress.now\)\)/);
+assert.doesNotMatch(read('App.tsx'),/GoalsHubV2Review/);
+console.log('PASS: isolated goals routes and shared UX polish source contracts');

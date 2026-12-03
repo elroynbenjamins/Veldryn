@@ -11,7 +11,7 @@ const scaled=(line:number,scale:number,lines=1)=>Math.ceil(line*Math.max(1,scale
 type Progress={label:string;max:number;now:number};
 export function CombatCastSlotV2({title,timing,detail,fallback,active,progress}:{title:string;timing:string;detail:string;fallback?:string;active:boolean;progress?:Progress}){
  const C=useGameTheme(),{fontScale}=useWindowDimensions();
- const fraction=progress&&progress.max>0?Math.max(0,Math.min(1,progress.now/progress.max)):0;
+ const valid=!!progress&&Number.isFinite(progress.max)&&progress.max>0&&Number.isFinite(progress.now),fraction=valid&&progress?Math.max(0,Math.min(1,progress.now/progress.max)):0;
  return <View style={[s.cast,{borderColor:active?C.warning:C.line,backgroundColor:active?C.warningSurface:C.panel}]}>
   <View style={{height:scaled(BODY_LINE,fontScale,2),justifyContent:'center'}}>
    <Text accessibilityLiveRegion="polite" accessibilityLabel={title} numberOfLines={2} style={[typography.bodyStrong,{lineHeight:BODY_LINE,color:active?C.warning:C.muted}]}>{title}</Text>
@@ -19,7 +19,7 @@ export function CombatCastSlotV2({title,timing,detail,fallback,active,progress}:
   <View style={{height:scaled(CAPTION_LINE,fontScale,2),justifyContent:'center'}}>
    <Text accessibilityLabel={timing} numberOfLines={2} style={[typography.caption,s.numeric,{lineHeight:CAPTION_LINE,color:C.text}]}>{timing}</Text>
   </View>
-  <View accessible={!!progress} accessibilityRole={progress?'progressbar':undefined} accessibilityLabel={progress?.label} accessibilityValue={progress?{min:0,max:progress.max,now:progress.now}:undefined} style={[s.track,{backgroundColor:C.panelRaised}]}>
+  <View accessible={valid} accessibilityRole={valid?'progressbar':undefined} accessibilityLabel={valid?progress?.label:undefined} accessibilityValue={valid&&progress?{min:0,max:progress.max,now:Math.max(0,Math.min(progress.max,progress.now))}:undefined} style={[s.track,{backgroundColor:C.panelRaised}]}>
    <View style={{height:'100%',width:(fraction*100)+'%' as `${number}%`,backgroundColor:C.warning}}/>
   </View>
   <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{height:scaled(BODY_LINE,fontScale,3),flexGrow:0}} contentContainerStyle={s.copy}>

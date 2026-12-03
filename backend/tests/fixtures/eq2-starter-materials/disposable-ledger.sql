@@ -98,5 +98,23 @@ create table eq2_starter_qa.training_gather_receipts (
 alter table eq2_starter_qa.training_gather_access enable row level security;
 alter table eq2_starter_qa.training_gather_runs enable row level security;
 alter table eq2_starter_qa.training_gather_receipts enable row level security;
+create table eq2_starter_qa.training_queues (
+ character_id text primary key references eq2_starter_qa.characters(id),
+ state jsonb not null check(jsonb_typeof(state)='object')
+);
+create table eq2_starter_qa.training_queue_entries (
+ character_id text not null references eq2_starter_qa.characters(id),
+ entry_id text not null, entry jsonb not null check(jsonb_typeof(entry)='object'),
+ primary key(character_id,entry_id)
+);
+create table eq2_starter_qa.training_queue_receipts (
+ character_id text not null references eq2_starter_qa.characters(id),
+ request_id text not null, expected_revision bigint not null check(expected_revision>=0),
+ receipt jsonb not null check(jsonb_typeof(receipt)='object'),
+ primary key(character_id,request_id)
+);
+alter table eq2_starter_qa.training_queues enable row level security;
+alter table eq2_starter_qa.training_queue_entries enable row level security;
+alter table eq2_starter_qa.training_queue_receipts enable row level security;
 revoke all on all tables in schema eq2_starter_qa from public;
 commit;

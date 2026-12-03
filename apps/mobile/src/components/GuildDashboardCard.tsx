@@ -4,16 +4,10 @@ import {GameButton} from './GameButton';
 import {StatusPill} from './StatusPill';
 import {ThemedIcon} from './ThemedNavigationIcon';
 import {loadOnlineGuildMuster} from '../online/guild-muster';
-import {loadOnlineGuildTokenShop,type GuildTokenShopSnapshot} from '../online/guild-token-shop';
+import {loadOnlineGuildRewardAttention} from '../online/guild-token-shop';
+import {useAuthSession} from '../online/AuthSessionProvider';
 import {typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
-
-function readyCount(snapshot:GuildTokenShopSnapshot|null):number{
- if(!snapshot)return 0;
- const weekly=snapshot.weeklyRewards.filter(r=>r.eligible&&!r.claimed).length;
- const events=snapshot.eventBonuses.filter(r=>!r.claimed).length;
- return weekly+events;
-}
 
 /**
  * Compact Guild check-in / claim widget for the Home dashboard. Only mounts for
@@ -23,26 +17,31 @@ function readyCount(snapshot:GuildTokenShopSnapshot|null):number{
 export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [checkedIn,setCheckedIn]=useState<boolean|null>(null);
- const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(null);
- const mounted=useRef(true);
+ const {session}=useAuthSession(),accountId=session?.user.id;
+ const activeAccount=useRef(accountId);activeAccount.current=accountId;
+ const [attention,setAttention]=useState<{accountId:string;count:number}|null>(null);
+ const mounted=useRef(true),generation=useRef(0),inFlight=useRef(false);
 
  const load=async()=>{
-  if(!mounted.current)return;
-  const [musterResult,shopResult]=await Promise.allSettled([loadOnlineGuildMuster(),loadOnlineGuildTokenShop()]);
-  if(!mounted.current)return;
-  if(musterResult.status==='fulfilled')setCheckedIn(musterResult.value?.state?.checkedIn===true);
-  if(shopResult.status==='fulfilled')setShop(shopResult.value??null);
+  if(!mounted.current||!accountId||inFlight.current||AppState.currentState!=='active')return;
+  const request=++generation.current;inFlight.current=true;
+  try{
+   const [musterResult,attentionResult]=await Promise.allSettled([loadOnlineGuildMuster(),loadOnlineGuildRewardAttention()]);
+   if(!mounted.current||generation.current!==request||activeAccount.current!==accountId)return;
+   setCheckedIn(musterResult.status==='fulfilled'?musterResult.value?.state?.checkedIn===true:null);
+   setAttention(attentionResult.status==='fulfilled'&&attentionResult.value!==null?{accountId,count:attentionResult.value}:null);
+  }finally{if(generation.current===request)inFlight.current=false;}
  };
 
  useEffect(()=>{
-  mounted.current=true;
+  mounted.current=true;inFlight.current=false;setAttention(null);setCheckedIn(null);
   void load();
   const listener=AppState.addEventListener('change',next=>{if(next==='active')void load()});
-  return()=>{mounted.current=false;listener.remove();};
+  return()=>{mounted.current=false;generation.current++;inFlight.current=false;listener.remove();};
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[]);
+ },[accountId]);
 
- const ready=readyCount(shop);
+ const ready=attention?.accountId===accountId?attention.count:0;
  const statusLabel=checkedIn===null?'Guild':checkedIn?'Checked in':'Check-in due';
 
  return <Pressable accessibilityRole="button" accessibilityLabel={`Guild · ${statusLabel}${ready?` · ${ready} to claim`:''}`} onPress={onOpenGuild} style={({pressed})=>[s.card,pressed&&s.pressed]}>

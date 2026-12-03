@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/eq2-material-economy-review.yml'
       - 'tools/review-eq2-*.mjs'
+      - 'backend/tests/eq2-generated-assembly-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-starter-materials/**'
+      - 'backend/src/server/equipment/equipment-crafting-v2-core-*.ts'
+      - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'docs/2-0/tailoring-training-parity-review-v1.json'
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
@@ -23,7 +27,7 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,6 +93,18 @@ jobs:
           node tools/review-eq2-complete-template-candidates.mjs /tmp/eq2-catalogue.json /tmp/eq2-staged-registration.json "$p/expanded-templates" "$p/rare-inherited" "$p/rare-expansion" "$RUNNER_TEMP/eq2-template-repeat.json"
           cmp /tmp/eq2-template-candidates.json "$RUNNER_TEMP/eq2-template-repeat.json"
           node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync} from "node:fs"; import {createHash} from "node:crypto"; const hash=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex"); const {templateCatalogueDigest,...d}=JSON.parse(readFileSync("/tmp/eq2-template-candidates.json","utf8")); assert.equal(hash(d),templateCatalogueDigest); assert.equal(d.templates.length,469); assert.equal(d.releaseEnabled,false); for(const {templateDigest,...t} of d.templates){assert.equal(hash(t),templateDigest);assert(!t.mayRegister&&!t.mayMint&&!t.mayEquip&&!t.combatReady);assert(!d.dungeonExclusiveIds.includes(t.template.id));} console.log("PASS: complete deterministic template candidates remain disabled");'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Install locked backend dependencies for generated catalogue SQL test
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+      - name: Compile isolated Equipment server foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
+      - name: Exercise all actual generated assembly recipes and audit material registration
+        working-directory: backend
+        run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-individual.json /tmp/eq2-material-registration-coverage.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

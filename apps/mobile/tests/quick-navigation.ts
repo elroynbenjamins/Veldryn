@@ -7,6 +7,7 @@ function same(actual:readonly string[],expected:readonly string[],message:string
 }
 const custom=['Dungeon','Pets','Social','Forge','Collections'] as const;
 const state=newGame(0);
+same(normalizeQuickNavDestinations(['AdventurersJournal','Quests','Guild','Party','Activity']),['AdventurersJournal','Quests','Guild','Party','Activity'],'Journal and Quests are independently configurable shortcuts');
 same(state.settings.quickNavDestinations??[],DEFAULT_QUICK_NAV_DESTINATIONS,'New saves must receive five default shortcuts');
 same(normalizeQuickNavDestinations(custom),custom,'Valid custom shortcut order must be preserved');
 same(normalizeQuickNavDestinations(['Quests','Dungeon','Companions','Guild','Settings']),['Quests','Dungeon','Companions','Guild','Settings'],'A valid saved legacy order remains selectable');

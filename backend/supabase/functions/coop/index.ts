@@ -46564,6 +46564,7 @@ function characterNameError(value) {
 var QUICK_NAV_DESTINATIONS = [
   "Guild",
   "Quests",
+  "AdventurersJournal",
   "ResourceCodex",
   "Party",
   "Activity",

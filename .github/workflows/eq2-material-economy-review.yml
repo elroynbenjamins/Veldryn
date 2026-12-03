@@ -15,6 +15,7 @@ on:
       - 'backend/src/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.ts'
       - 'tools/review-launch60-recipe-floors.mjs'
       - 'tools/review-launch60-template-join.mjs'
+      - 'tools/review-launch60-set-thresholds.mjs'
       - 'docs/2-0/choice-equipment-t5-budget-candidates-v1.json'
       - 'docs/2-0/frostmarch-launch60-source-review-v1.json'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
@@ -111,13 +112,18 @@ jobs:
         run: |
           node tools/review-launch60-template-join.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-floors.json > /tmp/eq2-launch60-template-join.json
           node -e 'const d=require("/tmp/eq2-launch60-template-join.json"); console.log(JSON.stringify({matchedSimulationPieces:d.matchedSimulationPieces,loadouts:d.loadouts,classesBlockedByAuthoredWearOrBlueprint:d.classesBlockedByAuthoredWearOrBlueprint},null,2))'
+      - name: Audit authored set thresholds without activating unresolved mechanics
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-launch60-set-thresholds.mjs /tmp/eq2-template-candidates.json "$p/rare-expansion" "$p/rare-inherited" > /tmp/eq2-launch60-set-thresholds.json
+          node -e 'const d=require("/tmp/eq2-launch60-set-thresholds.json"); console.log(JSON.stringify({sets:d.sets,thresholdCount:d.thresholdCount,legacyStructureMatches:d.legacyStructureMatches,counts:d.counts,innateCount:d.innateCount},null,2))'
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend install --frozen-lockfile
           pnpm --dir backend build
           node backend/dist/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.js
           node backend/dist/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.js /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-template-join.json > /tmp/eq2-launch60-roll-compatibility.json
-          node -e 'const d=require("/tmp/eq2-launch60-roll-compatibility.json"); console.log(JSON.stringify({cases:d.cases,slotCompatibleCases:d.slotCompatibleCases,slotRejectedCases:d.slotRejectedCases,currentFixtureDifferences:d.currentFixtureDifferences},null,2))'
+          node -e 'const d=require("/tmp/eq2-launch60-roll-compatibility.json"); console.log(JSON.stringify({cases:d.cases,compiledCases:d.compiledCases,innateBlockedCases:d.innateBlockedCases,negativeCases:d.negativeCases,slotCompatibleCases:d.slotCompatibleCases,slotRejectedCases:d.slotRejectedCases,currentFixtureDifferences:d.currentFixtureDifferences},null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

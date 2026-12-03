@@ -213,6 +213,34 @@ async function main(){
   assert.deepEqual((await qread()).state.account,qs.account);
   console.log('PASS: immutable active terms, pending duration/reorder/remove, cross-operation receipt collisions, partial cancellation/refund, restart, exact finish claim');
   console.log('PASS: duration presets, trusted capacity, saved gathering funds queued processing, blocked head starts at retry time, direct claims blocked, 16 retries, restart and single offline cap');
+  // Exact saved tool proof freezes legacy speed/XP, not a converted roll.
+  const tp={accountId:'tool-account',characterId:'tool-hero'},tk='legacy-tool-fixture-secret';
+  const roll={id:'legacy-copy',itemId:'COPPER_PICKAXE',ownerCharacterId:tp.characterId,rarity:'rare',quality:0,bonus:{stat:'xp',basisPoints:240},sourceReceiptKey:'legacy-receipt',createdAtMs:5};
+  const ts={character:{id:tp.characterId,gold:100,equippedToolIds:{mining:'COPPER_PICKAXE'},equippedToolIdsByTier:{mining:{1:'COPPER_PICKAXE'}},equippedToolInstanceIdsByTier:{mining:{1:roll.id}}},inventory:{capacity:6,stacks:[]},bank:{capacity:6,stacks:[]},overflow:{stacks:[]},otherCharacters:[],activity:null,account:{craftedGatheringToolInstances:[roll]}};
+  await sql("insert into eq2_save_qa.accounts(id) values($1)",[tp.accountId]);
+  await sql("insert into eq2_save_qa.characters values($1,$2)",[tp.characterId,tp.accountId]);
+  await sql("insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)",[tp.accountId,tp.characterId,JSON.stringify(ts)]);
+  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp,mining_xp) values($1,100,0,0,0,$2)",[tp.characterId,skill]);
+  await sql("insert into eq2_save_qa.gather_access values($1,$2,true)",[tp.characterId,node]);
+  const startTool=(rev=1,id='tool-run',now=1000)=>beginSaveGather(db,tp,{activityId:id,nodeId:node,expectedRevision:rev},now,tk);
+  await assert.rejects(()=>startTool(),/tool_conversion_required/);
+  await sql("insert into eq2_save_qa.gather_tool_proofs values($1,'mining',1,'COPPER_PICKAXE',$2,$3::jsonb)",[tp.characterId,roll.id,JSON.stringify({...roll,quality:1})]);
+  await assert.rejects(()=>startTool(),/tool_conversion_required/);
+  await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(roll)]);
+  const toolStart=await startTool();
+  assert.equal(toolStart.run.cycleMs,108984);assert.equal(toolStart.run.bonuses.xpBps,240);
+  assert.deepEqual(toolStart.run.legacyToolEffects.tools[0].sourceRoll,roll);
+  // A later equipment change does not change accepted run terms.
+  const changed=structuredClone(ts);changed.character.equippedToolIds={};changed.character.equippedToolIdsByTier={};changed.character.equippedToolInstanceIdsByTier={};
+  await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(changed)]);
+  const toolClaim=await claimSaveGather(db,tp,'tool-run',3,0,true,109984,tk);
+  assert.equal(toolClaim.receipt.result.actions,1);assert.equal(toolClaim.receipt.result.professionXp,122);
+  assert.equal(toolClaim.receipt.result.next.cycleMs,108984);
+  const rare=structuredClone(ts);rare.account.craftedGatheringToolInstances[0].bonus={stat:'rarity',basisPoints:350};
+  await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(rare)]);
+  await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(rare.account.craftedGatheringToolInstances[0])]);
+  await assert.rejects(()=>startTool(5,'rare-run',200000),/rare_tool_authority_required/);
+  console.log('PASS: exact tool proof, frozen legacy duration and XP, changed equipment cannot reprice accepted run, rare roll gate');
   console.log('PASS: save-backed exact reservation, Gold mirror, multi-input refund, physical copy preservation, rollback and durable replay');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

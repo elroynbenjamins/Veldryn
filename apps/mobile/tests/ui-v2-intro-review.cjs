@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const src=read('src/dev/IntroV2Review.tsx'),entry=read('index.js');
+assert.match(entry,/__DEV__&&process\.env\.EXPO_PUBLIC_VISUAL_QA==='1'/);
+assert.match(entry,/EXPO_PUBLIC_VISUAL_QA_SCREEN==='intro-v2'\s*\?require\('\.\/src\/dev\/IntroV2Review'\)/);
+assert.match(src,/skillsV2PreviewFor\(id\)/);
+assert.match(src,/CLASSES\.filter\(x=>x\.role===role\)/);
+assert.match(src,/THIRD_SLOT_SKILL_LEVEL=800/);
+assert.match(src,/roster\.length<3&&\(roster\.length<2\|\|total>=THIRD_SLOT_SKILL_LEVEL\)&&!roster\.some/);
+assert.match(src,/if\(!available\|\|def\.role!==role\)return/);
+assert.match(src,/No build is locked in here/);
+assert.match(src,/No credentials are requested or saved/);
+assert.doesNotMatch(src,/from ['"].*(online\/|supabase|AsyncStorage)/);
+assert.match(src,/Live tutorial handoff is not connected/);
+console.log('Intro v2 source contracts passed (not runtime or native visual validation)');

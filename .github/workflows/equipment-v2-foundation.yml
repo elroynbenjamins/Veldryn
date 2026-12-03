@@ -20,6 +20,8 @@ on:
       - 'backend/tests/eq2-training-sql-disposable.cjs'
       - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
       - 'backend/tests/eq2-training-progression-simulation.cjs'
+      - 'backend/tests/eq2-core-profession-entry-review.cjs'
+      - 'backend/src/server/progression/v2/core-profession-entry-review.ts'
       - 'tools/gathering-v2-settlement-review.mjs'
       - 'tools/gathering-v2-yield-review.mjs'
       - 'tools/gathering-v2-modifier-review.mjs'
@@ -96,6 +98,16 @@ jobs:
       - name: Validate duration queue handoff and offline settlement
         working-directory: backend
         run: node tests/eq2-training-queue-sql-disposable.cjs
+      - name: Verify authored core profession entry gates
+        working-directory: backend
+        run: |
+          node tests/eq2-core-profession-entry-review.cjs > "$RUNNER_TEMP/eq2-core-profession-entries.json"
+          cat "$RUNNER_TEMP/eq2-core-profession-entries.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eq2-core-profession-entries-${{ github.sha }}
+          path: ${{ runner.temp }}/eq2-core-profession-entries.json
+          retention-days: 14
       - name: Simulate independent T1-T5 gathering and Tailoring progression
         working-directory: backend
         run: |

@@ -42,7 +42,7 @@ const material=(row)=>row.material??(['ring','amulet'].includes(row.slot)?'jewel
 for(const set of [...t5.standardSets,...t5.twoPieceComboSets]){
  for(const m of set.members){
   const r=rows.get(m.itemId);assert(r);assert.equal(r.setId,set.setId);
-  add(m.itemId,{template:{id:m.itemId,name:m.name,tier:5,slot:m.slot,role:set.role,material:material(r),setId:set.setId,profile:m.baseStatProfile??m.baseStatsProfile},
+  add(m.itemId,{template:{id:m.itemId,name:m.name,tier:5,slot:m.slot,role:set.role==='all_roles'?'all':set.role,material:material(r),setId:set.setId,profile:m.baseStatProfile??m.baseStatsProfile},
    source:'pinned_t5_standard_or_combo',profileBasis:'authored_profile',innate:m.fixedInnatePercentageStats??[],setEffectSource:{setId:set.setId,definitionDigest:digest(set.bonuses??set.bonus),status:'UNRESOLVED_RUNTIME'},physicalWeights:null});
  }
 }
@@ -77,7 +77,11 @@ assert(affixDefinitions.size>=13);
 const round=n=>Math.round(n*100)/100;
 const templates=[...candidates].map(([id,c])=>{
  const p=c.template,r=rows.get(id),s=staged.get(id);
- assert.equal(p.tier,r.tier);assert.equal(p.slot,r.slot);assert.equal(p.role,r.role);
+ assert.equal(p.tier,r.tier);assert.equal(p.slot,r.slot);
+ // The browser labels class armaments as all-role for browsing; carry the
+ // exact historical class role for combat budget/affix authoring instead.
+ if(c.source==='pinned_t5_armament_plus_exact_t4_class_slot')assert.equal(r.role,'all');
+ else assert.equal(p.role,r.role);
  assert.equal(p.setId??null,r.setId??null);assert.equal(p.classRestriction??null,r.classRestriction??null);
  assert(p.name&&p.material&&splits[p.profile]);
  assert(p.slot==='weapon'?['one','two','dual'].includes(p.hands):p.hands===undefined);
@@ -90,11 +94,12 @@ const templates=[...candidates].map(([id,c])=>{
   assert(v.stat&&Number.isFinite(v.value)&&v.value>0&&['relative_percent','percentage_points'].includes(v.unit));
   const def=affixDefinitions.get(v.stat);
   const blockers=[];
+  if(v.stat==='tenacity_pp'||v.stat==='resolute_pp')blockers.push('removed_stat_requires_explicit_reauthoring');
   if(!def)blockers.push('unknown_combat_stat');
   else {if(def.unit!==v.unit)blockers.push('unit_mismatch');if(def.runtime!=='supported')blockers.push('runtime_unimplemented');if(!def.slots.includes(p.slot))blockers.push('authored_innate_slot_policy_required');}
   return {...v,scaleWithRarityOrQuality:false,blockers};
  });
- const body={...c,innate,baseStats,baseBudgetPolicy:p.tier===5?'PROPOSED_T5_EXTRAPOLATION_FROM_EXISTING_SLOT_BUDGET':'EXISTING_SLOT_BUDGET_AT_UNSCALED_MULTIPLIER_1',recipeTermsDigest:s.termsDigest,blueprintId:s.terms.blueprintId,wearLevelCandidate:s.terms.wearLevelCandidate,mayRegister:false,mayMint:false,mayEquip:false,combatReady:false};
+ const body={...c,browserRole:r.role,innate,baseStats,baseBudgetPolicy:p.tier===5?'PROPOSED_T5_EXTRAPOLATION_FROM_EXISTING_SLOT_BUDGET':'EXISTING_SLOT_BUDGET_AT_UNSCALED_MULTIPLIER_1',recipeTermsDigest:s.termsDigest,blueprintId:s.terms.blueprintId,wearLevelCandidate:s.terms.wearLevelCandidate,mayRegister:false,mayMint:false,mayEquip:false,combatReady:false};
  return {...body,templateDigest:digest(body)};
 }).sort((a,b)=>a.template.id.localeCompare(b.template.id));
 assert.equal(templates.filter(t=>t.template.tier===5).length,96);

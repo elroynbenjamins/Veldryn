@@ -24,3 +24,19 @@ const ordered=characterImpactPresentationV2(focused,1,'fixture-b')!.ordered;
 assert.deepEqual(ordered.map(r=>r.stat),['defense','maxHp','attackPower']);
 assert.deepEqual(ordered.filter(r=>r.direction==='loss').map(r=>r.stat),['maxHp','attackPower']);
 assert.equal(ordered[0].priority,true);assert.equal(ordered[2].priority,false);
+
+
+const healingChange={stat:'forge_healing_power_pct',before:3,after:5,delta:2,unit:'relative_percent'};
+const withHealing={...p,comparison:{...p.comparison!,comparable:true as const,innate:[healingChange],baseStats:[],affixes:[],handConfigurationChanged:false,setChanged:false,combatPowerDelta:null,effectiveStatsCalculated:false as const}};
+assert.deepEqual(inspectionPresentationV2(withHealing,'fixture-b')?.groups[2].rows[0],{label:'Healing & shielding bonus',before:'3%',after:'5%',delta:'+2%',direction:'gain'});
+assert.equal(inspectionPresentationV2(withHealing,'fixture-a')?.groups[2].rows[0].direction,'loss');
+assert.equal(formatImpactRowV2({stat:'forgeHealingPowerPct',before:.03,after:.05,delta:.02}).label,'Healing & shielding bonus');
+assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:.03,after:.05,delta:.02}).label,'Ability damage (direct & DoT)');
+const retired={stat:'shieldStrengthPct',before:0,after:.02,delta:.02};
+assert.equal(characterImpactPresentationV2({...focused,stats:[retired]},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2({...focused,effects:[retired]},1,'fixture-b'),null);
+const zero={...retired,after:0,delta:0};
+const clean=characterImpactPresentationV2({...focused,stats:[...focused.stats,zero],effects:[zero]},1,'fixture-b');
+assert.deepEqual(clean?.ordered.map(v=>v.stat),ordered.map(v=>v.stat));
+assert.equal(clean?.effects.length,0);
+console.log('PASS: unified output labels and retired channel isolation');

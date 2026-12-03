@@ -1,0 +1,1440 @@
+{
+  "schemaVersion": "eq2-ashlands-t6-gathering-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "993d4b937580f4f918fff159031815fc16268d2e",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    },
+    {
+      "path": "apps/mobile/src/content/world-boss-gathering-catalog-review.ts",
+      "ref": "9970b094d2ff7057b423f020801c2c797857b4f1",
+      "blob": "3c870ec7188d6dbc8de9740fab935bcbe1655895"
+    },
+    {
+      "path": "apps/mobile/src/core/gathering-speed-v2-review.ts",
+      "ref": "9970b094d2ff7057b423f020801c2c797857b4f1",
+      "blob": "37f91c130df8579dfc36413a4ecb2c7a703dc52c"
+    },
+    {
+      "path": "apps/mobile/src/core/gathering-tool-rolls.ts",
+      "ref": "1a3a8282d5e59e60fb50c65f29f7d5dede36fff3",
+      "blob": "9f8aaa0ab8c61754e5d8ee5283882c89b5ac5139"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "worldBossNotRequiredForInitial2Release": true,
+    "gearChestOnlyPreserved": true,
+    "gearNoCombatStats": true,
+    "gearSkillOnlyWearCandidate": true,
+    "toolIndependentSmithingCraft": true,
+    "toolMatchingSkillEquip": true,
+    "toolOneActiveOneReservePerSkillTier": true,
+    "toolXpCapBps": 6000,
+    "toolTimeReductionCapBps": 8000,
+    "rareChanceStackCapPending": true,
+    "gearRateCurveUnchanged": true,
+    "existingInstancesUnchanged": true,
+    "t5ToolCatalogueNotYetReconciled": true,
+    "herbalismToolRequiresEngineExtension": true,
+    "herbalismGatheringGearRequiresEngineExtension": true,
+    "gearAcquisitionAndNoncombatAccessPending": true,
+    "allCostsProvisional": true,
+    "toolSpeedMeaning": "relative reduction of remaining action duration, not action rate",
+    "gearSpeedMeaning": "action rate rating, not subtractive action-time reduction"
+  },
+  "sets": [
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "name": "Blackglass Prospector",
+      "skill": "mining",
+      "tier": 6,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "bossId": null,
+      "chestId": null,
+      "skillWearLevel": null,
+      "combatLevelRequired": null,
+      "thresholds": [
+        {
+          "pieces": 2,
+          "channel": "skill_xp_relative",
+          "bps": 350
+        },
+        {
+          "pieces": 4,
+          "channel": "skill_xp_relative",
+          "bps": 450
+        },
+        {
+          "pieces": 6,
+          "channel": "rare_chance_relative",
+          "bps": 1100
+        },
+        {
+          "pieces": 8,
+          "channel": "action_rate_rating",
+          "bps": 500
+        },
+        {
+          "pieces": 10,
+          "channel": "skill_xp_relative",
+          "bps": 850
+        }
+      ],
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "name": "Cinderwood Harvester",
+      "skill": "woodcutting",
+      "tier": 6,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "bossId": null,
+      "chestId": null,
+      "skillWearLevel": null,
+      "combatLevelRequired": null,
+      "thresholds": [
+        {
+          "pieces": 2,
+          "channel": "skill_xp_relative",
+          "bps": 350
+        },
+        {
+          "pieces": 4,
+          "channel": "skill_xp_relative",
+          "bps": 450
+        },
+        {
+          "pieces": 6,
+          "channel": "rare_chance_relative",
+          "bps": 1100
+        },
+        {
+          "pieces": 8,
+          "channel": "action_rate_rating",
+          "bps": 500
+        },
+        {
+          "pieces": 10,
+          "channel": "skill_xp_relative",
+          "bps": 850
+        }
+      ],
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "name": "Emberfin Angler",
+      "skill": "fishing",
+      "tier": 6,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "bossId": null,
+      "chestId": null,
+      "skillWearLevel": null,
+      "combatLevelRequired": null,
+      "thresholds": [
+        {
+          "pieces": 2,
+          "channel": "skill_xp_relative",
+          "bps": 350
+        },
+        {
+          "pieces": 4,
+          "channel": "skill_xp_relative",
+          "bps": 450
+        },
+        {
+          "pieces": 6,
+          "channel": "rare_chance_relative",
+          "bps": 1100
+        },
+        {
+          "pieces": 8,
+          "channel": "action_rate_rating",
+          "bps": 500
+        },
+        {
+          "pieces": 10,
+          "channel": "skill_xp_relative",
+          "bps": 850
+        }
+      ],
+      "releaseApproved": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "name": "Ashbloom Forager",
+      "skill": "herbalism",
+      "tier": 6,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "bossId": null,
+      "chestId": null,
+      "skillWearLevel": null,
+      "combatLevelRequired": null,
+      "thresholds": [
+        {
+          "pieces": 2,
+          "channel": "skill_xp_relative",
+          "bps": 350
+        },
+        {
+          "pieces": 4,
+          "channel": "skill_xp_relative",
+          "bps": 450
+        },
+        {
+          "pieces": 6,
+          "channel": "rare_chance_relative",
+          "bps": 1100
+        },
+        {
+          "pieces": 8,
+          "channel": "action_rate_rating",
+          "bps": 500
+        },
+        {
+          "pieces": 10,
+          "channel": "skill_xp_relative",
+          "bps": 850
+        }
+      ],
+      "releaseApproved": false
+    }
+  ],
+  "pieces": [
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_HELMET",
+      "name": "Blackglass Prospector Crown",
+      "slot": "helmet",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_CHEST",
+      "name": "Blackglass Prospector Vest",
+      "slot": "chest",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_GLOVES",
+      "name": "Blackglass Prospector Grips",
+      "slot": "gloves",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_LEGS",
+      "name": "Blackglass Prospector Legguards",
+      "slot": "legs",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_BOOTS",
+      "name": "Blackglass Prospector Trailboots",
+      "slot": "boots",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_WEAPON",
+      "name": "Blackglass Prospector Implement",
+      "slot": "weapon",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": "one",
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_OFFHAND",
+      "name": "Blackglass Prospector Focus",
+      "slot": "offhand",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_CAPE",
+      "name": "Blackglass Prospector Mantle",
+      "slot": "cape",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_AMULET",
+      "name": "Blackglass Prospector Charm",
+      "slot": "amulet",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_MINING_RING",
+      "name": "Blackglass Prospector Band",
+      "slot": "ring",
+      "skill": "mining",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_MINING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_HELMET",
+      "name": "Cinderwood Harvester Crown",
+      "slot": "helmet",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_CHEST",
+      "name": "Cinderwood Harvester Vest",
+      "slot": "chest",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_GLOVES",
+      "name": "Cinderwood Harvester Grips",
+      "slot": "gloves",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_LEGS",
+      "name": "Cinderwood Harvester Legguards",
+      "slot": "legs",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_BOOTS",
+      "name": "Cinderwood Harvester Trailboots",
+      "slot": "boots",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_WEAPON",
+      "name": "Cinderwood Harvester Implement",
+      "slot": "weapon",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": "one",
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_OFFHAND",
+      "name": "Cinderwood Harvester Focus",
+      "slot": "offhand",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_CAPE",
+      "name": "Cinderwood Harvester Mantle",
+      "slot": "cape",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_AMULET",
+      "name": "Cinderwood Harvester Charm",
+      "slot": "amulet",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING_RING",
+      "name": "Cinderwood Harvester Band",
+      "slot": "ring",
+      "skill": "woodcutting",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_WOODCUTTING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_HELMET",
+      "name": "Emberfin Angler Crown",
+      "slot": "helmet",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_CHEST",
+      "name": "Emberfin Angler Vest",
+      "slot": "chest",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_GLOVES",
+      "name": "Emberfin Angler Grips",
+      "slot": "gloves",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_LEGS",
+      "name": "Emberfin Angler Legguards",
+      "slot": "legs",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_BOOTS",
+      "name": "Emberfin Angler Trailboots",
+      "slot": "boots",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_WEAPON",
+      "name": "Emberfin Angler Implement",
+      "slot": "weapon",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": "one",
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_OFFHAND",
+      "name": "Emberfin Angler Focus",
+      "slot": "offhand",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_CAPE",
+      "name": "Emberfin Angler Mantle",
+      "slot": "cape",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_AMULET",
+      "name": "Emberfin Angler Charm",
+      "slot": "amulet",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_FISHING_RING",
+      "name": "Emberfin Angler Band",
+      "slot": "ring",
+      "skill": "fishing",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_FISHING",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_HELMET",
+      "name": "Ashbloom Forager Crown",
+      "slot": "helmet",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_CHEST",
+      "name": "Ashbloom Forager Vest",
+      "slot": "chest",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_GLOVES",
+      "name": "Ashbloom Forager Grips",
+      "slot": "gloves",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_LEGS",
+      "name": "Ashbloom Forager Legguards",
+      "slot": "legs",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_BOOTS",
+      "name": "Ashbloom Forager Trailboots",
+      "slot": "boots",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_WEAPON",
+      "name": "Ashbloom Forager Implement",
+      "slot": "weapon",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 350,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": "one",
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_OFFHAND",
+      "name": "Ashbloom Forager Focus",
+      "slot": "offhand",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_CAPE",
+      "name": "Ashbloom Forager Mantle",
+      "slot": "cape",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_AMULET",
+      "name": "Ashbloom Forager Charm",
+      "slot": "amulet",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    },
+    {
+      "id": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM_RING",
+      "name": "Ashbloom Forager Band",
+      "slot": "ring",
+      "skill": "herbalism",
+      "setId": "EQ2_REVIEW_T6_GATHER_SET_HERBALISM",
+      "tier": 6,
+      "baseSpeedRatingBpsCandidate": 250,
+      "combatStats": {
+        "attack": 0,
+        "defense": 0,
+        "hp": 0
+      },
+      "combatPowerBonus": 0,
+      "hands": null,
+      "recipe": null,
+      "randomAffixCount": null,
+      "sourceCategory": "future_world_boss_chest_only_candidate",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayDrop": false,
+      "mayEquip": false,
+      "mayTrade": false,
+      "artStatus": "NOT_STARTED"
+    }
+  ],
+  "tools": [
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_MINING",
+      "name": "Blackglass Pickaxe",
+      "skill": "mining",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_MINING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_MINING",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_WOODCUTTING",
+      "name": "Cinderwood Hewing Axe",
+      "skill": "woodcutting",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_WOODCUTTING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_WOODCUTTING",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_FISHING",
+      "name": "Emberfin Rod",
+      "skill": "fishing",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_FISHING",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_FISHING",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_TOOL_HERBALISM",
+      "name": "Ashbloom Sickle",
+      "skill": "herbalism",
+      "tier": 6,
+      "craftProfession": "smithing",
+      "craftSkillLevel": null,
+      "equipSkillLevel": null,
+      "combatLevelRequiredToCraft": null,
+      "combatLevelRequiredToEquip": null,
+      "baseTimeReductionBpsCandidate": 500,
+      "randomAffixCount": 1,
+      "affixRangesBps": {
+        "speed": [
+          300,
+          900
+        ],
+        "rarity": [
+          300,
+          600
+        ],
+        "xp": [
+          700,
+          1000
+        ]
+      },
+      "recipe": {
+        "id": "T6_REVIEW_TOOL_RECIPE_HERBALISM",
+        "outputQuantity": 1,
+        "inputs": [
+          {
+            "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+            "quantity": 30
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+            "quantity": 18
+          },
+          {
+            "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+            "quantity": 8
+          }
+        ],
+        "gold": 48000,
+        "xp": 3600,
+        "seconds": 3600,
+        "blueprintId": "T6_REVIEW_TOOL_BP_HERBALISM",
+        "blueprintSourceId": null,
+        "registered": false
+      },
+      "artStatus": "NOT_STARTED",
+      "mayMint": false,
+      "mayCraft": false,
+      "mayEquip": false,
+      "mayTrade": false
+    }
+  ],
+  "summary": {
+    "gatheringSets": 4,
+    "gatheringGearPieces": 40,
+    "tools": 4,
+    "combatCatalogueUnchanged": 149
+  }
+}

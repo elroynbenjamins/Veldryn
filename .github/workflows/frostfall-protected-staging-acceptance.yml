@@ -1,0 +1,49 @@
+name: Frostfall protected staging acceptance (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type I_UNDERSTAND_STAGING_QA_WRITES
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: supabase-staging-isolated-edge-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require reviewed branch and explicit staging-only opt-in
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          test "$CONFIRMATION" = I_UNDERSTAND_STAGING_QA_WRITES
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git hash-object backend/supabase/functions/gameplay/index.ts)" = 8e0fd3c12fa451b97c829436c52df895f9a195d3
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend build:online
+      - run: node tools/verify-gameplay-edge.mjs
+      - run: git diff --exit-code -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+      - run: node --check tools/frostfall-protected-staging-smoke.mjs
+      - name: Authenticated settlement against already deployed isolated alias
+        env:
+          FROSTFALL_SMOKE_CONFIRM: ${{ inputs.confirmation }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ONLINE_SMOKE_EMAIL: ${{ secrets.ONLINE_SMOKE_EMAIL }}
+          ONLINE_SMOKE_PASSWORD: ${{ secrets.ONLINE_SMOKE_PASSWORD }}
+          ONLINE_SMOKE_ACCOUNT_ID: ${{ secrets.ONLINE_SMOKE_ACCOUNT_ID }}
+        run: node tools/frostfall-protected-staging-smoke.mjs

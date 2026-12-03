@@ -49,7 +49,7 @@ export async function enqueueTrainingActivity(db:StarterSqlDatabase,p:StarterPri
   if(s.active&&now>s.lastAdvancedAtMs)fail('advance_required');
   if(s.pending.length>=capacity)fail('queue_full');
   await sql.query('insert into eq2_starter_qa.training_queue_entries(character_id,entry_id,entry) values($1,$2,$3::jsonb)',[p.characterId,entry.id,JSON.stringify(entry)]);
-  s.pending.push({...entry});s.revision++;s.blocked=null;
+  s.pending.push({id:entry.id,kind:entry.kind,targetId:entry.targetId,durationSeconds:entry.durationSeconds});s.revision++;s.blocked=null;
   if(!s.active)s.lastAdvancedAtMs=now;
   await save(sql,p,s);return {replayed:false,state:s};
  });
@@ -63,9 +63,9 @@ async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,entry:Queue
  }
  const recipe=trainingRecipe(entry.targetId)!;
  const wallet=(await sql.query<{gold:string;quantity:string}>('select w.gold::text,coalesce(b.quantity,0)::text as quantity from eq2_starter_qa.training_wallets w left join eq2_starter_qa.balances b on b.character_id=w.character_id and b.material_id=$2 where w.character_id=$1',[p.characterId,recipe.input])).rows[0];
- if(!wallet)fail('missing_wallet');
+ if(!wallet)return fail('missing_wallet');
  const batches=Math.min(Math.floor(entry.durationSeconds/recipe.seconds),Math.floor(Number(wallet.quantity)/recipe.quantity),Math.floor(Number(wallet.gold)/recipe.gold));
- if(batches<1)fail(Number(wallet.quantity)<recipe.quantity?'insufficient_material':'insufficient_gold');
+ if(batches<1)return fail(Number(wallet.quantity)<recipe.quantity?'insufficient_material':'insufficient_gold');
  // Duration is the user-facing target; the actual accepted job can finish
  // earlier due to stock. Allow up to 30 hours of whole batches in this pilot.
  const result=await reserveTrainingPilot(db,p,{recipeId:recipe.id,batches,requestId:runId},now);
@@ -101,7 +101,7 @@ export async function advanceTrainingQueue(db:StarterSqlDatabase,p:StarterPrinci
      s.blocked=reason;break;
     }
    }
-   const a=s.active;
+   const a=s.active;if(!a)return fail('missing_active');
    if(a.endsAtMs>end){
     if(a.entry.kind==='gathering'&&end>cursor){
      const result=await claimTrainingGather(scoped(sql),p,a.runId,a.revision,false,end,key);

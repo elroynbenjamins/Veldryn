@@ -152,6 +152,26 @@ async function saveBacked(){
   assert.equal(completed.receipt.state.active,null);
   assert.equal((await read()).wallet.tailoring_xp,'400');
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'2');
+  // Timed processing produces the exact components consumed by a queued craft.
+  const prior=await read(),chainState=structuredClone(prior.save.state);
+  chainState.inventory.stacks=[{itemId:'GREENWOOD_LOG',quantity:9},{itemId:'COPPER_ORE',quantity:1}];
+  chainState.bank.stacks=[{itemId:'COPPER_ORE',quantity:1}];
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(chainState)]);
+  const startRevision=completed.receipt.state.revision;
+  await enqueueSaveActivity(db,p,{id:'chain-planks',kind:'processing',targetId:'PROCESS_EQ2_GREENWOOD_PLANK',durationSeconds:63},startRevision,290000,catalogue);
+  await enqueueSaveActivity(db,p,{...e,id:'chain-gear'},startRevision+1,290000,catalogue);
+  const chain=await Promise.all(Array.from({length:16},()=>advanceSaveQueue(db,p,'chain-advance',startRevision+2,413000,key,catalogue)));
+  assert.equal(chain.filter(x=>!x.replayed).length,1);
+  assert.deepEqual(chain[0].receipt.completed,['chain-planks','chain-gear']);
+  assert.equal(chain[0].receipt.state.active,null);
+  const chainEnd=await read();
+  assert.deepEqual(chainEnd.save.state.inventory.stacks,[]);assert.deepEqual(chainEnd.save.state.bank.stacks,[]);
+  assert.equal(Number(chainEnd.wallet.gold),Number(prior.wallet.gold)-136);
+  assert.equal(Number(chainEnd.wallet.tailoring_xp),Number(prior.wallet.tailoring_xp)+200);
+  assert.equal(Number(chainEnd.wallet.woodcutting_xp),Number(prior.wallet.woodcutting_xp)+63);
+  assert.deepEqual(chainEnd.save.state.account,state.account);
+  assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'3');
+  console.log('PASS: offline processing-to-assembly handoff, exact component consumption and 16 replay-safe queue advances');
   console.log('PASS: cancellation rollback and 16 duplicate refunds, exact queue duration, manual claim exclusion, queue cancellation and completion');
   console.log('PASS: save-backed assembly spends processing output and split storage once, excludes parallel activity, preserves account data and returns disabled candidate');
  }finally{await db.close();}

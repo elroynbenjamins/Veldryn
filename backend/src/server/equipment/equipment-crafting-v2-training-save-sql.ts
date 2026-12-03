@@ -3,6 +3,7 @@
  * trusted clock and a pinned transactional connection. Legacy game writers
  * and global activity queue are NOT coordinated with this fixture.
  */
+import {previewLegacyTrainingToolEffects,freezeLegacyTrainingToolTerms} from './equipment-crafting-v2-training-legacy-tools';
 import {planOwnedTrainingReservation} from './equipment-crafting-v2-training-owned-stock';
 import {processingRecipe,type ProcessingProfession} from './equipment-crafting-v2-training-catalogue';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
@@ -169,12 +170,31 @@ function gatherColumn(skill:TrainingGatherRun['source']['skill']){
  if(skill==='herbalism')return 'herbalism_xp';
  return fail('invalid_gather_skill');
 }
-function requireNoLegacyTool(state:Json,skill:string){
- const character=obj(state.character);
- for(const key of ['equippedToolIds','equippedToolIdsByTier','equippedToolInstanceIdsByTier']){
-  if(character[key]!==undefined&&Object.prototype.hasOwnProperty.call(obj(character[key]),skill))
-   fail('tool_conversion_required');
+/** Exact matching fixture grant evidence is required for every equipped
+ * legacy tool. Real receipt/escrow authority must replace this QA table. */
+async function frozenGatherToolTerms(sql:StarterSqlTransaction,p:Principal,v:Snapshot,skill:TrainingGatherRun['source']['skill'],seconds:number){
+ const character=obj(v.state.character);
+ const present=['equippedToolIds','equippedToolIdsByTier','equippedToolInstanceIdsByTier'].some(key=>
+  character[key]!==undefined&&Object.prototype.hasOwnProperty.call(obj(character[key]),skill));
+ if(!present)return {cycleMs:seconds*1000,bonuses:{speedBps:0,xpBps:0}};
+ // Check for source proofs before evaluating legacy slots; this preserves
+ // the old fail-closed behavior for saves not yet verified by cutover.
+ const proofs=await sql.query<{tier:number;item_id:string;copy_id:string|null;source_roll:unknown}>('select tier,item_id,copy_id,source_roll from eq2_save_qa.gather_tool_proofs where character_id=$1 and skill=$2 for update',[p.characterId,skill]);
+ if(!proofs.rows.length)return fail('tool_conversion_required');
+ const row={account_id:p.accountId,character_id:p.characterId,revision:v.revision,state:v.state};
+ const proof={accountId:p.accountId,characterId:p.characterId,revision:v.revision,walletGold:v.gold,professionXp:{smithing:v.smithingXp,tailoring:v.tailoringXp}};
+ const snapshot=previewLegacyTrainingToolEffects(row,proof,skill);
+ if(proofs.rows.length!==snapshot.tools.length)return fail('tool_conversion_required');
+ for(const t of snapshot.tools){
+  const g=proofs.rows.find(x=>x.tier===t.tier&&x.item_id===t.itemId&&x.copy_id===t.copyId);
+  if(!g)return fail('tool_conversion_required');
+  // JSONB equality ignores object key order, but not any changed roll value.
+  const match=await sql.query<{matches:boolean}>('select $1::jsonb is not distinct from $2::jsonb as matches',[JSON.stringify(g.source_roll),JSON.stringify(t.sourceRoll)]);
+  if(match.rows[0]?.matches!==true)return fail('tool_conversion_required');
  }
+ if(snapshot.requiresRareAuthority)return fail('rare_tool_authority_required');
+ const frozen=freezeLegacyTrainingToolTerms(row,proof,skill,seconds);
+ return {cycleMs:frozen.cycleMs,bonuses:{speedBps:Math.round((seconds*1000/frozen.cycleMs-1)*10000),xpBps:frozen.xpBps},legacyToolEffects:snapshot};
 }
 export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:{activityId:string;nodeId:string;expectedRevision:number},now:number,serviceKey:string,queueManaged=false){
  validate(p,request.activityId,request.expectedRevision,now);
@@ -189,12 +209,11 @@ export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:
   if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
   const source=TRAINING_GATHER_SOURCES.find(s=>s.nodeId===request.nodeId);if(!source)return fail('unknown_node');
   one((await sql.query('select node_id from eq2_save_qa.gather_access where character_id=$1 and node_id=$2 and safe_route_verified=true',[p.characterId,source.nodeId])).rows,'route_unavailable');
-  requireNoLegacyTool(v.state,source.skill);
   const column=gatherColumn(source.skill);
   const xp=number(one((await sql.query<{xp:string}>('select '+column+'::text as xp from eq2_save_qa.wallets where character_id=$1',[p.characterId])).rows,'missing_wallet').xp);
   if(professionLevelFromXpV2(xp)<source.level)fail('profession_level');
-  const bonuses={speedBps:0,xpBps:0},reward=gatheringActionXp(source.skill,source.seconds,bonuses);
-  const run:TrainingGatherRun={...p,activityId:request.activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest,progressionPolicy:TRAINING_PROGRESSION_POLICY,bonuses,cycleMs:source.seconds*1000,professionXpPerAction:reward.professionXp,overallXpPerAction:reward.overallXp};
+  const terms=await frozenGatherToolTerms(sql,p,v,source.skill,source.seconds),reward=gatheringActionXp(source.skill,source.seconds,terms.bonuses);
+  const run:TrainingGatherRun={...p,activityId:request.activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest,progressionPolicy:TRAINING_PROGRESSION_POLICY,...terms,professionXpPerAction:reward.professionXp,overallXpPerAction:reward.overallXp};
   const saveRevision=await write(sql,p,v,v.state,v.gold,v.smithingXp,v.tailoringXp,v.overallXp);
   one((await sql.query("insert into eq2_save_qa.gather_runs(account_id,character_id,activity_id,start_revision,run,status) values($1,$2,$3,$4,$5::jsonb,'active') returning activity_id",[p.accountId,p.characterId,request.activityId,request.expectedRevision,JSON.stringify(run)])).rows,'gather_start_conflict');
   return {replayed:false,run,status:'active' as const,saveRevision};

@@ -9,6 +9,9 @@
 export const OVERALL_PROGRESSION_VERSION_V2 = 1 as const;
 export const OVERALL_CHARACTER_LEVEL_CAP_V2 = 100 as const;
 export const PROFESSION_LEVEL_CAP_V2 = 100 as const;
+/** Historical general career-tier licence proposal. Not the exact level for
+ * a resource, tool, or processing recipe; the core-entry review separates
+ * these concepts. Retained for old entitlement/cutover audits. */
 export const PROFESSION_TIER_FLOORS_V2 = [1, 12, 24, 36, 48, 60, 72, 84, 96] as const;
 
 export const PROFESSION_IDS_V2 = [
@@ -83,6 +86,8 @@ export function projectCharacterProgressionV2(source: TrustedCharacterProgressio
     professionLevels,
   };
 }
+/** General historical career-licence check only. Never apply this as an
+ * additional gate to an independently authored exact resource or recipe. */
 export function mayWorkProfessionTierV2(source: TrustedCharacterProgressionV2, professionId: ProfessionIdV2, tier: number): boolean {
   const projection = projectCharacterProgressionV2(source);
   if (!PROFESSION_ID_SET_V2.has(professionId) || !TIERED_PROFESSIONS_V2.has(professionId) ||

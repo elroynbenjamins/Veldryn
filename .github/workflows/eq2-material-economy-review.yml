@@ -134,6 +134,7 @@ jobs:
         run: |
           p="$RUNNER_TEMP/eq2-pins"
           node tools/review-launch60-set-thresholds.mjs /tmp/eq2-template-candidates.json "$p/rare-expansion" "$p/rare-inherited" > /tmp/eq2-launch60-set-thresholds.json
+          node tools/review-launch60-set-thresholds.mjs /tmp/eq2-template-candidates.json "$p/rare-expansion" "$p/rare-inherited" "$p/expanded-templates" > /tmp/eq2-all-set-thresholds.json
           node -e 'const d=require("/tmp/eq2-launch60-set-thresholds.json"); console.log(JSON.stringify({sets:d.sets,thresholdCount:d.thresholdCount,legacyStructureMatches:d.legacyStructureMatches,counts:d.counts,innateCount:d.innateCount},null,2))'
       - uses: pnpm/action-setup@v4
         with:
@@ -149,7 +150,7 @@ jobs:
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
       - name: Exercise actual generated recipes against shared saved stock
         working-directory: backend
-        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-launch60-set-thresholds.json
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend build

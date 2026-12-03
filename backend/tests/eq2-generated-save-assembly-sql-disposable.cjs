@@ -249,7 +249,9 @@ async function main(){
    const audit=loadSetImpactAuditQA(sourceText,coreDigest(source),stage.candidateDigest,templates.templateCatalogueDigest);
    const member=(s,m)=>({itemId:m.id,slot:m.slot,setId:s.setId,recipeCatalogueDigest:stage.candidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest});
    const all=source.rows.filter(s=>s.members.every(m=>!m.dungeonExclusive));
-   assert.equal(all.length,22);
+   assert.equal(all.length,85);
+   assert.equal(all.filter(s=>/^eq2_t[1-4]_/.test(s.setId)).length,48);
+   assert.equal(all.filter(s=>s.setId.startsWith('EQ2_SET_')).length,15);
    let crossed=0;
    for(const s of all)for(const t of s.thresholds){
     const members=s.members.map(m=>member(s,m));
@@ -272,7 +274,7 @@ async function main(){
    const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
    assert.equal(wired.status,'base_and_affix_projection');assert.deepEqual(wired.stats,projection.stats);
    assert.deepEqual(await read(),beforeProjection);
-   report.t5SetImpact={craftableSets:all.length,milestoneCrossings:crossed,staticDefensePreview:3,releaseEnabled:false};
+   report.launchSetImpact={craftableSets:all.length,milestoneCrossings:crossed,staticDefensePreview:3,releaseEnabled:false};
   }
   report.savedStatProjection=true;
   report.equipmentDeliveryCopies=469;report.autoDeferred=autoDeferred.length;report.deferredRecovery=true;

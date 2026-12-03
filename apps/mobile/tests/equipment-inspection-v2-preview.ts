@@ -10,3 +10,11 @@ assert.equal(inspectionPresentationV2(p,'unknown'),null);
 assert.equal(inspectionPresentationV2({...p,items:[p.items[0],p.items[0]]},'fixture-b'),null);
 assert.equal(inspectionPresentationV2({...p,items:[p.items[0]],comparison:null},'fixture-b')?.comparable,false);
 console.log('PASS: compact exact item comparison, reverse direction, separate units and no false overall winner');
+
+import {characterImpactPresentationV2,formatImpactRowV2,type CharacterImpactV2} from '../src/core/equipment-crafting-v2-impact-preview';
+const impact:CharacterImpactV2={revision:1,selectedId:'fixture-b',status:'set_effects_pending',stats:[],effects:[],setImpact:{releaseEnabled:false,pending:['example:2'],sets:[{setId:'eq2_t1_oathplate',before:1,after:2,memberCount:4,thresholdsVerified:true,milestones:[{pieces:2,beforeReached:false,afterReached:true,change:'gained',kind:'STRUCTURAL_EFFECT_PENDING',original:{effect:'Effect not authored or approved'},reauthored:null,staticCandidate:null,appliedLive:false}]}]},combatPowerDelta:null,released:false};
+assert.equal(characterImpactPresentationV2(impact,1,'fixture-b')?.sets[0].milestones[0].change,'gained');
+assert.equal(characterImpactPresentationV2(impact,2,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2(impact,1,'fixture-a'),null);
+assert.equal(characterImpactPresentationV2({...impact,stats:[{stat:'defense',before:100,after:103,delta:3}]},1,'fixture-b'),null);
+assert.equal(formatImpactRowV2({stat:'critChance',before:.03,after:.05,delta:.02}).delta,'+2 pp');

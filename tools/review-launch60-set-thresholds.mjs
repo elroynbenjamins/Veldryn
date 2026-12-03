@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const [templatesPath,expandedPath,inheritedPath]=process.argv.slice(2);
+const [templatesPath,expandedPath,inheritedPath,earlierPath]=process.argv.slice(2);
 assert(templatesPath&&expandedPath&&inheritedPath);
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const pin=(p,expected)=>{const b=readFileSync(p);assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),expected);return JSON.parse(b);};
@@ -41,6 +41,39 @@ const all=authored.map(s=>{
  });
  return {setId:s.setId,role:s.role,legacyStructureMatches:sameStructure,thresholds,members,mayActivate:false};
 });
+// Preserve the T5-only report when called by existing consumers. The
+// saved comparison requests full launch coverage explicitly.
+if(earlierPath){
+ const earlier=pin(earlierPath,'561ee4af93935b6f9dac3b5a0243dbea678e4d6a');
+ const grouped=new Map();
+ for(const m of earlier.members){const group=grouped.get(m.setId)??[];group.push(m);grouped.set(m.setId,group);}
+ assert.equal(grouped.size,48);assert.equal(earlier.members.length,204);
+ const member=(id,slot,setId,tier,role)=>{
+  const t=map.get(id);assert(t,'missing template '+id);assert.equal(t.template.setId,setId);assert.equal(t.template.slot,slot);assert.equal(t.template.tier,tier);assert.equal(t.template.role,role);
+  return {id,slot,dungeonExclusive:false,innate:t.innate,mayEquip:false};
+ };
+ for(const [setId,group] of grouped){
+  const first=group[0],known=families.get('eq2_t5_'+first.familyId);
+  assert(known);assert.equal(known.role,first.role);assert.equal(setId,'eq2_t'+first.tier+'_'+first.familyId);
+  assert.deepEqual(group.map(m=>m.slot).sort(),[...known.slots].sort());
+  assert(group.every(m=>m.tier===first.tier&&m.role===first.role&&m.familyId===first.familyId));
+  all.push({setId,role:first.role,legacyStructureMatches:true,thresholds:known.thresholds.map(pieces=>({pieces,original:{pieces,effect:'Effect not authored or approved'},kind:'STRUCTURAL_EFFECT_PENDING',statCandidate:null,reauthored:null,mayActivate:false})),members:group.map(m=>member(m.id,m.slot,setId,m.tier,m.role)),mayActivate:false});
+ }
+ // Historical set definitions remain a distinct namespace. Numeric UI
+ // drafts are retained for review, NOT promoted to static combat rules.
+ const historicalBytes=readFileSync(new URL('../apps/mobile/src/content/equipment-v2-catalog.ts',import.meta.url));
+ assert.equal(createHash('sha1').update('blob '+historicalBytes.length+'\0').update(historicalBytes).digest('hex'),'b3f631b9d1918a913ea62ca9abadc3be355f4dcc');
+ const raw=historicalBytes.toString('utf8'),start=raw.indexOf('=[',raw.indexOf('export const EQUIPMENT_V2_SETS'))+1,end=raw.indexOf(';\nexport const EQUIPMENT_V2_STANDALONE',start);
+ const historical=JSON.parse(raw.slice(start,end));assert.equal(historical.length,15);
+ for(const s of historical){
+  const members=s.pieces.map(m=>member(m.id,m.slot,s.id,s.tier,s.role));
+  all.push({setId:s.id,role:s.role,legacyStructureMatches:false,thresholds:s.bonuses.map(b=>({pieces:b.pieces,original:b,kind:'HISTORICAL_DRAFT_PENDING',statCandidate:null,reauthored:null,mayActivate:false})),members,mayActivate:false});
+ }
+ assert.equal(all.length,86);assert.equal(new Set(all.map(s=>s.setId)).size,all.length);
+ const included=all.flatMap(s=>s.members.filter(m=>!m.dungeonExclusive).map(m=>m.id));
+ assert.equal(new Set(included).size,included.length);
+ assert.deepEqual([...included].sort(),templates.templates.filter(t=>t.template.setId).map(t=>t.template.id).sort());
+}
 const thresholds=all.flatMap(s=>s.thresholds);
 const counts=Object.fromEntries([...new Set(thresholds.map(t=>t.kind))].map(k=>[k,thresholds.filter(t=>t.kind===k).length]));
 const innate=all.flatMap(s=>s.members.flatMap(m=>m.innate.map(i=>({itemId:m.id,dungeonExclusive:m.dungeonExclusive,...i}))));

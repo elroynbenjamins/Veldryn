@@ -16,6 +16,7 @@ import type {GameState} from '../../apps/mobile/src/core/types';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
+import {legacyV33CraftStartDenied} from '../src/server/equipment/legacy-equipment-cutover';
 import {GATHERING,RECIPES} from '../../apps/mobile/src/content/skills';
 import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
 import {MONSTERS} from '../../apps/mobile/src/content/monsters';
@@ -181,6 +182,12 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(command.type==='event_light_gold'){
    const mode=await services.rpc<string>('frostfall_light_exchange_mode_2026',{p_account_id:accountId});
    if(mode!=='gold')throw new GameplayError('The gold exchange opens after Frostfall claims close.');
+  }
+  // Gate new legacy work only after authenticated receipt replay/version checks.
+  // Existing Forge claims, cancels and inventory operations remain untouched.
+  if(command.type==='craft'||command.type==='craft_prerequisites'){
+   const recipe=RECIPES.find(row=>row.id===command.args?.id);
+   if(legacyV33CraftStartDenied(recipe?.output.itemId))throw new GameplayError('legacy_equipment_acquisition_retired',409);
   }
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){

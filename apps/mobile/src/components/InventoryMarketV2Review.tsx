@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useReviewNestedBackV2} from './ReviewBackScopeV2';
 import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -25,6 +26,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,guided=fa
  const selectStock=(item:StockV2)=>{setStock(item);setOffer(null);setQuantity(String(item.asset==='equipment'?1:Math.min(100,item.quantity)));setUnit('8');setReview(false);};
  const selectOffer=(item:OfferV2)=>{setOffer(item);setStock(null);setQuantity(String(item.asset==='resource'?item.minimum:item.amount));setReview(false);};
  const back=()=>{if(inspect)setInspect(null);else if(review)setReview(false);else if(stock||offer)reset();else onClose();};
+ useReviewNestedBackV2(!!(inspect||review||stock||offer),10,back);
  const buy=offer?purchasePreviewV2(offer,quantity,wallet):null,sell=stock?salePreviewV2(stock,quantity,unit):null;
  const needle=query.trim().toLowerCase();
  const owned=STOCK_V2.filter(i=>i.location===store&&[i.name,i.rarity??'',i.protectedBy??''].join(' ').toLowerCase().includes(needle));

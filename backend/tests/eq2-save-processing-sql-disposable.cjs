@@ -240,7 +240,55 @@ async function main(){
   await sql("update eq2_save_qa.saves set state=$2::jsonb,revision=revision+1 where account_id=$1",[tp.accountId,JSON.stringify(rare)]);
   await sql("update eq2_save_qa.gather_tool_proofs set source_roll=$2::jsonb where character_id=$1",[tp.characterId,JSON.stringify(rare.account.craftedGatheringToolInstances[0])]);
   await assert.rejects(()=>startTool(5,'rare-run',200000),/rare_tool_authority_required/);
-  console.log('PASS: exact tool proof, frozen legacy duration and XP, changed equipment cannot reprice accepted run, rare roll gate');
+  // Match every pinned training source to the authored JSON and review odds.
+  const {TRAINING_RARE_SOURCES,TRAINING_RARE_CATALOGUE_BLOB,freezeTrainingRareTerms}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-rare.js');
+  const {TRAINING_GATHER_SOURCES}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-gathering.js');
+  const catalogue=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../docs/2-0/gathering-v2-resource-families-review-v1.json'),'utf8'));
+  const {rareDiscoveryBasisPoints}=await import('../../tools/gathering-v2-resource-review.mjs');
+  assert.equal(TRAINING_RARE_SOURCES.length,15);assert.equal(TRAINING_GATHER_SOURCES.length,15);
+  for(const s of TRAINING_GATHER_SOURCES){
+   const target=catalogue.resources.find(x=>x.source.candidateNodeId===s.nodeId);
+   const item=catalogue.resources.find(x=>x.skill===target.skill&&x.tier===target.tier&&x.source.kind==='bonus_discovery');
+   for(const bps of [0,200,350,500,2000]){
+    const terms=freezeTrainingRareTerms(s,bps);
+    assert.equal(terms.itemId,item.itemId);assert.equal(terms.chanceBps,rareDiscoveryBasisPoints(target,item,10000,bps));
+   }
+  }
+  await sql("insert into eq2_save_qa.gather_rare_sources values($1,'WRONG_RARE',$2)",[node,TRAINING_RARE_CATALOGUE_BLOB]);
+  await assert.rejects(()=>startTool(5,'rare-run',200000),/rare_registration_mismatch/);
+  await sql("update eq2_save_qa.gather_rare_sources set item_id='EQ2_GATHER_SOLAR_DIAMOND' where node_id=$1",[node]);
+  const rareStart=await startTool(5,'rare-run',200000);
+  assert.equal(rareStart.run.rareTerms.chanceBps,155);assert.equal(rareStart.run.rareTerms.toolRareBps,350);
+  const endRare=200000+86400000,halfRare=200000+43200000;
+  const totalRare=calculateTrainingGatherReceipt(rareStart.run,true,endRare,tk);
+  const half=calculateTrainingGatherReceipt(rareStart.run,false,halfRare,tk);
+  const rest=calculateTrainingGatherReceipt(half.next,true,endRare,tk);
+  const {createHmac}=require('node:crypto');
+  let independent=0;
+  for(let i=0;i<totalRare.actions;i++){
+   const k=JSON.stringify([tp.accountId,tp.characterId,'rare-run',node,200000,i,'rare']);
+   if(createHmac('sha256',tk).update(k).digest().readUInt32BE(0)/4294967296<155/10000)independent++;
+  }
+  assert.ok(independent>0);assert.equal(totalRare.rare.quantity,independent);
+  assert.equal(half.rare.quantity+rest.rare.quantity,independent);
+  const tr=async()=> (await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[tp.accountId])).rows[0];
+  const beforeRare=await tr();
+  // One slot allows the base material but not a positive rare discovery.
+  await sql("update eq2_save_qa.saves set state=jsonb_set(state,'{inventory,capacity}','1') where account_id=$1",[tp.accountId]);
+  const blockedRare=await tr();
+  await assert.rejects(()=>claimSaveGather(db,tp,'rare-run',6,0,true,endRare,tk),/storage_full/);
+  assert.deepEqual(await tr(),blockedRare);
+  assert.equal((await sql("select count(*)::text from eq2_save_qa.gather_receipts where account_id=$1 and activity_id='rare-run'",[tp.accountId])).rows[0].count,'0');
+  await sql("update eq2_save_qa.saves set state=$2::jsonb where account_id=$1",[tp.accountId,JSON.stringify(beforeRare.state)]);
+  const rareClaims=await Promise.all(Array.from({length:16},()=>claimSaveGather(db,tp,'rare-run',6,0,true,endRare,tk)));
+  assert.equal(rareClaims.filter(x=>!x.replayed).length,1);
+  assert.equal(rareClaims[0].receipt.result.rare.quantity,independent);
+  const afterRare=await tr();assert.equal(afterRare.revision,'7');
+  assert.equal(afterRare.state.inventory.stacks.find(x=>x.itemId==='EQ2_GATHER_SOLAR_DIAMOND').quantity,independent);
+  assert.deepEqual(afterRare.state.account,beforeRare.state.account);
+  await db.close();db=new PGlite(dir);
+  assert.equal((await claimSaveGather(db,tp,'rare-run',6,0,true,endRare,tk)).replayed,true);assert.deepEqual(await tr(),afterRare);
+  console.log('PASS: exact 15-source rare policy parity, registration mismatch, deterministic split and duplicate claims, atomic rare inventory rollback and restart');
   console.log('PASS: save-backed exact reservation, Gold mirror, multi-input refund, physical copy preservation, rollback and durable replay');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

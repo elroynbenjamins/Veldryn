@@ -31,7 +31,7 @@ export function createAppleNotificationReconciliationWorker({config,tasks,verify
    if(task===null)return {status:'idle'};
    // A mismatch, expired identity or writer-fenced account is never settled.
    let owner;
-   try{owner=await verifyAccount(task.accountId)}catch{/* treat as unresolved, not purchased */ }
+   try{owner=await verifyAccount(task.accountId,task)}catch{/* treat as unresolved, not purchased */ }
    if(!validOwner(owner,task)){
     try{await tasks.finish(task,{decision:'review',error:'owner_mismatch'})}
     catch{throw Error('APPLE_NOTIFICATION_WORKER_UNCERTAIN')}

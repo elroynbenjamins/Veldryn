@@ -281,13 +281,13 @@ begin
    execute 'set local role veldryn_apple_interactive_supporter_owner_candidate';
    if exists(select 1 from private.apple_transactions_candidate where transaction_id='7501')
    then raise exception 'INTERACTIVE_SUPPORTER_READ_PERMANENT';end if;
-   update private.apple_transactions_candidate set signed_ms=signed_ms+1 where transaction_id='7501';
+   update private.apple_transactions_candidate set signed_ms=apple_transactions_candidate.signed_ms+1 where transaction_id='7501';
    if found then raise exception 'INTERACTIVE_SUPPORTER_CHANGED_PERMANENT';end if;
    execute 'reset role';
    execute 'set local role veldryn_apple_interactive_permanent_owner_candidate';
    if exists(select 1 from private.apple_transactions_candidate where transaction_id='7502')
    then raise exception 'INTERACTIVE_PERMANENT_READ_SUPPORTER';end if;
-   update private.apple_transactions_candidate set signed_ms=signed_ms+1 where transaction_id='7502';
+   update private.apple_transactions_candidate set signed_ms=apple_transactions_candidate.signed_ms+1 where transaction_id='7502';
    if found then raise exception 'INTERACTIVE_PERMANENT_CHANGED_SUPPORTER';end if;
    execute 'reset role';
    if not exists(select 1 from private.apple_transactions_candidate where transaction_id='7501')

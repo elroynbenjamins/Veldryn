@@ -3,8 +3,8 @@ const {readFileSync,mkdtempSync,rmSync}=require('node:fs');
 const {join}=require('node:path');
 const {tmpdir}=require('node:os');
 const {PGlite}=require('@electric-sql/pglite');
-const {reserveSaveProcessing,settleSaveProcessing,SAVE_PROCESSING_RELEASED}=require('../dist-equipment-v2/server/equipment/equipment-crafting-v2-training-save-sql.js');
-const {professionTotalXpForLevelV2}=require('../dist-equipment-v2/server/progression/v2/character-progression.js');
+const {reserveSaveProcessing,settleSaveProcessing,SAVE_PROCESSING_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-sql.js');
+const {professionTotalXpForLevelV2}=require('../.equipment-v2-foundation-build/backend/src/server/progression/v2/character-progression.js');
 const dir=mkdtempSync(join(tmpdir(),'eq2-save-processing-'));
 const p={accountId:'account',characterId:'hero'},recipeId='SMELT_EQ2_GLASSBOUND_ALLOY_BAR',skill=professionTotalXpForLevelV2(34);
 const state={character:{id:'hero',gold:1000,equipment:{weapon:'copy-01'}},inventory:{capacity:4,stacks:[{itemId:'SUNSTONE_ORE',quantity:1},{itemId:'EQ2_GLASSBOUND_DUST',quantity:4},{itemId:'SUNSTONE_ORE',quantity:1,instanceId:'physical-copy'}]},bank:{capacity:4,gold:9999,stacks:[{itemId:'SUNSTONE_ORE',quantity:5},{itemId:'EQ2_GLASSBOUND_DUST',quantity:3}]},overflow:{stacks:[{itemId:'EQ2_GLASSBOUND_DUST',quantity:500}]},activity:null,otherCharacters:[{character:{id:'alt',gold:33},inventory:{stacks:[]}}],account:{premiumCurrencyBalance:120,entitlements:{vip:true},craftedGearInstances:[{id:'copy-01',quality:0}],equipmentCraftingQueue:[{id:'old-forge-job'}]},unknownField:{keep:true}};
@@ -54,6 +54,16 @@ async function main(){
   await assert.rejects(()=>settle('claim',8,257000),/terminal_collision/);
   await db.close();db=new PGlite(dir);
   assert.equal((await settle()).replayed,true);assert.deepEqual(await read(),end);
+  // A new one-batch reservation can be claimed exactly once at finish.
+  const second=await start('job-two',9,1);
+  assert.equal(second.job.outputPerBatch,1);
+  const claims=await Promise.all(Array.from({length:16},()=>settle('claim',10,129000,'job-two')));
+  assert.equal(claims.filter(x=>!x.replayed).length,1);
+  const claimed=await read();
+  assert.equal(claimed.save.revision,'11');assert.equal(claimed.wallet.gold,'520');
+  assert.equal(claimed.wallet.smithing_xp,String(skill+740));assert.equal(claimed.wallet.tailoring_xp,'20');
+  assert.equal(claimed.save.state.inventory.stacks.find(x=>x.itemId==='EQ2_GLASSBOUND_ALLOY_BAR').quantity,2);
+  assert.deepEqual(claimed.save.state.account,state.account);
   console.log('PASS: save-backed exact reservation, Gold mirror, multi-input refund, physical copy preservation, rollback and durable replay');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

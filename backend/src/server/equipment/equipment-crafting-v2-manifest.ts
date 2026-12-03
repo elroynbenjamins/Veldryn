@@ -8,7 +8,9 @@ import {V2_SERVER_EXPANSION_PIECES,V2_SERVER_EXPANSION_RECIPES} from './equipmen
  * Client/server parity tests must reject manifest drift.
  * It MUST NOT be deployed as an enabled gameplay service.
  */
-export const V2_SERVER_MANIFEST_VERSION='eq2-hidden-draft-20261119-d' as const;
+export const V2_ARCHIVED_MANIFEST_VERSION='eq2-hidden-draft-20261119-d' as const;
+// Current start selector; retain the archived version and its arrays on cutover.
+export const V2_SERVER_MANIFEST_VERSION=V2_ARCHIVED_MANIFEST_VERSION;
 export type V2ServerProfile='attack'|'defense'|'health'|'attack_defense'|'attack_health'|'defense_health';
 export type V2ServerProfession='smithing'|'tailoring';
 export interface V2ServerPiece{
@@ -27,12 +29,31 @@ const V2_SERVER_CORE_RECIPES:readonly V2ServerRecipe[]=[{"id":"EQ2_FIELDBORN_GUA
  * with two canonical recipe paths. These arrays are server-owned and immutable
  * for the current draft rules version.
  */
-export const V2_SERVER_PIECES:readonly V2ServerPiece[]=[
+const archivedPieces:readonly V2ServerPiece[]=Object.freeze([
  ...V2_SERVER_CORE_PIECES,...V2_SERVER_EXPANSION_PIECES,...V2_SERVER_ARMAMENT_PIECES,
-];
-export const V2_SERVER_RECIPES:readonly V2ServerRecipe[]=[
+].map(piece=>Object.freeze({...piece})));
+const archivedRecipes:readonly V2ServerRecipe[]=Object.freeze([
  ...V2_SERVER_CORE_RECIPES,...V2_SERVER_EXPANSION_RECIPES,...V2_SERVER_ARMAMENT_RECIPES,
-];
+].map(recipe=>Object.freeze({...recipe,inputs:Object.freeze(recipe.inputs.map(input=>Object.freeze({...input})))})));
+export const V2_SERVER_PIECES=archivedPieces;
+export const V2_SERVER_RECIPES=archivedRecipes;
+const archivedPiecesById=new Map(archivedPieces.map(piece=>[piece.id,piece]));
+const archivedRecipesById=new Map(archivedRecipes.map(recipe=>[recipe.id,recipe]));
+/** Accepted-job lookup. Unknown versions fail closed; staged candidates are
+ * not accepted. Never resolve a past job against the current start selector. */
+export function v2ServerArchivedRecipeAndPiece(version:string,recipeId:string){
+ if(version!==V2_ARCHIVED_MANIFEST_VERSION)return undefined;
+ const recipe=archivedRecipesById.get(recipeId);
+ const piece=recipe?archivedPiecesById.get(recipe.pieceId):undefined;
+ return recipe&&piece?{recipe,piece}:undefined;
+}
+export function v2ServerArchivedPiece(version:string,pieceId:string){
+ return version===V2_ARCHIVED_MANIFEST_VERSION?archivedPiecesById.get(pieceId):undefined;
+}
+// Historical manifest rows are retained for existing job/receipt verification.
+export const V2_SERVER_LAUNCH_RECIPES:readonly V2ServerRecipe[]=V2_SERVER_RECIPES.filter(recipe=>recipe.route==='foundation');
+const launchRecipeIds=new Set(V2_SERVER_LAUNCH_RECIPES.map(recipe=>recipe.id));
+export function v2ServerLaunchRecipeAllowed(id:string){return launchRecipeIds.has(id);}
 const recipesById=new Map(V2_SERVER_RECIPES.map(recipe=>[recipe.id,recipe]));
 const piecesById=new Map(V2_SERVER_PIECES.map(piece=>[piece.id,piece]));
 export function v2ServerRecipe(id:string){return recipesById.get(id);}

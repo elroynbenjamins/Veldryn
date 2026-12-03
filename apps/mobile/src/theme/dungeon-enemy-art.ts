@@ -73,7 +73,6 @@ export const DUNGEON_EVENT_TRIAL_PORTRAIT_ALIASES:Readonly<Record<string,string>
  'vowbreaker brigand':'Gloamblade Raider',
  'road reaver':'Gloamblade Raider',
  'iron tollkeeper':'Runebound Bulwark',
- 'rimefang marauder':'Bellfang Hunter',
  'aureon, first champion':'Runebound Colossus',
  'the constellation eater':'Rift Wyrm',
  'the last hour':'Regent of Echoes',
@@ -98,9 +97,9 @@ const DUNGEON_ENEMY_ART:Readonly<Record<string,ImageSourcePropType>>=Object.free
   'veilshade stalker':require('../../assets/dungeon-enemies-v1/veilshade-stalker.webp'),
   'ledger hexer':require('../../assets/dungeon-enemies-v1/ledger-hexer.webp'),
   'bellfrost spirit':require('../../assets/dungeon-enemies-v1/bellfrost-spirit.webp'),
-  // Reuse the winter construct and Bloomwake deer silhouettes until dedicated
-  // enemy art is available. These are presentation aliases, not combat changes.
-  'giftwork colossus':require('../../assets/dungeon-enemies-v1/rimebell-colossus.webp'),
+  'rimefang marauder':require('../../assets/dungeon-enemies-v1/rimefang-marauder.webp'),
+  'giftwork colossus':require('../../assets/dungeon-enemies-v1/giftwork-colossus.webp'),
+  // Reuse the Bloomwake deer silhouette until dedicated art is available.
   'rootbound stag':require('../../assets/event_collectibles/bloomwake/pets/EVT_PET_006_Verdant_Fawn.png'),
 });
 
@@ -203,4 +202,6 @@ export const DUNGEON_ENEMY_ART_NAMES=Object.freeze([
   'Veilshade Stalker',
   'Ledger Hexer',
   'Bellfrost Spirit',
+  'Rimefang Marauder',
+  'Giftwork Colossus',
 ] as const);

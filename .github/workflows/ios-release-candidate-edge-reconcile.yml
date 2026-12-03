@@ -2,7 +2,7 @@
 name: Veldryn iOS release candidate Edge reconciliation
 on:
   push:
-    branches: ['review/ios-hosted-db-reconciliation-20261203']
+    branches: ['review/ios-1.2.0-main-reconciled-20261203']
     paths:
       - '.github/workflows/ios-release-candidate-edge-reconcile.yml'
       - 'apps/mobile/src/**'
@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rebuild:
-    if: github.ref == 'refs/heads/review/ios-hosted-db-reconciliation-20261203'
+    if: github.ref == 'refs/heads/review/ios-1.2.0-main-reconciled-20261203'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -55,7 +55,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          branch=review/ios-hosted-db-reconciliation-20261203
+          branch=review/ios-1.2.0-main-reconciled-20261203
           unexpected=$(git diff --name-only HEAD | grep -Ev '^backend/supabase/functions/(gameplay|coop)/index\.ts$' || true)
           if [ -n "$unexpected" ]; then
             printf 'Unexpected tracked changes:\n%s\n' "$unexpected"

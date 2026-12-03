@@ -155,7 +155,18 @@ export function eventEffectiveDropRate(state:GameState,eventId:string,source:Eve
  return event.dropRates[source]*(eventProjectChoice(state,eventId)?.dropMultipliers?.[source]??1)*blessingMultiplier*(1+eventCurrencyBonusBps(state,eventId,nowMs)/10000);
 }
 export function eventContributionValue(state:GameState,eventId:string,spent:number){const multiplier=eventProjectChoice(state,eventId)?.contributionMultiplier??1;return Math.max(0,Math.floor(spent*multiplier));}
-function eventDropQuantity(state:GameState,source:EventActivitySource,units:number,nowMs:number){const event=activeLiveEvent(state,nowMs);if(!event||units<=0)return 0;const expected=units*eventEffectiveDropRate(state,event.definition.id,source,nowMs),whole=Math.floor(expected),fraction=expected-whole;return whole+(random01(`${state.character?.id}:${event.definition.id}:${source}:${nowMs}`,0)<fraction?1:0);}
+/** Account-wide Frostfall crafting allowance. All completed recipes still count toward contracts and normal crafting rewards. */
+export const FROSTFALL_DAILY_CRAFT_REPUTATION_LIMIT=100;
+export function frostfallCraftReputationUnitsRemaining(state:GameState,eventId:string,nowMs:number){
+ const completed=state.account.eventPeriodActivityById?.[`${eventId}:day:${utcDayKey(nowMs)}`]?.crafting??0;
+ return Math.max(0,FROSTFALL_DAILY_CRAFT_REPUTATION_LIMIT-Math.max(0,Math.floor(completed)));
+}
+function eventDropQuantity(state:GameState,source:EventActivitySource,units:number,nowMs:number){
+ const event=activeLiveEvent(state,nowMs);if(!event||units<=0)return 0;
+ const credited=source==='crafting'&&event.definition.visualKey==='frostfall'?Math.min(units,frostfallCraftReputationUnitsRemaining(state,event.definition.id,nowMs)):units;
+ const expected=credited*eventEffectiveDropRate(state,event.definition.id,source,nowMs),whole=Math.floor(expected),fraction=expected-whole;
+ return whole+(random01(`${state.character?.id}:${event.definition.id}:${source}:${nowMs}`,0)<fraction?1:0);
+}
 /** Credit completed units at their earned time, including when returning after an event ends.
  * Group by UTC day so blessings and daily/weekly meters use the earning period. */
 export function timedEventRewards(state:GameState,source:EventActivitySource,completedAtMs:readonly number[]):Pick<RewardBundle,'eventDrops'|'eventDiscoveries'>{

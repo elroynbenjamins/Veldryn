@@ -1,5 +1,6 @@
 import {createCharacter,newGame,startCombat,startGathering,previewActivityReward,craftRecipe,offlineCapSeconds} from '../src/core/game';
 import {transitionActivity,recipeAvailability} from '../src/core/playability';
+import {executeGameCommand} from '../src/core/game-commands';
 import {encounterUnlocked,nextRegionUnlock,regionEncounters} from '../src/core/world-navigation';
 import {MONSTERS} from '../src/content/monsters';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../src/content/world-map';
@@ -21,6 +22,14 @@ const gathering=startGathering(initial,'GREENWOOD_TREE',1000),gatherPreview=prev
 const gathered=transitionActivity(gathering,61000,{kind:'combat',id:'MOSS_RAT'});
 ok(gathered.state.skills.find(sk=>sk.skillId==='woodcutting')!.xp===gatherPreview.xp&&gatherPreview.xp>0,'Gathering XP preserved at current action time');
 ok(gathered.state.inventory.stacks.some(s=>s.itemId==='GREENWOOD_LOG'&&s.quantity===gatherPreview.items[0].quantity),'Gathered items preserved');
+// Explicit queue is independent of the primary start command.
+const waiting=executeGameCommand(gathering,{type:'queue_add',args:{kind:'combat',id:'MOSS_RAT',keepCurrentRunning:true}},1000).state;
+ok(waiting.activity?.targetId==='GREENWOOD_TREE','Queue leaves current gathering running');
+ok(waiting.character?.activityQueue?.[0]?.targetId==='MOSS_RAT','Queue records the requested future hunt');
+const immediate=executeGameCommand(waiting,{type:'start',args:{kind:'gathering',id:'COPPER_VEIN'}},61000).state;
+ok(immediate.activity?.targetId==='COPPER_VEIN','Primary start switches immediately even with queued work');
+ok(immediate.character?.activityQueue?.[0]?.targetId==='MOSS_RAT','Manual switch preserves waiting queue');
+ok(immediate.skills.find(sk=>sk.skillId==='woodcutting')!.xp===gatherPreview.xp,'Manual switch credits completed gathering');
 const snapshot=JSON.stringify(combat);
 let rejected=false;
 try{transitionActivity(combat,61000,{kind:'gathering',id:'invalid'})}catch{rejected=true}

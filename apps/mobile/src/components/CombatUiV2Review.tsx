@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {CombatCastSlotV2,CombatEffectsSlotV2,type CombatHudEffectV2} from './CombatHudStableV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
@@ -12,10 +13,16 @@ type Tab='encounter'|'traits'|'bosses';
 const names:Record<string,string>={IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',STONECALLER:'Stonecaller'};
 const bosses:Record<string,string>={BOSS_EXP_ROOT:'Rootbound Heart',BOSS_EXP_BELL:'Bell-Warden',BOSS_EXP_SOLAR:'The Buried Heliarch',BOSS_EXP_SPHINX:'The Veiled Sphinx',BOSS_EXP_BELLBEAST:'The Bellbeast of Shiverlake',BOSS_EXP_CANTOR:'The Frozen Cantor'};
 const traitHelp:Record<string,string>={savage:'Higher attack power. Prioritize survival.',swift:'Faster attacks. Prepare for sustained pressure.',keen:'Higher critical chance. Maintain a health buffer.',stonehide:'Higher defense. Consider penetration or an appropriate damage type.',fortified:'An initial shield. Wear it down before committing burst.',regenerating:'Can recover health when weakened. Maintain damage pressure.',venomous:'Poison over time. Cleanse when available or sustain through it.',rending:'Physical bleed. Cleanse or recover; elemental ward is not a bleed immunity.',hexing:'Shadow hit and reduced outgoing damage. Ward the hit and wait out the weakness.'};
-const frames=[{label:'Opening',hp:1000,enemy:1800,resource:0,effects:[] as readonly string[],cast:false},{label:'Pressure',hp:740,enemy:1240,resource:2,effects:['Poison · harmful','Barrier · beneficial'],cast:true},{label:'Recovery',hp:860,enemy:620,resource:1,effects:['Barrier · beneficial'],cast:false}] as const;
+const poison:CombatHudEffectV2={id:'poison',label:'Poison',kind:'harmful'},barrier:CombatHudEffectV2={id:'barrier',label:'Barrier',kind:'beneficial'};
+const frames:readonly {label:string;hp:number;enemy:number;resource:number;effects:readonly CombatHudEffectV2[];cast:boolean}[]=[
+ {label:'Opening',hp:1000,enemy:1800,resource:0,effects:[],cast:false},
+ {label:'Pressure',hp:740,enemy:1240,resource:2,effects:[poison,barrier],cast:true},
+ {label:'Recovery',hp:860,enemy:620,resource:1,effects:[barrier],cast:false},
+ {label:'Overflow',hp:620,enemy:540,resource:3,effects:[poison,barrier,{id:'bleed',label:'Bleed',kind:'harmful'},{id:'hex',label:'Weakening Hex',kind:'harmful'},{id:'ward',label:'Elemental Ward',kind:'beneficial'}],cast:true}
+];
 function Meter({label,value,max,color}:{label:string;value:number;max:number;color:string}){
- const C=useGameTheme(),percent=Math.round(100*Math.max(0,Math.min(value,max))/Math.max(1,max));
- return <View style={s.details}><View style={s.row}><Text style={[typography.bodyStrong,s.flex,{color:C.text}]}>{label}</Text><Text style={[typography.caption,{color:C.text}]}>{value.toLocaleString('en-US')} / {max.toLocaleString('en-US')} · {percent}%</Text></View><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max,now:Math.max(0,Math.min(value,max))}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:percent+'%' as `${number}%`,height:'100%',backgroundColor:color}}/></View></View>;
+ const C=useGameTheme(),{fontScale}=useWindowDimensions(),percent=Math.round(100*Math.max(0,Math.min(value,max))/Math.max(1,max));
+ return <View style={s.details}><View style={{height:Math.ceil(24*Math.max(1,fontScale))}}><Text numberOfLines={1} style={[typography.bodyStrong,{color:C.text}]}>{label}</Text></View><View style={{height:Math.ceil(22*Math.max(1,fontScale))}}><Text numberOfLines={1} accessibilityLabel={label+', '+value+' of '+max+', '+percent+'%'} style={[typography.caption,{color:C.text,fontVariant:['tabular-nums']}]}>{value.toLocaleString('en-US')} / {max.toLocaleString('en-US')} · {percent}%</Text></View><View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{min:0,max,now:Math.max(0,Math.min(value,max))}} style={[s.track,{backgroundColor:C.panelRaised}]}><View style={{width:percent+'%' as `${number}%`,height:'100%',backgroundColor:color}}/></View></View>;
 }
 /** Explicitly synthetic HUD frames, not a stored replay or client combat engine. */
 export function CombatUiV2Review({onClose}:{onClose:()=>void}){
@@ -27,18 +34,15 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
   <Text style={[typography.caption,{color:C.muted}]}>Private design review · synthetic HUD frames and pinned upstream mechanics. No encounter, damage, timers or rewards are simulated.</Text>
   <TabsV2<Tab> domain="combat" active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'encounter',label:'Encounter'},{id:'traits',label:'Enemy traits'},{id:'bosses',label:'Boss mechanics',domain:'dungeons'}]}/>
   {tab==='encounter'?<>
-   <SectionV2 title="Combat stage" domain="combat" summary={f.label}>
+   <SectionV2 title="Combat stage" domain="combat" summary="HUD review">
     <View style={[s.stage,{backgroundColor:C.stage,borderColor:C.line}]}>
      <View style={[s.actor,{borderLeftColor:C.good}]}><Text style={[typography.title,{color:C.text}]}>{names[resource.id]}</Text><Meter label="Player health" value={f.hp} max={1000} color={C.good}/><Meter label={resource.resource} value={f.resource} max={resource.cap} color={gameplayAccentV2(C,'magic')}/></View>
      <View style={[s.actor,{borderLeftColor:accent}]}><Text style={[typography.title,{color:accent}]}>Example enemy</Text><Meter label="Enemy health" value={f.enemy} max={1800} color={accent}/></View>
     </View>
-    {f.cast?<View style={[s.alert,{backgroundColor:C.warningSurface,borderColor:C.warning}]} accessibilityLiveRegion="polite"><Text style={[typography.bodyStrong,{color:C.warning}]}>Example incoming cast · interruptible</Text><Text style={[typography.body,{color:C.text}]}>Interrupt if available. Otherwise guard and recover.</Text><Text style={[typography.caption,{color:C.muted}]}>Illustrative warning · no live cast timer or action.</Text></View>:null}
+    <CombatCastSlotV2 active={f.cast} title={f.cast?'Example incoming cast':'No incoming cast'} timing={f.cast?'Interruptible · fixture':'Waiting for enemy action'} detail={f.cast?'Interrupt if available. Otherwise guard and recover.':'No cast warning in this frame.'} fallback="Illustrative warning · no live cast timer or action."/>
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>
-   <SectionV2 title="Status effects" domain="magic" summary={f.effects.length+' active in fixture'}>
-    {f.effects.map(effect=><View key={effect} style={[s.effect,{borderColor:effect.includes('harmful')?C.warning:C.good}]}><Text style={[typography.bodyStrong,{color:C.text}]}>{effect}</Text></View>)}
-    {!f.effects.length?<Text style={[typography.caption,{color:C.muted}]}>No effects in this frame.</Text>:null}
-   </SectionV2>
+   <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/></SectionV2>
    <SectionV2 title="Class resource reference" domain="magic"><View style={s.wrap}>{CLASS_RESOURCE_REFERENCE_V2.map((c,i)=>chip(names[c.id],i===classIndex,()=>setClassIndex(i)))}</View><StatStripV2 domain="magic" items={[{label:'Resource',value:resource.resource},{label:'Upstream draft cap',value:String(resource.cap)}]}/><Text style={[typography.caption,{color:C.muted}]}>Ability availability and cooldowns require the actual authenticated combat projection. No invented ability buttons or readiness values.</Text></SectionV2>
   </>:tab==='traits'?<>
    <StatStripV2 domain="combat" items={[{label:'Draft trait catalogue',value:String(COMBAT_TRAIT_REFERENCE_V2.length)},{label:'Implemented upstream',value:String(COMBAT_TRAIT_REFERENCE_V2.filter(t=>t.implemented).length)}]}/>

@@ -7,6 +7,7 @@
 import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {SectionV2,DisclosureV2} from './GameUiV2';
+import {CombatCastSlotV2} from './CombatHudStableV2';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
@@ -55,28 +56,11 @@ export function BossV2CounterplayPreview({
     Preview only · server replay
    </Text>
   </View>
-  {current&&activeName?
-   <View style={[styles.active,{borderColor:current.remainingMs>0?C.warning:C.lineStrong,backgroundColor:current.remainingMs>0?C.warningSurface:C.panel2}]}
-    accessibilityLiveRegion="polite">
-    <Text style={[typography.bodyStrong,{color:current.remainingMs>0?C.warning:C.text}]}>
-     {activeName} · {current.remainingMs>0
-       ?words.remaining+' '+sec(current.remainingMs):words.resolving}
-    </Text>
-    <View accessibilityRole="progressbar"
-     accessibilityLabel={activeName+', '+words.remaining}
-     accessibilityValue={{
-      min:0,max:current.durationMs,now:current.durationMs-current.remainingMs,
-     }}
-     style={[styles.track,{backgroundColor:C.lineStrong}]}>
-     <View style={[styles.fill,{
-      backgroundColor:C.warning,
-      width:`${Math.max(0,Math.min(100,
-       (current.durationMs-current.remainingMs)/current.durationMs*100))}%` as `${number}%`,
-     }]}/>
-    </View>
-    <Text style={[typography.bodyStrong,{color:C.text}]}>{bossV2LocalizedCast(current.abilityId,locale)?.counter}</Text>
-    <Text style={[typography.caption,{color:C.muted}]}>{bossV2LocalizedCast(current.abilityId,locale)?.fallback}</Text>
-   </View>:null}
+  <CombatCastSlotV2 active={!!current&&!!activeName&&current.remainingMs>0}
+   title={activeName??words.idleCast} timing={current&&activeName?(current.remainingMs>0?words.remaining+' '+sec(current.remainingMs):words.resolving):words.idleTiming}
+   detail={current?bossV2LocalizedCast(current.abilityId,locale)?.counter??words.idleTiming:words.idleTiming}
+   fallback={current?bossV2LocalizedCast(current.abilityId,locale)?.fallback:undefined}
+   progress={current&&activeName?{label:activeName+', '+words.remaining,max:current.durationMs,now:current.durationMs-current.remainingMs}:undefined}/>
   <Text style={[typography.bodyStrong,{color:C.text}]}>{words.upcoming}</Text>
   {preview.casts.map(cast=>{
    const translation=bossV2LocalizedCast(cast.abilityId,locale);
@@ -94,10 +78,9 @@ export function BossV2CounterplayPreview({
     {words.phase}: 70% / 35%
    </Text>
    <Text style={[typography.caption,{color:C.muted}]}>{words.legacyMoves}</Text>
-   {state.latestPhase?
-    <Text style={[typography.caption,{color:C.accent}]}>
-     {words.complete}: {state.latestPhase.hpPercent}%
-    </Text>:null}
+   <Text style={[typography.caption,{color:state.latestPhase?C.accent:C.muted,fontVariant:['tabular-nums']}]}>
+    {words.complete}: {state.latestPhase?state.latestPhase.hpPercent+'%':'—'}
+   </Text>
   </View>
  </SectionV2>;
 }

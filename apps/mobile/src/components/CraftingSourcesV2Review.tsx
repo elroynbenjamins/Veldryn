@@ -19,7 +19,7 @@ export function CraftingSourcesV2Review({initialMode='recipes',onClose,guided=fa
  const needle=query.trim().toLowerCase(),plans=CRAFTING_PLANS_V2.filter(p=>p.tier===tier&&(profession==='all'||p.profession===profession)&&[p.outputId,readableIdV2(p.outputId),p.profession,...p.inputs.map(i=>itemSourcesReviewV2(i.itemId).name)].join(' ').toLowerCase().includes(needle));
  const ids=[...new Set([...GATHERING_CAREER_RESOURCES_V2.filter(r=>r.tier===tier).map(r=>r.id),...CRAFTING_PLANS_V2.filter(p=>p.tier===tier).map(p=>p.outputId)])].filter(id=>[id,itemSourcesReviewV2(id).name].join(' ').toLowerCase().includes(needle));
  const chip=(label:string,active:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:C.text}]}>{label}</Text></Pressable>;
- return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   {inspect?<MaterialSourceInspectorV2 key={inspect} itemId={inspect} onClose={()=>setInspect(null)}/>:<>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,'crafting')}]}>Crafting & sources</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private review · 55 proposed component and profession recipes. Costs and sources are not final.</Text>

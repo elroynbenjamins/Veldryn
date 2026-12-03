@@ -22,7 +22,7 @@ export function WorldProgressionV2Review({initialMode='regions',onClose,guided}:
  const chapter=WORLD_CHAPTER_GROUPS.find(c=>c.id===chapterId)??WORLD_CHAPTER_GROUPS[0],zones=WORLD_ZONES.filter(z=>chapter.regionIds.includes(z.id)),released=zones.some(z=>z.availability==='released');
  const chapterRoutes=routes.filter(r=>zones.some(z=>z.id===r.zoneId&&z.availability==='released'));
  const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?gameplayAccentV2(C,'gathering'):C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:C.text}]}>{title}</Text></Pressable>;
- return <ScrollView contentContainerStyle={s.root}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,'gathering')}]}>World progression</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private design reference · no player travel, discovery or mastery state connected.</Text>
   <TabsV2<Mode> domain="gathering" active={mode} onChange={v=>{setMode(v);setExpanded(null)}} options={[{id:'regions',label:'Regions'},{id:'scouting',label:'Scouting'},{id:'mastery',label:'Mastery',domain:'combat'}]}/>

@@ -50,7 +50,8 @@ export async function enqueueTrainingActivity(db:StarterSqlDatabase,p:StarterPri
   if((s.active||s.pending.length)&&now>s.lastAdvancedAtMs)fail('advance_required');
   if(s.pending.length>=capacity)fail('queue_full');
   await sql.query('insert into eq2_starter_qa.training_queue_entries(character_id,entry_id,entry) values($1,$2,$3::jsonb)',[p.characterId,entry.id,JSON.stringify(entry)]);
-  s.pending.push({id:entry.id,kind:entry.kind,targetId:entry.targetId,durationSeconds:entry.durationSeconds});s.revision++;s.blocked=null;
+  s.pending.push({id:entry.id,kind:entry.kind,targetId:entry.targetId,durationSeconds:entry.durationSeconds});s.revision++;
+  // Appending behind a blocked head must not erase its no-backdating fence.
   if(!s.active)s.lastAdvancedAtMs=now;
   await save(sql,p,s);return {replayed:false,state:s};
  });
@@ -60,7 +61,8 @@ async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,entry:Queue
  const db=scoped(sql),runId=childId(p,entry);
  if(!int(now+entry.durationSeconds*1000))return fail('invalid_duration');
  if(entry.kind==='gathering'){
-  await beginTrainingGather(db,p,runId,entry.targetId,now,key);
+  const started=await beginTrainingGather(db,p,runId,entry.targetId,now,key);
+  if(started.replayed||started.status!=='active')return fail('child_conflict');
   return {entry,runId,startedAtMs:now,endsAtMs:now+entry.durationSeconds*1000,revision:0};
  }
  const recipe=processingRecipe(entry.targetId)!;
@@ -76,6 +78,7 @@ async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,entry:Queue
  // Duration is the user-facing target; the actual accepted job can finish
  // earlier due to stock. Allow up to 30 hours of whole batches in this pilot.
  const result=await reserveTrainingPilot(db,p,{recipeId:recipe.id,batches,requestId:runId},now);
+ if(result.replayed||result.status!=='reserved')return fail('child_conflict');
  return {entry,runId,startedAtMs:now,endsAtMs:result.job.finishesAtMs,revision:0};
 }
 /** Atomically advance all eligible tasks in chronological order. A blocked
@@ -91,11 +94,17 @@ export async function advanceTrainingQueue(db:StarterSqlDatabase,p:StarterPrinci
   if(s.revision!==expectedRevision)fail('stale_revision');
   if(now<s.lastAdvancedAtMs)fail('clock_regression');
   const end=Math.min(now,s.lastAdvancedAtMs+TRAINING_QUEUE_OFFLINE_MS),discardedMs=now-end;
-  let cursor=s.lastAdvancedAtMs;const completed:string[]=[];
+  // A previously blocked head has no verified historical start time. Retry
+  // only at the trusted current observation, never from its old cursor.
+  const previousBlock=s.blocked;
+  let cursor=previousBlock&&!s.active?now:s.lastAdvancedAtMs;const completed:string[]=[];
   s.blocked=null;
   for(let i=0;i<5;i++){
    if(!s.active){
     if(!s.pending.length)break;
+    // Never start a fresh task beyond the eligible window, or reserve and
+    // immediately cancel its inputs at an exhausted offline boundary.
+    if(cursor>end||(discardedMs>0&&cursor===end)){s.blocked=previousBlock;break;}
     // A savepoint protects prior settlements if this queued start fails.
     await sql.query('savepoint eq2_queue_start');
     try{

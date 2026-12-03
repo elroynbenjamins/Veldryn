@@ -30,7 +30,7 @@ export function CombatUiV2Review({onClose,guided=false}:{onClose:()=>void;guided
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('encounter'),[frame,setFrame]=useState(0),[classIndex,setClassIndex]=useState(0),[bossId,setBossId]=useState('BOSS_EXP_ROOT'),[expanded,setExpanded]=useState<string|null>(null),[showUnavailable,setShowUnavailable]=useState(false);
  const f=frames[frame],resource=CLASS_RESOURCE_REFERENCE_V2[classIndex],accent=gameplayAccentV2(C,'combat');
  const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?accent:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:active?accent:C.text}]}>{title}</Text></Pressable>;
- return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:accent}]}>Combat 2.0</Text><GameButton compact tone="secondary" title="Back" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private design review · synthetic HUD frames and pinned upstream mechanics. No encounter, damage, timers or rewards are simulated.</Text>
   <TabsV2<Tab> domain="combat" active={tab} onChange={v=>{setTab(v);setExpanded(null)}} options={[{id:'encounter',label:'Encounter'},{id:'traits',label:'Enemy traits'},{id:'bosses',label:'Boss mechanics',domain:'dungeons'}]}/>

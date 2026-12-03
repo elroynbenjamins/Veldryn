@@ -72,7 +72,7 @@ export function ActivityLoadoutPreview({hideHeading=false}:{hideHeading?:boolean
   </SectionV2>
   <GameModalSurface visible={draft!==null} presentation="fullscreen" onClose={close} dismissOnBackdrop={false}>
    <GameModalHeader title={picker?'Choose '+picker.replace('faith:',''): 'Edit saved loadout'} onClose={close} titleColor={gameplayAccentV2(C,'inventory')}/>
-   {draft?<><ScrollView style={{flex:1,minHeight:0}} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+   {draft?<><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flex:1,minHeight:0}} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
     {picker?<>{options.map(option=><GameButton key={option} tone="secondary" title={picker==='category'?label(option):option} onPress={()=>choose(option)}/>)}</>:<>
      <TextInput accessibilityLabel="Loadout name" value={draft.name} maxLength={28} onChangeText={name=>setDraft({...draft,name})} style={[s.input,{color:C.text,borderColor:C.line,backgroundColor:C.inputBg}]}/>
      <GameButton compact tone="secondary" title={'Assigned activity · '+label(draft.category)} onPress={()=>setPicker('category')}/>

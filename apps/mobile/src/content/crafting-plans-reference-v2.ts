@@ -1,5 +1,5 @@
 /** Presentation-only snapshot of 55 proposed resource recipe plans.
- * Source: docs/2-0/gathering-v2-resource-families-review-v1.json blob 3416f2a95a0d953a423b010727342957e2c85578
+ * Source: authored gathering resource-family catalogue, immutable blob 3416f2a95a0d953a423b010727342957e2c85578
  * Costs are illustrative; no registration, crafting, minting or trading rights.
  */
 export type CraftingPlanV2={id:string;outputId:string;quantity:number;tier:number;profession:string;optionalRare:boolean;existingTarget:boolean;inputs:readonly {itemId:string;quantity:number}[]};

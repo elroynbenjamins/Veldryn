@@ -26,7 +26,7 @@ export function GatheringCareerV2Review({initialMode='resources',onClose,guided=
  const tools=skill==='herbalism'?[]:gatheringToolsFor(skill);
  const select=(next:Profession)=>{setSkill(next);setExpanded(null);setDetails(false);setQuery('');};
  const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:C.text,fontWeight:active?'700':'400'}]}>{title}</Text></Pressable>;
- return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   {inspect?<MaterialSourceInspectorV2 key={inspect} itemId={inspect} onClose={()=>setInspect(null)}/>:<>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,'gathering')}]}>Gathering careers</Text><GameButton compact title="Back" tone="secondary" onPress={onClose}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>Private 2.0 review · independent profession routes require verified travel access. No activities or rewards can start here.</Text>

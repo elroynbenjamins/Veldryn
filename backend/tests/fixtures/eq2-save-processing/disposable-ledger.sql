@@ -62,3 +62,9 @@ alter table eq2_save_qa.equipment_copies enable row level security;
 alter table eq2_save_qa.equipment_delivery_receipts enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;
+
+-- Synthetic completed-source decisions for the Scouting/elite bridge only.
+-- No live roll issuer or deployment. One immutable completion identity per award decision.
+create table eq2_save_qa.scouting_blueprint_completions(completion_id text primary key,account_id text not null,character_id text not null,source_kind text not null check(source_kind in ('exploration','exploration_elite')),source_target text not null,status text not null check(status in ('pending','settled')),recipe_id text,catalogue_digest text not null check(length(catalogue_digest)=64),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+alter table eq2_save_qa.scouting_blueprint_completions enable row level security;
+revoke all on eq2_save_qa.scouting_blueprint_completions from public;

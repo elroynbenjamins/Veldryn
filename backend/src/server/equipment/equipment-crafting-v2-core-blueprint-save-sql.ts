@@ -21,6 +21,11 @@ export async function acquireSaveBlueprintQA(db:StarterSqlDatabase,catalogue:Cor
  valid(p,sourceId);
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
+  return acquireLockedBlueprintQA(sql,catalogue,p,sourceId);
+ });
+}
+/** Internal helper: caller holds account and character locks. */
+async function acquireLockedBlueprintQA(sql:StarterSqlTransaction,catalogue:CoreCatalogue,p:StarterPrincipal,sourceId:string){
   const proof=one((await sql.query<Source>('select * from eq2_save_qa.blueprint_source_proofs where source_id=$1 for update',[sourceId])).rows,'missing_source');
   if(proof.account_id!==p.accountId||proof.character_id!==p.characterId||!proof.committed||!proof.awarded||!id(proof.source_target)||!SAVE_BLUEPRINT_SOURCE_KINDS.some(k=>k===proof.source_kind))return fail('invalid_source');
   const contract=catalogue.lookup(proof.recipe_id);
@@ -34,6 +39,29 @@ export async function acquireSaveBlueprintQA(db:StarterSqlDatabase,catalogue:Cor
   }
   const c=one((await sql.query<Copy>('insert into eq2_save_qa.blueprint_copies(copy_id,source_id,account_id,blueprint_id) values($1,$2,$3,$4) returning '+fields,[copyId,sourceId,p.accountId,proof.blueprint_id])).rows,'copy_write');
   return {replayed:false,copy:view(c)};
+}
+/** Read an immutable completed Scouting or discovered-elite award decision.
+ * The upstream writer is deliberately fixture-only. Never accept recipe,
+ * odds, reward, source target or completion status from a claim body.
+ * One source decision maps to one globally unique proof and physical copy.
+ * The account lock covers both proof and copy creation in one transaction. */
+export async function acquireScoutingBlueprintQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,completionId:string){
+ valid(p,completionId);
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  type Completion={completion_id:string;account_id:string;character_id:string;source_kind:'exploration'|'exploration_elite';source_target:string;status:string;recipe_id:string|null;catalogue_digest:string};
+  const r=one((await sql.query<Completion>('select * from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows,'missing_scouting_completion');
+  if(r.account_id!==p.accountId||r.character_id!==p.characterId||r.status!=='settled'||!id(r.source_target)||!['exploration','exploration_elite'].includes(r.source_kind))return fail('invalid_scouting_completion');
+  // A settled no-award outcome cannot be rerolled by retrying.
+  if(r.recipe_id===null)return {awarded:false as const,copy:null};
+  const contract=catalogue.lookup(r.recipe_id);
+  if(!contract||contract.catalogueDigest!==r.catalogue_digest||!contract.terms.blueprintRequired||!contract.terms.blueprintId)return fail('catalogue_mismatch');
+  const sourceId='scout-bp-'+coreDigest([r.source_kind,r.completion_id]);
+  const proof=[sourceId,p.accountId,p.characterId,r.source_kind,r.source_target,r.recipe_id,contract.terms.blueprintId,r.catalogue_digest,true,true];
+  await sql.query('insert into eq2_save_qa.blueprint_source_proofs(source_id,account_id,character_id,source_kind,source_target,recipe_id,blueprint_id,catalogue_digest,committed,awarded) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(source_id) do nothing',proof);
+  const stored=one((await sql.query<Source>('select * from eq2_save_qa.blueprint_source_proofs where source_id=$1 for update',[sourceId])).rows,'missing_source');
+  if(JSON.stringify([stored.source_id,stored.account_id,stored.character_id,stored.source_kind,stored.source_target,stored.recipe_id,stored.blueprint_id,stored.catalogue_digest,stored.committed,stored.awarded])!==JSON.stringify(proof))return fail('source_collision');
+  return {awarded:true as const,...await acquireLockedBlueprintQA(sql,catalogue,p,sourceId)};
  });
 }
 /** Only the first copy is consumed. Additional copies remain unlearned,

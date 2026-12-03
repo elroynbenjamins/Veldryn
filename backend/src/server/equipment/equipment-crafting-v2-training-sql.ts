@@ -7,7 +7,8 @@ import {TRAINING_POLICY,trainingRecipe} from './equipment-crafting-v2-training-c
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 type Job=Readonly<{policy:typeof TRAINING_POLICY;accountId:string;characterId:string;requestId:string;recipeId:string;batches:number;input:string;inputQuantity:number;output:string;outputQuantity:number;gold:number;xp:number;startedAtMs:number;finishesAtMs:number}>;
-type JobRow={job:Job;status:'reserved'|'completed'};
+type Cancellation=Readonly<{completedBatches:number;refundedBatches:number;refundedInput:number;refundedGold:number;awardedOutput:number;awardedXp:number;cancelledAtMs:number}>;
+type JobRow={job:Job;status:'reserved'|'completed'|'cancelled';cancellation?:Cancellation|null};
 const fail=(reason:string):never=>{throw Error('eq2_training_'+reason);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -21,7 +22,7 @@ async function lockOwner(sql:StarterSqlTransaction,p:StarterPrincipal,now:number
  if(activation===null||!int(Number(activation))||now<=Number(activation))fail('not_activated');
 }
 async function load(sql:StarterSqlTransaction,p:StarterPrincipal,requestId:string){
- const r=await sql.query<JobRow>('select job,status from eq2_starter_qa.training_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,requestId]);
+ const r=await sql.query<JobRow>('select job,status,cancellation from eq2_starter_qa.training_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,requestId]);
  const row=r.rows[0];if(row&&(row.job.characterId!==p.characterId||row.job.accountId!==p.accountId||row.job.requestId!==requestId))fail('request_collision');
  return row;
 }
@@ -55,6 +56,7 @@ export async function claimTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipa
   await lockOwner(sql,p,now);
   const old=await load(sql,p,requestId);if(!old)return fail('unknown_job');
   if(old.status==='completed')return {replayed:true,...old};
+  if(old.status==='cancelled')return fail('job_cancelled');
   const job=old.job;
   if(job.policy!==TRAINING_POLICY||!int(job.finishesAtMs)||now<job.finishesAtMs)fail('not_ready');
   // Use the accepted immutable job, not current prices or recipe timings.
@@ -63,5 +65,37 @@ export async function claimTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipa
   one((await sql.query('update eq2_starter_qa.training_wallets set tailoring_xp=tailoring_xp+$2::bigint where character_id=$1 and tailoring_xp<=9007199254740991-$2::bigint returning character_id',[p.characterId,job.xp])).rows,'xp_overflow');
   one((await sql.query('update eq2_starter_qa.training_jobs set status=\'completed\' where account_id=$1 and request_id=$2 and status=\'reserved\' returning request_id',[p.accountId,requestId])).rows,'claim_conflict');
   return {replayed:false,status:'completed' as const,job};
+ });
+}
+
+/** Stop a running batch: completed whole batches earn their accepted output
+ * and XP; unfinished batches return their reserved ingredients and Gold.
+ * At/after the finish boundary use claim, never refund a completed job.
+ */
+export async function cancelTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipal,requestId:string,now:number){
+ if(!id(requestId))fail('invalid_request');
+ return db.transaction(async sql=>{
+  await lockOwner(sql,p,now);
+  const old=await load(sql,p,requestId);if(!old)return fail('unknown_job');
+  if(old.status==='cancelled')return {replayed:true,...old};
+  if(old.status==='completed')return fail('job_completed');
+  const job=old.job;
+  if(job.policy!==TRAINING_POLICY||now<job.startedAtMs||now>=job.finishesAtMs)return fail('claim_required');
+  const duration=(job.finishesAtMs-job.startedAtMs)/job.batches;
+  if(!Number.isSafeInteger(duration)||duration<1||!Number.isSafeInteger(job.batches)||job.batches<1)return fail('invalid_job');
+  const completedBatches=Math.floor((now-job.startedAtMs)/duration),refundedBatches=job.batches-completedBatches;
+  const cancellation:Cancellation={completedBatches,refundedBatches,
+   refundedInput:job.inputQuantity/job.batches*refundedBatches,refundedGold:job.gold/job.batches*refundedBatches,
+   awardedOutput:job.outputQuantity/job.batches*completedBatches,awardedXp:job.xp/job.batches*completedBatches,cancelledAtMs:now};
+  for(const n of Object.values(cancellation))if(!int(n))fail('invalid_job');
+  const credit=async(item:string,quantity:number)=>{
+   if(!quantity)return;
+   one((await sql.query('insert into eq2_starter_qa.balances(character_id,material_id,quantity) values($1,$2,$3::bigint) on conflict(character_id,material_id) do update set quantity=eq2_starter_qa.balances.quantity+excluded.quantity where eq2_starter_qa.balances.quantity<=9007199254740991-excluded.quantity returning material_id',[p.characterId,item,quantity])).rows,'refund_or_output_overflow');
+  };
+  await credit(job.input,cancellation.refundedInput);
+  await credit(job.output,cancellation.awardedOutput);
+  one((await sql.query('update eq2_starter_qa.training_wallets set gold=gold+$2::bigint,tailoring_xp=tailoring_xp+$3::bigint where character_id=$1 and gold<=9007199254740991-$2::bigint and tailoring_xp<=9007199254740991-$3::bigint returning character_id',[p.characterId,cancellation.refundedGold,cancellation.awardedXp])).rows,'wallet_overflow');
+  one((await sql.query("update eq2_starter_qa.training_jobs set status='cancelled',cancellation=$3::jsonb where account_id=$1 and request_id=$2 and status='reserved' returning request_id",[p.accountId,requestId,JSON.stringify(cancellation)])).rows,'cancel_conflict');
+  return {replayed:false,status:'cancelled' as const,job,cancellation};
  });
 }

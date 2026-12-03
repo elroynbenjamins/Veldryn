@@ -19,3 +19,25 @@ const collection=scoutingBoardReview(state,authority,[],2,200,account).collectio
 assert.equal(collection?.count,2);
 assert.equal(collection?.regions[0].count,2);
 assert.equal(scoutingBoardReview(state,authority,[],2,200,{...account,accountId:'other'}).collection,undefined);
+
+import {SCOUTING_ELITES,scoutingEliteAccessReview} from '../../../backend/src/server/exploration/scouting-elite-review';
+import {SCOUT_ROUTES} from '../src/core/exploration-scouting-review';
+import {MONSTERS} from '../src/content/monsters';
+assert.equal(SCOUTING_ELITES.length,6);
+assert.ok(SCOUTING_ELITES.every(e=>SCOUT_ROUTES.some(r=>r.released&&r.legacyId===e.routeId&&r.zoneId===e.zoneId&&r.areaId===e.areaId)));
+assert.ok(SCOUTING_ELITES.filter(e=>e.region==='ASTERFALL').every(e=>MONSTERS.some(m=>m.id===e.baseEnemyId&&!m.boss)));
+assert.equal(b.elites.filter(e=>e.name!==null).length,0);
+const elite=SCOUTING_ELITES[0],ev={accountId:'a',characterId:'alt',eliteId:elite.id,routeId:elite.routeId,completionId:'survey_001',settled:true,discovered:true};
+const access={accountId:'a',characterId:'c',combatLevel:elite.combatLevel,zoneIds:[elite.zoneId],areaIds:[]};
+const check=(evidence:typeof ev[],a=access)=>scoutingEliteAccessReview(elite.id,'a','c',evidence,a);
+assert.equal(check([]).status,'undiscovered');
+assert.equal(check([{...ev,accountId:'other'}]).status,'undiscovered');
+assert.equal(check([{...ev,routeId:'wrong'}]).status,'undiscovered');
+assert.equal(check([{...ev,settled:false}]).status,'undiscovered');
+assert.equal(check([ev],{...access,characterId:'alt'}).status,'access_unverified');
+assert.equal(check([ev],{...access,combatLevel:elite.combatLevel-1}).status,'combat_level');
+assert.equal(check([ev],{...access,zoneIds:[]}).status,'travel_required');
+assert.equal(check([ev]).status,'eligible_review');assert.equal(check([ev]).mayEnter,false);
+assert.equal(scoutingBoardReview(state,authority,[],2,200,account,[],[ev],access).elites[0].name,elite.name);
+const frost=SCOUTING_ELITES[4],fe={...ev,eliteId:frost.id,routeId:frost.routeId};
+assert.equal(scoutingEliteAccessReview(frost.id,'a','c',[fe],{...access,combatLevel:60,zoneIds:['FROSTMARCH'],areaIds:[]}).status,'travel_required');

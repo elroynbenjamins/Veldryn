@@ -19,11 +19,14 @@ import {chooseReviewPath,PATHS,type PathKind} from './choice-progression-paths-r
 import {loadCandidateEquipmentV2} from './choice-equipment-budget-matrix';
 import {candidateLoadoutV2} from './choice-equipment-budget-review';
 import {SOLO_POTION_REVIEW_EVENT,type SoloPotionReviewV2} from '../solo-potion-review';
-import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2} from './frost-wyrm-launch-balance-review';
+import {frostWyrmLaunchCandidateV2,sandTyrantLaunchCandidateV2,FROST_WYRM_TUNING_PROFILES_V2} from './frost-wyrm-launch-balance-review';
 const launchMode=process.env.FROST_WYRM_LAUNCH_REVIEW==='1'||process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const sandMode=process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const pressureBps=Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000');
-const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps)):undefined;
+const tuningProfile=(process.env.FROST_WYRM_TUNING_PROFILE??'baseline') as keyof typeof FROST_WYRM_TUNING_PROFILES_V2;
+const seedIndex=Number(process.env.REGIONAL_LAUNCH_SEED_INDEX??'0');
+if(!Number.isSafeInteger(seedIndex)||seedIndex<0||seedIndex>4||!launchMode&&seedIndex!==0||tuningProfile!=='baseline'&&(!launchMode||sandMode))throw Error('invalid_regional_sensitivity_scope');
+const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps,tuningProfile)):undefined;
 const potionProfile=process.env.SOLO_POTION_REVIEW_PROFILE??'none';
 const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart2:{itemId:'RIVERHEART_DRAUGHT',quantity:2,thresholdPct:50},riverheart3:{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},oathbloom1:{itemId:'OATHBLOOM_DRAUGHT',quantity:1,thresholdPct:50},oathbloom2:{itemId:'OATHBLOOM_DRAUGHT',quantity:2,thresholdPct:50},oathbloom3:{itemId:'OATHBLOOM_DRAUGHT',quantity:3,thresholdPct:50}};
 if(potionProfile!=='none'&&(!launchMode||!Object.hasOwn(potionProfiles,potionProfile)))throw Error('invalid_solo_potion_profile');
@@ -119,7 +122,7 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const enemy:CombatantDefinition=launchBoss?launchBoss.enemy:{id:'QA_ENEMY',name:'Synthetic '+kind,team:'enemies',role:'enemy',level,
       stats:{maxHp:450*m*pressure,attackPower:18*m*Math.sqrt(pressure),defense:35*m*pressure,healingPower:0,accuracy:450,evasion:200,critChance:0,critMultiplier:1.5,haste:0},
       basicAttackMs:2500,basicAttackCoeff:.65,abilities:[enemySkill],boss:kind==='boss'};
-     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind,players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
+     const input:CombatInput={seed:'choice-matrix-'+classId+'-'+spec.id+'-'+tier+'-'+kind+(seedIndex?'-seed-'+seedIndex:''),players:[actor],enemies:[enemy],maxDurationMs:launchMode?180000:kind==='normal'?30000:60000};
      const run=(ids:readonly string[])=>{
       const source:ChoicePlayerSource={actorId:actor.id,accountId:'QA_ACCOUNT',characterId,classId,level,revision:1,policyVersion:CHOICE_POLICY_VERSION,selectedNodeIds:ids};
       return simulateUnifiedEquipmentCombatV2(input,[build],[runtime],true,undefined,undefined,undefined,{soloPotionReview,choice:{
@@ -182,7 +185,7 @@ if(launchMode){
  }));
  assert.equal(preparationRows.length,162);
  const commonQ75ClassesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!preparationRows.some(r=>r.classId===c&&r.quality===75&&r.rarity==='common'&&r.victory));
- console.log('REGIONAL_LAUNCH_PREPARATION '+JSON.stringify({boss:launchBoss!.enemy.id,pressureBps,potionProfile,potionConfig:soloPotionReview??null,commonQ75ClassesWithoutWin,rows:preparationRows,sourceAuthorityVerified:false,releaseBalanceApproved:false}));
+ console.log('REGIONAL_LAUNCH_PREPARATION '+JSON.stringify({boss:launchBoss!.enemy.id,pressureBps,tuningProfile,seedIndex,potionProfile,potionConfig:soloPotionReview??null,commonQ75ClassesWithoutWin,rows:preparationRows,sourceAuthorityVerified:false,releaseBalanceApproved:false}));
  console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,potionProfile,potionConfig:soloPotionReview??null,totalPotionsUsed:rows.reduce((n,r)=>n+r.potionsUsed,0),totalPotionHealing:round(rows.reduce((n,r)=>n+r.potionHealing,0)),boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,profiles:['Q25 common','Q75 common','Q75 rare + one 3% affix per slot'].map((profile,i)=>{const group=rows.filter(r=>r.quality===(i===0?25:75)&&r.rarity===(i===2?'rare':'common'));return {profile,cases:group.length,potionsUsed:group.reduce((n,r)=>n+r.potionsUsed,0),wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,unallocatedWins:group.filter(r=>r.victory&&r.arm==='unallocated').length,medianVictoryMs:group.filter(r=>r.victory).map(r=>r.durationMs).sort((a,b)=>a-b)[Math.floor(group.filter(r=>r.victory).length/2)]??null};}),optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
 }
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));

@@ -1,0 +1,6006 @@
+{
+  "schemaVersion": "eq2-ashlands-acquisition-training-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-economy-review-v1.json",
+      "ref": "f2f3a1bfc51a9b1c77228fa35f10013fd2df4948",
+      "blob": "fcc9c371b23205260b3b2622678949781940b2fd"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-cost-calibration-review-v1.json",
+      "ref": "f2f3a1bfc51a9b1c77228fa35f10013fd2df4948",
+      "blob": "ea9636ec3572819ef1ccd9092a5198c79c5b0b5c"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-specialized-variants-review-v1.json",
+      "ref": "f2f3a1bfc51a9b1c77228fa35f10013fd2df4948",
+      "blob": "db80dbaed8979d924055e9ef4a56b1d2c16ae045"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "f2f3a1bfc51a9b1c77228fa35f10013fd2df4948",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "assemblyXpPerHourTarget": 6600,
+    "componentXpPerHourUnchanged": 7200,
+    "exactIntegerBatches": true,
+    "startingInventory": 0,
+    "pooledSetBatches": true,
+    "serialUnbuffedActions": true,
+    "rareCombatTimeExcluded": true,
+    "blueprintTimeExcluded": true,
+    "professionUnlockTimeExcluded": true,
+    "marketAndParallelActionsExcluded": true,
+    "noRuntimeChange": true
+  },
+  "rows": [
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2059.223300970874,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3074,
+      "knownSequentialSeconds": 4944,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 2828,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4944,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
+      "profession": "smithing",
+      "previousXp": 2200,
+      "proposedXp": 3282,
+      "assemblyXpPerHour": 6600.670391061452,
+      "knownChainProfessionXpPerHour": 2090.972037283622,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1790,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4640,
+      "knownSequentialSeconds": 7510,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "smithing": 4362,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7510,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
+      "profession": "smithing",
+      "previousXp": 1833,
+      "proposedXp": 3007,
+      "assemblyXpPerHour": 6600.731707317073,
+      "knownChainProfessionXpPerHour": 2303.977450673348,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1640,
+      "processingSeconds": 900,
+      "gatherSeconds": 3846,
+      "knownSequentialSeconds": 6386,
+      "assemblyGold": 18300,
+      "processingGold": 3000,
+      "totalGold": 21300,
+      "professionXp": {
+        "smithing": 4087,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6386,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2187.55980861244,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3026,
+      "knownSequentialSeconds": 5016,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 3048,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5016,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2074.3276283618584,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 4908,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 2828,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4908,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
+      "profession": "smithing",
+      "previousXp": 2200,
+      "proposedXp": 3282,
+      "assemblyXpPerHour": 6600.670391061452,
+      "knownChainProfessionXpPerHour": 2111.212691583759,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1790,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4568,
+      "knownSequentialSeconds": 7438,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "smithing": 4362,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7438,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
+      "profession": "smithing",
+      "previousXp": 1833,
+      "proposedXp": 3007,
+      "assemblyXpPerHour": 6600.731707317073,
+      "knownChainProfessionXpPerHour": 2317.0393700787404,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1640,
+      "processingSeconds": 900,
+      "gatherSeconds": 3810,
+      "knownSequentialSeconds": 6350,
+      "assemblyGold": 18300,
+      "processingGold": 3000,
+      "totalGold": 21300,
+      "professionXp": {
+        "smithing": 4087,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6350,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+      "profession": "smithing",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2101.8226002430133,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 4938,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "smithing": 2883,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4938,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2187.55980861244,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3026,
+      "knownSequentialSeconds": 5016,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 3048,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5016,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 1760,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2155.1433389544686,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 960,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4744,
+      "assemblyGold": 11700,
+      "processingGold": 2400,
+      "totalGold": 14100,
+      "professionXp": {
+        "smithing": 2840,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4744,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
+      "profession": "smithing",
+      "previousXp": 1283,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1951.4441188781916,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 4778,
+      "assemblyGold": 13100,
+      "processingGold": 2400,
+      "totalGold": 15500,
+      "professionXp": {
+        "smithing": 2590,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4778,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
+      "profession": "smithing",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2101.8226002430133,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 4938,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "smithing": 2883,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4938,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+      "profession": "smithing",
+      "previousXp": 1192,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2210.6577851790175,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4804,
+      "assemblyGold": 12200,
+      "processingGold": 2400,
+      "totalGold": 14600,
+      "professionXp": {
+        "smithing": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4804,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 1760,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2155.1433389544686,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 960,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4744,
+      "assemblyGold": 11700,
+      "processingGold": 2400,
+      "totalGold": 14100,
+      "professionXp": {
+        "smithing": 2840,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4744,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_HELMET",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2334.580960130187,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4916,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3188,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4916,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2218.972001671542,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4786,
+      "assemblyGold": 13100,
+      "processingGold": 2400,
+      "totalGold": 15500,
+      "professionXp": {
+        "tailoring": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4786,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2360.4528912252326,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4946,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "tailoring": 3243,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4946,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2202.405640812941,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4822,
+      "assemblyGold": 13100,
+      "processingGold": 2400,
+      "totalGold": 15500,
+      "professionXp": {
+        "tailoring": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4822,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2343.396226415094,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4982,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "tailoring": 3243,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4982,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2157.451828548958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3096,
+      "knownSequentialSeconds": 5086,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3048,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5086,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2334.580960130187,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4916,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3188,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4916,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2218.972001671542,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4786,
+      "assemblyGold": 13100,
+      "processingGold": 2400,
+      "totalGold": 15500,
+      "professionXp": {
+        "tailoring": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4786,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+      "profession": "tailoring",
+      "previousXp": 1192,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1675.991649269311,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4790,
+      "assemblyGold": 12200,
+      "processingGold": 2400,
+      "totalGold": 14600,
+      "professionXp": {
+        "tailoring": 2230,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4790,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
+      "profession": "tailoring",
+      "previousXp": 1008,
+      "proposedXp": 1760,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1613.5306553911205,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 960,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4730,
+      "assemblyGold": 11700,
+      "processingGold": 2400,
+      "totalGold": 14100,
+      "professionXp": {
+        "tailoring": 2120,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4730,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
+      "profession": "tailoring",
+      "previousXp": 2200,
+      "proposedXp": 3282,
+      "assemblyXpPerHour": 6600.670391061452,
+      "knownChainProfessionXpPerHour": 2099.3582887700536,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 14,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1790,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4610,
+      "knownSequentialSeconds": 7480,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "tailoring": 4362,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7480,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_LEGS",
+      "profession": "tailoring",
+      "previousXp": 1833,
+      "proposedXp": 3007,
+      "assemblyXpPerHour": 6600.731707317073,
+      "knownChainProfessionXpPerHour": 2297.5015615240472,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1640,
+      "processingSeconds": 900,
+      "gatherSeconds": 3864,
+      "knownSequentialSeconds": 6404,
+      "assemblyGold": 18300,
+      "processingGold": 3000,
+      "totalGold": 21300,
+      "professionXp": {
+        "tailoring": 4087,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6404,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2343.396226415094,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4982,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "tailoring": 3243,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4982,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2168.5375494071145,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3070,
+      "knownSequentialSeconds": 5060,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3048,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5060,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2059.223300970874,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3074,
+      "knownSequentialSeconds": 4944,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 2828,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4944,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
+      "profession": "smithing",
+      "previousXp": 2200,
+      "proposedXp": 3282,
+      "assemblyXpPerHour": 6600.670391061452,
+      "knownChainProfessionXpPerHour": 2090.972037283622,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1790,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4640,
+      "knownSequentialSeconds": 7510,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "smithing": 4362,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7510,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+      "profession": "smithing",
+      "previousXp": 1833,
+      "proposedXp": 3007,
+      "assemblyXpPerHour": 6600.731707317073,
+      "knownChainProfessionXpPerHour": 2303.977450673348,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1640,
+      "processingSeconds": 900,
+      "gatherSeconds": 3846,
+      "knownSequentialSeconds": 6386,
+      "assemblyGold": 18300,
+      "processingGold": 3000,
+      "totalGold": 21300,
+      "professionXp": {
+        "smithing": 4087,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6386,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
+      "profession": "smithing",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2086.6103739445116,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3074,
+      "knownSequentialSeconds": 4974,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "smithing": 2883,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4974,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+      "profession": "smithing",
+      "previousXp": 1192,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2210.6577851790175,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4804,
+      "assemblyGold": 12200,
+      "processingGold": 2400,
+      "totalGold": 14600,
+      "professionXp": {
+        "smithing": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4804,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 1760,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2155.1433389544686,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 960,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4744,
+      "assemblyGold": 11700,
+      "processingGold": 2400,
+      "totalGold": 14100,
+      "professionXp": {
+        "smithing": 2840,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4744,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+      "profession": "tailoring",
+      "previousXp": 2200,
+      "proposedXp": 3282,
+      "assemblyXpPerHour": 6600.670391061452,
+      "knownChainProfessionXpPerHour": 2115.1939655172414,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1790,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4554,
+      "knownSequentialSeconds": 7424,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "tailoring": 4362,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7424,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2218.972001671542,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4786,
+      "assemblyGold": 13100,
+      "processingGold": 2400,
+      "totalGold": 15500,
+      "professionXp": {
+        "tailoring": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4786,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2188.432389309932,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3024,
+      "knownSequentialSeconds": 5014,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3048,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5014,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_AMULET",
+      "profession": "tailoring",
+      "previousXp": 1192,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1675.991649269311,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4790,
+      "assemblyGold": 12200,
+      "processingGold": 2400,
+      "totalGold": 14600,
+      "professionXp": {
+        "tailoring": 2230,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4790,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2334.580960130187,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4916,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3188,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4916,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 1870,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2218.972001671542,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1020,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4786,
+      "assemblyGold": 13100,
+      "processingGold": 2400,
+      "totalGold": 15500,
+      "professionXp": {
+        "tailoring": 2950,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4786,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2360.4528912252326,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4946,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "tailoring": 3243,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4946,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_HELMET",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2334.580960130187,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4916,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3188,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4916,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CHEST",
+      "profession": "tailoring",
+      "previousXp": 2200,
+      "proposedXp": 3282,
+      "assemblyXpPerHour": 6600.670391061452,
+      "knownChainProfessionXpPerHour": 2115.1939655172414,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1790,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4554,
+      "knownSequentialSeconds": 7424,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "tailoring": 4362,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7424,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_LEGS",
+      "profession": "tailoring",
+      "previousXp": 1833,
+      "proposedXp": 3007,
+      "assemblyXpPerHour": 6600.731707317073,
+      "knownChainProfessionXpPerHour": 2327.3014868712435,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1640,
+      "processingSeconds": 900,
+      "gatherSeconds": 3782,
+      "knownSequentialSeconds": 6322,
+      "assemblyGold": 18300,
+      "processingGold": 3000,
+      "totalGold": 21300,
+      "professionXp": {
+        "tailoring": 4087,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6322,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2360.4528912252326,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 4946,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "tailoring": 3243,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4946,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2188.432389309932,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3024,
+      "knownSequentialSeconds": 5014,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3048,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5014,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_RING",
+      "profession": "tailoring",
+      "previousXp": 1008,
+      "proposedXp": 1760,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1613.5306553911205,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 960,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4730,
+      "assemblyGold": 11700,
+      "processingGold": 2400,
+      "totalGold": 14100,
+      "professionXp": {
+        "tailoring": 2120,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4730,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2108,
+      "assemblyXpPerHour": 6598.95652173913,
+      "knownChainProfessionXpPerHour": 2317.6090468497578,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1150,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4952,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3188,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4952,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+      "profession": "tailoring",
+      "previousXp": 1833,
+      "proposedXp": 3007,
+      "assemblyXpPerHour": 6600.731707317073,
+      "knownChainProfessionXpPerHour": 2297.5015615240472,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1640,
+      "processingSeconds": 900,
+      "gatherSeconds": 3864,
+      "knownSequentialSeconds": 6404,
+      "assemblyGold": 18300,
+      "processingGold": 3000,
+      "totalGold": 21300,
+      "professionXp": {
+        "tailoring": 4087,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6404,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2163,
+      "assemblyXpPerHour": 6598.983050847458,
+      "knownChainProfessionXpPerHour": 2343.396226415094,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1180,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4982,
+      "assemblyGold": 13800,
+      "processingGold": 2400,
+      "totalGold": 16200,
+      "professionXp": {
+        "tailoring": 3243,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4982,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+      "profession": "tailoring",
+      "previousXp": 1008,
+      "proposedXp": 1760,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1613.5306553911205,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 960,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4730,
+      "assemblyGold": 11700,
+      "processingGold": 2400,
+      "totalGold": 14100,
+      "professionXp": {
+        "tailoring": 2120,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4730,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 2512,
+      "assemblyXpPerHour": 6600.875912408759,
+      "knownChainProfessionXpPerHour": 2500.232018561485,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1370,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 5172,
+      "assemblyGold": 19100,
+      "processingGold": 2400,
+      "totalGold": 21500,
+      "professionXp": {
+        "tailoring": 3592,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2915,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2667.2848664688427,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1590,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 5392,
+      "assemblyGold": 19400,
+      "processingGold": 2400,
+      "totalGold": 21800,
+      "professionXp": {
+        "tailoring": 3995,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 3153,
+      "assemblyXpPerHour": 6599.302325581395,
+      "knownChainProfessionXpPerHour": 2518.5693641618495,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1720,
+      "processingSeconds": 720,
+      "gatherSeconds": 3096,
+      "knownSequentialSeconds": 5536,
+      "assemblyGold": 20400,
+      "processingGold": 2400,
+      "totalGold": 22800,
+      "professionXp": {
+        "tailoring": 3873,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+      "profession": "tailoring",
+      "previousXp": 1192,
+      "proposedXp": 2512,
+      "assemblyXpPerHour": 6600.875912408759,
+      "knownChainProfessionXpPerHour": 2011.5175097276265,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1370,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 5140,
+      "assemblyGold": 17700,
+      "processingGold": 2400,
+      "totalGold": 20100,
+      "professionXp": {
+        "tailoring": 2872,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2860,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2663.161847540368,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1560,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 5326,
+      "assemblyGold": 19600,
+      "processingGold": 2400,
+      "totalGold": 22000,
+      "professionXp": {
+        "tailoring": 3940,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+      "profession": "tailoring",
+      "previousXp": 2200,
+      "proposedXp": 4437,
+      "assemblyXpPerHour": 6600.495867768595,
+      "knownChainProfessionXpPerHour": 2466.0044698286565,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2420,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4554,
+      "knownSequentialSeconds": 8054,
+      "assemblyGold": 28600,
+      "processingGold": 3600,
+      "totalGold": 32200,
+      "professionXp": {
+        "tailoring": 5517,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 2512,
+      "assemblyXpPerHour": 6600.875912408759,
+      "knownChainProfessionXpPerHour": 2517.7570093457944,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1370,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 5136,
+      "assemblyGold": 19100,
+      "processingGold": 2400,
+      "totalGold": 21500,
+      "professionXp": {
+        "tailoring": 3592,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2915,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2685.2128454070203,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1590,
+      "processingSeconds": 720,
+      "gatherSeconds": 3046,
+      "knownSequentialSeconds": 5356,
+      "assemblyGold": 19400,
+      "processingGold": 2400,
+      "totalGold": 21800,
+      "professionXp": {
+        "tailoring": 3995,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 3153,
+      "assemblyXpPerHour": 6599.302325581395,
+      "knownChainProfessionXpPerHour": 2551.7569546120058,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1720,
+      "processingSeconds": 720,
+      "gatherSeconds": 3024,
+      "knownSequentialSeconds": 5464,
+      "assemblyGold": 20400,
+      "processingGold": 2400,
+      "totalGold": 22800,
+      "professionXp": {
+        "tailoring": 3873,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
+      "profession": "tailoring",
+      "previousXp": 1008,
+      "proposedXp": 2383,
+      "assemblyXpPerHour": 6599.076923076923,
+      "knownChainProfessionXpPerHour": 1947.6923076923076,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1300,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 5070,
+      "assemblyGold": 17000,
+      "processingGold": 2400,
+      "totalGold": 19400,
+      "professionXp": {
+        "tailoring": 2743,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2261.3065326633164,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1380,
+      "processingSeconds": 720,
+      "gatherSeconds": 3074,
+      "knownSequentialSeconds": 5174,
+      "assemblyGold": 19200,
+      "processingGold": 2400,
+      "totalGold": 21600,
+      "professionXp": {
+        "smithing": 3250,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+      "profession": "smithing",
+      "previousXp": 2200,
+      "proposedXp": 3795,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2252.888318356868,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2070,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4640,
+      "knownSequentialSeconds": 7790,
+      "assemblyGold": 28800,
+      "processingGold": 3600,
+      "totalGold": 32400,
+      "professionXp": {
+        "smithing": 4875,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+      "profession": "smithing",
+      "previousXp": 1833,
+      "proposedXp": 3557,
+      "assemblyXpPerHour": 6600.618556701031,
+      "knownChainProfessionXpPerHour": 2496.7394555788214,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "assemblySeconds": 1940,
+      "processingSeconds": 900,
+      "gatherSeconds": 3846,
+      "knownSequentialSeconds": 6686,
+      "assemblyGold": 26400,
+      "processingGold": 3000,
+      "totalGold": 29400,
+      "professionXp": {
+        "smithing": 4637,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+      "profession": "smithing",
+      "previousXp": 1375,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2166.824644549763,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3074,
+      "knownSequentialSeconds": 5064,
+      "assemblyGold": 18000,
+      "processingGold": 2400,
+      "totalGold": 20400,
+      "professionXp": {
+        "smithing": 3048,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2750,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2381.2428516965306,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1500,
+      "processingSeconds": 720,
+      "gatherSeconds": 3026,
+      "knownSequentialSeconds": 5246,
+      "assemblyGold": 20400,
+      "processingGold": 2400,
+      "totalGold": 22800,
+      "professionXp": {
+        "smithing": 3470,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 1907,
+      "assemblyXpPerHour": 6601.153846153846,
+      "knownChainProfessionXpPerHour": 2229.10447761194,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1040,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4824,
+      "assemblyGold": 16800,
+      "processingGold": 2400,
+      "totalGold": 19200,
+      "professionXp": {
+        "smithing": 2987,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+      "profession": "smithing",
+      "previousXp": 1283,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2277.150642273258,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1380,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 5138,
+      "assemblyGold": 19200,
+      "processingGold": 2400,
+      "totalGold": 21600,
+      "professionXp": {
+        "smithing": 3250,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+      "profession": "smithing",
+      "previousXp": 1375,
+      "proposedXp": 2640,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2327.048864948057,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1440,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 5198,
+      "assemblyGold": 20400,
+      "processingGold": 2400,
+      "totalGold": 22800,
+      "professionXp": {
+        "smithing": 3360,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+      "profession": "smithing",
+      "previousXp": 1192,
+      "proposedXp": 2017,
+      "assemblyXpPerHour": 6601.090909090909,
+      "knownChainProfessionXpPerHour": 2282.8009828009826,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1100,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4884,
+      "assemblyGold": 17400,
+      "processingGold": 2400,
+      "totalGold": 19800,
+      "professionXp": {
+        "smithing": 3097,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 1907,
+      "assemblyXpPerHour": 6601.153846153846,
+      "knownChainProfessionXpPerHour": 2229.10447761194,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1040,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4824,
+      "assemblyGold": 16800,
+      "processingGold": 2400,
+      "totalGold": 19200,
+      "professionXp": {
+        "smithing": 2987,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
+      "profession": "tailoring",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 1249.3292946776287,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 27,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6054,
+      "knownSequentialSeconds": 9244,
+      "assemblyGold": 24800,
+      "processingGold": 4800,
+      "totalGold": 29600,
+      "professionXp": {
+        "tailoring": 3208,
+        "woodcutting": 1440,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 9244,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 2009.7045399951958,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 28,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5316,
+      "knownSequentialSeconds": 8326,
+      "assemblyGold": 24800,
+      "processingGold": 4200,
+      "totalGold": 29000,
+      "professionXp": {
+        "smithing": 4648,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8326,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+      "profession": "tailoring",
+      "previousXp": 2475,
+      "proposedXp": 3208,
+      "assemblyXpPerHour": 6599.314285714286,
+      "knownChainProfessionXpPerHour": 1249.3292946776287,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 27,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1750,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6054,
+      "knownSequentialSeconds": 9244,
+      "assemblyGold": 24800,
+      "processingGold": 4800,
+      "totalGold": 29600,
+      "professionXp": {
+        "tailoring": 3208,
+        "woodcutting": 1440,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 9244,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_IRONWARDEN",
+      "profession": "smithing",
+      "previousXp": 2108,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1855.5111364934323,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1380,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4544,
+      "knownSequentialSeconds": 7004,
+      "assemblyGold": 21100,
+      "processingGold": 3600,
+      "totalGold": 24700,
+      "professionXp": {
+        "smithing": 3610,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7004,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
+      "profession": "smithing",
+      "previousXp": 2108,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1855.5111364934323,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1380,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4544,
+      "knownSequentialSeconds": 7004,
+      "assemblyGold": 21100,
+      "processingGold": 3600,
+      "totalGold": 24700,
+      "professionXp": {
+        "smithing": 3610,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7004,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_HEXWEAVER",
+      "profession": "tailoring",
+      "previousXp": 2108,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1303.0042918454935,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 20,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 3,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1380,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4530,
+      "knownSequentialSeconds": 6990,
+      "assemblyGold": 21100,
+      "processingGold": 3600,
+      "totalGold": 24700,
+      "professionXp": {
+        "tailoring": 2530,
+        "woodcutting": 1080,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6990,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER",
+      "profession": "smithing",
+      "previousXp": 2108,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1855.5111364934323,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1380,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4544,
+      "knownSequentialSeconds": 7004,
+      "assemblyGold": 21100,
+      "processingGold": 3600,
+      "totalGold": 24700,
+      "professionXp": {
+        "smithing": 3610,
+        "woodcutting": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7004,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2328,
+      "assemblyXpPerHour": 6599.055118110236,
+      "knownChainProfessionXpPerHour": 2166.824644549763,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1270,
+      "processingSeconds": 720,
+      "gatherSeconds": 3074,
+      "knownSequentialSeconds": 5064,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 3048,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5064,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2567,
+      "assemblyXpPerHour": 6600.857142857143,
+      "knownChainProfessionXpPerHour": 2299.494753206374,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1400,
+      "processingSeconds": 720,
+      "gatherSeconds": 3026,
+      "knownSequentialSeconds": 5146,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "smithing": 3287,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5146,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+      "profession": "smithing",
+      "previousXp": 2200,
+      "proposedXp": 3612,
+      "assemblyXpPerHour": 6600.609137055838,
+      "knownChainProfessionXpPerHour": 2217.274875295353,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1970,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4568,
+      "knownSequentialSeconds": 7618,
+      "assemblyGold": 22000,
+      "processingGold": 3600,
+      "totalGold": 25600,
+      "professionXp": {
+        "smithing": 4692,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 7618,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+      "profession": "smithing",
+      "previousXp": 1833,
+      "proposedXp": 3318,
+      "assemblyXpPerHour": 6599.3370165745855,
+      "knownChainProfessionXpPerHour": 2428.3435582822085,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1810,
+      "processingSeconds": 900,
+      "gatherSeconds": 3810,
+      "knownSequentialSeconds": 6520,
+      "assemblyGold": 20100,
+      "processingGold": 3000,
+      "totalGold": 23100,
+      "professionXp": {
+        "smithing": 4398,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6520,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 2053,
+      "assemblyXpPerHour": 6598.928571428572,
+      "knownChainProfessionXpPerHour": 2291.507517269403,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1120,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4922,
+      "assemblyGold": 14400,
+      "processingGold": 2400,
+      "totalGold": 16800,
+      "professionXp": {
+        "tailoring": 3133,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4922,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2383,
+      "assemblyXpPerHour": 6599.076923076923,
+      "knownChainProfessionXpPerHour": 2443.512348098785,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1300,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 5102,
+      "assemblyGold": 14800,
+      "processingGold": 2400,
+      "totalGold": 17200,
+      "professionXp": {
+        "tailoring": 3463,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5102,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2567,
+      "assemblyXpPerHour": 6600.857142857143,
+      "knownChainProfessionXpPerHour": 2300.388802488336,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1400,
+      "processingSeconds": 720,
+      "gatherSeconds": 3024,
+      "knownSequentialSeconds": 5144,
+      "assemblyGold": 15600,
+      "processingGold": 2400,
+      "totalGold": 18000,
+      "professionXp": {
+        "tailoring": 3287,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 5144,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+      "profession": "tailoring",
+      "previousXp": 1008,
+      "proposedXp": 1943,
+      "assemblyXpPerHour": 6598.867924528302,
+      "knownChainProfessionXpPerHour": 1716.5217391304348,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1060,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4830,
+      "assemblyGold": 12900,
+      "processingGold": 2400,
+      "totalGold": 15300,
+      "professionXp": {
+        "tailoring": 2303,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4830,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
+      "profession": "tailoring",
+      "previousXp": 1833,
+      "proposedXp": 3318,
+      "assemblyXpPerHour": 6599.3370165745855,
+      "knownChainProfessionXpPerHour": 2438.8170055452865,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1810,
+      "processingSeconds": 900,
+      "gatherSeconds": 3782,
+      "knownSequentialSeconds": 6492,
+      "assemblyGold": 20100,
+      "processingGold": 3000,
+      "totalGold": 23100,
+      "professionXp": {
+        "tailoring": 4398,
+        "smithing": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 6492,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+      "profession": "tailoring",
+      "previousXp": 1192,
+      "proposedXp": 2053,
+      "assemblyXpPerHour": 6598.928571428572,
+      "knownChainProfessionXpPerHour": 1776.441717791411,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1120,
+      "processingSeconds": 720,
+      "gatherSeconds": 3050,
+      "knownSequentialSeconds": 4890,
+      "assemblyGold": 13500,
+      "processingGold": 2400,
+      "totalGold": 15900,
+      "professionXp": {
+        "tailoring": 2413,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4890,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
+      "profession": "smithing",
+      "previousXp": 1283,
+      "proposedXp": 2053,
+      "assemblyXpPerHour": 6598.928571428572,
+      "knownChainProfessionXpPerHour": 2046.4944649446495,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1120,
+      "processingSeconds": 720,
+      "gatherSeconds": 3038,
+      "knownSequentialSeconds": 4878,
+      "assemblyGold": 14400,
+      "processingGold": 2400,
+      "totalGold": 16800,
+      "professionXp": {
+        "smithing": 2773,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4878,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
+      "profession": "smithing",
+      "previousXp": 1192,
+      "proposedXp": 2053,
+      "assemblyXpPerHour": 6598.928571428572,
+      "knownChainProfessionXpPerHour": 2299.9184339314843,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 1120,
+      "processingSeconds": 720,
+      "gatherSeconds": 3064,
+      "knownSequentialSeconds": 4904,
+      "assemblyGold": 13500,
+      "processingGold": 2400,
+      "totalGold": 15900,
+      "professionXp": {
+        "smithing": 3133,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 4904,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 2150.8474576271187,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 16,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5412,
+      "knownSequentialSeconds": 8732,
+      "assemblyGold": 33400,
+      "processingGold": 4200,
+      "totalGold": 37600,
+      "professionXp": {
+        "smithing": 5217,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 2347.1940360323047,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 33,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 19,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6158,
+      "knownSequentialSeconds": 9658,
+      "assemblyGold": 33400,
+      "processingGold": 4800,
+      "totalGold": 38200,
+      "professionXp": {
+        "smithing": 6297,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 2150.8474576271187,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 16,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5412,
+      "knownSequentialSeconds": 8732,
+      "assemblyGold": 33400,
+      "processingGold": 4200,
+      "totalGold": 37600,
+      "professionXp": {
+        "smithing": 5217,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_WAYFINDER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 1575.9388038942977,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 16,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5308,
+      "knownSequentialSeconds": 8628,
+      "assemblyGold": 33400,
+      "processingGold": 4200,
+      "totalGold": 37600,
+      "professionXp": {
+        "smithing": 3777,
+        "woodcutting": 1440,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_RAVAGER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 2347.1940360323047,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 33,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 19,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6158,
+      "knownSequentialSeconds": 9658,
+      "assemblyGold": 33400,
+      "processingGold": 4800,
+      "totalGold": 38200,
+      "professionXp": {
+        "smithing": 6297,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
+      "profession": "tailoring",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 1423.194473518945,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 27,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6054,
+      "knownSequentialSeconds": 9554,
+      "assemblyGold": 33400,
+      "processingGold": 4800,
+      "totalGold": 38200,
+      "professionXp": {
+        "tailoring": 3777,
+        "woodcutting": 1440,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 2168.729792147806,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 16,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5340,
+      "knownSequentialSeconds": 8660,
+      "assemblyGold": 33400,
+      "processingGold": 4200,
+      "totalGold": 37600,
+      "professionXp": {
+        "smithing": 5217,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+      "profession": "smithing",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 2347.1940360323047,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 33,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 19,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6158,
+      "knownSequentialSeconds": 9658,
+      "assemblyGold": 33400,
+      "processingGold": 4800,
+      "totalGold": 38200,
+      "professionXp": {
+        "smithing": 6297,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_STONECALLER",
+      "profession": "tailoring",
+      "previousXp": 2475,
+      "proposedXp": 3777,
+      "assemblyXpPerHour": 6600.582524271845,
+      "knownChainProfessionXpPerHour": 1892.1458625525947,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 16,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 2060,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5236,
+      "knownSequentialSeconds": 8556,
+      "assemblyGold": 33400,
+      "processingGold": 4200,
+      "totalGold": 37600,
+      "professionXp": {
+        "tailoring": 4497,
+        "woodcutting": 1440,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_BASALT_CROWN",
+      "profession": "smithing",
+      "previousXp": 1558,
+      "proposedXp": 2475,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1810.1838755304102,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1350,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4640,
+      "knownSequentialSeconds": 7070,
+      "assemblyGold": 21000,
+      "processingGold": 3600,
+      "totalGold": 24600,
+      "professionXp": {
+        "smithing": 3555,
+        "tailoring": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_FURNACE_WALKERS",
+      "profession": "smithing",
+      "previousXp": 1375,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2133.9901477832514,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 12,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1380,
+      "processingSeconds": 900,
+      "gatherSeconds": 3810,
+      "knownSequentialSeconds": 6090,
+      "assemblyGold": 18600,
+      "processingGold": 3000,
+      "totalGold": 21600,
+      "professionXp": {
+        "smithing": 3610,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CRUCIBLE_MANTLE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2732,
+      "assemblyXpPerHour": 6600.805369127517,
+      "knownChainProfessionXpPerHour": 1897.5663716814158,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1490,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4662,
+      "knownSequentialSeconds": 7232,
+      "assemblyGold": 21000,
+      "processingGold": 3600,
+      "totalGold": 24600,
+      "professionXp": {
+        "tailoring": 3812,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OBSIDIAN_HEART",
+      "profession": "smithing",
+      "previousXp": 1192,
+      "proposedXp": 2182,
+      "assemblyXpPerHour": 6601.008403361345,
+      "knownChainProfessionXpPerHour": 2198.111935266352,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 15,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 7,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1190,
+      "processingSeconds": 900,
+      "gatherSeconds": 3842,
+      "knownSequentialSeconds": 5932,
+      "assemblyGold": 16100,
+      "processingGold": 3000,
+      "totalGold": 19100,
+      "professionXp": {
+        "smithing": 3622,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+      "profession": "tailoring",
+      "previousXp": 1283,
+      "proposedXp": 2182,
+      "assemblyXpPerHour": 6601.008403361345,
+      "knownChainProfessionXpPerHour": 2352.403846153846,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1190,
+      "processingSeconds": 720,
+      "gatherSeconds": 3082,
+      "knownSequentialSeconds": 4992,
+      "assemblyGold": 17300,
+      "processingGold": 2400,
+      "totalGold": 19700,
+      "professionXp": {
+        "tailoring": 3262,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SOOTRUNNER_BOOTS",
+      "profession": "tailoring",
+      "previousXp": 1375,
+      "proposedXp": 2530,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2115.234375,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1380,
+      "processingSeconds": 900,
+      "gatherSeconds": 3864,
+      "knownSequentialSeconds": 6144,
+      "assemblyGold": 18600,
+      "processingGold": 3000,
+      "totalGold": 21600,
+      "professionXp": {
+        "tailoring": 3610,
+        "woodcutting": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 2072,
+      "assemblyXpPerHour": 6601.061946902655,
+      "knownChainProfessionXpPerHour": 2153.133514986376,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 15,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 7,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1130,
+      "processingSeconds": 900,
+      "gatherSeconds": 3842,
+      "knownSequentialSeconds": 5872,
+      "assemblyGold": 15100,
+      "processingGold": 3000,
+      "totalGold": 18100,
+      "professionXp": {
+        "smithing": 3512,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+      "profession": "tailoring",
+      "previousXp": 1192,
+      "proposedXp": 2182,
+      "assemblyXpPerHour": 6601.008403361345,
+      "knownChainProfessionXpPerHour": 1546.333220682663,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 3,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1190,
+      "processingSeconds": 900,
+      "gatherSeconds": 3828,
+      "knownSequentialSeconds": 5918,
+      "assemblyGold": 16100,
+      "processingGold": 3000,
+      "totalGold": 19100,
+      "professionXp": {
+        "tailoring": 2542,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_PHOENIX_VEIL",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2475,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 1829.3310463121784,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1350,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4566,
+      "knownSequentialSeconds": 6996,
+      "assemblyGold": 21000,
+      "processingGold": 3600,
+      "totalGold": 24600,
+      "professionXp": {
+        "tailoring": 3555,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_MYRRHBOUND_VEST",
+      "profession": "tailoring",
+      "previousXp": 2200,
+      "proposedXp": 3850,
+      "assemblyXpPerHour": 6600,
+      "knownChainProfessionXpPerHour": 2196.0332103321034,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 4,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2
+      },
+      "assemblySeconds": 2100,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5312,
+      "knownSequentialSeconds": 8672,
+      "assemblyGold": 29700,
+      "processingGold": 4200,
+      "totalGold": 33900,
+      "professionXp": {
+        "tailoring": 5290,
+        "smithing": 720,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
+      "profession": "tailoring",
+      "previousXp": 1558,
+      "proposedXp": 2732,
+      "assemblyXpPerHour": 6600.805369127517,
+      "knownChainProfessionXpPerHour": 2276.1160714285716,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 14,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1490,
+      "processingSeconds": 1080,
+      "gatherSeconds": 4598,
+      "knownSequentialSeconds": 7168,
+      "assemblyGold": 21000,
+      "processingGold": 3600,
+      "totalGold": 24600,
+      "professionXp": {
+        "tailoring": 4532,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHSTONE_RING",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 2072,
+      "assemblyXpPerHour": 6601.061946902655,
+      "knownChainProfessionXpPerHour": 1937.0433595083646,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 3,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1130,
+      "processingSeconds": 900,
+      "gatherSeconds": 3828,
+      "knownSequentialSeconds": 5858,
+      "assemblyGold": 15100,
+      "processingGold": 3000,
+      "totalGold": 18100,
+      "professionXp": {
+        "smithing": 3152,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 2072,
+      "assemblyXpPerHour": 6601.061946902655,
+      "knownChainProfessionXpPerHour": 1925.2120800814387,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 3,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1130,
+      "processingSeconds": 900,
+      "gatherSeconds": 3864,
+      "knownSequentialSeconds": 5894,
+      "assemblyGold": 15100,
+      "processingGold": 3000,
+      "totalGold": 18100,
+      "professionXp": {
+        "smithing": 3152,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY",
+      "profession": "tailoring",
+      "previousXp": 1192,
+      "proposedXp": 2182,
+      "assemblyXpPerHour": 6601.008403361345,
+      "knownChainProfessionXpPerHour": 1546.333220682663,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 3,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 1
+      },
+      "assemblySeconds": 1190,
+      "processingSeconds": 900,
+      "gatherSeconds": 3828,
+      "knownSequentialSeconds": 5918,
+      "assemblyGold": 16100,
+      "processingGold": 3000,
+      "totalGold": 19100,
+      "professionXp": {
+        "tailoring": 2542,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY",
+      "profession": "smithing",
+      "previousXp": 1008,
+      "proposedXp": 2072,
+      "assemblyXpPerHour": 6601.061946902655,
+      "knownChainProfessionXpPerHour": 1937.0433595083646,
+      "itemCount": 1,
+      "rawDemand": {
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 20,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 3,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 1
+      },
+      "assemblySeconds": 1130,
+      "processingSeconds": 900,
+      "gatherSeconds": 3828,
+      "knownSequentialSeconds": 5858,
+      "assemblyGold": 15100,
+      "processingGold": 3000,
+      "totalGold": 18100,
+      "professionXp": {
+        "smithing": 3152,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": null,
+      "registered": false
+    }
+  ],
+  "sets": [
+    {
+      "id": "EQ2_REVIEW_T6_SET_BLACKGLASS_BULWARK",
+      "name": "Blackglass Bulwark",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 60,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 46,
+        "T6_REVIEW_MAT_ASHHIDE": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 10,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 4,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 5850,
+      "processingSeconds": 3060,
+      "gatherSeconds": 13114,
+      "knownSequentialSeconds": 22024,
+      "assemblyGold": 71500,
+      "processingGold": 10200,
+      "totalGold": 81700,
+      "professionXp": {
+        "smithing": 14325,
+        "tailoring": 1440,
+        "alchemy": 720,
+        "woodcutting": 360
+      },
+      "completeAcquisitionSeconds": 22024
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDERPLATE_BASTION",
+      "name": "Cinderplate Bastion",
+      "itemCount": 6,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 84,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 60,
+        "T6_REVIEW_MAT_ASHFLAX": 30,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 24,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 18
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 13,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 5,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 7990,
+      "processingSeconds": 4320,
+      "gatherSeconds": 18336,
+      "knownSequentialSeconds": 30646,
+      "assemblyGold": 97000,
+      "processingGold": 14400,
+      "totalGold": 111400,
+      "professionXp": {
+        "smithing": 20048,
+        "tailoring": 1800,
+        "alchemy": 1080,
+        "woodcutting": 360
+      },
+      "completeAcquisitionSeconds": 30646
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_SENTINEL",
+      "name": "Furnace Sentinel",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 39,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 23,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 22
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 5,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 4180,
+      "processingSeconds": 2160,
+      "gatherSeconds": 9182,
+      "knownSequentialSeconds": 15522,
+      "assemblyGold": 50800,
+      "processingGold": 7200,
+      "totalGold": 58000,
+      "professionXp": {
+        "smithing": 10543,
+        "tailoring": 720,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": 15522
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHWARD",
+      "name": "Ashward",
+      "itemCount": 3,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 36,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 22,
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 6,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 3350,
+      "processingSeconds": 1800,
+      "gatherSeconds": 7666,
+      "knownSequentialSeconds": 12816,
+      "assemblyGold": 42500,
+      "processingGold": 6000,
+      "totalGold": 48500,
+      "professionXp": {
+        "tailoring": 9381,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 12816
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHFANG",
+      "name": "Ashfang",
+      "itemCount": 3,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 36,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 20,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 6,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 3470,
+      "processingSeconds": 1800,
+      "gatherSeconds": 7788,
+      "knownSequentialSeconds": 13058,
+      "assemblyGold": 42500,
+      "processingGold": 6000,
+      "totalGold": 48500,
+      "professionXp": {
+        "tailoring": 9241,
+        "alchemy": 360,
+        "smithing": 360
+      },
+      "completeAcquisitionSeconds": 13058
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERWIND_HUNTER",
+      "name": "Emberwind Hunter",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 30,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 22,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 22,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 9,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 3
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 5,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 4150,
+      "processingSeconds": 2160,
+      "gatherSeconds": 9184,
+      "knownSequentialSeconds": 15494,
+      "assemblyGold": 52600,
+      "processingGold": 7200,
+      "totalGold": 59800,
+      "professionXp": {
+        "tailoring": 10128,
+        "alchemy": 720,
+        "smithing": 1080
+      },
+      "completeAcquisitionSeconds": 15494
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_SOOTWOVEN",
+      "name": "Sootwoven",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 60,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 38,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 4,
+        "T6_REVIEW_MAT_ASHFLAX": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 10,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 5880,
+      "processingSeconds": 3060,
+      "gatherSeconds": 13154,
+      "knownSequentialSeconds": 22094,
+      "assemblyGold": 69700,
+      "processingGold": 10200,
+      "totalGold": 79900,
+      "professionXp": {
+        "tailoring": 14740,
+        "woodcutting": 1440,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": 22094
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_REAVER",
+      "name": "Crucible Reaver",
+      "itemCount": 6,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 75,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 47,
+        "T6_REVIEW_MAT_ASHHIDE": 30,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 22,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 24
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 11,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 5,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 3,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 7740,
+      "processingSeconds": 3960,
+      "gatherSeconds": 17004,
+      "knownSequentialSeconds": 28704,
+      "assemblyGold": 93600,
+      "processingGold": 13200,
+      "totalGold": 106800,
+      "professionXp": {
+        "smithing": 19230,
+        "tailoring": 1800,
+        "alchemy": 1080
+      },
+      "completeAcquisitionSeconds": 28704
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERWEAVE",
+      "name": "Emberweave",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 48,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 26,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 16,
+        "T6_REVIEW_MAT_ASHHIDE": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 5100,
+      "processingSeconds": 2880,
+      "gatherSeconds": 12202,
+      "knownSequentialSeconds": 20182,
+      "assemblyGold": 62900,
+      "processingGold": 9600,
+      "totalGold": 72500,
+      "professionXp": {
+        "tailoring": 12590,
+        "smithing": 1800,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": 20182
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FLAMECANT",
+      "name": "Flamecant",
+      "itemCount": 3,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 36,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 22,
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 6,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 3350,
+      "processingSeconds": 1800,
+      "gatherSeconds": 7666,
+      "knownSequentialSeconds": 12816,
+      "assemblyGold": 42500,
+      "processingGold": 6000,
+      "totalGold": 48500,
+      "professionXp": {
+        "tailoring": 9381,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 12816
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDERROOT",
+      "name": "Cinderroot",
+      "itemCount": 6,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 78,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 42,
+        "T6_REVIEW_MAT_ASHHIDE": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 18,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 30,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 18
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 13,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 7990,
+      "processingSeconds": 4320,
+      "gatherSeconds": 18294,
+      "knownSequentialSeconds": 30604,
+      "assemblyGold": 97000,
+      "processingGold": 14400,
+      "totalGold": 111400,
+      "professionXp": {
+        "tailoring": 20048,
+        "alchemy": 1080,
+        "smithing": 2160
+      },
+      "completeAcquisitionSeconds": 30604
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHHIDE_COVENANT",
+      "name": "Ashhide Covenant",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 42,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 30,
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 16,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 8,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 7,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 4930,
+      "processingSeconds": 2700,
+      "gatherSeconds": 11606,
+      "knownSequentialSeconds": 19236,
+      "assemblyGold": 59400,
+      "processingGold": 9000,
+      "totalGold": 68400,
+      "professionXp": {
+        "tailoring": 12638,
+        "alchemy": 720,
+        "woodcutting": 360,
+        "smithing": 720
+      },
+      "completeAcquisitionSeconds": 19236
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_OBSIDIAN_PURSUIT",
+      "name": "Obsidian Pursuit",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 36,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 26,
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 16,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 6,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 6050,
+      "processingSeconds": 2520,
+      "gatherSeconds": 10838,
+      "knownSequentialSeconds": 19408,
+      "assemblyGold": 76600,
+      "processingGold": 8400,
+      "totalGold": 85000,
+      "professionXp": {
+        "tailoring": 14332,
+        "alchemy": 720,
+        "smithing": 1080
+      },
+      "completeAcquisitionSeconds": null
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_PHOENIX_CHORUS",
+      "name": "Phoenix Chorus",
+      "itemCount": 6,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 72,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 42,
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 18,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_CINDER_HEART": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 12,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 3,
+        "T6_REVIEW_MAT_CINDER_HEART": 4
+      },
+      "assemblySeconds": 9960,
+      "processingSeconds": 4140,
+      "gatherSeconds": 17558,
+      "knownSequentialSeconds": 31658,
+      "assemblyGold": 124100,
+      "processingGold": 13800,
+      "totalGold": 137900,
+      "professionXp": {
+        "tailoring": 23660,
+        "alchemy": 1080,
+        "smithing": 1800
+      },
+      "completeAcquisitionSeconds": null
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CRUCIBLE_CITADEL",
+      "name": "Crucible Citadel",
+      "itemCount": 6,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 84,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 60,
+        "T6_REVIEW_MAT_ASHHIDE": 30,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 24,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 18,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 13,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 5,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 3,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 4,
+        "T6_REVIEW_MAT_CINDER_HEART": 4
+      },
+      "assemblySeconds": 9200,
+      "processingSeconds": 4320,
+      "gatherSeconds": 18516,
+      "knownSequentialSeconds": 32036,
+      "assemblyGold": 129600,
+      "processingGold": 14400,
+      "totalGold": 144000,
+      "professionXp": {
+        "smithing": 22267,
+        "tailoring": 1800,
+        "alchemy": 1080,
+        "woodcutting": 360
+      },
+      "completeAcquisitionSeconds": null
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_MAGMAFORGED_PACT",
+      "name": "Magmaforged Pact",
+      "itemCount": 4,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 39,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 23,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 22,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 5,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 2,
+        "T6_REVIEW_MAT_CINDER_HEART": 2
+      },
+      "assemblySeconds": 4960,
+      "processingSeconds": 2160,
+      "gatherSeconds": 9182,
+      "knownSequentialSeconds": 16302,
+      "assemblyGold": 73800,
+      "processingGold": 7200,
+      "totalGold": 81000,
+      "professionXp": {
+        "smithing": 11974,
+        "tailoring": 720,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": null
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERCLASP_AEGIS",
+      "name": "Emberclasp Aegis",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 22,
+        "T6_REVIEW_MAT_ASHHIDE": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 8,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0
+      },
+      "rareDemand": {},
+      "assemblySeconds": 2670,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5364,
+      "knownSequentialSeconds": 9294,
+      "assemblyGold": 31200,
+      "processingGold": 4200,
+      "totalGold": 35400,
+      "professionXp": {
+        "smithing": 6335,
+        "tailoring": 360,
+        "alchemy": 360,
+        "woodcutting": 360
+      },
+      "completeAcquisitionSeconds": 9294
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_BASALT_FRAME",
+      "name": "Basalt Frame",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 36,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 24,
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 14,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 4
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 6,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2
+      },
+      "rareDemand": {},
+      "assemblySeconds": 3780,
+      "processingSeconds": 1980,
+      "gatherSeconds": 8378,
+      "knownSequentialSeconds": 14138,
+      "assemblyGold": 42100,
+      "processingGold": 6600,
+      "totalGold": 48700,
+      "professionXp": {
+        "smithing": 9090,
+        "tailoring": 1080,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": 14138
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_CINDER_TALONS",
+      "name": "Cinder Talons",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHHIDE": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 16,
+        "T6_REVIEW_MAT_ASHFLAX": 12,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 2
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 4,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 2420,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5428,
+      "knownSequentialSeconds": 9108,
+      "assemblyGold": 29200,
+      "processingGold": 4200,
+      "totalGold": 33400,
+      "professionXp": {
+        "tailoring": 6596,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 9108
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_ASHSILK_THREAD",
+      "name": "Ashsilk Thread",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 3,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 2460,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5338,
+      "knownSequentialSeconds": 9058,
+      "assemblyGold": 28500,
+      "processingGold": 4200,
+      "totalGold": 32700,
+      "professionXp": {
+        "tailoring": 5590,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 9058
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_EMBERMENDER_CHAIN",
+      "name": "Embermender Chain",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_ASHFLAX": 24,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 12,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 12,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 4,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 2,
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 2930,
+      "processingSeconds": 1440,
+      "gatherSeconds": 6096,
+      "knownSequentialSeconds": 10466,
+      "assemblyGold": 33600,
+      "processingGold": 4800,
+      "totalGold": 38400,
+      "professionXp": {
+        "tailoring": 6811,
+        "smithing": 1080,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 10466
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SET_FURNACE_LINK",
+      "name": "Furnace Link",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 24,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 14,
+        "T6_REVIEW_MAT_ASHFLAX": 6,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 6,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 14
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 3,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 2
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {},
+      "assemblySeconds": 2240,
+      "processingSeconds": 1260,
+      "gatherSeconds": 5366,
+      "knownSequentialSeconds": 8866,
+      "assemblyGold": 27900,
+      "processingGold": 4200,
+      "totalGold": 32100,
+      "professionXp": {
+        "smithing": 5906,
+        "tailoring": 360,
+        "alchemy": 360
+      },
+      "completeAcquisitionSeconds": 8866
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_OATHBOUND_EMBERS",
+      "name": "Oathbound Embers",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 33,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 19,
+        "T6_REVIEW_MAT_ASHHIDE": 18,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 14,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 22,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 3
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 3,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 3
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_ASHHIDE_LEATHER": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 3
+      },
+      "assemblySeconds": 3190,
+      "processingSeconds": 2160,
+      "gatherSeconds": 9276,
+      "knownSequentialSeconds": 14626,
+      "assemblyGold": 48500,
+      "processingGold": 7200,
+      "totalGold": 55700,
+      "professionXp": {
+        "smithing": 8369,
+        "tailoring": 1080,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": null
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_CINDERGLASS_RESONANCE",
+      "name": "Cinderglass Resonance",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 30,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 18,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 40,
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 18,
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 3,
+        "T6_REVIEW_MAT_ASHFLAX": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 6,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_CINDERWOOD_LAMINATE": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 0,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 1,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 0
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_CORE": 3
+      },
+      "assemblySeconds": 3250,
+      "processingSeconds": 2340,
+      "gatherSeconds": 9882,
+      "knownSequentialSeconds": 15472,
+      "assemblyGold": 49500,
+      "processingGold": 7800,
+      "totalGold": 57300,
+      "professionXp": {
+        "tailoring": 6319,
+        "woodcutting": 1440,
+        "smithing": 2160,
+        "alchemy": 720
+      },
+      "completeAcquisitionSeconds": null
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SET_HEARTHBOUND_GRACE",
+      "name": "Hearthbound Grace",
+      "itemCount": 2,
+      "rawDemand": {
+        "T6_REVIEW_MAT_BLACKGLASS_ORE": 42,
+        "T6_REVIEW_MAT_CINDERWOOD_LOG": 22,
+        "T6_REVIEW_MAT_OBSIDIAN_SHARD": 40,
+        "T6_REVIEW_MAT_ASHEN_MYRRH": 10,
+        "T6_REVIEW_MAT_CINDER_HEART": 3,
+        "T6_REVIEW_MAT_ASHFLAX": 6
+      },
+      "componentBatches": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 4,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 6,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1
+      },
+      "leftover": {
+        "T6_REVIEW_MAT_BLACKGLASS_INGOT": 0,
+        "T6_REVIEW_MAT_OBSIDIAN_SETTING": 1,
+        "T6_REVIEW_MAT_MYRRH_BINDER": 2,
+        "T6_REVIEW_MAT_ASHFLAX_CLOTH": 1
+      },
+      "rareDemand": {
+        "T6_REVIEW_MAT_CINDER_HEART": 3
+      },
+      "assemblySeconds": 3190,
+      "processingSeconds": 2340,
+      "gatherSeconds": 9986,
+      "knownSequentialSeconds": 15516,
+      "assemblyGold": 48500,
+      "processingGold": 7800,
+      "totalGold": 56300,
+      "professionXp": {
+        "smithing": 9449,
+        "alchemy": 720,
+        "tailoring": 360
+      },
+      "completeAcquisitionSeconds": null
+    }
+  ],
+  "summary": {
+    "recipes": 120,
+    "ordinary": 76,
+    "rare": 44,
+    "sets": 25,
+    "assemblyXpPerHourRange": [
+      6598.867924528302,
+      6601.153846153846
+    ],
+    "ordinaryMedianKnownChainXpPerHour": {
+      "smithing": 2096.3973187633173,
+      "tailoring": 2218.972001671542
+    },
+    "ordinaryMedianHours": 1.3883333333333332,
+    "rareMedianKnownHours": 1.6405555555555555
+  }
+}

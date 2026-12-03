@@ -1,0 +1,2935 @@
+{
+  "schemaVersion": "eq2-ashlands-t6-cost-calibration-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+      "ref": "014b07ebf6d336be3bff51b12ffeac417843326f",
+      "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-economy-review-v1.json",
+      "ref": "014b07ebf6d336be3bff51b12ffeac417843326f",
+      "blob": "fcc9c371b23205260b3b2622678949781940b2fd"
+    },
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-specialized-variants-review-v1.json",
+      "ref": "014b07ebf6d336be3bff51b12ffeac417843326f",
+      "blob": "db80dbaed8979d924055e9ef4a56b1d2c16ae045"
+    },
+    {
+      "path": "docs/equipment-2-0/t5-catalogue-expansion-review-v4.json",
+      "ref": "087be0d98978c7fdf4889f9a1c4f74c13cafb233",
+      "blob": "38defcd1b31b348e0a27d38b83b5421f1b4e5e52"
+    },
+    {
+      "path": "docs/equipment-2-0/t5-rare-set-catalogue-review-v1.json",
+      "ref": "087be0d98978c7fdf4889f9a1c4f74c13cafb233",
+      "blob": "d918a45319405903e9f9e74d2c0809dbaebf8a8f"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "comparisonUsesT5DraftFoundationRouteOnly": true,
+    "noAlternativeRecipeAdded": true,
+    "minimumGoldMultiplier": 1.2,
+    "minimumAssemblyTimeMultiplier": 1.15,
+    "variantGoldMultiplierAgainstStandardT5": 1.55,
+    "variantTimeMultiplierAgainstStandardT5": 1.35,
+    "neverReduceCurrentT6GoldOrSeconds": true,
+    "materialChainCostNotComparableYet": true,
+    "existingRecipeXPUnchanged": true,
+    "professionLevelPending": true,
+    "noRuntimeChange": true,
+    "unmatchedRowsNotAdjusted": true
+  },
+  "rows": [
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_OATHPLATE_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_CHEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_OATHPLATE_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1790
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_LEGS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_OATHPLATE_LEGS",
+      "referenceT5Cost": {
+        "gold": 15100,
+        "seconds": 1420
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 18300,
+        "seconds": 1640
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_CAPE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_OATHPLATE_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_CHEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1790
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_LEGS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_LEGS",
+      "referenceT5Cost": {
+        "gold": 15100,
+        "seconds": 1420
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 18300,
+        "seconds": 1640
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_CAPE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 11700,
+        "seconds": 960
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEBRAND_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 13100,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEBRAND_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_AMULET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 11900,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 12200,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING",
+      "recipeId": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEBRAND_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 11700,
+        "seconds": 960
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_ASHWARD_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_SNOWVEIL_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_ASHWARD_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_SNOWVEIL_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 13100,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHWARD_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_ASHWARD_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_SNOWVEIL_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_ASHFANG_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 13100,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_ASHFANG_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_ASHFANG_CAPE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WHITEFANG_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 13100,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_AMULET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 11900,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 12200,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 11700,
+        "seconds": 960
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_SOOTWOVEN_CHEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_NIGHTGLASS_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1790
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_SOOTWOVEN_LEGS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_NIGHTGLASS_LEGS",
+      "referenceT5Cost": {
+        "gold": 15100,
+        "seconds": 1420
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 18300,
+        "seconds": 1640
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_SOOTWOVEN_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_NIGHTGLASS_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_SOOTWOVEN_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_SOOTWOVEN_CAPE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_NIGHTGLASS_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_AVALANCHE_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_CHEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_AVALANCHE_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1790
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_LEGS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_AVALANCHE_LEGS",
+      "referenceT5Cost": {
+        "gold": 15100,
+        "seconds": 1420
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 18300,
+        "seconds": 1640
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_AVALANCHE_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_AMULET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_AVALANCHE_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 11900,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 12200,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_AVALANCHE_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 11700,
+        "seconds": 960
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWEAVE_CHEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1790
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWEAVE_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_DAWNWEAVE_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 13100,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWEAVE_CAPE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERWEAVE_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERWEAVE_AMULET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_DAWNWEAVE_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 11900,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 12200,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_FLAMECANT_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_FLAMECANT_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_STORMTHREAD_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 13100,
+        "seconds": 1020
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FLAMECANT_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_FLAMECANT_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_STORMTHREAD_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERROOT_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERROOT_CHEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1790
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERROOT_LEGS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_LEGS",
+      "referenceT5Cost": {
+        "gold": 15100,
+        "seconds": 1420
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 18300,
+        "seconds": 1640
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERROOT_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERROOT_CAPE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDERROOT_RING",
+      "recipeId": "T6_REVIEW_RECIPE_CINDERROOT_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 11700,
+        "seconds": 960
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_HELMET",
+      "referenceT5Id": "EQ2_LAUNCH_T5_ECHOHIDE_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1150
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_LEGS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_ECHOHIDE_LEGS",
+      "referenceT5Cost": {
+        "gold": 15100,
+        "seconds": 1420
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 18300,
+        "seconds": 1640
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_ECHOHIDE_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 13800,
+        "seconds": 1180
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+      "recipeId": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_ECHOHIDE_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 11700,
+        "seconds": 960
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_GLOVES",
+      "referenceT5Id": "EQ2_RARE_T5_SHARDRUNNER_GLOVES",
+      "referenceT5Cost": {
+        "gold": 15900,
+        "seconds": 1190
+      },
+      "previous": {
+        "gold": 15400,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 19100,
+        "seconds": 1370
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_BOOTS",
+      "referenceT5Id": "EQ2_RARE_T5_SHARDRUNNER_BOOTS",
+      "referenceT5Cost": {
+        "gold": 16100,
+        "seconds": 1380
+      },
+      "previous": {
+        "gold": 16500,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 19400,
+        "seconds": 1590
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_CAPE",
+      "referenceT5Id": "EQ2_RARE_T5_SHARDRUNNER_CAPE",
+      "referenceT5Cost": {
+        "gold": 17000,
+        "seconds": 1490
+      },
+      "previous": {
+        "gold": 18700,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 20400,
+        "seconds": 1720
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_AMULET",
+      "referenceT5Id": "EQ2_RARE_T5_SHARDRUNNER_AMULET",
+      "referenceT5Cost": {
+        "gold": 14700,
+        "seconds": 1190
+      },
+      "previous": {
+        "gold": 14300,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 17700,
+        "seconds": 1370
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_HELMET",
+      "referenceT5Id": "EQ2_RARE_T5_DAWNSPIRE_HELMET",
+      "referenceT5Cost": {
+        "gold": 16300,
+        "seconds": 1350
+      },
+      "previous": {
+        "gold": 18700,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 19600,
+        "seconds": 1560
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_CHEST",
+      "referenceT5Id": "EQ2_RARE_T5_DAWNSPIRE_CHEST",
+      "referenceT5Cost": {
+        "gold": 23800,
+        "seconds": 2100
+      },
+      "previous": {
+        "gold": 26400,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 28600,
+        "seconds": 2420
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_GLOVES",
+      "referenceT5Id": "EQ2_RARE_T5_DAWNSPIRE_GLOVES",
+      "referenceT5Cost": {
+        "gold": 15900,
+        "seconds": 1190
+      },
+      "previous": {
+        "gold": 15400,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 19100,
+        "seconds": 1370
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_BOOTS",
+      "referenceT5Id": "EQ2_RARE_T5_DAWNSPIRE_BOOTS",
+      "referenceT5Cost": {
+        "gold": 16100,
+        "seconds": 1380
+      },
+      "previous": {
+        "gold": 16500,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 19400,
+        "seconds": 1590
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_CAPE",
+      "referenceT5Id": "EQ2_RARE_T5_DAWNSPIRE_CAPE",
+      "referenceT5Cost": {
+        "gold": 17000,
+        "seconds": 1490
+      },
+      "previous": {
+        "gold": 18700,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 20400,
+        "seconds": 1720
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
+      "recipeId": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_RING",
+      "referenceT5Id": "EQ2_RARE_T5_DAWNSPIRE_RING",
+      "referenceT5Cost": {
+        "gold": 14100,
+        "seconds": 1130
+      },
+      "previous": {
+        "gold": 12100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 17000,
+        "seconds": 1300
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_HELMET",
+      "referenceT5Id": "EQ2_RARE_T5_CITADEL_HELMET",
+      "referenceT5Cost": {
+        "gold": 16000,
+        "seconds": 1200
+      },
+      "previous": {
+        "gold": 18700,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 19200,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_CHEST",
+      "referenceT5Id": "EQ2_RARE_T5_CITADEL_CHEST",
+      "referenceT5Cost": {
+        "gold": 24000,
+        "seconds": 1800
+      },
+      "previous": {
+        "gold": 26400,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 28800,
+        "seconds": 2070
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_LEGS",
+      "referenceT5Id": "EQ2_RARE_T5_CITADEL_LEGS",
+      "referenceT5Cost": {
+        "gold": 22000,
+        "seconds": 1680
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 26400,
+        "seconds": 1940
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_BOOTS",
+      "referenceT5Id": "EQ2_RARE_T5_CITADEL_BOOTS",
+      "referenceT5Cost": {
+        "gold": 15000,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 16500,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 18000,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_CAPE",
+      "referenceT5Id": "EQ2_RARE_T5_CITADEL_CAPE",
+      "referenceT5Cost": {
+        "gold": 17000,
+        "seconds": 1300
+      },
+      "previous": {
+        "gold": 18700,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 20400,
+        "seconds": 1500
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+      "recipeId": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_RING",
+      "referenceT5Id": "EQ2_RARE_T5_CITADEL_RING",
+      "referenceT5Cost": {
+        "gold": 14000,
+        "seconds": 900
+      },
+      "previous": {
+        "gold": 12100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 16800,
+        "seconds": 1040
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_GLOVES",
+      "referenceT5Id": "EQ2_RARE_T5_BLOODSTEEL_GLOVES",
+      "referenceT5Cost": {
+        "gold": 16000,
+        "seconds": 1200
+      },
+      "previous": {
+        "gold": 15400,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 19200,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_BOOTS",
+      "referenceT5Id": "EQ2_RARE_T5_BLOODSTEEL_BOOTS",
+      "referenceT5Cost": {
+        "gold": 17000,
+        "seconds": 1250
+      },
+      "previous": {
+        "gold": 16500,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 20400,
+        "seconds": 1440
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_AMULET",
+      "referenceT5Id": "EQ2_RARE_T5_BLOODSTEEL_AMULET",
+      "referenceT5Cost": {
+        "gold": 14500,
+        "seconds": 950
+      },
+      "previous": {
+        "gold": 14300,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 17400,
+        "seconds": 1100
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
+      "recipeId": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_RING",
+      "referenceT5Id": "EQ2_RARE_T5_BLOODSTEEL_RING",
+      "referenceT5Cost": {
+        "gold": 14000,
+        "seconds": 900
+      },
+      "previous": {
+        "gold": 12100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 16800,
+        "seconds": 1040
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_IRONWARDEN",
+      "referenceT5Id": "EQ2_WEAPON_T5_IRONWARDEN",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_BASTION",
+      "referenceT5Id": "EQ2_WEAPON_T5_BASTION",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_DREADGUARD",
+      "referenceT5Id": "EQ2_WEAPON_T5_DREADGUARD",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_WAYFINDER",
+      "referenceT5Id": "EQ2_WEAPON_T5_WAYFINDER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_RAVAGER",
+      "referenceT5Id": "EQ2_WEAPON_T5_RAVAGER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_HEXWEAVER",
+      "referenceT5Id": "EQ2_WEAPON_T5_HEXWEAVER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_KNIFE_DANCER",
+      "referenceT5Id": "EQ2_WEAPON_T5_KNIFE_DANCER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_DAWNKEEPER",
+      "referenceT5Id": "EQ2_WEAPON_T5_DAWNKEEPER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_WEAPON_STONECALLER",
+      "referenceT5Id": "EQ2_WEAPON_T5_STONECALLER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 24800,
+        "seconds": 1350
+      },
+      "proposed": {
+        "gold": 24800,
+        "seconds": 1750
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_IRONWARDEN",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_IRONWARDEN",
+      "referenceT5Id": "EQ2_OFFHAND_T5_IRONWARDEN",
+      "referenceT5Cost": {
+        "gold": 15000,
+        "seconds": 1200
+      },
+      "previous": {
+        "gold": 21100,
+        "seconds": 1150
+      },
+      "proposed": {
+        "gold": 21100,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_BASTION",
+      "referenceT5Id": "EQ2_OFFHAND_T5_BASTION",
+      "referenceT5Cost": {
+        "gold": 15000,
+        "seconds": 1200
+      },
+      "previous": {
+        "gold": 21100,
+        "seconds": 1150
+      },
+      "proposed": {
+        "gold": 21100,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_HEXWEAVER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_HEXWEAVER",
+      "referenceT5Id": "EQ2_OFFHAND_T5_HEXWEAVER",
+      "referenceT5Cost": {
+        "gold": 15000,
+        "seconds": 1200
+      },
+      "previous": {
+        "gold": 21100,
+        "seconds": 1150
+      },
+      "proposed": {
+        "gold": 21100,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER",
+      "recipeId": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_DAWNKEEPER",
+      "referenceT5Id": "EQ2_OFFHAND_T5_DAWNKEEPER",
+      "referenceT5Cost": {
+        "gold": 15000,
+        "seconds": 1200
+      },
+      "previous": {
+        "gold": 21100,
+        "seconds": 1150
+      },
+      "proposed": {
+        "gold": 21100,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERCLASP_AEGIS_HELMET",
+      "referenceT5Id": "EQ2_COMBO_T5_FROSTCLASP_AEGIS_HELMET",
+      "referenceT5Cost": {
+        "gold": 12400,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1270
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERCLASP_AEGIS_CAPE",
+      "referenceT5Id": "EQ2_COMBO_T5_FROSTCLASP_AEGIS_CAPE",
+      "referenceT5Cost": {
+        "gold": 12900,
+        "seconds": 1210
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1400
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+      "recipeId": "T6_REVIEW_RECIPE_BASALT_FRAME_CHEST",
+      "referenceT5Id": "EQ2_COMBO_T5_STONEWINTER_FRAME_CHEST",
+      "referenceT5Cost": {
+        "gold": 18100,
+        "seconds": 1710
+      },
+      "previous": {
+        "gold": 22000,
+        "seconds": 1200
+      },
+      "proposed": {
+        "gold": 22000,
+        "seconds": 1970
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_BASALT_FRAME_LEGS",
+      "referenceT5Id": "EQ2_COMBO_T5_STONEWINTER_FRAME_LEGS",
+      "referenceT5Cost": {
+        "gold": 16700,
+        "seconds": 1570
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 20100,
+        "seconds": 1810
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_CINDER_TALONS_GLOVES",
+      "referenceT5Id": "EQ2_COMBO_T5_GLACIER_TALONS_GLOVES",
+      "referenceT5Cost": {
+        "gold": 12000,
+        "seconds": 970
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 14400,
+        "seconds": 1120
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS",
+      "recipeId": "T6_REVIEW_RECIPE_CINDER_TALONS_BOOTS",
+      "referenceT5Id": "EQ2_COMBO_T5_GLACIER_TALONS_BOOTS",
+      "referenceT5Cost": {
+        "gold": 12300,
+        "seconds": 1130
+      },
+      "previous": {
+        "gold": 13800,
+        "seconds": 750
+      },
+      "proposed": {
+        "gold": 14800,
+        "seconds": 1300
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
+      "recipeId": "T6_REVIEW_RECIPE_ASHSILK_THREAD_CAPE",
+      "referenceT5Id": "EQ2_COMBO_T5_ASTRAL_RIME_CAPE",
+      "referenceT5Cost": {
+        "gold": 12900,
+        "seconds": 1210
+      },
+      "previous": {
+        "gold": 15600,
+        "seconds": 850
+      },
+      "proposed": {
+        "gold": 15600,
+        "seconds": 1400
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+      "recipeId": "T6_REVIEW_RECIPE_ASHSILK_THREAD_RING",
+      "referenceT5Id": "EQ2_COMBO_T5_ASTRAL_RIME_RING",
+      "referenceT5Cost": {
+        "gold": 10700,
+        "seconds": 920
+      },
+      "previous": {
+        "gold": 10100,
+        "seconds": 550
+      },
+      "proposed": {
+        "gold": 12900,
+        "seconds": 1060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERMENDER_CHAIN_LEGS",
+      "referenceT5Id": "EQ2_COMBO_T5_DAWNMENDER_CHAIN_LEGS",
+      "referenceT5Cost": {
+        "gold": 16700,
+        "seconds": 1570
+      },
+      "previous": {
+        "gold": 18300,
+        "seconds": 1000
+      },
+      "proposed": {
+        "gold": 20100,
+        "seconds": 1810
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_EMBERMENDER_CHAIN_AMULET",
+      "referenceT5Id": "EQ2_COMBO_T5_DAWNMENDER_CHAIN_AMULET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 970
+      },
+      "previous": {
+        "gold": 11900,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 13500,
+        "seconds": 1120
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
+      "recipeId": "T6_REVIEW_RECIPE_FURNACE_LINK_GLOVES",
+      "referenceT5Id": "EQ2_COMBO_T5_RUNEFORGE_LINK_GLOVES",
+      "referenceT5Cost": {
+        "gold": 12000,
+        "seconds": 970
+      },
+      "previous": {
+        "gold": 12800,
+        "seconds": 700
+      },
+      "proposed": {
+        "gold": 14400,
+        "seconds": 1120
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
+      "recipeId": "T6_REVIEW_RECIPE_FURNACE_LINK_AMULET",
+      "referenceT5Id": "EQ2_COMBO_T5_RUNEFORGE_LINK_AMULET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 970
+      },
+      "previous": {
+        "gold": 11900,
+        "seconds": 650
+      },
+      "proposed": {
+        "gold": 13500,
+        "seconds": 1120
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.2,
+        "time": 1.15
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_IRONWARDEN",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_IRONWARDEN",
+      "referenceT5Id": "EQ2_WEAPON_T5_IRONWARDEN",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_BASTION",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_BASTION",
+      "referenceT5Id": "EQ2_WEAPON_T5_BASTION",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DREADGUARD",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_DREADGUARD",
+      "referenceT5Id": "EQ2_WEAPON_T5_DREADGUARD",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_WAYFINDER",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_WAYFINDER",
+      "referenceT5Id": "EQ2_WEAPON_T5_WAYFINDER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_RAVAGER",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_RAVAGER",
+      "referenceT5Id": "EQ2_WEAPON_T5_RAVAGER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_HEXWEAVER",
+      "referenceT5Id": "EQ2_WEAPON_T5_HEXWEAVER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_KNIFE_DANCER",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_KNIFE_DANCER",
+      "referenceT5Id": "EQ2_WEAPON_T5_KNIFE_DANCER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_DAWNKEEPER",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_DAWNKEEPER",
+      "referenceT5Id": "EQ2_WEAPON_T5_DAWNKEEPER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_STONECALLER",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_WEAPON_STONECALLER",
+      "referenceT5Id": "EQ2_WEAPON_T5_STONECALLER",
+      "referenceT5Cost": {
+        "gold": 18900,
+        "seconds": 1520
+      },
+      "previous": {
+        "gold": 33400,
+        "seconds": 1688
+      },
+      "proposed": {
+        "gold": 33400,
+        "seconds": 2060
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_BASALT_CROWN",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_BASALT_CROWN",
+      "referenceT5Id": "EQ2_LAUNCH_T5_OATHPLATE_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 21000,
+        "seconds": 1063
+      },
+      "proposed": {
+        "gold": 21000,
+        "seconds": 1350
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_FURNACE_WALKERS",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_FURNACE_WALKERS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 18600,
+        "seconds": 938
+      },
+      "proposed": {
+        "gold": 18600,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CRUCIBLE_MANTLE",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_CRUCIBLE_MANTLE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_OATHPLATE_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 21000,
+        "seconds": 1063
+      },
+      "proposed": {
+        "gold": 21000,
+        "seconds": 1490
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OBSIDIAN_HEART",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_OBSIDIAN_HEART",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEBRAND_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 16100,
+        "seconds": 813
+      },
+      "proposed": {
+        "gold": 16100,
+        "seconds": 1190
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_EMBERSTRIKE_GLOVES",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_EMBERSTRIKE_GLOVES",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WHITEFANG_GLOVES",
+      "referenceT5Cost": {
+        "gold": 10900,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 17300,
+        "seconds": 875
+      },
+      "proposed": {
+        "gold": 17300,
+        "seconds": 1190
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_SOOTRUNNER_BOOTS",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_SOOTRUNNER_BOOTS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WHITEFANG_BOOTS",
+      "referenceT5Cost": {
+        "gold": 11100,
+        "seconds": 1020
+      },
+      "previous": {
+        "gold": 18600,
+        "seconds": 938
+      },
+      "proposed": {
+        "gold": 18600,
+        "seconds": 1380
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CALDERA_EDGE_RING",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_CALDERA_EDGE_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 13600,
+        "seconds": 688
+      },
+      "proposed": {
+        "gold": 15100,
+        "seconds": 1130
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_ASHEN_FOCUS",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_ASHEN_FOCUS",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 16100,
+        "seconds": 813
+      },
+      "proposed": {
+        "gold": 16100,
+        "seconds": 1190
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_PHOENIX_VEIL",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_PHOENIX_VEIL",
+      "referenceT5Id": "EQ2_LAUNCH_T5_STORMTHREAD_HELMET",
+      "referenceT5Cost": {
+        "gold": 11200,
+        "seconds": 1000
+      },
+      "previous": {
+        "gold": 21000,
+        "seconds": 1063
+      },
+      "proposed": {
+        "gold": 21000,
+        "seconds": 1350
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_MYRRHBOUND_VEST",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_MYRRHBOUND_VEST",
+      "referenceT5Id": "EQ2_LAUNCH_T5_DAWNWEAVE_CHEST",
+      "referenceT5Cost": {
+        "gold": 16400,
+        "seconds": 1550
+      },
+      "previous": {
+        "gold": 29700,
+        "seconds": 1500
+      },
+      "proposed": {
+        "gold": 29700,
+        "seconds": 2100
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_CINDERROOT_MANTLE",
+      "referenceT5Id": "EQ2_LAUNCH_T5_DAWNWEAVE_CAPE",
+      "referenceT5Cost": {
+        "gold": 11700,
+        "seconds": 1100
+      },
+      "previous": {
+        "gold": 21000,
+        "seconds": 1063
+      },
+      "proposed": {
+        "gold": 21000,
+        "seconds": 1490
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHSTONE_RING",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_HEARTHSTONE_RING",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 13600,
+        "seconds": 688
+      },
+      "proposed": {
+        "gold": 15100,
+        "seconds": 1130
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_OATHBOUND_EMBERS_ACCESSORY",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_OATHBOUND_EMBERS_ACCESSORY",
+      "referenceT5Id": "EQ2_LAUNCH_T5_RIMEWATCH_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 13600,
+        "seconds": 688
+      },
+      "proposed": {
+        "gold": 15100,
+        "seconds": 1130
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_CINDERGLASS_RESONANCE_ACCESSORY",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_CINDERGLASS_RESONANCE_ACCESSORY",
+      "referenceT5Id": "EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "referenceT5Cost": {
+        "gold": 10100,
+        "seconds": 880
+      },
+      "previous": {
+        "gold": 16100,
+        "seconds": 813
+      },
+      "proposed": {
+        "gold": 16100,
+        "seconds": 1190
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    },
+    {
+      "id": "EQ2_REVIEW_T6_VARIANT_HEARTHBOUND_GRACE_ACCESSORY",
+      "recipeId": "T6_REVIEW_VARIANT_RECIPE_HEARTHBOUND_GRACE_ACCESSORY",
+      "referenceT5Id": "EQ2_LAUNCH_T5_WINTERROOT_RING",
+      "referenceT5Cost": {
+        "gold": 9700,
+        "seconds": 830
+      },
+      "previous": {
+        "gold": 13600,
+        "seconds": 688
+      },
+      "proposed": {
+        "gold": 15100,
+        "seconds": 1130
+      },
+      "minimumReferenceMultiplier": {
+        "gold": 1.55,
+        "time": 1.35
+      },
+      "materialQuantitiesUnchanged": true,
+      "xpUnchanged": true,
+      "registered": false
+    }
+  ],
+  "summary": {
+    "recipes": 120,
+    "matched": 120,
+    "unmatched": 0,
+    "goldIncreased": 48,
+    "timeIncreased": 120
+  }
+}

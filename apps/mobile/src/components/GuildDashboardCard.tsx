@@ -18,7 +18,7 @@ export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {session}=useAuthSession(),accountId=session?.user.id;
  const [muster,setMuster]=useState<{accountId:string;checkedIn:boolean}|null>(null);
- const checkedIn=muster?.accountId===accountId?muster.checkedIn:null;
+ const checkedIn=muster&&muster.accountId===accountId?muster.checkedIn:null;
  const activeAccount=useRef(accountId);activeAccount.current=accountId;
  const [attention,setAttention]=useState<{accountId:string;count:number}|null>(null);
  const mounted=useRef(true),generation=useRef(0),inFlight=useRef(false);
@@ -42,7 +42,7 @@ export function GuildDashboardCard({onOpenGuild}:{onOpenGuild:()=>void}){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[accountId]);
 
- const ready=attention?.accountId===accountId?attention.count:0;
+ const ready=attention&&attention.accountId===accountId?attention.count:0;
  const statusLabel=checkedIn===null?'Guild':checkedIn?'Checked in':'Check-in due';
 
  return <Pressable accessibilityRole="button" accessibilityLabel={`Guild · ${statusLabel}${ready?` · ${ready} to claim`:''}`} onPress={onOpenGuild} style={({pressed})=>[s.card,pressed&&s.pressed]}>

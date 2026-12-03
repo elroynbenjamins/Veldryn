@@ -13,6 +13,7 @@ export type LegacyScoutingEntry=
  |{surface:'saved_companion_section';section:string};
 
 export function scouting2CutoverDestination(entry:LegacyScoutingEntry){
+ if(entry.surface==='companion_expeditions'||(entry.surface==='saved_companion_section'&&entry.section==='Expeditions'))return {...SCOUTING_2_PRIMARY_DESTINATION,tab:'Missions' as const};
  if(entry.surface==='companion_expedition_claim')return {...SCOUTING_2_PRIMARY_DESTINATION,tab:'Reports' as const,reportId:entry.assignmentId};
  if(entry.surface==='companion_sanctuary_pens')return {screen:'Companions' as const,section:'Sanctuary' as const,focus:'scouting-camp' as const};
  if(entry.surface==='saved_companion_section'&&entry.section!=='Expeditions')return {screen:'Companions' as const,section:entry.section};

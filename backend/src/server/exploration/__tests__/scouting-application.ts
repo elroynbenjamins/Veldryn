@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {parseScoutingClaimBody,parseScoutingDispatchBody} from '../scouting-api-contracts';
 import {ScoutingApplicationService} from '../scouting-application';
+import {assertScoutingDispatchRoute,scoutingClaimRoute,SCOUTING_CUTOVER_DEFAULT,type ScoutingCutoverPhase} from '../scouting-command-cutover';
 import {ScoutingHttpApplication} from '../scouting-http-application';
 import type {ScoutingRepository} from '../scouting-persistence';
 import type {ScoutingClaimResult,ScoutingDispatchResult,ScoutingMigrationResult,ScoutingSnapshotProjection} from '../scouting-types';
@@ -33,7 +34,25 @@ for(const fields of [{xp:100000},{reward:{gold:10000}},{nowMs:0},{accountId:'oth
 assert.throws(()=>parseScoutingClaimBody({requestId:'request_13',assignmentId:'CA_1',reward:{gold:10000}}),/INVALID_REQUEST_FIELDS/);
 assert.throws(()=>parseScoutingDispatchBody({requestId:'request_14',kind:'camp',missionId:'m',companionIds:['x'],earnExplorationXp:false,food:[{itemId:'TRAVEL_RATION',quantity:1,healingHp:99999}]}),/INVALID_REQUEST_FIELDS/);
 assert.deepEqual(parseScoutingDispatchBody(routeBody),{requestId:'request_11',command:{kind:'route',routeId:'scout2:SCOUT_GREENFIELDS',companionIds:[]}});
-const memory=new Memory(),service=new ScoutingApplicationService(memory),http=new ScoutingHttpApplication(service,()=>1234);
+const memory=new Memory();
+const disabled=new ScoutingApplicationService(memory);
+assert.throws(()=>disabled.dispatch('a','c',routeBody,1234),/SCOUTING_DISPATCH_CLOSED/);
+assert.deepEqual(memory.calls,[]);
+for(const phase of ['legacy','drain','scouting'] as const){
+ for(const releaseGatesPassed of [false,true]){
+  const evidence={phase,releaseGatesPassed};
+  for(const kind of ['legacy','scouting'] as const){
+   const allowed=kind==='legacy'?phase==='legacy':phase==='scouting'&&releaseGatesPassed;
+   if(allowed)assert.doesNotThrow(()=>assertScoutingDispatchRoute(evidence,kind));
+   else assert.throws(()=>assertScoutingDispatchRoute(evidence,kind),/DISPATCH_CLOSED/);
+  }
+  assert.equal(scoutingClaimRoute('legacy'),'legacy');assert.equal(scoutingClaimRoute('scouting'),'scouting');
+ }
+}
+assert.throws(()=>assertScoutingDispatchRoute({phase:'unknown' as ScoutingCutoverPhase,releaseGatesPassed:true},'legacy'),/DISPATCH_CLOSED/);
+assert.throws(()=>scoutingClaimRoute('unknown'),/UNKNOWN_SCOUTING_CLAIM_SOURCE/);
+assert.equal(SCOUTING_CUTOVER_DEFAULT.phase,'legacy');
+const service=new ScoutingApplicationService(memory,()=>({phase:'scouting',releaseGatesPassed:true})),http=new ScoutingHttpApplication(service,()=>1234);
 void Promise.all([
  service.snapshot('a','c'),service.dispatch('a','c',{requestId:'request_07',kind:'route',routeId:'r',companionIds:[]},0),
  service.claim('a','c',{requestId:'request_08',assignmentId:'CA_1'},1),service.migrateAccount('a',2)

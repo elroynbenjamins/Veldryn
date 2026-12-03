@@ -150,8 +150,11 @@ export function normalizeQueuedActivity(value:unknown):QueuedActivity|undefined{
   if(!Number.isSafeInteger(faithPracticeCount)||Number(faithPracticeCount)<1||Number(faithPracticeCount)>1000)return undefined;
   return {kind,targetId,faithPracticeCount:Number(faithPracticeCount)};
  }
- if(kind==='alchemy')return {kind,targetId};
- if(kind==='processing')return {kind,targetId};
+ if(kind==='alchemy'||kind==='processing'){
+  const count=row.craftBatchCount;
+  if(count!==undefined&&(!Number.isSafeInteger(count)||Number(count)<1||Number(count)>10000))return undefined;
+  return {kind,targetId,...(count!==undefined?{craftBatchCount:Number(count)}:{})};
+ }
  const combatTacticId=COMBAT_TACTIC_IDS.includes(row.combatTacticId as any)?row.combatTacticId as QueuedActivity['combatTacticId']:undefined;
  const huntGoalId=HUNT_GOAL_IDS.includes(row.huntGoalId as any)?row.huntGoalId as QueuedActivity['huntGoalId']:undefined;
  return {kind,targetId,...(combatTacticId?{combatTacticId}:{}),...(huntGoalId?{huntGoalId}:{}),...(goal?{goal}:{})};
@@ -200,8 +203,7 @@ export function activityQueueLabel(activity:QueuedActivity){
   return [tier?.name??activity.targetId,activity.faithPracticeCount==='all'?'Use all resources':activity.faithPracticeCount?`${activity.faithPracticeCount.toLocaleString()} practices`:undefined].filter(Boolean).join(' · ');
  }
  if(activity.kind==='exploration')return [EXPLORATION_ROUTES.find(row=>row.id===activity.targetId)?.name??activity.targetId,activity.goal?activityQueueGoalLabel(activity.goal):undefined].filter(Boolean).join(' · ');
- if(activity.kind==='alchemy')return alchemyRecipeDef(activity.targetId)?.name??activity.targetId;
- if(activity.kind==='processing')return processingRecipeDef(activity.targetId)?.name??activity.targetId;
+ if(activity.kind==='alchemy'||activity.kind==='processing')return [(activity.kind==='alchemy'?alchemyRecipeDef(activity.targetId):processingRecipeDef(activity.targetId))?.name??activity.targetId,activity.craftBatchCount!==undefined?`${activity.craftBatchCount.toLocaleString()} batches`:'Use available materials'].join(' · ');
  return [[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId)?.name??activity.targetId,activity.goal?activityQueueGoalLabel(activity.goal):undefined].filter(Boolean).join(' · ');
 }
 
@@ -315,11 +317,11 @@ export function queuedActivityReadiness(state:GameState,activity:QueuedActivity|
   return {ready:true,blocker:undefined};
  }
  if(activity.kind==='alchemy'){
-  const availability=alchemyAvailability(state,activity.targetId);
+  const availability=alchemyAvailability(state,activity.targetId,activity.craftBatchCount??1);
   return availability.ready?{ready:true,blocker:undefined}:{ready:false,blocker:availability.reason};
  }
  if(activity.kind==='processing'){
-  const availability=processingAvailability(state,activity.targetId,1,true);
+  const availability=processingAvailability(state,activity.targetId,activity.craftBatchCount??1,true);
   return availability.ready?{ready:true,blocker:undefined}:{ready:false,blocker:availability.reason};
  }
  const gather=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
@@ -368,7 +370,7 @@ export function activityQueueHandoffStatus(state:GameState):ActivityQueueHandoff
  const completed=activity?.queueGoalCompletedAtMs!==undefined;
  const huntGoal=!completed&&activity?.kind==='combat'?activity.huntGoal:undefined;
  const queueGoal=!completed?activity?.queueGoal:undefined;
- const finiteReservation=activity?.kind==='alchemy'||activity?.kind==='faith';
+ const finiteReservation=activity?.kind==='alchemy'||activity?.kind==='faith'||activity?.kind==='processing';
  const sources=[queueGoal?activityQueueGoalLabel(queueGoal):undefined,huntGoal?.label,finiteReservation?'Reserved work complete':undefined,!completed&&nonSafetyApplicable?rule?.name:undefined].filter(Boolean) as string[];
  const safetyEnabled=!!rule&&(rule.stopIfOutOfFood||rule.stopIfRewardsWouldOverflow||rule.conditions.some(condition=>condition.enabled&&(condition.kind==='food_below'||condition.kind==='free_slots_below')));
  const readiness=queuedActivityReadiness(state,next);

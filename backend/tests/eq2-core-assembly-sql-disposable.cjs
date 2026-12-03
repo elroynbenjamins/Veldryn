@@ -107,6 +107,17 @@ async function saveBacked(){
   await assert.rejects(()=>beginSaveGather(db,p,{activityId:'blocked-gather',nodeId:'GREENWOOD_TREE',expectedRevision:4},66000,key),/active_assembly/);
   await assert.rejects(()=>claimSaveAssemblyQA(db,p,'save-gear',4,124999,key),/job_not_finished/);
   assert.deepEqual(await read(),reserved);
+  // A collision during automatic placement must rollback the entire claim,
+  // including the result, XP, copy row and save revision.
+  const collision=structuredClone(reserved.save.state);
+  collision.bank.stacks.push({itemId:recipes[22].terms.pieceId,instanceId:'qa:'+coreDigest([p.accountId,p.characterId,'save-gear']),quantity:1});
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(collision)]);
+  const collisionBefore=await read();
+  await assert.rejects(()=>claimSaveAssemblyQA(db,p,'save-gear',4,125000,key),/instance_collision/);
+  assert.deepEqual(await read(),collisionBefore);
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'0');
+  assert.equal((await q("select status from eq2_save_qa.assembly_jobs where request_id='save-gear'")).rows[0].status,'reserved');
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(reserved.save.state)]);
   const claims=await Promise.all(Array.from({length:16},()=>claimSaveAssemblyQA(db,p,'save-gear',4,125000,key)));
   assert.equal(claims.filter(x=>!x.replayed).length,1);assert(claims.every(x=>JSON.stringify(x.result)===JSON.stringify(claims[0].result)));
   const end=await read();assert.equal(end.save.revision,'5');assert.equal(end.wallet.tailoring_xp,'200');assert.equal(end.wallet.woodcutting_xp,'63');
@@ -158,6 +169,7 @@ async function saveBacked(){
   const prior=await read(),chainState=structuredClone(prior.save.state);
   chainState.inventory.stacks=[...chainState.inventory.stacks,{itemId:'GREENWOOD_LOG',quantity:9},{itemId:'COPPER_ORE',quantity:1}];
   chainState.bank.stacks=[{itemId:'COPPER_ORE',quantity:1}];
+  chainState.character.equipmentPouch={capacity:1,stacks:[]};
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(chainState)]);
   const startRevision=completed.receipt.state.revision;
   await enqueueSaveActivity(db,p,{id:'chain-planks',kind:'processing',targetId:'PROCESS_EQ2_GREENWOOD_PLANK',durationSeconds:63},startRevision,290000,catalogue);
@@ -167,7 +179,9 @@ async function saveBacked(){
   assert.deepEqual(chain[0].receipt.completed,['chain-planks','chain-gear']);
   assert.equal(chain[0].receipt.state.active,null);
   const chainEnd=await read();
-  assert.equal(chainEnd.save.state.inventory.stacks.length,3);assert(chainEnd.save.state.inventory.stacks.every(x=>x.instanceId&&x.quantity===1));assert.deepEqual(chainEnd.save.state.bank.stacks,[]);
+  assert.equal(chainEnd.save.state.inventory.stacks.length,2);assert(chainEnd.save.state.inventory.stacks.every(x=>x.instanceId&&x.quantity===1));
+  assert.equal(chainEnd.save.state.character.equipmentPouch.stacks.length,1);
+  assert.equal(chainEnd.save.state.character.equipmentPouch.stacks[0].itemId,recipes[22].terms.pieceId);assert.deepEqual(chainEnd.save.state.bank.stacks,[]);
   assert.equal(Number(chainEnd.wallet.gold),Number(prior.wallet.gold)-136);
   assert.equal(Number(chainEnd.wallet.tailoring_xp),Number(prior.wallet.tailoring_xp)+200);
   assert.equal(Number(chainEnd.wallet.woodcutting_xp),Number(prior.wallet.woodcutting_xp)+63);

@@ -17,7 +17,7 @@ assert.deepEqual([...SUPPORTED_LANGUAGES],['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z]\w*)\}/g)].map(m=>m[1]).sort();
 for(const [name,rows,translate,expected] of [
  ['Guild Bank',guildBankUiRows,guildBankUiText,104],
- ['Guild Token Shop',guildTokenShopUiRows,guildTokenShopUiText,92],
+ ['Guild Token Shop',guildTokenShopUiRows,guildTokenShopUiText,94],
 ]){
  assert.equal(Object.keys(rows).length,expected,name+': reviewed key count changed');
  for(const [english,translations] of Object.entries(rows)){
@@ -93,4 +93,4 @@ assert.ok(bank.includes('guildBankResourceShortName(language,id,resourceTitle(id
 assert.ok(bank.includes('guildUpgradeComponentName(id)??'), 'English material search must continue to work');
 assert.ok(!bank.includes('.toLocaleString()'),'Guild Bank must group all numbers according to selected language');
 
-console.log('PASS: Guild Bank (104) and Token Shop (90) templates x seven target languages, exact interpolated values and server-validated transactions');
+console.log('PASS: Guild Bank (104) and Token Shop (94) templates x seven target languages, exact interpolated values and server-validated transactions');

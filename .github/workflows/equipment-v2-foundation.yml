@@ -22,6 +22,8 @@ on:
       - 'backend/tests/eq2-multi-training-sql-disposable.cjs'
       - 'backend/tests/eq2-core-assembly-sql-disposable.cjs'
       - 'backend/tests/eq2-core-combat-material-sql-disposable.cjs'
+      - 'backend/tests/eq2-saved-combat-reward-handoff-disposable.cjs'
+      - 'backend/src/server/combat/v2/solo-reward-disposable-qa-writers.ts'
       - 'backend/tests/eq2-save-processing-sql-disposable.cjs'
       - 'backend/tests/eq2-save-components-sql-disposable.cjs'
       - 'backend/tests/fixtures/eq2-save-processing/**'
@@ -130,6 +132,9 @@ jobs:
       - name: Validate exclusive combat material grant custody
         run: node tests/eq2-core-combat-material-sql-disposable.cjs
         working-directory: backend
+      - name: Validate exclusive Combat-to-saved-stock handoff
+        working-directory: backend
+        run: node tests/eq2-saved-combat-reward-handoff-disposable.cjs
       - name: Validate versioned core equipment assembly and blueprint custody
         working-directory: backend
         run: node tests/eq2-core-assembly-sql-disposable.cjs

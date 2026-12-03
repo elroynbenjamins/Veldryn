@@ -8,6 +8,7 @@
  * Transaction-local source rows guarantee one balance adjustment per grant.
  */
 import {applyCoreCombatMaterialGrantQA,isCoreCombatMaterial} from '../../equipment/equipment-crafting-v2-core-combat-materials';
+import {lockOwner} from '../../equipment/equipment-crafting-v2-training-sql';
 import type {TrustedSoloIdentityV2} from './solo-encounter-persistence';
 import type {SoloRewardGrantV2,SoloRewardReceiptV2} from './solo-reward-settlement';
 import type {
@@ -132,12 +133,57 @@ export function disposableCoreMaterialRewardWritersV2(allowDisposableQaWriters=f
  return {
   async applyGrant(tx,scope,grant){
    if(grant.kind!=='material'||!isCoreCombatMaterial(grant.resourceId))return legacy.applyGrant(tx,scope,grant);
-   return applyCoreCombatMaterialGrantQA({
+   // Reserve the same global combat source key used by the legacy QA writer.
+   // A previous legacy credit cannot be silently re-routed to crafting.
+   // Both the global marker and the crafting source/credit share this transaction.
+   if(!validId(scope.accountId)||!validId(scope.characterId)||
+    !validId(scope.encounterId)||!Number.isSafeInteger(grant.amount)||grant.amount<1||
+    typeof grant.grantSourceId!=='string')reject('invalid_grant_scope');
+   const prefix='combat-v2:solo:'+scope.encounterId+':';
+   if(!grant.grantSourceId.startsWith(prefix)||
+    !/^(?:[0-9]|[12][0-9]|3[01])$/.test(grant.grantSourceId.slice(prefix.length)))
+    reject('invalid_grant_scope');
+   const adapter={
     async query<Row>(sql:string,params?:unknown[]){
      const result=await tx.query<Row>(sql,params);
      return {rows:[...result.rows]};
     },
-   },scope,{...grant,kind:'material'},serviceNowMs);
+   };
+   await lockOwner(adapter,scope,serviceNowMs);
+   const params=[grant.grantSourceId,scope.accountId,scope.characterId,
+    grant.kind,grant.resourceId,textAmount(grant.amount)] as const;
+   const added=await tx.query<QaGrantRow>(INSERT_GRANT,params);
+   if(added.rows.length>1)reject('duplicated_grant_source');
+   const original=added.rows.length?added:await tx.query<QaGrantRow>(READ_GRANT,[grant.grantSourceId]);
+   if(original.rows.length!==1)reject('missing_grant_source');
+   checkGrant(original.rows[0],scope,grant);
+   const existing=await tx.query(
+    'select 1 from eq2_starter_qa.core_combat_material_sources where grant_source_id=$1',
+    [grant.grantSourceId],
+   );
+   // Old legacy-only and orphan crafting-only receipts need explicit reconciliation.
+   if(existing.rows.length!== (added.rows.length===0?1:0))reject('material_route_conflict');
+   return applyCoreCombatMaterialGrantQA(adapter,scope,{...grant,kind:'material'},serviceNowMs);
+  },
+  appendInbox:legacy.appendInbox,
+ };
+}
+
+/** Explicit opt-in saved-material handoff. The supplied sink owns the global
+ * grant marker and the saved-stock credit on this very transaction.
+ * Inject it from the isolated foundation, not from a production route.
+ */
+export function disposableSavedMaterialRewardWritersV2(
+ allowDisposableQaWriters=false,
+ sink?: (tx:{query<Row>(sql:string,params?:unknown[]):Promise<{rows:Row[]}>},scope:TrustedSoloIdentityV2,grant:{kind:'material';resourceId:string;amount:number;grantSourceId:string})=>Promise<CombatV2RewardGrantWriteProof>,
+):CombatV2RewardWriters{
+ if(!allowDisposableQaWriters||typeof sink!=='function')return reject('disabled');
+ const legacy=disposableQaSoloRewardWritersV2(true);
+ return {
+  async applyGrant(tx,scope,grant){
+   if(grant.kind!=='material'||!isCoreCombatMaterial(grant.resourceId))return legacy.applyGrant(tx,scope,grant);
+   const adapter={async query<Row>(sql:string,params?:unknown[]){const result=await tx.query<Row>(sql,params);return {rows:[...result.rows]};}};
+   return sink(adapter,scope,{...grant,kind:'material'});
   },
   appendInbox:legacy.appendInbox,
  };

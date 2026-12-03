@@ -45,5 +45,8 @@ create unique index eq2_save_qa_one_active_assembly on eq2_save_qa.assembly_jobs
 alter table eq2_save_qa.assembly_materials enable row level security;
 alter table eq2_save_qa.assembly_blueprints enable row level security;
 alter table eq2_save_qa.assembly_jobs enable row level security;
+-- Transaction-local material provenance; no separate spendable balance.
+create table eq2_save_qa.combat_material_sources(grant_source_id text primary key,account_id text not null,character_id text not null,encounter_id text not null,material_id text not null references eq2_save_qa.assembly_materials(id),quantity bigint not null check(quantity between 1 and 9007199254740991),save_revision bigint not null check(save_revision between 1 and 9007199254740991),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+alter table eq2_save_qa.combat_material_sources enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

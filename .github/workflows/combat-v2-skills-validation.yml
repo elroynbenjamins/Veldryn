@@ -14,6 +14,9 @@ on:
       - 'backend/tests/combat-v2-pg17-disposable-concurrency.sh'
       - 'backend/tests/combat-v2-pg17-disposable-reward-ledger.sh'
       - 'backend/src/server/combat/v2/solo-reward-settlement.ts'
+      - 'backend/src/server/combat/v2/solo-reward-disposable-qa-writers.ts'
+      - 'backend/tests/eq2-combat-reward-handoff-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-starter-materials/**'
       - 'backend/src/server/combat/v2/__tests__/solo-reward-settlement.ts'
       - 'backend/tests/fixtures/combat-v2-sql/20261118213000_combat_v2_solo_snapshot_hidden_v1.sql'
       - 'backend/online/combat-v2-build-auth-boundary.ts'
@@ -45,6 +48,9 @@ on:
       - 'backend/tests/combat-v2-pg17-disposable-concurrency.sh'
       - 'backend/tests/combat-v2-pg17-disposable-reward-ledger.sh'
       - 'backend/src/server/combat/v2/solo-reward-settlement.ts'
+      - 'backend/src/server/combat/v2/solo-reward-disposable-qa-writers.ts'
+      - 'backend/tests/eq2-combat-reward-handoff-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-starter-materials/**'
       - 'backend/src/server/combat/v2/__tests__/solo-reward-settlement.ts'
       - 'backend/tests/fixtures/combat-v2-sql/20261118213000_combat_v2_solo_snapshot_hidden_v1.sql'
       - 'backend/online/combat-v2-build-auth-boundary.ts'
@@ -142,6 +148,8 @@ jobs:
         run: node backend/tests/combat-v2-canonical-gold-review.cjs
       - name: Validate QA reward grant writers and source uniqueness
         run: node backend/dist/server/combat/v2/__tests__/solo-reward-disposable-qa-writers.js
+      - name: Validate exclusive Combat-to-Crafting reward handoff on disposable PGlite
+        run: node backend/tests/eq2-combat-reward-handoff-disposable.cjs
       - name: Validate full class, approved gear base, set and affix pipeline
         run: node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
       - name: Validate all nine class roles through the full gear pipeline

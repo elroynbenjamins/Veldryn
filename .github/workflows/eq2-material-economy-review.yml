@@ -21,6 +21,13 @@ on:
       - 'tools/audit-enemy-loot-demand-v2.mjs'
       - 'docs/2-0/*material-family-review-v1.json'
       - 'apps/mobile/src/content/monsters.ts'
+      - 'apps/mobile/src/content/regional-areas.ts'
+      - 'apps/mobile/src/content/world-map.ts'
+      - 'apps/mobile/src/core/world-navigation.ts'
+      - 'apps/mobile/src/content/items.ts'
+      - 'backend/online/gameplay.ts'
+      - 'backend/src/server/equipment/equipment-resource-map-v25.ts'
+      - 'backend/data/equipment_pve_sources_v30.json'
       - 'apps/mobile/src/content/skills.ts'
       - 'apps/mobile/src/content/herbalism.ts'
       - 'backend/src/server/content/*region-v2*.ts'
@@ -84,6 +91,12 @@ jobs:
         run: |
           node tools/review-eq2-core-release-gaps.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-core-gaps.json
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const d=JSON.parse(readFileSync("/tmp/eq2-core-gaps.json","utf8")); console.log(JSON.stringify({status:d.status,tiers:d.tierResults,sourceGaps:d.sourceGaps.map(x=>({id:x.id,distinctPieces:x.distinctPieces,classification:x.classification}))},null,2));'
+      - name: Verify exact combat source and candidate loot policy coverage
+        run: |
+          node tools/review-eq2-core-combat-source-policy.mjs /tmp/eq2-individual.json > /tmp/eq2-combat-source-policy.json
+          node tools/review-eq2-core-combat-source-policy.mjs /tmp/eq2-individual.json > "$RUNNER_TEMP/eq2-combat-source-repeat.json"
+          cmp /tmp/eq2-combat-source-policy.json "$RUNNER_TEMP/eq2-combat-source-repeat.json"
+          node -e 'const d=require("/tmp/eq2-combat-source-policy.json"); console.log(JSON.stringify(d.counts,null,2))'
       - name: Verify resource and component visual backlog and prioritize by recipe demand
         run: node tools/review-eq2-core-visual-checklist.mjs /tmp/eq2-individual.json
       - name: Reconcile exact launch design against checked-out server crafting manifest

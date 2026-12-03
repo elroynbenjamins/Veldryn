@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "75a4bca6e9e1168f38e2e937e932e304f3524fb2",
+  "rawMonsterDeclarations": 50,
+  "sources": [
+    {
+      "path": "monsters.ts",
+      "legacyIdLiteralCount": 0
+    },
+    {
+      "path": "quests.ts",
+      "legacyIdLiteralCount": 0
+    },
+    {
+      "path": "live-events.ts",
+      "legacyIdLiteralCount": 0
+    }
+  ],
+  "scope": "literal ID audit only",
+  "unverified": [
+    "dynamic source generation",
+    "boss-specific reward issuance",
+    "dungeon settlement",
+    "event and quest entitlement issuance",
+    "world/party reward mint",
+    "shop purchase",
+    "offline edge rebuild"
+  ]
+}

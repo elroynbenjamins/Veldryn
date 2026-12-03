@@ -6,7 +6,7 @@ import type {CombatInput,CombatResult,CombatantDefinition} from '../../types';
 import type {ReadyCheckRecord,ReadyRosterMember} from '../../../coop/ready-checks';
 import type {FrozenLoadoutSnapshot} from '../../../coop/loadout-snapshots';
 import {simulateCombatWithServerAuthoritiesV2} from '../../engine-v2-review';
-import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
 import {preparePartyEnemyKitsV2,verifyPersistedPartyEnemyKitsV2} from '../enemy-kit-composer';
 import {enemyV2SnapshotDigest,issuePersistedPartyEnemyV2EngineAuthority} from '../enemy-engine-authority';

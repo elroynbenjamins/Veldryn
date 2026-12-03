@@ -66,6 +66,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    const canTap=!active&&!(readyHere&&startingGatherId)&&(readyHere||(travelReady&&!!onNavigate)||(status==='skill-locked'&&inCurrentRegion&&!!onNavigate));
    const start=()=>{
     if(active)return;
+    setQueueTarget(null);
     if(readyHere){onGather(activity.id);return;}
     if(travelReady){
      onNavigate?.({kind:'skills',skillId,mode:'gathering',actionId:activity.id,regionId:activity.zoneId,quickTravelEligible:true,
@@ -120,7 +121,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>
-    {queueTarget===activity.id&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
+    {queueTarget===activity.id&&!active&&readyHere&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
     {expanded&&queueTarget!==activity.id?<View style={s.dropDetails}>
      {drops.map(drop=><GatheringDropLine key={drop.id} drop={drop} gl={gl} language={language} s={s}
       suffix={drop.kind==='yield'?gt('per action'):drop.kind==='essence'?gt('base chance'):drop.kind==='event_discovery'?gt('per event minute'):drop.kind==='event_currency'?gt('Event'):''}

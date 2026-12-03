@@ -40,6 +40,17 @@ assert.equal(plan.releaseEnabled,false);assert.equal(plan.recipePolicy,'one_per_
 assert.deepEqual(plan.tiers.map(t=>t.tier),[1,2,3,4,5]);
 assert.equal(new Set(plan.tiers.map(t=>t.outputId)).size,5);
 assert.equal(new Set(plan.tiers.map(t=>t.recipeId)).size,5);
+// Preserve baseline material throughput for the eight existing basic
+// smelting sources. A change to legacy definitions must trigger recalibration.
+const preservedIds=new Set(['COPPER_ORE','GREENWOOD_LOG','ASTER_IRON_ORE','IRONWOOD_LOG','SUNSTONE_ORE','DUNEWOOD','FROSTIRON','WHITEPINE_LOG']);
+const preservedSourceThroughput=[...preservedIds].map(id=>{
+ const legacy=existingNodes.get(id),candidate=previewSource(id);
+ assert(legacy&&candidate,'Missing basic smelting source '+id);
+ assert.equal(candidate.id,legacy.id,'Basic source identity drift '+id);
+ const oldRate=3600*legacy.expectedYield/legacy.seconds,newRate=3600*candidate.expectedYield/candidate.seconds;
+ assert(Math.abs(newRate/oldRate-1)<.01,'Basic source throughput drift '+id);
+ return {id,nodeId:legacy.id,legacySeconds:legacy.seconds,previewSeconds:candidate.seconds,legacyUnitsPerHour:round(oldRate),previewUnitsPerHour:round(newRate)};
+});
 const rows=plan.tiers.map(t=>{
  const s=smithRecipe(t.smithReference),fibre=previewSource(t.gatheringIdentity);
  assert.equal(fibre.skill,'herbalism');
@@ -90,6 +101,7 @@ const rows=plan.tiers.map(t=>{
  const scaleToFibre=previewSmithSeconds/fibreSeconds;
  const recalibration={xp:Math.round(tailoring.xp*scaleToFibre),seconds:Math.round(tailoring.seconds*scaleToFibre),baseGold:Math.round(tailoring.gold*scaleToFibre),authorized:false};
  const launchSourceParity={smithingXpPerHour:round(launchSmith),tailoringXpPerHour:selfSourced.tailoring,tailoringRelativePct:round(100*launchRatio),withinTolerance:launchRatio>=.95&&launchRatio<=1.05,smithingAcquisitionSeconds:round(previewSmithSeconds),candidateSmithingTerms:recalibration};
+ assert(launchSourceParity.withinTolerance,'Core launch self-sourced profession parity drift '+t.tier);
  return {tier:t.tier,smithing:s,tailoring,fibre,sourceSeconds:round(sourceSeconds),fibreSeconds:round(fibreSeconds),stocked,selfSourced,ratio,sensitivity,launchSourceParity};
 });
 const toolUses=plan.nonEquipmentUse.existingToolSubstitutions.map(u=>{
@@ -114,5 +126,5 @@ if(recipePath){
  assert(demand.every(d=>d.recursive>0),'Each training product must have core equipment demand');
  assert(catalogue.recipes.some(b=>Object.hasOwn(b.batches,plan.t4Smithing.outputId)),'Alloy bar needs core equipment demand');
 }
-console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',launchBalanceStatus:rows.every(r=>r.launchSourceParity.withinTolerance)?'WITHIN_MODEL_TOLERANCE_NOT_AUTHORIZED':'BLOCKED_PREVIEW_SOURCE_PARITY',rows,demand,toolUses,
- limits:['Smithing uses actual existing source definitions and raw recipe XP/time/pre-surcharge gold; fibre uses the candidate 1–2 yield midpoint.','No buffs, travel, bank handling, combat or selling assumed. Rates are comparable model estimates, not measured player outcomes.','T4 uses existing Sunstone node timing and a candidate Glassbound Dust node; verify actual throughput before release.','Tool substitutions are proposals, not live changes. Processing XP and Gold require authoritative settlement.']},null,2));
+console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',launchBalanceStatus:rows.every(r=>r.launchSourceParity.withinTolerance)?'WITHIN_MODEL_TOLERANCE_NOT_AUTHORIZED':'BLOCKED_PREVIEW_SOURCE_PARITY',rows,demand,toolUses,preservedSourceThroughput,
+ limits:['Smithing uses actual existing source definitions and raw recipe XP/time/pre-surcharge gold; fibre uses the candidate 1–2 yield midpoint.','No buffs, travel, bank handling, combat or selling assumed. Rates are comparable model estimates, not measured player outcomes.','The eight basic metal/wood nodes preserve existing mean material throughput using preview yield; verify actual throughput before release. Rare discoveries per hour and source travel are not balanced here.','Tool substitutions are proposals, not live changes. Processing XP and Gold require authoritative settlement.']},null,2));

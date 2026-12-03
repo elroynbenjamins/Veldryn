@@ -30,6 +30,8 @@ export const TRAINING_GATHER_SOURCES=Object.freeze([
  source('IRONWOOD_TREE','IRONWOOD_LOG','woodcutting',7,24,'IRONWOOD',null),
  source('DUNEWOOD_TREE','DUNEWOOD','woodcutting',26,69,'SUNSCAR','ZONE_006'),
  source('WHITEPINE_TREE','WHITEPINE_LOG','woodcutting',46,90,'FROSTMARCH','ZONE_011'),
+ source('SUNSCALE_BLOOM','SUNSCALE','herbalism',26,80,'SUNSCAR','ZONE_006'),
+ source('WINTERMINT_PATCH','WINTERMINT','herbalism',48,130,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
 type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};

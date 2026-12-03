@@ -35,6 +35,6 @@ export function gatheringActionXp(skill:'mining'|'herbalism',seconds:number,bonu
  const base=proposeTrustedActivityXpV2({settlementId:'eq2-gather-unit',kind:'profession',professionId:skill,baseEffortSeconds:seconds,difficultyBasisPoints:10000});
  return {professionXp:Math.floor(base.professionXp*(10000+bonus.xpBps)/10000),overallXp:base.overallCharacterXp};
 }
-export function trainingOverallXpPerBatch(seconds:number){
- return proposeTrustedActivityXpV2({settlementId:'eq2-weave-unit',kind:'profession',professionId:'tailoring',baseEffortSeconds:seconds,difficultyBasisPoints:10000}).overallCharacterXp;
+export function trainingOverallXpPerBatch(seconds:number,profession:'tailoring'|'smithing'='tailoring'){
+ return proposeTrustedActivityXpV2({settlementId:'eq2-weave-unit',kind:'profession',professionId:profession,baseEffortSeconds:seconds,difficultyBasisPoints:10000}).overallCharacterXp;
 }

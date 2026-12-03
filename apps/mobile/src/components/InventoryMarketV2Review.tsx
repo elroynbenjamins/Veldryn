@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {TutorialCueV2} from './TutorialCueV2';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
@@ -15,7 +16,7 @@ const wallet=4500;
 const fmt=(n:number)=>n.toLocaleString('en-US');
 const stores:readonly {id:StorageV2;label:string}[]=[{id:'inventory',label:'Inventory'},{id:'bank',label:'Bank'},{id:'equipment',label:'Equipment'},{id:'gems',label:'Gems'}];
 const sorts:readonly {id:MarketPreviewSort;label:string}[]=[{id:'unit',label:'Unit price ↑'},{id:'unit-desc',label:'Unit price ↓'},{id:'lot',label:'Lot total'},{id:'name',label:'Name'}];
-export function InventoryMarketV2Review({initialMode='storage',onClose}:{initialMode?:Mode;onClose:()=>void}){
+export function InventoryMarketV2Review({initialMode='storage',onClose,guided=false}:{initialMode?:Mode;onClose:()=>void;guided?:boolean}){
  const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>=1.25;
  const [mode,setMode]=useState<Mode>(initialMode),[store,setStore]=useState<StorageV2>('inventory'),[tab,setTab]=useState<MarketTab>('browse'),[category,setCategory]=useState<MarketPreviewCategory|'All'>('All'),[sort,setSort]=useState<MarketPreviewSort>('unit'),[query,setQuery]=useState('');
  const [stock,setStock]=useState<StockV2|null>(null),[offer,setOffer]=useState<OfferV2|null>(null),[inspect,setInspect]=useState<string|null>(null),[quantity,setQuantity]=useState('100'),[unit,setUnit]=useState('8'),[history,setHistory]=useState(false),[review,setReview]=useState(false);
@@ -59,7 +60,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose}:{initial
   </>:<>
    <TabsV2<Mode> domain="inventory" active={mode} onChange={changeMode} options={[{id:'storage',label:'Storage',domain:'inventory'},{id:'market',label:'Market',domain:'social'}]}/>
    {mode==='storage'?<>
-    <TabsV2<StorageV2> domain="inventory" active={store} onChange={v=>{setStore(v);setQuery('')}} options={stores}/>
+    {guided?<TutorialCueV2 label="Open Equipment to inspect gear"/>:null}<TabsV2<StorageV2> domain="inventory" active={store} onChange={v=>{setStore(v);setQuery('')}} options={stores}/>
     <StatStripV2 domain="inventory" items={[{label:'Fixture stacks / copies',value:String(STOCK_V2.filter(i=>i.location===store).length)},{label:'Protected',value:String(STOCK_V2.filter(i=>i.location===store&&i.protectedBy).length)}]}/>
     <TextInput accessibilityLabel="Find stored items" placeholder="Find stored items…" placeholderTextColor={C.muted} value={query} onChangeText={setQuery} style={[s.input,{color:C.text,borderColor:C.line,backgroundColor:C.inputBg}]}/>
     {owned.map(itemRow)}{!owned.length?<Text style={{color:C.muted}}>No matching items.</Text>:null}

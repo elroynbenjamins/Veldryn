@@ -13,6 +13,7 @@ import type {GearSlotV2} from './build-contract';
 import {v2ServerPiece,v2ServerRecipeAndPiece} from '../../equipment/equipment-crafting-v2-manifest';
 import {v2ServerCreateExactTemplate,v2ServerExactTemplateConsistent,
  type V2ExactEquipmentTemplate} from '../../equipment/equipment-crafting-v2-instances';
+import {coreRollCandidateConsistent} from '../../equipment/equipment-crafting-v2-core-roll-policy';
 import {V2_SERVER_AFFIX_RANGES,type V2Affix} from '../../equipment/equipment-crafting-v2-rolls';
 import type {V2DraftItem} from '../../equipment/equipment-crafting-v2-transaction';
 export type EquipmentAffixIdV2=
@@ -302,11 +303,10 @@ export function compileVerifiedCoreCandidateAffixesQA(
  selected:readonly {candidateId:string;slot:GearSlotV2}[],
  lookup:(id:string)=>import('../../equipment/equipment-crafting-v2-core-catalogue').CoreContract|undefined,
  readVerified:(id:string)=>{accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;roll:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollCandidate;mayMint:false;mayEquip:false}|undefined,
- verifyRoll:(roll:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollCandidate,identity:import('../../equipment/equipment-crafting-v2-core-roll-policy').CoreRollIdentity)=>boolean,
  policy:ServerAffixPolicyV2,
 ):CompiledEquipmentAffixesV2{
  if(!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
- actor.level!==principal.level||!Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||
+ actor.classId!==principal.classId||actor.level!==principal.level||!Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||
  !selected.length||selected.length>10)throw Error('core_candidate_qa_scope');
  const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{
   const r=readVerified(s.candidateId);
@@ -318,7 +318,7 @@ export function compileVerifiedCoreCandidateAffixesQA(
   (c.template.template.role!=='all'&&c.template.template.role!==actor.role)||
   (c.template.template.classRestriction&&c.template.template.classRestriction!==principal.classId)||
   principal.level<c.terms.wearLevelCandidate||c.template.innate.length!==0||
-  !verifyRoll(r.roll,c.identity))throw Error('core_candidate_qa_contract');
+  !coreRollCandidateConsistent(r.roll,c.identity))throw Error('core_candidate_qa_contract');
   return {instanceId:r.candidateId,slot:s.slot,tier:'T'+r.roll.tier,rarity:r.roll.rarity,quality:r.roll.quality,
    affixes:r.roll.affixes.map(a=>{const def=EQUIPMENT_AFFIXES_V2[a.id];if(!def||def.unit!==a.unit||def.runtime!=='supported')throw Error('core_candidate_qa_affix');
     return {id:a.id,value:a.percent/100};})};

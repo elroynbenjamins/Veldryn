@@ -1,5 +1,5 @@
 /** Private disposable schema adapter only. No live tables or public routes. */
-import {isStarterMaterialId,type StarterCompletedSource,type StarterMaterialReceipt,
+import {isPilotMaterialId,type StarterCompletedSource,type StarterMaterialReceipt,
  type StarterMaterialStore,type StarterMaterialTransaction,type StarterSourceLocator}
  from './equipment-crafting-v2-starter-material-settlement';
 
@@ -59,8 +59,8 @@ export function createDisposableStarterMaterialStore(db:StarterSqlDatabase):Star
     },
     async applyMaterialDelta(characterId,debit,credit){
      locked(characterId);
-     if(!isStarterMaterialId(credit.id)||!Number.isSafeInteger(credit.quantity)||credit.quantity<1||
-      debit&&(!isStarterMaterialId(debit.id)||!Number.isSafeInteger(debit.quantity)||debit.quantity<1))fail('invalid_material_delta');
+     if(!isPilotMaterialId(credit.id)||!Number.isSafeInteger(credit.quantity)||credit.quantity<1||
+      debit&&(!isPilotMaterialId(debit.id)||!Number.isSafeInteger(debit.quantity)||debit.quantity<1))fail('invalid_material_delta');
      if(debit){
       const r=await sql.query(
        'update eq2_starter_qa.balances set quantity=quantity-$3::bigint where character_id=$1 and material_id=$2 and quantity >= $3::bigint returning material_id',

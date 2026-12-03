@@ -12,15 +12,17 @@ import FrostfallPreviewReview from './FrostfallPreviewReview';
 import GuildLayoutReview from './GuildLayoutReview';
 import AdditionalScreensReview,{type AdditionalReviewScreen} from './AdditionalScreensReview';
 import PixelSceneReview from './PixelSceneReview';
+import GameShellV2Review from './GameShellV2Review';
 
 type Group='Game'|'Equipment'|'Dungeon'|'Guild'|'Social'|'Account'|'QA';
 type Route={
  id:string;label:string;group:Group;
- kind:'native'|'store'|'board'|'companion'|'pve'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes';
+ kind:'ui-v2'|'native'|'store'|'board'|'companion'|'pve'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes';
  native?:NativeSection;storeScreen?:string;storeSkill?:string;screen?:string;extra?:AdditionalReviewScreen;
  note?:string;
 };
 const routes:readonly Route[]=[
+ {id:'ui-2-0',label:'UI 2.0 · Interactive game preview',group:'Game',kind:'ui-v2',note:'Unreleased, local review fixtures'},
  {id:'home',label:'Home / Activity',group:'Game',kind:'native',native:'Home'},
  {id:'world',label:'World map',group:'Game',kind:'store',storeScreen:'world'},
  {id:'combat',label:'Combat screen',group:'Game',kind:'store',storeScreen:'combat'},
@@ -135,6 +137,7 @@ export default function BrowserReview(){
  </View>;
  let content;
  switch(route.kind){
+  case 'ui-v2':content=<GameShellV2Review/>;break;
   case 'native':content=<NativeVisualReview initialSection={route.native}/>;break;
   case 'companion':content=<CompanionScreenReview/>;break;
   case 'board':content=<BoardExperienceReview/>;break;
@@ -148,15 +151,15 @@ export default function BrowserReview(){
  return <View style={s.root}>
   <View style={s.header}>
    <View style={s.headerText}>
-    <Text style={s.title}>VELDRYN · Screen Review</Text>
-    <Text style={s.note}>Synthetic characters · All local changes reset on refresh · No production gameplay</Text>
+    <Text style={s.title}>VELDRYN · 2.0 Screen Review</Text>
+    <Text style={s.note}>Unreleased 2.0 candidate · Local fixtures only · Legacy screens remain for comparison</Text>
    </View>
    {!desktop?<Pressable accessibilityRole="button" onPress={()=>setNavVisible(value=>!value)} style={s.menuToggle}><Text style={s.menuToggleText}>{navVisible?'Hide screens':'Browse screens'} · {routes.length}</Text></Pressable>:null}
   </View>
   <View style={[s.workspace,desktop&&s.workspaceWide]}>
    {(desktop||navVisible)?nav:null}
    <View style={[s.preview,desktop&&s.previewDesktop]}>
-    <View style={s.previewHeader}><Text numberOfLines={1} style={s.previewTitle}>{route.group} / {route.label}</Text><Text style={s.fixture}>DEMO · NO LIVE DATA</Text></View>
+    <View style={s.previewHeader}><Text numberOfLines={1} style={s.previewTitle}>{route.group} / {route.label}</Text><Text style={s.fixture}>{route.kind==='ui-v2'?'2.0 · UNRELEASED':'LEGACY · COMPARISON'}</Text></View>
     <View key={route.id} style={s.content}>{content}</View>
    </View>
   </View>

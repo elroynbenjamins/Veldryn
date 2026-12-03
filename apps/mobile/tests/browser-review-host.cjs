@@ -25,3 +25,13 @@ assert.match(workflow,/EXPO_PUBLIC_SUPABASE_ANON_KEY:\s*''/, 'Prevent production
 assert.match(workflow,/CLOUDFLARE_API_TOKEN/, 'Deploy should use CI-only secrets');
 assert.match(workflow,/veldryn-review/, 'Use separate review host, never control center');
 console.log('PASS: isolated hosted review has '+routes.length+' deep-linkable screens and no production account entry');
+
+// Candidate-specific browser integration. Legacy routes remain separately available.
+assert.match(browser,/import GameShellV2Review from '\.\/GameShellV2Review'/);
+assert.match(browser,/const routes:readonly Route\[\]=\[\s*\{id:'ui-2-0',label:/);
+assert.match(browser,/case 'ui-v2':content=<GameShellV2Review\/>/);
+assert.match(browser,/LEGACY · COMPARISON/);
+assert.match(workflow,/--branch=ui-2-0/);
+assert.doesNotMatch(workflow,/--branch=main\b/);
+assert.match(workflow,/refs\/heads\/review\/browser-ui-2-0-20261203/);
+console.log('PASS: isolated 2.0 browser entry and preview deployment fence');

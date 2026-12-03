@@ -10,6 +10,8 @@ const policy=read('docs/2-0/eq2-blueprint-discovery-review-v1.json');
 const overlay=read('docs/2-0/eq2-rare-standalone-overlay-v1.json');
 const catalog=[...policy.blueprints.map(b=>[b.blueprintId,b.tier,b.kind]),...overlay.items.filter(b=>b.kind==='new').map(b=>[b.blueprintId,b.tier,'individual'])];
 assert.equal(catalog.length,22);assert.equal(new Set(catalog.map(x=>x[0])).size,22);
+const gates=[...policy.blueprints.flatMap(b=>b.pieceIds.map(id=>[id+'_FOUNDATION_REVIEW',id,b.blueprintId])),...overlay.items.filter(b=>b.kind==='new').map(b=>[b.pieceId+'_FOUNDATION_REVIEW',b.pieceId,b.blueprintId])];
+assert.equal(gates.length,38);assert.equal(new Set(gates.map(g=>g[0])).size,38);
 const dir=mkdtempSync(join(tmpdir(),'eq2-blueprint-'));
 async function main(){
  let db=new PGlite(dir);
@@ -18,12 +20,17 @@ async function main(){
  const learn=async(a,c,copy,cmd,now=2000)=>(await q('select eq2_blueprint_qa.learn($1,$2,$3,$4,$5) as receipt',[a,c,copy,cmd,now])).rows[0].receipt;
  const seed=(source,a,c,bp)=>q('insert into eq2_blueprint_qa.awards values($1,$2,$3,$4)',[source,a,c,bp]);
  const location=async id=>(await q('select location from eq2_blueprint_qa.copies where id=$1',[id])).rows[0]?.location;
+ const known=async(a,c,recipe)=>(await q('select eq2_blueprint_qa.has_recipe_knowledge($1,$2,$3) as known',[a,c,recipe])).rows[0].known;
  const count=async(a,bp)=>Number((await q('select count(*)::text as n from eq2_blueprint_qa.knowledge where account_id=$1 and blueprint_id=$2',[a,bp])).rows[0].n);
  try{
   for(const file of ['eq2-starter-materials/disposable-ledger.sql','eq2-blueprints/disposable-knowledge.sql'])await db.exec(readFileSync(join(__dirname,'fixtures',file),'utf8'));
   await db.exec("insert into eq2_starter_qa.accounts values ('A',1000),('B',1000),('inactive',null); insert into eq2_starter_qa.characters values ('hero','A'),('alt','A'),('other','B'),('disabled','inactive');");
   for(const row of catalog)await q('insert into eq2_blueprint_qa.catalogue values($1,$2,$3)',row);
+  for(const row of gates)await q('insert into eq2_blueprint_qa.recipe_gates values($1,$2,$3)',row);
   const bp=catalog.find(r=>r[2]==='master')[0],bp2=catalog.find(r=>r[2]==='individual')[0];
+  const masterRecipes=gates.filter(g=>g[2]===bp).map(g=>g[0]);assert(masterRecipes.length>1);
+  const individualRecipe=gates.find(g=>g[2]===bp2)[0];
+  for(const recipe of masterRecipes)assert.equal(await known('A','hero',recipe),false);
   for(const [s,a,c,b] of [['one','A','hero',bp],['two','A','alt',bp],['three','B','other',bp],['escrow','A','hero',bp2],['inactive','inactive','disabled',bp],['rollback','A','hero',bp2],['race1','A','hero',bp2],['race2','A','alt',bp2]])await seed(s,a,c,b);
   await assert.rejects(()=>seed('forged','A','hero','EQ2_BP_FAKE'),/foreign key/);
   await assert.rejects(()=>claim('A','hero','missing'),/source_unavailable/);
@@ -41,6 +48,10 @@ async function main(){
   const results=await Promise.all(Array.from({length:16},()=>learn('A','hero',one,'first')));
   assert.equal(results.filter(x=>!x.replayed).length,1);assert(results.every(x=>x.outcome==='learned'));
   assert.equal(await location(one),'learned');assert.equal(await count('A',bp),1);
+  for(const recipe of masterRecipes){assert.equal(await known('A','hero',recipe),true);assert.equal(await known('A','alt',recipe),true);assert.equal(await known('B','other',recipe),false);assert.equal(await known('A','other',recipe),false);}
+  assert.equal(await known('A','hero',individualRecipe),false);assert.equal(await known('A','hero','unknown_recipe'),false);
+  await assert.rejects(()=>q('insert into eq2_blueprint_qa.knowledge values($1,$2,$3,$4)',['B',bp,one,2000]),/foreign key|unique/);
+  await assert.rejects(()=>q("insert into eq2_blueprint_qa.copies values('forged-copy','two','B',$1,'inventory')",[bp]),/foreign key|unique/);
   assert.equal(await claim('A','hero','one'),one);assert.equal(await location(one),'learned');
   await assert.rejects(()=>learn('A','hero',two,'first'),/command_collision/);
   await assert.rejects(()=>learn('A','alt',one,'first'),/command_collision/);
@@ -61,6 +72,8 @@ async function main(){
   assert.equal((await learn('A','hero',one,'first')).replayed,true);
   assert.equal((await learn('A','alt',two,'duplicate')).replayed,true);assert.equal(await location(two),'inventory');
   assert.equal(await count('A',bp),1);assert.equal(await count('A',bp2),1);
+  assert.equal(await known('A','alt',individualRecipe),true);
+  for(const recipe of masterRecipes)assert.equal(await known('A','alt',recipe),true);
   // No public schema or function access.
   await db.exec('create role qa_untrusted; set role qa_untrusted');
   try{await assert.rejects(()=>q('select * from eq2_blueprint_qa.copies'),/permission denied/);await assert.rejects(()=>learn('A','hero',two,'forged'),/permission denied/);}finally{await db.exec('reset role');}

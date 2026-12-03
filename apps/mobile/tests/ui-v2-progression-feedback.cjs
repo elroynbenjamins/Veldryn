@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const model=read('src/core/progression-feedback-v2.ts'),ui=read('src/components/ProgressionFeedbackV2.tsx'),fixture=read('src/dev/reward-review-fixture-v2.ts'),shell=read('src/dev/GameShellV2Review.tsx');
+assert.match(model,/m.afterLevel>m.beforeLevel/);assert.match(model,/seen.has\(n.key\)/);assert.match(model,/rows.find\(row=>row.major\)/);
+assert.match(ui,/rewardProgressionMoments\(before,after\)/);assert.match(ui,/before.character.id===after.character\?\.id/);assert.match(ui,/buildWelcomeBackFromStates\(before,after,reward,before.activity\)/);
+assert.match(ui,/!before.defeatedBossIds.includes\(id\)/);assert.match(ui,/row.quantity>0/);assert.match(ui,/rarity:item.rarity/);assert.match(ui,/Exact roll unavailable/);
+assert.match(ui,/\[details,setDetails\]=useState\(false\)/);assert.match(ui,/\[lootOpen,setLootOpen\]=useState\(false\)/);
+assert.match(ui,/model.featured\?<View/);assert.match(ui,/reduceMotion=\{reduceMotion\}/);assert.match(ui,/<ItemIdentityV2/);
+assert.match(fixture,/mode==='routine'\?before:mode==='mixed'/);assert.match(fixture,/masteryPointsForRank\(10\)/);assert.match(shell,/Reward QA: /);assert.match(shell,/scenePaused=\{activityOpen\|\|chatOpen\|\|!!rewardMode\}/);
+assert.doesNotMatch(ui,/executeGameCommand|claimActivity\(|playSound|Math.random|setTimeout/);
+assert.doesNotMatch(read('App.tsx'),/ProgressionFeedbackV2|rewardReviewFixtureV2/);
+assert.match(ui,/unlockDetails\(row.key\)/);assert.match(ui,/Rare resource/);assert.match(ui,/reward.petDrops/);assert.match(ui,/reward.companionUnlocks/);assert.match(ui,/major:row.type!=='gear'/);
+(async()=>{
+ const {stripTypeScriptTypes}=require('node:module');
+ const moduleUrl='data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(model)).toString('base64');
+ const {progressionNoticeRowsV2,splitProgressNoticesV2}=await import(moduleUrl);
+ const moment=(kind,id,beforeLevel,afterLevel,unlocks=[],mastered=false)=>({kind,id,label:id,beforeLevel,afterLevel,unlocks,mastered});
+ const noChange=progressionNoticeRowsV2([moment('skill_level','Mining',5,5)],[]);
+ assert.deepEqual(noChange,[]);assert.equal(splitProgressNoticesV2(noChange).featured,undefined);
+ const ordinary=progressionNoticeRowsV2([moment('mastery_rank','Tree',5,6)],[]);
+ assert.equal(splitProgressNoticesV2(ordinary).featured,undefined);assert.equal(ordinary.length,1);
+ const mixed=progressionNoticeRowsV2([moment('skill_level','Mining',7,8,['Ore']),moment('character_level','Character',10,11),moment('mastery_rank','Tree',49,50,[],true)], [{key:'boss:1',title:'Boss',detail:'First victory',major:true},{key:'boss:1',title:'Duplicate',detail:'Duplicate',major:true}]);
+ assert.equal(mixed.length,4);assert.equal(mixed.filter(row=>row.key==='boss:1').length,1);
+ const split=splitProgressNoticesV2(mixed);assert.ok(split.featured.major);assert.equal(split.remaining.length,3);assert.ok(!split.remaining.includes(split.featured));
+ assert.ok(mixed.some(row=>row.detail.includes('R49 → R50')));assert.ok(mixed.some(row=>row.detail.includes('Lv 7 → Lv 8')));
+ assert.ok(mixed.some(row=>row.title.startsWith('Action mastered')));
+ console.log('PASS: private recap, source-backed milestones, single featured achievement and no reward authority');
+})().catch(error=>{console.error(error);process.exitCode=1;});

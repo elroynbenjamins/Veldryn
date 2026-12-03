@@ -25,6 +25,8 @@ on:
       - 'backend/apple-signed-data/notification-receipt-recovery.mjs'
       - 'backend/apple-signed-data/notification-receipt-recovery.test.mjs'
       - 'docs/operations/apple-notification-receipt-recovery-candidate.sql'
+      - 'docs/operations/apple-notification-recovery-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-recovery-grants.test.sql'
       - 'backend/tests/fixtures/apple-notification-receipt-recovery.test.sql'
       - 'backend/tests/fixtures/apple-notification-concurrency-setup.sql'
       - 'docs/operations/apple-notification-executor-preflight-candidate.sql'
@@ -116,6 +118,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-writer-grants.test.sql
       - name: Validate committed-only notification receipt recovery without replay
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-receipt-recovery.test.sql
+      - name: Validate restricted receipt recovery role, cursor and read-only evidence
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-recovery-grants.test.sql
       - name: Test real concurrent claims, recovery and account-erasure fencing
         env:
           PGOPTIONS: "-c statement_timeout=15000 -c lock_timeout=10000"

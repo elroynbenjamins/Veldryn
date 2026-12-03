@@ -11,6 +11,7 @@ function fixture(){
   failScan:false,failRecover:false,commit:'COMMIT',failCommit:false,multi:false};
  const pool={connect:async()=>({async query(sql,args){
    calls.push([sql,args]);
+   if(sql.includes('current_user::text'))return {rows:state.identity??[{role_name:'veldryn_apple_notification_recovery_candidate',login_name:'veldryn_apple_notification_recovery_login'}]};
    if(sql==='COMMIT'){
     if(state.failCommit)throw Error('SECRET_COMMIT_STATUS');
     return {command:state.commit};
@@ -19,13 +20,13 @@ function fixture(){
     if(state.failRecover)throw Error('SECRET_PRIVATE_SQL');
     return {rows:state.multi?[{outcome:state.output},{outcome:state.output}]:[{outcome:state.output}]};
    }
-   if(sql.includes("from private.apple_notification_tasks_candidate t")){
+   if(sql.includes("private.apple_notification_recovery_scan_candidate")){
     if(state.failScan)throw Error('SECRET_INBOX_SQL');
     return {rows:state.candidate===null?[]:[{notification_id:state.candidate}]};
    }
    return {command:sql};
   },release:discard=>calls.push(['release',discard])})};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,receiptRecoveryVerified:true};
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,receiptRecoveryVerified:true,recoveryIdentityVerified:true};
  const create=()=>createAppleNotificationReceiptRecovery({config,pool});
  return {calls,state,pool,config,create};
 }
@@ -42,7 +43,7 @@ test('recovery scan is server-only and invokes the SQL guard rather than repeati
  const x=fixture();const result=await x.create().runOnce();
  assert.deepEqual(result,{status:'recovered',notificationId,receiptId});
  const actions=x.calls.map(c=>c[0]);
- assert.ok(actions.find(a=>String(a).includes('from private.apple_notification_tasks_candidate t')));
+ assert.ok(actions.find(a=>String(a).includes('private.apple_notification_recovery_scan_candidate')));
  assert.ok(actions.find(a=>String(a).includes('apple_notification_recover_receipt_candidate')));
  assert.equal(actions.filter(a=>a==='COMMIT').length,2);
  assert.ok(actions.every(a=>!String(a).includes('apple_notification_commit_supporter_candidate')));
@@ -88,9 +89,34 @@ test('DB errors, unknown COMMIT and invalid scan output fail closed and discard 
 test('worker recovery is hard-disabled outside approved Sandbox role and readiness',()=>{
  const x=fixture();
  for(const patch of [{enabled:false},{workerReleased:false},
-  {receiptRecoveryVerified:false},{supabaseUrl:'https://example.invalid'}]){
+  {receiptRecoveryVerified:false},{recoveryIdentityVerified:false},{supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleNotificationReceiptRecovery({
    config:{...x.config,...patch},pool:x.pool
   }),/APPLE_NOTIFICATION_RECOVERY_DISABLED/);
  }
+});
+
+test('wrong recovery database identity cannot scan or recover a receipt',async()=>{
+ for(const identity of [[],[{role_name:'postgres',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_notification_recovery_candidate',login_name:'postgres'}],
+  [{role_name:'postgres',login_name:'veldryn_apple_notification_recovery_login'}],
+  [{role_name:'veldryn_apple_notification_queue_candidate',login_name:'veldryn_apple_notification_queue_login'}]]){
+  const x=fixture();x.state.identity=identity;
+  await assert.rejects(x.create().runOnce(),/RECOVERY_UNAVAILABLE/);
+  await assert.rejects(x.create().recover(notificationId),/RECOVERY_UNAVAILABLE/);
+  assert.ok(!x.calls.some(c=>String(c[0]).includes('private.apple_notification_')));
+  assert.ok(!x.calls.some(c=>c[0]==='COMMIT'));
+  assert.ok(x.calls.some(c=>c[0]==='ROLLBACK'));
+ }
+});
+test('bounded scan can continue after an explicitly supplied failed notification ID',async()=>{
+ const x=fixture();
+ const after='00000000-0000-4000-8000-000000000001';
+ assert.equal((await x.create().runOnce(after)).status,'recovered');
+ assert.deepEqual(x.calls.find(c=>String(c[0]).includes('apple_notification_recovery_scan_candidate'))[1],[after]);
+ x.calls.length=0;
+ await assert.rejects(x.create().runOnce('bad'),/RECOVERY_UNAVAILABLE/);
+ assert.equal(x.calls.length,0);
+ await assert.rejects(x.create().runOnce(notificationId),/RECOVERY_UNAVAILABLE/);
+ assert.ok(!x.calls.some(c=>String(c[0]).includes('apple_notification_recover_receipt_candidate')));
 });

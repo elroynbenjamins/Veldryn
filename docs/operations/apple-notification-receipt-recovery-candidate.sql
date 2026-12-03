@@ -36,7 +36,8 @@ begin
  where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'RECOVERY_ACCOUNT_FENCED';end if;
  select is_anonymous into v_anonymous from auth.users
- where id=v_event.account_id for share;
+ where id=v_event.account_id;
+ -- Auth remains read-only; destructive paths must share the serial gate.
  if not found or v_anonymous is distinct from false
  then raise exception 'RECOVERY_ACCOUNT_INVALID';end if;
  select * into v_task from private.apple_notification_tasks_candidate
@@ -56,7 +57,9 @@ begin
  if v_matches<>1 then raise exception 'RECOVERY_MULTIPLE_RECEIPTS';end if;
  select * into strict v_receipt
  from private.apple_notification_receipts_candidate
- where notification_id=p_notification for update;
+ where notification_id=p_notification;
+ -- Receipts are immutable to all worker capabilities; gate + task lock
+ -- serialize settlement/recovery, so no receipt UPDATE privilege is needed.
  if v_receipt.account_id is distinct from v_event.account_id or
     v_receipt.original_transaction_id is distinct from v_event.original_transaction_id
     or v_receipt.transaction_id is distinct from v_event.transaction_id or

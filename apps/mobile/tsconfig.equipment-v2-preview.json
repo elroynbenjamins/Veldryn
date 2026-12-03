@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.core.json",
+  "compilerOptions": {
+    "outDir": ".eq2-browser-build",
+    "noEmit": false
+  },
+  "include": [
+    "src/core/equipment-browser-v2-preview.ts",
+    "src/content/equipment-v2-*.ts",
+    "tests/equipment-browser-v2-preview.ts"
+  ]
+}

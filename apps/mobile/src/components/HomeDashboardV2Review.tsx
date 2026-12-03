@@ -14,6 +14,9 @@ import {MONSTERS} from '../content/monsters';
 import {WORLD_ZONES} from '../content/world-map';
 import {offlineCapBreakdown} from '../core/game';
 import {SectionV2,StatStripV2} from './GameUiV2';
+import {firstSessionTutorialStep,type FirstSessionTutorialId} from '../core/first-session-tutorial';
+import type {GuidanceTargetV2} from '../core/contextual-guidance-v2';
+import {ContextualGuideV2} from './ContextualGuideV2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin} from '../theme/theme';
 /** Render exactly one existing scene for the current activity. No reward authority. */
@@ -38,13 +41,13 @@ export function ActivitySummaryV2Review({state,reward}:{state:GameState;reward:R
   <Text style={[typography.caption,{color:C.muted}]}>{queue.length?'Queued activities: '+queue.length:'Queue empty'} · activity changes and claims are not connected in this review.</Text>
  </View>;
 }
-export function HomeDashboardV2Review({state,reward,now,onOpenActivity,onOpenQuests,onOpenGuide,onNavigate,onOpenDungeon,onOpenGathering,scenePaused=false}:{scenePaused?:boolean;state:GameState;reward:RewardBundle;now:number;onOpenActivity:()=>void;onOpenQuests:()=>void;onOpenGuide:()=>void;onNavigate:(destination:DashboardDestination)=>void;onOpenDungeon:()=>void;onOpenGathering:()=>void}){
- const C=useGameTheme(),attention=questClaimAttention(state,now),next=dashboardRecommendation(state);
+export function HomeDashboardV2Review({state,reward,now,onOpenActivity,onOpenQuests,onOpenGuide,onNavigate,onOpenDungeon,onOpenGathering,onOpenTarget,dismissed,onDismiss,scenePaused=false}:{onOpenTarget:(target:GuidanceTargetV2)=>void;dismissed:FirstSessionTutorialId|null;onDismiss:(id:FirstSessionTutorialId|null)=>void;scenePaused?:boolean;state:GameState;reward:RewardBundle;now:number;onOpenActivity:()=>void;onOpenQuests:()=>void;onOpenGuide:()=>void;onNavigate:(destination:DashboardDestination)=>void;onOpenDungeon:()=>void;onOpenGathering:()=>void}){
+ const C=useGameTheme(),attention=questClaimAttention(state,now),next=dashboardRecommendation(state),step=firstSessionTutorialStep(state),visible=step&&(step.id==='food_setup'||dismissed!==step.id);
  const link=(title:string,subtitle:string,onPress:()=>void)=><Pressable accessibilityRole="button" onPress={onPress} style={({pressed})=>[s.link,{borderColor:C.line},pressed&&{opacity:.72}]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text><Text style={[typography.caption,{color:C.muted}]}>{subtitle}</Text></View><Text accessible={false} style={{color:C.accent}}>›</Text></Pressable>;
  return <ScrollView contentContainerStyle={s.root}>
   <HomeAdventureHeader state={state} compactHome/>
   <SectionV2 title="Current activity" domain={state.activity?.kind==='combat'?'combat':state.activity?.kind==='processing'||state.activity?.kind==='alchemy'?'crafting':'gathering'}><HomeActivitySceneV2 state={state} reward={reward} paused={scenePaused}/><ActivitySummaryV2Review state={state} reward={reward}/>{link(state.activity?'Open activity overview':'Browse activities',state.activity?'Inspect pending rewards and queue':'Choose a gathering activity',state.activity?onOpenActivity:onOpenGathering)}</SectionV2>
-  <SectionV2 title="Your next step" domain="quests" summary={attention.total?attention.total+' rewards ready':undefined}>{link(next.title,next.detail,()=>onNavigate(next.destination))}{link('Quests & objectives',attention.total+' rewards ready',onOpenQuests)}</SectionV2>
+  <SectionV2 title="Your next step" domain="quests" summary={attention.total?attention.total+' rewards ready':undefined}>{visible?<ContextualGuideV2 key={step.id} step={step} onOpenTarget={onOpenTarget} onLater={()=>onDismiss(step.id)}/>:<>{attention.total>0?link('Claim your quest rewards',attention.total+' rewards ready',onOpenQuests):link(next.title,next.detail,()=>onNavigate(next.destination))}{step?link('Resume guidance','Continue the first-session guide',()=>onDismiss(null)):null}</>}{visible&&step.destination!=='Quests'&&attention.total>0?link('Quests & objectives',attention.total+' rewards ready',onOpenQuests):null}</SectionV2>
   <SectionV2 title="Adventure shortcuts" domain="dungeons">{link('Dungeons','Solo, live and seasonal adventures',onOpenDungeon)}{link('Game guide','Contextual help and system reference',onOpenGuide)}</SectionV2>
   <Text style={[typography.caption,{color:C.muted}]}>Private local fixture · no server or account mutations.</Text>
  </ScrollView>;

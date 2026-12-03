@@ -61,6 +61,8 @@ on:
       - 'backend/tests/fixtures/apple-notification-worker-lease.test.sql'
       - 'backend/apple-signed-data/notification-worker.mjs'
       - 'docs/operations/apple-notification-inbox-candidate.sql'
+      - 'docs/operations/apple-notification-ingress-reader-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-ingress-reader-grants.test.sql'
       - 'backend/tests/fixtures/apple-notification-durable-ingress.test.sql'
       - '.github/workflows/apple-notification-durable-ingress.yml'
 permissions:
@@ -104,6 +106,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Validate private Apple inbox persistence and permission denials
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-durable-ingress.test.sql
+      - name: Validate function-only notification ingress and live lease owner reader
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-ingress-reader-grants.test.sql
       - name: Validate worker lease, durable proof, replay and quarantine
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-worker-lease.test.sql
       - name: Validate restricted notification queue claim, finish and quarantine

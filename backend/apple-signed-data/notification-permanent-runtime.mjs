@@ -12,7 +12,7 @@ export function createAppleSandboxPermanentNotificationWorker({config,db,pool,pr
  // Queue claims/finishes, preflight and ledger mutation use separate pools.
  if(config?.writerIdentityVerified!==true||typeof settlementPool?.connect!=='function'||
   settlementPool===pool||settlementPool===preflightPool||settlementPool===db||
-  preflightPool===pool)throw Error('APPLE_NOTIFICATION_WRITER_DISABLED');
+  preflightPool===pool||db===pool||db===preflightPool)throw Error('APPLE_NOTIFICATION_WRITER_DISABLED');
  const store=createAppleNotificationTaskStore({config,pool});
  const verifyAccount=createAppleNotificationAccountReader({config,db});
  const probe=createAppleNotificationCurrentStateProbe({config,provider,verifier,now});

@@ -14,6 +14,7 @@ function fixture(){
  const client={
   async query(sql,args){
    calls.push([sql,args]);
+   if(sql.includes('current_user::text'))return {rows:state.identity??[{role_name:'veldryn_apple_notification_ingress_candidate',login_name:'veldryn_apple_notification_ingress_login'}]};
    if(sql==='COMMIT'){if(state.failCommit)throw Error('SECRET_COMMIT_FAILURE');return {command:state.commit}}
    if(sql.startsWith('select private.apple_accept_notification_candidate')){
     if(state.failInsert)throw Error('PRIVATE_DB_FAILED');
@@ -24,7 +25,7 @@ function fixture(){
   release:discard=>calls.push(['release',discard])
  };
  const pool={connect:async()=>client};
- const inbox=createAppleNotificationInbox({config:{enabled:true,supabaseUrl:stage},pool});
+ const inbox=createAppleNotificationInbox({config:{enabled:true,supabaseUrl:stage,ingressIdentityVerified:true},pool});
  return {calls,state,pool,inbox};
 }
 test('inbox returns inserted only after a confirmed COMMIT; bound SQL and no raw payload',async()=>{
@@ -78,5 +79,17 @@ test('missing/incompatible backend configuration cannot create an inbox',()=>{
  const f=fixture();
  for(const config of [{enabled:false,supabaseUrl:stage},{enabled:true,supabaseUrl:'https://example.invalid'}])
   assert.throws(()=>createAppleNotificationInbox({config,pool:f.pool}),/NOTIFICATION_INBOX_DISABLED/);
- assert.throws(()=>createAppleNotificationInbox({config:{enabled:true,supabaseUrl:stage},pool:{}}),/NOTIFICATION_INBOX_DISABLED/);
+ assert.throws(()=>createAppleNotificationInbox({config:{enabled:true,supabaseUrl:stage,ingressIdentityVerified:true},pool:{}}),/NOTIFICATION_INBOX_DISABLED/);
+});
+
+test('incorrect ingress role or login cannot persist a signed plan',async()=>{
+ for(const identity of [[],[{role_name:'postgres',login_name:'postgres'}],
+  [{role_name:'veldryn_apple_notification_ingress_candidate',login_name:'postgres'}],
+  [{role_name:'postgres',login_name:'veldryn_apple_notification_ingress_login'}]]){
+  const f=fixture();f.state.identity=identity;
+  await assert.rejects(f.inbox.persist(plan),/INBOX_UNAVAILABLE/);
+  assert.ok(!f.calls.some(c=>String(c[0]).includes('apple_accept_notification_candidate')));
+  assert.ok(f.calls.some(c=>c[0]==='ROLLBACK'));
+  assert.ok(!f.calls.some(c=>c[0]==='COMMIT'));
+ }
 });

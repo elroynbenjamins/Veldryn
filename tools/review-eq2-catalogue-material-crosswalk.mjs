@@ -84,6 +84,34 @@ export const ENTRY_POOLS={
  arcane:['EQ2_TREATED_DUNEWOOD','EQ2_DUNE_CLOTH','EQ2_DUNE_RESIN'],
  shield:['SUNSTONE_INGOT','EQ2_TREATED_DUNEWOOD','EQ2_DUNE_ARMOR_LINING','EQ2_DUNE_RESIN']},
 };
+// Owner-directed launch refinement: fixed archetype-specific component bills.
+// Reuse existing candidate materials and avoid universal raw dependencies.
+// Historical pools remain available for exact before/after demand comparison.
+export const LAUNCH_COMPONENT_POOLS={
+ 3:{
+  plate:['SUNSTONE_INGOT','EQ2_TREATED_DUNEWOOD','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_LEATHER'],
+  cloth:['EQ2_DUNE_CLOTH','EQ2_DUNE_BOWSTRING','SUNSCALE'],
+  jewelry:['SUNSTONE_INGOT','EQ2_DUNE_RESIN','SUNSCALE'],
+  ranged:['EQ2_TREATED_DUNEWOOD','EQ2_DUNE_BOWSTRING','EQ2_SUNSCAR_LEATHER','SUNSCALE'],
+  shield:['SUNSTONE_INGOT','EQ2_TREATED_DUNEWOOD','EQ2_SUNSCAR_LEATHER','EQ2_DUNE_CLOTH'],
+ },
+ 4:{
+  leather:['EQ2_SUNSCAR_LEATHER','EQ2_MIRAGE_THREAD','EQ2_SHELL_LAMINATE','CHARBARK'],
+  cloth:['EQ2_DUNE_CLOTH','EQ2_MIRAGE_THREAD','EQ2_REED_BINDING','MIRAGE_BLOOM'],
+  ranged:['EQ2_TREATED_DUNEWOOD','EQ2_FEATHER_FLETCHING','EQ2_SUNSCAR_LEATHER','EQ2_VENOM_TREATED_GRIP'],
+ },
+ 5:{
+  plate:['EQ2_SALT_TEMPERED_PLATE','EQ2_INSULATED_LINING','FROSTIRON_INGOT','EQ2_WHITEPINE_PLANK'],
+  leather:['EQ2_RIMEWOLF_LEATHER','EQ2_INSULATED_LINING','EQ2_FROSTFLAX_WEAVE','EQ2_NEEDLEFANG_PELT'],
+  cloth:['EQ2_FROSTFLAX_WEAVE','EQ2_INSULATED_LINING','WINTERMINT'],
+  jewelry:['FROSTIRON_INGOT','EQ2_WINTER_OIL','EQ2_FROSTSALT'],
+  melee:['EQ2_SALT_TEMPERED_PLATE','EQ2_FROSTIRON_FASTENING','EQ2_WHITEPINE_PLANK','EQ2_RIMEWOLF_LEATHER'],
+  ranged:['EQ2_WHITEPINE_PLANK','EQ2_RIMEWOLF_LEATHER','EQ2_FROSTFLAX_WEAVE','EQ2_NEEDLEFANG_PELT'],
+  arcane:['EQ2_WHITEPINE_PLANK','EQ2_FROSTFLAX_WEAVE','EQ2_WINTER_OIL'],
+  shield:['FROSTIRON_INGOT','EQ2_WHITEPINE_PLANK','EQ2_FROSTIRON_FASTENING','EQ2_INSULATED_LINING'],
+ },
+};
+
 // Explicit set material proposals, not inferred from profession or role.
 // T5 browser lacks material metadata; set assignments require owner/art reconciliation.
 const t5SetMaterial={
@@ -111,7 +139,7 @@ function archetype(piece){
  assert(['steel','mail','leather','cloth','jewelry'].includes(material),'Unknown armor material '+piece.id);
  return material==='steel'||material==='mail'?'plate':material;
 }
-export function crosswalk(inputs,sun,other,legacyEvidence){
+export function crosswalk(inputs,sun,other,legacyEvidence,{historicalPools=false}={}){
  assert(legacyEvidence?.skills&&legacyEvidence?.herbalism,'Missing legacy entry-node evidence');
  const ore=sun.sources.find(s=>s.id==='SUNSTONE_ORE');
  const bloom=sun.sources.find(s=>s.id==='SUNSCALE');
@@ -150,7 +178,7 @@ export function crosswalk(inputs,sun,other,legacyEvidence){
   const levels=[...ingredients].map(id=>sourceFloor(raw.get(id)));
   const late=[...ingredients].filter(id=>sourceFloor(raw.get(id))!==null&&sourceFloor(raw.get(id))>wear);
   const unresolved=[...ingredients].filter(id=>sourceFloor(raw.get(id))===null);
-  const entryPool=ENTRY_POOLS[piece.tier]?.[a]??pool;
+  const entryPool=(!historicalPools?LAUNCH_COMPONENT_POOLS[piece.tier]?.[a]:undefined)??ENTRY_POOLS[piece.tier]?.[a]??pool;
   const entryIngredients=new Set();for(const id of entryPool)expand(id,entryIngredients,new Set());
   const entryLate=[...entryIngredients].filter(id=>entryFloor(raw.get(id))!==null&&entryFloor(raw.get(id))>wear);
   const entryUnknown=[...entryIngredients].filter(id=>entryFloor(raw.get(id))===null);
@@ -184,7 +212,7 @@ export function crosswalk(inputs,sun,other,legacyEvidence){
  const count=(arr,key)=>Object.fromEntries([...new Set(arr.map(x=>x[key]))].map(k=>[k,arr.filter(x=>x[key]===k).length]));
  const craft=rows.filter(r=>r.acquisition!=='dungeon_drop_candidate');
  assert.equal(rows.length,498);assert.equal(craft.length,469);
- return {status:'REVIEW_ONLY_NOT_AUTHORIZED',counts:{total:rows.length,byTier:count(rows,'tier'),acquisition:count(rows,'acquisition'),archetype:count(craft,'archetype'),latePoolRows:craft.filter(r=>r.lateSources.length).length,unresolvedPoolRows:craft.filter(r=>r.unresolvedSources.length).length,entryFloorBlockedRows:craft.filter(r=>r.entryLateSources.length||r.entryUnresolvedSources.length).length,entryOverrideRows:craft.filter(r=>r.entrySourceOverrides.length).length},rows,limits:'Pools are suggestions, not bills or costs. 373 T1–T4 identities from #1598 include 169 pinned plus 204 expanded; 125 T5 from #2180. No claim these are final distinct launch gear versus other catalogues. Source floors use historical design data; actual profession/region gates, rare source registration, quantities, role balance and T5 scope remain unresolved.'};
+ return {status:'REVIEW_ONLY_NOT_AUTHORIZED',componentPolicy:historicalPools?'historical_single_recipe':'launch_diversified',counts:{total:rows.length,byTier:count(rows,'tier'),acquisition:count(rows,'acquisition'),archetype:count(craft,'archetype'),latePoolRows:craft.filter(r=>r.lateSources.length).length,unresolvedPoolRows:craft.filter(r=>r.unresolvedSources.length).length,entryFloorBlockedRows:craft.filter(r=>r.entryLateSources.length||r.entryUnresolvedSources.length).length,entryOverrideRows:craft.filter(r=>r.entrySourceOverrides.length).length},rows,limits:'Pools are suggestions, not bills or costs. 373 T1–T4 identities from #1598 include 169 pinned plus 204 expanded; 125 T5 from #2180. No claim these are final distinct launch gear versus other catalogues. Source floors use historical design data; actual profession/region gates, rare source registration, quantities, role balance and T5 scope remain unresolved.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=process.argv.slice(2);assert.equal(files.length,PINS.length,'Pass five pinned files in PINS order');

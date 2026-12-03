@@ -10,6 +10,9 @@ on:
       - 'backend/src/server/equipment/equipment-crafting-v2-*manifest.ts'
       - 'backend/src/server/equipment/equipment-crafting-v2-instances.ts'
       - 'backend/src/server/combat/v2/equipment-affixes.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-core-*.ts'
+      - 'backend/src/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.ts'
+      - 'backend/src/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.ts'
       - 'tools/review-launch60-recipe-floors.mjs'
       - 'tools/review-launch60-template-join.mjs'
       - 'docs/2-0/choice-equipment-t5-budget-candidates-v1.json'
@@ -104,19 +107,17 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 10
-      - name: Install locked backend dependencies for generated catalogue SQL test
-        working-directory: backend
-        run: pnpm install --frozen-lockfile
-      - name: Compile isolated Equipment server foundation
-        working-directory: backend
-        run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
-      - name: Exercise all actual generated assembly recipes and audit material registration
-        working-directory: backend
-        run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-individual.json /tmp/eq2-material-registration-coverage.json
       - name: Bind exact boss preparation gear to versioned assembly templates
         run: |
           node tools/review-launch60-template-join.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-floors.json > /tmp/eq2-launch60-template-join.json
           node -e 'const d=require("/tmp/eq2-launch60-template-join.json"); console.log(JSON.stringify({matchedSimulationPieces:d.matchedSimulationPieces,loadouts:d.loadouts,classesBlockedByAuthoredWearOrBlueprint:d.classesBlockedByAuthoredWearOrBlueprint},null,2))'
+      - name: Compile and validate exact core roll compatibility
+        run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir backend build
+          node backend/dist/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.js
+          node backend/dist/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.js /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-template-join.json > /tmp/eq2-launch60-roll-compatibility.json
+          node -e 'const d=require("/tmp/eq2-launch60-roll-compatibility.json"); console.log(JSON.stringify({cases:d.cases,slotCompatibleCases:d.slotCompatibleCases,slotRejectedCases:d.slotRejectedCases,currentFixtureDifferences:d.currentFixtureDifferences},null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

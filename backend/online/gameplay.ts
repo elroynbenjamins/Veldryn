@@ -31,6 +31,7 @@ export interface GameplayServices{
  remembranceChronicleRepository?:ChronicleRepository;
  rpc<T>(name:string,args:Record<string,unknown>):Promise<T>;
  randomId():string;randomRoll():number;
+ compactSnapshotWireV1?:boolean;
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}

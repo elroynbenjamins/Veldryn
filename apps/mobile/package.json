@@ -84,6 +84,7 @@
     "react-native-web": "~0.21.4"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "@types/react": "~19.3.0",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"

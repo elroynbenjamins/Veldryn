@@ -33,8 +33,13 @@ export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,on
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {value,busy,guest,identityDirty:dirty,error,notice}=draft;
  const [socialName,setSocialName]=useState('');
- const nameStyleCard=<Panel style={s.card}><PlayerNameStyleEditor state={state} previewName={socialName} draft={nameStyle} onDraftChange={onNameStyleChange}
-  onSaveNameStyle={onSaveNameStyle} onInputDirtyChange={onNameInputDirtyChange} resetVersion={nameResetVersion} active={active} prestige={prestige}/></Panel>;
+ const [section,setSection]=useState<'name'|'bio'|'privacy'|null>(null);
+ const toggle=(next:'name'|'bio'|'privacy')=>setSection(current=>current===next?null:next);
+ const disclosure=(id:'name'|'bio'|'privacy',label:string,summary?:string)=><Pressable accessibilityRole="button" accessibilityState={{expanded:section===id}} onPress={()=>toggle(id)} style={s.disclosure}>
+  <View style={s.flex}><Text style={s.name}>{label}</Text>{summary?<Text numberOfLines={1} style={s.copy}>{summary}</Text>:null}</View><Text style={s.chevron}>{section===id?'⌃':'⌄'}</Text>
+ </Pressable>;
+ const nameStyleCard=<View>{disclosure('name',profileT(language,"Name Style"))}<View style={section==='name'?s.open:s.closed}><PlayerNameStyleEditor state={state} previewName={socialName} draft={nameStyle} onDraftChange={onNameStyleChange}
+  onSaveNameStyle={onSaveNameStyle} onInputDirtyChange={onNameInputDirtyChange} resetVersion={nameResetVersion} active={active&&section==='name'} prestige={prestige}/></View></View>;
 
  if(!draft.online)return <View style={s.root}>
   <Panel><Text style={s.eyebrow}>{profileT(language,"SOCIAL PROFILE")}</Text><Text style={s.title}>{profileT(language,"Identity")}</Text>
@@ -53,6 +58,15 @@ export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,on
   {guest?<View style={s.warning}><Text style={s.warningTitle}>{profileT(language,"Secure this guest account first")}</Text>
    <Text style={s.copy}>{profileT(language,"Guest progress can continue normally, but public social-profile publishing is held until the account is linked.")}</Text></View>:null}
 
+  {nameStyleCard}
+  {disclosure('bio',profileT(language,"Biography"),draft.bio||profileT(language,"No biography selected."))}
+  <View style={section==='bio'?s.open:s.closed}>
+   <View style={s.head}><Text style={s.eyebrow}>{profileT(language,"BIOGRAPHY")}</Text><Text style={s.counter}>{draft.bio.length}/160</Text></View>
+   <GameTextInput editable={!guest&&!busy} multiline value={draft.bio} onChangeText={draft.setBio} maxLength={160}
+    placeholder={profileT(language,"Tell other players a little about your character or play style.")} placeholderTextColor={C.muted} style={s.bio}/>
+  </View>
+  {disclosure('privacy',profileT(language,"PRIVACY"),profileText(language,visibilityLabel[value.visibility]))}
+  <View style={section==='privacy'?s.open:s.closed}>
   <Text style={s.eyebrow}>{profileT(language,"WHO CAN SEE THIS PROFILE")}</Text>
   <View accessibilityRole="radiogroup" style={s.audiences}>
    {AUDIENCES.map(row=>{const selected=value.visibility===row.id;
@@ -64,23 +78,13 @@ export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,on
     </Pressable>})}
   </View>
 
-  <Panel style={s.card}>
-   <View style={s.head}><Text style={s.eyebrow}>{profileT(language,"BIOGRAPHY")}</Text><Text style={s.counter}>{draft.bio.length}/160</Text></View>
-   <GameTextInput editable={!guest&&!busy} multiline value={draft.bio} onChangeText={draft.setBio} maxLength={160}
-    placeholder={profileT(language,"Tell other players a little about your character or play style.")} placeholderTextColor={C.muted} style={s.bio}/>
-  </Panel>
-
-  {nameStyleCard}
-
-  <Panel style={s.card}>
-   <Text style={s.eyebrow}>{profileT(language,"PRIVACY")}</Text>
    <View style={s.switchRow}>
     <View style={s.flex}><Text style={s.name}>{profileT(language,"Hide me from World Milestones")}</Text>
      <Text style={s.copy}>{profileT(language,"Your underlying achievement or record remains saved; recent feed cards are removed while this is enabled.")}</Text></View>
     <Switch accessibilityLabel={profileT(language,'Hide me from World Milestones')} value={value.worldFeedOptOut} disabled={guest||busy}
      trackColor={{false:C.line,true:C.selectionLine}} thumbColor={value.worldFeedOptOut?C.accent:C.muted} onValueChange={worldFeedOptOut=>draft.patch({worldFeedOptOut})}/>
    </View>
-  </Panel>
+  </View>
 
   <View style={s.saveBar}>
    <View style={s.revert}><GameButton compact title={profileT(language,"Revert")} tone="secondary" disabled={!dirty||busy} onPress={draft.revertIdentity}/></View>
@@ -92,7 +96,8 @@ export function ProfileIdentityPanel({state,draft,nameStyle,onNameStyleChange,on
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:11},flex:{flex:1,minWidth:0},pressed:{opacity:.74},disabled:{opacity:.5},
+ disclosure:{minHeight:50,flexDirection:'row',alignItems:'center',gap:10,paddingHorizontal:9,paddingVertical:7,borderBottomWidth:1,borderBottomColor:C.line},chevron:{color:C.muted,fontSize:17},open:{gap:8,padding:8,backgroundColor:C.panel},closed:{display:'none'},
+ root:{gap:5},flex:{flex:1,minWidth:0},pressed:{opacity:.74},disabled:{opacity:.5},
  card:{gap:9},
  eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8,flex:1,minWidth:0},
  title:{...typography.title,color:C.text},
@@ -102,13 +107,13 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  warning:{padding:10,borderWidth:1,borderColor:C.warning,borderRadius:radii.md,backgroundColor:C.warningSurface},
  warningTitle:{...typography.bodyStrong,color:C.warning},
  audiences:{flexDirection:'row',gap:7},
- audience:{flex:1,minWidth:0,minHeight:72,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:8,paddingHorizontal:5,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ audience:{flex:1,minWidth:0,minHeight:56,alignItems:'center',justifyContent:'center',gap:3,paddingVertical:8,paddingHorizontal:5,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  audienceOn:{borderColor:C.selectionLine,backgroundColor:C.selection},
  audienceMark:{fontSize:15,lineHeight:18,color:C.muted},
  audienceLabel:{fontSize:11,lineHeight:14,color:C.muted,fontWeight:'800',textAlign:'center'},
  audienceLabelOn:{color:C.text},
  audienceDetail:{fontSize:8,lineHeight:10,color:C.disabled,fontWeight:'800',textAlign:'center'},
- bio:{minHeight:88,textAlignVertical:'top'},
+ bio:{minHeight:72,textAlignVertical:'top'},
  switchRow:{flexDirection:'row',alignItems:'center',gap:10},
  name:{...typography.bodyStrong,color:C.text},
  saveBar:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:2},

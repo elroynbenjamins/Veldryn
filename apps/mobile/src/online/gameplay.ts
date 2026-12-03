@@ -30,7 +30,10 @@ export function createOnlineGameRepository(accountId:string){
     if(!payload?.gameplay||payload.gameplay.accountId!==accountId||payload.nameSelection?.accountId!==accountId||typeof payload.replayed!=='boolean')throw new Error('Full set readback unavailable. Retry the pending action.');
     return {...payload.gameplay,ultraLuxeNameSelection:payload.nameSelection,ultraLuxeFullSetReplayed:payload.replayed} as OnlineSnapshot;
    }
-   if(!negotiated)return payload as OnlineSnapshot;
+   if(!negotiated){
+    if(compactEnabled){if(payload?.snapshotDeltaV1!==undefined)throw Error('unexpected_compact_snapshot');return decodeWireSnapshotV1(payload,accountId,null,!!body).snapshot as unknown as OnlineSnapshot;}
+    return payload as OnlineSnapshot;
+   }
    try{
     const decoded=decodeWireSnapshotV1(payload,accountId,base,!!body);
     if(generation===wireGeneration)wireBaseline=decoded.baseline;

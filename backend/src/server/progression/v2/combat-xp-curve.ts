@@ -4,13 +4,16 @@
  * level-30 floor. Region, profession, overall and class-mastery gates are
  * intentionally independent of this curve.
  */
-export const COMBAT_XP_CURVE_VERSION_V2='combat-xp-v2-anchor-40-to-30' as const;
-export const COMBAT_LEVEL_CAP_V2=100;
+export const COMBAT_XP_CURVE_VERSION_V2='combat-xp-v2-anchor-40-to-30-launch60' as const;
+/** Launch cap, not the historical cap or a change to the overall/profession curves. */
+export const COMBAT_LEVEL_CAP_V2=60;
+const LEGACY_COMBAT_LEVEL_CAP=100;
 const validLevel=(level:number)=>Number.isSafeInteger(level)&&level>=1&&level<=COMBAT_LEVEL_CAP_V2;
+const validLegacyLevel=(level:number)=>Number.isSafeInteger(level)&&level>=1&&level<=LEGACY_COMBAT_LEVEL_CAP;
 const validXp=(xp:number)=>Number.isSafeInteger(xp)&&xp>=0;
 const legacyNeed=(level:number)=>Math.floor(90*Math.pow(level,1.65)+level*35)*8;
 const legacyFloors:number[]=[0,0], weightedFloors:bigint[]=[0n,0n];
-for(let level=1;level<COMBAT_LEVEL_CAP_V2;level++){
+for(let level=1;level<LEGACY_COMBAT_LEVEL_CAP;level++){
  const need=legacyNeed(level);
  legacyFloors[level+1]=legacyFloors[level]+need;
  weightedFloors[level+1]=weightedFloors[level]+BigInt(need)*BigInt(Math.max(0,level-10));
@@ -39,10 +42,10 @@ export function combatXpProgressV2(xp:number){
  return {version:COMBAT_XP_CURVE_VERSION_V2,xp,level,current,need,maxed};
 }
 export function previewCombatXpMigrationV2(savedLevel:number,lifetimeXp:number){
- if(!validLevel(savedLevel))throw Error('combat_xp_v2_invalid_level');
+ if(!validLegacyLevel(savedLevel))throw Error('combat_xp_v2_invalid_level');
  const progress=combatXpProgressV2(lifetimeXp);
  let legacyXpLevel=1;
- while(legacyXpLevel<COMBAT_LEVEL_CAP_V2&&legacyFloors[legacyXpLevel+1]<=lifetimeXp)legacyXpLevel++;
+ while(legacyXpLevel<LEGACY_COMBAT_LEVEL_CAP&&legacyFloors[legacyXpLevel+1]<=lifetimeXp)legacyXpLevel++;
  return {savedLevel,legacyXpLevel,requiresSavedLevelReconciliation:savedLevel!==legacyXpLevel,
   requiresAccessReview:progress.level<Math.max(savedLevel,legacyXpLevel),...progress};
 }

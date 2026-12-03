@@ -1,0 +1,22 @@
+import {COMBAT_REGION_RANGES_V2,FINAL_STORY_BOSS_V2,FROSTMARCH_LAUNCH_STORY_V2,mayEnterOrdinaryCombatContentV2,projectFrostmarchLaunchStoryV2} from '../combat-launch-scope';
+const eq=(a:unknown,b:unknown,l:string)=>{if(a!==b)throw Error(l+': expected '+String(b)+' got '+String(a))};
+eq(JSON.stringify(COMBAT_REGION_RANGES_V2),JSON.stringify([{id:'ASTERFALL',min:1,max:25},{id:'SUNSCAR',min:26,max:50},{id:'FROSTMARCH',min:51,max:75}]),'ranges unchanged');
+eq(FINAL_STORY_BOSS_V2.requiredCombatLevel,60,'final boss reachable at cap');
+eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',57,60),true,'reachable ordinary content');
+eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',63,60),false,'higher ordinary content deferred');
+eq(mayEnterOrdinaryCombatContentV2('ASHLANDS',1,60),false,'later region blocked regardless of requirement');
+eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',60,61),false,'out of launch bounds');
+const completed:string[]=[];
+for(const q of FROSTMARCH_LAUNCH_STORY_V2){
+ eq(projectFrostmarchLaunchStoryV2(q.requiredLevel,true,completed).nextQuest,q.id,'quest reachable');
+ eq(projectFrostmarchLaunchStoryV2(q.requiredLevel-1,true,completed).nextQuest,null,'level gate');
+ eq(projectFrostmarchLaunchStoryV2(q.requiredLevel,false,completed).nextQuest,null,'prior boss gate');
+ completed.push(q.id);
+}
+const beforeBoss=completed.slice(0,-1);
+eq(projectFrostmarchLaunchStoryV2(60,true,beforeBoss).bossReady,true,'all approach quests complete');
+eq(projectFrostmarchLaunchStoryV2(60,true,beforeBoss.slice(0,-1)).bossReady,false,'missing approach blocks boss');
+const cleared=projectFrostmarchLaunchStoryV2(60,true,completed);
+eq(cleared.storyComplete,true,'story completion');eq(cleared.capRaised,false,'no cap raise');eq(cleared.region4Unlocked,false,'no next region');eq(cleared.bossReady,false,'no repeat story grant');
+let rejected=false;try{projectFrostmarchLaunchStoryV2(60,true,['FRQ_009'])}catch{rejected=true}eq(rejected,true,'reject sequence bypass');
+console.log('PASS: launch scope, unchanged world ranges, ordered level-60 Frost Wyrm story path, future gate');

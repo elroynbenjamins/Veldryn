@@ -6,7 +6,7 @@ import type {ClassId,GameState} from '../../../apps/mobile/src/core/types';
 import {deriveOnlineCoopLoadout} from '../coop-loadout';
 import {OnlineEventExpeditionRuntime,projectOnlineEventRun} from '../event-expedition-runtime';
 import {EVENT_EXPEDITIONS} from '../../src/server/expeditions/content/event-expeditions';
-import {seasonalEventExpeditionInfo} from '../../../apps/mobile/src/core/coop-event-expeditions';
+import {seasonalEventExpeditionInfo,presentEventExpeditionRun} from '../../../apps/mobile/src/core/coop-event-expeditions';
 import {EventExpeditionService,MemoryEventRunRepository,effectiveEventNode,eventBossMechanicProjection} from '../../src/server/expeditions/event-service';
 import {FROSTFALL_ENDURANCE_GENERATOR} from '../../src/server/expeditions/frostfall-endurance';
 import {launchPlayer} from '../../src/server/combat/content/launch-combat';
@@ -202,6 +202,10 @@ async function main(){
  const mixed=await runtime.start(controllerRecord.accountId,{requestId:'frost-mixed-roster',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7}) as any;
  assert.equal(mixed.team.filter((member:any)=>member.kind==='echo').length,1);
  assert.equal(mixed.team.filter((member:any)=>member.kind==='npc').length,2);
+ const mixedView=presentEventExpeditionRun(mixed);
+ assert.equal(mixedView.roleSlots.filter(member=>member.npc===true).length,2);
+ assert.equal(mixedView.roleSlots.filter(member=>member.echo).length,1);
+ assert.ok(mixedView.roleSlots.filter(member=>member.npc).every(member=>!member.echo));
  availableEchoes=echoRecords;
  // Explicit rehearsal intent never uses the paid daily budget and fails closed at the grant boundary.
  const rehearsalRequest={requestId:'frost-preview-0001',eventExpeditionId:'EVENT_FROSTFALL_AURORA_HOLLOW',tier:1,characterId:controllerRecord.characterId,loadoutId:'current',loadoutRevision:7,prelaunchPractice:true as const};

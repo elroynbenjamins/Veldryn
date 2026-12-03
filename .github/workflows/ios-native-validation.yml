@@ -149,6 +149,9 @@ jobs:
           test -n "$app"
           test -f "$app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = com.elroybenjamins.veldryn
+          expected_marketing_version="$(node -p "require('./app.json').expo.version")"
+          test "$expected_marketing_version" = "$(node -p "require('./package.json').version")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = "$expected_marketing_version"
           test -s "$app/main.jsbundle"
           if [ -n "${EXPO_PUBLIC_IOS_SMOKE_RUN_ID:-}" ]; then
             LC_ALL=C grep -aFq "$EXPO_PUBLIC_IOS_SMOKE_RUN_ID" "$app/main.jsbundle" || { echo 'Guest marker missing from compiled app; refusing gameplay test.' >&2; exit 1; }

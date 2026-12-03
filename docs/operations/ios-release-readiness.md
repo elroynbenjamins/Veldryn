@@ -1,4 +1,6 @@
 # iOS release readiness — foundation
+
+> **Current first-public-release plan:** [Veldryn 2.0.0 direct App Review](ios-direct-app-review-handoff.md), without TestFlight distribution. The older build history and beta examples below are not release instructions for 2.0.0.
 This branch prepares the existing 1.x Expo app for a first iPhone release. It does not publish to Apple, change Android commerce, enable hidden 2.0 features, or deploy backend changes.
 
 ## Validate without an Apple membership
@@ -71,6 +73,6 @@ Dependency gate: Expo's installed SDK compatibility check requires ~58.0.3, so p
 
 ## Direct App Store release (owner-selected route)
 
-TestFlight distribution is optional and is not a release prerequisite. Target the signed production archive, currently version 1.2.0, after the account-erasure, StoreKit, Apple identity, independent iOS version policy, privacy and native QA gates are satisfied. The EAS post-install production guard rejects incorrect production endpoints, mismatched configured public values, automated staging smoke markers and premature Apple identity enablement on iOS. Android and optional staging profiles are unchanged. Reconcile this guard explicitly when production Apple sign-in is approved; it is not evidence that the approval gates have passed.
+TestFlight distribution is optional and is not a release prerequisite. Target the signed production archive, with the current first-public-release plan linked above, after the account-erasure, StoreKit, Apple identity, independent iOS version policy, privacy and native QA gates are satisfied. The EAS post-install production guard rejects incorrect production endpoints, mismatched configured public values, automated staging smoke markers and premature Apple identity enablement on iOS. Android and optional staging profiles are unchanged. Reconcile this guard explicitly when production Apple sign-in is approved; it is not evidence that the approval gates have passed.
 
 From the reviewed clean source, run `npx eas-cli@latest build --platform ios --profile production` in apps/mobile. Verify the resulting signed artifact, build provenance, version, production configuration, privacy manifests and native behavior before uploading its exact ID with `npx eas-cli@latest submit --platform ios --profile production --id YOUR_BUILD_ID`. Select the processed build in App Store Connect and submit for App Review; no TestFlight tester group or beta review is required. Do not auto-submit or release an unverified artifact. No Apple upload or production deployment is performed by this change.

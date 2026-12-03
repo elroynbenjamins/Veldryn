@@ -60,7 +60,7 @@ export async function enqueueSaveActivity(db:StarterSqlDatabase,p:StarterPrincip
   await persist(sql,p,s);return {replayed:false,state:s};
  });
 }
-const readiness=new Set(['eq2_save_processing_route_unavailable','eq2_save_processing_profession_level','eq2_save_processing_tool_conversion_required','eq2_save_processing_insufficient_material','eq2_save_processing_insufficient_gold','eq2_owned_stock_profession_level','eq2_owned_stock_insufficient_gold','eq2_owned_stock_insufficient_material']);
+const readiness=new Set(['eq2_save_processing_route_unavailable','eq2_save_processing_profession_level','eq2_save_processing_tool_conversion_required','eq2_save_processing_rare_tool_authority_required','eq2_save_processing_insufficient_material','eq2_save_processing_insufficient_gold','eq2_owned_stock_profession_level','eq2_owned_stock_insufficient_gold','eq2_owned_stock_insufficient_material']);
 async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,e:QueueEntry,now:number,key:string){
  const v=await readSaveTrainingSnapshot(sql,p),runId='q-'+createHash('sha256').update(JSON.stringify([p.accountId,p.characterId,e.id])).digest('hex');
  if(e.kind==='gathering'){

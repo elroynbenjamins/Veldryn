@@ -33,6 +33,10 @@ export const V2_SERVER_PIECES:readonly V2ServerPiece[]=[
 export const V2_SERVER_RECIPES:readonly V2ServerRecipe[]=[
  ...V2_SERVER_CORE_RECIPES,...V2_SERVER_EXPANSION_RECIPES,...V2_SERVER_ARMAMENT_RECIPES,
 ];
+// Historical manifest rows are retained for existing job/receipt verification.
+export const V2_SERVER_LAUNCH_RECIPES:readonly V2ServerRecipe[]=V2_SERVER_RECIPES.filter(recipe=>recipe.route==='foundation');
+const launchRecipeIds=new Set(V2_SERVER_LAUNCH_RECIPES.map(recipe=>recipe.id));
+export function v2ServerLaunchRecipeAllowed(id:string){return launchRecipeIds.has(id);}
 const recipesById=new Map(V2_SERVER_RECIPES.map(recipe=>[recipe.id,recipe]));
 const piecesById=new Map(V2_SERVER_PIECES.map(piece=>[piece.id,piece]));
 export function v2ServerRecipe(id:string){return recipesById.get(id);}

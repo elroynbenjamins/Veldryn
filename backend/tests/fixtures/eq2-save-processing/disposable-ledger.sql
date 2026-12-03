@@ -129,3 +129,16 @@ create table eq2_save_qa.combat_activity_bindings(activity_id text primary key r
 create trigger immutable_combat_activity_binding before update or delete on eq2_save_qa.combat_activity_bindings for each row execute function eq2_save_qa.guard_external_completion();
 alter table eq2_save_qa.combat_activity_bindings enable row level security;
 revoke all on eq2_save_qa.combat_activity_bindings from public;
+
+-- Special mission dispatch QA: trusted fixture facts, not production companion authority.
+create table eq2_save_qa.special_scout_access(account_id text not null,character_id text not null,exploration_level integer not null check(exploration_level between 1 and 100),camp_level integer not null check(camp_level between 1 and 3),discovered_routes jsonb not null check(jsonb_typeof(discovered_routes)='array'),primary key(account_id,character_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create table eq2_save_qa.special_scout_companions(account_id text not null references eq2_save_qa.accounts(id),companion_id text not null,blocked boolean not null default false,primary key(account_id,companion_id));
+alter table eq2_save_qa.special_scout_reservations add unique(completion_id,account_id);
+create table eq2_save_qa.special_scout_companion_leases(account_id text not null,companion_id text not null,completion_id text not null,primary key(account_id,companion_id),foreign key(account_id,companion_id) references eq2_save_qa.special_scout_companions(account_id,companion_id),foreign key(completion_id,account_id) references eq2_save_qa.special_scout_reservations(completion_id,account_id));
+create table eq2_save_qa.special_scout_dispatches(account_id text not null,completion_id text not null,fingerprint text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,completion_id),foreign key(completion_id,account_id) references eq2_save_qa.special_scout_reservations(completion_id,account_id));
+alter table eq2_save_qa.special_scout_access enable row level security;
+alter table eq2_save_qa.special_scout_companions enable row level security;
+alter table eq2_save_qa.special_scout_companion_leases enable row level security;
+alter table eq2_save_qa.special_scout_dispatches enable row level security;
+revoke all on eq2_save_qa.special_scout_access,eq2_save_qa.special_scout_companions,eq2_save_qa.special_scout_companion_leases,eq2_save_qa.special_scout_dispatches from public;
+create trigger immutable_special_scout_dispatch before update or delete on eq2_save_qa.special_scout_dispatches for each row execute function eq2_save_qa.guard_scouting_elite_immutable();

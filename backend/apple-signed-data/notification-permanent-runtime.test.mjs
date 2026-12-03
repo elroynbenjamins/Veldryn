@@ -136,11 +136,11 @@ test('failed restricted preflight cannot contact Apple or settle any ledger rece
 test('same read/write pool or missing preflight grants cannot construct worker',()=>{
  const x=fixture();
  assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
-  config:x.config,db:x.db,pool:x.pool,preflightPool:x.pool,
+  config:x.config,db:x.db,pool:x.pool,preflightPool:x.pool,settlementPool:x.settlementPool,
   provider:x.provider,verifier:x.verifier,now:()=>now
  }),/DISABLED/);
  assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
-  config:x.config,db:x.db,pool:x.pool,
+  config:x.config,db:x.db,pool:x.pool,settlementPool:x.settlementPool,
   provider:x.provider,verifier:x.verifier,now:()=>now
  }),/DISABLED/);
 });

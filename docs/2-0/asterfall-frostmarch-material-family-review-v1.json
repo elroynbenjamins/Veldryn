@@ -740,13 +740,16 @@
           "status": "new_candidate",
           "source": {
             "kind": "unresolved_gather_candidate",
-            "level": 51,
-            "note": "Cold-hardy fibre; proposed independent herbalism/fibre node in first Frostmarch area; no verified grant.",
+            "level": 46,
+            "note": "Canonical launch identity mapped from the exact authored gathering candidate; grant and actual safe-access route remain unregistered.",
             "entryCandidate": {
               "level": 46,
               "legacyNode": "EQ2_T5_FROSTFLAX_PATCH",
-              "note": "Hidden gathering candidate EQ2_T5_FROSTFLAX must resolve to one registered EQ2_FROSTFLAX identity; not a legacy source or live grant."
-            }
+              "note": "Exact hidden gathering candidate; not a legacy source or live grant."
+            },
+            "candidateNodeId": "EQ2_T5_FROSTFLAX_PATCH",
+            "draftItemId": "EQ2_T5_FROSTFLAX",
+            "skill": "herbalism"
           }
         },
         {
@@ -757,8 +760,16 @@
           "status": "new_candidate",
           "source": {
             "kind": "unresolved_gather_candidate",
-            "level": 51,
-            "note": "Mineral salt used in cold-resistant curing and metal finishing; proposed early mining deposit, distinct from rare Rimeglass."
+            "level": 46,
+            "note": "Canonical launch identity mapped from the exact authored gathering candidate; grant and actual safe-access route remain unregistered.",
+            "entryCandidate": {
+              "level": 46,
+              "legacyNode": "EQ2_GATHER_NODE_GATHER_FROST_SALT",
+              "note": "Exact hidden gathering candidate; not a legacy source or live grant."
+            },
+            "candidateNodeId": "EQ2_GATHER_NODE_GATHER_FROST_SALT",
+            "draftItemId": "EQ2_GATHER_FROST_SALT",
+            "skill": "mining"
           }
         },
         {

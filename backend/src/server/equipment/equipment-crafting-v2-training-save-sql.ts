@@ -19,7 +19,7 @@ type Funding={itemId:string;inventory:number;bank:number};
 type Job={accountId:string;characterId:string;requestId:string;sourceRevision:number;recipeId:string;batches:number;funding:Funding[];goldPerBatch:number;outputId:string;outputPerBatch:number;xpPerBatch:number;overallPerBatch:number;profession:ProcessingProfession;cycleMs:number;startedAtMs:number;endsAtMs:number};
 type Terminal={kind:'claim'|'cancel';expectedRevision:number;revision:number;completed:number;refunded:number;output:number;goldRefund:number;xp:number;overallXp:number};
 type JobRow={job:Job;terminal:Terminal|null};
-type Snapshot={revision:number;state:Json;gold:number;smithingXp:number;tailoringXp:number;overallXp:number};
+type Snapshot={revision:number;state:Json;gold:number;smithingXp:number;tailoringXp:number;woodcuttingXp:number;alchemyXp:number;overallXp:number};
 const fail=(s:string):never=>{throw Error('eq2_save_processing_'+s);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -36,8 +36,8 @@ export async function lockSaveTrainingOwner(sql:StarterSqlTransaction,p:Principa
 }
 export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Principal):Promise<Snapshot>{
  const s=one((await sql.query<{state:Json;revision:string}>('select state,revision::text from eq2_save_qa.saves where account_id=$1 and character_id=$2 for update',[p.accountId,p.characterId])).rows,'inactive_character');
- const w=one((await sql.query<{gold:string;smithing_xp:string;tailoring_xp:string;overall_xp:string}>('select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id=$1 for update',[p.characterId])).rows,'missing_wallet');
- const v={revision:number(s.revision),state:obj(s.state),gold:number(w.gold),smithingXp:number(w.smithing_xp),tailoringXp:number(w.tailoring_xp),overallXp:number(w.overall_xp)};
+ const w=one((await sql.query<{gold:string;smithing_xp:string;tailoring_xp:string;woodcutting_xp:string;alchemy_xp:string;overall_xp:string}>('select gold::text,smithing_xp::text,tailoring_xp::text,woodcutting_xp::text,alchemy_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id=$1 for update',[p.characterId])).rows,'missing_wallet');
+ const v={revision:number(s.revision),state:obj(s.state),gold:number(w.gold),smithingXp:number(w.smithing_xp),tailoringXp:number(w.tailoring_xp),woodcuttingXp:number(w.woodcutting_xp),alchemyXp:number(w.alchemy_xp),overallXp:number(w.overall_xp)};
  if(obj(v.state.character).id!==p.characterId||obj(v.state.character).gold!==v.gold)fail('wallet_or_owner_drift');
  const boundary=reviewGlobalActivityBoundary(v.state);
  if(!boundary.canStartRehearsal)return fail(boundary.reasons[0]);
@@ -72,11 +72,11 @@ function credit(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
  else{if(s.rows.length>=s.capacity)fail('storage_full');s.rows.push({itemId,quantity:qty});}
  state[key]={...s.raw,stacks:s.rows};
 }
-async function write(sql:StarterSqlTransaction,p:Principal,v:Snapshot,state:Json,gold:number,smithing:number,tailoring:number,overall:number){
+async function write(sql:StarterSqlTransaction,p:Principal,v:Snapshot,state:Json,gold:number,smithing:number,tailoring:number,overall:number,woodcutting=v.woodcuttingXp,alchemy=v.alchemyXp){
  const revision=sum(v.revision,1);
  state.character={...obj(state.character),gold};
  one((await sql.query('update eq2_save_qa.saves set state=$3::jsonb,revision=$4 where account_id=$1 and character_id=$2 and revision=$5 returning account_id',[p.accountId,p.characterId,JSON.stringify(state),revision,v.revision])).rows,'stale_revision');
- one((await sql.query('update eq2_save_qa.wallets set gold=$2,smithing_xp=$3,tailoring_xp=$4,overall_xp=$5 where character_id=$1 and gold=$6 and smithing_xp=$7 and tailoring_xp=$8 and overall_xp=$9 returning character_id',[p.characterId,gold,smithing,tailoring,overall,v.gold,v.smithingXp,v.tailoringXp,v.overallXp])).rows,'wallet_conflict');
+ one((await sql.query('update eq2_save_qa.wallets set gold=$2,smithing_xp=$3,tailoring_xp=$4,overall_xp=$5,woodcutting_xp=$10,alchemy_xp=$11 where character_id=$1 and gold=$6 and smithing_xp=$7 and tailoring_xp=$8 and overall_xp=$9 and woodcutting_xp=$12 and alchemy_xp=$13 returning character_id',[p.characterId,gold,smithing,tailoring,overall,v.gold,v.smithingXp,v.tailoringXp,v.overallXp,woodcutting,alchemy,v.woodcuttingXp,v.alchemyXp])).rows,'wallet_conflict');
  return revision;
 }
 /** Only internal queue coordinator calls may drive a queued child. */
@@ -115,7 +115,7 @@ export async function reserveSaveProcessing(db:StarterSqlDatabase,p:Principal,re
   if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
   const recipe=processingRecipe(request.recipeId);if(!recipe)return fail('unknown_recipe');
   const plan=planOwnedTrainingReservation({account_id:p.accountId,character_id:p.characterId,revision:v.revision,state:v.state},
-    {accountId:p.accountId,characterId:p.characterId,revision:v.revision,walletGold:v.gold,professionXp:{smithing:v.smithingXp,tailoring:v.tailoringXp}},request.recipeId,request.batches);
+    {accountId:p.accountId,characterId:p.characterId,revision:v.revision,walletGold:v.gold,professionXp:{smithing:v.smithingXp,tailoring:v.tailoringXp,woodcutting:v.woodcuttingXp,alchemy:v.alchemyXp}},request.recipeId,request.batches);
   const cycleMs=recipe.seconds*1000,endsAtMs=sum(now,cycleMs*request.batches);
   const job:Job={...p,requestId:request.requestId,sourceRevision:v.revision,recipeId:recipe.id,batches:request.batches,funding:plan.debits.map(x=>({...x})),goldPerBatch:recipe.gold,outputId:recipe.output,outputPerBatch:recipe.outputQuantity,xpPerBatch:recipe.xp,overallPerBatch:trainingOverallXpPerBatch(recipe.seconds,recipe.profession),profession:recipe.profession,cycleMs,startedAtMs:now,endsAtMs};
   const state=JSON.parse(JSON.stringify(v.state)) as Json;
@@ -139,6 +139,7 @@ export async function settleSaveProcessing(db:StarterSqlDatabase,p:Principal,req
   await queueAccess(sql,p,queueManaged);
   const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==expectedRevision)fail('stale_revision');
   const j=old.job;
+  if(!['smithing','tailoring','woodcutting','alchemy'].includes(j.profession))return fail('invalid_profession');
   if(now<j.startedAtMs)fail('clock_regression');
   if(kind==='claim'&&now<j.endsAtMs)fail('not_ready');
   if(kind==='cancel'&&now>=j.endsAtMs)fail('claim_required');
@@ -152,7 +153,7 @@ export async function settleSaveProcessing(db:StarterSqlDatabase,p:Principal,req
   }
   const output=j.outputPerBatch*completed,xp=j.xpPerBatch*completed,overallXp=j.overallPerBatch*completed,goldRefund=j.goldPerBatch*refunded;
   credit(state,'inventory',j.outputId,output);
-  const revision=await write(sql,p,v,state,sum(v.gold,goldRefund),sum(v.smithingXp,j.profession==='smithing'?xp:0),sum(v.tailoringXp,j.profession==='tailoring'?xp:0),sum(v.overallXp,overallXp));
+  const revision=await write(sql,p,v,state,sum(v.gold,goldRefund),sum(v.smithingXp,j.profession==='smithing'?xp:0),sum(v.tailoringXp,j.profession==='tailoring'?xp:0),sum(v.overallXp,overallXp),sum(v.woodcuttingXp,j.profession==='woodcutting'?xp:0),sum(v.alchemyXp,j.profession==='alchemy'?xp:0));
   const terminal:Terminal={kind,expectedRevision,revision,completed,refunded,output,goldRefund,xp,overallXp};
   one((await sql.query('update eq2_save_qa.jobs set terminal=$3::jsonb where account_id=$1 and request_id=$2 and terminal is null returning request_id',[p.accountId,requestId,JSON.stringify(terminal)])).rows,'settlement_conflict');
   return {replayed:false,job:j,terminal};
@@ -185,7 +186,7 @@ async function frozenGatherToolTerms(sql:StarterSqlTransaction,p:Principal,v:Sna
  const proofs=await sql.query<{tier:number;item_id:string;copy_id:string|null;source_roll:unknown}>('select tier,item_id,copy_id,source_roll from eq2_save_qa.gather_tool_proofs where character_id=$1 and skill=$2 for update',[p.characterId,skill]);
  if(!proofs.rows.length)return fail('tool_conversion_required');
  const row={account_id:p.accountId,character_id:p.characterId,revision:v.revision,state:v.state};
- const proof={accountId:p.accountId,characterId:p.characterId,revision:v.revision,walletGold:v.gold,professionXp:{smithing:v.smithingXp,tailoring:v.tailoringXp}};
+ const proof={accountId:p.accountId,characterId:p.characterId,revision:v.revision,walletGold:v.gold,professionXp:{smithing:v.smithingXp,tailoring:v.tailoringXp,woodcutting:v.woodcuttingXp,alchemy:v.alchemyXp}};
  const snapshot=previewLegacyTrainingToolEffects(row,proof,skill);
  if(proofs.rows.length!==snapshot.tools.length)return fail('tool_conversion_required');
  for(const t of snapshot.tools){

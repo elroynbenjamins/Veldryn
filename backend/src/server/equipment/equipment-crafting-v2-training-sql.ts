@@ -15,10 +15,10 @@ const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const one=(rows:unknown[],reason:string)=>{if(rows.length!==1)fail(reason);};
 const validPolicy=(j:Job)=>j.policy===TRAINING_POLICY||j.policy===MULTI_TRAINING_POLICY;
-function xpColumn(profession:ProcessingProfession){if(profession==='smithing')return 'smithing_xp';if(profession==='tailoring')return 'tailoring_xp';return fail('invalid_profession');}
+function xpColumn(profession:ProcessingProfession){if(profession==='smithing')return 'smithing_xp';if(profession==='tailoring')return 'tailoring_xp';if(profession==='woodcutting')return 'woodcutting_xp';if(profession==='alchemy')return 'alchemy_xp';return fail('invalid_profession');}
 function jobProfession(j:Job):ProcessingProfession{
  if(j.policy===TRAINING_POLICY)return 'tailoring';
- if(j.policy===MULTI_TRAINING_POLICY&&(j.profession==='smithing'||j.profession==='tailoring'))return j.profession;
+ if(j.policy===MULTI_TRAINING_POLICY&&(j.profession==='smithing'||j.profession==='tailoring'||j.profession==='woodcutting'||j.profession==='alchemy'))return j.profession;
  return fail('invalid_profession');
 }
 function acceptedInputs(j:Job):readonly ProcessingInput[]{

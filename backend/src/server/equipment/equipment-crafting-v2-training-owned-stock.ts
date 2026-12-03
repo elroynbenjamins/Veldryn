@@ -4,12 +4,12 @@
  * Never pass a client-submitted save, balance, recipe terms or tool roll.
  */
 import {gatheringToolDef} from '../../../../apps/mobile/src/content/gathering-tools';
-import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
+import {processingRecipe,type ProcessingProfession} from './equipment-crafting-v2-training-catalogue';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 
 export const TRAINING_OWNED_STOCK_RELEASED=false as const;
 type Row={account_id:unknown;character_id:unknown;revision:unknown;state:unknown};
-type Proof={accountId:string;characterId:string;revision:number;walletGold:number;professionXp:Readonly<Partial<Record<'smithing'|'tailoring',number>>>};
+type Proof={accountId:string;characterId:string;revision:number;walletGold:number;professionXp:Readonly<Partial<Record<ProcessingProfession,number>>>};
 type Stack={itemId:string;quantity:number;instanceId?:string};
 type Debit=Readonly<{itemId:string;inventory:number;bank:number}>;
 const fail=(s:string):never=>{throw Error('eq2_owned_stock_'+s);};

@@ -28,7 +28,8 @@ import {runRegionalCompletionLedgerReviewV2} from './regional-completion-ledger-
 import {createCompletionLedgerReviewV2,reviewCompletionVictoryV2,completionAccessReviewV2} from './regional-completion-ledger-review';
 import {completionEventDigestReviewV2,replayRegionalCompletionReceiptReviewV2} from './regional-completion-engine-receipt-review';
 import {runCompletionTransactionReviewV2} from './regional-completion-transaction-boundaries';
-import {STAT_GEMS_V1,EFFECT_GEMS_V1,gemItemId,type GemGrade,GEM_BALANCE_REVIEW_V2,STAT_GEM_BASELINE_REVIEW_V2,STAT_GEMS_REVIEW_V2,EFFECT_GEMS_REVIEW_V2,EFFECT_GEM_REVIEW_MULTIPLIERS_V2} from '../../../equipment/gems/gem-catalog-v1';
+import {STAT_GEMS_V1,EFFECT_GEMS_V1,gemItemId,type GemGrade} from '../../../equipment/gems/gem-catalog-v1';
+import {GEM_BALANCE_REVIEW_V2,STAT_GEM_BASELINE_REVIEW_V2,STAT_GEMS_REVIEW_V2,EFFECT_GEMS_REVIEW_V2,EFFECT_GEM_REVIEW_MULTIPLIERS_V2} from '../../../equipment/gems/gem-catalog-v2-review';
 import type {V2GemSidecarState} from '../../../equipment/equipment-crafting-v2-gem-sidecar-types';
 import {writeFileSync} from 'node:fs';
 import {launchPlayer} from '../../content/launch-combat';

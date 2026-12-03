@@ -134,20 +134,21 @@ async function main(){
   await db.query('update eq2_starter_qa.training_wallets set tailoring_xp=$1,smithing_xp=$1 where character_id=$2',[xp,p.characterId]);
   for(const bp of new Set(stage.recipes.map(r=>r.terms.blueprintId).filter(Boolean)))await db.query('insert into eq2_starter_qa.core_learned_blueprints(account_id,blueprint_id,source_receipt_id) values($1,$2,$3)',[p.accountId,bp,'qa-fixture:'+bp]);
   const balances=async()=>Object.fromEntries((await db.query('select material_id,quantity::text from eq2_starter_qa.balances where character_id=$1',[p.characterId])).rows.map(r=>[r.material_id,Number(r.quantity)]));
-  // Establish exact existing registry rejection with one real missing recipe.
-  assert(blocked.length>0);
-  const target=blocked[0].terms;
-  for(const i of target.inputs)if(pilot.has(i.itemId))await db.query('insert into eq2_starter_qa.balances values($1,$2,$3)',[p.characterId,i.itemId,i.quantity]);
+  // Coverage is now a hard gate. A missing registry test must not rely
+  // on a permanent hole in the actual proposed launch catalogue.
+  assert.equal(blocked.length,0,'Direct registration gaps: '+blocked.map(r=>r.terms.recipeId).join(','));
+  assert(rows.every(r=>r.registeredInPilot),'Recursive registration gaps: '+rows.filter(r=>!r.registeredInPilot).map(r=>r.id).join(','));
+  const target=stage.recipes.find(r=>r.terms.inputs.some(i=>i.itemId==='EQ2_NEEDLEFANG_PELT')).terms;
+  const removed='EQ2_NEEDLEFANG_PELT';
+  const registration=(await db.query('delete from eq2_starter_qa.materials where id=$1 returning *',[removed])).rows[0];assert(registration);
+  for(const i of target.inputs)if(i.itemId!==removed)await db.query('insert into eq2_starter_qa.balances values($1,$2,$3)',[p.characterId,i.itemId,i.quantity]);
   const before=await balances();
   await assert.rejects(()=>reserveCoreAssemblyQA(db,catalogue,p,{recipeId:target.recipeId,requestId:'blocked'},1000,key),/unregistered_material/);
   assert.deepEqual(await balances(),before);
+  await db.query('insert into eq2_starter_qa.materials values($1,$2,$3,$4)',[registration.id,registration.name,registration.kind,registration.tier]);
   await verifyAsterfallChains(db);
-  // Expand ONLY this disposable registry to the exact design graph identities.
-  // Never run this as a migration. The existing pilot remains unchanged.
-  const allowed=[...new Set([...pilot,...rows.map(r=>r.id)])].sort();
-  assert(allowed.every(id=>/^[A-Z0-9_]+$/.test(id)));
-  await db.exec('alter table eq2_starter_qa.materials drop constraint materials_id_check; alter table eq2_starter_qa.materials add constraint materials_id_check check(id in ('+allowed.map(id=>"'"+id+"'").join(',')+'))');
-  for(const r of rows.filter(r=>!r.registeredInPilot))await db.query('insert into eq2_starter_qa.materials values($1,$2,$3,$4)',[r.id,r.definition.name,'stackable_material',r.tier]);
+  // No schema expansion or auto-registration from generated bills.
+  // Artificial stock is used exclusively to prove assembly accounting.
   await db.query('delete from eq2_starter_qa.balances where character_id=$1',[p.characterId]);
   for(const r of rows.filter(r=>r.assemblyUnits>0))await db.query('insert into eq2_starter_qa.balances values($1,$2,$3)',[p.characterId,r.id,r.assemblyUnits]);
   let clock=2000,gold=1000000000,smith=xp,tailor=xp;

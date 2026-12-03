@@ -49,17 +49,17 @@ export function AchievementsScreen({reduceMotion=false,onProfile}:{reduceMotion?
   const [busy,setBusy]=useState<string|null>(null);
   const [error,setError]=useState(''),[notice,setNotice]=useState(''),[claimMoment,setClaimMoment]=useState<AchievementClaimMoment|null>(null);
   const loading=busy!==null;
-  async function load(){if(!achievementsOnlineConfigured){setError(t("Achievements require the authenticated online server."));return}setBusy('load');setError('');setNotice('');try{const next=await achievementsClient.snapshot();setSnapshot(next);setShowcase(next.showcaseIds)}catch(e){setError(progressionError(language,e,"Could not load Achievements."))}finally{setBusy(null)}}
+  async function load(force=false){if(!achievementsOnlineConfigured){setError(t("Achievements require the authenticated online server."));return}setBusy('load');setError('');setNotice('');try{const next=await achievementsClient.snapshot(force);setSnapshot(next);setShowcase(next.showcaseIds)}catch(e){setError(progressionError(language,e,"Could not load Achievements."))}finally{setBusy(null)}}
   useEffect(()=>{void load()},[]);
   function toggle(id:string){setShowcase(current=>current.includes(id)?current.filter(value=>value!==id):current.length<3?[...current,id]:current)}
   async function saveShowcase(){setBusy('showcase');setError('');setNotice('');try{const result=await achievementsClient.showcase(showcase,requestId('showcase'));setSnapshot(result.snapshot);setShowcase(result.showcaseIds);setNotice(t("Achievement showcase updated."))}catch(e){setError(progressionError(language,e,"Could not save showcase."))}finally{setBusy(null)}}
   async function claim(id:string){const before=snapshot,entry=before?.entries.find(row=>row.id===id);setBusy(`claim:${id}`);setError('');setNotice('');setClaimMoment(null);try{const result=await achievementsClient.claim(id,requestId(`claim-${id}`));setSnapshot(result.snapshot);setShowcase(result.snapshot.showcaseIds);setClaimMoment({id:result.achievementId,name:entry?.name??result.snapshot.entries.find(row=>row.id===id)?.name??t("Achievement"),points:entry?.points??0,scoreBefore:before?.score??Math.max(0,result.snapshot.score-(entry?.points??0)),scoreAfter:result.snapshot.score,payout:result.payout,idempotentReplay:result.idempotentReplay})}catch(e){setError(progressionError(language,e,"Could not claim achievement."))}finally{setBusy(null)}}
 
-  const entries=snapshot?.entries??[];
-  const readyEntries=entries.filter(entry=>entry.completed&&!entry.claimed);
-  const categories=['all',...new Set(entries.map(entry=>entry.category))];
-  const visibleEntries=entries.filter(entry=>(category==='all'||entry.category===category)&&(filter==='all'||(filter==='ready'?entry.completed&&!entry.claimed:entry.claimed)))
-    .sort((a,b)=>Number(b.completed&&!b.claimed)-Number(a.completed&&!a.claimed));
+  const entries=useMemo(()=>snapshot?.entries??[],[snapshot]);
+  const readyEntries=useMemo(()=>entries.filter(entry=>entry.completed&&!entry.claimed),[entries]);
+  const categories=useMemo(()=>['all',...new Set(entries.map(entry=>entry.category))],[entries]);
+  const visibleEntries=useMemo(()=>entries.filter(entry=>(category==='all'||entry.category===category)&&(filter==='all'||(filter==='ready'?entry.completed&&!entry.claimed:entry.claimed)))
+    .sort((a,b)=>Number(b.completed&&!b.claimed)-Number(a.completed&&!a.claimed)),[entries,category,filter]);
   const firstReady=readyEntries[0];
   const claimedCount=entries.filter(entry=>entry.claimed).length;
   const showcaseChanged=!!snapshot&&(showcase.length!==snapshot.showcaseIds.length||showcase.some((id,index)=>id!==snapshot.showcaseIds[index]));
@@ -82,7 +82,7 @@ export function AchievementsScreen({reduceMotion=false,onProfile}:{reduceMotion?
     {busy==='load'&&!snapshot&&<LoadingState label={t("Loading achievements")} detail={t("Syncing server-calculated progress and showcase status.")}/>}
     {claimMoment&&<AchievementClaimMomentCard moment={claimMoment} reduceMotion={reduceMotion} onProfile={onProfile}/>}
     {!!notice&&<ActionFeedback message={notice} tone="success" reduceMotion={reduceMotion}/>}
-    {error&&<View style={s.feedbackBlock}><ActionFeedback message={error} tone="error" reduceMotion={reduceMotion}/><GameButton compact title={t("Retry")} tone="secondary" disabled={busy!==null} onPress={()=>load()}/></View>}
+    {error&&<View style={s.feedbackBlock}><ActionFeedback message={error} tone="error" reduceMotion={reduceMotion}/><GameButton compact title={t("Retry")} tone="secondary" disabled={busy!==null} onPress={()=>load(true)}/></View>}
     <View style={s.list}>
       {visibleEntries.map(entry=>{
         const ready=entry.completed&&!entry.claimed,expanded=expandedId===entry.id;

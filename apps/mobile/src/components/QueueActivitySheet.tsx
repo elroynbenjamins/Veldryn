@@ -1,63 +1,72 @@
 import {useMemo,useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import type {ActivityQueueGoal,GameState,QueuedActivity} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import {activityQueueCapacity,activityQueueGoalCurrentValue,activityQueueGoalIssue,activityQueueHandoffStatus,activityQueueLabel,currentActivityNeedsQueueHandoff,currentActivityHandoffGoalIssue,normalizeActivityQueueGoal,queuedActivityPlanningReadiness,queuedActivityReadiness} from '../core/activity-queue';
+import {activityQueueCapacity,currentActivityNeedsQueueHandoff,currentActivityHandoffGoalIssue,normalizeActivityQueueGoal,queuedActivityPlanningReadiness,queuedActivityReadiness} from '../core/activity-queue';
+import {gatheringBalanceProjection,formatBalanceDuration} from '../core/balance-projection';
+import {combatSustainProjection,offlineCapSeconds} from '../core/game';
+import {professionActionPace} from '../core/profession-action-pace';
+import {GATHERING} from '../content/skills';
+import {HERB_NODES} from '../content/herbalism';
+import {alchemyRecipeDef} from '../content/alchemy';
+import {processingRecipeDef} from '../core/processing';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {formatGameNumber} from '../core/number-format';
 import {useGameplayText} from '../i18n/gameplay';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
-import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {GameButton} from './GameButton';
 
 type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand:(command:GameCommand)=>Promise<void>};
+/** Inline editor: the enclosing activity row owns expansion and scrolling. */
 export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
- const {gt,gl}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const {gt,gl,language}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat';
- const [kind,setKind]=useState<ActivityQueueGoal['kind']>('duration_seconds'),[amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):'60');
- const [handoff,setHandoff]=useState<'cycle'|'30'|'60'|'120'|'level'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state),existing=activityQueueHandoffStatus(state);
+ const [amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):'60');
+ const [handoff,setHandoff]=useState<'15'|'30'|'60'|'120'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state);
  const canSet=!!current&&['combat','mining','woodcutting','fishing','herbalism'].includes(current.kind);
- const level=current?.kind==='combat'?state.character?.level:current?state.skills.find(row=>row.skillId===current.kind)?.level:undefined;
- const nextLevel=level!==undefined&&level<100;
- const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet&&handoff&&handoff!=='manual'?(handoff==='cycle'?{kind:'next_cycle',value:1}:handoff==='level'?nextLevel?{kind:current?.kind==='combat'?'character_level':'skill_level',value:level!+1}:undefined:{kind:'duration_seconds',value:Number(handoff)*60}):undefined;
- const count=Number(amount),goal=craft?undefined:normalizeActivityQueueGoal({kind,value:kind==='duration_seconds'?count*60:count});
- const job:QueuedActivity={...entry,...(craft?{craftBatchCount:count}:{goal})};
+ const currentGoal:ActivityQueueGoal|undefined=needsHandoff&&canSet&&handoff&&handoff!=='manual'?{kind:'duration_seconds',value:Number(handoff)*60}:undefined;
+ const count=Number(amount),goal=craft?undefined:normalizeActivityQueueGoal({kind:'duration_seconds',value:count*60});
+ const job:QueuedActivity={...entry,...(craft?{craftBatchCount:count}:{goal}),...(combat?{huntGoalId:'open'}:{})};
  const currentIssue=currentGoal&&current?currentActivityHandoffGoalIssue(state,current.targetId,currentGoal):undefined;
- const ready=queuedActivityPlanningReadiness(state,job),runtime=queuedActivityReadiness(state,job);
- const issue=activityQueueGoalIssue(state,job),full=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
- const valid=amount.trim()!==''&&Number.isSafeInteger(count)&&count>0&&(craft?count<=10000:!!goal);
+ const ready=queuedActivityPlanningReadiness(state,job),runtime=queuedActivityReadiness(state,job),full=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
+ const recipe=entry.kind==='alchemy'?alchemyRecipeDef(entry.targetId):entry.kind==='processing'?processingRecipeDef(entry.targetId):undefined;
+ const craftPace=useMemo(()=>recipe?professionActionPace(state,recipe,'batch'):undefined,[state,recipe]);
+ const node=[...GATHERING,...HERB_NODES].find(row=>row.id===entry.targetId);
+ const gathering=useMemo(()=>node&&entry.kind==='gathering'?gatheringBalanceProjection(state,node,0):undefined,[state,node,entry.kind]);
+ const hunt=useMemo(()=>combat?combatSustainProjection(state,entry.targetId,1,{tacticId:entry.combatTacticId}):undefined,[state,combat,entry.targetId,entry.combatTacticId]);
+ const max=craft?Math.min(10000,craftPace?Math.floor(offlineCapSeconds(state)/craftPace.cycleSeconds):0):1800;
+ const valid=amount.trim()!==''&&Number.isSafeInteger(count)&&count>=1&&count<=max&&(craft?!!recipe:!!goal);
  const waiting=needsHandoff&&(!canSet||handoff==='manual');
- const canSave=valid&&!busy&&!full&&ready.ready&&!issue&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
- const chooseKind=(next:ActivityQueueGoal['kind'])=>{
-  setKind(next);setAmount(String(next==='duration_seconds'?60:next==='session_kills'?100:(next==='skill_level'||next==='character_level')?Math.min(100,(activityQueueGoalCurrentValue(state,{...entry,goal:{kind:next,value:1}})??1)+1):(activityQueueGoalCurrentValue(state,{...entry,goal:{kind:next,value:1}})??0)+100));
- };
+ const canSave=valid&&!busy&&!full&&ready.ready&&!currentIssue&&(!needsHandoff||waiting||!!currentGoal);
+ const f=(n:number)=>formatGameNumber(Math.max(0,Math.floor(n)),state.settings.numberMode,language);
+ const h=count/60;
+ const preview=valid?(recipe&&craftPace?[`${f(count*recipe.output.quantity)} ${localizedItemName(language,recipe.output.itemId)}`,`~${formatBalanceDuration(count*craftPace.cycleSeconds)}`,`${f(count*recipe.gold)} ${gt('Gold')}`]:gathering&&node?[`~${f(h*gathering.runtimeItemsPerHour)} ${localizedItemName(language,node.itemId)}`,`~${f(h*gathering.xpPerHour)} XP`]:hunt?[`~${f(h*hunt.killsPerHour)} ${gt('Enemies defeated')}`,`~${f(h*hunt.xpPerHour)} XP`,`~${f(h*hunt.goldPerHour)} ${gt('Gold')}`]:[]):[];
  const save=async()=>{
-  if(!canSave)return;
-  setBusy(true);setError('');
+  if(!canSave)return;setBusy(true);setError('');
   try{
-   await onCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(entry.huntGoalId?{goalId:entry.huntGoalId}:{}),...(craft?{count}:{goal}),...(needsHandoff&&current?(waiting?{keepCurrentRunning:true}:{handoffTargetId:current.targetId,handoffGoal:currentGoal}):{})}});
+   await onCommand({type:'queue_add',args:{kind:entry.kind,id:entry.targetId,...(entry.combatTacticId?{tacticId:entry.combatTacticId}:{}),...(combat?{goalId:'open'}:{}),...(craft?{count}:{goal}),...(needsHandoff&&current?(waiting?{keepCurrentRunning:true}:{handoffTargetId:current.targetId,handoffGoal:currentGoal}):{})}});
    onClose();
   }catch(e){setError(e instanceof Error?e.message:gt('Could not update the queue.'));}finally{setBusy(false);}
  };
- const chip=(key:string,label:string,selected:boolean,press:()=>void)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy}} disabled={busy} onPress={press} style={[s.chip,selected&&s.selected]}><Text style={s.chipText}>{selected?'✓ ':''}{label}</Text></Pressable>;
- return <GameModalSurface visible reduceMotion={state.settings.reduceMotion} onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={!busy}>
-  <GameModalHeader title={gt('Queue activity')} onClose={onClose} closeDisabled={busy}/>
-  <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <Text style={s.title}>{gl(activityQueueLabel({...entry,goal:undefined}))}</Text>
-   <Text style={s.label}>{craft?gt('Batches to craft'):gt('New activity goal')}</Text>
-   {!craft?<View style={s.chips}>{chip('duration',gt('Duration'),kind==='duration_seconds',()=>chooseKind('duration_seconds'))}{combat?<>{chip('kills',gt('Enemies defeated'),kind==='session_kills',()=>chooseKind('session_kills'))}{chip('character-level',gt('Character level'),kind==='character_level',()=>chooseKind('character_level'))}</>:<>{chip('items',gt('Resource quantity'),kind==='item_quantity',()=>chooseKind('item_quantity'))}{chip('level',gt('Skill level'),kind==='skill_level',()=>chooseKind('skill_level'))}</>}</View>:null}
-   <View style={s.amountRow}><TextInput accessibilityLabel={craft?gt('Batches to craft'):gt('Queue goal amount')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):kind==='duration_seconds'?gt('Minutes'):kind==='item_quantity'?gt('Total in storage'):kind==='session_kills'?gt('Enemies defeated'):kind==='character_level'?gt('Target character level'):gt('Target skill level')}</Text></View>
-   {craft?<View style={s.chips}>{[10,50,100,200].map(n=>chip(String(n),String(n),count===n,()=>setAmount(String(n))))}</View>:null}
-   {needsHandoff?<View style={s.section}><Text style={s.label}>{gt('When should the current activity end?')}</Text>
-    {canSet?<View style={s.chips}>{chip('cycle',gt('After current action'),handoff==='cycle',()=>setHandoff('cycle'))}{chip('30','30m',handoff==='30',()=>setHandoff('30'))}{chip('60','1h',handoff==='60',()=>setHandoff('60'))}{chip('120','2h',handoff==='120',()=>setHandoff('120'))}{nextLevel?chip('level',gt(current?.kind==='combat'?'Next character level':'Next skill level'),handoff==='level',()=>setHandoff('level')):null}{chip('manual',gt('Manual stop'),handoff==='manual',()=>setHandoff('manual'))}</View>:null}
-    <Text style={waiting?s.warning:s.meta}>{waiting?gt('The queue waits until the current activity stops.'):handoff==='cycle'?gt('The next completed action triggers the handoff.'):handoff==='level'?gt('The queue starts when the target level is reached.'):handoff?gt('The stop timer begins when you confirm.'):gt('Choose a stop condition.')}</Text>
-   </View>:current?<Text style={s.meta}>{existing.sourceLabel?gl(existing.sourceLabel):gt('Existing queue order is preserved.')}</Text>:null}
-   {craft&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gt('Materials and Gold are checked at start. Missing inputs pause the queue.')}</Text>:null}
-   {full||issue||currentIssue||!ready.ready||error?<Text accessibilityRole="alert" style={s.warning}>{gl(error||currentIssue||issue||(full?'Queue full':ready.blocker))}</Text>:null}
-  </ScrollView>
-  <GameButton title={gt('Add to queue')} onPress={save} loading={busy} disabled={!canSave}/>
- </GameModalSurface>;
+ const chip=(key:string,label:string,selected:boolean,press:()=>void,disabled=false)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy||disabled}} disabled={busy||disabled} onPress={press} style={[s.chip,selected&&s.selected,disabled&&s.disabled]}><Text style={s.chipText}>{selected?'✓ ':''}{label}</Text></Pressable>;
+ return <View style={s.body} testID={'queue-inline-'+entry.targetId}>
+  <View style={s.amountRow}><Text style={[s.label,s.flex]}>{craft?gt('Batches to craft'):gt('Duration')}</Text><TextInput accessibilityLabel={craft?gt('Batches to craft'):gt('Minutes')} keyboardType="number-pad" value={amount} onChangeText={setAmount} editable={!busy} style={s.input}/><Text style={s.meta}>{craft?gt('Batches'):gt('Minutes')}</Text></View>
+  <View style={s.chips}>{(craft?[10,50,100,200]:[15,30,60,120]).map(n=>chip(String(n),craft?String(n):formatBalanceDuration(n*60),count===n,()=>setAmount(String(n)),n>max))}</View>
+  {preview.length?<Text style={s.preview}>{preview.join(' · ')}</Text>:null}
+  {valid&&recipe?<Text style={s.meta}>{recipe.inputs.map(input=>f(input.quantity*count)+' '+localizedItemName(language,input.itemId)).join(' · ')}</Text>:null}
+  {valid&&hunt?<Text style={s.meta}>{gt('Estimate assumes goals are reachable and supplies remain available.')}</Text>:null}
+  {needsHandoff?<View style={s.section}><Text style={s.label}>{gt('When should the current activity end?')}</Text>
+    {canSet?<View style={s.chips}>{(['15','30','60','120'] as const).map(n=>chip(n,formatBalanceDuration(Number(n)*60),handoff===n,()=>setHandoff(n)))}{chip('manual',gt('Manual stop'),handoff==='manual',()=>setHandoff('manual'))}</View>:null}
+    <Text style={waiting?s.warning:s.meta}>{waiting?gt('The queue waits until the current activity stops.'):handoff?gt('The stop timer begins when you confirm.'):gt('Choose a stop condition.')}</Text>
+  </View>:null}
+  {craft&&!runtime.ready&&ready.ready?<Text style={s.warning}>{gt('Materials and Gold are checked at start. Missing inputs pause the queue.')}</Text>:null}
+  {!valid?<Text style={s.warning}>{gl(craft?'Batches':'Minutes')}: 1–{max}</Text>:null}
+  {full||currentIssue||!ready.ready||error?<Text accessibilityRole="alert" style={s.warning}>{gl(error||currentIssue||(full?'Queue full':ready.blocker))}</Text>:null}
+  <View style={s.amountRow}><GameButton compact title={gt('Cancel')} tone="secondary" disabled={busy} onPress={onClose}/><View style={s.flex}><GameButton compact title={gt('Add to queue')} onPress={save} loading={busy} disabled={!canSave}/></View></View>
+ </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- body:{gap:10,paddingBottom:12},title:{fontSize:16,fontWeight:'800',color:C.text},label:{fontSize:13,fontWeight:'700',color:C.text},meta:{fontSize:12,lineHeight:17,color:C.muted,flexShrink:1},warning:{fontSize:12,lineHeight:17,color:C.warning},chips:{flexDirection:'row',flexWrap:'wrap',gap:6},chip:{minHeight:44,paddingHorizontal:12,paddingVertical:8,justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},selected:{borderColor:C.selectionLine,backgroundColor:C.selection},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:10},input:{minHeight:44,minWidth:95,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,paddingHorizontal:12,color:C.text,backgroundColor:C.bg,fontSize:16},section:{gap:7,paddingTop:10,borderTopWidth:1,borderTopColor:C.line}
+ body:{gap:6,padding:8,borderTopWidth:1,borderTopColor:C.line,backgroundColor:C.panel2},flex:{flex:1,minWidth:0},label:{fontSize:12,fontWeight:'700',color:C.text},meta:{fontSize:11,lineHeight:15,color:C.muted,flexShrink:1},preview:{fontSize:12,lineHeight:17,color:C.good,fontWeight:'700'},warning:{fontSize:11,lineHeight:15,color:C.warning},chips:{flexDirection:'row',flexWrap:'wrap',gap:4},chip:{minHeight:44,flexGrow:1,paddingHorizontal:8,paddingVertical:5,alignItems:'center',justifyContent:'center',borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},selected:{borderColor:C.selectionLine,backgroundColor:C.selection},disabled:{opacity:.4},chipText:{fontSize:12,fontWeight:'700',color:C.text},amountRow:{flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap'},input:{minHeight:44,minWidth:64,maxWidth:92,borderWidth:1,borderColor:C.lineStrong,borderRadius:7,paddingHorizontal:8,color:C.text,backgroundColor:C.bg,fontSize:15},section:{gap:4,paddingTop:6,borderTopWidth:1,borderTopColor:C.line}
 });}

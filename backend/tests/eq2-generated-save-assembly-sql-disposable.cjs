@@ -88,7 +88,7 @@ async function main(){
   assert.equal((await q('select count(*)::text as n from eq2_save_qa.assembly_blueprints where account_id=$1',[p.accountId])).rows[0].n,'4');
   assert.equal((await q('select count(*)::text as n from eq2_save_qa.blueprint_copies where learn_request_id is null')).rows[0].n,'1');
   const read=async()=>({save:(await q('select state,revision::text from eq2_save_qa.saves')).rows[0],wallet:(await q('select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets')).rows[0]});
-  const candidateIds=new Set(),tiers=[0,0,0,0,0];let index=0,splitFunding=0;
+  const candidateIds=new Set(),tiers=[0,0,0,0,0],autoDeliveries=[];let index=0,splitFunding=0;
   for(const {terms:t} of stage.recipes){
    const request={requestId:'generated-'+index++,recipeId:t.recipeId,expectedRevision:revision};
    const accepted=await reserveSaveAssemblyQA(db,catalogue,p,request,now,key);
@@ -99,6 +99,8 @@ async function main(){
    now=accepted.job.finishesAtMs;
    const claim=await claimSaveAssemblyQA(db,p,request.requestId,revision,now,key);
    assert.equal(claim.replayed,false);revision++;now++;
+   assert.equal(claim.delivery.revision,revision);assert.equal(claim.delivery.candidateId,claim.result.candidateId);
+   autoDeliveries.push({assemblyRequestId:request.requestId,claimRevision:revision-1,claimAt:now-1,delivery:claim.delivery});
    const r=claim.result;assert.equal(r.ownerCharacterId,p.characterId);assert(!r.mayMint&&!r.mayEquip);assert.equal(r.xpAwarded,t.xp);
    assert(coreRollCandidateConsistent(r.roll,catalogue.lookup(t.recipeId).identity));
    assert(!candidateIds.has(r.candidateId));candidateIds.add(r.candidateId);tiers[t.tier-1]++;
@@ -106,7 +108,15 @@ async function main(){
   }
   const final=await read();
   assert.equal(candidateIds.size,469);assert.equal(revision,939);assert.equal(final.save.revision,String(revision));
-  assert.deepEqual(final.save.state.inventory.stacks,[]);assert.deepEqual(final.save.state.bank.stacks,[]);
+  assert(final.save.state.inventory.stacks.every(x=>x.instanceId&&x.quantity===1));assert.deepEqual(final.save.state.bank.stacks,[]);
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'469');
+  assert.equal(new Set(final.save.state.inventory.stacks.map(x=>x.instanceId)).size,final.save.state.inventory.stacks.length);
+  const autoDeferred=autoDeliveries.filter(x=>x.delivery.location==='deferred');
+  assert(autoDeferred.length>=2);assert(autoDeliveries.some(x=>x.delivery.location==='inventory'));
+  assert.equal(autoDeliveries.filter(x=>x.delivery.location==='inventory').length,final.save.state.inventory.stacks.length);
+  // Free six slots for regional gathering without deleting any physical copy.
+  const expanded=structuredClone(final.save.state);expanded.inventory.capacity=expanded.inventory.stacks.length+6;
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(expanded)]);
   assert.equal(final.save.state.character.gold,gold);assert.deepEqual(final.save.state.account,state.account);
   assert.deepEqual(final.wallet,{gold:String(gold),smithing_xp:String(smith),tailoring_xp:String(tailor),overall_xp:'0'});
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'469');
@@ -132,13 +142,13 @@ async function main(){
   const beforeDelivery=await read(),full=structuredClone(beforeDelivery.save.state);
   full.inventory.capacity=full.inventory.stacks.length;
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(full)]);
-  const d={assemblyRequestId:'generated-0',requestId:'delivery-full',expectedRevision:revision};
-  const deferred=await Promise.all(Array.from({length:16},()=>deliverSaveEquipmentQA(db,catalogue,p,d,key)));
-  assert.equal(deferred.filter(x=>!x.replayed).length,1);revision++;
-  const receipt=deferred[0].receipt;
+  const firstDeferred=autoDeferred[0],receipt=firstDeferred.delivery;
   assert.equal(receipt.location,'deferred');assert.equal(receipt.expiresAtMs,null);
+  const original=await claimSaveAssemblyQA(db,p,firstDeferred.assemblyRequestId,firstDeferred.claimRevision,firstDeferred.claimAt,key);
+  assert.equal(original.replayed,true);assert.deepEqual(original.delivery,receipt);
+  const d={assemblyRequestId:firstDeferred.assemblyRequestId,requestId:'still-full',expectedRevision:revision};
+  await assert.rejects(()=>deliverSaveEquipmentQA(db,catalogue,p,d,key),/storage_full/);
   assert.deepEqual((await read()).save.state,full);
-  await assert.rejects(()=>deliverSaveEquipmentQA(db,catalogue,p,{...d,requestId:'still-full',expectedRevision:revision},key),/storage_full/);
   const space=structuredClone(full);space.inventory.capacity++;
   const collision=structuredClone(space);collision.bank.stacks.push({itemId:receipt.itemId,instanceId:receipt.candidateId,quantity:1});
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(collision)]);
@@ -149,17 +159,18 @@ async function main(){
   assert.equal(recovered.filter(x=>!x.replayed).length,1);revision++;
   assert.equal(recovered[0].receipt.location,'inventory');assert.equal(recovered[0].receipt.candidateId,receipt.candidateId);
   assert.equal((await read()).save.state.inventory.stacks.filter(x=>x.instanceId===receipt.candidateId).length,1);
-  assert.deepEqual((await deliverSaveEquipmentQA(db,catalogue,p,d,key)).receipt,receipt);
+  assert.deepEqual((await deliverSaveEquipmentQA(db,catalogue,p,recover,key)).receipt,recovered[0].receipt);
+  assert.deepEqual((await claimSaveAssemblyQA(db,p,firstDeferred.assemblyRequestId,firstDeferred.claimRevision,firstDeferred.claimAt,key)).delivery,receipt);
   await assert.rejects(()=>deliverSaveEquipmentQA(db,catalogue,p,{...recover,requestId:'second-delivery',expectedRevision:revision},key),/already_delivered/);
   const withPouch=structuredClone((await read()).save.state);withPouch.character.equipmentPouch={capacity:1,stacks:[]};
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(withPouch)]);
-  const second=await deliverSaveEquipmentQA(db,catalogue,p,{assemblyRequestId:'generated-1',requestId:'pouch-delivery',expectedRevision:revision},key);
+  const second=await deliverSaveEquipmentQA(db,catalogue,p,{assemblyRequestId:autoDeferred[1].assemblyRequestId,requestId:'pouch-delivery',expectedRevision:revision},key);
   revision++;assert.equal(second.receipt.location,'equipment_pouch');
   const delivered=await read();assert.equal(delivered.save.state.character.equipmentPouch.stacks[0].instanceId,second.receipt.candidateId);
   assert.deepEqual(delivered.wallet,beforeDelivery.wallet);
   assert.deepEqual(delivered.save.state.overflow,beforeDelivery.save.state.overflow);
-  assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'2');
-  report.equipmentDeliveryCopies=2;report.deferredRecovery=true;
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'469');
+  report.equipmentDeliveryCopies=469;report.autoDeferred=autoDeferred.length;report.deferredRecovery=true;
   report.regionalBaseSources=REGIONAL_GATHER_SOURCES.length;
   report.blueprintKnowledge=4;report.blueprintSourceCategoriesExercised=5;report.unlearnedDuplicateCopies=1;
   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

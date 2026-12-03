@@ -5,13 +5,14 @@ import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-c
 import {CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
 import {deriveCoreAssemblyResult,type Job,type Result} from './equipment-crafting-v2-core-assembly-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot,queueAccess,assertNoSaveAssembly,write} from './equipment-crafting-v2-training-save-sql';
-import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
+import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 export const SAVE_EQUIPMENT_DELIVERY_RELEASED=false as const;
 type Json=Record<string,unknown>;
 type Location='deferred'|'inventory'|'equipment_pouch';
 type Copy={candidate_id:string;account_id:string;character_id:string;assembly_request_id:string;item_id:string;exact_text:string;exact_digest:string;location:Location};
-type Receipt={candidateId:string;itemId:string;location:Location;revision:number;expectedRevision:number;stagingOnly:true;mayEquip:false;mayTrade:false;expiresAtMs:null};
+export type SaveEquipmentDeliveryReceipt={candidateId:string;itemId:string;location:Location;revision:number;expectedRevision:number;stagingOnly:true;mayEquip:false;mayTrade:false;expiresAtMs:null};
+type Receipt=SaveEquipmentDeliveryReceipt;
 const fail=(s:string):never=>{throw Error('eq2_save_equipment_delivery_'+s);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(s);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -34,6 +35,32 @@ function physicalIds(state:Json){
  if(account.craftedGearInstances!==undefined){if(!Array.isArray(account.craftedGearInstances))return fail('invalid_instances');for(const raw of account.craftedGearInstances){const r=obj(raw);if(typeof r.id!=='string')return fail('invalid_instance');ids.push(r.id);}}
  return ids;
 }
+function exactCopy(job:Job,result:Result){
+  const exact={version:CORE_ASSEMBLY_VERSION,rollVersion:CORE_ROLL_VERSION,identity:job.contract.identity,template:job.contract.template.template,wearLevelCandidate:job.contract.terms.wearLevelCandidate,roll:result.roll,baseStats:result.baseStats,innate:result.innate,gemSlots:[],enhancementRank:0,mayEquip:false,mayTrade:false};
+  const text=JSON.stringify(exact),digest=coreDigest(exact),candidateId=result.candidateId,itemId=result.roll.pieceId;
+ return {text,digest,candidateId,itemId};
+}
+function placeCopy(state:Json,candidateId:string,itemId:string):Location{
+  if(physicalIds(state).includes(candidateId))return fail('instance_collision');
+  const character=obj(state.character),inventory=storage(state.inventory,true),pouch=character.equipmentPouch==null?null:storage(character.equipmentPouch,true);
+  const location:Location=pouch?.space?'equipment_pouch':inventory.space?'inventory':'deferred';
+  const stack={itemId,instanceId:candidateId,quantity:1};
+  if(location==='equipment_pouch'&&pouch)state.character={...character,equipmentPouch:{...pouch.s,stacks:[...pouch.rows,stack]}};
+  if(location==='inventory')state.inventory={...inventory.s,stacks:[...inventory.rows,stack]};
+ return location;
+}
+/** Internal-only claim transaction helper. Caller holds the account lock,
+ * has verified the accepted job and derived the result on this connection.
+ * Does not write a second save revision or award any XP.
+ */
+export async function stageClaimEquipmentCopyQA(sql:StarterSqlTransaction,p:StarterPrincipal,job:Job,result:Result,state:Json,expectedRevision:number):Promise<Receipt>{
+ if(job.accountId!==p.accountId||job.characterId!==p.characterId||result.ownerCharacterId!==p.characterId)return fail('owner_mismatch');
+ const {text,digest,candidateId,itemId}=exactCopy(job,result);
+ const location=placeCopy(state,candidateId,itemId);
+ const revision=expectedRevision+1;if(!int(revision))return fail('revision_overflow');
+ one((await sql.query('insert into eq2_save_qa.equipment_copies values($1,$2,$3,$4,$5,$6,$7,$8) returning candidate_id',[candidateId,p.accountId,p.characterId,job.requestId,itemId,text,digest,location])).rows,'copy_conflict');
+ return {candidateId,itemId,location,revision,expectedRevision,stagingOnly:true,mayEquip:false,mayTrade:false,expiresAtMs:null};
+}
 /** Original receipt replay is immutable. Recovery uses a new request ID
  * and current saved revision after space is made. Original crafter only.
  */
@@ -52,8 +79,7 @@ export async function deliverSaveEquipmentQA(db:StarterSqlDatabase,catalogue:Cor
   if(job.entropyKeyDigest!==coreDigest(key))return fail('entropy_key_mismatch');
   const result=deriveCoreAssemblyResult(key,job);
   if(coreDigest(stored)!==coreDigest(result)||row.candidate_id!==result.candidateId)return fail('result_mismatch');
-  const exact={version:CORE_ASSEMBLY_VERSION,rollVersion:CORE_ROLL_VERSION,identity:canonical.identity,template:canonical.template.template,wearLevelCandidate:canonical.terms.wearLevelCandidate,roll:result.roll,baseStats:result.baseStats,innate:result.innate,gemSlots:[],enhancementRank:0,mayEquip:false,mayTrade:false};
-  const text=JSON.stringify(exact),digest=coreDigest(exact),candidateId=result.candidateId,itemId=result.roll.pieceId;
+  const {text,digest,candidateId,itemId}=exactCopy(job,result);
   const prior=(await sql.query<Copy>('select * from eq2_save_qa.equipment_copies where candidate_id=$1 for update',[candidateId])).rows[0];
   if(prior&&(prior.account_id!==p.accountId||prior.character_id!==p.characterId||prior.assembly_request_id!==request.assemblyRequestId||prior.item_id!==itemId||prior.exact_digest!==digest||prior.exact_text!==text))return fail('copy_mismatch');
   if(prior&&prior.location!=='deferred')return fail('already_delivered');
@@ -61,13 +87,8 @@ export async function deliverSaveEquipmentQA(db:StarterSqlDatabase,catalogue:Cor
   if((await sql.query("select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null union all select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)return fail('active_activity');
   const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==request.expectedRevision)return fail('stale_revision');
   const state=JSON.parse(JSON.stringify(v.state)) as Json;
-  if(physicalIds(state).includes(candidateId))return fail('instance_collision');
-  const character=obj(state.character),inventory=storage(state.inventory,true),pouch=character.equipmentPouch==null?null:storage(character.equipmentPouch,true);
-  const location:Location=pouch?.space?'equipment_pouch':inventory.space?'inventory':'deferred';
+  const location=placeCopy(state,candidateId,itemId);
   if(prior&&location==='deferred')return fail('storage_full');
-  const stack={itemId,instanceId:candidateId,quantity:1};
-  if(location==='equipment_pouch'&&pouch)state.character={...character,equipmentPouch:{...pouch.s,stacks:[...pouch.rows,stack]}};
-  if(location==='inventory')state.inventory={...inventory.s,stacks:[...inventory.rows,stack]};
   const revision=await write(sql,p,v,state,v.gold,v.smithingXp,v.tailoringXp,v.overallXp);
   if(prior)one((await sql.query("update eq2_save_qa.equipment_copies set location=$2 where candidate_id=$1 and location='deferred' returning candidate_id",[candidateId,location])).rows,'copy_conflict');
   else one((await sql.query('insert into eq2_save_qa.equipment_copies values($1,$2,$3,$4,$5,$6,$7,$8) returning candidate_id',[candidateId,p.accountId,p.characterId,request.assemblyRequestId,itemId,text,digest,location])).rows,'copy_conflict');

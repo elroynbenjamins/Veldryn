@@ -114,13 +114,15 @@ async function saveBacked(){
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'1');
   // Refill artificial fixture stock, then verify exact cancellation funding.
   const seeded=structuredClone(end.save.state);
-  seeded.inventory.stacks=[{itemId:'COPPER_ORE',quantity:1},{itemId:'EQ2_GREENWOOD_PLANK',quantity:3}];
+  assert.equal(claims[0].delivery.location,'inventory');
+  assert(claims.every(x=>JSON.stringify(x.delivery)===JSON.stringify(claims[0].delivery)));
+  seeded.inventory.stacks=[...seeded.inventory.stacks,{itemId:'COPPER_ORE',quantity:1},{itemId:'EQ2_GREENWOOD_PLANK',quantity:3}];
   seeded.bank.stacks=[{itemId:'COPPER_ORE',quantity:1}];
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(seeded)]);
   const beforeCancel=await read();
   await reserveSaveAssemblyQA(db,catalogue,p,{...request,requestId:'cancel-gear',expectedRevision:5},130000,key);
   const held=await read();
-  const full=structuredClone(held.save.state);full.inventory.capacity=0;
+  const full=structuredClone(held.save.state);full.inventory.capacity=full.inventory.stacks.length;
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(full)]);
   const blocked=await read();
   await assert.rejects(()=>cancelSaveAssemblyQA(db,p,'cancel-gear',6,131000,key),/storage_full/);
@@ -154,7 +156,7 @@ async function saveBacked(){
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'2');
   // Timed processing produces the exact components consumed by a queued craft.
   const prior=await read(),chainState=structuredClone(prior.save.state);
-  chainState.inventory.stacks=[{itemId:'GREENWOOD_LOG',quantity:9},{itemId:'COPPER_ORE',quantity:1}];
+  chainState.inventory.stacks=[...chainState.inventory.stacks,{itemId:'GREENWOOD_LOG',quantity:9},{itemId:'COPPER_ORE',quantity:1}];
   chainState.bank.stacks=[{itemId:'COPPER_ORE',quantity:1}];
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(chainState)]);
   const startRevision=completed.receipt.state.revision;
@@ -165,12 +167,13 @@ async function saveBacked(){
   assert.deepEqual(chain[0].receipt.completed,['chain-planks','chain-gear']);
   assert.equal(chain[0].receipt.state.active,null);
   const chainEnd=await read();
-  assert.deepEqual(chainEnd.save.state.inventory.stacks,[]);assert.deepEqual(chainEnd.save.state.bank.stacks,[]);
+  assert.equal(chainEnd.save.state.inventory.stacks.length,3);assert(chainEnd.save.state.inventory.stacks.every(x=>x.instanceId&&x.quantity===1));assert.deepEqual(chainEnd.save.state.bank.stacks,[]);
   assert.equal(Number(chainEnd.wallet.gold),Number(prior.wallet.gold)-136);
   assert.equal(Number(chainEnd.wallet.tailoring_xp),Number(prior.wallet.tailoring_xp)+200);
   assert.equal(Number(chainEnd.wallet.woodcutting_xp),Number(prior.wallet.woodcutting_xp)+63);
   assert.deepEqual(chainEnd.save.state.account,state.account);
   assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'3');
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.equipment_copies')).rows[0].n,'3');
   console.log('PASS: offline processing-to-assembly handoff, exact component consumption and 16 replay-safe queue advances');
   console.log('PASS: cancellation rollback and 16 duplicate refunds, exact queue duration, manual claim exclusion, queue cancellation and completion');
   console.log('PASS: save-backed assembly spends processing output and split storage once, excludes parallel activity, preserves account data and returns disabled candidate');

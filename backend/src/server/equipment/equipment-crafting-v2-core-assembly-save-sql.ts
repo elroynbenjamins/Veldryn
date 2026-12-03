@@ -3,6 +3,7 @@
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {hasLearnedSaveBlueprintQA} from './equipment-crafting-v2-core-blueprint-save-sql';
+import {stageClaimEquipmentCopyQA,type SaveEquipmentDeliveryReceipt} from './equipment-crafting-v2-core-delivery-save-sql';
 import {CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
 import {deriveCoreAssemblyResult,type Job,type Result} from './equipment-crafting-v2-core-assembly-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot,take,credit,write,queueAccess,assertNoSaveAssembly} from './equipment-crafting-v2-training-save-sql';
@@ -11,7 +12,7 @@ import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-se
 export const SAVE_ASSEMBLY_RELEASED=false as const;
 type Funding={itemId:string;inventory:number;bank:number};
 type Accepted=Job&{sourceRevision:number;funding:Funding[];queueManaged?:boolean};
-type Row={job_text:string;job_digest:string;status:'reserved'|'completed'|'cancelled';result_text:string|null;claim_revision:string|null;cancel_text:string|null};
+type Row={job_text:string;job_digest:string;status:'reserved'|'completed'|'cancelled';result_text:string|null;claim_revision:string|null;cancel_text:string|null;delivery_text:string|null};
 const fail=(s:string):never=>{throw Error('eq2_save_assembly_'+s);};
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const add=(a:number,b:number)=>{const n=a+b;if(!int(n))return fail('overflow');return n;};
@@ -27,7 +28,7 @@ function count(state:Record<string,unknown>,store:'inventory'|'bank',itemId:stri
  return n;
 }
 async function load(sql:StarterSqlTransaction,p:StarterPrincipal,requestId:string){
- const row=(await sql.query<Row>('select job_text,job_digest,status,result_text,claim_revision::text,cancel_text from eq2_save_qa.assembly_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,requestId])).rows[0];
+ const row=(await sql.query<Row>('select job_text,job_digest,status,result_text,claim_revision::text,cancel_text,delivery_text from eq2_save_qa.assembly_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,requestId])).rows[0];
  if(!row)return null;
  const job=JSON.parse(row.job_text) as Accepted;
  if(coreDigest(job)!==row.job_digest||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==requestId||job.contract.version!==CORE_ASSEMBLY_VERSION||job.contract.rollVersion!==CORE_ROLL_VERSION)return fail('invalid_accepted_contract');
@@ -69,16 +70,17 @@ export async function claimSaveAssemblyQA(db:StarterSqlDatabase,p:StarterPrincip
   const {row,job}=old;
   if(Boolean(job.queueManaged)!==queueManaged)return fail('queue_managed');
   if(row.status==='cancelled')return fail('terminal_collision');
-  if(row.status==='completed'){if(!row.result_text||row.claim_revision!==String(expectedRevision))return fail('claim_collision');return {replayed:true,result:JSON.parse(row.result_text) as Result};}
+  if(row.status==='completed'){if(!row.result_text||!row.delivery_text||row.claim_revision!==String(expectedRevision))return fail('claim_collision');return {replayed:true,result:JSON.parse(row.result_text) as Result,delivery:JSON.parse(row.delivery_text) as SaveEquipmentDeliveryReceipt};}
   await queueAccess(sql,p,queueManaged);
   const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==expectedRevision)return fail('stale_revision');
   if(now<job.finishesAtMs)return fail('job_not_finished');
   if(job.entropyKeyDigest!==coreDigest(key))return fail('entropy_key_mismatch');
   const result=deriveCoreAssemblyResult(key,job),t=job.contract.terms;
   const state=JSON.parse(JSON.stringify(v.state)) as Record<string,unknown>;
+  const delivery=await stageClaimEquipmentCopyQA(sql,p,job,result,state,expectedRevision);
   await write(sql,p,v,state,v.gold,add(v.smithingXp,t.profession==='smithing'?t.xp:0),add(v.tailoringXp,t.profession==='tailoring'?t.xp:0),v.overallXp);
-  one((await sql.query("update eq2_save_qa.assembly_jobs set status='completed',result_text=$3,claim_revision=$4,candidate_id=$5 where account_id=$1 and request_id=$2 and status='reserved' returning request_id",[p.accountId,requestId,JSON.stringify(result),expectedRevision,result.candidateId])).rows,'claim_conflict');
-  return {replayed:false,result};
+  one((await sql.query("update eq2_save_qa.assembly_jobs set status='completed',result_text=$3,claim_revision=$4,candidate_id=$5,delivery_text=$6 where account_id=$1 and request_id=$2 and status='reserved' returning request_id",[p.accountId,requestId,JSON.stringify(result),expectedRevision,result.candidateId,JSON.stringify(delivery)])).rows,'claim_conflict');
+  return {replayed:false,result,delivery};
  });
 }
 

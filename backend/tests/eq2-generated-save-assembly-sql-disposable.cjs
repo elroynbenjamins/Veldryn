@@ -5,6 +5,7 @@ const {readFileSync,writeFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
+const {SCOUT_ELITE_MATERIAL_POOLS,SCOUT_ELITE_MATERIAL_POLICY,decideScoutEliteMaterialReview}=require(build+'exploration/scouting-elite-material-review.js');
 const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
@@ -30,6 +31,19 @@ async function main(){
   const q=(s,a=[])=>db.query(s,a);
   await q('insert into eq2_save_qa.assembly_materials select id from eq2_starter_qa.materials');
   const registered=new Set((await q('select id from eq2_save_qa.assembly_materials')).rows.map(r=>r.id)),totals=new Map();
+  assert.equal(SCOUT_ELITE_MATERIAL_POOLS.length,6);
+  for(const pool of SCOUT_ELITE_MATERIAL_POOLS){
+   assert.ok(registered.has(pool.itemId),'Unregistered elite material '+pool.itemId);
+   const v={accountId:p.accountId,characterId:p.characterId,encounterId:'qa_elite_001',eliteId:pool.eliteId,committed:true,victory:true,policyVersion:SCOUT_ELITE_MATERIAL_POLICY};
+   const secret='qa-private-elite-material-key-123456789';
+   assert.deepEqual(decideScoutEliteMaterialReview(v,secret),decideScoutEliteMaterialReview(v,secret));
+   assert.equal(decideScoutEliteMaterialReview({...v,victory:false},secret).material,null);
+   assert.throws(()=>decideScoutEliteMaterialReview({...v,committed:false},secret),/invalid_scout_elite_victory/);
+   assert.throws(()=>decideScoutEliteMaterialReview({...v,eliteId:'unknown'},secret),/invalid_scout_elite_victory/);
+   const draws=Array.from({length:4000},(_,i)=>decideScoutEliteMaterialReview({...v,encounterId:'qa_elite_'+i},secret).material);
+   assert.ok(draws.every(r=>r===null||r.itemId===pool.itemId&&r.quantity===1));
+   assert.ok(Math.abs(draws.filter(Boolean).length/4000-pool.chanceBps/10000)<.025);
+  }
   assert.equal(SPECIAL_SCOUTING_MISSIONS.length,6);
   for(const mission of SPECIAL_SCOUTING_MISSIONS)for(const reward of mission.materials){
    assert.ok(registered.has(reward.itemId),'Unregistered special mission material '+reward.itemId);

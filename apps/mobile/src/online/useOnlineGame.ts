@@ -7,6 +7,7 @@ import {useAuthSession} from './AuthSessionProvider';
 import {createOnlineGameRepository,serverGameplayEnabled} from './gameplay';
 import {supabase} from './supabase';
 import {fetchActiveEventRuntime} from './live-events';
+import {eventScheduleRefreshNeededV2} from '../core/event-schedule-refresh-v2';
 import type {GameCommand} from '../core/game-commands';
 import type {OnlineSnapshot} from '../core/online-game-repository';
 import {saveAndRefreshPlayerNameStyle} from '../core/player-name-style-save';
@@ -71,18 +72,12 @@ export function useOnlineGame(){
     // window. Do not add an immediate duplicate public schedule request.
     const age=Date.now()-current.serverNow;
     if(age>=0&&age<30_000)return;
-    const runtime=await fetchActiveEventRuntime();
+    const runtime=await fetchActiveEventRuntime(Date.now(),true);
     if(disposed||AppState.currentState!=='active'||active.current!==repo||refreshInFlight.current?.repo===repo||commandSaving.current===repo||nameStyleSaving.current===repo)return;
     const previous=repo.snapshot;
     if(!previous)return;
     const stored=previous.state.account.liveEvent;
-    const key=(r:typeof stored)=>r?JSON.stringify([r.eventId,r.enabled,r.startsAtMs,r.endsAtMs,r.graceEndsAtMs??null,r.priority??null,r.modules??[]]):'';
-    const now=Date.now();
-    const boundaryCrossed=!!runtime&&[runtime.startsAtMs,runtime.endsAtMs,runtime.graceEndsAtMs].some(at=>typeof at==='number'&&previous.serverNow<at&&at<=now);
-    // The gameplay service may retain an expired runtime for historical
-    // claims. Ignore that expected difference after its grace window closes.
-    const expired=!!stored&&now>=(stored.graceEndsAtMs??stored.endsAtMs);
-    if((key(runtime)!==key(stored)&&!(runtime===undefined&&expired))||boundaryCrossed)await refresh();
+    if(eventScheduleRefreshNeededV2(stored,runtime,previous.serverNow,Date.now()))await refresh();
    }catch{/* Retry on next foreground tick; never clear ownership on a network error. */}
    finally{inFlight=false;}
   };

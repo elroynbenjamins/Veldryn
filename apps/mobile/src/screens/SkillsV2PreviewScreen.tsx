@@ -106,7 +106,7 @@ export function SkillsV2PreviewScreen({
  const [tab,setTab]=useState<Tab>('overview');
  const [showPassiveTree,setShowPassiveTree]=useState(false);
  const [resourceOpen,setResourceOpen]=useState(false);
- useEffect(()=>{setShowPassiveTree(false);},[classId,passiveTree?.characterId,passiveTree?.version]);
+ useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
  const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
@@ -118,7 +118,7 @@ export function SkillsV2PreviewScreen({
   // Never carry another character's draft, talent ranks or selected build.
   setDraft(newDraft(level));setSaved([null,null]);setSelectedSlot(0);
   setTab('overview');setNotice('');setExpanded(null);setResourceOpen(false);
- },[classId,characterLabel,level]);
+ },[classId,characterId,characterLabel,level]);
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
  const available=points-used;

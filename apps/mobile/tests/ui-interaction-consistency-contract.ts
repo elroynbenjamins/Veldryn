@@ -177,6 +177,12 @@ ok(settings.includes("PRIVACY_POLICY_URL='https://elroynbenjamins.github.io/veld
 ok(settings.includes('Linking.openURL')&&settings.includes('offlineCapBreakdown(state)'),'Settings external links and AFK reserve summary must be runtime-backed');
 ok(settings.includes("a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})")&&settings.includes('a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")'),"Settings must explain the runtime-backed 8→24→30 hour AFK reserve progression");
 
+const gatheringList=read('src/components/GatheringActivityList.tsx');
+const skillsScreen=read('src/screens/SkillsScreen.tsx');
+const encounterRows=read('src/components/RegionEncounterList.tsx');
+ok(gatheringList.includes('if(readyHere){onGather(activity.id);return;}')&&gatheringList.includes('onPress={()=>onQueue(activity.id)}'),'Resource tap must start immediately; queue must be a separate action');
+ok(skillsScreen.split('onQueue={onQueueGather}').length===3,'Both gathering views must expose the separate queue callback');
+ok(combat.includes('onQueue={onQueue}')&&encounterRows.includes('onStart(monster.id,tacticId,goalId)')&&encounterRows.includes('onPress={()=>onQueue(monster.id,tacticId,goalId)}'),'Hunt tap and explicit queue must use distinct callbacks');
 const actionQueue=read('src/components/ActionQueuePanel.tsx');
 ok(actionQueue.includes('accessibilityState={{disabled:index===0}}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1}}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');
 ok(actionQueue.includes('useWindowDimensions')&&actionQueue.includes('controlsStack'),'Action Queue interaction controls must remain reachable on narrow or large-font layouts');

@@ -27,7 +27,7 @@ for(const r of bills.recipes){
  assert(Number.isInteger(r.tier)&&r.tier>=1&&r.tier<=5);
  assert(r.reviewOnly&&!r.craftable&&!r.mayMint&&!r.mayDrop&&!r.mayEquip&&!r.mayTrade);
  assert(r.sourceFloor<=r.wearLevelCandidate,'entry floor '+r.id);
- const group=byPiece.get(r.pieceId)??[];group.push(r);byPiece.set(r.pieceId,group);
+ assert.equal(r.route,'foundation');assert(!byPiece.has(r.pieceId),'duplicate launch recipe '+r.pieceId);byPiece.set(r.pieceId,r);
  for(const [id,q] of Object.entries(r.raw)){
   const s=sources.get(id);assert(s,'unregistered design identity '+id);
   assert(allowed.has(s.source.kind),'Non-core or unknown mandatory acquisition '+r.id+' '+id+' '+s.source.kind);
@@ -44,15 +44,17 @@ for(let tier=1;tier<=5;tier++){
  rareBlueprintRoutes:rs.filter(r=>r.blueprintRequired).length,
  routesWithCandidateSource:gaps.length,distinctPiecesWithCandidateSource:new Set(gaps.map(r=>r.pieceId)).size,
  routesMissingEconomics:rs.filter(r=>missingEconomics(r).length).length,
- missingEconomicsByField:Object.fromEntries(['gold','xp','seconds','profession','professionLevel'].map(k=>[k,rs.filter(r=>missingEconomics(r).includes(k)).length])),
- identicalAlternatePairs:[...byPiece.values()].filter(g=>g[0].tier===tier&&g.length===2&&g.every(r=>r.routeReview==='DUPLICATE_AFTER_ROUNDING_CONSOLIDATE_OR_REDESIGN')).length});
+ missingEconomicsByField:Object.fromEntries(['gold','xp','seconds','profession','professionLevel'].map(k=>[k,rs.filter(r=>missingEconomics(r).includes(k)).length]))
+ });
 }
 assert.equal(byPiece.size,469);
-assert.equal(bills.recipes.length,842);
+assert.equal(bills.recipes.length,469);
+assert.equal(bills.recipePolicy,'one_per_item');
+for(const row of catalogue.rows)assert.equal(byPiece.has(row.id),row.acquisition!=='dungeon_drop_candidate');
 assert.equal(catalogue.rows.length,498);
 assert.equal(tierResults.reduce((n,r)=>n+r.dungeonExclusive,0),29);
 const demand=[...demands.values()].map(({recipePieces,...d})=>({...d,distinctPieces:recipePieces.size})).sort((a,b)=>a.tier-b.tier||b.distinctPieces-a.distinctPieces||a.id.localeCompare(b.id));
-const result={status:'REVIEW_ONLY_BLOCKED_PENDING_AUTHORITY',deferredAcquisitionKindsAllowed:false,
+const result={status:'REVIEW_ONLY_BLOCKED_PENDING_AUTHORITY',deferredAcquisitionKindsAllowed:false,recipePolicy:'one_per_item',
  tierResults,usedRawIdentities:demand.length,sourceGaps:demand.filter(d=>d.classification!=='legacy_source_reference'),legacyReferences:demand.filter(d=>d.classification==='legacy_source_reference'),
- limitations:['Source definitions and legacy references are not proof of actual 2.0 reward registration or region/profession access.','Route quantity sums count alternatives, not player acquisition demand.','Blueprint grants and dungeon drop tables still require authoritative verification.','No pricing, grant, inventory or release changes.']};
+ limitations:['Source definitions and legacy references are not proof of actual 2.0 reward registration or region/profession access.','Quantity sums represent one copy of each unique item design, not player acquisition demand.','Blueprint grants and dungeon drop tables still require authoritative verification.','No pricing, grant, inventory or release changes.']};
 console.log(JSON.stringify(result,null,2));

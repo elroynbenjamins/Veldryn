@@ -1,3 +1,4 @@
+import {frostfallRedeemFactor} from './winter-hearth-bonus-windows';
 import {captureSkillAffinity,normalizeSkillAffinitySnapshot,affinityXpRemainderKey,settleAffinitySkillXp} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
 import {forgeLevel,forgeRarityBonusPercent,forgeXpForRecipe} from './forge-mastery';
@@ -427,7 +428,7 @@ function awardOwnerSkillXp(state:GameState,ownerCharacterId:string,recipe:Pick<R
   const skill=ownerSkills.find(row=>row.skillId===recipe.skillId);
   if(!skill)throw new Error('Crafting owner skill is missing');
   const mastery=professionMasteryMultipliers(recipe.id,state.account.professionMasteryByAction?.[recipe.id]);
-  const rawXp=job.xpPerCraft??Math.max(1,Math.floor(recipe.xp*mastery.xp));
+  const rawXp=(job.xpPerCraft??Math.max(1,Math.floor(recipe.xp*mastery.xp)))*frostfallRedeemFactor(state.frostfallRedeemWindow,job.completesAtMs);
   const key=affinityXpRemainderKey(ownerCharacterId,recipe.skillId),gain=settleAffinitySkillXp(rawXp,state.rewardRemainders?.[key],totalXpAtLevel(100)-skill.xp);
   const next={...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:gain.remainder}};
   const award=(skills:SkillState[])=>skills.map(row=>{if(row.skillId!==recipe.skillId)return row;const xp=row.xp+gain.xp;return {...row,xp,level:levelFromXp(xp)};});
@@ -436,16 +437,19 @@ function awardOwnerSkillXp(state:GameState,ownerCharacterId:string,recipe:Pick<R
 }
 
 /** Forge progression is granted only once, after successful equipment settlement. */
-function awardOwnerForgeXp(state:GameState,ownerCharacterId:string,recipeXp:number):GameState{
- const gain=forgeXpForRecipe(recipeXp);
+function awardOwnerForgeXp(state:GameState,ownerCharacterId:string,recipeXp:number,completedAtMs:number):GameState{
+ const gain=forgeXpForRecipe(recipeXp)*frostfallRedeemFactor(state.frostfallRedeemWindow,completedAtMs);
+ const ownerSkills=state.character?.id===ownerCharacterId?state.skills:state.otherCharacters?.find(row=>row.character.id===ownerCharacterId)?.skills;
+ const key=affinityXpRemainderKey(ownerCharacterId,'forge'),settled=settleAffinitySkillXp(gain,state.rewardRemainders?.[key],totalXpAtLevel(100)-(ownerSkills?.find(row=>row.skillId==='forge')?.xp??0));
+ const next=state.frostfallRedeemWindow?{...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:settled.remainder}}:state;
  const add=(skills:SkillState[]):SkillState[]=>{
   const current=skills.find(row=>row.skillId==='forge');
-  const xp=Math.min(totalXpAtLevel(100),(current?.xp??0)+gain);
+  const xp=Math.min(totalXpAtLevel(100),(current?.xp??0)+(state.frostfallRedeemWindow?settled.xp:gain));
   const entry:SkillState={skillId:'forge',xp,level:levelFromXp(xp)};
   return current?skills.map(row=>row.skillId==='forge'?entry:row):[...skills,entry];
  };
- if(state.character?.id===ownerCharacterId)return {...state,skills:add(state.skills)};
- return {...state,otherCharacters:(state.otherCharacters??[]).map(row=>row.character.id===ownerCharacterId?{...row,skills:add(row.skills)}:row)};
+ if(state.character?.id===ownerCharacterId)return {...next,skills:add(state.skills)};
+ return {...next,otherCharacters:(state.otherCharacters??[]).map(row=>row.character.id===ownerCharacterId?{...row,skills:add(row.skills)}:row)};
 }
 
 export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRoll=Math.random()){
@@ -497,7 +501,7 @@ export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRo
       next=deliverExactForgeCopy(next,itemId,draft.id,job.ownerCharacterId);
       next=createCraftedGearInstance(next,args).state;
     }
-    next=awardOwnerForgeXp(awardOwnerSkillXp(next,job.ownerCharacterId,equipmentRecipe,job),job.ownerCharacterId,equipmentRecipe.xp);
+    next=awardOwnerForgeXp(awardOwnerSkillXp(next,job.ownerCharacterId,equipmentRecipe,job),job.ownerCharacterId,equipmentRecipe.xp,job.completesAtMs);
     next={...next,account:{...next.account,equipmentCraftingQueue:queue.filter(row=>row.id!==jobId)}};
     next=applyTrustedLongTermProgression(next,[{kind:'crafting',contentId:equipmentRecipe.id,units:1,startedAtMs:job.startedAtMs}],undefined,nowMs,{accountId:next.account.longTermAccountScopeId??`local-account:${next.createdAtMs}`,eventId:`forge:${job.id}:${nowMs}`}).state;
     return {state:next,recipe:equipmentRecipe,job,kind:'equipment' as const,instance:draft,

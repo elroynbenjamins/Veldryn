@@ -252,9 +252,9 @@ export function dailySupplySpeedMultiplier(state:GameState,type:'gathering_speed
 }
 /** Timed crafting simulates work, but settlement and bonus charges use real elapsed time. */
 export function dailySupplyCraftWorkSeconds(state:GameState,elapsed:number){return elapsed+dailySupplyCoverage(state,'crafting_speed',elapsed).weightedBonusSeconds;}
-export function dailySupplyAdjustTimedCraftReward(state:GameState,reward:RewardBundle,realElapsed:number):RewardBundle{
+export function dailySupplyCraftCompletionClock(state:GameState):(workAtMs:number)=>number{
  const start=state.activity?.lastClaimAtMs??0,active=activeDailySupplyBoosts(state).crafting_speed;
- if(!active)return {...reward,elapsedSeconds:realElapsed};
+ if(!active)return workAtMs=>workAtMs;
  const queue=[...(dailySupplyQueued(state).crafting_speed??[])].sort((a,b)=>b.bonus-a.bonus||b.remainingSeconds-a.remainingSeconds);
  const workToReal=(rawWork:number)=>{
   let pending=Math.max(0,rawWork),real=0;
@@ -265,7 +265,12 @@ export function dailySupplyAdjustTimedCraftReward(state:GameState,reward:RewardB
   }
   return real+pending;
  };
- const times=(reward.craftingCompletedAtMs??[]).map(when=>Math.round(start+workToReal((when-start)/1000)*1000));
+ return when=>Math.round(start+workToReal((when-start)/1000)*1000);
+}
+export function dailySupplyAdjustTimedCraftReward(state:GameState,reward:RewardBundle,realElapsed:number):RewardBundle{
+ const start=state.activity?.lastClaimAtMs??0;
+ if(!activeDailySupplyBoosts(state).crafting_speed)return {...reward,elapsedSeconds:realElapsed};
+ const times=(reward.craftingCompletedAtMs??[]).map(dailySupplyCraftCompletionClock(state));
  const stillWorking=!!reward.nextBrewRemaining||!!reward.nextProcessingRemaining;
  const end=times.length?Math.max(0,(times[times.length-1]-start)/1000):0;
  return {...reward,elapsedSeconds:realElapsed,qualifyingActivitySeconds:stillWorking?realElapsed:Math.min(realElapsed,end),craftingCompletedAtMs:times};

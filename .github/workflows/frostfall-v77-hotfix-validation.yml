@@ -24,7 +24,7 @@ jobs:
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
       - run: pnpm --dir apps/mobile install --frozen-lockfile
-      - name: Rebuild canonical artifacts and compare with committed hotfix
+      - name: Rebuild canonical artifacts and verify hotfix reward coverage
         run: |
           pnpm --dir backend build:online
           node tools/verify-gameplay-edge.mjs
@@ -35,6 +35,14 @@ jobs:
           node tools/run-mobile-tests.mjs claim-and-settings-regressions
       - name: Save generated candidate only
         run: |
+          git diff --name-only | grep -vE '^backend/supabase/functions/(gameplay|coop)/index\.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build(edge): reconcile Frostfall v77 candidate'
+          git push origin HEAD:hotfix/frostfall-redeem-v77
+ > /tmp/frostfall-unexpected || true
+          test ! -s /tmp/frostfall-unexpected
           git add backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'

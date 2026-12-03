@@ -59,18 +59,18 @@ export function startAlchemyUntilLimited(state:GameState,recipeId:string,nowMs:n
  if(batches<1)throw new Error('Not enough AFK time for one brewing cycle.');
  return startAlchemyBatch(state,status.recipe!.id,batches,nowMs);
 }
-export function previewAlchemyReward(state:GameState,elapsed:number):RewardBundle {
+export function previewAlchemyReward(state:GameState,elapsed:number,xpFactorAtWorkTime?:(atMs:number)=>number):RewardBundle {
   const activity=state.activity,brew=activity?.brew;
   if(activity?.kind!=='alchemy'||!brew)throw new Error('Missing reserved alchemy batch.');
   const progress=elapsed/brew.cycleSeconds+(activity.progressFraction??0);
   const actions=Math.min(brew.remainingBatches,Math.max(0,Math.floor(progress+1e-10)));
   const remaining=brew.remainingBatches-actions,remainders={...(state.rewardRemainders??{})};
-  const mastery=professionMasteryMultipliers(brew.recipeId,state.account.professionMasteryByAction?.[brew.recipeId]),xpKey=activity.skillAffinity?affinityXpRemainderKey(state.character!.id,'alchemy'):'xp:alchemy',raw=actions*brew.xpPerBatch+(remainders[xpKey]??0),whole=Math.floor(raw+1e-10);
-  const xp=Math.max(0,Math.min(whole,totalXpAtLevel(100)-(state.skills.find(s=>s.skillId==='alchemy')?.xp??0)));
-  remainders[xpKey]=xp<whole?0:Math.max(0,raw-whole);
   // Times are from the start of the processed interval, never retroactively shifted to claim time.
   const first=Math.max(0,(1-(activity.progressFraction??0))*brew.cycleSeconds);
   const times=Array.from({length:actions},(_,index)=>Math.round(activity.lastClaimAtMs+(first+index*brew.cycleSeconds)*1000));
+  const mastery=professionMasteryMultipliers(brew.recipeId,state.account.professionMasteryByAction?.[brew.recipeId]),xpKey=activity.skillAffinity?affinityXpRemainderKey(state.character!.id,'alchemy'):'xp:alchemy',raw=(xpFactorAtWorkTime?times.reduce((sum,at)=>sum+xpFactorAtWorkTime(at),0):actions)*brew.xpPerBatch+(remainders[xpKey]??0),whole=Math.floor(raw+1e-10);
+  const xp=Math.max(0,Math.min(whole,totalXpAtLevel(100)-(state.skills.find(s=>s.skillId==='alchemy')?.xp??0)));
+  remainders[xpKey]=xp<whole?0:Math.max(0,raw-whole);
   const qualifyingActivitySeconds=remaining?elapsed:actions?Math.max(0,Math.min(elapsed,(times[times.length-1]-activity.lastClaimAtMs)/1000)):0;
   const yieldKey=`mastery:alchemy:${brew.recipeId}:yield`,yieldRaw=actions*brew.outputPerBatch.quantity*mastery.yield+(remainders[yieldKey]??0),yieldQuantity=Math.floor(yieldRaw+1e-10);remainders[yieldKey]=Math.max(0,yieldRaw-yieldQuantity);
   return {xp,gold:0,items:actions&&yieldQuantity?[{itemId:brew.outputPerBatch.itemId,quantity:yieldQuantity}]:[],

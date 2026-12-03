@@ -3,6 +3,7 @@ const eq=(a:unknown,b:unknown,l:string)=>{if(a!==b)throw Error(l+': expected '+S
 eq(JSON.stringify(COMBAT_REGION_RANGES_V2),JSON.stringify([{id:'ASTERFALL',min:1,max:25},{id:'SUNSCAR',min:26,max:50},{id:'FROSTMARCH',min:51,max:75}]),'ranges unchanged');
 eq(FINAL_STORY_BOSS_V2.requiredCombatLevel,60,'final boss reachable at cap');
 eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',57,60),true,'reachable ordinary content');
+eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',1,50),false,'region minimum cannot be bypassed');
 eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',63,60),false,'higher ordinary content deferred');
 eq(mayEnterOrdinaryCombatContentV2('ASHLANDS',1,60),false,'later region blocked regardless of requirement');
 eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',60,61),false,'out of launch bounds');

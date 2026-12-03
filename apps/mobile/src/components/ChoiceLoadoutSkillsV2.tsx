@@ -3,6 +3,8 @@ import React,{useMemo,useState} from 'react';
 import {Modal,ScrollView,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {GameButton} from './GameButton';
+import {TabsV2,DisclosureV2} from './GameUiV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import type {LoadoutSkillsV2,LoadoutSkillOptionsV2} from '../core/choice-loadout-repository-v2';
@@ -18,7 +20,7 @@ export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery
  return <Modal visible presentationStyle="fullScreen" allowSwipeDismissal={false} onRequestClose={close}>
   <SafeAreaView style={s.safe} edges={['top','bottom','left','right']} accessibilityViewIsModal>
    <View style={s.row}><GameButton compact tone="secondary" title="Back" disabled={busy} onPress={close}/><Text accessibilityRole="header" style={[s.title,s.flex]}>Skills & talents</Text></View>
-   <View style={s.row}><GameButton compact tone="secondary" style={s.flex} selected={tab==='skills'} title={'Skills '+draft.activeSkills.length+'/'+options.activeSlots} onPress={()=>setTab('skills')}/><GameButton compact tone="secondary" style={s.flex} selected={tab==='talents'} title={'Talents '+spent+'/'+options.talentPoints} onPress={()=>setTab('talents')}/></View>
+   <TabsV2<'skills'|'talents'> domain="magic" active={tab} onChange={setTab} options={[{id:'skills',label:'Skills '+draft.activeSkills.length+'/'+options.activeSlots},{id:'talents',label:'Talents '+spent+'/'+options.talentPoints}]}/>
    {locked?<Text style={s.warning}>Changes locked during combat.</Text>:null}
    {needsRecovery?<View style={s.notice}><Text style={s.body} accessibilityLiveRegion="polite">Save not confirmed.</Text><GameButton compact title="Refresh" disabled={busy} onPress={onRecover}/></View>:null}
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
@@ -30,8 +32,7 @@ export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery
      {[...draft.activeSkills.filter(a=>!options.skills.some(x=>x.id===a.skillId)).map(a=><GameButton key={a.skillId} compact tone="secondary" title="Remove unavailable skill" disabled={blocked} onPress={()=>setDraft(d=>({...d,activeSkills:d.activeSkills.filter(x=>x.skillId!==a.skillId)}))}/>),...options.skills.map(x=>{
       const equipped=draft.activeSkills.find(a=>a.skillId===x.id),variant=x.variants.find(v=>v.id===equipped?.variantId),open=expanded===x.id;
       return <View key={x.id} style={s.card}><View style={s.row}><View style={s.flex}><Text style={s.body}>{x.label}</Text><Text style={s.muted}>{x.unlocked?(x.baseCooldownMs/1000)+'s base cooldown'+(equipped?' · '+(variant?.label??'Review variant'):''):'Unlocks Lv '+x.unlockLevel}</Text></View><GameButton compact tone="secondary" title={equipped?'Remove':'Equip'} selected={!!equipped} disabled={blocked||!equipped&&(!x.unlocked||draft.activeSkills.length>=options.activeSlots)} onPress={()=>setDraft(d=>toggleSkillDraftV2(d,options,x.id)??d)}/></View>
-      {equipped?<GameButton compact tone="secondary" title={open?'Hide variants':'Variants'} onPress={()=>setExpanded(open?null:x.id)}/>:null}
-      {equipped&&open?x.variants.map(v=><GameButton key={v.id} compact tone="secondary" title={v.label+(v.unlocked?'':' · Lv 20')} selected={equipped.variantId===v.id} disabled={blocked||!v.unlocked} onPress={()=>setDraft(d=>({...d,activeSkills:d.activeSkills.map(a=>a.skillId===x.id?{...a,variantId:v.id}:a)}))}/>):null}</View>;
+      {equipped?<DisclosureV2 title="Variants" expanded={open} onToggle={()=>setExpanded(open?null:x.id)}>{x.variants.map(v=><GameButton key={v.id} compact tone="secondary" title={v.label+(v.unlocked?'':' · Lv 20')} selected={equipped.variantId===v.id} disabled={blocked||!v.unlocked} onPress={()=>setDraft(d=>({...d,activeSkills:d.activeSkills.map(a=>a.skillId===x.id?{...a,variantId:v.id}:a)}))}/>)}</DisclosureV2>:null}</View>;
      })]}
     </>:<>
      <Text accessibilityRole="header" style={s.section}>TALENT POINTS</Text>
@@ -45,4 +46,4 @@ export function ChoiceLoadoutSkillsV2({initial,options,busy,locked,needsRecovery
   </SafeAreaView>
  </Modal>;
 }
-const styles=(C:ThemeColors)=>StyleSheet.create({safe:{flex:1,paddingHorizontal:spacing.md,gap:spacing.sm,backgroundColor:C.bg},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},wrap:{flexWrap:'wrap'},stack:{flexDirection:'column',alignItems:'stretch'},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},body:{...typography.bodyStrong,color:C.text},muted:{...typography.caption,color:C.muted},warning:{...typography.caption,color:C.warning},section:{...typography.caption,color:C.muted,marginTop:spacing.sm},card:{padding:spacing.sm,gap:spacing.xs,borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,backgroundColor:C.panel},content:{gap:spacing.sm,paddingBottom:spacing.sm},footer:{gap:spacing.sm,borderTopWidth:1,borderColor:C.line,paddingVertical:spacing.sm},notice:{gap:spacing.xs,padding:spacing.sm,backgroundColor:C.warningSurface,borderRadius:radii.sm}});
+const styles=(C:ThemeColors)=>StyleSheet.create({safe:{flex:1,paddingHorizontal:spacing.md,gap:spacing.sm,backgroundColor:C.bg},row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},wrap:{flexWrap:'wrap'},stack:{flexDirection:'column',alignItems:'stretch'},flex:{flex:1,minWidth:0},title:{...typography.title,color:C.text},body:{...typography.bodyStrong,color:C.text},muted:{...typography.caption,color:C.muted},warning:{...typography.caption,color:C.warning},section:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic'),marginTop:spacing.sm},card:{paddingVertical:spacing.sm,gap:spacing.xs,borderBottomWidth:1,borderColor:C.line},content:{gap:spacing.sm,paddingBottom:spacing.sm},footer:{gap:spacing.sm,borderTopWidth:1,borderColor:C.line,paddingVertical:spacing.sm},notice:{gap:spacing.xs,padding:spacing.sm,backgroundColor:C.warningSurface,borderRadius:radii.sm}});

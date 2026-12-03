@@ -1,0 +1,7 @@
+# UI 2.0 — passes 03–04, shared components and combat build pilot
+
+Implemented presentation-only SectionV2, TabsV2, DisclosureV2 and StatStripV2. Neutral flat section dividers, domain accent headings, readable selected states, explicit accessibility roles, 44 dp touch targets and larger-text wrapping. Continue using GameButton for actual mutations to preserve pending and tap behavior. No global legacy component changes.
+
+Local combat build: clear active skill/talent/signature summary, early accessible tabs, overview-only mastery/resource panels, resource explanation collapsed, flat specialization/equipment/skill lists, compact talent action wrapping and labeled refund/add. Locked skills can be inspected but not equipped. Connected skill editor now uses shared tabs and expandable variants; connected loadout list uses lighter dividers and accessible passive progress. Existing repository, revision, eligibility, save/recovery and draft rules unchanged. No new stat or CP values.
+
+Remaining: full character overview (equipment, class sync, Faith and mastery links), native verification of narrow and large text layouts, translation, integration with actual combat state and server-read models. Pass 04 is a pilot, not completed character redesign. Existing live routing untouched. Run from apps/mobile: node tests/ui-v2-build-components.cjs and node tests/skills-v2-preview-ui.cjs; full typecheck and native validation required.

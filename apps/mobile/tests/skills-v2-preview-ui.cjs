@@ -12,7 +12,8 @@ assert.match(content,/SKILLS_V2_PUBLIC_ENABLED=false/,'Preview must default to p
 assert.doesNotMatch(app,/SkillsV2PreviewScreen/,'Preview must not be routed in live app');
 assert.match(screen,/DEVELOPMENT PREVIEW · No live character changes/);
 assert.match(screen,/useGameTheme/);
-assert.match(screen,/accessibilityRole="tablist"/);
+assert.match(screen,/<TabsV2<Tab>/);
+assert.match(fs.readFileSync(path.join(root,'src/components/GameUiV2.tsx'),'utf8'),/accessibilityRole="tablist"/);
 assert.match(screen,/minHeight:44/);
 assert.match(screen,/signatureIds/,'Signature slots must be represented');
 assert.match(content,/CLASS_STYLE_V2/,'18 specialization effects must be explained');

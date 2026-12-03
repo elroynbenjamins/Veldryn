@@ -1,13 +1,16 @@
 /** Compare fixed story boss profiles across matched builds and seeds. No automatic balance activation. */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const profiles=['baseline','hp80','attack80','hp85attack90','hp90attack85'];
+const core=process.argv[2]==='--core';
+const profiles=core?['baseline']:['baseline','hp80','attack80','hp85attack90','hp90attack85'];
+const gearPolicy=core?'core-roll-v1':'synthetic-v1';
 const seeds=[0,1,2,3,4],data=new Map();
-for(const path of process.argv.slice(2)){
+for(const path of process.argv.slice(core?3:2)){
  const lines=readFileSync(path,'utf8').split(/\r?\n/).filter(l=>l.startsWith('REGIONAL_LAUNCH_PREPARATION '));
  assert.equal(lines.length,1,path);
  const d=JSON.parse(lines[0].slice('REGIONAL_LAUNCH_PREPARATION '.length));
  assert.equal(d.boss,'BOSS_003');assert.equal(d.pressureBps,10000);
+ assert.equal(d.gearPolicy,gearPolicy);assert.equal(d.setEffectsEnabled,false);
  assert.equal(d.potionProfile,'riverheart3');assert.equal(d.potionConfig.quantity,3);
  assert(profiles.includes(d.tuningProfile)&&seeds.includes(d.seedIndex));
  assert.equal(d.releaseBalanceApproved,false);assert.equal(d.rows.length,162);
@@ -42,7 +45,7 @@ const summary=profiles.map(profile=>{
   totalWins:rows.reduce((s,r)=>s+r.wins,0),totalCases:rows.length*seeds.length,
   medianDamageVictoryMs:damage[Math.floor(damage.length/2)]??null,byClass};
 });
-console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_APPROVED',releaseBalanceApproved:false,profiles,seedCount:5,
+console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_APPROVED',releaseBalanceApproved:false,gearPolicy,setEffectsEnabled:false,profiles,seedCount:5,
  allocatedCases:profiles.length*seeds.length*162,commonQ75Cases:profiles.length*seeds.length*54,
  robustDefinition:'Same fixed Q75 common specialization and path wins at least 4/5 deterministic seeds with <=3 Riverheart draughts.',
  summary,limits:'Synthetic role baselines, candidate gear, no live acquisition/roll authority; seed outcomes are not population probabilities. No automatic profile selection or boss stat changes.'},null,2));

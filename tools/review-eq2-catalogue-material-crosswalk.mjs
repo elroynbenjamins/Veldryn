@@ -88,6 +88,10 @@ export const ENTRY_POOLS={
 // Reuse existing candidate materials and avoid universal raw dependencies.
 // Historical pools remain available for exact before/after demand comparison.
 export const LAUNCH_COMPONENT_POOLS={
+ 2:{
+  cloth:['EQ2_THORN_CLOTH','EQ2_IRONWOOD_PLANK','EQ2_WISP_POLISH'],
+  arcane:['EQ2_IRONWOOD_PLANK','EQ2_WISP_POLISH','EQ2_THORN_CLOTH'],
+ },
  3:{
   plate:['SUNSTONE_INGOT','EQ2_TREATED_DUNEWOOD','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_LEATHER'],
   cloth:['EQ2_DUNE_CLOTH','EQ2_DUNE_BOWSTRING','SUNSCALE'],
@@ -97,7 +101,7 @@ export const LAUNCH_COMPONENT_POOLS={
  },
  4:{
   leather:['EQ2_SUNSCAR_LEATHER','EQ2_MIRAGE_THREAD','EQ2_SHELL_LAMINATE','CHARBARK'],
-  cloth:['EQ2_DUNE_CLOTH','EQ2_MIRAGE_THREAD','EQ2_REED_BINDING','MIRAGE_BLOOM'],
+  cloth:['EQ2_SOULWEAVE_CLOTH','EQ2_MIRAGE_THREAD','EQ2_REED_BINDING','MIRAGE_BLOOM'],
   ranged:['EQ2_TREATED_DUNEWOOD','EQ2_FEATHER_FLETCHING','EQ2_SUNSCAR_LEATHER','EQ2_VENOM_TREATED_GRIP'],
  },
  5:{

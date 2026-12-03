@@ -10,7 +10,7 @@ includes('request.current++','selection and unmount must invalidate in-flight re
 includes('version===request.current','outdated fetch responses must be discarded');
 includes('if(next===board)return;','reselecting a board must not erase current standings');
 includes('if(value===group)return;','reselecting a category must preserve the current board');
-includes('if(next.board!==board||!Array.isArray(next.entries)||next.entries.some(entry=>','reject mismatched or invalid server responses');
+includes('if(value.board!==board||!Array.isArray(value.entries)||value.entries.some(entry=>','reject mismatched or invalid server responses');
 includes('setError(st("Could not load Rankings."))','request errors must be localized and avoid raw backend details');
 includes('splitRankingDisplay(activeSnapshot?.entries??[],page)','podium and regular rows must use the tie-safe shared projector');
 assert.ok(pager.includes('entry.rank>=1&&entry.rank<=3')&&pager.includes('podium.length<3')&&pager.includes('remaining.push(entry)'),'podium must only highlight actual official top-three ranks without promoting privacy-filtered entries or dropping ties');
@@ -37,14 +37,14 @@ includes('st("Updated {time}"','timestamp must come from the authoritative snaps
 includes('new Date(activeSnapshot.generatedAtMs)','last-updated label must use the server timestamp');
 includes('!activeSnapshot&&rankingsOnlineConfigured?<GameButton','empty failed requests must provide a direct retry');
 includes('entry.rank===1&&s.firstPlaceCard','only official rank one gets leader treatment');
-includes('next.entries.some(entry=>','reject malformed server rows gracefully');
+includes('value.entries.some(entry=>','reject malformed server rows gracefully');
 includes('entry.rank<1','invalid or missing official rank must be rejected');
 includes('Server-ranked · Privacy protected','trust note must remain visible without opening help');
 const flags=readFileSync(new URL('../src/core/release-flags.ts',import.meta.url),'utf8');
 assert.ok(flags.includes('export const RANKINGS_RELEASED=false;'),'Rankings must remain hidden from all player navigation');
 includes('setLoadedPage(page)','a response must be bound to its source page');
 includes('const inFlight=useRef<PendingRankingRead|null>(null)','Rankings must retain a request-ownership slot');
-includes("const scope=board+':'+page",'request dedupe must be scoped to the selected board and page');
+includes("const scope=rankingReadKey(accountId,board,page)",'request dedupe must be scoped to the selected board and page');
 includes('rankingCanStartRead(inFlight.current,scope,Date.now())','background polling must obey the tested single-flight policy');
 includes('if(inFlight.current?.version===version)inFlight.current=null','only the owned request may release the single-flight slot');
 includes('if(version===request.current)setLoading(false)','stale reads must never clear a newer spinner');

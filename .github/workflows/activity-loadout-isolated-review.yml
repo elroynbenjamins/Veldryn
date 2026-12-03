@@ -26,6 +26,7 @@ on:
       - '.github/workflows/activity-loadout-isolated-review.yml'
   pull_request:
     paths:
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'apps/mobile/src/core/activity-loadout-*.ts'
       - 'apps/mobile/src/core/faith*.ts'
       - 'apps/mobile/src/core/permanent-boosts.ts'

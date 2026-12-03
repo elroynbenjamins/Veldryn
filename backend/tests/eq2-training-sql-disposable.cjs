@@ -101,7 +101,7 @@ async function run(){
   await assert.rejects(()=>cancelTrainingPilot(db,owner,'finish',finish.job.finishesAtMs),/job_completed/);
   // Compare exact no-modifier yield with the existing isolated gathering reference.
   const {makeReviewSnapshot,previewClaim}=await import('../../tools/gathering-v2-settlement-review.mjs');
-  const key='disposable-training-gather-fixture-key',gatherStart=5000000;
+  const key='disposable-training-gather-fixture-key';let gatherStart=5000000;
   for(const s of TRAINING_GATHER_SOURCES){
    const ref=gathering.resources.find(r=>r.itemId===s.draftItemId);
    assert(ref);assert.equal(ref.source.candidateNodeId,s.nodeId);assert.equal(ref.preview.seconds,s.seconds);
@@ -141,7 +141,8 @@ async function run(){
     const before=await bal(recipe.output);
     await claim(v.job.requestId,v.job.finishesAtMs);
     assert.equal(await bal(recipe.output),before+1);
-   }
+    gatherStart=v.job.finishesAtMs+1000;
+   }else gatherStart=stop+1000;
   }
   console.log('PASS: partial cancellation refunds, terminal replay, six canonical gathering sources, exact reference yield, activity exclusion and gathered-stock processing');
   console.log('PASS: five canonical training recipes, Frostmarch source identity, 16 retries, atomic reservation and XP/output claim, ownership and restart');

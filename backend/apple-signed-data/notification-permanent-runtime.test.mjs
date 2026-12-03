@@ -19,7 +19,7 @@ function fixture(){
  const calls=[];
  const state={task:{...task},ownerKnown:true,ownerFenced:false,
   signedTx:{...tx},settlementCommit:'COMMIT',providerFailure:false,preflightFailure:false};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,writerIdentityVerified:true,
   permanentSettlementVerified:true,providerVerified:true,verifierReady:true};
  const db={query:async(sql,args)=>{
   calls.push(['ownerRead',args]);
@@ -46,6 +46,14 @@ function fixture(){
   },
   release:discard=>calls.push(['release',discard])
  }}};
+ // Separate mock connection with an independently attested writer identity.
+ const settlementPool={connect:async()=>{
+  const conn=await pool.connect();
+  return {...conn,async query(sql,args){
+   if(sql.includes('current_user::text'))return {rows:state.writerIdentity??[{role_name:'veldryn_apple_permanent_writer_candidate',login_name:'veldryn_apple_permanent_writer_login'}]};
+   return conn.query(sql,args);
+  }};
+ }};
  const preflightPool={connect:async()=>({
   async query(sql,args){
    if(sql.includes('current_user::text'))return {rows:[{
@@ -70,8 +78,8 @@ function fixture(){
   renewal:async()=>{throw Error('NO_RENEWAL_FOR_PERMANENT')}
  };
  const create=()=>createAppleSandboxPermanentNotificationWorker({
-  config,db,pool,preflightPool,provider,verifier,now:()=>now});
- return {calls,state,config,db,pool,preflightPool,provider,verifier,create};
+  config,db,pool,preflightPool,settlementPool,provider,verifier,now:()=>now});
+ return {calls,state,config,db,pool,preflightPool,settlementPool,provider,verifier,create};
 }
 test('real composed permanent worker claims only transaction tasks and commits ledger before finish',async()=>{
  const x=fixture();assert.deepEqual(await x.create().runOnce(),{status:'done'});
@@ -139,11 +147,27 @@ test('same read/write pool or missing preflight grants cannot construct worker',
 test('incomplete staging attestation disables composed worker before any network call',()=>{
  const x=fixture();
  for(const patch of [{workerReleased:false},{providerVerified:false},
-  {permanentSettlementVerified:false},{preflightVerified:false},{verifierReady:false},
+  {permanentSettlementVerified:false},{preflightVerified:false},{writerIdentityVerified:false},{verifierReady:false},
   {supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
-   config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,provider:x.provider,
+   config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,settlementPool:x.settlementPool,provider:x.provider,
    verifier:x.verifier,now:()=>now}),/DISABLED/);
  }
  assert.equal(x.calls.length,0);
+});
+
+test('a missing or aliased writer pool fails before claiming work',()=>{
+ const x=fixture();
+ for(const settlementPool of [undefined,x.pool,x.preflightPool,x.db]){
+  assert.throws(()=>createAppleSandboxPermanentNotificationWorker({
+   config:x.config,db:x.db,pool:x.pool,preflightPool:x.preflightPool,settlementPool,
+   provider:x.provider,verifier:x.verifier,now:()=>now}),/DISABLED/);
+ }
+ assert.equal(x.calls.length,0);
+});
+test('a privileged or wrong writer identity cannot settle or finish as done',async()=>{
+ const x=fixture();x.state.writerIdentity=[{role_name:'postgres',login_name:'postgres'}];
+ assert.deepEqual(await x.create().runOnce(),{status:'review'});
+ assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
+ assert.equal(x.calls.find(c=>c[0]==='finish')[1][3],'review');
 });

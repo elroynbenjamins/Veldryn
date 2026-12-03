@@ -27,7 +27,7 @@ async function load(sql:StarterSqlTransaction,p:StarterPrincipal,requestId:strin
  return row;
 }
 export async function reserveTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipal,request:{recipeId:string;batches:number;requestId:string},now:number){
- if(!id(request.requestId)||!id(request.recipeId)||!int(request.batches)||request.batches<1||request.batches>100)fail('invalid_request');
+ if(!id(request.requestId)||!id(request.recipeId)||!int(request.batches)||request.batches<1||request.batches>3375)fail('invalid_request');
  return db.transaction(async sql=>{
   await lockOwner(sql,p,now);
   const old=await load(sql,p,request.requestId);
@@ -40,7 +40,7 @@ export async function reserveTrainingPilot(db:StarterSqlDatabase,p:StarterPrinci
   const batches=request.batches,job:Job={policy:TRAINING_POLICY,...p,requestId:request.requestId,recipeId:recipe.id,batches,
    input:recipe.input,inputQuantity:recipe.quantity*batches,output:recipe.output,outputQuantity:batches*recipe.outputQuantity,
    gold:recipe.gold*batches,xp:recipe.xp*batches,startedAtMs:now,finishesAtMs:now+recipe.seconds*1000*batches};
-  if(!int(job.finishesAtMs))fail('invalid_duration');
+  if(!int(job.finishesAtMs)||job.finishesAtMs-now>108000000)fail('invalid_duration');
   // No double-queue or spend: same owner lock and unique active job constraint.
   const active=await sql.query('select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status=\'reserved\'',[p.characterId]);
   if(active.rows.length)fail('active_job');

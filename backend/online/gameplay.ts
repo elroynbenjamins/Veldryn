@@ -1,3 +1,5 @@
+import {COMPACT_WIRE_MODE_V1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../apps/mobile/src/core/compact-gameplay-wire-v1';
+import {encodeGameplayWireV1,matchingWireBaselineV1} from './compact-gameplay-wire-v1';
 import {executeUltraLuxeFullSetCommand,FullSetCommandError} from './ultra-luxe-full-set-command';
 import {ULTRA_LUXE_FULL_SET_COMMAND,ULTRA_LUXE_REQUEST_PREFIX,canonicalUltraLuxeCollection} from '../../apps/mobile/src/core/ultra-luxe-full-set-command';
 import {reconcileAccountProfileIcon} from '../../apps/mobile/src/core/profile-icons';
@@ -21,6 +23,7 @@ import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
 export interface GameplayServices{
+ compactSnapshotWireV1?:boolean;
  authenticate(token:string):Promise<string|null>;
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
@@ -34,7 +37,7 @@ export interface GameplayServices{
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 interface LoadedGame {ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
-const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
+const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
 function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
@@ -61,6 +64,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   if(!bearer)return json({error:'auth_required'},401);
   const player=await authenticatePlayer(bearer);if(!player)return json({error:'invalid_session'},401);
   const {accountId,adminQa}=player;
+  const compactWire=services.compactSnapshotWireV1===true&&!adminQa&&request.headers.get(COMPACT_WIRE_HEADER_V1)===COMPACT_WIRE_MODE_V1;
+  const knownWireToken=compactWire?request.headers.get(COMPACT_WIRE_TOKEN_HEADER_V1):null;
   // Private, explicitly requested read. Never include a Chronicle in normal
   // gameplay snapshots, command receipts, or public calendar responses.
   const remembranceRead=new URL(request.url).searchParams.get('view');
@@ -158,13 +163,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     }catch{/* Fail closed: no unverified XP or gathering-speed bonus. */}}})(),
    ]);
   }
-  if(!body||!command)return json({state,version:loaded.version,serverNow:loaded.serverNow,accountId});
+  const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
+   if(!body||!command)return json(compactWire?await encodeGameplayWireV1(readSnapshot,accountId,knownWireToken,null,false,hash):readSnapshot);
   if(body.expectedVersion!==loaded.version){
    // Another request may commit this key between the first receipt read and state read.
    const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
   }
+  // Compare the exact projected baseline before any command can mutate state.
+  const wireBase=compactWire?await matchingWireBaselineV1(readSnapshot,accountId,knownWireToken,hash):null;
   if(command.type==='roster_delete'){
    const characterId=(command.args as {id:string}).id;
    const guard=await services.rpc<{blocked:boolean;reason?:string}>('character_delete_coop_guard_server_v1',{p_account_id:accountId,p_character_id:characterId});
@@ -218,6 +226,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // verified no-op. Do not send a database request for an unrelated command.
   if(contributions.length>0)try{await services.rpc('guild_quest_record_contributions_v1',{p_account_id:accountId,p_contributions:contributions.map(e=>({...e,units:(e as typeof e&{questUnits?:number}).questUnits??e.units}))});}catch{/* Quest telemetry must not invalidate an already committed gameplay action. */}
   await recordOutcome('committed');
-  return json(committed);
+  // Compact only the HTTP response after the full authoritative receipt commits.
+  // Earlier replay/conflict/private-view branches retain their existing wire shapes.
+  return json(compactWire?await encodeGameplayWireV1(committed,accountId,knownWireToken,wireBase,true,hash):committed);
  }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
 };}

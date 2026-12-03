@@ -18,6 +18,7 @@ export function evaluateCapture(capture,policy){
   if(s.reportedResponseBytes>policy.maxKnownResponseBytes)reasons.push('response byte ceiling exceeded');
  }
  if(!Array.isArray(s.rows))reasons.push('missing request groups');
+ else if(s.rows.some(row=>!row||typeof row.operation!=='string'||!integer(row.count)))reasons.push('invalid request groups');
  else if(policy.operationLimits!==undefined){
   if(s.evictedGroups)reasons.push('incomplete operation coverage');
   if(!policy.operationLimits||typeof policy.operationLimits!=='object'||Array.isArray(policy.operationLimits))reasons.push('invalid operation limits');

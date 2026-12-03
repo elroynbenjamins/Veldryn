@@ -1,0 +1,101 @@
+name: Private 2.0 consolidated candidate validation
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ui-v2-consolidated-candidate.yml'
+      - 'tools/v2_reconciliation_plan.py'
+      - 'tools/test_v2_reconciliation_plan.py'
+      - 'apps/mobile/**'
+      - 'backend/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile-inventory:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
+    runs-on: ubuntu-latest
+    env:
+      CORE_SHA: 8c270608679c944fd42c8493b85b9f5ae7199368
+      COMMON_SHA: ab68226128b19bd3b8409eb488a51e3c37674869
+      UI_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.UI_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 tools/test_v2_reconciliation_plan.py
+      - name: Fetch pinned newer core and compare entire tracked trees
+        run: |
+          git cat-file -e "$CORE_SHA^{commit}" || git fetch --no-tags origin "$CORE_SHA"
+          test "$(git rev-parse HEAD)" = "$UI_SHA"
+          python3 tools/v2_reconciliation_plan.py --ui "$UI_SHA" --core "$CORE_SHA" --common "$COMMON_SHA" --out reconciliation-plan.json | tee reconciliation-summary.txt
+      - name: Preview merge conflicts without applying merge
+        shell: bash
+        run: |
+          set +e
+          git merge-tree --write-tree --name-only "$UI_SHA" "$CORE_SHA" > merge-preview.txt 2>&1
+          code=$?
+          set -e
+          cat merge-preview.txt
+          echo "merge-tree exit=$code" >> "$GITHUB_STEP_SUMMARY"
+          test "$code" -le 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-reconciliation-plan
+          path: |
+            reconciliation-plan.json
+            reconciliation-summary.txt
+            merge-preview.txt
+          if-no-files-found: error
+  source-compile:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: mobile
+            directory: apps/mobile
+            config: tsconfig.json
+          - scope: mobile-core
+            directory: apps/mobile
+            config: tsconfig.core.json
+          - scope: backend
+            directory: backend
+            config: tsconfig.json
+          - scope: online
+            directory: backend
+            config: tsconfig.online.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Compile exact source independently of committed Edge parity
+        shell: bash
+        run: |
+          set -o pipefail
+          git rev-parse HEAD > source-revision.txt
+          pnpm --dir "${{ matrix.directory }}" exec tsc --noEmit --pretty false -p "${{ matrix.config }}" 2>&1 | tee source-compile.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidated-compile-${{ matrix.scope }}
+          path: |
+            source-revision.txt
+            source-compile.log
+          if-no-files-found: warn

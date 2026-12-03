@@ -6,6 +6,7 @@ on:
       - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
       - 'apps/mobile/src/content/equipment-v2-*.ts'
       - 'apps/mobile/tests/equipment-browser-v2-preview.ts'
+      - 'apps/mobile/tsconfig.equipment-v2-preview.json'
       - '.github/workflows/equipment-v2-browser-preview.yml'
   workflow_dispatch:
 jobs:
@@ -30,8 +31,8 @@ jobs:
       - run: pnpm --dir ../../backend install --frozen-lockfile
       - name: Run isolated canonical catalog regression
         run: |
-          node node_modules/typescript/lib/tsc.js --ignoreConfig --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --esModuleInterop --resolveJsonModule --ignoreDeprecations 6.0 --typeRoots ../../backend/node_modules/@types --types node --rootDir src/.. --outDir .eq2-browser-build tests/equipment-browser-v2-preview.ts
-          node .eq2-browser-build/tests/equipment-browser-v2-preview.js
+          node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-preview.json
+          node .eq2-browser-build/apps/mobile/tests/equipment-browser-v2-preview.js
       - name: Verify the browser stays detached from production routes
         run: |
           if grep -R -n 'EquipmentCraftingV2CataloguePreview\|equipment-browser-v2-preview' App.tsx src/screens; then exit 1; fi

@@ -149,10 +149,16 @@ export function eventProjectChoice(state:GameState,eventId:string){const event=l
 export function eventDailyFestivalBlessing(state:GameState,nowMs=Date.now()){const event=activeLiveEvent(state,nowMs);if(!event)return undefined;const startDay=Date.parse(new Date(event.runtime.startsAtMs).toISOString().slice(0,10)+'T00:00:00.000Z'),today=Date.parse(utcDayKey(nowMs)+'T00:00:00.000Z'),eventDay=Math.max(1,Math.floor((today-startDay)/86400_000)+1);return defineDailyFestivalBlessing(event.definition,eventDay);}
 /** Faith's event blessing applies only to common event currency from completed
  * activity units: not fixed gifts, weekly prizes, prestige or event shop costs. */
-export function eventEffectiveDropRate(state:GameState,eventId:string,source:EventActivitySource,nowMs=Date.now()){
+/** Scale Frostfall ordinary kills using the authoritative authored enemy level, not player level or client input. */
+export function frostfallCombatReputationMultiplier(enemyLevel=1){
+ const level=Number.isFinite(enemyLevel)?Math.max(1,Math.min(75,Math.floor(enemyLevel))):1;
+ return 1+(level-1)/10;
+}
+export function eventEffectiveDropRate(state:GameState,eventId:string,source:EventActivitySource,nowMs=Date.now(),enemyLevel=1){
  const event=liveEventDef(eventId);if(!event)return 0;
  const blessing=eventDailyFestivalBlessing(state,nowMs),blessingMultiplier=blessing?.source===source?1+blessing.bonusBps/10000:1;
- return event.dropRates[source]*(eventProjectChoice(state,eventId)?.dropMultipliers?.[source]??1)*blessingMultiplier*(1+eventCurrencyBonusBps(state,eventId,nowMs)/10000);
+ const enemyMultiplier=eventId===FROSTFALL_2026_EVENT_ID&&source==='combat'?frostfallCombatReputationMultiplier(enemyLevel):1;
+ return event.dropRates[source]*(eventProjectChoice(state,eventId)?.dropMultipliers?.[source]??1)*blessingMultiplier*(1+eventCurrencyBonusBps(state,eventId,nowMs)/10000)*enemyMultiplier;
 }
 export function eventContributionValue(state:GameState,eventId:string,spent:number){const multiplier=eventProjectChoice(state,eventId)?.contributionMultiplier??1;return Math.max(0,Math.floor(spent*multiplier));}
 /** Account-wide Frostfall crafting allowance. All completed recipes still count toward contracts and normal crafting rewards. */
@@ -161,15 +167,15 @@ export function frostfallCraftReputationUnitsRemaining(state:GameState,eventId:s
  const completed=state.account.eventPeriodActivityById?.[`${eventId}:day:${utcDayKey(nowMs)}`]?.crafting??0;
  return Math.max(0,FROSTFALL_DAILY_CRAFT_REPUTATION_LIMIT-Math.max(0,Math.floor(completed)));
 }
-function eventDropQuantity(state:GameState,source:EventActivitySource,units:number,nowMs:number){
+function eventDropQuantity(state:GameState,source:EventActivitySource,units:number,nowMs:number,enemyLevel=1){
  const event=activeLiveEvent(state,nowMs);if(!event||units<=0)return 0;
  const credited=source==='crafting'&&event.definition.visualKey==='frostfall'?Math.min(units,frostfallCraftReputationUnitsRemaining(state,event.definition.id,nowMs)):units;
- const expected=credited*eventEffectiveDropRate(state,event.definition.id,source,nowMs),whole=Math.floor(expected),fraction=expected-whole;
+ const expected=credited*eventEffectiveDropRate(state,event.definition.id,source,nowMs,enemyLevel),whole=Math.floor(expected),fraction=expected-whole;
  return whole+(random01(`${state.character?.id}:${event.definition.id}:${source}:${nowMs}`,0)<fraction?1:0);
 }
 /** Credit completed units at their earned time, including when returning after an event ends.
  * Group by UTC day so blessings and daily/weekly meters use the earning period. */
-export function timedEventRewards(state:GameState,source:EventActivitySource,completedAtMs:readonly number[]):Pick<RewardBundle,'eventDrops'|'eventDiscoveries'>{
+export function timedEventRewards(state:GameState,source:EventActivitySource,completedAtMs:readonly number[],enemyLevel=1):Pick<RewardBundle,'eventDrops'|'eventDiscoveries'>{
  const runtime=state.account.liveEvent;
  if(!runtime?.enabled||!liveEventDef(runtime.eventId))return {eventDrops:[],eventDiscoveries:[]};
  const days=new Map<string,{units:number;at:number}>();
@@ -180,7 +186,7 @@ export function timedEventRewards(state:GameState,source:EventActivitySource,com
  }
  const definition=liveEventDef(runtime.eventId)!,eventDrops:NonNullable<RewardBundle['eventDrops']>=[],discoveries=new Map<string,NonNullable<RewardBundle['eventDiscoveries']>[number]>();
  for(const {units,at} of days.values()){
-  eventDrops.push({eventId:definition.id,currencyId:definition.currencyId,name:definition.currencyName,quantity:eventDropQuantity(state,source,units,at),source,units,recordedAtMs:at});
+  eventDrops.push({eventId:definition.id,currencyId:definition.currencyId,name:definition.currencyName,quantity:eventDropQuantity(state,source,units,at,enemyLevel),source,units,recordedAtMs:at});
   for(const find of activityEventDiscoveries(state,source,units,at)){const prior=discoveries.get(find.discoveryId);discoveries.set(find.discoveryId,{...find,quantity:(prior?.quantity??0)+find.quantity});}
  }
  return {eventDrops,eventDiscoveries:[...discoveries.values()]};

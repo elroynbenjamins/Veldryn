@@ -1,5 +1,6 @@
 import {createCharacter,newGame,previewActivityReward,startCombat} from '../src/core/game';
 import {liveEventDef} from '../src/content/live-events';
+import {MONSTERS} from '../src/content/monsters';
 import {EQUIPMENT_MAIN_RESOURCE_BUNDLES} from '../src/content/equipment-main-resource-shop';
 import {equipmentShopTierUnlocked} from '../src/core/equipment-shop-tier-unlock';
 import {COMBAT_COMPANIONS} from '../src/content/combat-companions';
@@ -7,7 +8,7 @@ import {unlockCombatCompanion} from '../src/core/combat-companions';
 import {canUseProfileCosmetic,profileCosmeticReleased} from '../src/core/profile-cosmetics';
 import {profileRewardSource} from '../src/core/profile-customization';
 import {executeGameCommand} from '../src/core/game-commands';
-import {EVENT_BOND_CANDY_MATERIAL_CAP,eventBondCandyMaterialUses,canAnnounceLiveEventStart,acceptEventContract,activeLiveEvent,applyEventDiscoveries,applyEventDrops,chooseEventProject,claimAllEventMilestones,claimEventDailyGift,claimEventDiscovery,claimEventReward,consumeEventCandy,availableEventRepeatCaches,eventCandyStatus,eventCollectionJournal,eventContractBoard,eventDailyGift,eventEffectiveDropRate,grantEventActivity,timedEventRewards,frostfallCraftReputationUnitsRemaining,eventLifecycle,eventPrestigeBalance,eventProgress,eventRewardClaimed,eventRewardOwned,eventShopOffers,eventOfferPurchaseCount,purchaseEventOffer,setLocalEventEnabled} from '../src/core/live-events';
+import {EVENT_BOND_CANDY_MATERIAL_CAP,eventBondCandyMaterialUses,canAnnounceLiveEventStart,acceptEventContract,activeLiveEvent,applyEventDiscoveries,applyEventDrops,chooseEventProject,claimAllEventMilestones,claimEventDailyGift,claimEventDiscovery,claimEventReward,consumeEventCandy,availableEventRepeatCaches,eventCandyStatus,eventCollectionJournal,eventContractBoard,eventDailyGift,eventEffectiveDropRate,frostfallCombatReputationMultiplier,grantEventActivity,timedEventRewards,frostfallCraftReputationUnitsRemaining,eventLifecycle,eventPrestigeBalance,eventProgress,eventRewardClaimed,eventRewardOwned,eventShopOffers,eventOfferPurchaseCount,purchaseEventOffer,setLocalEventEnabled} from '../src/core/live-events';
 
 function ok(condition:boolean,message:string){if(!condition)throw new Error(message);}
 
@@ -252,3 +253,21 @@ ok(eventProgress(next,frostId)===capProgress+cross[1].quantity,'Offline reward s
 // Verify the cap is shared by the same account even when the active character changes.
 const otherCharacter={...noExtra,character:{...noExtra.character!,id:'frostfall-other-character'}};
 ok(eventProgress(grantEventActivity(otherCharacter,'crafting',balanceAt+3,20),frostId)===capProgress,'Switching characters cannot reset the account-wide allowance');
+
+// Frostfall ordinary kills use the authoritative monster level, including offline settlement.
+const levelAt=Date.UTC(2026,11,5,12),levelState={...capState,account:{...capState.account,eventProgressById:{[frostId]:0},eventCurrencyBalanceById:{[frostId]:0}}};
+const moss=MONSTERS.find(m=>m.id==='MOSS_RAT')!,rime=MONSTERS.find(m=>m.id==='RIME_STALKER')!;
+const killsAt=Array.from({length:1000},(_,i)=>levelAt+i*1000);
+const lowRate=eventEffectiveDropRate(levelState,frostId,'combat',levelAt,moss.level),highRate=eventEffectiveDropRate(levelState,frostId,'combat',levelAt,rime.level);
+ok(Math.abs(highRate/lowRate-7.4)<1e-9,'Rime Stalker receives 7.4x the starter-enemy rate');
+ok(frostfallCombatReputationMultiplier(1)===1&&frostfallCombatReputationMultiplier(25)===3.4&&frostfallCombatReputationMultiplier(75)===8.4,'Enemy scaling increases across the released region levels');
+ok(frostfallCombatReputationMultiplier(1000)===8.4&&frostfallCombatReputationMultiplier(NaN)===1&&frostfallCombatReputationMultiplier(-10)===1,'Enemy-level scaling is bounded and fails safely');
+const lowDrops=timedEventRewards(levelState,'combat',killsAt,moss.level).eventDrops!,highDrops=timedEventRewards(levelState,'combat',killsAt,rime.level).eventDrops!;
+ok(lowDrops.length===1&&highDrops.length===1&&lowDrops[0].units===1000&&highDrops[0].units===1000,'Weekly kill progress remains one unit per actual kill');
+ok(Math.abs(lowDrops[0].quantity-1000*lowRate)<1&&Math.abs(highDrops[0].quantity-1000*highRate)<1,'Offline currency and reputation use the same level-aware rate');
+const levelSettled=applyEventDrops(levelState,highDrops);
+ok(eventProgress(levelSettled,frostId)===highDrops[0].quantity&&levelSettled.account.eventCurrencyBalanceById?.[frostId]===highDrops[0].quantity,'Higher-level kill credits settle to both balances once');
+ok(eventEffectiveDropRate(levelState,frostId,'gathering',levelAt,65)===eventEffectiveDropRate(levelState,frostId,'gathering',levelAt,1),'Enemy levels cannot change gathering rates');
+ok(eventEffectiveDropRate(state,eventId,'combat',t0,65)===eventEffectiveDropRate(state,eventId,'combat',t0,1),'Other festivals retain their existing kill rates');
+const holidayAt=Date.UTC(2026,11,24,12);
+ok(Math.abs(eventEffectiveDropRate(levelState,frostId,'combat',holidayAt,65)/eventEffectiveDropRate(levelState,frostId,'combat',holidayAt,1)-7.4)<1e-9,'Christmas promotion preserves level scaling');

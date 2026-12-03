@@ -1,0 +1,10 @@
+# Weekly zone boss transactional ledger — disposable PostgreSQL review
+Depends on #2327 (loot model) and merged #2322 (weekly policy).
+No Supabase migration, production credentials, real item grants, mobile routing, or gameplay activation.
+ 
+- A synthetic ownership and eligibility registry binds an immutable reservation to account, character, boss and UTC Monday week.
+- Quota: 3 victories per character/boss/week, enforced at reservation and settlement. Failed encounters do not count, but applicable cooldown remains. One unresolved boss reservation per character across the fixture. The actual global activity controller and abandoned-run recovery still need integration.
+- Account-level transaction advisory lock serializes all fixture claims and shared boss-specific pity; unique receipt identity and immutable terminal fixture support idempotent retry. Completed receipt returns its exact prior preview, without rerolling or changing pity. The trusted test service accepts a synthetic clock; production MUST use server time and verified engine replay, not expose these inputs.
+- Gem and equipment preview pity at 12 and 15 eligible wins, respectively, use the candidate loot model; no actual item or entitlement is delivered. Terminal hit booleans are synthetic test evidence, not RNG or player input. Existing live pity import rules, random seed authority and rate signoff are still required.
+- The PG17 harness exercises 27 wins across the roster, rejected fourth wins, ownership and unlocks, restricted roles, failed battle, cooldown, Monday rollover with original week attribution, pity sharing across characters, separate bosses, eight concurrent settlement retries, injected rollback and concurrent distinct reservation attempts.
+- Future production adapter: canonical account save transaction lock and character ownership; authoritative boss completion and global activity reservation; exactly-once gold/XP/material/item/inbox and pity commit in same transaction; legacy cap/pity migration rehearsal; versioned server projection/UI; test-only schema never promoted. No extra reward claim endpoint from this fixture.

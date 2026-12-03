@@ -16,6 +16,8 @@ on:
       - 'backend/src/server/equipment/gems/gem-catalog-v2-review.ts'
       - 'backend/tsconfig.json'
       - 'backend/tsconfig.equipment-v2-foundation.json'
+      - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-starter-materials/**'
       - 'tools/choice-equipment-source-review.mjs'
       - 'tools/test-choice-equipment-source-review.mjs'
       - '.github/workflows/equipment-v2-foundation.yml'
@@ -64,12 +66,15 @@ jobs:
           shopt -s nullglob
           tests=(.equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-*.test.js)
           test "${#tests[@]}" -gt 0
-          for name in delivery effect-gem-policy game-state gem-sidecar physical-delivery-staging virtual-custody; do
+          for name in delivery effect-gem-policy game-state gem-sidecar physical-delivery-staging virtual-custody starter-material-settlement; do
             test -f ".equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-${name}.test.js"
           done
           for test_file in "${tests[@]}"; do
             node "$test_file"
           done
+      - name: Validate durable starter material settlement in disposable SQL
+        working-directory: backend
+        run: node tests/eq2-starter-material-sql-disposable.cjs
       - name: Check standalone Equipment policies
         working-directory: backend
         run: |

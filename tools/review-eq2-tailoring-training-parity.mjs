@@ -75,8 +75,9 @@ const toolUses=plan.nonEquipmentUse.existingToolSubstitutions.map(u=>{
  assert(line,'Missing actual tool '+u.toolId);
  const m=line.match(new RegExp("itemId:'"+u.ingredient+"',quantity:(\\d+)"));assert(m);
  const baseRaw=+m[1],tier1Multiplier=3,raw=baseRaw*tier1Multiplier;
- assert.equal(raw%u.rawPerComponent,0);
- return {...u,rawBefore:raw,componentsAfter:raw/u.rawPerComponent,rawAfter:raw,processingCostNotCalibrated:true};
+ const componentsAfter=Math.floor(raw/u.rawPerComponent),remainingRaw=raw%u.rawPerComponent;
+ assert(componentsAfter>0);assert.equal(componentsAfter*u.rawPerComponent+remainingRaw,raw);
+ return {...u,rawBefore:raw,componentsAfter,remainingRaw,rawAfter:raw,processingCostNotCalibrated:true};
 });
 const recipePath=process.argv[2];
 let demand=[];

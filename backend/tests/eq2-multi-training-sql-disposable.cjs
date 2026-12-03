@@ -62,7 +62,7 @@ async function run(){
   assert.equal(tail.tailoring_xp,before.tailoring_xp+cloth.xp);assert.equal(tail.smithing_xp,xp+370);
   // Exact gathering-to-alloy chain, with queue limited by the scarcer ingredient.
   let t=1000000;
-  for(const [node,item,seconds] of [['SUNSTONE_OUTCROP',ore,80],['EQ2_GLASSBOUND_DUST_SEAM',dust,120]]){
+  for(const [node,item,seconds] of [['SUNSTONE_OUTCROP',ore,72],['EQ2_GLASSBOUND_DUST_SEAM',dust,120]]){
    await seed(item,0);
    await db.query('insert into eq2_starter_qa.training_gather_access values($1,$2,true)',[p.characterId,node]);
    await beginTrainingGather(db,p,node,node,t,key);

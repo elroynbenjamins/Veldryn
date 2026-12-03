@@ -14,6 +14,11 @@ for(const id of ['focused','event','dungeonSetup'])assert.equal(contexts[id].act
 const shell=read('src/components/GameShellV2.tsx'),review=read('src/dev/GameShellV2Review.tsx');
 assert.match(shell,/accessibilityState=\{\{selected\}\}/);assert.match(shell,/minHeight:touchTargetMin/);assert.match(shell,/fontScale>=1.25/);
 assert.match(review,/searchSystemsV2\(query,active\)/);assert.match(review,/SkillsV2PreviewScreen/);assert.match(review,/EquipmentCraftingV2CataloguePreview/);
-assert.doesNotMatch(read('App.tsx'),/GameShellV2|shell-directory-v2/);
+const app=read('App.tsx');
+assert.match(app,/process\.env\.EXPO_PUBLIC_UI_V2==='1'/);
+assert.match(app,/GameShellV2/);
+assert.match(app,/GameThemeScope/);
+assert.match(app,/!uiV2Enabled&&(?:!immersiveDungeonFlow&&)?<GameTopBar/);
+assert.match(app,/{!uiV2Enabled&&<View/);
 assert.match(read('index.js'),/__DEV__&&process.env.EXPO_PUBLIC_VISUAL_QA==='1'[\s\S]*?ui-v2-shell/);
 console.log('PASS: proposed system directory, context visibility, private shell wiring');

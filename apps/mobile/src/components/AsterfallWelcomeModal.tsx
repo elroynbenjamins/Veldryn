@@ -1,10 +1,11 @@
 import {creationT,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {Pressable,StyleSheet,Text,View} from 'react-native';
+import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import type {ClassId} from '../core/types';
 import {CLASSES} from '../content/classes';
 import {QUESTS} from '../content/quests';
 import {useGameTheme} from '../theme/ThemeContext';
+import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {OnboardingModalShell} from './OnboardingModalShell';
 
 export function AsterfallWelcomeModal({visible,name,classId,onContinue}:{visible:boolean;name:string;classId:ClassId;onContinue:()=>void}){
@@ -12,7 +13,8 @@ export function AsterfallWelcomeModal({visible,name,classId,onContinue}:{visible
  const C=useGameTheme(),className=CLASSES.find(row=>row.id===classId)?.name??'Adventurer';
  if(!visible)return null;
  const firstObjective=QUESTS.find(row=>row.id==='QST_001');
- return <OnboardingModalShell onClose={onContinue} footer={<Pressable accessibilityRole="button" onPress={onContinue} style={({pressed})=>[s.button,{backgroundColor:C.accent},pressed&&s.pressed]}><Text style={[s.buttonText,{color:C.bg}]}>{creationT(language,"Begin Journey")}</Text></Pressable>}>
+ return <OnboardingModalShell onClose={onContinue} footer={<Pressable accessibilityRole="button" onPress={onContinue} style={({pressed})=>[s.button,{backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[s.buttonText,{color:C.primaryButtonText}]}>{creationT(language,"Begin Journey")}</Text></Pressable>}>
+  <Image accessible={false} source={classEmblemIconArtwork[classId]} resizeMode="contain" style={s.emblem}/>
   <Text style={[s.kicker,{color:C.accent}]}>{creationT(language,"WELCOME TO ASTERFALL")}</Text>
   <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{name}</Text>
   <Text style={[s.className,{color:C.accentSoft}]}>{className}</Text>
@@ -20,4 +22,4 @@ export function AsterfallWelcomeModal({visible,name,classId,onContinue}:{visible
   <View style={[s.next,{backgroundColor:C.selection,borderColor:C.line}]}><Text style={[s.nextLabel,{color:C.accent}]}>{creationT(language,"FIRST OBJECTIVE")}</Text><Text style={[s.nextText,{color:C.text}]}>{firstObjective?creationText(language,firstObjective.description):creationT(language,'Your first task awaits.')}</Text></View>
  </OnboardingModalShell>;
 }
-const s=StyleSheet.create({kicker:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:1.8,textAlign:'center'},title:{fontSize:28,lineHeight:34,fontWeight:'900',textAlign:'center'},className:{fontSize:14,lineHeight:20,fontWeight:'800',textAlign:'center'},body:{fontSize:14,lineHeight:21,textAlign:'center'},next:{borderWidth:1,borderRadius:14,padding:14,gap:5,marginTop:4},nextLabel:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:1.1},nextText:{fontSize:14,lineHeight:20,fontWeight:'700'},button:{minHeight:48,borderRadius:14,paddingHorizontal:14,paddingVertical:12,alignItems:'center',justifyContent:'center'},buttonText:{fontSize:15,fontWeight:'900',textAlign:'center'},pressed:{opacity:.72}});
+const s=StyleSheet.create({emblem:{width:52,height:52,alignSelf:'center'},kicker:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:1.8,textAlign:'center'},title:{fontSize:20,lineHeight:26,fontWeight:'800',textAlign:'center'},className:{fontSize:14,lineHeight:20,fontWeight:'800',textAlign:'center'},body:{fontSize:14,lineHeight:21,textAlign:'center'},next:{borderWidth:1,borderRadius:6,padding:10,gap:5,marginTop:4},nextLabel:{fontSize:10,lineHeight:15,fontWeight:'900',letterSpacing:1.1},nextText:{fontSize:14,lineHeight:20,fontWeight:'700'},button:{minHeight:44,borderRadius:6,paddingHorizontal:14,paddingVertical:8,alignItems:'center',justifyContent:'center'},buttonText:{fontSize:15,fontWeight:'900',textAlign:'center'},pressed:{opacity:.72}});

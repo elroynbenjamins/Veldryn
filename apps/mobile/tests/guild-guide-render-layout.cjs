@@ -10,6 +10,7 @@ const guides={
 const C={panel:'#111',panel2:'#222',line:'#333',accent:'#dda',text:'#fff',muted:'#aaa',selection:'#444',selectionLine:'#666'};
 const deps={
  react:React,'react/jsx-runtime':require('react/jsx-runtime'),
+ 'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:24,bottom:16,left:0,right:0})},
  'react-native':{Modal:'Modal',Pressable:'Pressable',ScrollView:'ScrollView',StyleSheet:{create:x=>x,absoluteFill:{},hairlineWidth:1},Text:'Text',View:'View'},
  '../i18n/guild-detailed-guide-locales':{localizedGuildDetailedGuide:(_language,id)=>guides[id]},
  '../i18n/guild-guide-library':{guildGuideLibraryText:(_language,label)=>label,guildGuideSectionTitle:(_language,_id,title)=>title},
@@ -34,6 +35,7 @@ const {GuildGuideLibrary}=loadComponent('GuildGuideLibrary');
  const button=name=>buttons().find(x=>x.props.accessibilityLabel===name);
  const text=value=>renderer.root.findAllByType('Text').some(x=>x.props.children===value);
  await act(async()=>{renderer=create(app('member'))});
+ assert.ok(renderer.root.findAllByType('View').some(x=>Array.isArray(x.props.style)&&x.props.style.some(s=>s?.paddingTop===36&&s?.paddingBottom===28)),'guide honors top and bottom safe-area insets');
  assert.ok(button('Guild Home'),'member sees the Guild Home guide');
  assert.ok(button('Muster & Rally'),'member can open activity help');
  assert.equal(button('Manage your Guild'),undefined,'member cannot see leadership guides');

@@ -1219,6 +1219,7 @@ export const TURKISH_COVERAGE = {
   "OBJECTIVE": "HEDEF",
   "the previous chapter": "önceki bölüm",
   "Objective progress": "Hedef ilerlemesi",
+  "Character level": "Karakter seviyesi",
   "Objective complete — claim your reward": "Hedef tamamlandı — ödülünü al",
   "Chapter rewards": "Bölüm ödülleri",
   "Claim chapter rewards": "Bölüm ödüllerini al",

@@ -1,3 +1,4 @@
+import {upgradeGuideText} from '../src/i18n/upgrade-guide';
 import {createCharacter,newGame} from '../src/core/game';
 import {equippedCanonicalStatGemBonusesV1,equippedGemBonuses,equippedEffectGemBonuses,gearEnhancement,normalizeEnhancementGemSlots,replaceGem,socketGem,unsocketGem} from '../src/core/equipment-enhancement';
 import {startGemCombine,startGemRefinement,claimForgeJob,equipmentCraftQueueModel,normalizeEquipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
@@ -196,3 +197,10 @@ const serverImprove=executeGameCommand(serverSocket,{type:'replace_socket',args:
 ok(gearEnhancement(serverImprove,'basic_sword').statGemRollPercent===120,'Authoritative duplicate-gem command honors best-of improvement');
 
 console.log('PASS: Enchanting refinement, research, permanent sockets, catalyst synthesis, Resonance Cache and shared forge queue');
+
+for(const language of ['en','de','es','nl','it','fr','ru','tr'] as const){
+ const copy=upgradeGuideText(language,'Merge success: {chance}% · Failure: 1 gem lost, 2 returned. Gold and reagents spent.',{chance:gemCombineSuccessPercentV1(1)});
+ ok(copy.includes('90')&&!copy.includes('{chance}'),'localized merge risk uses actual recipe odds: '+language);
+ const context=upgradeGuideText(language,'Faith Lv. {level} · {water} Holy Water · {selected}/{total} blessings equipped',{level:10,water:17,selected:2,total:4});
+ ok(context.includes('17')&&context.includes('2/4')&&!context.includes('{level}'),'Faith guide interpolation: '+language);
+}

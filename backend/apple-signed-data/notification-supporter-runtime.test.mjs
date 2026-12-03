@@ -26,7 +26,7 @@ function fixture(){
  const state={task:{...task},ownerKnown:true,ownerFenced:false,
   current:{...tx},event:{...event},renewal:{...renewal},
   providerFailure:false,commit:'COMMIT',preflightFailure:false};
- const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,
+ const config={enabled:true,supabaseUrl:stage,workerReleased:true,preflightVerified:true,writerIdentityVerified:true,
   providerVerified:true,verifierReady:true,supporterConfirmed:true,
   subscriptionSettlementVerified:true};
  const db={query:async(sql,args)=>{calls.push(['ownerRead',args]);
@@ -52,6 +52,14 @@ function fixture(){
    return {command:sql};
   },release:discard=>calls.push(['release',discard])
  }}};
+ // Separate mock connection with an independently attested writer identity.
+ const settlementPool={connect:async()=>{
+  const conn=await pool.connect();
+  return {...conn,async query(sql,args){
+   if(sql.includes('current_user::text'))return {rows:state.writerIdentity??[{role_name:'veldryn_apple_supporter_writer_candidate',login_name:'veldryn_apple_supporter_writer_login'}]};
+   return conn.query(sql,args);
+  }};
+ }};
  const preflightPool={connect:async()=>({
   async query(sql,args){
    if(sql.includes('current_user::text'))return {rows:[{
@@ -83,8 +91,8 @@ function fixture(){
   renewal:async()=>{calls.push(['verifyRenewal']);return state.renewal}
  };
  const create=()=>createAppleSandboxSupporterNotificationWorker({
-  config,db,pool,preflightPool,provider,verifier,now:()=>now});
- return {calls,state,config,db,pool,preflightPool,provider,verifier,create};
+  config,db,pool,preflightPool,settlementPool,provider,verifier,now:()=>now});
+ return {calls,state,config,db,pool,preflightPool,settlementPool,provider,verifier,create};
 }
 test('sessionless Supporter worker verifies history and fresh renewal then commits badge/ledger receipt',async()=>{
  const x=fixture();assert.deepEqual(await x.create().runOnce(),{status:'done'});
@@ -154,10 +162,26 @@ test('missing source, verifier or Supporter release attestation disables compose
  const x=fixture();
  for(const patch of [{workerReleased:false},{providerVerified:false},
   {verifierReady:false},{supporterConfirmed:false},
-  {subscriptionSettlementVerified:false},{preflightVerified:false},{supabaseUrl:'https://example.invalid'}]){
+  {subscriptionSettlementVerified:false},{preflightVerified:false},{writerIdentityVerified:false},{supabaseUrl:'https://example.invalid'}]){
   assert.throws(()=>createAppleSandboxSupporterNotificationWorker({
-   config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,provider:x.provider,
+   config:{...x.config,...patch},db:x.db,pool:x.pool,preflightPool:x.preflightPool,settlementPool:x.settlementPool,provider:x.provider,
    verifier:x.verifier,now:()=>now}),/DISABLED/);
  }
  assert.equal(x.calls.length,0);
+});
+
+test('a missing or aliased writer pool fails before claiming work',()=>{
+ const x=fixture();
+ for(const settlementPool of [undefined,x.pool,x.preflightPool,x.db]){
+  assert.throws(()=>createAppleSandboxSupporterNotificationWorker({
+   config:x.config,db:x.db,pool:x.pool,preflightPool:x.preflightPool,settlementPool,
+   provider:x.provider,verifier:x.verifier,now:()=>now}),/DISABLED/);
+ }
+ assert.equal(x.calls.length,0);
+});
+test('a privileged or wrong writer identity cannot settle or finish as done',async()=>{
+ const x=fixture();x.state.writerIdentity=[{role_name:'postgres',login_name:'postgres'}];
+ assert.deepEqual(await x.create().runOnce(),{status:'review'});
+ assert.equal(x.calls.filter(c=>c[0]==='settlement').length,0);
+ assert.equal(x.calls.find(c=>c[0]==='finish')[1][3],'review');
 });

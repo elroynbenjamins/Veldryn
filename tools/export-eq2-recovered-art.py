@@ -17,9 +17,6 @@ DEST = ROOT / "apps/mobile/assets/equipment-2-0/recovered"
 MAP = ROOT / "apps/mobile/src/theme/eq2-review-art.generated.ts"
 REPORT = ROOT / "docs/art/eq2-recovered-export-report.json"
 
-def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT)
-
 def main():
     entries = json.loads(PIN.read_text())["items"]
     pieces = CAT.read_text().split("export const LAUNCH_MATERIALS_V2")[0]
@@ -45,7 +42,7 @@ def main():
             subprocess.run(["python", "tools/pack-equipment-v2-atlas.py", "icon", "--slot", e["slot"], "--input", str(source), "--out", str(target), "--report", str(metrics)], cwd=ROOT, check=True)
             subprocess.run(["python", "tools/validate-equipment-v2-art.py", str(target), "--kind", "icon"], cwd=ROOT, check=True)
             data = target.read_bytes()
-            report.append({**e, "sourceCommit": "87677c03259ecfabc01f5d1725965f8f7ae78353", "localMasterPath": str(local.relative_to(ROOT)), "exportPath":str((DEST / target.name).relative_to(ROOT)), "bytes":len(data), "sha256":hashlib.sha256(data).hexdigest(), "encoding":json.loads(metrics.read_text())})
+            report.append({**e, "consolidationCommit": "87677c03259ecfabc01f5d1725965f8f7ae78353", "localMasterPath": str(local.relative_to(ROOT)), "exportPath":str((DEST / target.name).relative_to(ROOT)), "bytes":len(data), "sha256":hashlib.sha256(data).hexdigest(), "encoding":json.loads(metrics.read_text())})
         if len({r["sha256"] for r in report}) != len(report):
             raise ValueError("duplicate image content")
         # No writes to the project until every source and technical check passed.

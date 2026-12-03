@@ -1,5 +1,5 @@
 export const QUICK_NAV_DESTINATIONS=[
-  'Guild','Quests','ResourceCodex','Party','Activity','Forge','Dungeon','Companions','Pets','Collections','Friends','Social','Events','Settings',
+  'Guild','Quests','AdventurersJournal','ResourceCodex','Party','Activity','Forge','Dungeon','Companions','Pets','Collections','Friends','Social','Events','Settings',
 ] as const;
 type SelectableQuickNavDestination=typeof QUICK_NAV_DESTINATIONS[number];
 /** Permanent navigation and Empty remain valid internal/legacy route values, not shortcut choices. */

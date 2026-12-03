@@ -371,8 +371,8 @@ ok(rankings.includes("podiumGrid:{flexDirection:'column'")&&rankings.includes("p
 ok(milestoneFeed.includes("stackToolbar=width<370||fontScale>=1.2")&&milestoneFeed.includes("s.filterButtonStack"),"Public milestone toolbar must wrap when device text or viewport is narrow");
 ok(activityOverview.includes('showDeleteDetails')&&activityOverview.includes('Read full deletion details')&&activityOverview.includes('characterDeleteConfirmation'),"Character deletion must provide both concise and complete consequences before typed confirmation");
 const mobileRouter=read('App.tsx');
-ok(mobileRouter.includes("tab==='AdventurersJournal'&&<AdventurersJournalScreen")&&mobileRouter.includes("tab==='Bestiary'&&<BestiaryScreen")&&mobileRouter.includes("tab==='WorldMilestones'&&<WorldMilestoneFeedScreen"),"Read-only progression and World Milestones routes must remain available for a future re-enable");
-ok(account.includes("items:['Activity','Profile','NewUnlocks','AdventurersJournal'"),"Journal and Bestiary must stay discoverable in Account");
+ok(mobileRouter.includes("records={tab==='AdventurersJournal'?<AdventurersJournalScreen embedded")&&mobileRouter.includes("tab==='Bestiary'&&<BestiaryScreen")&&mobileRouter.includes("tab==='WorldMilestones'&&<WorldMilestoneFeedScreen"),"Read-only progression and World Milestones routes must remain available for a future re-enable");
+ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests'"),"Journal and Bestiary must stay discoverable in Account");
 ok(account.includes("items:['Party','Recruitment','Friends','Guild','Arena','Rankings']}")&&!account.includes("items:['Party','Recruitment','Friends','Guild','Arena','Rankings','WorldMilestones']"),"World Milestones button is hidden from Account Social & Competition until re-enabled");
 ok(mobileRouter.includes("RANKINGS_RELEASED&&tab==='Rankings'")&&!mobileRouter.includes("tab==='Achievements'&&"),"Unfinished Achievements and Rankings must remain release-gated");
 const rewardsScreen=read('src/screens/RewardsInboxScreen.tsx');
@@ -395,8 +395,8 @@ ok(event.includes("(['Overview','Activities','Shop','Rewards'] as Tab[])")&&even
 const quests=read('src/screens/QuestRefinedScreen.tsx');
 const questModes=read('src/components/QuestModeSwitch.tsx');
 ok(read('App.tsx').includes('QuestRefinedScreen as QuestScreen'),'App Quests route must mount the approved compact quest screen');
-ok(quests.includes("mode==='story'")&&quests.includes("mode==='contracts'")&&quests.includes("mode==='challenges'"),'Quest screen must render Story, Contract Board and Class Challenges as separate workloads');
-ok(quests.includes('<QuestModeSwitch')&&questModes.includes('accessibilityRole="tablist"')&&questModes.includes('accessibilityRole="tab"'),'Quest modes must use one compact accessible three-tab switch');
+ok(quests.includes("mode==='story'")&&quests.includes("mode==='contracts'")&&quests.includes("mode==='challenges'"),'Quest screen must preserve story, contracts and personal-quest projections');
+ok(quests.includes("surface==='legacy'?<QuestModeSwitch")&&quests.includes("period==='weekly'?contractSection:null")&&quests.includes("journalSurface&&journalSection==='records'?records")&&questModes.includes('accessibilityRole="tablist"'),'Live quest routes must separate Journal and show contracts under the weekly filter, with legacy preview compatibility');
 ok(questModes.includes('minHeight:50')&&questModes.includes('flex:1,minWidth:0'),'Quest mode tabs must retain compact 50-point height and safely share narrow mobile width');
 ok(quests.includes("focusedWeeklyOrderId&&mode==='contracts'")&&quests.includes('Number(b.id===focusedWeeklyOrderId)-Number(a.id===focusedWeeklyOrderId)'),'Contract Board deep links must open and promote the focused job');
 ok(quests.includes('Your focused weekly job expired. Showing the latest board.'),'Stale Contract Board deep links must fail visibly after weekly rollover');

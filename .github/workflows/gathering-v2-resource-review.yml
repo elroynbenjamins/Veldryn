@@ -12,6 +12,7 @@ on:
       - '.github/workflows/gathering-v2-resource-review.yml'
   pull_request:
     paths:
+      - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
       - 'docs/2-0/gathering-v2-future-tiers-review-v1.json'
       - 'tools/*gathering-v2-*-review.mjs'

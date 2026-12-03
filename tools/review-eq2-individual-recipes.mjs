@@ -73,16 +73,14 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
   // Small inscription requirement for selected advanced ordinary archetypes,
   // never at a starter/entry tier. This is a separate material, not more bulk.
   if(row.tier===4&&(['arcane','jewelry'].includes(row.archetype)||row.slot==='chest'&&row.archetype==='plate'))base.ASTRAL_SCRIPT=1;
-  const routes=row.recipeIds.length?row.recipeIds.map(id=>{const r=original.get(id);assert(r&&r.pieceId===row.id);return {id,route:r.route,original:r};}):[{id:row.id+'_FOUNDATION_REVIEW',route:'foundation',original:null}];
+  // Keep the existing foundation ID and economy fields; historical alternate
+  // bills remain evidence only, not a second launch recipe.
+  const prior=row.recipeIds.map(id=>{const r=original.get(id);assert(r&&r.pieceId===row.id);return r;});
+  const foundation=prior.filter(r=>r.route==='foundation');
+  assert.equal(foundation.length,row.recipeIds.length?1:0,'Missing canonical recipe '+row.id);
+  const routes=[{id:foundation[0]?.id??row.id+'_FOUNDATION_REVIEW',route:'foundation',original:foundation[0]??null}];
   for(const route of routes){
    const inputs={...base};
-   // Alternative reallocates ordinary components, never changes signature
-   // trophies, class restrictions, XP, gold or assembly duration.
-   if(route.route==='alternate'&&pool.length>=2){
-    const first=pool[0],second=pool[1];
-    if(inputs[first]>1){inputs[first]=Math.max(1,inputs[first]-Math.max(1,Math.round(inputs[first]*.15)));inputs[second]+=Math.max(1,Math.round(inputs[second]*.20));}
-    else if(inputs[second]>1){inputs[second]--;inputs[first]++;}
-   }
    assert(!keys.has(route.id));keys.add(route.id);
    for(const n of Object.values(inputs))assert(Number.isSafeInteger(n)&&n>0);
    const e=expand(inputs),ids=Object.keys(e.raw),rareIds=ids.filter(id=>raw.get(id).scarcity==='rare');
@@ -96,22 +94,16 @@ export function generateIndividualRecipes(walk,baseline,sun,other){
    result.push({id:route.id,pieceId:row.id,tier:row.tier,slot:row.slot,archetype:row.archetype,setId:row.setId,route:route.route,acquisition:row.acquisition,blueprintRequired:rare,inputs,raw:e.raw,batches:e.batches,surplus:e.surplus,rareIds,sourceFloor:Math.max(...ids.map(id=>floor(raw.get(id)))),wearLevelCandidate:row.wearLevelCandidate,profession:old?.profession??row.professionCandidate??null,professionLevel:old?.professionLevel??row.craftLevelCandidate??null,gold:old?.gold??null,xp:old?.xp??null,seconds:old?.seconds??null,reviewOnly:true,craftable:false,mayMint:false,mayDrop:false,mayEquip:false,mayTrade:false});
   }
  }
- assert.equal(result.length,842);
+ assert.equal(result.length,469);
  const byPiece=new Map();
  for(const r of result){const a=byPiece.get(r.pieceId)??[];a.push(r);byPiece.set(r.pieceId,a);}
  assert.equal(byPiece.size,469);
- for(const rows of byPiece.values())if(rows.length===2){
-  const signature=r=>JSON.stringify(r.rareIds.sort().map(id=>[id,r.raw[id]]));
-  assert.equal(signature(rows[0]),signature(rows[1]),'Alternate rare parity');
-  if(JSON.stringify(rows[0].inputs)===JSON.stringify(rows[1].inputs)){
-   for(const r of rows)r.routeReview='DUPLICATE_AFTER_ROUNDING_CONSOLIDATE_OR_REDESIGN';
-  }
- }
+ for(const rows of byPiece.values())assert.equal(rows.length,1,'One canonical recipe per item');
  const tiers=[1,2,3,4,5].map(tier=>{
   const rows=result.filter(r=>r.tier===tier),types=rows.map(r=>Object.keys(r.raw).length);
-  return {tier,routes:rows.length,pieces:new Set(rows.map(r=>r.pieceId)).size,meanRawTypes:round(types.reduce((a,b)=>a+b,0)/types.length),minRawTypes:Math.min(...types),maxRawTypes:Math.max(...types),rareRoutes:rows.filter(r=>r.rareIds.length).length,identicalAlternates:[...byPiece.values()].filter(rs=>rs.length===2&&rs[0].tier===tier&&JSON.stringify(rs[0].inputs)===JSON.stringify(rs[1].inputs)).length};
+  return {tier,routes:rows.length,pieces:new Set(rows.map(r=>r.pieceId)).size,meanRawTypes:round(types.reduce((a,b)=>a+b,0)/types.length),minRawTypes:Math.min(...types),maxRawTypes:Math.max(...types),rareRoutes:rows.filter(r=>r.rareIds.length).length};
  });
- return {status:'REVIEW_ONLY_NOT_AUTHORIZED',pieces:byPiece.size,routes:result.length,preservedDungeonDrops:walk.rows.filter(r=>r.acquisition==='dungeon_drop_candidate').length,tiers,recipes:result,limits:'Initial slot-scaled quantities, not balanced effort. No source registration, drop rates, profession or cross-profession feasibility, rare blueprint drop chance, T5 Gold/XP/time or unique premium validated. Identical alternate routes must be reviewed, not presented as meaningful choices. Raw batch totals assume zero stock and one recipe; set-wide batching differs. T1-T4 original Gold/XP/time retained; T5 unresolved.'};
+ return {status:'REVIEW_ONLY_NOT_AUTHORIZED',pieces:byPiece.size,routes:result.length,recipePolicy:'one_per_item',retiredHistoricalAlternateRoutes:373,preservedDungeonDrops:walk.rows.filter(r=>r.acquisition==='dungeon_drop_candidate').length,tiers,recipes:result,limits:'Initial slot-scaled quantities, not balanced effort. No source registration, drop rates, profession or cross-profession feasibility, rare blueprint drop chance, T5 Gold/XP/time or unique premium validated. One canonical foundation route per craftable identity; historical alternatives excluded. Raw batch totals assume zero stock and one recipe; set-wide batching differs. T1-T4 original Gold/XP/time retained; T5 unresolved.'};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const files=process.argv.slice(2);assert.equal(files.length,PINS.length);

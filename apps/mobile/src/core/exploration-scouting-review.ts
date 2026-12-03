@@ -1,6 +1,8 @@
 /** Hidden Exploration 2.0 review. No live command, wallet, XP or unlock mutation. */
 import {EXPLORATION_ROUTES,explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {REGIONAL_AREAS} from '../content/regional-areas';
+import {FROSTMARCH_SCOUT_ADDITIONS_V2} from '../content/scouting-ui-reference-v2';
+import {LAUNCH_ZONE_BANDS} from '../../../../backend/src/server/progression/v2/combat-launch-balance';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
 import {busyCompanionIds,rolloverCompanionAssignmentStatuses} from '../../../../backend/src/server/companions/assignments';
@@ -18,20 +20,18 @@ export function scoutingTrainingMinutes(kind:ScoutKind,minutes?:number){
  // Short practice remains free, including overnight guide training; survey requires a companion.
  return value as ScoutTrainingMinutes;
 }
-export type ScoutRoute={id:string;legacyId:string;zoneId:string;name:string;areaId?:string;requiredExplorationLevel:number;legacyCharacterLevel:number;prerequisite?:string;targetRegion?:string;monsterId?:string;seconds:number;xp:number;released:boolean};
+/** Launch area level is descriptive only; mapping remains Exploration-gated. */
+const launchAreaLevel=(zoneId:string,areaId:string|undefined)=>LAUNCH_ZONE_BANDS.find(z=>z.region===zoneId&&z.id===areaId)?.min;
+export type ScoutRoute={id:string;legacyId:string;zoneId:string;name:string;areaId?:string;requiredExplorationLevel:number;legacyCharacterLevel:number;launchAreaLevel?:number;prerequisite?:string;targetRegion?:string;monsterId?:string;seconds:number;xp:number;released:boolean};
 export const SCOUT_ROUTES:readonly ScoutRoute[]=[...EXPLORATION_ROUTES.map(r=>({
- id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,areaId:r.areaId??(r.id==='SCOUT_FROSTMARCH'?'ZONE_011':undefined),requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,
+ id:'scout2:'+r.id,legacyId:r.id,zoneId:r.zoneId,name:r.name,areaId:r.areaId??(r.id==='SCOUT_FROSTMARCH'?'ZONE_011':undefined),requiredExplorationLevel:r.requiredExplorationLevel,legacyCharacterLevel:r.requiredLevel,launchAreaLevel:launchAreaLevel(r.zoneId,r.areaId??(r.id==='SCOUT_FROSTMARCH'?'ZONE_011':undefined)),
  prerequisite:r.prerequisiteRouteId??({SCOUT_SILVERBROOK:'SCOUT_GREENFIELDS',SCOUT_IRONWOOD:'SCOUT_SILVERBROOK',SCOUT_OLD_MINES:'SCOUT_IRONWOOD',SCOUT_KINGS_ROAD:'SCOUT_OLD_MINES',SCOUT_SUNSCAR:'SCOUT_KINGS_ROAD',SCOUT_FROSTMARCH:'SCOUT_SUNSCAR'} as Record<string,string>)[r.id],
  targetRegion:r.unlockZoneId,monsterId:r.unlockMonsterId,seconds:r.seconds,xp:r.xp,
  released:WORLD_ZONES.some(z=>z.id===r.zoneId&&!worldZoneInDevelopment(z))
 })),
- ...([
-  {legacyId:'SCOUT2_FROST_WHITEPINE',areaId:'ZONE_012',prerequisite:'SCOUT_FROSTMARCH',requiredExplorationLevel:13,seconds:252,xp:530},
-  {legacyId:'SCOUT2_FROST_SHIVERLAKE',areaId:'ZONE_013',prerequisite:'SCOUT2_FROST_WHITEPINE',requiredExplorationLevel:14,seconds:264,xp:590},
-  {legacyId:'SCOUT2_FROST_WYRMSPINE',areaId:'ZONE_015',prerequisite:'SCOUT2_FROST_SHIVERLAKE',requiredExplorationLevel:15,seconds:276,xp:650},
- ] as const).map(r=>{
+ ...FROSTMARCH_SCOUT_ADDITIONS_V2.map(({id:legacyId,...r})=>{
   const area=REGIONAL_AREAS.find(a=>a.regionId==='FROSTMARCH'&&a.id===r.areaId)!;
-  return {...r,id:'scout2:'+r.legacyId,zoneId:area.regionId,name:'Survey '+area.name,legacyCharacterLevel:area.minLevel,released:true};
+  return {...r,legacyId,id:'scout2:'+legacyId,zoneId:area.regionId,name:'Survey '+area.name,legacyCharacterLevel:area.minLevel,launchAreaLevel:launchAreaLevel(area.regionId,r.areaId),released:WORLD_ZONES.some(z=>z.id===area.regionId&&!worldZoneInDevelopment(z))};
  })
 ];
 export type ScoutState={accountId:string;characterId:string;explorationLevel:number;explorationXp:number;discoveredRouteIds:readonly string[];visitedZoneIds:readonly string[];retainedPrerequisiteRouteIds?:readonly string[]};

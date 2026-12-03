@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'apps/mobile/src/core/exploration-scouting-review.ts'
+      - 'apps/mobile/src/content/scouting-ui-reference-v2.ts'
+      - 'backend/src/server/progression/v2/combat-launch-balance.ts'
       - 'apps/mobile/src/core/exploration-scouting-tutorial-review.ts'
       - 'apps/mobile/tests/exploration-scouting-tutorial-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-missions-review.ts'

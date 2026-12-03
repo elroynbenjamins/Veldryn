@@ -11,7 +11,7 @@ export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,re
  const routes=SCOUT_ROUTES.filter(r=>r.released).map(r=>{
   const discovered=state.discoveredRouteIds.includes(r.legacyId),retained=!discovered&&scoutingPrerequisiteMet(state,r.legacyId);
   const discovery=scoutingAvailability(state,r,'route'),practice=scoutingAvailability(state,r,'practice');
-  return {id:r.id,name:r.name,region:r.zoneId,requiredLevel:r.requiredExplorationLevel,discovered,retained,discovery,practice,baseSeconds:r.seconds,xp:r.xp};
+  return {id:r.id,name:r.name,region:r.zoneId,requiredLevel:r.requiredExplorationLevel,launchAreaLevel:r.launchAreaLevel,discovered,retained,discovery,practice,baseSeconds:r.seconds,xp:r.xp};
  });
  const missions=SCOUT_OPTIONAL_MISSIONS.map(m=>{
   const r=routes.find(r=>r.id===m.routeId);

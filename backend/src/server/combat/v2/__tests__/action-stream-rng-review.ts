@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {ActionStreamRngReview,CombatRng,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng';
+import {ActionStreamRngReview,CombatRng,ACTION_STREAM_RNG_QA_V2} from '../../deterministic-rng-v2-review';
 const sample=(r:ActionStreamRngReview,source:string,target:string,ability:string,kind:'damage'|'dot_tick'='damage')=>{
  const roll=r.begin(source,target,ability,kind);
  return [roll('hit'),roll('crit'),roll('var')];

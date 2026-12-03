@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {GEM_BALANCE_REVIEW_V2} from '../../equipment/gems/gem-catalog-v2-review';
 import {reviewPermanentGemSourcesV2,type PermanentGemReviewSourceV2} from '../../combat/v2/permanent-gem-source-review';
 import type {V2PrivateGameState} from '../equipment-crafting-v2-private-game-state-type';
 import {newGame,createCharacter} from '../../../../../apps/mobile/src/core/game';
@@ -192,7 +193,16 @@ const wornStat=simulateEquipmentV2VirtualCustody({
 });
 const reviewSource=gemReviewSource(wornStat.state,16,[itemId]);
 const projection=reviewPermanentGemSourcesV2(reviewSource);
-assert.deepEqual(projection.totals,{'critRate:percentage_point':.0022});
+// Current V1 grade 1 Keen = .0025; stored roll = 110%. Historical 2.0
+// grade 1 candidate = .004 (twice pinned .002), not twice live .0025.
+assert.deepEqual(projection.totals,{'critRate:percentage_point':.00275});
+const candidate=reviewPermanentGemSourcesV2(reviewSource,GEM_BALANCE_REVIEW_V2);
+assert.deepEqual(candidate.totals,{'critRate:percentage_point':.0044});
+assert.notEqual(candidate.receiptDigest,projection.receiptDigest);
+assert.equal(candidate.canApplyStats,false);
+assert.equal(candidate.canExecuteEffects,false);
+assert.equal(candidate.canContributeCP,false);
+assert.equal(candidate.releaseEnabled,false);
 assert.equal(projection.statSources.length,1,'Replaced gem contributes only the latest socket');
 assert.equal(projection.statSources[0].gemId,replacementGem);
 assert.equal(projection.canApplyStats,false);

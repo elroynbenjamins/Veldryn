@@ -8,7 +8,7 @@ import {radii,spacing,typography,touchTargetMin,type ThemeColors} from '../theme
 import {LOADOUT_GEAR_SLOTS_V2,type LoadoutGearV2,type LoadoutGearOptionV2,type LoadoutGearSlotV2,type GearDisplayRowV2} from '../core/choice-loadout-repository-v2';
 import {gearDraftIssueV2,changeGearDraftV2,sameGearDraftV2,compareGearRowsV2} from '../core/choice-loadout-gear-draft-v2';
 const slotLabel=(slot:LoadoutGearSlotV2)=>slot==='offhand'?'Offhand':slot[0].toUpperCase()+slot.slice(1);
-const formatted=(value:number|null,unit:GearDisplayRowV2['unit'])=>value===null?'—':String(Math.round(value*100)/100)+(unit==='flat'?'':unit==='percent'?'%':' pp');
+const formatted=(value:number|null,unit:GearDisplayRowV2['unit'])=>value===null?'—':String(Math.round(value*100)/100)+(unit==='flat'?'':'%');
 export function ChoiceLoadoutGearV2({initial,options,busy,locked,needsRecovery,onSave,onRecover,onCancel}:{initial:LoadoutGearV2;options:readonly LoadoutGearOptionV2[];busy:boolean;locked:boolean;needsRecovery:boolean;onSave:(selected:LoadoutGearV2)=>Promise<void>;onRecover:()=>Promise<void>;onCancel:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>1.2;
  const [draft,setDraft]=useState<LoadoutGearV2>(()=>({...initial})),[slot,setSlot]=useState<LoadoutGearSlotV2|null>(null),[candidate,setCandidate]=useState<string|null>(null),[search,setSearch]=useState(''),[discard,setDiscard]=useState(false);

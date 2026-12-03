@@ -9,7 +9,7 @@ for(const c of classes)assert.equal(pairs.filter(p=>p.classes.includes(c)).lengt
 assert.deepEqual(scales,[0,100,100,80,65,55,50]);
 assert.match(src,/4c6864f1677142300ba7164e0d8449661a996f4c/);
 const screen=read('src/components/ClassSyncReferenceV2.tsx'),extras=read('src/components/ChoiceLoadoutExtrasV2.tsx'),fixture=read('src/dev/FaithLoadoutV2Review.tsx'),review=read('src/dev/GameShellV2Review.tsx');
-assert.match(screen,/Draft reference only/);assert.match(screen,/pp.has\(stat\)/);
+assert.match(screen,/Draft reference only/);assert.match(screen,/additiveStats.has\(stat\)/);assert.doesNotMatch(screen,/' pp'/);
 assert.doesNotMatch(screen,/\bfetch\(|\bonMutate\b|\bAsyncStorage\b|supabase\./);
 assert.match(extras,/delete faith\[f.category\];else faith\[f.category\]=id/);
 assert.match(extras,/const dirty=!equal\(draft,initial\?\?empty\),blocked=busy\|\|needsRecovery\|\|locked/);

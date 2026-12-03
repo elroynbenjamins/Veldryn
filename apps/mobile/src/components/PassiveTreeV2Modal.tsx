@@ -22,7 +22,7 @@ export type PassiveTreeUiV2={characterId:string;classId:string;version:string;re
 export type PassiveTreeActionV2={kind:'allocate'|'refund';nodeId:string}|{kind:'reset'};
 export type PassiveTreeCommandV2={characterId:string;policyVersion:string;expectedRevision:number;operation:PassiveTreeActionV2};
 type Props={visible:boolean;tree:PassiveTreeUiV2;onClose:()=>void;onMutate?:(command:PassiveTreeCommandV2)=>Promise<void>;onRefresh?:()=>Promise<void>};
-const value=(d:Display)=> (d.value>0?'+':'')+String(Math.round(d.value*100)/100)+(d.unit==='flat'?'':d.unit==='percent'?'%':' pp');
+const value=(d:Display)=> (d.value>0?'+':'')+String(Math.round(d.value*100)/100)+(d.unit==='flat'?'':'%');
 const reason=(r:string|null)=>r==='encounter_active'?'Finish the active encounter first.':r==='dependent_nodes'?'Refund dependent nodes first.':r==='no_points'?'No available points.':r==='not_connected'?'Connect a path to this node first.':'';
 const nodeColor=(n:PassiveTreeNodeUiV2,C:ThemeColors)=>n.allocated?C.accent:n.capped?C.warning:n.canAllocate?C.good:C.disabled;
 const classColor=(classId:string,C:ThemeColors)=>classTreeStyleV2(classId).tint[C.dark?'dark':'light'];

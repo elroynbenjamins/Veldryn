@@ -204,14 +204,14 @@ function applyTrack(track:MusicTrackId|null):void{
 }
 
 // Screens push a temporary track (a boss fight over the region theme) and pop it on exit.
-let baseTrack:MusicContextId|null=null,nextOverrideId=1;
+let baseTrack:MusicContextId|null=null,baseDefault:MusicTrackId|undefined,nextOverrideId=1;
 const overrides:{id:number;context:MusicContextId;track:MusicTrackId}[]=[];
 let previewTrack:MusicTrackId|null=null,previewTimer:ReturnType<typeof setTimeout>|undefined;
 function resolveTrack(){
  // Do not select a default track before the saved context remaps/mutes arrive.
  if(!loaded){void loadAudioPreferences();return;}
  const active=overrides[overrides.length-1];
- applyTrack(previewTrack??resolvePreferredMusicTrack(active?.context??baseTrack,prefs,active?.track));
+ applyTrack(previewTrack??resolvePreferredMusicTrack(active?.context??baseTrack,prefs,active?active.track:baseDefault));
 }
 /** Audition any packaged theme for a few seconds, regardless of the area's mute state. */
 export function playMusicPreview(track:MusicTrackId):void{
@@ -228,7 +228,7 @@ export function stopMusicPreview():void{
  if(previewTrack!==null){previewTrack=null;resolveTrack();}
 }
 /** The app's background music for the current place (region theme, town). */
-export function setBaseMusic(track:MusicContextId|null):void{baseTrack=track;resolveTrack();}
+export function setBaseMusic(track:MusicContextId|null,defaultTrack?:MusicTrackId):void{baseTrack=track;baseDefault=defaultTrack;resolveTrack();}
 /** While mounted, play `track` over the base music; restores the previous track on unmount. */
 export function useMusicOverride(context:MusicContextId|null|undefined,encounterDefault?:MusicTrackId):void{
  useEffect(()=>{

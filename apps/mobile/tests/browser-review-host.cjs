@@ -29,7 +29,7 @@ console.log('PASS: isolated hosted review has '+routes.length+' deep-linkable sc
 // Candidate-specific browser integration. Legacy routes remain separately available.
 assert.match(browser,/import GameShellV2Review from '\.\/GameShellV2Review'/);
 assert.match(browser,/const routes:readonly Route\[\]=\[\s*\{id:'ui-2-0',label:/);
-assert.match(browser,/case 'ui-v2':content=<GameShellV2Review\/>/);
+assert.match(browser,/case 'ui-v2':content=<GameShellV2Review initialSystem=\{route.target\}\/>/);
 assert.match(browser,/LEGACY · COMPARISON/);
 assert.match(workflow,/--branch=ui-2-0/);
 assert.doesNotMatch(workflow,/--branch=main\b/);
@@ -40,3 +40,18 @@ assert.match(workflow,/node tests\/ui-v2-expanded-catalogue\.cjs/);
 assert.match(workflow,/equipment-launch-preview-v2\.js/);
 assert.match(workflow,/git ls-remote origin refs\/heads\/review\/browser-ui-2-0-20261203/);
 assert.match(workflow,/cmp apps\/mobile\/\.browser-review-dist\/review-build\.json/);
+
+const shell=read('src/dev/GameShellV2Review.tsx');
+const directory=JSON.parse(read('src/ui/shell-directory-v2.ts').match(/SYSTEM_DIRECTORY_V2=([\s\S]*?) as const satisfies/)[1]);
+const targets=[...browser.matchAll(/\{id:'ui-2-0-([a-z0-9-]+)',label:.*?,group:'2\.0',kind:'ui-v2',target:\{owner:'([A-Za-z]+)',id:'([a-z0-9-]+)'\}\}/g)];
+assert.equal(targets.length,29);
+assert.equal(new Set(targets.map(r=>r[1])).size,targets.length);
+for(const [,slug,owner,id] of targets){assert.equal(slug,id);assert.ok(directory[owner].some(row=>row[0]===id),id);assert.ok(id==='dungeons'||shell.includes("detail==='"+id+"'"),id);}
+assert.match(shell,/useState\(!initialSystem\)/);
+assert.match(shell,/initialSystem.id!=='dungeons'/);
+assert.match(browser,/window.parent!==window/);
+assert.match(browser,/reviewFrame:'1'/);
+assert.match(browser,/createElement\('iframe'/);
+assert.match(browser,/width:preset.width,height:preset.height/);
+assert.match(browser,/if\(embedded\)return <GameShellV2Review/);
+console.log('PASS: 29 direct local review routes and four browser viewport presets');

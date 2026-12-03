@@ -39,12 +39,13 @@ import {AlliesHubV2Review} from '../components/AlliesHubV2Review';
 import {SocialHubV2Review} from '../components/SocialHubV2Review';
 import {EquipmentCraftingV2CataloguePreview} from '../components/EquipmentCraftingV2CataloguePreview';
 
-export default function GameShellV2Review(){
- return <SafeAreaProvider><GameThemeScope colors={resolveVeldrynUiV2()}><Review/></GameThemeScope></SafeAreaProvider>;
+export type ReviewTargetV2={owner:PrimaryDestinationV2;id:string};
+export default function GameShellV2Review({initialSystem}:{initialSystem?:ReviewTargetV2}={}){
+ return <SafeAreaProvider><GameThemeScope colors={resolveVeldrynUiV2()}><Review initialSystem={initialSystem}/></GameThemeScope></SafeAreaProvider>;
 }
-function Review(){
- const C=useGameTheme(),[active,setActive]=useState<PrimaryDestinationV2>('Character'),[context,setContext]=useState<ShellContextV2>('standard'),[query,setQuery]=useState(''),[detail,setDetail]=useState<string|null>(null),[notice,setNotice]=useState('');
- const [home,setHome]=useState(true),[fixtureMode,setFixtureMode]=useState<'idle'|'woodcutting'|'mining'|'fishing'|'herbalism'|'smithing'|'combat'>('idle'),[reduced,setReduced]=useState(false),[now]=useState(()=>Date.now());
+function Review({initialSystem}:{initialSystem?:ReviewTargetV2}){
+ const C=useGameTheme(),[active,setActive]=useState<PrimaryDestinationV2>(initialSystem?.owner??'Character'),[context,setContext]=useState<ShellContextV2>('standard'),[query,setQuery]=useState(''),[detail,setDetail]=useState<string|null>(initialSystem&&initialSystem.id!=='dungeons'?initialSystem.id:null),[notice,setNotice]=useState('');
+ const [home,setHome]=useState(!initialSystem),[fixtureMode,setFixtureMode]=useState<'idle'|'woodcutting'|'mining'|'fishing'|'herbalism'|'smithing'|'combat'>('idle'),[reduced,setReduced]=useState(false),[now]=useState(()=>Date.now());
  const idleState=useMemo(()=>createCharacter(newGame(now-900000),'IRONWARDEN','Adventurer','female'),[now]);
  const fixture=useMemo(()=>{const state={...idleState,settings:{...idleState.settings,reduceMotion:reduced}};if(fixtureMode==='idle')return state;if(fixtureMode==='combat')return startCombat(state,'MOSS_RAT',now-30000);if(fixtureMode==='herbalism')return startGathering(state,'DEWLEAF_PATCH',now-90000);if(fixtureMode==='smithing'){const funded={...state,inventory:{...state.inventory,stacks:[...state.inventory.stacks,{itemId:'COPPER_ORE',quantity:30},{itemId:'GREENWOOD_LOG',quantity:6}]}};return beginProcessingBatch(funded,'SMELT_COPPER_INGOT',now-10000,2);}return startGathering(state,fixtureMode==='woodcutting'?'GREENWOOD_TREE':fixtureMode==='mining'?"GREENFIELDS_COPPER_OUTCROP":"MEADOW_PERCH_POOL",now-900000)},[idleState,now,fixtureMode,reduced]);
  const preview=useMemo(()=>previewActivityReward(fixture,now),[fixture,now]);
@@ -55,7 +56,7 @@ function Review(){
  const rewardExample=useMemo(()=>rewardMode?rewardReviewFixtureV2(rewardMode,now):null,[rewardMode,now]);
  const [shopPhase,setShopPhase]=useState<'active'|'claiming'>('active');
  const [dungeonMode,setDungeonMode]=useState<'solo'|'seasonal'>('solo');
- const [section,setSection]=useState<string>('stats');
+ const [section,setSection]=useState<string>(initialSystem?(systemSectionV2(initialSystem.owner,initialSystem.id)??HUB_SECTIONS_V2[initialSystem.owner][0].id):'stats');
  const [lastSections,setLastSections]=useState<Partial<Record<PrimaryDestinationV2,string>>>({});
  const [guideView,setGuideView]=useState<GuideViewStateV2>(DEFAULT_GUIDE_VIEW_V2);
  const [cue,setCue]=useState<GuidanceTargetV2|null>(null),[practiceFood,setPracticeFood]=useState<string|null>(null);

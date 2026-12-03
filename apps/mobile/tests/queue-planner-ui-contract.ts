@@ -31,7 +31,8 @@ const queue=read('src/components/ActionQueuePanel.tsx');
 ok(queue.includes('stackRows=width<480||fontScale>=1.25'),'Phone queue controls must stack below the activity details');
 ok(queue.includes('accessibilityState={{expanded:managing}}')&&queue.includes('managing?<View style=')&&queue.includes('Confirm clear'),
  'Waiting queue stays compact until Manage is expanded, and destructive clear requires inline confirmation');
-ok(queue.includes('onSetCurrentHandoff')&&queue.includes('Current activity handoff required')&&queue.includes('Stop current activity after 4 hours'),'Already-queued open-ended activities offer the 4-hour remedy');
+ok(queue.includes('onSetCurrentHandoff')&&queue.includes('Current activity handoff required')&&queue.includes('After current action')&&queue.includes('Next character level')&&queue.includes('currentActivityHandoffGoalIssue')&&queue.includes('onSetCurrentHandoff(selectedHandoff.targetId,selectedHandoff.goal)'),'Already-queued open-ended activities offer validated, explicit handoff choices');
+ok(homeComposer.includes("kind:'next_cycle',value:1")&&homeComposer.includes("kind:'character_level'")&&homeComposer.includes('craftBatchCount:batchNumber'),'Home queue exposes completed-action, character level, and exact crafting goals');
 ok(queue.includes('onClear();')&&queue.includes('setConfirmClear(false'),
  'Clear queue still uses the existing queue_clear command without a new modal or gameplay path');
 const quickInspect=read('src/components/ItemQuickInspect.tsx');

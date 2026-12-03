@@ -245,6 +245,38 @@ async function main(){
   await assert.rejects(()=>execute({...atomicRequest,expectedRevision:21}),/switch_request_collision/);
   const back=await executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},{requestId:'switch-back',targetCharacterId:'hero',expectedRevision:21,confirmStop:true},1140000,key);
   assert.equal(back.receipt.saveRevision,22);assert.equal((await read()).save.state.character.id,'hero');
+  // Legacy seasonal claims are assigned to the outgoing character only.
+  const legacySeasonal=structuredClone((await read()).save.state);
+  const oldClaim='DAILY_2026-12-03_0',deletedClaim='WEEKLY_2026-W48_1',altClaim='MONTHLY_2026-12_0';
+  Object.assign(legacySeasonal.account,{seasonalContractProgress:{daily:{key:'2026-12-03',counts:{gathering:12}}},seasonalContractClaimIds:[oldClaim],seasonalContractRewardChoices:{[oldClaim]:'gold'}});
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(legacySeasonal)]);
+  const seasonRequest={requestId:'seasonal-switch',targetCharacterId:'alt',expectedRevision:22,confirmStop:true};
+  const seasonSwitch=await executeSaveCharacterSwitchQA(db,p,seasonRequest,1150000,key);
+  const seasonAfter=await read();
+  assert.equal(seasonSwitch.receipt.saveRevision,23);
+  assert.deepEqual(seasonAfter.save.state.account.seasonalContractClaimIds,[]);
+  assert.deepEqual(seasonAfter.save.state.otherCharacters[0].character.personalSeasonal.claimIds,[oldClaim]);
+  assert.deepEqual(seasonAfter.save.state.account.personalSeasonalClaimLedger,{[oldClaim]:['hero']});
+  assert.equal(seasonAfter.save.state.account.premiumCurrencyBalance,legacySeasonal.account.premiumCurrencyBalance);
+  // A migrated roster retains deleted-character claim history and distinct
+  // reward choices. A forged/wrong-owner claim fails without a save write.
+  const migrated=structuredClone(seasonAfter.save.state);
+  const altPersonal={progress:{monthly:{key:'2026-12',counts:{combat:17}}},claimIds:[altClaim],rewardChoices:{[altClaim]:'materials'}};
+  migrated.character.personalSeasonal=altPersonal;
+  Object.assign(migrated.account,{seasonalContractProgress:altPersonal.progress,seasonalContractClaimIds:altPersonal.claimIds,seasonalContractRewardChoices:altPersonal.rewardChoices,personalSeasonalClaimLedger:{[oldClaim]:['hero'],[deletedClaim]:['deleted-hero'],[altClaim]:['hero']}});
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(migrated)]);
+  const seasonBack={requestId:'seasonal-back',targetCharacterId:'hero',expectedRevision:23,confirmStop:true};
+  const returnSeason=()=>executeSaveCharacterSwitchQA(db,{accountId:'account',characterId:'alt'},seasonBack,1160000,key);
+  const forgedBefore=await read();await assert.rejects(()=>returnSeason(),/switch_seasonal_claim_owner_drift/);assert.deepEqual(await read(),forgedBefore);
+  migrated.account.personalSeasonalClaimLedger[altClaim]=['alt'];
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(migrated)]);
+  const seasonBackResult=await returnSeason(),seasonRestored=await read();
+  assert.equal(seasonBackResult.receipt.saveRevision,24);
+  assert.deepEqual(seasonRestored.save.state.account.seasonalContractClaimIds,[oldClaim]);
+  assert.deepEqual(seasonRestored.save.state.account.seasonalContractRewardChoices,{[oldClaim]:'gold'});
+  assert.deepEqual(seasonRestored.save.state.otherCharacters[0].character.personalSeasonal,altPersonal);
+  assert.deepEqual(seasonRestored.save.state.account.personalSeasonalClaimLedger,migrated.account.personalSeasonalClaimLedger);
+  assert.deepEqual((await returnSeason()).receipt,seasonBackResult.receipt);
   // A queued child settles once; its pending tail parks and resumes without
   // receiving elapsed time while the other character was active.
   const queueAt=1200000,queueKey='switch-queue-fixture-secret';

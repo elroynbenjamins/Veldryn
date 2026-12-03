@@ -2,6 +2,7 @@
  * No global command mount; service owns time, principal, RNG and capacity.
  */
 import {createHash} from 'node:crypto';
+import {normalizePersonalSeasonalState,normalizePersonalSeasonalClaimLedger} from '../../../../apps/mobile/src/core/personal-seasonal-state';
 import type {CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {reserveSaveAssemblyQA,claimSaveAssemblyQA,cancelSaveAssemblyQA} from './equipment-crafting-v2-core-assembly-save-sql';
 import {assertNoSaveAssembly,isParkedSaveQueueQA,lockSaveTrainingOwner,readSaveTrainingSnapshot,reviewSaveCharacterSwitchQA,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
@@ -297,18 +298,53 @@ function switchSnapshot(value:unknown,parked:boolean){
  for(const k of ['unlockedMonsterIds','exploredRouteIds','defeatedBossIds'] as const)if(!Array.isArray(row[k])||!(row[k] as unknown[]).every(id))return fail('switch_invalid_snapshot');
  return Object.fromEntries(switchFields.filter(k=>Object.prototype.hasOwnProperty.call(row,k)).map(k=>[k,row[k]]));
 }
+/** Compare persisted JSON semantically, without treating key order as
+ * corruption. Refuse any lossy normalization on the switch path. */
+function seasonalCanonical(value:unknown):string{
+ if(Array.isArray(value))return '['+value.map(seasonalCanonical).join(',')+']';
+ if(value!==null&&typeof value==='object')return '{'+Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+seasonalCanonical(v)).join(',')+'}';
+ return JSON.stringify(value)??'undefined';
+}
+function seasonalEqual(a:unknown,b:unknown){return seasonalCanonical(a)===seasonalCanonical(b);}
+function switchSeasonalProjection(account:Record<string,unknown>,outgoing:Record<string,unknown>,incoming:Record<string,unknown>,others:Record<string,unknown>[]){
+ const keys=['seasonalContractProgress','seasonalContractClaimIds','seasonalContractRewardChoices','personalSeasonalClaimLedger'];
+ const characters=[outgoing,incoming,...others].map(e=>switchObject(e.character));
+ if(!keys.some(k=>Object.prototype.hasOwnProperty.call(account,k))&&!characters.some(c=>Object.prototype.hasOwnProperty.call(c,'personalSeasonal')))return account;
+ const personal=characters.map((c,i)=>{
+  const raw=c.personalSeasonal??(i===0?{progress:account.seasonalContractProgress??{},claimIds:account.seasonalContractClaimIds??[],rewardChoices:account.seasonalContractRewardChoices??{}}:{progress:{},claimIds:[],rewardChoices:{}});
+  const data=normalizePersonalSeasonalState(raw);
+  if(!seasonalEqual(raw,data))return fail('switch_seasonal_invalid_snapshot');
+  return data;
+ });
+ const mirrorKeys=['seasonalContractProgress','seasonalContractClaimIds','seasonalContractRewardChoices'] as const;
+ const outgoingValues=[personal[0].progress,personal[0].claimIds,personal[0].rewardChoices];
+ for(let i=0;i<mirrorKeys.length;i++)if(Object.prototype.hasOwnProperty.call(account,mirrorKeys[i])&&!seasonalEqual(account[mirrorKeys[i]],outgoingValues[i]))return fail('switch_seasonal_mirror_drift');
+ let ledger:Record<string,string[]>;
+ if(Object.prototype.hasOwnProperty.call(account,'personalSeasonalClaimLedger')){
+  ledger=normalizePersonalSeasonalClaimLedger(account.personalSeasonalClaimLedger);
+  if(!seasonalEqual(ledger,account.personalSeasonalClaimLedger))return fail('switch_seasonal_invalid_ledger');
+ }else{
+  // Legacy account-level claims belong only to the outgoing character.
+  // Never invent an authoritative receipt for a parked character.
+  if(personal.slice(1).some(data=>data.claimIds.length))return fail('switch_seasonal_missing_ledger');
+  ledger=Object.fromEntries(personal[0].claimIds.map(claim=>[claim,[String(characters[0].id)]]));
+ }
+ for(let i=0;i<characters.length;i++){
+  const characterId=String(characters[i].id);
+  if(personal[i].claimIds.some(claim=>!ledger[claim]?.includes(characterId)))return fail('switch_seasonal_claim_owner_drift');
+ }
+ outgoing.character={...characters[0],personalSeasonal:personal[0]};
+ incoming.character={...characters[1],personalSeasonal:personal[1]};
+ return {...account,personalSeasonalClaimLedger:ledger,seasonalContractProgress:personal[1].progress,seasonalContractClaimIds:personal[1].claimIds,seasonalContractRewardChoices:personal[1].rewardChoices};
+}
 function swapSwitchSnapshot(state:Record<string,unknown>,target:string){
  const outgoing=switchSnapshot(state,false);
  if(!Array.isArray(state.otherCharacters))return fail('switch_invalid_snapshot');
  const index=state.otherCharacters.findIndex(e=>switchObject(switchObject(e).character).id===target);
  if(index<0)return fail('switch_invalid_snapshot');
  const incoming=switchSnapshot(state.otherCharacters[index],true);
- // Seasonal compatibility mirrors require the real migration/projection
- // authority; never copy outgoing personal quest progress onto an alt.
- const account=switchObject(state.account);
- const seasonal=['seasonalContractProgress','seasonalContractClaimIds','seasonalContractRewardChoices','personalSeasonalClaimLedger'];
- if(seasonal.some(k=>Object.prototype.hasOwnProperty.call(account,k))||[outgoing,incoming].some(e=>Object.prototype.hasOwnProperty.call(switchObject(e.character),'personalSeasonal')))return fail('switch_seasonal_projection_required');
- const next={...state};
+ const account=switchSeasonalProjection(switchObject(state.account),outgoing,incoming,state.otherCharacters.filter((_,i)=>i!==index).map(e=>switchObject(e)));
+ const next={...state,account};
  for(const k of switchFields)delete next[k];
  Object.assign(next,incoming);
  const rest=state.otherCharacters.slice();rest[index]=outgoing;

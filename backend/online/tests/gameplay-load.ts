@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 import {gameplayHandler,GameplayError,type GameplayServices} from '../gameplay';
+import {COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1,decodeWireSnapshotV1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
 import type {GameState} from '../../../apps/mobile/src/core/types';
 
@@ -125,5 +126,39 @@ async function main(){
  assert.equal(invalid.status,401,'unowned bearer cannot access another account');
  console.log('PASS synthetic gameplay load: '+accountCount+' accounts × '+rounds+' rounds × '+contenders+' parallel contenders; '+committed+' Gold commits, '+replayed+' replays, '+conflicts+' fenced conflicts and scoped reads.');
  console.log('PROFILE synthetic in-process handler (NOT real DB/device/network): '+JSON.stringify({reads:percentiles(observed.read),writes:percentiles(observed.write),accounts:accountCount}));
+ // Exercise negotiation on the actual authenticated HTTP handler, not just the codec.
+ const compact=gameplayHandler({...services,compactSnapshotWireV1:true});
+ const accountId='load-account-0',otherId='load-account-1';
+ const request=(handler:typeof compact,who:string,method:'GET'|'POST'='GET',token?:string,body?:unknown)=>handler(new Request('https://synthetic.invalid/gameplay',{
+  method,headers:{authorization:'Bearer '+who,[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1,...(token?{[COMPACT_WIRE_TOKEN_HEADER_V1]:token}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,
+ }));
+ const disabled=await (await request(handle,accountId)).json();
+ assert.ok(disabled.state);assert.equal(disabled.snapshotTokenV1,undefined,'Server kill switch leaves full legacy wire intact');
+ const legacy=await (await compact(new Request('https://synthetic.invalid/gameplay',{headers:{authorization:'Bearer '+accountId}}))).json();
+ assert.ok(legacy.state);assert.equal(legacy.snapshotTokenV1,undefined,'Legacy clients do not negotiate');
+ assert.equal((await request(compact,'not-owned')).status,401,'Compact headers cannot bypass authentication');
+ const first=await (await request(compact,accountId)).json(),decoded=decodeWireSnapshotV1(first,accountId,null,false),base=decoded.baseline!;
+ assert.ok(base);assert.ok(first.state);
+ const repeated=await (await request(compact,accountId,'GET',base.token)).json();
+ assert.equal(repeated.snapshotDeltaV1?.kind,'unchanged');
+ assert.deepEqual(decodeWireSnapshotV1(repeated,accountId,base,false).snapshot,decoded.snapshot);
+ const cross=await (await request(compact,otherId,'GET',base.token)).json();
+ assert.equal(cross.accountId,otherId);assert.ok(cross.state);assert.notEqual(cross.snapshotTokenV1,base.token);
+ const current=sessions.get(accountId)!;
+ const body={requestId:'compact-load-command-01',expectedVersion:current.version,command:{type:'bank_gold_deposit',args:{amount:1}}};
+ const before=current.commits;
+ const accepted=await request(compact,accountId,'POST',base.token,body);
+ assert.equal(accepted.status,200);
+ const result=await accepted.json(),receipt=receipts.get(accountId+':'+body.requestId)!.response;
+ assert.deepEqual(decodeWireSnapshotV1(result,accountId,base,true).snapshot,JSON.parse(JSON.stringify(receipt)),'Compact response reconstructs the complete committed receipt');
+ assert.equal(current.commits,before+1);
+ assert.ok(!('snapshotTokenV1' in (receipt as object))&&!('snapshotDeltaV1' in (receipt as object)),'Durable receipt keeps the original schema');
+ const replay=await request(compact,accountId,'POST',base.token,body);
+ assert.equal(replay.status,200);assert.deepEqual(await replay.json(),JSON.parse(JSON.stringify(receipt)),'Replay returns full original receipt even with compact headers');
+ assert.equal(current.commits,before+1,'Replay never settles again');
+ const stale=await request(compact,accountId,'POST',base.token,{...body,requestId:'compact-load-stale-01'});
+ assert.equal(stale.status,409);assert.ok(!(await stale.json()).snapshotDeltaV1,'Conflict is not a compact success');
+ console.log('PASS authenticated compact HTTP negotiation, kill switch, cross-account isolation, receipt persistence and replay');
+
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

@@ -41,6 +41,8 @@ on:
       - 'backend/tests/fixtures/apple-erasure-serialization-race-setup.sql'
       - 'backend/tests/apple-erasure-serialization-race.sh'
       - 'docs/operations/apple-notification-supporter-atomic-candidate.sql'
+      - 'docs/operations/apple-notification-supporter-writer-grants-candidate.sql'
+      - 'backend/tests/fixtures/apple-notification-supporter-writer-grants.test.sql'
       - 'backend/tests/fixtures/apple-notification-supporter-atomic.test.sql'
       - 'backend/tests/fixtures/apple-supporter-badge-functions-only.sql'
       - 'backend/apple-signed-data/notification-permanent-settlement.mjs'
@@ -106,6 +108,8 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-permanent-writer-grants.test.sql
       - name: Validate atomic Supporter renewals, grace, refunds and badge progress
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-atomic.test.sql
+      - name: Validate Supporter writer role isolation, RLS, renewal, grace and refund
+        run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-supporter-writer-grants.test.sql
       - name: Validate committed-only notification receipt recovery without replay
         run: psql -X -v ON_ERROR_STOP=1 -f backend/tests/fixtures/apple-notification-receipt-recovery.test.sql
       - name: Test real concurrent claims, recovery and account-erasure fencing

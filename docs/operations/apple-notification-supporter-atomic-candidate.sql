@@ -82,7 +82,8 @@ begin
  where account_id=v_event.account_id;
  if not found or v_fenced then raise exception 'SUPPORTER_WRITE_FENCED';end if;
  select is_anonymous into v_anonymous from auth.users
- where id=v_event.account_id for share;
+ where id=v_event.account_id;
+ -- Shared erasure gate precedes the read; never grant Auth UPDATE for a lock.
  if not found or v_anonymous is distinct from false
  then raise exception 'SUPPORTER_LINKED_ACCOUNT_REQUIRED';end if;
  select * into v_task from private.apple_notification_tasks_candidate
@@ -113,8 +114,8 @@ begin
  -- device session. The global sequence remains monotonic with interactive
  -- purchases, including in the presence of concurrent worker claims.
  insert into private.apple_subscription_requests_candidate(
-  account_id,app_account_token,original_transaction_id,session_id,notification_id)
- values(v_event.account_id,v_token,p_original,null,p_notification)
+  account_id,app_account_token,original_transaction_id,notification_id)
+ values(v_event.account_id,v_token,p_original,p_notification)
  returning sequence_id into v_sequence;
  select * into v_old from private.apple_subscription_snapshot_candidate
  where original_transaction_id=p_original for update;

@@ -13,6 +13,8 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizeGameplay} from '../i18n/gameplay';
 import {useGameTheme} from '../theme/ThemeContext';
 import {liveEventVisuals} from '../ui/live-event-visuals-active';
+import {groupShopOffers} from '../core/shop-sections';
+import {ShopSectionHeading} from './ShopSectionHeading';
 import {BoardTabs} from './BoardTabs';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
@@ -22,6 +24,18 @@ import {ProfileScenePreview} from './ProfileScenePreview';
 const FILTERS=[{id:'all',label:'All'},{id:'collectibles',label:'Collectibles'},{id:'supplies',label:'Supplies'}] as const;
 type Filter=typeof FILTERS[number]['id'];
 const supply=(reward:EventReward)=>['candy','gold','companion_essence','bondstones','crafting_material'].includes(reward.kind);
+const SECTION_ORDER=['Emotes','Titles','Pets & Companions','Cosmetics','Resources & Materials','Consumables'] as const;
+type ShopSection=typeof SECTION_ORDER[number];
+function shopSection(reward:EventReward):ShopSection{
+ switch(reward.kind){
+  case 'emote':return 'Emotes';
+  case 'title':return 'Titles';
+  case 'pet':case 'companion':return 'Pets & Companions';
+  case 'candy':return 'Consumables';
+  case 'gold':case 'companion_essence':case 'bondstones':case 'crafting_material':return 'Resources & Materials';
+  default:return 'Cosmetics';
+ }
+}
 function kindLabel(reward:EventReward){
  const names:Record<EventReward['kind'],string>={pet:'Pet',companion:'Companion',emote:'Emote',title:'Title',candy:'Consumable',gold:'Gold',companion_essence:'Companion Essence',bondstones:'Bondstone',crafting_material:'Equipment resource',profile_icon:'Profile icon',background:'Personal profile background',border:'Border',guild_name_color:'Guild name color',guild_frame:'Guild frame',guild_banner:'Guild banner'};
  return names[reward.kind];
@@ -46,10 +60,11 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
  const categoryEntries=entries.filter(({offer})=>filter==='all'||supply(offer.reward)===(filter==='supplies'));
  const available=categoryEntries.filter(row=>row.canBuy).length;
  const visible=categoryEntries.filter(row=>previewOnly||!affordableOnly||row.canBuy);
+ const sections=groupShopOffers(visible,row=>shopSection(row.offer.reward),SECTION_ORDER);
  return <View style={s.stack}>
   <View style={s.toolbar}><View style={s.categories}><BoardTabs compact items={FILTERS.map(row=>({...row,label:gl(row.label)}))} value={filter} label={gl('Shop categories')} onChange={next=>{setFilter(next);setSelected(null)}}/></View>{!previewOnly?<Pressable accessibilityRole="checkbox" aria-checked={affordableOnly} accessibilityState={{checked:affordableOnly}} accessibilityLabel={gl(`Show offers I can afford · ${available} available`)} onPress={()=>{setAffordableOnly(value=>!value);setSelected(null)}} style={({pressed})=>[s.affordable,{borderColor:affordableOnly?C.selectionLine:C.line,backgroundColor:affordableOnly?C.selection:C.panel},pressed&&s.pressed]}><Text style={[s.meta,{color:affordableOnly?C.text:C.muted}]}>{affordableOnly?'✓ ':''}{gl('Can afford')}</Text></Pressable>:null}</View>
   <Text accessibilityLiveRegion="polite" style={[s.meta,{color:C.muted}]}>{gl(`${visible.length} offers${affordableOnly?' · affordable':''}`)}</Text>
-  <View style={[s.offers,twoColumns&&s.offersGrid]}>{visible.map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
+  {sections.map(section=><View key={section.key} style={s.stack}><ShopSectionHeading title={gl(section.key)} count={section.items.length}/><View style={[s.offers,twoColumns&&s.offersGrid]}>{section.items.map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName),icon=offer.currency==='common'?visuals.commonCurrencyIcon:visuals.prestigeCurrencyIcon,expanded=selected===offer.id;
    const unavailable=sold?purchase.detail:tierLocked?equipmentShopTierLockReason(offer.reward.tier??1):locked?`Level ${offer.minLevel}+ required`:shortfall?`Need ${shortfall.toLocaleString(language)} more ${name}`:null;
    return <View key={offer.id} style={[s.offer,twoColumns&&s.offerHalf,{borderColor:expanded?C.selectionLine:C.line,backgroundColor:C.panel}]}>
@@ -62,7 +77,7 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
     {!previewOnly&&unavailable&&!sold?<Text numberOfLines={1} style={[s.availability,{color:C.warning}]}>{gl(unavailable)}</Text>:null}
     
    </View>;
-  })}</View>
+  })}</View></View>)}
   <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={()=>setSelected(null)}>
   {selected?visible.filter(({offer})=>offer.id===selected).map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName);

@@ -1,0 +1,241 @@
+{
+  "schemaVersion": "eq2-ashlands-combat-pacing-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "pins": [
+    {
+      "path": "docs/equipment-2-0/t6-ashlands-region-progression-review-v1.json",
+      "ref": "f2f3a1bfc51a9b1c77228fa35f10013fd2df4948",
+      "blob": "66f0ae6bc58ec248c5a21e9cc35a4826bb3dd518"
+    },
+    {
+      "path": "apps/mobile/src/content/monsters.ts",
+      "ref": "f2f3a1bfc51a9b1c77228fa35f10013fd2df4948",
+      "blob": "b30deb8c2d0ee0b11ebdba83118ec11a9f6a6e88"
+    }
+  ],
+  "policy": {
+    "releaseActivation": false,
+    "initialReleaseCombatCap": 60,
+    "referenceIndex": 100,
+    "reference": "Future calibrated late-Frostmarch repeatable normal encounter benchmark; not the Frostmarch boss",
+    "referenceActualStats": null,
+    "referenceActualRewardsPerHour": null,
+    "legacyEvidenceNotCalibration": true,
+    "statIndicesNotRuntimeCoefficients": true,
+    "targetCycleIncludesSearch": true,
+    "oneUnitPerSuccessfulRareRoll": true,
+    "rareRatesProvisional": true,
+    "actualCombatSimulation": false,
+    "bossRepeatableRewards": null,
+    "bossRewardPolicyPending": true,
+    "finalXpCurvePending": true
+  },
+  "legacyEvidence": [
+    {
+      "id": "WYRMSPINE_GUARDIAN",
+      "level": 69,
+      "hp": 2270,
+      "attack": 140,
+      "defense": 90,
+      "xp": 1310,
+      "gold": 78,
+      "secondsPerKill": 61
+    },
+    {
+      "id": "BLACKGLASS_MIRELING",
+      "level": 72,
+      "hp": 2480,
+      "attack": 154,
+      "defense": 96,
+      "xp": 1450,
+      "gold": 86,
+      "secondsPerKill": 63
+    },
+    {
+      "id": "CINDER_TITAN",
+      "level": 80,
+      "hp": 3200,
+      "attack": 185,
+      "defense": 118,
+      "xp": 1840,
+      "gold": 108,
+      "secondsPerKill": 72
+    },
+    {
+      "id": "ASHEN_REVENANT",
+      "level": 88,
+      "hp": 4100,
+      "attack": 224,
+      "defense": 142,
+      "xp": 2320,
+      "gold": 136,
+      "secondsPerKill": 82
+    }
+  ],
+  "encounters": [
+    {
+      "id": "ASHLANDS_REVIEW_MIRELING",
+      "name": "Blackglass Mireling",
+      "level": 61,
+      "kind": "normal",
+      "statIndices": {
+        "hp": 112,
+        "attack": 108,
+        "defense": 115
+      },
+      "repeatableRewardIndices": {
+        "xpPerHour": 110,
+        "goldPerHour": 110
+      },
+      "targetCycleSeconds": 65,
+      "rareDropCandidate": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+      "rareDropProbabilityCandidate": 0.08,
+      "expectedRareUnitsPerHour": 4.430769230769231,
+      "actualStats": null,
+      "actualXp": null,
+      "actualGold": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CINDERSKULK",
+      "name": "Cinderskulk",
+      "level": 64,
+      "kind": "normal",
+      "statIndices": {
+        "hp": 119,
+        "attack": 119,
+        "defense": 105
+      },
+      "repeatableRewardIndices": {
+        "xpPerHour": 120,
+        "goldPerHour": 120
+      },
+      "targetCycleSeconds": 65,
+      "rareDropCandidate": null,
+      "rareDropProbabilityCandidate": null,
+      "expectedRareUnitsPerHour": null,
+      "actualStats": null,
+      "actualXp": null,
+      "actualGold": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_ASHWEAVER",
+      "name": "Ashweaver",
+      "level": 67,
+      "kind": "normal",
+      "statIndices": {
+        "hp": 132,
+        "attack": 132,
+        "defense": 118
+      },
+      "repeatableRewardIndices": {
+        "xpPerHour": 132,
+        "goldPerHour": 130
+      },
+      "targetCycleSeconds": 70,
+      "rareDropCandidate": null,
+      "rareDropProbabilityCandidate": null,
+      "expectedRareUnitsPerHour": null,
+      "actualStats": null,
+      "actualXp": null,
+      "actualGold": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_TITAN",
+      "name": "Cinder Titan",
+      "level": 70,
+      "kind": "elite",
+      "statIndices": {
+        "hp": 190,
+        "attack": 154,
+        "defense": 145
+      },
+      "repeatableRewardIndices": {
+        "xpPerHour": 165,
+        "goldPerHour": 155
+      },
+      "targetCycleSeconds": 90,
+      "rareDropCandidate": "T6_REVIEW_MAT_CINDER_HEART",
+      "rareDropProbabilityCandidate": 0.08,
+      "expectedRareUnitsPerHour": 3.2,
+      "actualStats": null,
+      "actualXp": null,
+      "actualGold": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_REVENANT",
+      "name": "Ashen Revenant",
+      "level": 73,
+      "kind": "elite",
+      "statIndices": {
+        "hp": 218,
+        "attack": 170,
+        "defense": 155
+      },
+      "repeatableRewardIndices": {
+        "xpPerHour": 188,
+        "goldPerHour": 175
+      },
+      "targetCycleSeconds": 100,
+      "rareDropCandidate": "T6_REVIEW_MAT_CINDER_HEART",
+      "rareDropProbabilityCandidate": 0.1,
+      "expectedRareUnitsPerHour": 3.6,
+      "actualStats": null,
+      "actualXp": null,
+      "actualGold": null,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_CRUCIBLE_REGENT",
+      "name": "Crucible Regent",
+      "level": 75,
+      "kind": "regional_boss",
+      "statIndices": {
+        "hp": 450,
+        "attack": 205,
+        "defense": 180
+      },
+      "repeatableRewardIndices": null,
+      "targetCycleSeconds": null,
+      "rareDropCandidate": null,
+      "rareDropProbabilityCandidate": null,
+      "expectedRareUnitsPerHour": null,
+      "actualStats": null,
+      "actualXp": null,
+      "actualGold": null,
+      "registered": false
+    }
+  ],
+  "rareSourceSensitivity": [
+    {
+      "id": "ASHLANDS_REVIEW_MIRELING",
+      "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+      "targetCycleSeconds": 65,
+      "chance": 0.08,
+      "expectedSecondsPerUnit": 812.5,
+      "expectedUnitsPerHour": 4.430769230769231,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_TITAN",
+      "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+      "targetCycleSeconds": 90,
+      "chance": 0.08,
+      "expectedSecondsPerUnit": 1125,
+      "expectedUnitsPerHour": 3.2,
+      "registered": false
+    },
+    {
+      "id": "ASHLANDS_REVIEW_REVENANT",
+      "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+      "targetCycleSeconds": 100,
+      "chance": 0.1,
+      "expectedSecondsPerUnit": 1000,
+      "expectedUnitsPerHour": 3.6,
+      "registered": false
+    }
+  ]
+}

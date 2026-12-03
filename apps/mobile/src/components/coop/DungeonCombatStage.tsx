@@ -10,7 +10,7 @@ import type {Language} from '../../i18n/languages';
 import {seasonalBossDisplayName} from '../../i18n/seasonal-boss-copy';
 import {dungeonDynamicUiText,localizedDungeonCueType,localizedDungeonPlaybackCue} from '../../i18n/dungeon-dynamic-ui';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,Easing,Image,Pressable,StyleSheet,Text,useWindowDimensions,View} from 'react-native';
+import {AccessibilityInfo,Animated,Easing,Image,Pressable,StyleSheet,Text,useWindowDimensions,View,ScrollView} from 'react-native';
 import type {CoopRunView} from '../../core/coop-presentation';
 import {dungeonCombatClassFx,dungeonCombatCueFx,type DungeonCombatCueFx} from '../../core/dungeon-combat-fx';
 import {dungeonAnticipationFeedback} from '../../core/dungeon-anticipation-feedback';
@@ -108,7 +108,7 @@ export function DungeonCombatStage({run,enemyLabel,boss=false,seasonal=false,eve
  const frostfall=seasonal&&run.expeditionId==='EVENT_FROSTFALL_AURORA_HOLLOW';
  const backdrop=frostfall?combatSceneArt.frostfall:combatBackdrop(seasonal,eventName);
  const st=useSocialText(),language=useGameLanguage();
- const {width:windowWidth}=useWindowDimensions(),layout=useMemo(()=>dungeonCombatLayout(windowWidth),[windowWidth]);
+ const {width:windowWidth,fontScale}=useWindowDimensions(),layout=useMemo(()=>dungeonCombatLayout(windowWidth),[windowWidth]);
  const tank=run.roleSlots.find(slot=>slot.role==='tank'),damage=run.roleSlots.filter(slot=>slot.role==='damage'),support=run.roleSlots.find(slot=>slot.role==='support');
  const ordered=[tank,damage[0],damage[1],support].filter((slot):slot is Slot=>Boolean(slot)),assists=ordered.filter(slot=>slot.companionId).length;
  // Visual-only anticipation never plays the previous encounter's replay.
@@ -258,17 +258,17 @@ export function DungeonCombatStage({run,enemyLabel,boss=false,seasonal=false,eve
 
    </Animated.View>
   </View>
-  {inspectTarget?<CombatantInspectPanel target={inspectTarget} onClose={()=>setInspectKey(undefined)}/>:null}
+  {inspectTarget?<ScrollView nestedScrollEnabled style={{height:Math.ceil(220*Math.max(1,fontScale)),flexGrow:0}}><CombatantInspectPanel target={inspectTarget} onClose={()=>setInspectKey(undefined)}/></ScrollView>:null}
   {replay?<View style={s.replayPanel}>
    {complete?<CombatOutcomeMoment outcome={replay.reason==='victory'?'victory':replay.reason==='wipe'?'defeat':'timeout'} title={replay.reason==='victory'?st('Encounter cleared'):replay.reason==='wipe'?st('Party defeated'):st('Encounter timed out')} detail={replay.reason==='timeout'?dungeonDynamicUiText(language,'Combat limit reached at {time}',{time:elapsedClock(replay.durationMs)}):dungeonDynamicUiText(language,'{count} combat events',{count:replay.cues.length})} reduceMotion={reduceMotion}/>:null}
    <View style={s.replayHead}><View style={s.grow}><Text style={s.replayKicker}>{complete?st("ENCOUNTER RECAP"):pending?st("LIVE COMBAT"):dungeonDynamicUiText(language,'COMBAT REPLAY')}</Text><Text accessibilityLiveRegion="polite" style={s.replayCurrent}>{currentCue?localizedDungeonPlaybackCue(language,currentCue):pending?st("Battle in progress"):replay.reason==='victory'?st("Encounter cleared"):replay.reason==='wipe'?st("Party defeated"):st("Encounter timed out")}</Text></View><StateChip label={localizedDungeonCueType(language,currentCue?.type??(pending?undefined:replay.reason))} tone={currentCue?playbackCueTone(currentCue):pending?'selected':replay.reason==='victory'?'success':replay.reason==='wipe'?'danger':'warning'}/></View>
    
-   {skillActivation?<View accessibilityLiveRegion="polite" style={[s.skillBanner,skillActivation.kind==='companion'&&s.companionSkillBanner,skillClassAccent&&{borderColor:skillClassAccent}]}>
+   <View style={{height:Math.ceil(64*Math.max(1,fontScale)),overflow:'hidden'}}>{skillActivation?<View accessibilityLiveRegion="polite" style={[s.skillBanner,skillActivation.kind==='companion'&&s.companionSkillBanner,skillClassAccent&&{borderColor:skillClassAccent}]}>
     <Text style={[s.skillBannerLabel,skillActivation.kind==='companion'&&s.companionSkillLabel,skillClassAccent&&theme.dark&&{color:skillClassAccent}]}>{dungeonDynamicUiText(language,skillActivation.kind==='companion'?'COMPANION SKILL':'CLASS ABILITY')}</Text>
     <View style={s.skillBannerRow}><Text numberOfLines={2} style={[s.skillBannerName,skillClassAccent&&theme.dark&&{color:skillClassAccent}]}>{localizedSkillName}</Text>
      {skillActivation.outcome==='miss'?<Text style={s.skillBannerResult}>{dungeonDynamicUiText(language,'MISS')}</Text>:skillActivation.amount!==undefined&&skillActivation.actionKind?<Text style={s.skillBannerResult}>{dungeonDynamicUiText(language,skillActivation.actionKind==='heal'?'HEAL {amount}':skillActivation.actionKind==='shield'?'SHIELD {amount}':'DMG {amount}',{amount:Math.round(skillActivation.amount)})}</Text>:null}
     </View>
-   </View>:null}
+   </View>:<View style={s.skillBanner}><Text style={s.skillBannerLabel}>{dungeonDynamicUiText(language,'CLASS ABILITY')}</Text><Text style={s.skillBannerName}>—</Text></View>}</View>
    {contributionRows.length?<View style={s.contributionPanel}><View style={s.contributionHead}><Text style={s.contributionKicker}>{st("PARTY CONTRIBUTION")}</Text><Text style={s.contributionHint}>{st("Encounter totals")}</Text></View>{contributionRows.map(({slot,value})=><View key={slot.memberId??slot.name} style={s.contributionRow}><View style={[s.contributionIdentity,{width:`${layout.contributionIdentityWidthPct}%` as `${number}%`,minWidth:layout.contributionIdentityMinWidth}]}><Text style={s.contributionRole}>{roleShort(language,slot.role)}</Text><Text numberOfLines={1} style={s.contributionName}>{slot.name}</Text></View><Text style={s.contributionStats}>{contributionSummary(language,slot.role,value)}</Text></View>)}</View>:null}
    {complete&&recent.length?<Pressable accessibilityRole="button" accessibilityLabel={showLog?st("Hide combat battle log"):st("Show combat battle log")} accessibilityState={{expanded:showLog}} onPress={()=>setShowLog(value=>!value)} style={({pressed})=>[s.logToggle,pressed&&s.controlPressed]}><Text style={s.logToggleText}>{showLog?st("Hide battle log"):st("Battle log")}</Text><Text style={s.logToggleMeta}>{showLog?'▲':dungeonDynamicUiText(language,'{count} recent',{count:recent.length})+' ▼'}</Text></Pressable>:null}
    {recent.length&&(!complete||showLog)?<View style={s.log}>{recent.map((cue,index)=><View key={`${cue.atMs}-${cue.type}-${index}`} style={s.logRow}><Text style={s.logTime}>{seconds(cue.atMs)}</Text><Text numberOfLines={2} style={s.logCopy}>{localizedDungeonPlaybackCue(language,cue)}</Text></View>)}</View>:!recent.length?<Text style={s.note}>{pending?st("Battle in progress"):st("No event details were saved for this encounter.")}</Text>:null}

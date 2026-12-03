@@ -1,0 +1,57 @@
+name: UI 2.0 review gates and generated bundle artifacts
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'backend/**'
+      - 'tools/**'
+      - '.github/workflows/ui-v2-review-gates.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run every private UI 2.0 contract and report all failures
+        working-directory: apps/mobile
+        run: node ../../tools/run-ui-v2-review-contracts.mjs
+  build-bundle-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Generate canonical gameplay and coop outputs (no deployment)
+        run: pnpm --dir backend build:online
+      - name: Verify freshly generated artifacts
+        run: node tools/verify-gameplay-edge.mjs
+      - name: Record input revision and exact generated hashes
+        run: |
+          git rev-parse HEAD > edge-bundle-source-revision.txt
+          sha256sum backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts > edge-bundle-sha256.txt
+          git diff --stat -- backend/supabase/functions/gameplay/index.ts backend/supabase/functions/coop/index.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-generated-edge-bundles
+          path: |
+            backend/supabase/functions/gameplay/index.ts
+            backend/supabase/functions/coop/index.ts
+            edge-bundle-source-revision.txt
+            edge-bundle-sha256.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const hub=read('src/components/WorldDungeonHubV2.tsx'),social=read('src/components/SocialHubV2Review.tsx'),shell=read('src/dev/GameShellV2Review.tsx'),hero=read('src/components/GuildBoardHero.tsx');
+assert.match(hub,/<DungeonHero compact title=\{prepare.name\}/);
+assert.match(hub,/onBack=\{\(\)=>setPrepare\(null\)\}/);
+assert.doesNotMatch(hub,/<GameButton compact tone="secondary" title="Back to dungeons"/);
+assert.match(hub,/coopUiAssets\[art\]/);assert.match(hero,/position:'absolute',top:8,left:8,width:44,height:44/);
+assert.match(social,/projectProgressPercent\(project\)/);assert.match(social,/contractProgressRatio\(contract\)/);
+assert.match(social,/partyOpenSpots\(party\)/);assert.match(social,/GuildMemberRosterPanel members=\{members\}/);
+assert.match(social,/No authenticated recruitment feed/);assert.match(social,/No daily cap or claim eligibility inferred/);
+assert.match(shell,/detail==='guild'\|\|detail==='party'/);assert.match(shell,/onOpenPartyEvents=\{\(\)=>open\('World','party-events'\)\}/);
+assert.doesNotMatch(read('App.tsx'),/SocialHubV2Review/);
+console.log('PASS: overlay back navigation and private social hub presentation');

@@ -33,7 +33,7 @@ const queue=read('src/components/ActionQueuePanel.tsx');
 ok(queue.includes('stackRows=width<480||fontScale>=1.25'),'Phone queue controls must stack below the activity details');
 ok(queue.includes('accessibilityState={{expanded:managing}}')&&queue.includes('managing?<View style=')&&queue.includes('Confirm clear'),
  'Waiting queue stays compact until Manage is expanded, and destructive clear requires inline confirmation');
-ok(queue.includes('onSetCurrentHandoff')&&queue.includes('Current activity handoff required')&&queue.includes('After current action')&&queue.includes('Next character level')&&queue.includes('currentActivityHandoffGoalIssue')&&queue.includes('onSetCurrentHandoff(selectedHandoff.targetId,selectedHandoff.goal)'),'Already-queued open-ended activities offer validated, explicit handoff choices');
+ok(queue.includes('onSetCurrentHandoff')&&queue.includes('Current activity handoff required')&&queue.includes('[15,30,60,120].map(minutes=>')&&queue.includes("kind:'duration_seconds',value:minutes*60")&&queue.includes('currentActivityHandoffGoalIssue')&&queue.includes('onSetCurrentHandoff(selectedHandoff.targetId,selectedHandoff.goal)'),'Already-queued open-ended activities offer validated, explicit handoff choices');
 ok(inline.includes('craftBatchCount:count')&&inline.includes('faithPracticeCount:allFaith')&&!inline.includes('<GameModalSurface')&&!inline.includes('<ScrollView'),'Shared editor retains exact craft and Faith reservations without nested modals or scroll views');
 ok(queue.includes('onClear();')&&queue.includes('setConfirmClear(false'),
  'Clear queue still uses the existing queue_clear command without a new modal or gameplay path');

@@ -17,7 +17,7 @@ export function OnboardingHubV2Review({onClose,onOpenTarget}:{onClose:()=>void;o
  const step=firstSessionTutorialStep(fixture(stage)),visible=step&&dismissed!==step.id;
  const target:Target=step?.destination==='Home'?'activity':step?.destination==='Combat'?'combat':step?.destination==='Skills'?'skills':step?.destination==='Inventory'?'inventory':step?.destination==='Quests'?'quests':'world';
  const note=(v:string)=><Text style={[typography.caption,{color:C.muted}]}>{v}</Text>;
- return <ScrollView contentContainerStyle={s.root}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   <ScreenHeadingV2 title="Game guide" domain="quests" onBack={onClose} backLabel="Back to Account"/>
   {note('Private review · select a tutorial state; no quest progress is changed')}
   <TabsV2<Stage> domain="quests" active={stage} options={stages} onChange={v=>{setStage(v);setDismissed(null);setExpanded(false)}}/>

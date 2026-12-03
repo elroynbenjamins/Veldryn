@@ -42,8 +42,8 @@ const makeCoopSurface=(coopColors:CoopColors)=>StyleSheet.create({
 function CombatStatusStrip({statuses,gemProc=false,shieldAmount=0,shieldRatio=0,animateHealth=true,styles}:{statuses?:PlaybackCombatStatus[];gemProc?:boolean;shieldAmount?:number;shieldRatio?:number;animateHealth?:boolean;styles:ReturnType<typeof makeStyles>;limit?:number}){
  const st=useSocialText(),language=useGameLanguage(),ui=useDungeonCombatUiText(),C=useGameTheme(),{fontScale}=useWindowDimensions();
  const all=statuses??[],harmful=(status:PlaybackCombatStatus)=>status.kind==='dot'||status.kind==='debuff';
- const label=(status:PlaybackCombatStatus)=>localizedDungeonEffectLabel(language,status)+(status.stacks>1?' ×'+status.stacks:'');
- const helpful=[...(shieldAmount>0?[ui('BARRIER +{amount}',{amount:Math.round(shieldAmount)})]:[]),...all.filter(s=>!harmful(s)).map(label),...(gemProc?[st("GEM")]:[])];
+ const label=(status:PlaybackCombatStatus)=>localizedDungeonEffectLabel(language,status)+(status.stacks>1?' · '+ui('{count} stacks',{count:status.stacks}):'');
+ const helpful=[...(shieldAmount>0?[ui('BARRIER +{amount}',{amount:Math.round(shieldAmount)})]:[]),...all.filter(s=>!harmful(s)).map(label),...(gemProc?[ui('Effect Gem proc')]:[])];
  const bad=all.filter(harmful).map(label),lineHeight=Math.ceil(14*Math.max(1,fontScale))+2;
  const line=(names:string[],color:string,kind:string)=><Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={kind+': '+(names.length?names.join(' - '):'—')} style={[styles.statusPillText,{height:lineHeight,color:names.length?color:C.muted}]}>{names.length?names.join(' - '):'—'}</Text>;
  return <View style={[styles.statusStrip,{height:lineHeight*2+4}]}>{line(helpful,C.good,st('Buff'))}{line(bad,C.bad,st('Debuff'))}

@@ -62,7 +62,8 @@ create table eq2_starter_qa.training_wallets (
  gold bigint not null check(gold between 0 and 9007199254740991),
  tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991),
  herbalism_xp bigint not null default 0 check(herbalism_xp between 0 and 9007199254740991),
- mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991)
+ mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991),
+ overall_xp bigint not null default 0 check(overall_xp between 0 and 9007199254740991)
 );
 create table eq2_starter_qa.training_jobs (
  account_id text not null, character_id text not null, request_id text not null,
@@ -116,5 +117,13 @@ create table eq2_starter_qa.training_queue_receipts (
 alter table eq2_starter_qa.training_queues enable row level security;
 alter table eq2_starter_qa.training_queue_entries enable row level security;
 alter table eq2_starter_qa.training_queue_receipts enable row level security;
+-- Privileged fixture custody only; no client-writable tool stats.
+create table eq2_starter_qa.training_tool_copies (
+ copy_id text primary key, character_id text not null references eq2_starter_qa.characters(id),
+ skill text not null check(skill in ('herbalism','mining')),
+ copy jsonb not null check(jsonb_typeof(copy)='object'),
+ check(copy->>'copyId'=copy_id)
+);
+alter table eq2_starter_qa.training_tool_copies enable row level security;
 revoke all on all tables in schema eq2_starter_qa from public;
 commit;

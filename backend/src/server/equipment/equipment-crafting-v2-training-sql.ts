@@ -3,11 +3,12 @@
  * a recipe ID, count and request ID. Never use client wall time.
  */
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
+import {trainingOverallXpPerBatch} from './equipment-crafting-v2-training-progression';
 import {TRAINING_POLICY,trainingRecipe} from './equipment-crafting-v2-training-catalogue';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
-type Job=Readonly<{policy:typeof TRAINING_POLICY;accountId:string;characterId:string;requestId:string;recipeId:string;batches:number;input:string;inputQuantity:number;output:string;outputQuantity:number;gold:number;xp:number;startedAtMs:number;finishesAtMs:number}>;
-type Cancellation=Readonly<{completedBatches:number;refundedBatches:number;refundedInput:number;refundedGold:number;awardedOutput:number;awardedXp:number;cancelledAtMs:number}>;
+type Job=Readonly<{policy:typeof TRAINING_POLICY;accountId:string;characterId:string;requestId:string;recipeId:string;batches:number;input:string;inputQuantity:number;output:string;outputQuantity:number;gold:number;xp:number;overallXp?:number;startedAtMs:number;finishesAtMs:number}>;
+type Cancellation=Readonly<{completedBatches:number;refundedBatches:number;refundedInput:number;refundedGold:number;awardedOutput:number;awardedXp:number;awardedOverallXp:number;cancelledAtMs:number}>;
 type JobRow={job:Job;status:'reserved'|'completed'|'cancelled';cancellation?:Cancellation|null};
 const fail=(reason:string):never=>{throw Error('eq2_training_'+reason);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
@@ -39,7 +40,7 @@ export async function reserveTrainingPilot(db:StarterSqlDatabase,p:StarterPrinci
   if(!int(xp)||professionLevelFromXpV2(xp)<recipe.level)fail('profession_level');
   const batches=request.batches,job:Job={policy:TRAINING_POLICY,...p,requestId:request.requestId,recipeId:recipe.id,batches,
    input:recipe.input,inputQuantity:recipe.quantity*batches,output:recipe.output,outputQuantity:batches*recipe.outputQuantity,
-   gold:recipe.gold*batches,xp:recipe.xp*batches,startedAtMs:now,finishesAtMs:now+recipe.seconds*1000*batches};
+   gold:recipe.gold*batches,xp:recipe.xp*batches,overallXp:trainingOverallXpPerBatch(recipe.seconds)*batches,startedAtMs:now,finishesAtMs:now+recipe.seconds*1000*batches};
   if(!int(job.finishesAtMs)||job.finishesAtMs-now>108000000)fail('invalid_duration');
   // No double-queue or spend: same owner lock and unique active job constraint.
   const active=await sql.query('select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status=\'reserved\'',[p.characterId]);
@@ -64,7 +65,7 @@ export async function claimTrainingPilot(db:StarterSqlDatabase,p:StarterPrincipa
   // Use the accepted immutable job, not current prices or recipe timings.
   // Output, XP and status/receipt commit atomically; any overflow rolls back.
   one((await sql.query('insert into eq2_starter_qa.balances(character_id,material_id,quantity) values($1,$2,$3::bigint) on conflict(character_id,material_id) do update set quantity=eq2_starter_qa.balances.quantity+excluded.quantity where eq2_starter_qa.balances.quantity<=9007199254740991-excluded.quantity returning material_id',[p.characterId,job.output,job.outputQuantity])).rows,'output_overflow');
-  one((await sql.query('update eq2_starter_qa.training_wallets set tailoring_xp=tailoring_xp+$2::bigint where character_id=$1 and tailoring_xp<=9007199254740991-$2::bigint returning character_id',[p.characterId,job.xp])).rows,'xp_overflow');
+  one((await sql.query('update eq2_starter_qa.training_wallets set tailoring_xp=tailoring_xp+$2::bigint,overall_xp=overall_xp+$3::bigint where character_id=$1 and tailoring_xp<=9007199254740991-$2::bigint and overall_xp<=9007199254740991-$3::bigint returning character_id',[p.characterId,job.xp,job.overallXp??0])).rows,'xp_overflow');
   one((await sql.query('update eq2_starter_qa.training_jobs set status=\'completed\' where account_id=$1 and request_id=$2 and status=\'reserved\' returning request_id',[p.accountId,requestId])).rows,'claim_conflict');
   return {replayed:false,status:'completed' as const,job};
  });
@@ -88,7 +89,7 @@ export async function cancelTrainingPilot(db:StarterSqlDatabase,p:StarterPrincip
   const completedBatches=Math.floor((now-job.startedAtMs)/duration),refundedBatches=job.batches-completedBatches;
   const cancellation:Cancellation={completedBatches,refundedBatches,
    refundedInput:job.inputQuantity/job.batches*refundedBatches,refundedGold:job.gold/job.batches*refundedBatches,
-   awardedOutput:job.outputQuantity/job.batches*completedBatches,awardedXp:job.xp/job.batches*completedBatches,cancelledAtMs:now};
+   awardedOutput:job.outputQuantity/job.batches*completedBatches,awardedXp:job.xp/job.batches*completedBatches,awardedOverallXp:(job.overallXp??0)/job.batches*completedBatches,cancelledAtMs:now};
   for(const n of Object.values(cancellation))if(!int(n))fail('invalid_job');
   const credit=async(item:string,quantity:number)=>{
    if(!quantity)return;
@@ -96,7 +97,7 @@ export async function cancelTrainingPilot(db:StarterSqlDatabase,p:StarterPrincip
   };
   await credit(job.input,cancellation.refundedInput);
   await credit(job.output,cancellation.awardedOutput);
-  one((await sql.query('update eq2_starter_qa.training_wallets set gold=gold+$2::bigint,tailoring_xp=tailoring_xp+$3::bigint where character_id=$1 and gold<=9007199254740991-$2::bigint and tailoring_xp<=9007199254740991-$3::bigint returning character_id',[p.characterId,cancellation.refundedGold,cancellation.awardedXp])).rows,'wallet_overflow');
+  one((await sql.query('update eq2_starter_qa.training_wallets set gold=gold+$2::bigint,tailoring_xp=tailoring_xp+$3::bigint,overall_xp=overall_xp+$4::bigint where character_id=$1 and gold<=9007199254740991-$2::bigint and tailoring_xp<=9007199254740991-$3::bigint and overall_xp<=9007199254740991-$4::bigint returning character_id',[p.characterId,cancellation.refundedGold,cancellation.awardedXp,cancellation.awardedOverallXp])).rows,'wallet_overflow');
   one((await sql.query("update eq2_starter_qa.training_jobs set status='cancelled',cancellation=$3::jsonb where account_id=$1 and request_id=$2 and status='reserved' returning request_id",[p.accountId,requestId,JSON.stringify(cancellation)])).rows,'cancel_conflict');
   return {replayed:false,status:'cancelled' as const,job,cancellation};
  });

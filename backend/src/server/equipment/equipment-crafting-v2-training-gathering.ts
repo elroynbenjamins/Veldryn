@@ -4,7 +4,9 @@
  */
 import {createHmac,createHash} from 'node:crypto';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
+import {requireCoreTrainingEntry} from '../progression/v2/core-profession-entry-review';
 import {resolveFrostmarchSourceIdentity} from './equipment-crafting-v2-training-catalogue';
+import {resolveTrainingToolBonuses,gatheringActionXp,TRAINING_PROGRESSION_POLICY,type TrainingToolCopy,type TrainingGatherBonus} from './equipment-crafting-v2-training-progression';
 import {lockOwner} from './equipment-crafting-v2-training-sql';
 import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
@@ -13,17 +15,17 @@ const source=(nodeId:string,draftItemId:string,skill:'herbalism'|'mining',level:
  nodeId,draftItemId,itemId:resolveFrostmarchSourceIdentity(nodeId,skill,draftItemId)??draftItemId,skill,level,seconds,zoneId,areaId,
 });
 export const TRAINING_GATHER_SOURCES=Object.freeze([
- source('EQ2_GATHER_NODE_MOSS_FIBER','MOSS_FIBER','herbalism',1,40,'GREENFIELDS',null),
- source('EQ2_THORN_FIBRE_PATCH','EQ2_THORN_FIBRE','herbalism',8,60,'IRONWOOD',null),
- source('EQ2_DUNE_FIBRE_PATCH','EQ2_DUNE_FIBRE','herbalism',26,85,'SUNSCAR','ZONE_006'),
- source('EQ2_SOUL_FIBRE_PATCH','EQ2_SOUL_FIBRE','herbalism',34,110,'SUNSCAR','ZONE_007'),
- source('EQ2_T5_FROSTFLAX_PATCH','EQ2_T5_FROSTFLAX','herbalism',46,135,'FROSTMARCH','ZONE_011'),
+ source('EQ2_GATHER_NODE_MOSS_FIBER','MOSS_FIBER','herbalism',requireCoreTrainingEntry('herbalism',1,'EQ2_GATHER_NODE_MOSS_FIBER'),40,'GREENFIELDS',null),
+ source('EQ2_THORN_FIBRE_PATCH','EQ2_THORN_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',2,'EQ2_THORN_FIBRE_PATCH'),60,'IRONWOOD',null),
+ source('EQ2_DUNE_FIBRE_PATCH','EQ2_DUNE_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',3,'EQ2_DUNE_FIBRE_PATCH'),85,'SUNSCAR','ZONE_006'),
+ source('EQ2_SOUL_FIBRE_PATCH','EQ2_SOUL_FIBRE','herbalism',requireCoreTrainingEntry('herbalism',4,'EQ2_SOUL_FIBRE_PATCH'),110,'SUNSCAR','ZONE_007'),
+ source('EQ2_T5_FROSTFLAX_PATCH','EQ2_T5_FROSTFLAX','herbalism',requireCoreTrainingEntry('herbalism',5,'EQ2_T5_FROSTFLAX_PATCH'),135,'FROSTMARCH','ZONE_011'),
  source('EQ2_GATHER_NODE_GATHER_FROST_SALT','EQ2_GATHER_FROST_SALT','mining',46,145,'FROSTMARCH','ZONE_011'),
 ]);
 type Source=typeof TRAINING_GATHER_SOURCES[number];
-type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string};
+type Run=StarterPrincipal&{activityId:string;source:Source;startedAtMs:number;lastClaimAtMs:number;ordinal:number;revision:number;remainderMs:number;keyDigest:string;progressionPolicy:typeof TRAINING_PROGRESSION_POLICY;bonuses:TrainingGatherBonus;cycleMs:number;professionXpPerAction:number;overallXpPerAction:number};
 type Stored={run:Run;status:'active'|'stopped'};
-type Result={itemId:string;quantity:number;actions:number;next:Run;stopped:boolean;discardedMs:number};
+type Result={itemId:string;quantity:number;actions:number;professionXp:number;overallXp:number;next:Run;stopped:boolean;discardedMs:number};
 const fail=(s:string):never=>{throw Error('eq2_training_gather_'+s);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -43,7 +45,11 @@ export async function beginTrainingGather(db:StarterSqlDatabase,p:StarterPrincip
   if(!int(xp)||professionLevelFromXpV2(xp)<source.level)fail('profession_level');
   if((await sql.query("select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status='reserved'",[p.characterId])).rows.length)fail('active_processing');
   if((await sql.query("select 1 from eq2_starter_qa.training_gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
-  const run:Run={...p,activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest};
+  const copies=(await sql.query<{copy:TrainingToolCopy}>('select copy from eq2_starter_qa.training_tool_copies where character_id=$1 and skill=$2 order by copy_id for update',[p.characterId,source.skill])).rows.map(r=>r.copy);
+  const bonuses=resolveTrainingToolBonuses(source.skill,professionLevelFromXpV2(xp),copies);
+  const reward=gatheringActionXp(source.skill,source.seconds,bonuses);
+  const run:Run={accountId:p.accountId,characterId:p.characterId,activityId,source,startedAtMs:now,lastClaimAtMs:now,ordinal:0,revision:0,remainderMs:0,keyDigest,
+   progressionPolicy:TRAINING_PROGRESSION_POLICY,bonuses,cycleMs:Math.round(source.seconds*1000*10000/(10000+bonuses.speedBps)),professionXpPerAction:reward.professionXp,overallXpPerAction:reward.overallXp};
   await sql.query("insert into eq2_starter_qa.training_gather_runs(account_id,character_id,activity_id,run,status) values($1,$2,$3,$4::jsonb,'active')",[p.accountId,p.characterId,activityId,JSON.stringify(run)]);
   return {replayed:false,status:'active' as const,run};
  });
@@ -59,7 +65,9 @@ export async function claimTrainingGather(db:StarterSqlDatabase,p:StarterPrincip
   if(previous){if(previous.receipt.stopped!==stop)fail('revision_collision');return {replayed:true,receipt:previous.receipt};}
   const r=stored.run;
   if(stored.status!=='active'||r.revision!==expectedRevision||now<r.lastClaimAtMs)fail('stale_revision');
-  const elapsed=now-r.lastClaimAtMs,eligible=Math.min(cap,elapsed),cycleMs=r.source.seconds*1000;
+  // Old QA runs lack frozen XP policy; finish them in the old adapter, never reprice.
+  if(r.progressionPolicy!==TRAINING_PROGRESSION_POLICY||!int(r.cycleMs)||r.cycleMs<1)return fail('unsupported_snapshot');
+  const elapsed=now-r.lastClaimAtMs,eligible=Math.min(cap,elapsed),cycleMs=r.cycleMs;
   const progress=r.remainderMs+eligible,actions=Math.floor(progress/cycleMs);
   if(!int(r.ordinal+actions)||!int(r.revision+1))fail('counter_overflow');
   let quantity=0;
@@ -68,10 +76,17 @@ export async function claimTrainingGather(db:StarterSqlDatabase,p:StarterPrincip
    quantity+=1+Math.floor(createHmac('sha256',serviceKey).update(key).digest().readUInt32BE(0)/4294967296*2);
   }
   const next:Run={...r,lastClaimAtMs:now,ordinal:r.ordinal+actions,revision:r.revision+1,remainderMs:stop?0:progress%cycleMs};
-  const receipt:Result={itemId:r.source.itemId,quantity,actions,next,stopped:stop,discardedMs:elapsed-eligible};
+  const professionXp=actions*r.professionXpPerAction,overallXp=actions*r.overallXpPerAction;
+  if(!int(professionXp)||!int(overallXp))return fail('xp_overflow');
+  const receipt:Result={itemId:r.source.itemId,quantity,actions,professionXp,overallXp,next,stopped:stop,discardedMs:elapsed-eligible};
   if(quantity){
    const credit=await sql.query('insert into eq2_starter_qa.balances(character_id,material_id,quantity) values($1,$2,$3::bigint) on conflict(character_id,material_id) do update set quantity=eq2_starter_qa.balances.quantity+excluded.quantity where eq2_starter_qa.balances.quantity<=9007199254740991-excluded.quantity returning material_id',[p.characterId,r.source.itemId,quantity]);
    if(credit.rows.length!==1)fail('output_overflow');
+  }
+  if(actions){
+   const column=r.source.skill==='herbalism'?'herbalism_xp':'mining_xp';
+   const xp=await sql.query('update eq2_starter_qa.training_wallets set '+column+'='+column+'+$2::bigint,overall_xp=overall_xp+$3::bigint where character_id=$1 and '+column+'<=9007199254740991-$2::bigint and overall_xp<=9007199254740991-$3::bigint returning character_id',[p.characterId,professionXp,overallXp]);
+   if(xp.rows.length!==1)fail('xp_overflow');
   }
   await sql.query('insert into eq2_starter_qa.training_gather_receipts(account_id,activity_id,revision,receipt) values($1,$2,$3,$4::jsonb)',[p.accountId,activityId,expectedRevision,JSON.stringify(receipt)]);
   await sql.query('update eq2_starter_qa.training_gather_runs set run=$3::jsonb,status=$4 where account_id=$1 and activity_id=$2',[p.accountId,activityId,JSON.stringify(next),stop?'stopped':'active']);

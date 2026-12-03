@@ -74,7 +74,7 @@ function makeHarness({width = 390, reducedMotion = false, motionQuery} = {}) {
     },
     Animated: {Value: AnimatedValue, timing, parallel: group, sequence: group, View: 'Animated.View', Image: 'Animated.Image', Text: 'Animated.Text'},
     Easing: {out: value => value, in: value => value, cubic: value => value, quad: value => value, back: () => value => value, linear: value => value},
-    Pressable: 'Pressable', Text: 'Text', View: 'View', Image: 'Image',
+    Pressable: 'Pressable', Text: 'Text', View: 'View', Image: 'Image', ScrollView: 'ScrollView',
     Platform: {OS: 'android', select: options => options.android ?? options.default},
     StyleSheet: {create: value => value, flatten: flattenStyle, absoluteFill: {}, absoluteFillObject: {}, hairlineWidth: 1},
     useWindowDimensions: () => size

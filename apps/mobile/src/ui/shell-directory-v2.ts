@@ -205,6 +205,7 @@ export const SYSTEM_DIRECTORY_V2={
       "Memberships and grouped reward currencies",
       "events"
     ],
+    ["guide","Game guide","Contextual tutorial and unlocked system guidance","quests"],
     [
       "settings",
       "Settings & help",
@@ -217,6 +218,18 @@ export const SHELL_CONTEXTS_V2={
   "standard": {
     "header": true,
     "activity": true,
+    "chat": "world",
+    "navigation": true
+  },
+  "activityOnly": {
+    "header": true,
+    "activity": true,
+    "chat": "none",
+    "navigation": true
+  },
+  "social": {
+    "header": true,
+    "activity": false,
     "chat": "world",
     "navigation": true
   },
@@ -257,5 +270,25 @@ export function searchSystemsV2(query:string,active:PrimaryDestinationV2){
  return PRIMARY_DESTINATIONS_V2.flatMap(owner=>SYSTEM_DIRECTORY_V2[owner].map(entry=>({owner,entry}))).filter(({owner,entry})=>needle?[owner,...entry].join(' ').toLowerCase().includes(needle):owner===active);
 }
 
-export const HUB_SECTIONS_V2={"Character":[{"id":"stats","label":"Stats","items":["builds","passive-tree","faith","class-sync","mastery"],"domain":"combat"},{"id":"tools","label":"Tools","items":["tools"],"domain":"gathering"},{"id":"gear","label":"Equipment","items":["equipment","activity-loadouts"],"domain":"inventory"},{"id":"allies","label":"Companions & pets","items":["companions","pets"],"domain":"companions"}],"Skills":[{"id":"gather","label":"Gathering","items":["gathering","profession-mastery"],"domain":"gathering"},{"id":"craft","label":"Crafting","items":["crafting","recipes"],"domain":"crafting"}],"World":[{"id":"combat","label":"Combat","items":["combat","enemy-mastery","world-bosses"],"domain":"combat"},{"id":"dungeons","label":"Dungeons","items":["dungeons"],"domain":"dungeons"},{"id":"explore","label":"Exploration","items":["regions","scouting","journal"],"domain":"gathering"},{"id":"social","label":"Social","items":["guild","party","party-events"],"domain":"social"},{"id":"goals","label":"Quests & events","items":["quests","events"],"domain":"quests"}],"Inventory":[{"id":"storage","label":"Storage","items":["bag"],"domain":"inventory"},{"id":"trade","label":"Market","items":["market"],"domain":"social"},{"id":"enhance","label":"Enhance","items":["forge","codex"],"domain":"crafting"}],"Account":[{"id":"profile","label":"Profile","items":["collections"],"domain":"magic"},{"id":"shops","label":"Shops","items":["shops"],"domain":"events"},{"id":"settings","label":"Settings","items":["settings"],"domain":"social"}]} as const;
+export const HUB_SECTIONS_V2={"Character":[{"id":"stats","label":"Stats","items":["builds","passive-tree","faith","class-sync","mastery"],"domain":"combat"},{"id":"tools","label":"Tools","items":["tools"],"domain":"gathering"},{"id":"gear","label":"Equipment","items":["equipment","activity-loadouts"],"domain":"inventory"},{"id":"allies","label":"Companions & pets","items":["companions","pets"],"domain":"companions"}],"Skills":[{"id":"gather","label":"Gathering","items":["gathering","profession-mastery"],"domain":"gathering"},{"id":"craft","label":"Crafting","items":["crafting","recipes"],"domain":"crafting"}],"World":[{"id":"combat","label":"Combat","items":["combat","enemy-mastery","world-bosses"],"domain":"combat"},{"id":"dungeons","label":"Dungeons","items":["dungeons"],"domain":"dungeons"},{"id":"explore","label":"Exploration","items":["regions","scouting","journal"],"domain":"gathering"},{"id":"social","label":"Social","items":["guild","party","party-events"],"domain":"social"},{"id":"goals","label":"Quests & events","items":["quests","events"],"domain":"quests"}],"Inventory":[{"id":"storage","label":"Storage","items":["bag"],"domain":"inventory"},{"id":"trade","label":"Market","items":["market"],"domain":"social"},{"id":"enhance","label":"Enhance","items":["forge","codex"],"domain":"crafting"}],"Account":[{"id":"profile","label":"Profile","items":["collections"],"domain":"magic"},{"id":"shops","label":"Shops","items":["shops"],"domain":"events"},{"id":"settings","label":"Settings","items":["settings","guide"],"domain":"social"}]} as const;
 export function systemSectionV2(owner:PrimaryDestinationV2,id:string){return HUB_SECTIONS_V2[owner].find(section=>section.items.some(item=>item===id))?.id;}
+
+/** Review-only screen policy. A hidden bar is presentation, not an activity/chat command. */
+export const DETAIL_SHELL_CONTEXTS_V2={
+ "builds":"focused","passive-tree":"focused","equipment":"activityOnly","faith":"activityOnly","class-sync":"focused","mastery":"focused","activity-loadouts":"focused","tools":"activityOnly","companions":"focused","pets":"focused",
+ "gathering":"standard","crafting":"activityOnly","recipes":"activityOnly","profession-mastery":"focused",
+ "regions":"standard","scouting":"activityOnly","combat":"standard","enemy-mastery":"focused","dungeons":"dungeonSetup","world-bosses":"focused","party-events":"social","quests":"activityOnly","journal":"focused","events":"event","guild":"social","party":"social",
+ "bag":"activityOnly","market":"focused","forge":"activityOnly","codex":"focused","collections":"focused","shops":"focused","settings":"focused","guide":"focused"
+} as const satisfies Record<string,ShellContextV2>;
+export const HUB_SHELL_CONTEXTS_V2={"Character":"activityOnly","Skills":"standard","World":"standard","Inventory":"activityOnly","Account":"focused"} as const satisfies Record<PrimaryDestinationV2,ShellContextV2>;
+export function shellContextForScreenV2(active:PrimaryDestinationV2,section:string,detail:string|null,searching:boolean):ShellContextV2{
+ if(detail)return DETAIL_SHELL_CONTEXTS_V2[detail as keyof typeof DETAIL_SHELL_CONTEXTS_V2]??'focused';
+ if(searching)return 'focused';
+ if(active==='World'&&section==='dungeons')return 'dungeonSetup';
+ if(active==='World'&&section==='social')return 'social';
+ if(active==='World'&&section==='goals')return 'activityOnly';
+ if(active==='Character'&&(section==='stats'||section==='allies'))return 'focused';
+ if(active==='Skills'&&section==='craft')return 'activityOnly';
+ if(active==='Inventory'&&section==='trade')return 'focused';
+ return HUB_SHELL_CONTEXTS_V2[active];
+}

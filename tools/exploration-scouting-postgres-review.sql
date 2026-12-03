@@ -37,7 +37,7 @@ BEGIN
  RETURN total;
 END $$;
 -- All custody decisions share the account row lock.
-CREATE FUNCTION scouting_qa.transition(p_account text,p_next text,p_gates boolean) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $
+CREATE FUNCTION scouting_qa.transition(p_account text,p_next text,p_gates boolean) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $$
 DECLARE a scouting_qa.account%ROWTYPE;
 BEGIN
  SELECT * INTO STRICT a FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
@@ -45,8 +45,8 @@ BEGIN
  IF NOT ((a.phase='legacy' AND p_next='drain') OR (a.phase='drain' AND p_next='scouting' AND p_gates IS TRUE AND a.migrated AND NOT EXISTS(SELECT 1 FROM scouting_qa.legacy_receipt WHERE account_id=p_account AND NOT settled))) THEN RAISE EXCEPTION 'cutover_not_ready'; END IF;
  UPDATE scouting_qa.account SET phase=p_next WHERE id=p_account;
  RETURN p_next;
-END $;
-CREATE FUNCTION scouting_qa.legacy_start(p_account text,p_id text,p_ids text[],p_end bigint) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $
+END $$;
+CREATE FUNCTION scouting_qa.legacy_start(p_account text,p_id text,p_ids text[],p_end bigint) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $$
 DECLARE a scouting_qa.account%ROWTYPE;
 BEGIN
  SELECT * INTO STRICT a FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
@@ -54,10 +54,10 @@ BEGIN
  IF p_ids IS NULL OR cardinality(p_ids) NOT BETWEEN 1 AND 3 OR (SELECT count(*) FROM scouting_qa.companion WHERE account_id=p_account AND id=ANY(p_ids) AND NOT blocked)<>cardinality(p_ids) OR EXISTS(SELECT 1 FROM scouting_qa.legacy_receipt WHERE account_id=p_account AND NOT settled AND companion_ids&&p_ids) OR EXISTS(SELECT 1 FROM scouting_qa.receipt WHERE account_id=p_account AND NOT claimed AND companion_ids&&p_ids) THEN RAISE EXCEPTION 'companion_unavailable'; END IF;
  INSERT INTO scouting_qa.legacy_receipt(account_id,id,companion_ids,ends_at) VALUES(p_account,p_id,p_ids,p_end);
  RETURN p_id;
-END $;
+END $$;
 -- Simulates only acknowledgement of the ORIGINAL settlement in the same transaction;
 -- does not issue or recalculate legacy rewards.
-CREATE FUNCTION scouting_qa.legacy_settled(p_account text,p_id text,p_now bigint) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $
+CREATE FUNCTION scouting_qa.legacy_settled(p_account text,p_id text,p_now bigint) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $$
 DECLARE r scouting_qa.legacy_receipt%ROWTYPE;
 BEGIN
  PERFORM 1 FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
@@ -66,9 +66,9 @@ BEGIN
  IF p_now IS NULL OR p_now<r.ends_at THEN RAISE EXCEPTION 'not_ready'; END IF;
  UPDATE scouting_qa.legacy_receipt SET settled=true WHERE account_id=p_account AND id=p_id;
  RETURN p_id;
-END $;
+END $$;
 -- Represents the reciprocal combat/Trial reservation using the same account lock.
-CREATE FUNCTION scouting_qa.set_companion_block(p_account text,p_id text,p_block boolean) RETURNS boolean LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $
+CREATE FUNCTION scouting_qa.set_companion_block(p_account text,p_id text,p_block boolean) RETURNS boolean LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $$
 BEGIN
  PERFORM 1 FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
  IF p_block IS NULL THEN RAISE EXCEPTION 'invalid_block'; END IF;
@@ -76,7 +76,7 @@ BEGIN
  UPDATE scouting_qa.companion SET blocked=p_block WHERE account_id=p_account AND id=p_id;
  IF NOT FOUND THEN RAISE EXCEPTION 'not_owned'; END IF;
  RETURN p_block;
-END $;
+END $$;
 -- Quote arguments are trusted engine output, NOT public RPC input. This
 -- harness verifies persistence/custody, not catalogue or food selection policy.
 CREATE FUNCTION scouting_qa.reserve(p_account text,p_char text,p_nonce text,p_kind text,p_route text,p_ids text[],p_now bigint,p_end bigint,p_xp bigint,p_cost bigint,p_gold bigint,p_essence bigint,p_food bigint,p_capacity integer) RETURNS text LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $$
@@ -126,7 +126,7 @@ BEGIN
 END $$;
 -- The original assignment remains the canonical settlement identity.
 -- Additional request IDs can replay it but can never reroll or credit it twice.
-CREATE FUNCTION scouting_qa.claim_request(p_account text,p_char text,p_assignment text,p_request text,p_now bigint) RETURNS bigint LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $
+CREATE FUNCTION scouting_qa.claim_request(p_account text,p_char text,p_assignment text,p_request text,p_now bigint) RETURNS bigint LANGUAGE plpgsql SET search_path=pg_catalog,scouting_qa AS $$
 DECLARE r scouting_qa.claim_request%ROWTYPE; awarded bigint;
 BEGIN
  PERFORM 1 FROM scouting_qa.account WHERE id=p_account FOR UPDATE;
@@ -140,5 +140,5 @@ BEGIN
  awarded:=scouting_qa.claim(p_account,p_char,p_assignment,p_now);
  INSERT INTO scouting_qa.claim_request VALUES(p_account,p_request,p_assignment,p_char,awarded);
  RETURN awarded;
-END $;
+END $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA scouting_qa FROM PUBLIC;

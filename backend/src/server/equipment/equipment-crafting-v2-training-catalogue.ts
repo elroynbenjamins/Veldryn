@@ -1,4 +1,5 @@
 /** Hidden launch catalogue. This is not a live item registration or grant. */
+import {requireCoreTrainingEntry} from '../progression/v2/core-profession-entry-review';
 export const TRAINING_RELEASED=false as const;
 export const TRAINING_POLICY='eq2-fibre-training-v1' as const;
 export const FROSTMARCH_SOURCE_IDENTITIES=Object.freeze([
@@ -16,11 +17,11 @@ const row=(id:string,input:string,quantity:number,output:string,level:number,xp:
  profession:'tailoring' as const,repeatableTraining:true as const,
 });
 export const TRAINING_RECIPES=Object.freeze([
- row('WEAVE_EQ2_MOSS_CLOTH','MOSS_FIBER',4,'EQ2_MOSS_CLOTH',1,90,32,27),
- row('WEAVE_EQ2_THORN_CLOTH','EQ2_THORN_FIBRE',4,'EQ2_THORN_CLOTH',8,165,42,50),
- row('TAILOR_DUNE_CLOTH','EQ2_DUNE_FIBRE',4,'EQ2_DUNE_CLOTH',26,250,86,134),
- row('WEAVE_EQ2_SOULWEAVE_CLOTH','EQ2_SOUL_FIBRE',5,'EQ2_SOULWEAVE_CLOTH',34,404,140,218),
- row('WEAVE_EQ2_FROSTFLAX_WEAVE','EQ2_FROSTFLAX',3,'EQ2_FROSTFLAX_WEAVE',46,432,185,318),
+ row('WEAVE_EQ2_MOSS_CLOTH','MOSS_FIBER',4,'EQ2_MOSS_CLOTH',requireCoreTrainingEntry('tailoring',1,'WEAVE_EQ2_MOSS_CLOTH'),90,32,27),
+ row('WEAVE_EQ2_THORN_CLOTH','EQ2_THORN_FIBRE',4,'EQ2_THORN_CLOTH',requireCoreTrainingEntry('tailoring',2,'WEAVE_EQ2_THORN_CLOTH'),165,42,50),
+ row('TAILOR_DUNE_CLOTH','EQ2_DUNE_FIBRE',4,'EQ2_DUNE_CLOTH',requireCoreTrainingEntry('tailoring',3,'TAILOR_DUNE_CLOTH'),250,86,134),
+ row('WEAVE_EQ2_SOULWEAVE_CLOTH','EQ2_SOUL_FIBRE',5,'EQ2_SOULWEAVE_CLOTH',requireCoreTrainingEntry('tailoring',4,'WEAVE_EQ2_SOULWEAVE_CLOTH'),404,140,218),
+ row('WEAVE_EQ2_FROSTFLAX_WEAVE','EQ2_FROSTFLAX',3,'EQ2_FROSTFLAX_WEAVE',requireCoreTrainingEntry('tailoring',5,'WEAVE_EQ2_FROSTFLAX_WEAVE'),432,185,318),
 ]);
 export type TrainingRecipe=typeof TRAINING_RECIPES[number];
 const byId=new Map(TRAINING_RECIPES.map(r=>[r.id,r]));

@@ -7,7 +7,7 @@
     "count": 498,
     "exactExportDirectoryPresent": false,
     "queueRecords": 0,
-    "exactBindingInReview": false,
+    "exactBindingInReview": true,
     "rows": [
       {
         "id": "EQ2_EXP_T1_DAMAGE_AMULET",
@@ -111,7 +111,10 @@
         "tier": 1,
         "slot": "amulet",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "73054397c55d2e404d04d2091ae0237e1b9632da",
+        "sourceBlob": "d1a42a96443596edae82d465ef33d09192237186",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_ACOLYTE_AMULET.png"
       },
       {
         "id": "EQ2_FIELDBORN_ACOLYTE_CAPE",
@@ -119,7 +122,10 @@
         "tier": 1,
         "slot": "cape",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "73054397c55d2e404d04d2091ae0237e1b9632da",
+        "sourceBlob": "a424aff360e77695bfe061146d76eb34de6942d1",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_ACOLYTE_CAPE.png"
       },
       {
         "id": "EQ2_FIELDBORN_GUARD_CHEST",
@@ -127,7 +133,10 @@
         "tier": 1,
         "slot": "chest",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "73054397c55d2e404d04d2091ae0237e1b9632da",
+        "sourceBlob": "d341d7f9961066e407a1cd16f8d80f8b2c1541ce",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_GUARD_CHEST.png"
       },
       {
         "id": "EQ2_FIELDBORN_GUARD_HELMET",
@@ -135,7 +144,10 @@
         "tier": 1,
         "slot": "helmet",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "73054397c55d2e404d04d2091ae0237e1b9632da",
+        "sourceBlob": "612a007def808785185e02de77480f384af52d25",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_GUARD_HELMET.png"
       },
       {
         "id": "EQ2_FIELDBORN_TRAIL_BOOTS",
@@ -143,7 +155,10 @@
         "tier": 1,
         "slot": "boots",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "73054397c55d2e404d04d2091ae0237e1b9632da",
+        "sourceBlob": "7f3f137800592b872baec13dd1e2d85219de42e5",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_TRAIL_BOOTS.png"
       },
       {
         "id": "EQ2_FIELDBORN_TRAIL_GLOVES",
@@ -151,7 +166,10 @@
         "tier": 1,
         "slot": "gloves",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "73054397c55d2e404d04d2091ae0237e1b9632da",
+        "sourceBlob": "80b8c6f5346691e11fead3e16a9cf6a3970b06f2",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_TRAIL_GLOVES.png"
       },
       {
         "id": "EQ2_LAUNCH_T1_BLACKSCRIPT_BOOTS",
@@ -839,7 +857,10 @@
         "tier": 2,
         "slot": "amulet",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "48f9d7419c4a4d118716fbed0273e562c4d20783",
+        "sourceBlob": "769a2df91141e6672ca20df763b3243804b85f4b",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-mender/EQ2_IRONWOOD_MENDER_AMULET.png"
       },
       {
         "id": "EQ2_IRONWOOD_MENDER_GLOVES",
@@ -847,7 +868,10 @@
         "tier": 2,
         "slot": "gloves",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "48f9d7419c4a4d118716fbed0273e562c4d20783",
+        "sourceBlob": "a0c8ecf7e755f47142ac1808972ecab4ba27061d",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-mender/EQ2_IRONWOOD_MENDER_GLOVES.png"
       },
       {
         "id": "EQ2_IRONWOOD_MENDER_HELMET",
@@ -855,7 +879,10 @@
         "tier": 2,
         "slot": "helmet",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "48f9d7419c4a4d118716fbed0273e562c4d20783",
+        "sourceBlob": "ab19fa3fcccf202112910f4ef0ef8be60f308223",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-mender/EQ2_IRONWOOD_MENDER_HELMET.png"
       },
       {
         "id": "EQ2_IRONWOOD_SENTINEL_BOOTS",
@@ -863,7 +890,10 @@
         "tier": 2,
         "slot": "boots",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e2fda395867b7284046d22f6772cee6138488b6e",
+        "sourceBlob": "cab03afa5464eabfc2f178ac5c56d14e14e50f59",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-sentinel/EQ2_IRONWOOD_SENTINEL_BOOTS.png"
       },
       {
         "id": "EQ2_IRONWOOD_SENTINEL_CHEST",
@@ -871,7 +901,10 @@
         "tier": 2,
         "slot": "chest",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e2fda395867b7284046d22f6772cee6138488b6e",
+        "sourceBlob": "7dbcfbbeb4539bcbdca524680a1cb0dbd60ff28f",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-sentinel/EQ2_IRONWOOD_SENTINEL_CHEST.png"
       },
       {
         "id": "EQ2_IRONWOOD_SENTINEL_LEGS",
@@ -879,7 +912,10 @@
         "tier": 2,
         "slot": "legs",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e2fda395867b7284046d22f6772cee6138488b6e",
+        "sourceBlob": "19072ad07d18db705a4658b9652b2ddb5dd030fc",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-sentinel/EQ2_IRONWOOD_SENTINEL_LEGS.png"
       },
       {
         "id": "EQ2_IRONWOOD_STALKER_CAPE",
@@ -887,7 +923,10 @@
         "tier": 2,
         "slot": "cape",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "215127d092d56c3c844f7708327081f8b10b3577",
+        "sourceBlob": "9dd805af314b247d641378171bf30afbb0f9d6db",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-stalker/EQ2_IRONWOOD_STALKER_CAPE.png"
       },
       {
         "id": "EQ2_IRONWOOD_STALKER_GLOVES",
@@ -895,7 +934,10 @@
         "tier": 2,
         "slot": "gloves",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "215127d092d56c3c844f7708327081f8b10b3577",
+        "sourceBlob": "2820aa336e3174f05bbfbb86e91afd48ed84e003",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-stalker/EQ2_IRONWOOD_STALKER_GLOVES.png"
       },
       {
         "id": "EQ2_IRONWOOD_STALKER_HELMET",
@@ -903,7 +945,10 @@
         "tier": 2,
         "slot": "helmet",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "215127d092d56c3c844f7708327081f8b10b3577",
+        "sourceBlob": "b4a98f1e37ed52d9b2542310f4f67ce1449f7a15",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-stalker/EQ2_IRONWOOD_STALKER_HELMET.png"
       },
       {
         "id": "EQ2_LAUNCH_T2_BLACKSCRIPT_BOOTS",
@@ -2079,7 +2124,10 @@
         "tier": 3,
         "slot": "chest",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e893b9908214c78197335592c767f1afcd3da234",
+        "sourceBlob": "2fb23bed1be3752fe0538fe6c78b759d602f3a32",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-breaksteel/EQ2_SUNSCAR_BREAKSTEEL_CHEST.png"
       },
       {
         "id": "EQ2_SUNSCAR_BREAKSTEEL_GLOVES",
@@ -2087,7 +2135,10 @@
         "tier": 3,
         "slot": "gloves",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e893b9908214c78197335592c767f1afcd3da234",
+        "sourceBlob": "8d33caa645e92bc20b679a6b5648ab44ef09bfa1",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-breaksteel/EQ2_SUNSCAR_BREAKSTEEL_GLOVES.png"
       },
       {
         "id": "EQ2_SUNSCAR_BREAKSTEEL_LEGS",
@@ -2095,7 +2146,10 @@
         "tier": 3,
         "slot": "legs",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e893b9908214c78197335592c767f1afcd3da234",
+        "sourceBlob": "74043de39a9fe4d80bb8f038efb38bc0fa0f078a",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-breaksteel/EQ2_SUNSCAR_BREAKSTEEL_LEGS.png"
       },
       {
         "id": "EQ2_SUNSCAR_THORNHIDE_CAPE",
@@ -2103,7 +2157,10 @@
         "tier": 3,
         "slot": "cape",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e893b9908214c78197335592c767f1afcd3da234",
+        "sourceBlob": "3c7accf12473685dfa3eab1cb47f86ad16e9ea0b",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-thornhide/EQ2_SUNSCAR_THORNHIDE_CAPE.png"
       },
       {
         "id": "EQ2_SUNSCAR_THORNHIDE_CHEST",
@@ -2111,7 +2168,10 @@
         "tier": 3,
         "slot": "chest",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e893b9908214c78197335592c767f1afcd3da234",
+        "sourceBlob": "d624d1e863d2d6397c3e1a70b673d42bf5ac4d94",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-thornhide/EQ2_SUNSCAR_THORNHIDE_CHEST.png"
       },
       {
         "id": "EQ2_SUNSCAR_THORNHIDE_GLOVES",
@@ -2119,7 +2179,10 @@
         "tier": 3,
         "slot": "gloves",
         "acquisition": "t1_t4_craft_review",
-        "status": "exact_review_binding_missing"
+        "status": "accepted_source_bound_review_only",
+        "sourceCommit": "e893b9908214c78197335592c767f1afcd3da234",
+        "sourceBlob": "abcacd109c711f63f9f895bffc73b86c42a8d771",
+        "sourcePath": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-thornhide/EQ2_SUNSCAR_THORNHIDE_GLOVES.png"
       },
       {
         "id": "EQ2_SUNSCAR_WILDROOT_BOOTS",
@@ -3993,7 +4056,8 @@
         "acquisition": "craft_candidate",
         "status": "exact_review_binding_missing"
       }
-    ]
+    ],
+    "exactSourceBindings": 21
   },
   "materials": {
     "count": 80,
@@ -4884,6 +4948,7 @@
   "limitations": [
     "Existing legacy artwork and external source art may be reusable; no exact-ID match inferred from names.",
     "Material registry matches are static source evidence from six registry maps, not proof of export, rendering, uniqueness or visual quality.",
-    "No explicit registry match requires review; not a claim that no image exists."
+    "No explicit registry match requires review; not a claim that no image exists.",
+    "21 accepted PNG masters wired by exact identity, not normalized WebP exports or verified browser rendering; remaining entries are unresolved, not proven missing."
   ]
 }

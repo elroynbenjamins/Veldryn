@@ -55,3 +55,12 @@ assert.match(browser,/createElement\('iframe'/);
 assert.match(browser,/width:preset.width,height:preset.height/);
 assert.match(browser,/if\(embedded\)return <GameShellV2Review/);
 console.log('PASS: 29 direct local review routes and four browser viewport presets');
+
+const acceptedArt=read('src/dev/AcceptedEquipmentArtworkV2.tsx');
+const artManifest=JSON.parse(read('../../docs/art/ui-2-0-accepted-equipment-art.json'));
+assert.equal(artManifest.rows.length,21);
+assert.equal(new Set(artManifest.rows.map(r=>r.id)).size,21);
+for(const r of artManifest.rows){assert.ok(acceptedArt.includes(r.id+':require('));assert.ok(require('node:fs').existsSync('../../'+r.reviewPath));}
+assert.match(shell,/renderArtwork=\{renderAcceptedEquipmentArtworkV2\}/);
+assert.match(acceptedArt,/resizeMode="contain"/);
+console.log('PASS: accepted exact-ID artwork review wiring');

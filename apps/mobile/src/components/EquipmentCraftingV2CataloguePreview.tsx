@@ -58,7 +58,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
   <FlatList data={rows} keyExtractor={row=>row.kind==='item'?row.piece.id:row.group.set.id}
    initialNumToRender={10} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={s.list}
    ListHeaderComponent={<View style={s.header}>{!hideHeading?<Text accessibilityRole="header" style={s.title}>{profession==='tailoring'?'Tailoring':profession==='smithing'?'Smithing':'Equipment'} 2.0</Text>:null}<Text style={s.note}>Internal preview · T1–T5 proposed catalogue · no crafting enabled</Text>
-   {!renderArtwork?<Text style={s.note}>Equipment artwork bindings pending · slot labels are placeholders, not final visuals.</Text>:null}
+   <Text style={s.note}>{renderArtwork?'Accepted artwork where available · remaining slot labels are placeholders.':'Equipment artwork bindings pending · slot labels are placeholders, not final visuals.'}</Text>
    <TextInput value={filters.search} onChangeText={search=>setFilters(prev=>({...prev,search}))} accessibilityLabel="Search equipment" placeholder="Search equipment…" placeholderTextColor={C.muted} style={s.search}/>
    {!profession?<View style={s.chips}>{chip('Crafting designs',scoped.acquisition==='craft',()=>switchAcquisition('craft'))}{chip('Dungeon drops',scoped.acquisition==='dungeon',()=>switchAcquisition('dungeon'))}</View>:null}
    <View style={s.chips}>{chip('Items',mode==='items',()=>setMode('items'))}{chip('Sets',mode==='sets',()=>{setMode('sets');setExpandedFilter(null);setSetBonusesOpen(false);})}</View>

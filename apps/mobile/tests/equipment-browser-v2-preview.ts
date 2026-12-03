@@ -7,6 +7,12 @@ const eligible=EQUIPMENT_V2_ALL_CRAFTABLE_PIECES.filter(p=>p.tier<=5&&EQUIPMENT_
 assert.deepEqual(new Set(all.map(p=>p.id)),new Set(eligible.map(p=>p.id)));
 assert.equal(all.length,new Set(all.map(p=>p.id)).size);
 assert.ok(all.length>0);
+for(const piece of all){
+ const canonical=routes(piece.id);
+ assert.equal(canonical.length,1,'One recipe per craftable item '+piece.id);
+ assert.equal(canonical[0].route,'foundation');
+ assert.equal(canonical[0].id,piece.id+'_FOUNDATION');
+}
 for(const tier of tiers()){
  const filtered=browse({...defaults,classScope:'all',tier},undefined);
  assert.ok(filtered.length>0&&filtered.every(p=>p.tier===tier));

@@ -18,6 +18,7 @@ import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-
 import {Panel} from '../components/Panel';
 import {SectionV2,DisclosureV2,TabsV2,StatStripV2} from '../components/GameUiV2';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
+import {SkillEffectPreviewV2} from '../components/SkillEffectPreviewV2';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import {reviewMobileLayoutV2} from '../core/mobile-layout-v2-review';
@@ -206,6 +207,7 @@ export function SkillsV2PreviewScreen({
    </Pressable>
    {showDetail||expanded===index?<View style={s.detail}>
     <Text style={s.helper}>{skill.description}</Text>
+    <SkillEffectPreviewV2 key={classId+':'+skill.name} classId={classId} name={skill.name}/>
     <Text style={s.fieldLabel}>VARIANT</Text>
     {skill.variants.map((variant,k)=><View key={variant} style={s.variantChoice}>
       <Chip title={variant} hint={level<20&&k>0?'Unlocks at level 20':undefined}

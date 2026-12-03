@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {createHmac,createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
 const Q=15000, CAP=86400000;
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(x);
 const safe=x=>Number.isSafeInteger(x)&&x>=0;
@@ -87,6 +88,7 @@ function selfTest(){
  assert(state.awards.every(a=>a.mayGrant===false));
  assert.equal(state.streams[0].ordinal,172800);
 }
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 selfTest();
 const file=process.argv[2];
 if(file){
@@ -98,3 +100,4 @@ if(file){
  }
 }
 console.log('PASS: fixed-time blueprint reference ledger; no grants, authentication or persistence');
+}

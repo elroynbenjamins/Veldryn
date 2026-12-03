@@ -27,11 +27,11 @@ function rateLabel(rate:number,source:EventActivitySource){
 }
 function chanceLabel(chance:number){return `${Number((chance*100).toFixed(chance<.01?2:1))}%`}
 
-export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildBossError=false,guildBossChecked=false,onClaimDaily,dailyClaimed=false,dailyPending=false,actionBusy=false,dailyDay,dailyReward,candyPendingKind,onUseCandy,onOpenActivity,onOpenActivities,onOpenRewards,onOpenSeasonalExpedition,onOpenGuildEventBoss,onOpenShop,readyClaims=0}:{
+export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildBossError=false,guildBossChecked=false,onClaimDaily,dailyClaimed=false,dailyPending=false,actionBusy=false,dailyDay,dailyReward,candyPendingKind,onUseCandy,onOpenActivity,onOpenActivities,onOpenRewards,onOpenSeasonalExpedition,onOpenGuildEventBoss,readyClaims=0}:{
  state:GameState;now:number;guildBoss?:GuildPveEncounter|null;guildBossLoading?:boolean;guildBossError?:boolean;guildBossChecked?:boolean;
  onClaimDaily?:()=>unknown;dailyClaimed?:boolean;dailyPending?:boolean;actionBusy?:boolean;dailyDay?:number;dailyReward?:number;
  candyPendingKind?:EventCandyKind;onUseCandy:(kind:EventCandyKind,companionId?:string,quantity?:number)=>unknown;
- onOpenActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;onOpenActivities:()=>void;onOpenRewards:()=>void;onOpenSeasonalExpedition?:(eventId:string)=>void;onOpenGuildEventBoss?:()=>void;onOpenShop?:()=>void;readyClaims?:number;
+ onOpenActivity?:(source:Exclude<EventActivitySource,'boss'>)=>void;onOpenActivities:()=>void;onOpenRewards:()=>void;onOpenSeasonalExpedition?:(eventId:string)=>void;onOpenGuildEventBoss?:()=>void;readyClaims?:number;
 }){
  const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),view=eventOverview(state,now),[showRates,setShowRates]=useState(false);
  if(!view)return null;
@@ -60,7 +60,6 @@ export function EventOverview({state,now,guildBoss,guildBossLoading=false,guildB
    {expeditionPanel}
    {progressPanel}
    {bossPanel}
-   {onOpenShop?<Panel><Text style={[s.title,{color:C.text}]}>{gl('Shop')}</Text><GameButton tone="secondary" title={gl('Shop')} onPress={onOpenShop}/></Panel>:null}
    {candyPanel}
    {ratesPanel}
   </>:<>{dailyPanel}{candyPanel}{progressPanel}{ratesPanel}{featuredHeading}{expeditionPanel}{bossPanel}{quickLinks}</>}

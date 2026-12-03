@@ -7,6 +7,8 @@ assert.match(shared,/height:scaled\(BODY_LINE,fontScale,3\)/);
 assert.match(shared,/height:laneHeight/);
 assert.match(shared,/\['beneficial','harmful'\] as const/);
 assert.match(shared,/visible=\{open\}/);
+assert.match(shared,/height:Math.min\(320,Math.max\(100,Math.floor\(height\*\.42\)\)\)/);
+assert.match(boss,/height:Math.ceil\(36\*Math.max\(1,fontScale\)\)\+4/);
 assert.match(shared,/numberOfLines=\{1\}/);
 assert.match(shared,/fontVariant:\['tabular-nums'\]/);
 assert.match(hud,/<CombatCastSlotV2 active=\{f.cast\}/);

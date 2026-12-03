@@ -78,9 +78,11 @@ export function BossV2CounterplayPreview({
     {words.phase}: 70% / 35%
    </Text>
    <Text style={[typography.caption,{color:C.muted}]}>{words.legacyMoves}</Text>
-   <Text style={[typography.caption,{color:state.latestPhase?C.accent:C.muted,fontVariant:['tabular-nums']}]}>
-    {words.complete}: {state.latestPhase?state.latestPhase.hpPercent+'%':'—'}
-   </Text>
+   <View style={{height:Math.ceil(36*Math.max(1,fontScale))+4,justifyContent:'center'}}>
+    <Text numberOfLines={2} style={[typography.caption,{lineHeight:18,color:state.latestPhase?C.accent:C.muted,fontVariant:['tabular-nums']}]}>
+     {words.complete}: {state.latestPhase?state.latestPhase.hpPercent+'%':'—'}
+    </Text>
+   </View>
   </View>
  </SectionV2>;
 }

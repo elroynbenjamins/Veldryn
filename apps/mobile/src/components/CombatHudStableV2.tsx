@@ -32,7 +32,7 @@ export type CombatHudEffectV2={id:string;label:string;kind:'beneficial'|'harmful
 /** Two permanent lanes. Overflow stays in an explicitly opened sheet, never
  * creates new inline rows or reorders the combat controls. */
 export function CombatEffectsSlotV2({effects}:{effects:readonly CombatHudEffectV2[]}){
- const C=useGameTheme(),{fontScale}=useWindowDimensions(),[open,setOpen]=useState(false);
+ const C=useGameTheme(),{fontScale,height}=useWindowDimensions(),[open,setOpen]=useState(false);
  const laneHeight=Math.max(touchTargetMin,scaled(BODY_LINE,fontScale)+scaled(CAPTION_LINE,fontScale)+spacing.xs*2);
  return <View style={s.lanes}>
   {(['beneficial','harmful'] as const).map(kind=>{
@@ -42,7 +42,7 @@ export function CombatEffectsSlotV2({effects}:{effects:readonly CombatHudEffectV
     <View style={{flex:1,minWidth:0,gap:spacing.xs}}><Text numberOfLines={1} style={[typography.bodyStrong,{lineHeight:BODY_LINE,color:rows.length?color:C.muted}]}>{label} · {rows.length}</Text><Text numberOfLines={1} style={[typography.caption,{lineHeight:CAPTION_LINE,color:C.text}]}>{summary}</Text></View><Text accessible={false} style={[typography.title,{color:C.muted}]}>›</Text>
    </Pressable>;
   })}
-  <GameModalSurface visible={open} onClose={()=>setOpen(false)}><GameModalHeader title="Active effects" onClose={()=>setOpen(false)}/><ScrollView style={{maxHeight:320}} contentContainerStyle={s.copy}>{(['beneficial','harmful'] as const).map(kind=><View key={kind} style={s.copy}><Text style={[typography.bodyStrong,{color:kind==='beneficial'?C.good:C.bad}]}>{kind==='beneficial'?'Beneficial effects':'Harmful effects'}</Text>{effects.filter(e=>e.kind===kind).map(e=><Text key={e.id} style={[typography.body,{color:C.text}]}>{e.label}</Text>)}{!effects.some(e=>e.kind===kind)?<Text style={[typography.caption,{color:C.muted}]}>None active</Text>:null}</View>)}</ScrollView></GameModalSurface>
+  <GameModalSurface visible={open} onClose={()=>setOpen(false)}><GameModalHeader title="Active effects" onClose={()=>setOpen(false)}/><ScrollView style={{height:Math.min(320,Math.max(100,Math.floor(height*.42))),flexGrow:0}} contentContainerStyle={s.copy}>{(['beneficial','harmful'] as const).map(kind=><View key={kind} style={s.copy}><Text style={[typography.bodyStrong,{color:kind==='beneficial'?C.good:C.bad}]}>{kind==='beneficial'?'Beneficial effects':'Harmful effects'}</Text>{effects.filter(e=>e.kind===kind).map(e=><Text key={e.id} style={[typography.body,{color:C.text}]}>{e.label}</Text>)}{!effects.some(e=>e.kind===kind)?<Text style={[typography.caption,{color:C.muted}]}>None active</Text>:null}</View>)}</ScrollView></GameModalSurface>
  </View>;
 }
 const s=StyleSheet.create({cast:{borderWidth:1,borderLeftWidth:3,borderRadius:6,padding:spacing.sm,gap:spacing.xs},track:{height:8,borderRadius:4,overflow:'hidden'},copy:{gap:spacing.xs},numeric:{fontVariant:['tabular-nums']},lanes:{gap:spacing.xs},lane:{borderLeftWidth:3,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,flexDirection:'row',alignItems:'center',gap:spacing.sm}});

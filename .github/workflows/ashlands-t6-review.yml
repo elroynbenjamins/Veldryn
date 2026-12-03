@@ -1,0 +1,23 @@
+name: Ashlands T6 hidden catalogue review
+on:
+  pull_request:
+    paths:
+      - 'docs/equipment-2-0/t6-*.json'
+      - 'tools/validate-equipment-t6-*.mjs'
+      - '.github/workflows/ashlands-t6-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/validate-equipment-t6-review.mjs
+      - run: node tools/validate-equipment-t6-economy-review.mjs
+      - run: node tools/validate-equipment-t6-stat-review.mjs
+      - run: node tools/validate-equipment-t6-specialized-variants-review.mjs

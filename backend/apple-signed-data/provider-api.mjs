@@ -10,12 +10,31 @@ const validTime=x=>Number.isSafeInteger(x)&&x>0;
 const fail=code=>{throw Error(code)};
 const requireStage=c=>{if(c?.enabled!==true||c.supabaseUrl!==STAGE)fail('disabled')};
 const ownerValid=o=>uuid(o?.accountId)&&uuid(o.sessionId)&&uuid(o.expectedAppAccountToken)&&o.live===true&&o.writeFenced===false;
-async function call(fn){try{return await fn()}catch{fail('apple_provider_unavailable')}}
+// Bound caller latency and underlying outstanding work separately. The SDK
+// request is read-only, but may continue after the deadline: retain its slot
+// until it actually settles, never retry automatically or accept late evidence.
+export function createBoundedAppleRead({timeoutMs=15000,maxInFlight=4,schedule=setTimeout,cancel=clearTimeout}={}){
+ if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>300000||!Number.isSafeInteger(maxInFlight)||maxInFlight<1||maxInFlight>32)fail('apple_provider_configuration');
+ let active=0;
+ return async fn=>{
+  if(active>=maxInFlight)fail('apple_provider_busy');
+  let timer;
+  const deadline=new Promise((_,reject)=>{timer=schedule(()=>reject(Error('apple_provider_timeout')),timeoutMs);});
+  active++;
+  const pending=Promise.resolve().then(fn).then(
+   value=>{active--;return value;},
+   ()=>{active--;fail('apple_provider_unavailable');}
+  );
+  try{return await Promise.race([pending,deadline]);}
+  finally{cancel(timer);}
+ };
+}
 /** Separate testable response validation from real SDK construction.
  * All dependencies are server-owned. Sequence allocation must commit before HTTP.
  * This module is not a ledger and cannot confer entitlement by itself. */
 export function createAppleProviderAdapter({config,client,verifier,allocateSequence,now=Date.now}){
  requireStage(config);
+ const call=createBoundedAppleRead();
  return Object.freeze({
   async getTransactionInfo(id){
    requireStage(config);if(!tid(id))fail('invalid_transaction_id');

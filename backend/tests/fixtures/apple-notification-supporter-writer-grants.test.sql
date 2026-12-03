@@ -60,6 +60,7 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-receipt-recovery-candidate.sql
 \i docs/operations/apple-notification-recovery-grants-candidate.sql
 \i docs/operations/apple-notification-ingress-reader-grants-candidate.sql
+\i docs/operations/apple-notification-executor-preflight-candidate.sql
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -451,6 +452,27 @@ begin
  if (select accruing from private.supporter_badge_progress_v2 where account_id=a)
   is distinct from false then raise exception 'BADGE_CONTINUED_WITHOUT_ANY_SOURCE';end if;
 
+ -- Real ingress and queue create a valid permanent lease before deletion.
+ -- A separate writer cannot use this lease to grant benefits after fencing.
+ declare
+  permanent_id uuid:='ffffffff-1111-4222-8333-555555555555';
+  pc jsonb;
+ begin
+  execute 'set local role veldryn_apple_notification_ingress_candidate';
+  if private.apple_accept_notification_candidate(permanent_id,repeat('8',64),now_ms-1000,
+   'ONE_TIME_CHARGE','reconcile_transaction',a,'9008','9009')<>'inserted'
+  then raise exception 'PERMANENT_INGRESS_FAILED';end if;
+  execute 'reset role';
+  execute 'set local role veldryn_apple_notification_queue_candidate';
+  pc:=private.apple_notification_queue_claim_candidate('reconcile_transaction');
+  execute 'reset role';
+  if pc->>'notificationId' is distinct from permanent_id::text
+  then raise exception 'PERMANENT_LEASE_WRONG';end if;
+  execute 'set local role veldryn_apple_notification_preflight_candidate';
+  if (private.apple_notification_executor_preflight_candidate(permanent_id,1,(pc->>'leaseToken')::uuid,'reconcile_transaction'))->>'accountId' is distinct from a::text
+  then raise exception 'PERMANENT_PREFLIGHT_FAILED';end if;
+  execute 'reset role';
+ end;
  -- Fenced accounts and stale revisions cannot create subscriptions or receipts.
  perform private.apple_accept_notification_candidate(
   fenced_id,repeat('e',64),now_ms-1000,'DID_RENEW',
@@ -530,6 +552,36 @@ begin
  if not denied then raise exception 'RECOVERY_AFTER_ERASURE_ACCEPTED';end if;
  if (select fenced from private.account_erasure_write_fence_candidate where account_id='00000000-0000-4000-8000-000000000004') is distinct from false
  then raise exception 'ERASURE_AFFECTED_UNRELATED_ACCOUNT';end if;
+ declare
+  permanent_id uuid:='ffffffff-1111-4222-8333-555555555555';
+  token uuid;
+ begin
+  select lease_token into token from private.apple_notification_tasks_candidate where notification_id=permanent_id;
+  execute 'set local role veldryn_apple_permanent_writer_candidate';
+  denied:=false;
+  begin
+   perform private.apple_notification_commit_permanent_candidate(permanent_id,1,token,
+    'vipplus','9009','9008',purchase_ms,signed_ms,null,repeat('8',64));
+  exception when raise_exception then
+   if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+   denied:=true;
+  end;
+  execute 'reset role';
+  if not denied then raise exception 'PERMANENT_AFTER_ERASURE_ACCEPTED';end if;
+  execute 'set local role veldryn_apple_notification_preflight_candidate';
+  denied:=false;
+  begin
+   perform private.apple_notification_executor_preflight_candidate(permanent_id,1,token,'reconcile_transaction');
+  exception when raise_exception then
+   if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+   denied:=true;
+  end;
+  execute 'reset role';
+  if not denied then raise exception 'PREFLIGHT_AFTER_ERASURE_ACCEPTED';end if;
+  if exists(select 1 from private.apple_transactions_candidate where transaction_id='9009')
+   or exists(select 1 from private.apple_notification_receipts_candidate where notification_id=permanent_id)
+  then raise exception 'POST_ERASURE_PERMANENT_EFFECT';end if;
+ end;
  if (select count(*) from private.apple_notification_receipts_candidate)<>4
  then raise exception 'UNEXPECTED_SUPPORTER_RECEIPT_COUNT';end if;
 end $checks$;

@@ -7,6 +7,7 @@ const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
+const {acquireSaveBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
 const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
 const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
 const {REGIONAL_GATHER_SOURCES}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
@@ -45,7 +46,46 @@ async function main(){
   assert.equal(blueprints.size,4);
   const rare=stage.recipes.find(r=>r.terms.blueprintId).terms;
   await assert.rejects(()=>reserveSaveAssemblyQA(db,catalogue,p,{recipeId:rare.recipeId,requestId:'missing-bp',expectedRevision:revision},now,key),/blueprint_not_owned/);
-  for(const bp of blueprints)await q('insert into eq2_save_qa.assembly_blueprints(account_id,blueprint_id,source_receipt_id) values($1,$2,$3)',[p.accountId,bp,'fixture-'+bp]);
+  assert.equal(SAVE_BLUEPRINTS_RELEASED,false);
+  const alt={...p,characterId:'generated-save-alt'},foreign={accountId:'foreign-account',characterId:'foreign-hero'};
+  await q('insert into eq2_save_qa.characters values($1,$2)',[alt.characterId,p.accountId]);
+  await q('insert into eq2_save_qa.accounts(id) values($1)',[foreign.accountId]);
+  await q('insert into eq2_save_qa.characters values($1,$2)',[foreign.characterId,foreign.accountId]);
+  const proof=(sourceId,bp,kind,committed=true,awarded=true,digest=stage.candidateDigest)=>{
+   const recipe=stage.recipes.find(r=>r.terms.blueprintId===bp).terms.recipeId;
+   return q('insert into eq2_save_qa.blueprint_source_proofs values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[sourceId,p.accountId,p.characterId,kind,'qa-source',recipe,bp,digest,committed,awarded]);
+  };
+  await assert.rejects(()=>acquireSaveBlueprintQA(db,catalogue,p,'unknown-source'),/missing_source/);
+  await proof('uncommitted',rare.blueprintId,'dungeon_chest',false);
+  await assert.rejects(()=>acquireSaveBlueprintQA(db,catalogue,p,'uncommitted'),/invalid_source/);
+  await proof('not-awarded',rare.blueprintId,'dungeon_chest',true,false);
+  await assert.rejects(()=>acquireSaveBlueprintQA(db,catalogue,p,'not-awarded'),/invalid_source/);
+  await proof('wrong-catalogue',rare.blueprintId,'dungeon_chest',true,true,'0'.repeat(64));
+  await assert.rejects(()=>acquireSaveBlueprintQA(db,catalogue,p,'wrong-catalogue'),/catalogue_mismatch/);
+  // A manually inserted knowledge row is insufficient without consumed-copy proof.
+  await q('insert into eq2_save_qa.assembly_blueprints(account_id,blueprint_id,source_receipt_id) values($1,$2,$3)',[p.accountId,rare.blueprintId,'naked-proof']);
+  await assert.rejects(()=>reserveSaveAssemblyQA(db,catalogue,p,{recipeId:rare.recipeId,requestId:'naked-bp',expectedRevision:revision},now,key),/blueprint_not_owned/);
+  await q('delete from eq2_save_qa.assembly_blueprints where account_id=$1',[p.accountId]);
+  let bi=0;
+  for(const bp of blueprints){
+   const i=bi++,source='blueprint-source-'+i,kind=SAVE_BLUEPRINT_SOURCE_KINDS[i];
+   await proof(source,bp,kind);
+   await assert.rejects(()=>acquireSaveBlueprintQA(db,catalogue,foreign,source),/invalid_source/);
+   const grants=await Promise.all(Array.from({length:16},()=>acquireSaveBlueprintQA(db,catalogue,p,source)));
+   assert.equal(grants.filter(x=>!x.replayed).length,1);
+   const copy=grants[0].copy;assert.equal(copy.tradeCandidate,true);assert.equal(copy.mayTrade,false);
+   await assert.rejects(()=>learnSaveBlueprintQA(db,foreign,copy.copyId,'foreign-learn'),/copy_not_owned/);
+   const learned=await Promise.all(Array.from({length:16},()=>learnSaveBlueprintQA(db,alt,copy.copyId,'learn-'+i)));
+   assert.equal(learned.filter(x=>!x.replayed).length,1);assert.equal(learned[0].copy.tradeCandidate,false);
+   assert.equal((await acquireSaveBlueprintQA(db,catalogue,p,source)).copy.learned,true);
+   await assert.rejects(()=>learnSaveBlueprintQA(db,p,copy.copyId,'again-'+i),/copy_consumed/);
+  }
+  await proof('extra-elite-copy',rare.blueprintId,SAVE_BLUEPRINT_SOURCE_KINDS[4]);
+  const extra=(await acquireSaveBlueprintQA(db,catalogue,p,'extra-elite-copy')).copy;
+  await assert.rejects(()=>learnSaveBlueprintQA(db,p,extra.copyId,'duplicate-knowledge'),/already_learned/);
+  assert.equal((await acquireSaveBlueprintQA(db,catalogue,p,'extra-elite-copy')).copy.tradeCandidate,true);
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.assembly_blueprints where account_id=$1',[p.accountId])).rows[0].n,'4');
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.blueprint_copies where learn_request_id is null')).rows[0].n,'1');
   const read=async()=>({save:(await q('select state,revision::text from eq2_save_qa.saves')).rows[0],wallet:(await q('select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets')).rows[0]});
   const candidateIds=new Set(),tiers=[0,0,0,0,0];let index=0,splitFunding=0;
   for(const {terms:t} of stage.recipes){
@@ -88,6 +128,7 @@ async function main(){
    const v=await read();assert.equal(v.save.state.inventory.stacks.find(x=>x.itemId===source.itemId).quantity,done.receipt.result.quantity);
   }
   report.regionalBaseSources=REGIONAL_GATHER_SOURCES.length;
+  report.blueprintKnowledge=4;report.blueprintSourceCategoriesExercised=5;report.unlearnedDuplicateCopies=1;
   writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
  }finally{await db.close();}
 }

@@ -2,6 +2,7 @@
  * The saved inventory and wallet are the only spendable balances. */
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
+import {hasLearnedSaveBlueprintQA} from './equipment-crafting-v2-core-blueprint-save-sql';
 import {CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
 import {deriveCoreAssemblyResult,type Job,type Result} from './equipment-crafting-v2-core-assembly-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot,take,credit,write,queueAccess,assertNoSaveAssembly} from './equipment-crafting-v2-training-save-sql';
@@ -45,7 +46,7 @@ export async function reserveSaveAssemblyQA(db:StarterSqlDatabase,catalogue:Core
   const contract=catalogue.lookup(request.recipeId);if(!contract)return fail('unknown_recipe');
   const t=contract.terms;if(t.recipeId!==request.recipeId||contract.version!==CORE_ASSEMBLY_VERSION||contract.rollVersion!==CORE_ROLL_VERSION)return fail('invalid_contract');
   if(professionLevelFromXpV2(t.profession==='smithing'?v.smithingXp:v.tailoringXp)<t.professionLevel)return fail('profession_level');
-  if(t.blueprintId)one((await sql.query('select 1 from eq2_save_qa.assembly_blueprints where account_id=$1 and blueprint_id=$2 and revoked=false for update',[p.accountId,t.blueprintId])).rows,'blueprint_not_owned');
+  if(t.blueprintId&&!await hasLearnedSaveBlueprintQA(sql,p.accountId,t.blueprintId))return fail('blueprint_not_owned');
   if(v.gold<t.gold)return fail('insufficient_gold');
   const state=JSON.parse(JSON.stringify(v.state)) as Record<string,unknown>,funding:Funding[]=[];
   for(const i of t.inputs){

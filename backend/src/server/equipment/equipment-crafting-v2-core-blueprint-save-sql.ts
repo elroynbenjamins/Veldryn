@@ -1,0 +1,67 @@
+/** Disabled account-wide blueprint lifecycle. No live source writer, drop
+ * RNG, trade endpoint, account inventory mount, or production unlock.
+ * A committed source proof must be persisted by an authorized upstream
+ * service; the disposable fixture simulates that boundary only.
+ */
+import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
+import {lockSaveTrainingOwner} from './equipment-crafting-v2-training-save-sql';
+import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
+import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
+export const SAVE_BLUEPRINTS_RELEASED=false as const;
+export const SAVE_BLUEPRINT_SOURCE_KINDS=Object.freeze(['dungeon_chest','world_boss_chest','exploration','gathering','exploration_elite'] as const);
+type Source={source_id:string;account_id:string;character_id:string;source_kind:string;source_target:string;recipe_id:string;blueprint_id:string;catalogue_digest:string;committed:boolean;awarded:boolean};
+type Copy={copy_id:string;source_id:string;account_id:string;blueprint_id:string;learned_by_character_id:string|null;learn_request_id:string|null};
+const fail=(s:string):never=>{throw Error('eq2_save_blueprint_'+s);};
+const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
+const valid=(p:StarterPrincipal,x:string)=>{if(!id(p.accountId)||!id(p.characterId)||!id(x))fail('invalid_request');};
+const one=<T>(rows:T[],reason:string):T=>rows.length===1?rows[0]:fail(reason);
+const fields='copy_id,source_id,account_id,blueprint_id,learned_by_character_id,learn_request_id';
+const view=(c:Copy)=>({copyId:c.copy_id,blueprintId:c.blueprint_id,accountId:c.account_id,learned:c.learn_request_id!==null,mayTrade:false as const,tradeCandidate:c.learn_request_id===null});
+export async function acquireSaveBlueprintQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,sourceId:string){
+ valid(p,sourceId);
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const proof=one((await sql.query<Source>('select * from eq2_save_qa.blueprint_source_proofs where source_id=$1 for update',[sourceId])).rows,'missing_source');
+  if(proof.account_id!==p.accountId||proof.character_id!==p.characterId||!proof.committed||!proof.awarded||!id(proof.source_target)||!SAVE_BLUEPRINT_SOURCE_KINDS.some(k=>k===proof.source_kind))return fail('invalid_source');
+  const contract=catalogue.lookup(proof.recipe_id);
+  if(!contract||contract.version!==CORE_ASSEMBLY_VERSION||contract.catalogueDigest!==proof.catalogue_digest||!contract.terms.blueprintRequired||contract.terms.blueprintId!==proof.blueprint_id)return fail('catalogue_mismatch');
+  const copyId='bp-'+coreDigest([proof.source_id,proof.account_id,proof.blueprint_id]);
+  const prior=(await sql.query<Copy>('select '+fields+' from eq2_save_qa.blueprint_copies where source_id=$1 for update',[sourceId])).rows;
+  if(prior.length){
+   const c=one(prior,'duplicate_source');
+   if(c.copy_id!==copyId||c.account_id!==p.accountId||c.blueprint_id!==proof.blueprint_id)return fail('source_collision');
+   return {replayed:true,copy:view(c)};
+  }
+  const c=one((await sql.query<Copy>('insert into eq2_save_qa.blueprint_copies(copy_id,source_id,account_id,blueprint_id) values($1,$2,$3,$4) returning '+fields,[copyId,sourceId,p.accountId,proof.blueprint_id])).rows,'copy_write');
+  return {replayed:false,copy:view(c)};
+ });
+}
+/** Only the first copy is consumed. Additional copies remain unlearned,
+ * with future trading eligibility metadata but no live trading permission.
+ * The account lock serializes learning across every character.
+ */
+export async function learnSaveBlueprintQA(db:StarterSqlDatabase,p:StarterPrincipal,copyId:string,requestId:string){
+ valid(p,copyId);valid(p,requestId);
+ return db.transaction(async sql=>{
+  await lockSaveTrainingOwner(sql,p);
+  const old=(await sql.query<Copy>('select '+fields+' from eq2_save_qa.blueprint_copies where account_id=$1 and learn_request_id=$2 for update',[p.accountId,requestId])).rows[0];
+  if(old){if(old.copy_id!==copyId||old.learned_by_character_id!==p.characterId)return fail('request_collision');return {replayed:true,copy:view(old)};}
+  const c=one((await sql.query<Copy>('select '+fields+' from eq2_save_qa.blueprint_copies where copy_id=$1 and account_id=$2 for update',[copyId,p.accountId])).rows,'copy_not_owned');
+  if(c.learn_request_id!==null)return fail('copy_consumed');
+  const previous=await sql.query('select 1 from eq2_save_qa.assembly_blueprints where account_id=$1 and blueprint_id=$2 for update',[p.accountId,c.blueprint_id]);
+  if(previous.rows.length)return fail('already_learned');
+  const learned=one((await sql.query<Copy>('update eq2_save_qa.blueprint_copies set learned_by_character_id=$3,learn_request_id=$4 where copy_id=$1 and account_id=$2 and learn_request_id is null returning '+fields,[copyId,p.accountId,p.characterId,requestId])).rows,'learn_conflict');
+  one((await sql.query('insert into eq2_save_qa.assembly_blueprints(account_id,blueprint_id,source_receipt_id,learned_copy_id) values($1,$2,$3,$4) returning blueprint_id',[p.accountId,c.blueprint_id,c.source_id,copyId])).rows,'knowledge_write');
+  return {replayed:false,copy:view(learned)};
+ });
+}
+/** Same transaction as reservation: naked knowledge rows cannot authorize
+ * craft. A consumed copy and exact committed source must agree.
+ */
+export async function hasLearnedSaveBlueprintQA(sql:StarterSqlTransaction,accountId:string,blueprintId:string){
+ const r=await sql.query(`select b.blueprint_id from eq2_save_qa.assembly_blueprints b
+  join eq2_save_qa.blueprint_copies c on c.copy_id=b.learned_copy_id and c.account_id=b.account_id and c.blueprint_id=b.blueprint_id and c.source_id=b.source_receipt_id
+  join eq2_save_qa.blueprint_source_proofs s on s.source_id=c.source_id and s.account_id=c.account_id and s.blueprint_id=c.blueprint_id
+  where b.account_id=$1 and b.blueprint_id=$2 and b.revoked=false and c.learn_request_id is not null and s.committed=true and s.awarded=true for update of b,c,s`,[accountId,blueprintId]);
+ return r.rows.length===1;
+}

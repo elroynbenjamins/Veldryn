@@ -48,5 +48,12 @@ alter table eq2_save_qa.assembly_jobs enable row level security;
 -- Transaction-local material provenance; no separate spendable balance.
 create table eq2_save_qa.combat_material_sources(grant_source_id text primary key,account_id text not null,character_id text not null,encounter_id text not null,material_id text not null references eq2_save_qa.assembly_materials(id),quantity bigint not null check(quantity between 1 and 9007199254740991),save_revision bigint not null check(save_revision between 1 and 9007199254740991),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
 alter table eq2_save_qa.combat_material_sources enable row level security;
+-- Blueprint custody. The source writer is simulated by fixture inserts;
+-- only committed, awarded source rows are eligible, never client flags.
+create table eq2_save_qa.blueprint_source_proofs(source_id text primary key,account_id text not null,character_id text not null,source_kind text not null check(source_kind in ('dungeon_chest','world_boss_chest','exploration','gathering','exploration_elite')),source_target text not null,recipe_id text not null,blueprint_id text not null,catalogue_digest text not null check(length(catalogue_digest)=64),committed boolean not null,awarded boolean not null,foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create table eq2_save_qa.blueprint_copies(copy_id text primary key,source_id text not null unique references eq2_save_qa.blueprint_source_proofs(source_id),account_id text not null references eq2_save_qa.accounts(id),blueprint_id text not null,learned_by_character_id text,learn_request_id text,foreign key(learned_by_character_id,account_id) references eq2_save_qa.characters(id,account_id),unique(account_id,learn_request_id),check((learned_by_character_id is null)=(learn_request_id is null)));
+alter table eq2_save_qa.assembly_blueprints add column learned_copy_id text unique references eq2_save_qa.blueprint_copies(copy_id);
+alter table eq2_save_qa.blueprint_source_proofs enable row level security;
+alter table eq2_save_qa.blueprint_copies enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

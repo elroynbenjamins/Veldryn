@@ -20,16 +20,19 @@ import {gatheringDropPercent,gatheringDropPreview,type GatheringDropPreviewRow} 
 import {petArtSource} from '../theme/pet-art';
 import {DisclosureControl} from './DisclosureControl';
 import {GameButton} from './GameButton';
+import {QueueActivitySheet} from './QueueActivitySheet';
+import type {GameCommand} from '../core/game-commands';
 import {activityQueueCapacity} from '../core/activity-queue';
 
 const IRONWOOD_T2_BINDING_RECIPE=RECIPES.find(recipe=>recipe.id==='BREW_IRONWOOD_BINDING_RESIN');
 
 /** A normal gathering skill is deliberately one tap: select a resource and begin. */
-export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
+export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onQueueCommand,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
  const [doableOnly,setDoableOnly]=useState(false);
+ const [queueTarget,setQueueTarget]=useState<string|null>(null);
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(row=>row.id===regionId)??WORLD_ZONES[0];
  // Use one availability rule for every profession and both gathering screens.
  const entries=useMemo(()=>[...GATHERING,...HERB_NODES]
@@ -113,7 +116,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
-     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueue(activity.id)}/>:null}
+     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(activity.id):onQueue(activity.id)}/>:null}
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>
@@ -135,6 +138,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    </View>;
   })}
   {doableOnly&&visibleEntries.length===0&&entries.length>0?<Text style={s.empty}>{gt('Nothing doable yet. Show all resources to check unlock requirements.')}</Text>:null}
+  {queueTarget&&onQueueCommand?<QueueActivitySheet key={queueTarget} state={state} entry={{kind:'gathering',targetId:queueTarget}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
   {!entries.length&&<Text style={s.empty}>{gt('No {skill} resources are configured.',{skill:gl(skillId)})}</Text>}
  </View>;
 }

@@ -12,7 +12,7 @@ export function MaterialRowV2({itemId,quantity,onInspect}:{itemId:string;quantit
  const C=useGameTheme(),data=itemSourcesReviewV2(itemId);
  const source=data.resource?(data.resource.kind==='bonus_discovery'?'Rare discovery':readableIdV2(data.resource.skill)):data.recipes.length?data.recipes.map(p=>readableIdV2(p.profession)).filter((v,i,a)=>a.indexOf(v)===i).join(' / '):data.legacyRecipes.length?'Current recipe':data.legacyGathering.length?'Current gathering source':data.legacyMonsters.length?'Current enemy drop':data.legacyDungeons.length?'Current dungeon source':'Source review needed';
  return <Pressable accessibilityRole="button" accessibilityLabel={data.name+', '+quantity+' required, inspect sources'} onPress={()=>onInspect(itemId)} style={[s.row,{borderColor:C.line}]}>
-  <ItemIdentityV2 name={data.name} details={[source]}/><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
+  <ItemIdentityV2 name={data.name} details={[source]} detailDomain={data.resource?'gathering':'crafting'}/><Text style={[typography.bodyStrong,{color:C.text}]}>× {quantity}</Text><Text style={[typography.body,{color:C.muted}]}>›</Text>
  </Pressable>;
 }
 export function CraftingPlanDetailsV2({plan,onInspect}:{plan:CraftingPlanV2;onInspect:(id:string)=>void}){

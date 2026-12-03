@@ -69,7 +69,7 @@ async function main(){
   await q('delete from eq2_save_qa.assembly_blueprints where account_id=$1',[p.accountId]);
   const scoutCompletion=(completionId,bp,kind='exploration',status='settled',digest=stage.candidateDigest)=>{
    const recipe=bp===null?null:stage.recipes.find(r=>r.terms.blueprintId===bp).terms.recipeId;
-   return q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,kind,kind==='exploration'?'scout2:SCOUT2_FROST_WYRMSPINE':'qa-hidden-elite',status,recipe,digest]);
+   return q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,kind,kind==='exploration'?'scout2:SCOUT2_FROST_WYRMSPINE':'SCOUT_ELITE_WYRMSPINE',status,recipe,digest]);
   };
   await scoutCompletion('scout-pending',rare.blueprintId,'exploration','pending');
   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'scout-pending'),/invalid_scouting_completion/);
@@ -98,6 +98,8 @@ async function main(){
    assert.equal((await acquire(p)).copy.learned,true);
    await assert.rejects(()=>learnSaveBlueprintQA(db,p,copy.copyId,'again-'+i),/copy_consumed/);
   }
+  await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['unknown-elite',p.accountId,p.characterId,'exploration_elite','qa-hidden-elite','settled',rare.recipeId,stage.candidateDigest]);
+  await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'unknown-elite'),/unknown_scouting_elite/);
   await scoutCompletion('extra-elite-copy',rare.blueprintId,SAVE_BLUEPRINT_SOURCE_KINDS[4]);
   const eliteGrants=await Promise.all(Array.from({length:16},()=>acquireScoutingBlueprintQA(db,catalogue,p,'extra-elite-copy')));
   assert.equal(eliteGrants.filter(x=>!x.replayed).length,1);

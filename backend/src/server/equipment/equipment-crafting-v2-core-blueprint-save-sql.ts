@@ -4,6 +4,7 @@
  * service; the disposable fixture simulates that boundary only.
  */
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
+import {SCOUTING_ELITES} from '../exploration/scouting-elite-review';
 import {lockSaveTrainingOwner} from './equipment-crafting-v2-training-save-sql';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
@@ -52,6 +53,7 @@ export async function acquireScoutingBlueprintQA(db:StarterSqlDatabase,catalogue
   type Completion={completion_id:string;account_id:string;character_id:string;source_kind:'exploration'|'exploration_elite';source_target:string;status:string;recipe_id:string|null;catalogue_digest:string};
   const r=one((await sql.query<Completion>('select * from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows,'missing_scouting_completion');
   if(r.account_id!==p.accountId||r.character_id!==p.characterId||r.status!=='settled'||!id(r.source_target)||!['exploration','exploration_elite'].includes(r.source_kind))return fail('invalid_scouting_completion');
+  if(r.source_kind==='exploration_elite'&&!SCOUTING_ELITES.some(e=>e.id===r.source_target))return fail('unknown_scouting_elite');
   // A settled no-award outcome cannot be rerolled by retrying.
   if(r.recipe_id===null)return {awarded:false as const,copy:null};
   const contract=catalogue.lookup(r.recipe_id);

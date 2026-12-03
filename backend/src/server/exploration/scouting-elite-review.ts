@@ -18,7 +18,7 @@ if(new Set(SCOUTING_ELITES.map(e=>e.id)).size!==SCOUTING_ELITES.length||SCOUTING
  const base=LAUNCH_REGIONAL_ENEMY_LEVELS.find(b=>b.id===e.baseEnemyId&&b.zoneId===e.areaId);
  return !band||!base||e.combatLevel<base.level||e.combatLevel>band.max;
 }))throw Error('scouting_elite_catalogue_drift');
-export type EliteDiscoveryEvidence={accountId:string;eliteId:string;routeId:string;completionId:string;characterId:string;settled:boolean;discovered:boolean};
+export type EliteDiscoveryEvidence={accountId:string;eliteId:string;routeId:string;completionId:string;characterId:string;settled:boolean;discovered:boolean;kind:'survey';explorationLevelAtDispatch:number;companionCount:number};
 export type EliteCharacterAccess={accountId:string;characterId:string;combatLevel:number;zoneIds:readonly string[];areaIds:readonly string[]};
 /** Mapping and retained legacy access alone never manufacture a hidden discovery.
  * The upstream settled survey decision must be server-owned; the caller must
@@ -26,7 +26,7 @@ export type EliteCharacterAccess={accountId:string;characterId:string;combatLeve
 export function scoutingEliteAccessReview(eliteId:string,accountId:string,characterId:string,evidence:readonly EliteDiscoveryEvidence[],access?:EliteCharacterAccess){
  const e=SCOUTING_ELITES.find(x=>x.id===eliteId);
  if(!e)return {status:'unknown',mayEnter:false,releaseEnabled:SCOUTING_ELITES_RELEASED} as const;
- const discovered=evidence.some(x=>x.accountId===accountId&&x.eliteId===e.id&&x.routeId===e.routeId&&x.settled===true&&x.discovered===true&&/^[A-Za-z0-9:_-]{1,128}$/.test(x.completionId)&&!!x.characterId);
+ const discovered=evidence.some(x=>x.accountId===accountId&&x.eliteId===e.id&&x.routeId===e.routeId&&x.settled===true&&x.discovered===true&&x.kind==='survey'&&Number.isSafeInteger(x.explorationLevelAtDispatch)&&x.explorationLevelAtDispatch>=e.explorationLevel&&x.explorationLevelAtDispatch<=100&&Number.isSafeInteger(x.companionCount)&&x.companionCount>=1&&x.companionCount<=3&&/^[A-Za-z0-9:_-]{1,128}$/.test(x.completionId)&&!!x.characterId);
  const status=!discovered?'undiscovered':!access||access.accountId!==accountId||access.characterId!==characterId?'access_unverified':!Number.isSafeInteger(access.combatLevel)||access.combatLevel<e.combatLevel?'combat_level':!access.zoneIds.includes(e.zoneId)||!!e.areaId&&!access.areaIds.includes(e.areaId)?'travel_required':'eligible_review';
  return {status,mayEnter:false as const,releaseEnabled:SCOUTING_ELITES_RELEASED};
 }

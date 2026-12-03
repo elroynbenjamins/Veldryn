@@ -41,6 +41,7 @@
   "tests/ux-popup-reliability-ui.cjs",
   ".core-build/apps/mobile/tests/ux-popup-reliability.js",
   ".core-build/apps/mobile/tests/short-lived-read-cache.js",
+  ".core-build/apps/mobile/tests/screen-read-policy-v2.js",
   ".core-build/apps/mobile/tests/online-snapshot-cache.js",
   ".core-build/apps/mobile/tests/session-pending-store.js",
   ".core-build/apps/mobile/tests/guild-pve-encounters.js",

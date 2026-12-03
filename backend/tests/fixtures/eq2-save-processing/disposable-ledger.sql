@@ -55,5 +55,10 @@ create table eq2_save_qa.blueprint_copies(copy_id text primary key,source_id tex
 alter table eq2_save_qa.assembly_blueprints add column learned_copy_id text unique references eq2_save_qa.blueprint_copies(copy_id);
 alter table eq2_save_qa.blueprint_source_proofs enable row level security;
 alter table eq2_save_qa.blueprint_copies enable row level security;
+-- QA-only exact copy delivery, no legacy expiring Overflow.
+create table eq2_save_qa.equipment_copies(candidate_id text primary key,account_id text not null,character_id text not null,assembly_request_id text not null,item_id text not null,exact_text text not null,exact_digest text not null check(length(exact_digest)=64),location text not null check(location in ('deferred','inventory','equipment_pouch')),unique(account_id,assembly_request_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id),foreign key(account_id,assembly_request_id) references eq2_save_qa.assembly_jobs(account_id,request_id));
+create table eq2_save_qa.equipment_delivery_receipts(account_id text not null references eq2_save_qa.accounts(id),request_id text not null,candidate_id text not null references eq2_save_qa.equipment_copies(candidate_id),character_id text not null,expected_revision bigint not null,receipt_text text not null,primary key(account_id,request_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+alter table eq2_save_qa.equipment_copies enable row level security;
+alter table eq2_save_qa.equipment_delivery_receipts enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

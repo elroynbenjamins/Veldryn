@@ -136,7 +136,7 @@ export function presentEventExpeditionRun(projection:CoopEventRunServerProjectio
     modeLabel:projection.dungeonName,
     phase:projection.phase,
     syncedLevel:Math.min(...projection.team.map(member=>member.effectiveLevel)),
-    roleSlots:projection.team.map(member=>({memberId:member.memberId,role:member.role,name:member.displayName,echo:member.kind==='echo',classId:member.classId,bodyPresentation:member.bodyPresentation,companionId:member.companionId,currentHp:member.currentHp,maximumHp:member.maximumHp,ready:member.downed===undefined?true:!member.downed})),
+    roleSlots:projection.team.map(member=>({memberId:member.memberId,role:member.role,name:member.displayName,echo:member.kind==='echo',...(member.kind==='npc'?{npc:true}:{}),classId:member.classId,bodyPresentation:member.bodyPresentation,companionId:member.companionId,currentHp:member.currentHp,maximumHp:member.maximumHp,ready:member.downed===undefined?true:!member.downed})),
     options,
     mechanic:projection.mechanic?{label:projection.mechanic.label,description:projection.mechanic.description,value:projection.mechanic.value,maxValue:projection.mechanic.maxValue,status:projection.mechanic.status,bossEffect:projection.mechanic.bossEffect}:undefined,
     objective:projection.objective?{label:projection.objective.label,description:projection.objective.description,count:projection.objective.count,maxCount:projection.objective.maxCount,completed:projection.objective.completed,effectText:projection.objective.effectText}:undefined,

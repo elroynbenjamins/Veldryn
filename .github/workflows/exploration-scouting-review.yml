@@ -77,6 +77,7 @@ jobs:
       - run: pnpm exec tsc -p tsconfig.exploration-scouting-review.json --outDir .core-build
       - run: pnpm --dir ../../backend exec tsc -p tsconfig.exploration-scouting.json
       - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-application.js
+      - run: node ../../backend/.scouting-review-build/server/exploration/__tests__/scouting-elite-combat-review.js
       - run: node ../../tools/verify-exploration-scouting-2-release-gate.mjs
       - run: node .core-build/apps/mobile/tests/exploration-scouting-review.js
       - run: node .core-build/apps/mobile/tests/exploration-scouting-tutorial-review.js

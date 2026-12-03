@@ -9,6 +9,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {MaterialRowV2,MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
 import {ItemIdentityV2} from './ItemIdentityV2';
+import {FilterChipV2} from './GameUiV2';
 import type {ThemeColors} from '../theme/theme';
 
 /** Detached internal preview only. No public route, item grant, purchase or craft command.
@@ -44,7 +45,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
  const change=<K extends FilterKey>(key:K,value:EquipmentBrowserFiltersV2[K])=>{
   setFilters(prev=>({...prev,[key]:value}));setExpandedFilter(null);setSetBonusesOpen(false);
  };
- const chip=(label:string,active:boolean,onPress:()=>void,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,active&&s.active]}><Text style={s.label}>{label}</Text></Pressable>;
+ const chip=(label:string,active:boolean,onPress:()=>void,key=label)=><FilterChipV2 key={key} label={label} selected={active} onPress={onPress} domain="crafting"/>;
  const field=(key:FilterKey,label:string,value:string,choices:ReactNode)=><View key={key} style={[s.field,stacked&&s.fullField]}>
   <Pressable accessibilityRole="button" accessibilityLabel={label+': '+value} accessibilityState={{expanded:expandedFilter===key}} onPress={()=>setExpandedFilter(old=>old===key?null:key)} style={s.fieldButton}><Text style={s.note}>{label}</Text><Text style={s.label}>{value} {expandedFilter===key?'⌃':'⌄'}</Text></Pressable>
   {expandedFilter===key?<View style={s.chips}>{choices}</View>:null}

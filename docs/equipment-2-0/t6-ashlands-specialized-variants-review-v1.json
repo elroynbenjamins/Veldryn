@@ -431,7 +431,7 @@
     },
     {
       "id": "EQ2_REVIEW_T6_VARIANT_WEAPON_HEXWEAVER",
-      "name": "Cinderglass Scepter",
+      "name": "Cinderglass Wand",
       "tier": 6,
       "region": "ASHLANDS",
       "role": "damage",
@@ -1431,7 +1431,7 @@
     },
     {
       "id": "EQ2_REVIEW_T6_VARIANT_CINDERROOT_MANTLE",
-      "name": "Cinderroot Mantle",
+      "name": "Cinderbloom Mantle",
       "tier": 6,
       "region": "ASHLANDS",
       "role": "support",

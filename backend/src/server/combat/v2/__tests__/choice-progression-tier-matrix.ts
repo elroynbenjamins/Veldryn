@@ -127,8 +127,8 @@ for(const classId of Object.keys(CLASS_ROLES_V2) as ClassIdV2[]){
      const affixId=slot==='weapon'||slot==='gloves'||slot==='amulet'||slot==='ring'?'attack_pct':slot==='cape'?'max_hp_pct':'defense_pct';
      affixesByInstanceId[id]={instanceId:id,slot,tier:gearTier,rarity,quality,affixes:rarity==='rare'?[{id:affixId,value:.03}]:[]};
      if(coreData){
-      const recipeId=coreData.byPiece.get(itemId),c=recipeId&&coreData.catalogue.lookup(recipeId);
-      assert(c&&!c.terms.blueprintRequired&&c.template.innate.length===0&&c.template.template.slot===slot);
+      const recipeId=coreData.byPiece.get(itemId),c=recipeId ? coreData.catalogue.lookup(recipeId) : undefined;
+      assert.ok(c&&!c.terms.blueprintRequired&&c.template.innate.length===0&&c.template.template.slot===slot);
       const r=fixedCoreRoll(c,classId,quality,rarity),b=c.template.baseStats;
       ownedItemsById[id]={...ownedItemsById[id],requiredLevel:c.terms.wearLevelCandidate};
       definitionsByItemId[itemId]={itemId,tier:gearTier,slot,statSource:'authored-unscaled-v2',primaryStats:{...(b.attack?{attackPower:b.attack}:{}),...(b.defense?{defense:b.defense}:{}),...(b.hp?{maxHp:b.hp}:{})}};

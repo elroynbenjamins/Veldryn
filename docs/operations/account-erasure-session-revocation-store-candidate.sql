@@ -76,6 +76,57 @@ begin
  return true;
 end $$;
 revoke all on function private.erasure_session_observe_candidate(uuid,uuid,bigint,uuid),private.erasure_session_reserve_candidate(uuid,uuid,bigint,uuid,uuid),private.erasure_session_record_candidate(uuid,uuid,bigint,uuid,uuid) from public,anon,authenticated,service_role;
+-- Independent reconciliation proof, not supplied by the expired executor.
+-- This deliberately permits ONLY verified effect, never another dispatch.
+create table private.erasure_session_reconcile_proof_candidate(
+ account_id uuid primary key references private.account_erasure_jobs_candidate(account_id) on delete restrict,
+ request_id uuid not null, reconcile_revision bigint not null,
+ attempt_revision bigint not null, attempt_token uuid not null,
+ evidence_id uuid not null unique, valid_until timestamptz not null,
+ all_writers_fenced boolean not null check(all_writers_fenced),
+ new_sessions_denied boolean not null check(new_sessions_denied),
+ stale_jwt_denied boolean not null check(stale_jwt_denied),
+ previous_executor_quiesced boolean not null check(previous_executor_quiesced),
+ check(reconcile_revision=attempt_revision+1),
+ foreign key(account_id,attempt_revision) references private.account_erasure_attempts_candidate(account_id,revision)
+);
+alter table private.erasure_session_reconcile_proof_candidate enable row level security;
+revoke all on private.erasure_session_reconcile_proof_candidate from public,anon,authenticated,service_role;
+
+create function private.erasure_session_reconcile_observe_candidate(a uuid,r uuid,v bigint)
+returns jsonb language plpgsql volatile security invoker set search_path='' set row_security=off as $
+declare j private.account_erasure_jobs_candidate%rowtype; p private.erasure_session_reconcile_proof_candidate%rowtype;
+begin
+ if a is null or r is null or v is null then return null;end if;
+ perform 1 from private.account_erasure_serial_gate_candidate where account_id=a for update;
+ if not found then return null;end if;
+ perform 1 from private.account_erasure_write_fence_candidate where account_id=a and fenced for update;
+ if not found then return null;end if;
+ select * into j from private.account_erasure_jobs_candidate where account_id=a and request_id=r for update;
+ if not found or j.state<>'reconcile' or j.step_index<>1 or j.revision<>v or j.lease_token is not null or j.reason is distinct from 'lease_expired' then return null;end if;
+ perform 1 from private.account_erasure_attempts_candidate where account_id=a and request_id=r and revision=v-1 and step_index=1 and outcome='expired' for update;
+ if not found then return null;end if;
+ select * into p from private.erasure_session_reconcile_proof_candidate where account_id=a and request_id=r and reconcile_revision=v and valid_until>clock_timestamp() for update;
+ if not found or not exists(select 1 from private.account_erasure_attempts_candidate where account_id=a and request_id=r and revision=p.attempt_revision and token=p.attempt_token and step_index=1 and outcome='expired') then return null;end if;
+ -- An older reservation remains a permanent dispatch barrier until verified advancement.
+ if exists(select 1 from private.erasure_session_reservation_candidate h where h.account_id=a and (h.request_id<>r or h.revision>=v)) then return null;end if;
+ return jsonb_build_object('accountId',a,'requestId',r,'revision',v,'token',null,'operationKey',a::text||':'||r::text||':revoke_sessions',
+ 'previousExecutorQuiesced',p.previous_executor_quiesced,'writeFenced',true,'allWriterPathsFenced',p.all_writers_fenced,'newSessionsDenied',p.new_sessions_denied,'staleJwtWritesDenied',p.stale_jwt_denied,
+ 'sessionsAbsent',not exists(select 1 from auth.sessions where user_id=a),
+ 'refreshTokensAbsent',not exists(select 1 from auth.refresh_tokens where user_id=a::text or session_id in (select id from auth.sessions where user_id=a)));
+end $;
+
+create function private.erasure_session_reconcile_record_candidate(a uuid,r uuid,v bigint,eid uuid)
+returns boolean language plpgsql volatile security invoker set search_path='' set row_security=off as $
+declare o jsonb;
+begin
+ o:=private.erasure_session_reconcile_observe_candidate(a,r,v);
+ if o is null or o->'sessionsAbsent' is distinct from 'true'::jsonb or o->'refreshTokensAbsent' is distinct from 'true'::jsonb or eid is null then return false;end if;
+ perform private.erasure_record_candidate(a,r,v,null,'verified_effect',eid,jsonb_build_object('serverVerified',true,'sessionsRevoked',true,'staleJwtWritesDenied',true,'operationKey',a::text||':'||r::text||':revoke_sessions','revision',v));
+ return true;
+end $;
+revoke all on function private.erasure_session_reconcile_observe_candidate(uuid,uuid,bigint),private.erasure_session_reconcile_record_candidate(uuid,uuid,bigint,uuid) from public,anon,authenticated,service_role;
+
 -- Direct worker calls must also require proof and clean up session orchestration.
 -- Guard the existing function body; refuse a drifted composition.
 do $patch$
@@ -85,13 +136,19 @@ begin
  d:=pg_get_functiondef(p);
  anchor:='if advance and j.step_index=1 and exists(select 1 from auth.sessions where user_id=a) then raise exception ''SESSIONS_STILL_PRESENT'';end if;';
  guard:='if advance and j.step_index=1 then
-  if t is null or private.erasure_session_observe_candidate(a,r,v,t) is null then raise exception ''SESSION_PROOF_REQUIRED'';end if;
+  if t is null then
+   if decision<>''verified_effect'' or private.erasure_session_reconcile_observe_candidate(a,r,v) is null then raise exception ''SESSION_RECONCILE_PROOF_REQUIRED'';end if;
+  elsif private.erasure_session_observe_candidate(a,r,v,t) is null then raise exception ''SESSION_PROOF_REQUIRED'';end if;
   if exists(select 1 from auth.refresh_tokens where user_id=a::text or session_id in (select id from auth.sessions where user_id=a)) then raise exception ''REFRESH_TOKENS_STILL_PRESENT'';end if;
   delete from private.erasure_session_reservation_candidate where account_id=a;
   delete from private.erasure_session_proof_candidate where account_id=a;
+  delete from private.erasure_session_reconcile_proof_candidate where account_id=a;
  end if;';
  if d is null or (length(d)-length(replace(d,anchor,'')))/length(anchor)<>1 then raise exception 'ERASURE_WORKER_DRIFT';end if;
  d:=replace(d,anchor,anchor||chr(10)||guard);
+ anchor:='advance:=decision in (''verified'',''verified_effect'');';
+ if (length(d)-length(replace(d,anchor,'')))/length(anchor)<>1 then raise exception 'ERASURE_WORKER_DRIFT';end if;
+ d:=replace(d,anchor,anchor||chr(10)||' if j.step_index=1 and j.state=''reconcile'' and decision=''verified_no_effect'' then raise exception ''SESSION_REDISPATCH_DISABLED'';end if;');
  anchor:='select * into j from private.account_erasure_jobs_candidate where account_id=a and request_id=r for update;';
  if (length(d)-length(replace(d,anchor,'')))/length(anchor)<>1 then raise exception 'ERASURE_WORKER_DRIFT';end if;
  -- Acquire gate and fence before locking the stage-1 job, including direct

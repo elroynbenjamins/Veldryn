@@ -142,6 +142,29 @@ export async function loadOnlineGuildTokenShop():Promise<GuildTokenShopSnapshot|
  }finally{clearTimeout(timeout);}
 }
 
+/** Home badge only; legacy servers ignore section and return the full shop.
+ * Reuse that same response instead of issuing a second fallback request. */
+export async function loadOnlineGuildRewardAttention():Promise<number|null>{
+ if(!supabase||!supabasePublicEndpoint||!supabasePublicKey)throw Error('Online services are unavailable.');
+ const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
+ if(!session)throw Error('Sign in to view Guild rewards.');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&section=attention-v1`,{method:'GET',signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey}});
+  if(response.status===403)return null;
+  const value=await response.json();if(!response.ok)throw Error('Guild reward attention unavailable.');
+  const current=(await supabase.auth.getSession()).data.session;
+  if(current?.user.id!==session.user.id||current.access_token!==session.access_token)throw Error('account_changed');
+  if(value?.projection==='attention-v1'){
+   if(!Number.isSafeInteger(value.readyCount)||value.readyCount<0)throw Error('Invalid reward attention.');
+   return value.readyCount as number;
+  }
+  const old=validateSnapshot(value);
+  if(old.unavailableSections?.some(section=>section==='weeklyRewards'||section==='eventBonuses'))throw Error('Guild reward attention unavailable.');
+  return old.weeklyRewards.filter(row=>row.eligible&&!row.claimed).length+old.eventBonuses.filter(row=>!row.claimed).length;
+ }finally{clearTimeout(timeout);}
+}
+
 /** Claim a standard daily reward from actual server-verified Guild Muster.
  * Calling twice is safe: the database uses a stable daily claim key.
  */

@@ -23,7 +23,7 @@ jobs:
     env:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       CONFIRMATION: ${{ inputs.confirmation }}
-      APPROVED_CANDIDATE_SHA: 2f2182b129f3bf5a8f0ef828c16ac4da68f5f012
+      APPROVED_CANDIDATE_SHA: 8d81184d57965731fede7f4353a6b9712522fad8
     steps:
       - name: Require exact reviewed candidate
         run: |
@@ -71,7 +71,7 @@ jobs:
     env:
       PROJECT_REF: iqfmmpvwanvvmxcftfxw
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
-      APPROVED_CANDIDATE_SHA: 2f2182b129f3bf5a8f0ef828c16ac4da68f5f012
+      APPROVED_CANDIDATE_SHA: 8d81184d57965731fede7f4353a6b9712522fad8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,10 +96,10 @@ jobs:
           (cd verified-edge && sha256sum -c SHA256SUMS)
           # Independently pin the reviewed Git blobs. A manifest produced by
           # the unprivileged build job alone cannot establish artifact identity.
-          test "$(git hash-object verified-edge/gameplay.ts)" = 6c5b5e9b22497341a648f79ba0450d7c6fd6fe45
-          test "$(git hash-object verified-edge/coop.ts)" = f553a9eaa6d87a0e706a3af1cf30ab2921a65ab7
-          test "$(git hash-object verified-edge/eas.json)" = bac457378408c2f1544ea110a70420c59d374e6e
-          test "$(git hash-object verified-edge/app.json)" = 77518c1d1c04d3ec960083631539443e6bb61e8c
+          test "$(git hash-object verified-edge/gameplay.ts)" = a1f2a4b7fef46b94b55cc05851ec06f950bb8f83
+          test "$(git hash-object verified-edge/coop.ts)" = 01ce032d2c59530a32ec13f8c8c345de9c9c4ab3
+          test "$(git hash-object verified-edge/eas.json)" = dec9c088b2ad5c1dc56d6b3ccda97affef1f1b21
+          test "$(git hash-object verified-edge/app.json)" = caaa67b661a46d65362a184410bca5e76826e99f
           suffix="${CANDIDATE_SHA:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           [[ "$suffix" =~ ^[a-f0-9]{12}-[0-9]{1,15}-[0-9]{1,3}$ ]]
           echo "ONLINE_SMOKE_CANDIDATE_SUFFIX=$suffix" >> "$GITHUB_ENV"

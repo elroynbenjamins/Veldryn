@@ -4,7 +4,7 @@ import type {ClassId} from '../core/types';
 import {EFFECT_BUDGET_V2,EFFECT_ACCENT_COLORS_V2,skillVisualV2,statusVisualV2,type StatusVisualIdV2,type EffectQualityV2,type SkillEffectShapeV2} from '../content/skill-effects-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {typography} from '../theme/theme';
-import {ElementPixelEffectV2} from './ElementPixelEffectV2';
+import {ElementPixelSequenceV2} from './ElementPixelEffectV2';
 import {ELEMENT_PIXEL_ART_V2,type ElementVisualIdV2} from '../content/elemental-effects-v2';
 const qualities:readonly EffectQualityV2[]=['off','minimal','standard','enhanced'];
 const selfShapes:readonly SkillEffectShapeV2[]=['shield','heal','aura','cleanse','dash'];
@@ -54,7 +54,7 @@ export function SkillEffectPreviewV2({classId,name,variant,capstone=false,status
    <View style={[s.actor,{left:'18%',borderColor:C.good}]}><View style={[s.head,{backgroundColor:C.good}]}/><View style={[s.body,{backgroundColor:C.good}]}/></View>
    <View style={[s.actor,{right:'18%',borderColor:C.bad}]}><View style={[s.head,{backgroundColor:C.bad}]}/><View style={[s.body,{backgroundColor:C.bad}]}/></View>
    {count>0?<Animated.View style={[s.effect,{left:own?'20%':'68%',opacity,transform:[{translateX:projectile?travel:0},{scale:reduced?1:scale}]}]}>
-    {element?<ElementPixelEffectV2 element={element}/>:null}
+    {element?<ElementPixelSequenceV2 element={element} progress={progress} staticOnly={reduced||quality==='minimal'}/>:null}
     {!element&&ring?<View style={[s.ring,{borderColor:color,borderRadius:shape==='shield'?10:22,transform:[{scaleY:shape==='quake'?.35:1}]}]}/>:null}
     {slash?<>{[0,1,2].slice(0,shape==='flurry'?3:1).map(i=><View key={i} style={[s.slash,{backgroundColor:color,left:8+i*8,transform:[{rotate:'-45deg'}]}]}/>)}</>:null}
     {projectile?<>{[0,1].slice(0,shape==='volley'?2:1).map(i=><View key={i} style={[s.projectile,{backgroundColor:color,top:17+i*9}]}/>)}</>:null}

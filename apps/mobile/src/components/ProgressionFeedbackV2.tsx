@@ -29,8 +29,11 @@ export function ProgressionFeedbackV2({before,after,reward,reduceMotion=false,on
    catch{return {...row,key:row.instanceId??row.itemId+':'+index,name:row.itemId,rarity:undefined,type:undefined};}
   });
   // Only authored catalogue rarity is available here, not the physical copy's rolled rarity.
+  for(const row of loot.filter(row=>row.type==='material'&&row.rarity==='rare'))extra.push({key:'resource:'+row.key,title:row.name,detail:'Rare resource · ×'+row.quantity,major:false});
+  for(const pet of reward.petDrops??[])extra.push({key:'pet:'+pet.petId,title:pet.name,detail:'Pet reward',major:true});
+  for(const companion of reward.companionUnlocks??[])extra.push({key:'companion:'+companion.companionId,title:companion.name,detail:'Companion unlocked',major:true});
   const exceptional=loot.filter(row=>row.rarity==='epic'||row.rarity==='legendary'||row.rarity==='mythic');
-  for(const row of exceptional)extra.push({key:'loot:'+row.key,title:row.name,detail:'Catalogue '+row.rarity+' · ×'+row.quantity,major:true});
+  for(const row of exceptional)extra.push({key:'loot:'+row.key,title:row.name,detail:'Catalogue '+row.rarity+' · ×'+row.quantity,major:row.type!=='gear'});
   const rows=progressionNoticeRowsV2(moments,extra);
   return {moments,loot,...splitProgressNoticesV2(rows)};
  },[before,after,reward]);

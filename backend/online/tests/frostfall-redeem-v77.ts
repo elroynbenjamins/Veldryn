@@ -5,7 +5,10 @@ const start=Date.parse('2026-12-03T12:00:00Z'),end=start+72*3600000,window={star
 assert.deepEqual(validateFrostfallRedeemWindow(window),window);
 assert.equal(frostfallRedeemFactor(window,start-1),1);assert.equal(frostfallRedeemFactor(window,start),1.1);assert.equal(frostfallRedeemFactor(window,end),1);
 const pace=(at:number,elapsedSeconds:number)=>winterHearthGatheringTimeline({startsAtMs:at,elapsedSeconds,progressFraction:0,cycleSeconds:10},[],window).encounters.length;
-assert.equal(pace(start,100),11);assert.equal(pace(start-100000,200),21);assert.equal(pace(end-100000,200),21);assert.equal(pace(end,100),10);
+assert.equal(pace(start,100),11);assert.equal(pace(start,99.999),10,'No early award before exact cutoff');
+const part1=winterHearthGatheringTimeline({startsAtMs:start,elapsedSeconds:45,progressFraction:0,cycleSeconds:10},[],window);
+const part2=winterHearthGatheringTimeline({startsAtMs:start+45000,elapsedSeconds:55,progressFraction:part1.nextProgressFraction,cycleSeconds:10},[],window);
+assert.equal(part1.encounters.length+part2.encounters.length,11,'Split claims preserve fractional completion progress');assert.equal(pace(start-100000,200),21);assert.equal(pace(end-100000,200),21);assert.equal(pace(end,100),10);
 const base=startGathering(createCharacter(newGame(start),'IRONWARDEN','PromoGather'),'GREENWOOD_TREE',start),boosted={...base,frostfallRedeemWindow:window},at=start+1800000;
 const plain=previewActivityReward(base,at),promo=previewActivityReward(boosted,at);assert.ok(promo.kills>plain.kills&&promo.xp>plain.xp);
 const result=claimActivity(boosted,at);assert.equal(result.reward.xp,promo.xp);assert.equal(claimActivity(result.state,at).reward.xp,0);
@@ -33,7 +36,7 @@ const fast:GameState={...craft,account:{...craft.account,dailySupplies:{schemaVe
 assert.equal(dailySupplyCraftCompletionClock(fast)(t+10000),t+8000);
 assert.equal(previewActivityReward(fast,t+32000).xp,430,'Three completions occur before expiry under +25% craft speed');
 
-const brewRecipe=alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')!;
+const brewRecipe=alchemyRecipeDef('BREW_VERDANT_BINDING_RESIN')!;
 assert.ok(brewRecipe);
 const brewBase:GameState={...materials,inventory:{...materials.inventory,stacks:brewRecipe.inputs.map(row=>({itemId:row.itemId,quantity:row.quantity*4}))}};
 const brew=beginAlchemyBatch(brewBase,brewRecipe.id,t,4);

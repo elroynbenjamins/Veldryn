@@ -19,7 +19,7 @@ export function DisclosureV2({title,expanded,onToggle,children,summary,guideCue}
 type TabOption<T extends string>={id:T;label:string;disabled?:boolean;domain?:GameplayDomainV2};
 export function TabsV2<T extends string>({options,active,onChange,domain}:{options:readonly TabOption<T>[];active:T;onChange:(id:T)=>void;domain:GameplayDomainV2}){
  const C=useGameTheme(),{width,fontScale,onLayout}=usePanelWidthV2();
- const accent=gameplayAccentV2(C,domain),layout=responsiveColumnsV2(width,options.length,88,spacing.xs,fontScale,options.length>3?3:3);
+ const accent=gameplayAccentV2(C,domain),layout=responsiveColumnsV2(width,options.length,88,spacing.xs,fontScale,3);
  return <View accessibilityRole="tablist" onLayout={onLayout} style={[s.tabs,{borderColor:C.line}]}>{options.map(option=>{const selected=active===option.id,tabAccent=option.domain?gameplayAccentV2(C,option.domain):accent;return <Pressable key={option.id} accessibilityRole="tab" accessibilityState={{selected,disabled:!!option.disabled}} disabled={option.disabled} onPress={()=>onChange(option.id)} style={({pressed})=>[s.tab,{width:layout.cellWidth},{borderBottomColor:selected?tabAccent:C.line,backgroundColor:selected?C.selection:'transparent'},pressed&&s.pressed,option.disabled&&s.disabled]}><Text style={[typography.bodyStrong,{color:selected?tabAccent:C.muted,textAlign:'center',fontWeight:'600'}]}>{option.label}</Text></Pressable>;})}</View>;
 }
 export function ScreenHeadingV2({title,domain,onBack,backLabel}:{title:string;domain:GameplayDomainV2;onBack:()=>void;backLabel:string}){

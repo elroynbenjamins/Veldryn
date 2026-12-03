@@ -51,7 +51,7 @@ async function main(){
   for(const recipe of masterRecipes){assert.equal(await known('A','hero',recipe),true);assert.equal(await known('A','alt',recipe),true);assert.equal(await known('B','other',recipe),false);assert.equal(await known('A','other',recipe),false);}
   assert.equal(await known('A','hero',individualRecipe),false);assert.equal(await known('A','hero','unknown_recipe'),false);
   await assert.rejects(()=>q('insert into eq2_blueprint_qa.knowledge values($1,$2,$3,$4)',['B',bp,one,2000]),/foreign key|unique/);
-  await assert.rejects(()=>q("insert into eq2_blueprint_qa.copies values('forged-copy','two','B',$1,'inventory')",[bp]),/foreign key|unique/);
+  await assert.rejects(()=>q("insert into eq2_blueprint_qa.copies values('forged-copy','two','B','B',$1,'inventory')",[bp]),/foreign key|unique/);
   assert.equal(await claim('A','hero','one'),one);assert.equal(await location(one),'learned');
   await assert.rejects(()=>learn('A','hero',two,'first'),/command_collision/);
   await assert.rejects(()=>learn('A','alt',one,'first'),/command_collision/);
@@ -68,6 +68,13 @@ async function main(){
   const race=await Promise.all([learn('A','hero',race1,'race1'),learn('A','alt',race2,'race2')]);
   assert.deepEqual(race.map(r=>r.outcome).sort(),['already_known','learned']);assert.equal(await count('A',bp2),1);
   assert.deepEqual((await Promise.all([location(race1),location(race2)])).sort(),['inventory','learned']);
+  // Privileged fixture transfer only, not a market settlement implementation.
+  await q("update eq2_blueprint_qa.copies set account_id='B' where id=$1 and location='inventory'",[rollback]);
+  await assert.rejects(()=>learn('A','hero',rollback,'sold'),/copy_unavailable/);
+  assert.equal(await claim('A','hero','rollback'),rollback);
+  assert.equal((await learn('B','other',rollback,'bought')).outcome,'learned');
+  assert.equal(await count('B',bp2),1);
+  await assert.rejects(()=>q("update eq2_blueprint_qa.copies set account_id='A' where id=$1",[rollback]),/foreign key/);
   await db.close();db=new PGlite(dir);
   assert.equal((await learn('A','hero',one,'first')).replayed,true);
   assert.equal((await learn('A','alt',two,'duplicate')).replayed,true);assert.equal(await location(two),'inventory');

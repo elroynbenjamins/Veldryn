@@ -3,7 +3,7 @@ begin;
 create schema eq2_starter_qa;
 revoke all on schema eq2_starter_qa from public;
 create table eq2_starter_qa.materials (
- id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER','MOSS_FIBER','EQ2_MOSS_CLOTH','EQ2_THORN_FIBRE','EQ2_THORN_CLOTH','EQ2_SOUL_FIBRE','EQ2_SOULWEAVE_CLOTH','EQ2_FROSTFLAX','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTSALT')),
+ id text primary key check(id in ('EQ2_MOSS_RAT_PELT','EQ2_STARTER_SOFT_LEATHER','EQ2_DUNE_FIBRE','EQ2_DUNE_CLOTH','EQ2_SUNSCAR_HIDE','EQ2_SUNSCAR_LEATHER','MOSS_FIBER','EQ2_MOSS_CLOTH','EQ2_THORN_FIBRE','EQ2_THORN_CLOTH','EQ2_SOUL_FIBRE','EQ2_SOULWEAVE_CLOTH','EQ2_FROSTFLAX','EQ2_FROSTFLAX_WEAVE','EQ2_FROSTSALT','SUNSTONE_ORE','EQ2_GLASSBOUND_DUST','EQ2_GLASSBOUND_ALLOY_BAR')),
  name text not null,
  kind text not null check(kind='stackable_material'),
  tier int not null check(tier between 1 and 5)
@@ -23,7 +23,10 @@ insert into eq2_starter_qa.materials values
  ('EQ2_SOULWEAVE_CLOTH','Soulweave Cloth','stackable_material',4),
  ('EQ2_FROSTFLAX','Frostflax','stackable_material',5),
  ('EQ2_FROSTFLAX_WEAVE','Frostflax Weave','stackable_material',5),
- ('EQ2_FROSTSALT','Frostsalt','stackable_material',5);
+ ('EQ2_FROSTSALT','Frostsalt','stackable_material',5),
+ ('SUNSTONE_ORE','Sunstone Ore','stackable_material',3),
+ ('EQ2_GLASSBOUND_DUST','Glassbound Dust','stackable_material',4),
+ ('EQ2_GLASSBOUND_ALLOY_BAR','Glassbound Alloy Bar','stackable_material',4);
 create table eq2_starter_qa.accounts (
  id text primary key, activated_at_ms bigint check(activated_at_ms>=0)
 );
@@ -60,6 +63,7 @@ alter table eq2_starter_qa.balances enable row level security;
 create table eq2_starter_qa.training_wallets (
  character_id text primary key references eq2_starter_qa.characters(id),
  gold bigint not null check(gold between 0 and 9007199254740991),
+ smithing_xp bigint not null default 0 check(smithing_xp between 0 and 9007199254740991),
  tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991),
  herbalism_xp bigint not null default 0 check(herbalism_xp between 0 and 9007199254740991),
  mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991),

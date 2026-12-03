@@ -113,6 +113,57 @@ async function main(){
   assert.equal(final.save.state.inventory.stacks.find(x=>x.itemId==='EQ2_GLASSBOUND_ALLOY_BAR').quantity,3);
   assert.deepEqual(final.save.state.account,state.account);
   console.log('PASS: saved gathering stock feeds crafting, split-claim invariance, storage rollback, route/skill/tool gates, shared activity exclusion and persistent receipts');
+  // Duration-only queue uses the same saved stock; a blocked head never
+  // retroactively receives time after new resources become available.
+  const {enqueueSaveActivity,advanceSaveQueue,SAVE_QUEUE_PRESETS,SAVE_QUEUE_RELEASED}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-save-queue.js');
+  assert.equal(SAVE_QUEUE_RELEASED,false);assert.deepEqual(SAVE_QUEUE_PRESETS,[7200,14400,28800]);
+  const qp={accountId:'queue-account',characterId:'queue-hero'},qKey='queue-owned-fixture-secret',t=1000000;
+  const qs={character:{id:qp.characterId,gold:66},inventory:{capacity:6,stacks:[]},bank:{capacity:6,gold:10000,stacks:[]},overflow:{stacks:[]},activity:null,otherCharacters:[],account:{entitlements:{vip:true},premiumCurrencyBalance:42}};
+  await sql("insert into eq2_save_qa.accounts(id,queue_capacity) values($1,3)",[qp.accountId]);
+  await sql("insert into eq2_save_qa.characters values($1,$2)",[qp.characterId,qp.accountId]);
+  await sql("insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)",[qp.accountId,qp.characterId,JSON.stringify(qs)]);
+  await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values($1,66,0,0,0)",[qp.characterId]);
+  await sql("insert into eq2_save_qa.gather_access values($1,'EQ2_GATHER_NODE_MOSS_FIBER',true)",[qp.characterId]);
+  const enqueue=(id,kind,targetId,durationSeconds,rev,now=t)=>enqueueSaveActivity(db,qp,{id,kind,targetId,durationSeconds},rev,now);
+  const advance=(id,rev,now)=>advanceSaveQueue(db,qp,id,rev,now,qKey);
+  const qread=async()=> (await sql("select state,revision::text from eq2_save_qa.saves where account_id=$1",[qp.accountId])).rows[0];
+  const moss='EQ2_GATHER_NODE_MOSS_FIBER',weave='WEAVE_EQ2_MOSS_CLOTH';
+  await enqueue('gather-2h','gathering',moss,7200,0);
+  await enqueue('weave-4h','processing',weave,14400,1);
+  await enqueue('blocked-8h','processing',weave,28800,2);
+  assert.equal((await enqueue('gather-2h','gathering',moss,7200,0)).replayed,true);
+  await assert.rejects(()=>enqueue('too-many','gathering',moss,7200,3),/queue_full/);
+  await assert.rejects(()=>beginSaveGather(db,qp,{activityId:'direct',nodeId:moss,expectedRevision:1},t,qKey),/queue_managed/);
+  const readyAt=t+7200000+64000;
+  const advances=await Promise.all(Array.from({length:16},()=>advance('advance-first',3,readyAt)));
+  assert.equal(advances.filter(x=>!x.replayed).length,1);
+  const first=advances[0].receipt;
+  assert.deepEqual(first.completed,['gather-2h','weave-4h']);
+  assert.equal(first.state.active,null);assert.equal(first.state.pending[0].id,'blocked-8h');assert.match(first.state.blocked,/insufficient_gold/);
+  const q1=await qread();assert.equal(q1.state.character.gold,0);
+  assert.equal(q1.state.inventory.stacks.find(x=>x.itemId==='EQ2_MOSS_CLOTH').quantity,2);
+  assert.deepEqual(q1.state.account,qs.account);
+  await db.close();db=new PGlite(dir);
+  assert.equal((await advance('advance-first',3,readyAt)).replayed,true);
+  assert.deepEqual(await qread(),q1);
+  await assert.rejects(()=>advance('advance-first',4,readyAt),/request_collision/);
+  // Trusted external replenishment fixture: same account lock assumed.
+  await sql("update eq2_save_qa.saves set state=jsonb_set(state,'{character,gold}','33'),revision=revision+1 where account_id=$1",[qp.accountId]);
+  await sql("update eq2_save_qa.wallets set gold=33 where character_id=$1",[qp.characterId]);
+  const retryAt=readyAt+3600000;
+  const retry=(await advance('retry-head',4,retryAt)).receipt;
+  assert.deepEqual(retry.completed,[]);assert.equal(retry.state.active.endsAtMs,retryAt+32000);
+  await assert.rejects(()=>settleSaveProcessing(db,qp,retry.state.active.runId,'claim',retry.saveRevision,retryAt+32000),/queue_managed/);
+  const done=(await advance('finish-head',5,retryAt+32000)).receipt;
+  assert.deepEqual(done.completed,['blocked-8h']);
+  assert.equal((await qread()).state.inventory.stacks.find(x=>x.itemId==='EQ2_MOSS_CLOTH').quantity,3);
+  const later=retryAt+32000;
+  await enqueue('custom-30h','gathering',moss,108000,6,later);
+  await enqueue('tail','processing',weave,7200,7,later);
+  const capped=(await advance('offline-cap',8,later+48*3600000)).receipt;
+  assert.equal(capped.discardedMs,86400000);assert.deepEqual(capped.interrupted,['custom-30h']);
+  assert.equal(capped.state.active,null);assert.equal(capped.state.pending[0].id,'tail');
+  console.log('PASS: duration presets, trusted capacity, saved gathering funds queued processing, blocked head starts at retry time, direct claims blocked, 16 retries, restart and single offline cap');
   console.log('PASS: save-backed exact reservation, Gold mirror, multi-input refund, physical copy preservation, rollback and durable replay');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }

@@ -7,7 +7,7 @@ assert.match(party,/if\(!accountId\|\|!supabase\)return/);
 assert.match(party,/await refresh\(force\)/);
 assert.match(party,/timer=setTimeout\(\(\)=>void poll\(\),partyRef.current\?PARTY_REFRESH_MS:IDLE_SOCIAL_REFRESH_MS\)/);
 assert.match(party,/PARTY_REFRESH_MS=30_000,IDLE_SOCIAL_REFRESH_MS=120_000/);
-assert.match(party,/if\(next!=='active'\)\{cycle\+\+;clearTimer\(\);\}/);
+assert.match(party,/if\(next!=='active'\)\{cycle\+\+;clearTimer\(\);lastSuccess.current=null;\}/);
 assert.match(party,/if\(changed\)rearmPoll.current\?\.\(\)/);
 assert.match(party,/current===generation.current&&activeAccount.current===accountId/);
 assert.match(party,/if\(force\)inFlight.current.refreshAgain=true/);

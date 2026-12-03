@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {AppState} from 'react-native';
 import {useAuthSession} from './AuthSessionProvider';
 import {supabase} from './supabase';
+import {reusableOnlineCount,type CountReadStamp} from '../core/screen-read-policy-v2';
 
 export type OnlinePlayer={
  account_id:string;
@@ -58,12 +59,15 @@ export function useOnlinePlayerRoster(active:boolean,details=false){
  const {session}=useAuthSession(),accountId=session?.user.id;
  const scope=useRef({accountId,active,details});scope.current={accountId,active,details};
  const capability=useRef<{accountId:string|undefined;missing:boolean}>({accountId,missing:false});
+ const countStamp=useRef<CountReadStamp|null>(null);
  const pending=useRef<{accountId:string;details:boolean;promise:Promise<void>}|null>(null);
  const [state,setState]=useState<{accountId:string;count:number|null;players:OnlinePlayer[];loading:boolean;error:string}|null>(null);
- const refresh=useCallback(async():Promise<void>=>{
+ const refresh=useCallback(async(force=true):Promise<void>=>{
   const client=supabase;
   if(!client||!accountId||scope.current.accountId!==accountId||!scope.current.active||(AppState.currentState!=='active'&&AppState.currentState!==null))return;
-  if(capability.current.accountId!==accountId)capability.current={accountId,missing:false};
+  if(capability.current.accountId!==accountId){capability.current={accountId,missing:false};countStamp.current=null;}
+  const cached=reusableOnlineCount(countStamp.current,accountId,Date.now(),scope.current.details,force);
+  if(cached!==null){setState({accountId,count:cached,players:[],loading:false,error:''});return;}
   const existing=pending.current;
   if(existing?.accountId===accountId){
    await existing.promise;
@@ -78,7 +82,7 @@ export function useOnlinePlayerRoster(active:boolean,details=false){
   flight.promise=(async()=>{
    try{
     const roster=await readOnlinePlayerProjection(name=>client.rpc(name),requestedDetails,serverCapability);
-    if(current())setState({accountId,count:roster.count,players:requestedDetails&&scope.current.details?roster.players:[],loading:false,error:''});
+    if(current()){countStamp.current={accountId,count:roster.count,receivedAt:Date.now()};setState({accountId,count:roster.count,players:requestedDetails&&scope.current.details?roster.players:[],loading:false,error:''});}
    }catch(e){
     if(current())setState(previous=>({accountId,count:previous?.accountId===accountId?previous.count:null,players:previous?.accountId===accountId?previous.players:[],loading:false,error:e instanceof Error?e.message:typeof (e as {message?:unknown})?.message==='string'?String((e as {message:string}).message):'Unable to load online players.'}));
    }finally{if(pending.current===flight)pending.current=null;}
@@ -89,15 +93,16 @@ export function useOnlinePlayerRoster(active:boolean,details=false){
   if(!active||!accountId||!supabase)return;
   let timer:ReturnType<typeof setInterval>|undefined;
   const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
-  const start=()=>{if(timer!==undefined)return;void refresh();timer=setInterval(()=>void refresh(),45_000);};
+  const start=()=>{if(timer!==undefined)return;void refresh(false);timer=setInterval(()=>void refresh(false),45_000);};
   if(AppState.currentState==='active'||AppState.currentState===null)start();
-  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start();else stop();});
+  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start();else{stop();countStamp.current=null;}});
   return()=>{stop();foreground.remove();};
  },[active,accountId,refresh]);
  useEffect(()=>{
   if(!active||!details)return;
   if(AppState.currentState==='active'||AppState.currentState===null)void refresh();
  },[active,details,refresh]);
+ useEffect(()=>{if(!active||!details)setState(previous=>previous?.players.length?{...previous,players:[]}:previous);},[active,details]);
  const visible=state?.accountId===accountId&&active?state:null;
  return {count:visible?.count??null,players:details?visible?.players??[]:[],loading:visible?.loading??false,error:visible?.error??'',refresh};
 }

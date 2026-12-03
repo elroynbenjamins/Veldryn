@@ -1,5 +1,7 @@
 -- REVIEW CANDIDATE ONLY. No activation API. Do not deploy.
 -- Complete caller/lock graph and trusted session propagation are required.
+-- Loader re-reviewed: scoped read-only Frostfall redemption window is returned;
+-- existing state initialization remains a write. Guard precedes all body work.
 create table private.account_erasure_write_fence_candidate(
  account_id uuid primary key references auth.users(id) on delete cascade,
  fenced boolean not null default false
@@ -21,7 +23,7 @@ grant execute on function private.assert_account_write_open_candidate(uuid) to s
 do $patch$
 declare r record; target regprocedure; original text; revised text; pos integer;
 begin
- for r in select * from (values ('public.load_online_game_server_v1(uuid)','ab836cb9808b9dba8fbc5cbc4ff38c05'),
+ for r in select * from (values ('public.load_online_game_server_v1(uuid)','ca96df689ea3841a832ad79b7e0f9abb'),
 ('public.commit_online_game_server_v1(uuid,bigint,bigint,text,text,jsonb,jsonb)','4929398c1139e391d0b0005fb7208e74'),
 ('public.commit_online_game_server_v2(uuid,bigint,bigint,text,text,jsonb,jsonb,uuid)','bfb68e243e6bee231f9e56e5b1878c7f'),
 ('public.commit_online_game_guild_pve_v1(uuid,bigint,bigint,text,text,jsonb,jsonb,uuid)','d477b90e0d033079e126a16e651ef8a6'),

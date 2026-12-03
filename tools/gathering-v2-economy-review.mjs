@@ -1,5 +1,5 @@
 // Isolated expected-value economics, not live pricing or an economy authorization.
-import {catalogue,previewGathering} from './gathering-v2-resource-review.mjs';
+import {catalogue,previewGathering,rareDiscoveryBasisPoints} from './gathering-v2-resource-review.mjs';
 const resources=new Map(catalogue.resources.map(r=>[r.itemId,r]));
 const plans=new Map(catalogue.recipeReview.plans.map(p=>[p.candidateRecipeId,p]));
 const deny=reason=>({reason,balanceApproved:false,mayCraft:false,mayMint:false,mayTrade:false});
@@ -20,10 +20,10 @@ export function estimateRecipeEffort(id,batches=1){
   rows.push({itemId:r.itemId,skill:r.skill,quantity,expectedGatherHours:hours,kind:'targeted'});
  }
  for(const {r,quantity} of rareInputs){
-  const regular=rows.filter(x=>x.skill===r.skill&&x.kind==='targeted');
-  const incidental=regular.reduce((sum,x)=>sum+x.expectedGatherHours*(3600/resources.get(x.itemId).preview.seconds)*r.preview.bonusChance,0);
-  const fastest=Math.min(...catalogue.resources.filter(x=>x.skill===r.skill&&x.tier===r.tier&&x.source.kind==='targeted_node').map(x=>x.preview.seconds));
-  const hours=Math.max(0,quantity-incidental)/(3600/fastest*r.preview.bonusChance);
+  const regular=rows.filter(x=>x.skill===r.skill&&x.kind==='targeted'&&resources.get(x.itemId).tier===r.tier);
+  const incidental=regular.reduce((sum,x)=>sum+x.expectedGatherHours*(3600/resources.get(x.itemId).preview.seconds)*rareDiscoveryBasisPoints(resources.get(x.itemId),r)/10000,0);
+  const fastestRareRate=Math.max(...catalogue.resources.filter(x=>x.skill===r.skill&&x.tier===r.tier&&x.source.kind==='targeted_node').map(x=>3600/x.preview.seconds*rareDiscoveryBasisPoints(x,r)/10000));
+  const hours=Math.max(0,quantity-incidental)/fastestRareRate;
   effort[r.skill]=(effort[r.skill]??0)+hours;
   rows.push({itemId:r.itemId,skill:r.skill,quantity,expectedGatherHours:hours,expectedIncidental:incidental,kind:'rare_residual'});
  }

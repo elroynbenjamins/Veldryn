@@ -197,6 +197,8 @@ declare
  active_expires bigint:=floor(extract(epoch from clock_timestamp())*1000)::bigint+3600000;
  v_badge private.supporter_badge_progress_v2%rowtype;
  pre_erasure_commerce jsonb;
+ interactive_q bigint;
+ interactive_observed timestamptz;
 begin
  if has_function_privilege('veldryn_apple_settlement_lock_candidate',
   'private.apple_notification_commit_supporter_candidate(uuid,bigint,uuid,text,text,text,bigint,bigint,bigint,bigint,bigint,integer,bigint,boolean,boolean,bigint,text)',
@@ -335,6 +337,11 @@ begin
   '12345678-1234-4234-8234-123456789abc',1,(claim->>'leaseToken')::uuid,
   'review',null,false,'owner_mismatch');
 
+ -- A real device request is allocated before the notification settlement.
+ -- It must not be able to overwrite the later authoritative sequence.
+ interactive_q:=private.apple_allocate_subscription_request_candidate(a,device_session,
+  '00000000-0000-4000-8000-000000000003','1001');
+ interactive_observed:=clock_timestamp();
  -- New renewal transaction in the same original chain. Event tx is new;
  -- the status may point to a later signed transaction as well.
  perform private.apple_accept_notification_candidate(
@@ -395,6 +402,16 @@ begin
    (select count(*) from private.apple_notification_receipts_candidate))
   then raise exception 'RECOVERY_REPLAYED_PAYMENT_OR_BADGE_EFFECT';end if;
  end;
+ denied:=false;
+ begin
+  perform private.apple_commit_subscription_candidate(a,device_session,
+   '00000000-0000-4000-8000-000000000003','1001',interactive_q,'1002',
+   purchase_ms,signed_ms,active_expires,null,renew_ms,1,null,false,true,interactive_observed);
+ exception when raise_exception then
+  if sqlerrm<>'STALE_SUBSCRIPTION_SEQUENCE' then raise;end if;
+  denied:=true;
+ end;
+ if not denied then raise exception 'STALE_INTERACTIVE_REQUEST_OVERWROTE_NOTIFICATION';end if;
  -- Auto-renew OFF never cuts short already purchased time.
 
  -- Verified billing grace after paid period expired.
@@ -479,6 +496,10 @@ begin
   fenced_id,repeat('e',64),now_ms-1000,'DID_RENEW',
   'reconcile_subscription',a,'8001','8002');
  claim:=private.apple_notification_claim_kind_candidate('reconcile_subscription');
+ -- Allocate a genuine interactive request while the account is still open.
+ interactive_q:=private.apple_allocate_subscription_request_candidate(a,device_session,
+  '00000000-0000-4000-8000-000000000003','8101');
+ interactive_observed:=clock_timestamp();
  -- Exercise actual trusted begin, not a synthetic fence toggle.
  declare
   req uuid:='00000000-0000-4000-8000-000000000022';
@@ -582,6 +603,24 @@ begin
    or exists(select 1 from private.apple_notification_receipts_candidate where notification_id=permanent_id)
   then raise exception 'POST_ERASURE_PERMANENT_EFFECT';end if;
  end;
+ -- Previously allocated checkout and a fresh allocation must both fail
+ -- after approved erasure even if the device session is still present.
+ begin
+  perform private.apple_commit_permanent_settlement_candidate(a,device_session,
+   '00000000-0000-4000-8000-000000000003','Sandbox','vip','8102','8102',purchase_ms,signed_ms,null);
+  raise exception 'INTERACTIVE_PERMANENT_BYPASSED_ERASURE';
+ exception when raise_exception then if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;end;
+ begin
+  perform private.apple_allocate_subscription_request_candidate(a,device_session,
+   '00000000-0000-4000-8000-000000000003','8103');
+  raise exception 'INTERACTIVE_ALLOCATION_BYPASSED_ERASURE';
+ exception when raise_exception then if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;end;
+ begin
+  perform private.apple_commit_subscription_candidate(a,device_session,
+   '00000000-0000-4000-8000-000000000003','8101',interactive_q,'8101',
+   purchase_ms,signed_ms,active_expires,null,renew_ms,1,null,false,true,interactive_observed);
+  raise exception 'INTERACTIVE_COMMIT_BYPASSED_ERASURE';
+ exception when raise_exception then if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;end;
  if pre_erasure_commerce is distinct from jsonb_build_array(
   (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
   (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),

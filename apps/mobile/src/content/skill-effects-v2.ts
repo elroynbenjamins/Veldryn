@@ -1,6 +1,6 @@
 /** Private 2.0 base-skill visual vocabulary. No damage, targeting, proc or timing authority. */
 import type {ClassId} from '../core/types';
-import {skillsV2PreviewFor} from './skills-v2-preview';
+import {SKILLS_V2_CLASS_NAMES,SKILLS_V2_DESIGN_CATALOGUE} from './skills-v2-preview';
 export const SKILL_EFFECT_SHAPES_V2={"Rune Challenge":"challenge","Oathwall":"shield","Rune Bash":"impact","Iron Riposte":"slash","Shieldline":"shield","Runic Judgment":"burst","Bastion Challenge":"challenge","Layered Fortress":"shield","Fortress Rebuff":"impact","Stone Brace":"shield","Bulwark Pulse":"shield","Citadel Slam":"quake","Dread Challenge":"challenge","Grim Resolve":"heal","Binding Chain":"chain","Soul Rend":"slash","Dark Mantle":"shield","Harbinger Strike":"chain","Perfect Quarry":"arrow","Windshot":"arrow","Hunter Mark":"mark","Twin Arrows":"volley","Snare Shot":"arrow","Heartseeker":"arrow","Crush Guard":"impact","Titan Swing":"slash","Bloodrush":"aura","Sunder Blow":"impact","Overpower":"slash","War Cry":"aura","Black Thread":"chain","Null Script":"rune","Curse of Frailty":"mark","Arcane Needle":"bolt","Hex Detonation":"burst","Veil of Ash":"shield","Scarlet Loop":"slash","Feintstep":"dash","Blade Flurry":"flurry","Twin Fang":"flurry","Shadow Veil":"aura","Final Dance":"flurry","Dawn Mend":"heal","Sunthread":"heal","Sun Smite":"bolt","Beacon of Hope":"shield","Purifying Light":"cleanse","Solar Hymn":"aura","Resonant Armor":"shield","River Stone":"heal","Thunder Totem":"bolt","Earthen Grasp":"quake","Seismic Shelter":"shield","Resonance Burst":"burst"} as const;
 export type SkillEffectShapeV2=typeof SKILL_EFFECT_SHAPES_V2[keyof typeof SKILL_EFFECT_SHAPES_V2];
 export const CLASS_EFFECT_COLORS_V2={"IRONWARDEN":"#D9BF78","BASTION":"#B7CBDC","DREADGUARD":"#D46B8D","WAYFINDER":"#8ADCB3","RAVAGER":"#F3A36C","HEXWEAVER":"#BC9CFF","KNIFE_DANCER":"#F07891","DAWNKEEPER":"#FFE29A","STONECALLER":"#85D5CF"} as const;
@@ -14,16 +14,37 @@ export type EffectAccentV2='ward'|'link'|'power'|'counter'|'control'|'haste'|'he
 export const CAPSTONE_EFFECTS_V2={"Oathkeeper":"shield","Runic Retribution":"slash","Immovable":"shield","Sheltering Wall":"shield","Blood Oath":"heal","Dread Dominion":"mark","Perfect Aim":"arrow","Unbroken Trail":"aura","Final Verdict":"slash","Unbound Fury":"aura","Endless Weave":"chain","Void Surge":"burst","Scarlet Crescendo":"flurry","Silent Answer":"slash","Dawn Renewal":"heal","Solar Covenant":"aura","Living Mountain":"shield","Ritual Surge":"aura"} as const;
 export const EFFECT_ACCENT_COLORS_V2:Record<EffectAccentV2,string>={ward:'#92C9FF',link:'#B4E6F5',power:'#FFF0AD',counter:'#F5B597',control:'#D1B4F7',haste:'#99E4EA',heal:'#8CE4A8',rune:'#D1B4F7',bleed:'#F57D92',multi:'#FDE5BC',pierce:'#F6F2DB',mark:'#E3BA79',dot:'#D1B4F7',cleanse:'#C5F5E9'};
 export function skillVisualV2(classId:ClassId,name:string,variant?:string,capstone=false){
- const catalogue=skillsV2PreviewFor(classId);
+ const catalogue=SKILLS_V2_DESIGN_CATALOGUE[SKILLS_V2_CLASS_NAMES[classId] as keyof typeof SKILLS_V2_DESIGN_CATALOGUE];
+ if(!catalogue)return undefined;
  if(capstone){
-  if(!catalogue.specializations.some(spec=>spec.capstone===name))return undefined;
+  if(!catalogue.s.some(spec=>spec[1]===name))return undefined;
   if(!Object.prototype.hasOwnProperty.call(CAPSTONE_EFFECTS_V2,name))return undefined;
   const shape=CAPSTONE_EFFECTS_V2[name as keyof typeof CAPSTONE_EFFECTS_V2];
   return {shape,color:CLASS_EFFECT_COLORS_V2[classId],durationMs:650,accent:'rune' as EffectAccentV2};
  }
- if(!catalogue.skills.some(skill=>skill.name===name)||!Object.prototype.hasOwnProperty.call(SKILL_EFFECT_SHAPES_V2,name))return undefined;
+ if(!catalogue.a.some(skill=>skill[0]===name)||!Object.prototype.hasOwnProperty.call(SKILL_EFFECT_SHAPES_V2,name))return undefined;
  const shape=SKILL_EFFECT_SHAPES_V2[name as keyof typeof SKILL_EFFECT_SHAPES_V2];
  const entries:Readonly<Record<string,EffectAccentV2>>=SKILL_VARIANT_ACCENTS_V2[name as keyof typeof SKILL_VARIANT_ACCENTS_V2];
  const accent=variant&&Object.prototype.hasOwnProperty.call(entries,variant)?entries[variant]:undefined;
  return {shape,color:CLASS_EFFECT_COLORS_V2[classId],durationMs:EFFECT_DURATION_V2[shape],accent};
+}
+
+/** Visual-only reference samples. Duration is animation length, never status uptime. */
+export const STATUS_EFFECT_VISUALS_V2={
+ burn:{shape:'aura',color:'#FCA15C',accent:'dot'},
+ poison:{shape:'aura',color:'#A8D86D',accent:'dot'},
+ frost:{shape:'mark',color:'#8DDCFF',accent:'control'},
+ bleed:{shape:'slash',color:'#F07891',accent:'bleed'},
+ barrier:{shape:'shield',color:'#8AC7FF',accent:'ward'},
+ healing:{shape:'heal',color:'#94E6B1',accent:'heal'},
+ ward:{shape:'rune',color:'#BBA3FA',accent:'ward'},
+ stun:{shape:'impact',color:'#F9D77F',accent:'control'},
+ hex:{shape:'mark',color:'#BB92ED',accent:'control'},
+ haste:{shape:'aura',color:'#9EE7E6',accent:'haste'},
+ cleanse:{shape:'cleanse',color:'#D2F5EF',accent:'cleanse'}
+} as const;
+export type StatusVisualIdV2=keyof typeof STATUS_EFFECT_VISUALS_V2;
+export function statusVisualV2(id:StatusVisualIdV2){
+ const value=STATUS_EFFECT_VISUALS_V2[id];
+ return value?{...value,durationMs:EFFECT_DURATION_V2[value.shape]}:undefined;
 }

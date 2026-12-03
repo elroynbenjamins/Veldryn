@@ -2,7 +2,8 @@
  * No CombatStats mutation, CP, gem proc, mint, or release authority.
  * All units remain in the canonical gem catalogue's vocabulary.
  */
-import {findStatGem,findEffectGem,gemItemId,type GemGrade,GEM_BALANCE_REVIEW_V2,type GemBalanceReviewPolicyV2,findStatGemReviewV2,findEffectGemReviewV2,RETIRED_STAT_GEM_FAMILIES_REVIEW_V2} from '../../equipment/gems/gem-catalog-v1';
+import {findStatGem,findEffectGem,gemItemId,type GemGrade} from '../../equipment/gems/gem-catalog-v1';
+import {GEM_BALANCE_REVIEW_V2,type GemBalanceReviewPolicyV2,findStatGemReviewV2,findEffectGemReviewV2,RETIRED_STAT_GEM_FAMILIES_REVIEW_V2} from '../../equipment/gems/gem-catalog-v2-review';
 import {reviewEffectGemResonanceV2} from './effect-gem-resonance-review';
 import {verifyEquipmentV2GemSidecar} from '../../equipment/equipment-crafting-v2-gem-verifier';
 import type {V2GemSidecarState} from '../../equipment/equipment-crafting-v2-gem-sidecar-types';

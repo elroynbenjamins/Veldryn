@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Contract tests for accepted Equipment 2.0 runtime icons and static Metro wiring."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+ASSETS=ROOT/"apps/mobile/assets/equipment-2-0/accepted"
+REGISTRY=ROOT/"apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts"
+CATALOG=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
+ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
+CATALOGUE_PREVIEW=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
+EXPECTED_ACCEPTED_COUNT=202
+
+class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
+    def setUp(self):
+        self.registry=REGISTRY.read_text(encoding="utf-8")
+        self.catalog=CATALOG.read_text(encoding="utf-8").split("export const LAUNCH_MATERIALS_V2",1)[0]
+        self.registered=dict(re.findall(
+            r"^\s+(EQ2_[A-Z0-9_]+): require\('\.\./\.\./assets/equipment-2-0/accepted/(EQ2_[A-Z0-9_]+)\.webp'\),$",
+            self.registry,re.M,
+        ))
+
+    def test_every_runtime_icon_has_one_matching_canonical_id(self):
+        assets={path.stem for path in ASSETS.glob("*.webp")}
+        catalog_ids=set(re.findall(r'^\["(EQ2_[A-Z0-9_]+)"',self.catalog,re.M))
+        self.assertEqual(len(self.registered),EXPECTED_ACCEPTED_COUNT)
+        self.assertEqual(set(self.registered),assets)
+        self.assertEqual(set(self.registered),set(self.registered.values()))
+        self.assertTrue(set(self.registered)<=catalog_ids)
+
+    def test_registry_uses_only_static_exact_id_requires(self):
+        requires=re.findall(r"require\('([^']+)'\)",self.registry)
+        self.assertEqual(len(requires),EXPECTED_ACCEPTED_COUNT)
+        self.assertEqual(len(requires),len(set(requires)))
+        self.assertNotIn("name",self.registry.lower().split("export function",1)[0])
+
+    def test_shared_and_catalogue_renderers_consume_the_registry(self):
+        shared=ITEM_ARTWORK.read_text(encoding="utf-8")
+        preview=CATALOGUE_PREVIEW.read_text(encoding="utf-8")
+        self.assertIn("equipmentV2RuntimeArtworkSource(itemId)",shared)
+        self.assertLess(shared.index("equipmentV2RuntimeArtworkSource(itemId)"),shared.index("itemDef(itemId)"))
+        self.assertIn("equipmentV2RuntimeArtworkById",preview)
+        self.assertIn('resizeMode="contain"',preview)
+
+if __name__=="__main__":
+    unittest.main()
+

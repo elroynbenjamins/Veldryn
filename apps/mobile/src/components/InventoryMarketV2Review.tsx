@@ -6,7 +6,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {ItemIdentityV2} from './ItemIdentityV2';
 import {ItemArtwork} from './ItemArtwork';
 import {GameButton} from './GameButton';
-import {SectionV2,StatStripV2,TabsV2} from './GameUiV2';
+import {SectionV2,StatStripV2,TabsV2,FilterChipV2} from './GameUiV2';
 import {MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
 import {filterMarketPreviewItems,type MarketPreviewCategory,type MarketPreviewSort} from '../core/market-preview-filter';
 import {STOCK_V2,OFFERS_V2,listingIssueV2,purchasePreviewV2,salePreviewV2,type StorageV2,type StockV2,type OfferV2} from '../core/inventory-market-ui-review-v2';
@@ -28,7 +28,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose}:{initial
  const needle=query.trim().toLowerCase();
  const owned=STOCK_V2.filter(i=>i.location===store&&[i.name,i.rarity??'',i.protectedBy??''].join(' ').toLowerCase().includes(needle));
  const listings=filterMarketPreviewItems(OFFERS_V2,category,query,sort).map(i=>OFFERS_V2.find(o=>o.id===i.id)!).filter(Boolean);
- const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:active?gameplayAccentV2(C,'inventory'):C.text}]}>{title}</Text></Pressable>;
+ const chip=(title:string,active:boolean,onPress:()=>void)=><FilterChipV2 key={title} label={title} selected={active} onPress={onPress} domain="inventory"/>;
  const text=(label:string,value:string,color=C.text)=><View style={s.row}><Text style={[typography.body,s.flex,{color:C.muted}]}>{label}</Text><Text style={[typography.bodyStrong,{color}]}>{value}</Text></View>;
  const field=(label:string,value:string,change:(v:string)=>void)=><View style={s.details}><Text style={[typography.caption,{color:C.muted}]}>{label}</Text><TextInput accessibilityLabel={label} keyboardType="number-pad" value={value} onChangeText={v=>{change(v);setReview(false)}} style={[s.input,{color:C.text,borderColor:C.lineStrong,backgroundColor:C.inputBg}]}/></View>;
  const itemRow=(item:StockV2)=><Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.name+', '+item.quantity+(item.quality===undefined?'':', quality '+item.quality)+(item.protectedBy?', '+item.protectedBy:'')} onPress={()=>selectStock(item)} style={[s.entry,{borderColor:C.line}]}><ItemIdentityV2 name={item.name} rarity={item.rarity} quality={item.quality} details={item.asset==='equipment'?['Equipment']:[fmt(item.quantity)+' owned']} warning={item.protectedBy} artwork={<ItemArtwork itemId={item.itemId} size={40}/>}/><Text style={{color:C.muted}}>›</Text></Pressable>;

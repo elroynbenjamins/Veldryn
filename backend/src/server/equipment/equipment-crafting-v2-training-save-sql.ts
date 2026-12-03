@@ -27,11 +27,11 @@ const sum=(a:number,b:number)=>{const n=a+b;if(!int(n))return fail('overflow');r
 function validate(p:Principal,requestId:string,revision:number,now:number){
  if(!id(p.accountId)||!id(p.characterId)||!id(requestId)||!int(revision)||!int(now))fail('invalid_request');
 }
-async function lock(sql:StarterSqlTransaction,p:Principal){
+export async function lockSaveTrainingOwner(sql:StarterSqlTransaction,p:Principal){
  one((await sql.query('select id from eq2_save_qa.accounts where id=$1 for update',[p.accountId])).rows,'missing_account');
  one((await sql.query('select id from eq2_save_qa.characters where id=$1 and account_id=$2 for update',[p.characterId,p.accountId])).rows,'foreign_character');
 }
-async function read(sql:StarterSqlTransaction,p:Principal):Promise<Snapshot>{
+export async function readSaveTrainingSnapshot(sql:StarterSqlTransaction,p:Principal):Promise<Snapshot>{
  const s=one((await sql.query<{state:Json;revision:string}>('select state,revision::text from eq2_save_qa.saves where account_id=$1 and character_id=$2 for update',[p.accountId,p.characterId])).rows,'inactive_character');
  const w=one((await sql.query<{gold:string;smithing_xp:string;tailoring_xp:string;overall_xp:string}>('select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id=$1 for update',[p.characterId])).rows,'missing_wallet');
  const v={revision:number(s.revision),state:obj(s.state),gold:number(w.gold),smithingXp:number(w.smithing_xp),tailoringXp:number(w.tailoring_xp),overallXp:number(w.overall_xp)};
@@ -75,15 +75,37 @@ async function write(sql:StarterSqlTransaction,p:Principal,v:Snapshot,state:Json
  one((await sql.query('update eq2_save_qa.wallets set gold=$2,smithing_xp=$3,tailoring_xp=$4,overall_xp=$5 where character_id=$1 and gold=$6 and smithing_xp=$7 and tailoring_xp=$8 and overall_xp=$9 returning character_id',[p.characterId,gold,smithing,tailoring,overall,v.gold,v.smithingXp,v.tailoringXp,v.overallXp])).rows,'wallet_conflict');
  return revision;
 }
+/** Only internal queue coordinator calls may drive a queued child. */
+async function queueAccess(sql:StarterSqlTransaction,p:Principal,queueManaged:boolean){
+ if(queueManaged)return;
+ const q=(await sql.query<{state:{active:unknown;pending:unknown[]}}>('select state from eq2_save_qa.activity_queues where character_id=$1',[p.characterId])).rows[0]?.state;
+ if(q&&(q.active!==null||q.pending.length>0))fail('queue_managed');
+}
+/** Derive duration capacity from the exact same saved spendable stacks. */
+export function saveTrainingAffordableBatches(v:Snapshot,recipeId:string,durationSeconds:number){
+ const recipe=processingRecipe(recipeId);if(!recipe)return fail('unknown_recipe');
+ const count=(key:'inventory'|'bank',itemId:string)=>{
+  let n=0;for(const r of store(v.state,key).rows){
+   if(!int(r.quantity)||r.quantity<1)fail('invalid_stack');
+   if(r.itemId===itemId&&r.instanceId===undefined)n=sum(n,r.quantity as number);
+  }return n;
+ };
+ const material=Math.min(...recipe.inputs.map(i=>Math.floor(sum(count('inventory',i.id),count('bank',i.id))/i.quantity)));
+ const gold=Math.floor(v.gold/recipe.gold);
+ const batches=Math.min(3375,Math.floor(durationSeconds/recipe.seconds),material,gold);
+ if(batches<1)fail(material<1?'insufficient_material':gold<1?'insufficient_gold':'invalid_duration');
+ return batches;
+}
 /** Debit persisted stacks and the matching wallet, freeze terms and store
  * the reservation in one transaction. No separate spendable material bank. */
-export async function reserveSaveProcessing(db:StarterSqlDatabase,p:Principal,request:{requestId:string;recipeId:string;batches:number;expectedRevision:number},now:number){
+export async function reserveSaveProcessing(db:StarterSqlDatabase,p:Principal,request:{requestId:string;recipeId:string;batches:number;expectedRevision:number},now:number,queueManaged=false){
  validate(p,request.requestId,request.expectedRevision,now);
  return db.transaction(async sql=>{
-  await lock(sql,p);
+  await lockSaveTrainingOwner(sql,p);
   const old=await load(sql,p,request.requestId);
   if(old){if(old.job.recipeId!==request.recipeId||old.job.batches!==request.batches||old.job.sourceRevision!==request.expectedRevision)fail('request_collision');return {replayed:true,...old};}
-  const v=await read(sql,p);
+  await queueAccess(sql,p,queueManaged);
+  const v=await readSaveTrainingSnapshot(sql,p);
   if(v.revision!==request.expectedRevision)fail('stale_revision');
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
   if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
@@ -103,14 +125,15 @@ export async function reserveSaveProcessing(db:StarterSqlDatabase,p:Principal,re
  * Completed units consume the original inventory allocation first; refunds
  * go back to original storage. Full storage blocks the transaction without
  * consuming the reservation. Production overflow policy remains separate. */
-export async function settleSaveProcessing(db:StarterSqlDatabase,p:Principal,requestId:string,kind:'claim'|'cancel',expectedRevision:number,now:number){
+export async function settleSaveProcessing(db:StarterSqlDatabase,p:Principal,requestId:string,kind:'claim'|'cancel',expectedRevision:number,now:number,queueManaged=false){
  validate(p,requestId,expectedRevision,now);
  if(kind!=='claim'&&kind!=='cancel')fail('invalid_kind');
  return db.transaction(async sql=>{
-  await lock(sql,p);
+  await lockSaveTrainingOwner(sql,p);
   const old=await load(sql,p,requestId);if(!old)return fail('unknown_job');
   if(old.terminal){if(old.terminal.kind!==kind||old.terminal.expectedRevision!==expectedRevision)fail('terminal_collision');return {replayed:true,...old};}
-  const v=await read(sql,p);if(v.revision!==expectedRevision)fail('stale_revision');
+  await queueAccess(sql,p,queueManaged);
+  const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==expectedRevision)fail('stale_revision');
   const j=old.job;
   if(now<j.startedAtMs)fail('clock_regression');
   if(kind==='claim'&&now<j.endsAtMs)fail('not_ready');
@@ -153,14 +176,15 @@ function requireNoLegacyTool(state:Json,skill:string){
    fail('tool_conversion_required');
  }
 }
-export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:{activityId:string;nodeId:string;expectedRevision:number},now:number,serviceKey:string){
+export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:{activityId:string;nodeId:string;expectedRevision:number},now:number,serviceKey:string,queueManaged=false){
  validate(p,request.activityId,request.expectedRevision,now);
  const keyDigest=trainingGatherKeyDigest(serviceKey);
  return db.transaction(async sql=>{
-  await lock(sql,p);
+  await lockSaveTrainingOwner(sql,p);
   const old=(await sql.query<GatherRow>('select run,status,start_revision::text from eq2_save_qa.gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,request.activityId])).rows[0];
   if(old){if(old.run.characterId!==p.characterId||old.run.accountId!==p.accountId||old.run.source.nodeId!==request.nodeId||old.run.keyDigest!==keyDigest||number(old.start_revision)!==request.expectedRevision)fail('activity_collision');return {replayed:true,run:old.run,status:old.status,saveRevision:sum(request.expectedRevision,1)};}
-  const v=await read(sql,p);if(v.revision!==request.expectedRevision)fail('stale_revision');
+  await queueAccess(sql,p,queueManaged);
+  const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==request.expectedRevision)fail('stale_revision');
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
   if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');
   const source=TRAINING_GATHER_SOURCES.find(s=>s.nodeId===request.nodeId);if(!source)return fail('unknown_node');
@@ -176,16 +200,17 @@ export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:
   return {replayed:false,run,status:'active' as const,saveRevision};
  });
 }
-export async function claimSaveGather(db:StarterSqlDatabase,p:Principal,activityId:string,expectedSaveRevision:number,expectedRunRevision:number,stop:boolean,now:number,serviceKey:string){
+export async function claimSaveGather(db:StarterSqlDatabase,p:Principal,activityId:string,expectedSaveRevision:number,expectedRunRevision:number,stop:boolean,now:number,serviceKey:string,queueManaged=false){
  validate(p,activityId,expectedSaveRevision,now);if(!int(expectedRunRevision)||typeof stop!=='boolean')fail('invalid_request');
  const keyDigest=trainingGatherKeyDigest(serviceKey);
  return db.transaction(async sql=>{
-  await lock(sql,p);
+  await lockSaveTrainingOwner(sql,p);
   const old=one((await sql.query<GatherRow>('select run,status,start_revision::text from eq2_save_qa.gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,activityId])).rows,'unknown_gather');
   if(old.run.characterId!==p.characterId||old.run.accountId!==p.accountId||old.run.keyDigest!==keyDigest)fail('gather_owner');
   const prior=(await sql.query<{receipt:GatherReceipt}>('select receipt from eq2_save_qa.gather_receipts where account_id=$1 and activity_id=$2 and run_revision=$3',[p.accountId,activityId,expectedRunRevision])).rows[0]?.receipt;
   if(prior){if(prior.expectedSaveRevision!==expectedSaveRevision||prior.result.stopped!==stop)fail('gather_receipt_collision');return {replayed:true,receipt:prior};}
-  const v=await read(sql,p);if(v.revision!==expectedSaveRevision||old.status!=='active'||old.run.revision!==expectedRunRevision)fail('stale_revision');
+  await queueAccess(sql,p,queueManaged);
+  const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==expectedSaveRevision||old.status!=='active'||old.run.revision!==expectedRunRevision)fail('stale_revision');
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
   const result=calculateTrainingGatherReceipt(old.run,stop,now,serviceKey),state=JSON.parse(JSON.stringify(v.state)) as Json;
   credit(state,'inventory',result.itemId,result.quantity);

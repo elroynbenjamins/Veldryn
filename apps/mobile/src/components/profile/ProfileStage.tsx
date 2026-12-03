@@ -74,14 +74,14 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  const art=scene?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(safeBackground)??{wide:scene.source,square:scene.source}}/>:base?<RegionArtwork regionId={base.region}/>:null;
 
  if(collapsed)return <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Expand the profile stage")} onPress={onToggle} style={({pressed})=>[s.strip,pressed&&s.pressed]}>
-  <View style={[s.stripArt,!!frame&&s.stripArtFramed]}><ProfileBorderBackdrop borderId={borderArt||directFrame?character.profileBorderId:(borderRuntime?.fallbackBorderId??character.profileBorderId)} source={frame} existingInset={5}>{art}<View style={s.stripScrim}/>{effectArt?<ProfileSceneEffect art={effectArt} active={false} reduceMotion/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={false} reduceMotion/>:null}</ProfileBorderBackdrop></View>
+  <View style={[s.stripArt,!!frame&&s.stripArtFramed]}><ProfileBorderBackdrop borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)} source={frame} existingInset={5}>{art}<View style={s.stripScrim}/>{effectArt?<ProfileSceneEffect art={effectArt} active={false} reduceMotion/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={false} reduceMotion/>:null}</ProfileBorderBackdrop></View>
   <ProfileIcon id={character.profileIconId} classId={character.classId} size={38} style={[s.stripIcon,!!frame&&s.stripIconFramed]}/>
   <View style={s.stripCopy}>
    <PlayerStyledName name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion numberOfLines={1} style={s.stripName}/>
    <Text numberOfLines={1} style={[s.stripMeta,ownedUltraLuxeTitleColor(state,title,C.dark)?{color:ownedUltraLuxeTitleColor(state,title,C.dark)}:undefined]}>{title}</Text>
   </View>
   <View style={s.chip}><Text style={s.chipText}>{profileT(language,"Expand")} ▾</Text></View>
-  {frame?<ProfileFrameOverlay source={frame} sceneSafe/>:null}
+  {frame?<ProfileFrameOverlay source={frame} sceneSafe borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)}/>:null}
  </Pressable>;
 
  if(dedicated||candidate)return <View style={s.dedicatedRoot}>
@@ -93,7 +93,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
  </View>;
  return <View style={s.root}>
   <View style={[s.surface,!!frame&&s.surfaceFramed]}>
-   <ProfileBorderBackdrop borderId={borderArt||directFrame?character.profileBorderId:(borderRuntime?.fallbackBorderId??character.profileBorderId)} source={frame} existingInset={8}>
+   <ProfileBorderBackdrop borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)} source={frame} existingInset={8}>
    {art}
    <View style={s.scrim}/>
    {effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
@@ -112,7 +112,7 @@ export function ProfileStage({state,collapsed,onToggle,onAudiencePreview,trailin
     </View>
    </View>
   </View>
-  {frame?<ProfileFrameOverlay source={frame} sceneSafe/>:null}
+  {frame?<ProfileFrameOverlay source={frame} sceneSafe borderId={borderArt||directFrame?safe.border:(borderRuntime?.fallbackBorderId??safe.border)}/>:null}
   {borderArt?<AnimatedProfileBorderGlows art={borderArt} active={active} reduceMotion={state.settings.reduceMotion}/>:borderRuntime?<ProceduralProfileBorderGlows runtime={borderRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
   <View style={[s.tools,!!frame&&s.toolsFramed]}>
    {onAudiencePreview?<Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={onAudiencePreview} style={({pressed})=>[s.tool,pressed&&s.pressed]}><Text style={s.toolMark}>◎</Text></Pressable>:null}

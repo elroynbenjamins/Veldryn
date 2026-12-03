@@ -1,0 +1,1169 @@
+{
+  "schema": "eq2-asterfall-frostmarch-material-families-v1",
+  "status": "REVIEW_ONLY_NOT_AUTHORIZED",
+  "releaseEnabled": false,
+  "sourceGrantAuthorized": false,
+  "materialRegistrationAuthorized": false,
+  "recipeMintAuthorized": false,
+  "regions": [
+    {
+      "region": "Asterfall",
+      "scope": "T1/T2; source floors from current legacy content, not future source authority",
+      "sources": [
+        {
+          "id": "COPPER_ORE",
+          "name": "Copper Ore",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "existing_gather_definition",
+            "node": "GREENFIELDS_COPPER_OUTCROP",
+            "level": 1
+          }
+        },
+        {
+          "id": "GREENWOOD_LOG",
+          "name": "Greenwood Log",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "existing_gather_definition",
+            "node": "GREENWOOD_TREE",
+            "level": 1
+          }
+        },
+        {
+          "id": "WISP_DUST",
+          "name": "Wisp Dust",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "FIELD_WISP",
+            "level": 2,
+            "existingDrop": true
+          }
+        },
+        {
+          "id": "BOAR_HIDE",
+          "name": "Boar Hide",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "ROADSIDE_BOAR",
+            "level": 4,
+            "existingDrop": true
+          }
+        },
+        {
+          "id": "ASTER_IRON_ORE",
+          "name": "Aster-Iron Ore",
+          "tier": 2,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "existing_gather_definition",
+            "node": "ASTER_IRON_VEIN",
+            "level": 8
+          }
+        },
+        {
+          "id": "IRONWOOD_LOG",
+          "name": "Ironwood Log",
+          "tier": 2,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "existing_gather_definition",
+            "node": "IRONWOOD_TREE",
+            "level": 7
+          }
+        },
+        {
+          "id": "WOLF_PELT",
+          "name": "Wolf Pelt",
+          "tier": 2,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "IRONWOOD_WOLF",
+            "level": 7,
+            "existingDrop": true
+          }
+        },
+        {
+          "id": "IRONWOOD_FANG",
+          "name": "Ironwood Fang",
+          "tier": 2,
+          "scarcity": "uncommon",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "IRONWOOD_WOLF",
+            "level": 7,
+            "existingDrop": true
+          }
+        },
+        {
+          "id": "TROLL_HIDE",
+          "name": "Troll Hide",
+          "tier": 2,
+          "scarcity": "uncommon",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "FOREST_TROLL",
+            "level": 14,
+            "existingDrop": true
+          }
+        },
+        {
+          "id": "RUNEBOUND_CORE",
+          "name": "Runebound Core",
+          "tier": 2,
+          "scarcity": "rare",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "RUNEBOUND_MINER",
+            "level": 19,
+            "existingDrop": true
+          }
+        },
+        {
+          "id": "MOSS_FIBER",
+          "name": "Moss Fibre",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "MOSS_RAT",
+            "level": 1,
+            "existingDrop": true,
+            "note": "Current legacy combat source exists; independent gathering route is still unresolved, so do not claim profession-only acquisition."
+          }
+        },
+        {
+          "id": "EQ2_BOAR_TUSK",
+          "name": "Boar Tusk",
+          "tier": 1,
+          "scarcity": "uncommon",
+          "status": "prior_draft",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "ROADSIDE_BOAR",
+            "level": 4,
+            "existingDrop": false,
+            "note": "V25 map references a different ITEM_0071 identity; resolve before registering; do not mint duplicate."
+          }
+        },
+        {
+          "id": "EQ2_TROLL_SINEW",
+          "name": "Troll Sinew",
+          "tier": 2,
+          "scarcity": "rare",
+          "status": "prior_draft",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "FOREST_TROLL",
+            "level": 14,
+            "existingDrop": false
+          }
+        },
+        {
+          "id": "EQ2_MOSS_RAT_PELT",
+          "name": "Moss Rat Pelt",
+          "tier": 1,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "legacy_enemy_candidate",
+            "enemy": "MOSS_RAT",
+            "level": 1,
+            "existingDrop": false,
+            "note": "Proposed starter tanning-quality pelt from a mammal. Must be optional until real grant; check if existing suitable early hide identity can substitute."
+          }
+        }
+      ],
+      "components": [
+        {
+          "id": "COPPER_INGOT",
+          "name": "Copper Ingot",
+          "tier": 1,
+          "skill": "smithing",
+          "inputs": {
+            "COPPER_ORE": 10,
+            "GREENWOOD_LOG": 2
+          },
+          "output": 5,
+          "status": "existing_formula_reference"
+        },
+        {
+          "id": "EQ2_GREENWOOD_PLANK",
+          "name": "Greenwood Plank",
+          "tier": 1,
+          "skill": "woodcutting",
+          "inputs": {
+            "GREENWOOD_LOG": 3
+          },
+          "output": 1,
+          "status": "prior_draft_formula"
+        },
+        {
+          "id": "EQ2_BOAR_LEATHER",
+          "name": "Boar Leather",
+          "tier": 1,
+          "skill": "tailoring",
+          "inputs": {
+            "BOAR_HIDE": 3
+          },
+          "output": 1,
+          "status": "prior_draft_formula"
+        },
+        {
+          "id": "EQ2_MOSS_CLOTH",
+          "name": "Moss Cloth",
+          "tier": 1,
+          "skill": "tailoring",
+          "inputs": {
+            "MOSS_FIBER": 4
+          },
+          "output": 1,
+          "status": "prior_draft_formula"
+        },
+        {
+          "id": "EQ2_WISP_POLISH",
+          "name": "Wisp Polish",
+          "tier": 1,
+          "skill": "alchemy",
+          "inputs": {
+            "WISP_DUST": 2,
+            "GREENWOOD_LOG": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_BONE_CLASP",
+          "name": "Bone Clasp",
+          "tier": 1,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_BOAR_TUSK": 1,
+            "COPPER_INGOT": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "ASTER_IRON_INGOT",
+          "name": "Aster-Iron Ingot",
+          "tier": 2,
+          "skill": "smithing",
+          "inputs": {
+            "ASTER_IRON_ORE": 8,
+            "IRONWOOD_LOG": 2
+          },
+          "output": 4,
+          "status": "existing_formula_reference"
+        },
+        {
+          "id": "EQ2_IRONWOOD_PLANK",
+          "name": "Ironwood Plank",
+          "tier": 2,
+          "skill": "woodcutting",
+          "inputs": {
+            "IRONWOOD_LOG": 3
+          },
+          "output": 1,
+          "status": "prior_draft_formula"
+        },
+        {
+          "id": "EQ2_WOLF_LEATHER",
+          "name": "Wolf Leather",
+          "tier": 2,
+          "skill": "tailoring",
+          "inputs": {
+            "WOLF_PELT": 3
+          },
+          "output": 1,
+          "status": "prior_draft_formula"
+        },
+        {
+          "id": "EQ2_IRONWOOD_FASTENING",
+          "name": "Ironwood Fastening",
+          "tier": 2,
+          "skill": "smithing",
+          "inputs": {
+            "ASTER_IRON_INGOT": 1,
+            "IRONWOOD_FANG": 1,
+            "EQ2_IRONWOOD_PLANK": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_REINFORCED_PELT",
+          "name": "Reinforced Pelt",
+          "tier": 2,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_WOLF_LEATHER": 1,
+            "TROLL_HIDE": 1,
+            "EQ2_MOSS_CLOTH": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_TROLL_BOWSTRING",
+          "name": "Troll Bowstring",
+          "tier": 2,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_TROLL_SINEW": 1,
+            "EQ2_MOSS_CLOTH": 2
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_STARTER_SOFT_LEATHER",
+          "name": "Starter Soft Leather",
+          "tier": 1,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_MOSS_RAT_PELT": 2
+          },
+          "output": 1,
+          "status": "new_candidate"
+        }
+      ],
+      "bills": [
+        {
+          "id": "T1_STARTER_SMITH_EXAMPLE",
+          "tier": 1,
+          "archetype": "starter weapon",
+          "kind": "starter",
+          "candidateLevel": 2,
+          "inputs": {
+            "COPPER_INGOT": 2,
+            "EQ2_GREENWOOD_PLANK": 1,
+            "WISP_DUST": 1
+          },
+          "note": "No rare drop or level-4 hunt. Test tutorial resource grants and first-session time; no requirement to train a second profession to level 2."
+        },
+        {
+          "id": "T1_FIELD_LEATHER_EXAMPLE",
+          "tier": 1,
+          "archetype": "leather armor",
+          "kind": "ordinary",
+          "candidateLevel": 4,
+          "inputs": {
+            "EQ2_BOAR_LEATHER": 2,
+            "EQ2_GREENWOOD_PLANK": 1,
+            "EQ2_BONE_CLASP": 1
+          },
+          "note": "Optional later T1 route; tusk identity and source unresolved."
+        },
+        {
+          "id": "T2_IRON_PLATE_EXAMPLE",
+          "tier": 2,
+          "archetype": "plate armor",
+          "kind": "ordinary",
+          "candidateLevel": 12,
+          "inputs": {
+            "ASTER_IRON_INGOT": 8,
+            "EQ2_WOLF_LEATHER": 3,
+            "EQ2_IRONWOOD_FASTENING": 2,
+            "EQ2_WISP_POLISH": 1
+          },
+          "note": "No level-14 or level-19 source in ordinary entry bill."
+        },
+        {
+          "id": "T2_TROLL_LEATHER_EXAMPLE",
+          "tier": 2,
+          "archetype": "leather armor",
+          "kind": "ordinary",
+          "candidateLevel": 14,
+          "inputs": {
+            "EQ2_REINFORCED_PELT": 4,
+            "EQ2_IRONWOOD_FASTENING": 2,
+            "EQ2_WOLF_LEATHER": 3
+          },
+          "note": "Later option; moss source unresolved."
+        },
+        {
+          "id": "T2_RUNE_BOW_EXAMPLE",
+          "tier": 2,
+          "archetype": "bow",
+          "kind": "unique",
+          "candidateLevel": 19,
+          "inputs": {
+            "EQ2_IRONWOOD_PLANK": 8,
+            "EQ2_IRONWOOD_FASTENING": 3,
+            "EQ2_TROLL_BOWSTRING": 1,
+            "RUNEBOUND_CORE": 1
+          },
+          "note": "Optional late T2 unique weapon, not required for progression."
+        },
+        {
+          "id": "T1_STARTER_SOFT_ARMOR_EXAMPLE",
+          "tier": 1,
+          "archetype": "light starter armor",
+          "kind": "starter",
+          "candidateLevel": 2,
+          "inputs": {
+            "EQ2_STARTER_SOFT_LEATHER": 2,
+            "EQ2_GREENWOOD_PLANK": 1,
+            "EQ2_WISP_POLISH": 1
+          },
+          "note": "Candidate starter pelt and source must be registered before required. Alternate starter grant/cloth route must avoid rare drops."
+        }
+      ]
+    },
+    {
+      "region": "Frostmarch",
+      "scope": "T5 Frostmarch candidate only; final T5 inclusion/level ladder unresolved. Historical region draft starts at 45, modern plan 51; do not use old floors as live unlocks.",
+      "sources": [
+        {
+          "id": "FROSTIRON",
+          "name": "Frostiron",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_003",
+            "level": 46
+          }
+        },
+        {
+          "id": "WHITEPINE_LOG",
+          "name": "Whitepine Log",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_001",
+            "level": 48
+          }
+        },
+        {
+          "id": "RIME_RESIN",
+          "name": "Rime Resin",
+          "tier": 5,
+          "scarcity": "uncommon",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_002",
+            "level": 53
+          }
+        },
+        {
+          "id": "RIMEGLASS",
+          "name": "Rimeglass",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_004",
+            "level": 60
+          }
+        },
+        {
+          "id": "WINTERMINT",
+          "name": "Wintermint",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_005",
+            "level": 49
+          }
+        },
+        {
+          "id": "CHOIR_BLOOM",
+          "name": "Choir Bloom",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_006",
+            "level": 61
+          }
+        },
+        {
+          "id": "BELLFIN_SCALE",
+          "name": "Bellfin Scale",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_gather_candidate",
+            "hook": "FRRES_008",
+            "level": 57
+          }
+        },
+        {
+          "id": "EQ2_RIMEWOLF_HIDE",
+          "name": "Rimewolf Hide",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_002",
+                "level": 47,
+                "hook": "rime_fur"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_SNOWHORN_FUR",
+          "name": "Snowhorn Fur",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_001",
+                "level": 45,
+                "hook": "snowhorn_fur"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_FROSTCLOTH",
+          "name": "Frostcloth",
+          "tier": 5,
+          "scarcity": "uncommon",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_003",
+                "level": 50,
+                "hook": "frostcloth"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_NEEDLEFANG_PELT",
+          "name": "Needlefang Pelt",
+          "tier": 5,
+          "scarcity": "uncommon",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_005",
+                "level": 52,
+                "hook": "needlefang_pelt"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_RIME_ESSENCE",
+          "name": "Rime Essence",
+          "tier": 5,
+          "scarcity": "uncommon",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_006",
+                "level": 54,
+                "hook": "rime_essence"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_WINTER_ANTLER",
+          "name": "Winter Antler",
+          "tier": 5,
+          "scarcity": "uncommon",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_007",
+                "level": 56,
+                "hook": "winter_antler"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_CHOIR_CRYSTAL",
+          "name": "Choir Crystal",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_011",
+                "level": 59,
+                "hook": "choir_crystal"
+              }
+            ]
+          }
+        },
+        {
+          "id": "EQ2_RESONANT_ICE",
+          "name": "Resonant Ice",
+          "tier": 5,
+          "scarcity": "uncommon",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_012",
+                "level": 62,
+                "hook": "resonant_ice"
+              }
+            ]
+          }
+        },
+        {
+          "id": "WYRMSCALE",
+          "name": "Wyrm Scale",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "existing_identity",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_015",
+                "level": 67,
+                "hook": "FRRES_009"
+              },
+              {
+                "id": "FRMON_016",
+                "level": 69,
+                "hook": "FRRES_009"
+              }
+            ]
+          }
+        },
+        {
+          "id": "FROZEN_HEART",
+          "name": "Frozen Heart",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "existing_identity",
+          "source": {
+            "kind": "boss_exclusive_candidate",
+            "boss": "BOSS_003",
+            "hook": "FRRES_010",
+            "level": 70,
+            "note": "Reserved for optional late prestige or separately approved boss/relic sink. Never a required entry crafting material."
+          }
+        },
+        {
+          "id": "EQ2_RIME_FANG",
+          "name": "Rime Fang",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_002",
+                "level": 47,
+                "hook": "fang"
+              }
+            ],
+            "note": "Rare intact fang; verify identity distinct from existing generic fang and use only for rare craft candidates."
+          }
+        },
+        {
+          "id": "EQ2_FROSTFLAX",
+          "name": "Frostflax",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "unresolved_gather_candidate",
+            "level": 51,
+            "note": "Cold-hardy fibre; proposed independent herbalism/fibre node in first Frostmarch area; no verified grant."
+          }
+        },
+        {
+          "id": "EQ2_FROSTSALT",
+          "name": "Frostsalt",
+          "tier": 5,
+          "scarcity": "bulk",
+          "status": "new_candidate",
+          "source": {
+            "kind": "unresolved_gather_candidate",
+            "level": 51,
+            "note": "Mineral salt used in cold-resistant curing and metal finishing; proposed early mining deposit, distinct from rare Rimeglass."
+          }
+        },
+        {
+          "id": "EQ2_FROSTBOUND_INSIGNIA",
+          "name": "Frostbound Insignia",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_003",
+                "level": 50,
+                "hook": null
+              }
+            ],
+            "note": "Intact raider badge, unique armor reinforcement/engraving, new hook required."
+          }
+        },
+        {
+          "id": "EQ2_SNOWHORN_HORN",
+          "name": "Snowhorn Horn",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_001",
+                "level": 45,
+                "hook": null
+              }
+            ],
+            "note": "Intact horn for decorative inlay and reinforced grips; verify creature anatomy, new hook required."
+          }
+        },
+        {
+          "id": "EQ2_RIMECAP_HEART",
+          "name": "Rimecap Heart",
+          "tier": 5,
+          "scarcity": "rare",
+          "status": "new_candidate",
+          "source": {
+            "kind": "frostmarch_enemy_candidate",
+            "enemies": [
+              {
+                "id": "FRMON_006",
+                "level": 54,
+                "hook": null
+              }
+            ],
+            "note": "Concentrated spirit core for magical focus, distinct from ordinary Rime Essence; new hook required."
+          }
+        }
+      ],
+      "components": [
+        {
+          "id": "FROSTIRON_INGOT",
+          "name": "Frostiron Ingot",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "FROSTIRON": 6,
+            "WHITEPINE_LOG": 4
+          },
+          "output": 3,
+          "status": "existing_formula_reference"
+        },
+        {
+          "id": "EQ2_WHITEPINE_PLANK",
+          "name": "Whitepine Plank",
+          "tier": 5,
+          "skill": "woodcutting",
+          "inputs": {
+            "WHITEPINE_LOG": 4
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMEWOLF_LEATHER",
+          "name": "Rimewolf Leather",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIMEWOLF_HIDE": 3
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_INSULATED_LINING",
+          "name": "Insulated Lining",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_SNOWHORN_FUR": 3,
+            "EQ2_FROSTCLOTH": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_FROSTIRON_FASTENING",
+          "name": "Frostiron Fastening",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "FROSTIRON_INGOT": 1,
+            "EQ2_RIMEWOLF_LEATHER": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_WINTER_OIL",
+          "name": "Winter Oil",
+          "tier": 5,
+          "skill": "alchemy",
+          "inputs": {
+            "WINTERMINT": 2,
+            "WHITEPINE_LOG": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_NEEDLEFANG_REINFORCEMENT",
+          "name": "Needlefang Reinforcement",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_NEEDLEFANG_PELT": 2,
+            "EQ2_RIMEWOLF_LEATHER": 1,
+            "RIME_RESIN": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMEBOUND_THREAD",
+          "name": "Rimebound Thread",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_FROSTCLOTH": 2,
+            "EQ2_RIME_ESSENCE": 1,
+            "RIME_RESIN": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_ANTLER_FRAME",
+          "name": "Antler Frame",
+          "tier": 5,
+          "skill": "woodcutting",
+          "inputs": {
+            "EQ2_WHITEPINE_PLANK": 2,
+            "EQ2_WINTER_ANTLER": 1,
+            "RIME_RESIN": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_CHOIR_FOCUS",
+          "name": "Choir Focus",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "RIMEGLASS": 2,
+            "EQ2_CHOIR_CRYSTAL": 1,
+            "EQ2_RESONANT_ICE": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_BELLFIN_INLAY",
+          "name": "Bellfin Inlay",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "BELLFIN_SCALE": 1,
+            "EQ2_FROSTCLOTH": 2
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_CHOIR_TREATMENT",
+          "name": "Choir Treatment",
+          "tier": 5,
+          "skill": "alchemy",
+          "inputs": {
+            "CHOIR_BLOOM": 1,
+            "RIME_RESIN": 1,
+            "WINTERMINT": 2
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_WYRM_LAMINATE",
+          "name": "Wyrm Laminate",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "WYRMSCALE": 1,
+            "FROSTIRON_INGOT": 2,
+            "EQ2_RESONANT_ICE": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMEFANG_CLASP",
+          "name": "Rimefang Clasp",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_RIME_FANG": 1,
+            "FROSTIRON_INGOT": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMEFANG_FOCUS",
+          "name": "Rimefang Focus",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIME_FANG": 1,
+            "EQ2_RIME_ESSENCE": 1,
+            "EQ2_FROSTCLOTH": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_FROSTFLAX_WEAVE",
+          "name": "Frostflax Weave",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_FROSTFLAX": 3,
+            "EQ2_FROSTCLOTH": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_SALT_TEMPERED_PLATE",
+          "name": "Salt-Tempered Plate",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "FROSTIRON_INGOT": 2,
+            "EQ2_FROSTSALT": 1,
+            "EQ2_WINTER_OIL": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_SALT_CURED_LEATHER",
+          "name": "Salt-Cured Leather",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIMEWOLF_LEATHER": 2,
+            "EQ2_FROSTSALT": 1,
+            "EQ2_WINTER_OIL": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_INSIGNIA_SETTING",
+          "name": "Frostbound Insignia Setting",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_FROSTBOUND_INSIGNIA": 1,
+            "FROSTIRON_INGOT": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_HORN_INLAY",
+          "name": "Snowhorn Inlay",
+          "tier": 5,
+          "skill": "smithing",
+          "inputs": {
+            "EQ2_SNOWHORN_HORN": 1,
+            "EQ2_WHITEPINE_PLANK": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_RIMECAP_FOCUS",
+          "name": "Rimecap Focus",
+          "tier": 5,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_RIMECAP_HEART": 1,
+            "EQ2_RIME_ESSENCE": 1,
+            "EQ2_FROSTFLAX_WEAVE": 1
+          },
+          "output": 1,
+          "status": "new_candidate"
+        }
+      ],
+      "bills": [
+        {
+          "id": "T5_ENTRY_PLATE_EXAMPLE",
+          "tier": 5,
+          "archetype": "plate armor",
+          "kind": "ordinary_entry",
+          "candidateLevel": 51,
+          "inputs": {
+            "FROSTIRON_INGOT": 12,
+            "EQ2_INSULATED_LINING": 5,
+            "EQ2_FROSTIRON_FASTENING": 5,
+            "EQ2_WINTER_OIL": 2,
+            "EQ2_WHITEPINE_PLANK": 3
+          },
+          "note": "Entry recipe deliberately no late-region trophy; higher tier complexity targets flex for accessibility."
+        },
+        {
+          "id": "T5_RANGER_EXAMPLE",
+          "tier": 5,
+          "archetype": "leather armor",
+          "kind": "ordinary_later",
+          "candidateLevel": 56,
+          "inputs": {
+            "EQ2_RIMEWOLF_LEATHER": 8,
+            "EQ2_NEEDLEFANG_REINFORCEMENT": 4,
+            "EQ2_ANTLER_FRAME": 2,
+            "EQ2_INSULATED_LINING": 4,
+            "EQ2_WINTER_OIL": 2
+          },
+          "note": "Mid-region alternative, not entry gate."
+        },
+        {
+          "id": "T5_CHOIR_ROBE_EXAMPLE",
+          "tier": 5,
+          "archetype": "arcane robe",
+          "kind": "unique",
+          "candidateLevel": 62,
+          "inputs": {
+            "EQ2_RIMEBOUND_THREAD": 7,
+            "EQ2_INSULATED_LINING": 5,
+            "EQ2_CHOIR_FOCUS": 2,
+            "EQ2_BELLFIN_INLAY": 2,
+            "EQ2_CHOIR_TREATMENT": 1
+          },
+          "note": "Specialist late robe, rare gathered and combat materials; validate acquisition premium."
+        },
+        {
+          "id": "T5_WYRMSCALE_PLATE_EXAMPLE",
+          "tier": 5,
+          "archetype": "plate armor",
+          "kind": "unique",
+          "candidateLevel": 67,
+          "inputs": {
+            "FROSTIRON_INGOT": 12,
+            "EQ2_WYRM_LAMINATE": 3,
+            "EQ2_FROSTIRON_FASTENING": 6,
+            "EQ2_INSULATED_LINING": 5,
+            "EQ2_CHOIR_TREATMENT": 1
+          },
+          "note": "Optional high-level armor, no Frozen Heart requirement."
+        },
+        {
+          "id": "T5_FROZEN_HEART_RELIC_EXAMPLE",
+          "tier": 5,
+          "archetype": "relic",
+          "kind": "prestige_boss_review",
+          "candidateLevel": 70,
+          "inputs": {
+            "EQ2_CHOIR_FOCUS": 1,
+            "EQ2_ANTLER_FRAME": 1,
+            "FROZEN_HEART": 1
+          },
+          "note": "Conditional concept only; preserve boss-only/exclusive rules and confirm this is an allowed craft reward before authoring."
+        },
+        {
+          "id": "T5_RIMEFANG_BLUEPRINT_EXAMPLE",
+          "tier": 5,
+          "archetype": "rare blueprint armor",
+          "kind": "unique",
+          "candidateLevel": 56,
+          "inputs": {
+            "EQ2_RIMEWOLF_LEATHER": 6,
+            "EQ2_INSULATED_LINING": 3,
+            "EQ2_RIMEFANG_CLASP": 1,
+            "EQ2_RIMEFANG_FOCUS": 1
+          },
+          "note": "Early rare trophy candidate; blueprint remains required, no boss reward or level-57+ material. Final bill should select one signature not both; example exercises component graph."
+        },
+        {
+          "id": "T5_COLD_RESISTANT_ARMOR_EXAMPLE",
+          "tier": 5,
+          "archetype": "plate armor",
+          "kind": "ordinary_entry",
+          "candidateLevel": 52,
+          "inputs": {
+            "EQ2_SALT_TEMPERED_PLATE": 6,
+            "EQ2_FROSTFLAX_WEAVE": 3,
+            "EQ2_SALT_CURED_LEATHER": 3,
+            "EQ2_INSULATED_LINING": 2
+          },
+          "note": "New fibre and salt nodes remain proposed, not available grants."
+        },
+        {
+          "id": "T5_SIGNATURE_COMPONENT_REVIEW",
+          "tier": 5,
+          "archetype": "signature components only",
+          "kind": "unique",
+          "candidateLevel": 56,
+          "inputs": {
+            "EQ2_INSIGNIA_SETTING": 1,
+            "EQ2_HORN_INLAY": 1,
+            "EQ2_RIMECAP_FOCUS": 1
+          },
+          "note": "Component graph coverage only, not a proposed combined equipment bill. Individual rare sets should use one distinct signature."
+        }
+      ]
+    }
+  ]
+}

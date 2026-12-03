@@ -55,7 +55,7 @@ export async function reserveTrainingPilot(db:StarterSqlDatabase,p:StarterPrinci
   const legacy=recipe.profession==='tailoring'&&inputs.length===1;
   const job:Job={policy:legacy?TRAINING_POLICY:MULTI_TRAINING_POLICY,accountId:p.accountId,characterId:p.characterId,requestId:request.requestId,recipeId:recipe.id,batches,
    ...(legacy?{}:{profession:recipe.profession,inputs}),input:inputs[0].id,inputQuantity:inputs[0].quantity,output:recipe.output,outputQuantity:batches*recipe.outputQuantity,
-   gold:recipe.gold*batches,xp:recipe.xp*batches,overallXp:trainingOverallXpPerBatch(recipe.seconds)*batches,startedAtMs:now,finishesAtMs:now+recipe.seconds*1000*batches};
+   gold:recipe.gold*batches,xp:recipe.xp*batches,overallXp:trainingOverallXpPerBatch(recipe.seconds,recipe.profession)*batches,startedAtMs:now,finishesAtMs:now+recipe.seconds*1000*batches};
   if(!int(job.finishesAtMs)||job.finishesAtMs-now>108000000)fail('invalid_duration');
   // No double-queue or spend: same owner lock and unique active job constraint.
   const active=await sql.query('select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status=\'reserved\'',[p.characterId]);

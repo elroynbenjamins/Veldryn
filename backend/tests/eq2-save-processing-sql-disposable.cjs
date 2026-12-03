@@ -20,6 +20,15 @@ async function main(){
   await sql("insert into eq2_save_qa.saves values('account','hero',7,$1::jsonb)",[JSON.stringify(state)]);
   await sql("insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values('hero',1000,$1,20,30)",[skill]);
   const original=await read();
+  // The actual global queue remains the only owner of existing work.
+  const legacyQueue=structuredClone(state);
+  legacyQueue.character.activityQueue=[{kind:'gathering',targetId:'GREENFIELDS_COPPER_OUTCROP',goal:{kind:'item_quantity',value:100}},{kind:'combat',targetId:'MONSTER',goal:{kind:'session_kills',value:10}}];
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(legacyQueue)]);
+  const legacyBefore=await read();
+  await assert.rejects(()=>start(),/legacy_queue_not_drained/);
+  assert.deepEqual(await read(),legacyBefore);
+  await sql("update eq2_save_qa.saves set state=$1::jsonb where account_id='account'",[JSON.stringify(state)]);
+  assert.deepEqual(await read(),original);
   await assert.rejects(()=>start('stale',6),/stale_revision/);
   await assert.rejects(()=>start('unaffordable',7,3),/insufficient_material/);
   await assert.rejects(()=>reserveSaveProcessing(db,{accountId:'foreign',characterId:'hero'},{requestId:'foreign',recipeId,batches:1,expectedRevision:7},1000),/foreign_character/);

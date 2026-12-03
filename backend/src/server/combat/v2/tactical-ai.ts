@@ -49,7 +49,7 @@ export function emergencySupportRankV2(a:AbilityDefinition,actor:CombatantState,
   return rank;
 }
 export function supportTargetsV2(rule:TargetRule,actor:CombatantState,allies:CombatantState[],
-  foes:CombatantState[],rng:CombatRng,label:string,a:AbilityDefinition,fx?:AbilityEffect):CombatantState[]{
+  foes:CombatantState[],rng: Pick<CombatRng, 'pick'>,label:string,a:AbilityDefinition,fx?:AbilityEffect):CombatantState[]{
   if(supportAbilityV2(actor,a)&&(rule==='threatened_ally'||rule==='lowest_hp_ally'||
     rule==='lowest_hp_ally_with_dot')){
     const effects=fx?[fx]:a.effects.filter(e=>(e.target??a.target)===rule);

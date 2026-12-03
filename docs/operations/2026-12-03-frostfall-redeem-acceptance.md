@@ -20,7 +20,7 @@ The exact repository SQL was already applied with separate management-API-genera
 | frostfall_redeem_2026 | 20261203113000 | 20261203111510 | 20261203112634 |
 | frostfall_redeem_state_projection | 20261203115000 | 20261203112135 | 20261203112643 |
 
-Before any automated database migration push: check the stored statements against the two exact Git blobs, verify function definitions and ACLs, verify both canonical version numbers are unused, and reconcile these *specific* history entries using the supported migration repair process in each environment. Do not run broad database push, reapply either DDL, or delete historical migrations. History repair itself is not performed by this document. Do not treat name matching alone as proof of schema equivalence.
+Readback on 3 December verified that all four recorded statements match their respective canonical Git SQL files exactly (including complete content; outer whitespace ignored). Both canonical version numbers are unused in both projects. Before any automated database migration push: reconfirm this evidence and the function definitions/ACLs, then reconcile these *specific* history entries using the supported migration repair process in each environment. Do not run broad database push, reapply either DDL, or delete historical migrations. History repair itself is not performed by this document. Do not treat name matching alone as proof of schema equivalence.
 
 ## Hosted acceptance
 

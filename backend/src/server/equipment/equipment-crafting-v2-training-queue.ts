@@ -42,11 +42,12 @@ export async function enqueueTrainingActivity(db:StarterSqlDatabase,p:StarterPri
  if(capacity!==2&&capacity!==3)fail('invalid_capacity');
  return db.transaction(async sql=>{
   const s=await load(sql,p,now);
+  if(!int(now+entry.durationSeconds*1000))fail('invalid_duration');
   const old=(await sql.query<{entry:QueueEntry}>('select entry from eq2_starter_qa.training_queue_entries where character_id=$1 and entry_id=$2',[p.characterId,entry.id])).rows[0];
   if(old){if(old.entry.kind!==entry.kind||old.entry.targetId!==entry.targetId||old.entry.durationSeconds!==entry.durationSeconds)fail('entry_collision');return {replayed:true,state:s};}
   if(now<s.lastAdvancedAtMs)fail('clock_regression');
   // Do not backdate a newly submitted queue entry into already elapsed work.
-  if(s.active&&now>s.lastAdvancedAtMs)fail('advance_required');
+  if((s.active||s.pending.length)&&now>s.lastAdvancedAtMs)fail('advance_required');
   if(s.pending.length>=capacity)fail('queue_full');
   await sql.query('insert into eq2_starter_qa.training_queue_entries(character_id,entry_id,entry) values($1,$2,$3::jsonb)',[p.characterId,entry.id,JSON.stringify(entry)]);
   s.pending.push({id:entry.id,kind:entry.kind,targetId:entry.targetId,durationSeconds:entry.durationSeconds});s.revision++;s.blocked=null;
@@ -57,6 +58,7 @@ export async function enqueueTrainingActivity(db:StarterSqlDatabase,p:StarterPri
 const readiness=new Set(['eq2_training_gather_route_unavailable','eq2_training_gather_profession_level','eq2_training_profession_level','eq2_training_insufficient_material','eq2_training_insufficient_gold','eq2_training_gather_active_processing','eq2_training_gather_active_gathering','eq2_training_active_job','eq2_training_active_gathering']);
 async function activate(sql:StarterSqlTransaction,p:StarterPrincipal,entry:QueueEntry,now:number,key:string):Promise<Active>{
  const db=scoped(sql),runId=childId(p,entry);
+ if(!int(now+entry.durationSeconds*1000))return fail('invalid_duration');
  if(entry.kind==='gathering'){
   await beginTrainingGather(db,p,runId,entry.targetId,now,key);
   return {entry,runId,startedAtMs:now,endsAtMs:now+entry.durationSeconds*1000,revision:0};

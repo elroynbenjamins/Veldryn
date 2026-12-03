@@ -7,6 +7,7 @@
  * a fresh ephemeral QA database and explicit allowDisposableQaWriters flag.
  * Transaction-local source rows guarantee one balance adjustment per grant.
  */
+import {applyCoreCombatMaterialGrantQA,isCoreCombatMaterial} from '../../equipment/equipment-crafting-v2-core-combat-materials';
 import type {TrustedSoloIdentityV2} from './solo-encounter-persistence';
 import type {SoloRewardGrantV2,SoloRewardReceiptV2} from './solo-reward-settlement';
 import type {
@@ -118,5 +119,26 @@ export function disposableQaSoloRewardWritersV2(
    if(existing.rows.length!==1)reject('missing_inbox_source');
    return checkInbox(existing.rows[0],scope,receipt);
   },
+ };
+}
+
+/** Explicit isolated integration writer; never install into the live store.
+ * Curated material grants replace, rather than supplement, the old QA balance
+ * writer. The upstream persisted replay/policy still owns eligibility/odds.
+ */
+export function disposableCoreMaterialRewardWritersV2(allowDisposableQaWriters=false,serviceNowMs=0):CombatV2RewardWriters{
+ if(!allowDisposableQaWriters||!Number.isSafeInteger(serviceNowMs)||serviceNowMs<1)reject('disabled');
+ const legacy=disposableQaSoloRewardWritersV2(true);
+ return {
+  async applyGrant(tx,scope,grant){
+   if(grant.kind!=='material'||!isCoreCombatMaterial(grant.resourceId))return legacy.applyGrant(tx,scope,grant);
+   return applyCoreCombatMaterialGrantQA({
+    async query<Row>(sql:string,params?:unknown[]){
+     const result=await tx.query<Row>(sql,params);
+     return {rows:[...result.rows]};
+    },
+   },scope,{...grant,kind:'material'},serviceNowMs);
+  },
+  appendInbox:legacy.appendInbox,
  };
 }

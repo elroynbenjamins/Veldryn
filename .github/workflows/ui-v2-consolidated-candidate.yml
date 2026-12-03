@@ -5,6 +5,11 @@ on:
       - '.github/workflows/ui-v2-consolidated-candidate.yml'
       - 'tools/v2_reconciliation_plan.py'
       - 'tools/test_v2_reconciliation_plan.py'
+      - 'tools/check-eq2-ui-assembly-contract.mjs'
+      - 'tools/review-eq2-*.mjs'
+      - 'tools/gathering-v2-*.mjs'
+      - 'docs/2-0/*material-family-review-v1.json'
+      - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
       - 'apps/mobile/**'
       - 'backend/**'
   workflow_dispatch:
@@ -15,7 +20,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
     runs-on: ubuntu-latest
     env:
-      CORE_SHA: 1da2b1d39629efc389bef84301a9f498967f543d
+      CORE_SHA: 6b0667e8f50bcb65a4dbf48054f80357292026df
       COMMON_SHA: ab68226128b19bd3b8409eb488a51e3c37674869
       UI_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
@@ -122,3 +127,66 @@ jobs:
           pnpm exec tsc --strict --skipLibCheck --esModuleInterop --target ES2022 --module NodeNext --moduleResolution NodeNext --noEmitOnError --rootDir src --outDir .eq2-history-build src/server/equipment/__tests__/equipment-crafting-v2-transaction.test.ts src/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.ts
           node .eq2-history-build/server/equipment/__tests__/equipment-crafting-v2-transaction.test.js
           node .eq2-history-build/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.js
+  equipment-custody-qa:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'review/ui-v2-consolidated-release-candidate-20261203'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile --prefer-offline
+      - run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline
+      - name: Compile isolated Equipment foundation
+        working-directory: backend
+        run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
+      - name: Generate exact staged recipe and template payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/eq2-custody-pins"
+          o="$RUNNER_TEMP/eq2-custody"
+          mkdir -p "$p" "$o"
+          node --input-type=module -e 'import {PINS} from "./tools/review-eq2-catalogue-material-crosswalk.mjs"; import {EXTRA_PINS} from "./tools/build-eq2-ui-catalogue.mjs"; for(const [key,commit,file] of [...PINS,...EXTRA_PINS]) console.log([key,commit,file].join("|"));' > "$p/pins.txt"
+          while IFS='|' read -r key commit file; do
+            git cat-file -e "$commit^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$commit"
+            git show "$commit:$file" > "$p/$key"
+          done < "$p/pins.txt"
+          node tools/build-eq2-ui-catalogue.mjs "$p" "$o/regenerated-ui.ts"
+          cmp apps/mobile/src/content/equipment-v2-launch-preview.generated.ts "$o/regenerated-ui.ts"
+          cmp docs/2-0/sunscar-material-family-review-v1.json "$p/sun"
+          cmp docs/2-0/asterfall-frostmarch-material-family-review-v1.json "$p/other"
+          node tools/review-eq2-catalogue-material-crosswalk.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > "$o/crosswalk.json"
+          node tools/review-eq2-individual-recipes.mjs "$p/recipes" "$p/core" "$p/expansion" "$p/arms" "$p/t5" > "$o/bills.json"
+          node tools/review-eq2-server-catalogue-registration.mjs "$o/bills.json" "$o/crosswalk.json" "$o/stage.json" "$p/rareInherited" "$p/rareExpansion" > "$o/registration.json"
+          node tools/review-eq2-complete-template-candidates.mjs "$o/crosswalk.json" "$o/stage.json" "$p/expanded" "$p/rareInherited" "$p/rareExpansion" "$o/templates.json"
+          node tools/check-eq2-ui-assembly-contract.mjs "$o/stage.json" "$o/templates.json" "$o/ui-custody-coverage.json"
+      - name: Exercise all disposable custody regressions
+        working-directory: backend
+        shell: bash
+        run: |
+          set -uo pipefail
+          result=0
+          o="$RUNNER_TEMP/eq2-custody"
+          for test in .equipment-v2-foundation-build/backend/src/server/equipment/__tests__/equipment-crafting-v2-starter-material-settlement.test.js tests/eq2-starter-material-sql-disposable.cjs tests/eq2-training-sql-disposable.cjs tests/eq2-training-queue-sql-disposable.cjs tests/eq2-multi-training-sql-disposable.cjs tests/eq2-core-assembly-sql-disposable.cjs tests/eq2-core-profession-entry-review.cjs tests/eq2-training-progression-simulation.cjs; do
+            node "$test" 2>&1 | tee "$o/$(basename "$test").log" || result=1
+          done
+          node tests/eq2-generated-assembly-sql-disposable.cjs "$o/stage.json" "$o/templates.json" "$o/bills.json" "$o/material-registration-coverage.json" 2>&1 | tee "$o/generated-assembly.log" || result=1
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidated-equipment-custody-qa
+          path: ${{ runner.temp }}/eq2-custody/
+          if-no-files-found: warn

@@ -29,7 +29,9 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,inspectio
  const back=()=>{if(inspect)setInspect(null);else if(review)setReview(false);else if(stock||offer)reset();else onClose();};
  const buy=offer?purchasePreviewV2(offer,quantity,wallet):null,sell=stock?salePreviewV2(stock,quantity,unit):null;
  const needle=query.trim().toLowerCase();
- const owned=STOCK_V2.filter(i=>i.location===store&&[i.name,i.rarity??'',i.protectedBy??''].join(' ').toLowerCase().includes(needle));
+ // Supplied inspection data is a bounded QA read, not a complete inventory.
+ const reviewStock:readonly StockV2[]=inspection===FIXTURE_INSPECTION_V2?STOCK_V2:inspection.items.map(i=>({key:i.instanceId,itemId:i.itemId,name:i.name,asset:'equipment',location:i.location==='inventory'?'inventory':'equipment',quantity:1,rarity:i.rarity,quality:i.quality,instanceId:i.instanceId,sourceReviewed:false,protectedBy:i.location==='deferred'?'Deferred · no expiry':'Read-only exact copy'}));
+ const owned=reviewStock.filter(i=>i.location===store&&[i.name,i.rarity??'',i.protectedBy??''].join(' ').toLowerCase().includes(needle));
  const listings=filterMarketPreviewItems(OFFERS_V2,category,query,sort).map(i=>OFFERS_V2.find(o=>o.id===i.id)!).filter(Boolean);
  const chip=(title:string,active:boolean,onPress:()=>void)=><Pressable key={title} accessibilityRole="button" accessibilityState={{selected:active}} onPress={onPress} style={[s.chip,{borderColor:active?C.selectionLine:C.line,backgroundColor:active?C.selection:C.panel}]}><Text style={[typography.body,{color:active?gameplayAccentV2(C,'inventory'):C.text}]}>{title}</Text></Pressable>;
  const text=(label:string,value:string,color=C.text)=><View style={s.row}><Text style={[typography.body,s.flex,{color:C.muted}]}>{label}</Text><Text style={[typography.bodyStrong,{color}]}>{value}</Text></View>;
@@ -38,7 +40,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,inspectio
  return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled">
   {inspect?<MaterialSourceInspectorV2 key={inspect} itemId={inspect} onClose={()=>setInspect(null)}/>:<>
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,mode==='storage'?'inventory':'social')}]}>{stock||offer?'Item details':mode==='storage'?'Inventory':'Player Market'}</Text><GameButton compact tone="secondary" title="Back" onPress={back}/></View>
-  <Text style={[typography.caption,{color:C.muted}]}>Private fixture · sample stock, offers, prices and policy inputs. No transactions or actual ownership.</Text>
+  <Text style={[typography.caption,{color:C.muted}]}>{inspection===FIXTURE_INSPECTION_V2?'Private fixture · sample stock, offers and prices. No actual ownership.':'Private QA · selected exact copies only, not a complete inventory. Market remains sample data.'}</Text>
   {stock||offer?<><View style={[s.entry,{borderColor:C.line}]}><ItemArtwork itemId={(stock??offer)!.itemId} size={52}/><View style={s.flex}><Text style={[typography.title,{color:rarity((stock??offer)!.rarity)}]}>{(stock??offer)!.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{(stock??offer)!.asset==='equipment'?'Exact-copy fixture · '+((stock??offer)!.quality===undefined?'quality unavailable':'Q'+(stock??offer)!.quality):'Stack asset'}</Text></View></View>
    {stock?.asset==='equipment'&&stock.instanceId&&inspection.items.some(i=>i.instanceId===stock.instanceId)?<ExactEquipmentInspectionV2 key={stock.instanceId} payload={inspection} selectedId={stock.instanceId}/>:null}
    <GameButton compact tone="secondary" title="Inspect sources & uses" onPress={()=>setInspect((stock??offer)!.itemId)}/>
@@ -64,7 +66,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,inspectio
    <TabsV2<Mode> domain="inventory" active={mode} onChange={changeMode} options={[{id:'storage',label:'Storage',domain:'inventory'},{id:'market',label:'Market',domain:'social'}]}/>
    {mode==='storage'?<>
     <TabsV2<StorageV2> domain="inventory" active={store} onChange={v=>{setStore(v);setQuery('')}} options={stores}/>
-    <StatStripV2 domain="inventory" items={[{label:'Fixture stacks / copies',value:String(STOCK_V2.filter(i=>i.location===store).length)},{label:'Protected',value:String(STOCK_V2.filter(i=>i.location===store&&i.protectedBy).length)}]}/>
+    <StatStripV2 domain="inventory" items={[{label:inspection===FIXTURE_INSPECTION_V2?'Fixture stacks / copies':'Selected QA copies',value:String(reviewStock.filter(i=>i.location===store).length)},{label:'Protected',value:String(reviewStock.filter(i=>i.location===store&&i.protectedBy).length)}]}/>
     <TextInput accessibilityLabel="Find stored items" placeholder="Find stored items…" placeholderTextColor={C.muted} value={query} onChangeText={setQuery} style={[s.input,{color:C.text,borderColor:C.line,backgroundColor:C.inputBg}]}/>
     {owned.map(itemRow)}{!owned.length?<Text style={{color:C.muted}}>No matching items.</Text>:null}
    </>:<>

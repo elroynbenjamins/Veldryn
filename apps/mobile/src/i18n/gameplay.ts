@@ -10,6 +10,8 @@ import {useMemo} from 'react';
 // Every row is complete, in en/de/es/nl/it/fr order. English phrases are typed keys.
 type TranslationRow=readonly [string,string,string,string,string,string];
 const common={
+ "Custom duration (hours)":["Custom duration (hours)","Eigene Dauer (Stunden)","Duración personalizada (horas)","Eigen duur (uren)","Durata personalizzata (ore)","Durée personnalisée (heures)"],
+ "Queue · current task 4h":["Queue · current task 4h","Einreihen · aktuelle Aufgabe 4 h","En cola · tarea actual 4 h","In wachtrij · huidige taak 4 u","In coda · attività attuale 4 h","Mettre en file · tâche actuelle 4 h"],
  "Batches to craft":["Batches to craft","Herzustellende Chargen","Lotes a fabricar","Te maken batches","Lotti da produrre","Lots à fabriquer"],
  "New activity goal":["New activity goal","Neues Aktivitätsziel","Objetivo de la nueva actividad","Doel nieuwe activiteit","Obiettivo nuova attività","Objectif de la nouvelle activité"],
  "Batches":["Batches","Chargen","Lotes","Batches","Lotti","Lots"],
@@ -2060,6 +2062,8 @@ for(const [english,pair] of Object.entries(toolDetailsEarlyLocales)){
 }
 // Current Activity shortcuts and Faith effects in the remaining supported locales.
 const activityShortcutLocales={
+ "Custom duration (hours)":["Своя длительность (часы)","Özel süre (saat)"],
+ "Queue · current task 4h":["В очередь · текущая задача 4 ч","Kuyruğa al · mevcut görev 4 sa"],
  "Batches to craft":["Партий для изготовления","Üretilecek parti sayısı"],
  "New activity goal":["Цель новой активности","Yeni etkinlik hedefi"],
  "Batches":["Партии","Partiler"],

@@ -2,7 +2,7 @@
  * No global command mount; service owns time, principal, RNG and capacity.
  */
 import {createHash} from 'node:crypto';
-import {lockSaveTrainingOwner,readSaveTrainingSnapshot,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
+import {assertNoSaveAssembly,lockSaveTrainingOwner,readSaveTrainingSnapshot,saveTrainingAffordableBatches,reserveSaveProcessing,settleSaveProcessing,beginSaveGather,claimSaveGather} from './equipment-crafting-v2-training-save-sql';
 import {TRAINING_GATHER_SOURCES,trainingGatherKeyDigest} from './equipment-crafting-v2-training-gathering';
 import {processingRecipe} from './equipment-crafting-v2-training-catalogue';
 import {TRAINING_QUEUE_PRESETS,TRAINING_QUEUE_MAX_SECONDS,TRAINING_QUEUE_OFFLINE_MS,type QueueEntry} from './equipment-crafting-v2-training-queue';
@@ -37,6 +37,7 @@ async function persist(sql:StarterSqlTransaction,p:StarterPrincipal,s:State){
  one((await sql.query('insert into eq2_save_qa.activity_queues(character_id,state) values($1,$2::jsonb) on conflict(character_id) do update set state=excluded.state returning character_id',[p.characterId,JSON.stringify(s)])).rows,'write_failed');
 }
 async function ensureNoManualActivity(sql:StarterSqlTransaction,p:StarterPrincipal){
+ await assertNoSaveAssembly(sql,p);
  if((await sql.query("select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null union all select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('manual_activity_active');
 }
 /** Entitlement capacity is read from the locked fixture account, never the request. */

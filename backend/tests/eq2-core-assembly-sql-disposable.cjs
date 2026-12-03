@@ -16,7 +16,7 @@ const dungeonExclusiveIds=Array.from({length:29},(_,i)=>'EQ2_QA_DUNGEON_'+i);
 const recipes=[],templates=[];
 for(let i=0;i<469;i++){
  const pieceId='EQ2_QA_ASSEMBLY_'+i,blueprintId=i<20?bps[i%4]:null,tier=i<20?5:1;
- const terms={recipeId:pieceId+'_FOUNDATION_REVIEW',pieceId,tier,route:'foundation',profession:i<20?'smithing':'tailoring',professionLevel:i<20?46:1,craftCombatLevelRequired:0,wearLevelCandidate:tier===5?52:2,gold:100,xp:200,seconds:60,inputs:[{itemId:'COPPER_ORE',quantity:2},{itemId:i===21?'EQ2_QA_UNREGISTERED':'GREENWOOD_LOG',quantity:3}],blueprintRequired:!!blueprintId,blueprintId,rareSignatureIds:[]};
+ const terms={recipeId:pieceId+'_FOUNDATION_REVIEW',pieceId,tier,route:'foundation',profession:i<20?'smithing':'tailoring',professionLevel:i<20?46:1,craftCombatLevelRequired:0,wearLevelCandidate:tier===5?52:2,gold:100,xp:200,seconds:60,inputs:[{itemId:'COPPER_ORE',quantity:2},{itemId:i===21?'EQ2_QA_UNREGISTERED':i===22?'EQ2_GREENWOOD_PLANK':'GREENWOOD_LOG',quantity:3}],blueprintRequired:!!blueprintId,blueprintId,rareSignatureIds:[]};
  const termsDigest=coreDigest(terms);
  recipes.push({version:CORE_ASSEMBLY_VERSION,terms,termsDigest,state:'STAGED_DISABLED',mayRegister:false,mayStart:false,mayClaim:false,mayMint:false});
  const t={template:{id:pieceId,name:'QA '+i,tier,slot:'helmet',role:'tank',material:'steel',profile:'defense_health'},baseStats:{attack:0,defense:10,hp:20},innate:blueprintId?[{stat:'max_hp_pct',unit:'relative_percent',value:3,scaleWithRarityOrQuality:false,blockers:[]}]:[],recipeTermsDigest:termsDigest,blueprintId,wearLevelCandidate:terms.wearLevelCandidate,mayRegister:false,mayMint:false,mayEquip:false,combatReady:false};
@@ -77,4 +77,42 @@ async function run(){
   console.log('PASS: disposable versioned assembly, exact blueprint ownership, material rollback, 16 retry reservations/claims, XP overflow, restart and disabled results');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }
-run().catch(e=>{console.error(e);process.exitCode=1;});
+async function saveBacked(){
+ const db=new PGlite();await db.waitReady;
+ const {reserveSaveAssemblyQA,claimSaveAssemblyQA,SAVE_ASSEMBLY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
+ const {reserveSaveProcessing,settleSaveProcessing,beginSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
+ assert.equal(SAVE_ASSEMBLY_RELEASED,false);
+ const state={character:{id:p.characterId,gold:1000},inventory:{capacity:12,stacks:[{itemId:'GREENWOOD_LOG',quantity:9},{itemId:'COPPER_ORE',quantity:1}]},bank:{capacity:12,stacks:[{itemId:'COPPER_ORE',quantity:1}]},overflow:{stacks:[]},activity:null,account:{entitlements:{vip:true},premiumCurrencyBalance:42},otherCharacters:[]};
+ const q=(s,a=[])=>db.query(s,a);
+ const read=async()=>({save:(await q('select state,revision::text from eq2_save_qa.saves')).rows[0],wallet:(await q('select gold::text,tailoring_xp::text,woodcutting_xp::text from eq2_save_qa.wallets')).rows[0]});
+ const request={requestId:'save-gear',recipeId:recipes[22].terms.recipeId,expectedRevision:3};
+ try{
+  await db.exec(readFileSync(join(__dirname,'fixtures/eq2-save-processing/disposable-ledger.sql'),'utf8'));
+  await q('insert into eq2_save_qa.accounts(id) values($1)',[p.accountId]);
+  await q('insert into eq2_save_qa.characters values($1,$2)',[p.characterId,p.accountId]);
+  await q('insert into eq2_save_qa.saves values($1,$2,1,$3::jsonb)',[p.accountId,p.characterId,JSON.stringify(state)]);
+  await q('insert into eq2_save_qa.wallets(character_id,gold,smithing_xp,tailoring_xp,overall_xp) values($1,1000,0,0,0)',[p.characterId]);
+  await q("insert into eq2_save_qa.assembly_materials values('COPPER_ORE'),('EQ2_GREENWOOD_PLANK')");
+  const initial=await read();
+  await assert.rejects(()=>reserveSaveAssemblyQA(db,catalogue,p,{...request,expectedRevision:1},1000,key),/insufficient_material/);
+  assert.deepEqual(await read(),initial);
+  await reserveSaveProcessing(db,p,{requestId:'planks',recipeId:'PROCESS_EQ2_GREENWOOD_PLANK',batches:3,expectedRevision:1},1000);
+  await assert.rejects(()=>reserveSaveAssemblyQA(db,catalogue,p,{...request,expectedRevision:2},2000,key),/active_activity/);
+  await settleSaveProcessing(db,p,'planks','claim',2,64000);
+  const starts=await Promise.all(Array.from({length:16},()=>reserveSaveAssemblyQA(db,catalogue,p,request,65000,key)));
+  assert.equal(starts.filter(x=>!x.replayed).length,1);
+  const reserved=await read();assert.equal(reserved.save.revision,'4');assert.equal(reserved.wallet.gold,'864');
+  assert.deepEqual(reserved.save.state.inventory.stacks,[]);assert.deepEqual(reserved.save.state.bank.stacks,[]);
+  await assert.rejects(()=>reserveSaveProcessing(db,p,{requestId:'blocked',recipeId:'PROCESS_EQ2_GREENWOOD_PLANK',batches:1,expectedRevision:4},66000),/active_assembly/);
+  await assert.rejects(()=>beginSaveGather(db,p,{activityId:'blocked-gather',nodeId:'GREENWOOD_TREE',expectedRevision:4},66000,key),/active_assembly/);
+  await assert.rejects(()=>claimSaveAssemblyQA(db,p,'save-gear',4,124999,key),/job_not_finished/);
+  assert.deepEqual(await read(),reserved);
+  const claims=await Promise.all(Array.from({length:16},()=>claimSaveAssemblyQA(db,p,'save-gear',4,125000,key)));
+  assert.equal(claims.filter(x=>!x.replayed).length,1);assert(claims.every(x=>JSON.stringify(x.result)===JSON.stringify(claims[0].result)));
+  const end=await read();assert.equal(end.save.revision,'5');assert.equal(end.wallet.tailoring_xp,'200');assert.equal(end.wallet.woodcutting_xp,'63');
+  assert.equal(claims[0].result.mayMint,false);assert.equal(claims[0].result.mayEquip,false);assert.deepEqual(end.save.state.account,state.account);
+  assert.equal((await q("select count(*)::text as n from eq2_save_qa.assembly_jobs where status='completed'")).rows[0].n,'1');
+  console.log('PASS: save-backed assembly spends processing output and split storage once, excludes parallel activity, preserves account data and returns disabled candidate');
+ }finally{await db.close();}
+}
+run().then(saveBacked).catch(e=>{console.error(e);process.exitCode=1;});

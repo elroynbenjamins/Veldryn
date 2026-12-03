@@ -37,5 +37,13 @@ alter table eq2_save_qa.gather_tool_proofs enable row level security;
 -- Explicit disposable source registration; never use a client-supplied rare ID.
 create table eq2_save_qa.gather_rare_sources(node_id text primary key,item_id text not null,catalogue_blob text not null check(length(catalogue_blob)=40));
 alter table eq2_save_qa.gather_rare_sources enable row level security;
+-- Explicit QA registration and blueprint evidence, not spendable balances.
+create table eq2_save_qa.assembly_materials(id text primary key);
+create table eq2_save_qa.assembly_blueprints(account_id text not null references eq2_save_qa.accounts(id),blueprint_id text not null,source_receipt_id text not null,revoked boolean not null default false,primary key(account_id,blueprint_id));
+create table eq2_save_qa.assembly_jobs(account_id text not null,character_id text not null,request_id text not null,job_text text not null,job_digest text not null check(length(job_digest)=64),status text not null check(status in ('reserved','completed')),result_text text,claim_revision bigint,candidate_id text unique,primary key(account_id,request_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id),check((status='reserved' and result_text is null and claim_revision is null and candidate_id is null) or (status='completed' and result_text is not null and claim_revision is not null and candidate_id is not null)));
+create unique index eq2_save_qa_one_active_assembly on eq2_save_qa.assembly_jobs(character_id) where status='reserved';
+alter table eq2_save_qa.assembly_materials enable row level security;
+alter table eq2_save_qa.assembly_blueprints enable row level security;
+alter table eq2_save_qa.assembly_jobs enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

@@ -53,7 +53,7 @@ function store(state:Json,key:'inventory'|'bank'){
  if(!Array.isArray(raw.stacks)||!int(raw.capacity)||raw.stacks.length>raw.capacity)return fail('invalid_capacity');
  return {raw,rows:raw.stacks.map(obj),capacity:raw.capacity};
 }
-function take(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
+export function take(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
  const s=store(state,key);let left=qty;
  const next:Json[]=[];
  for(const r of s.rows){
@@ -72,7 +72,7 @@ function credit(state:Json,key:'inventory'|'bank',itemId:string,qty:number){
  else{if(s.rows.length>=s.capacity)fail('storage_full');s.rows.push({itemId,quantity:qty});}
  state[key]={...s.raw,stacks:s.rows};
 }
-async function write(sql:StarterSqlTransaction,p:Principal,v:Snapshot,state:Json,gold:number,smithing:number,tailoring:number,overall:number,woodcutting=v.woodcuttingXp,alchemy=v.alchemyXp){
+export async function write(sql:StarterSqlTransaction,p:Principal,v:Snapshot,state:Json,gold:number,smithing:number,tailoring:number,overall:number,woodcutting=v.woodcuttingXp,alchemy=v.alchemyXp){
  const revision=sum(v.revision,1);
  state.character={...obj(state.character),gold};
  one((await sql.query('update eq2_save_qa.saves set state=$3::jsonb,revision=$4 where account_id=$1 and character_id=$2 and revision=$5 returning account_id',[p.accountId,p.characterId,JSON.stringify(state),revision,v.revision])).rows,'stale_revision');
@@ -80,10 +80,14 @@ async function write(sql:StarterSqlTransaction,p:Principal,v:Snapshot,state:Json
  return revision;
 }
 /** Only internal queue coordinator calls may drive a queued child. */
-async function queueAccess(sql:StarterSqlTransaction,p:Principal,queueManaged:boolean){
+export async function queueAccess(sql:StarterSqlTransaction,p:Principal,queueManaged:boolean){
  if(queueManaged)return;
  const q=(await sql.query<{state:{active:unknown;pending:unknown[]}}>('select state from eq2_save_qa.activity_queues where character_id=$1',[p.characterId])).rows[0]?.state;
  if(q&&(q.active!==null||q.pending.length>0))fail('queue_managed');
+}
+/** Shared account lock must already be held. All manual/queued starts check this. */
+export async function assertNoSaveAssembly(sql:StarterSqlTransaction,p:Principal){
+ if((await sql.query("select 1 from eq2_save_qa.assembly_jobs where character_id=$1 and status='reserved'",[p.characterId])).rows.length)fail('active_assembly');
 }
 /** Derive duration capacity from the exact same saved spendable stacks. */
 export function saveTrainingAffordableBatches(v:Snapshot,recipeId:string,durationSeconds:number){
@@ -109,6 +113,7 @@ export async function reserveSaveProcessing(db:StarterSqlDatabase,p:Principal,re
   const old=await load(sql,p,request.requestId);
   if(old){if(old.job.recipeId!==request.recipeId||old.job.batches!==request.batches||old.job.sourceRevision!==request.expectedRevision)fail('request_collision');return {replayed:true,...old};}
   await queueAccess(sql,p,queueManaged);
+  await assertNoSaveAssembly(sql,p);
   const v=await readSaveTrainingSnapshot(sql,p);
   if(v.revision!==request.expectedRevision)fail('stale_revision');
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
@@ -208,6 +213,7 @@ export async function beginSaveGather(db:StarterSqlDatabase,p:Principal,request:
   const old=(await sql.query<GatherRow>('select run,status,start_revision::text from eq2_save_qa.gather_runs where account_id=$1 and activity_id=$2 for update',[p.accountId,request.activityId])).rows[0];
   if(old){if(old.run.characterId!==p.characterId||old.run.accountId!==p.accountId||old.run.source.nodeId!==request.nodeId||old.run.keyDigest!==keyDigest||number(old.start_revision)!==request.expectedRevision)fail('activity_collision');return {replayed:true,run:old.run,status:old.status,saveRevision:sum(request.expectedRevision,1)};}
   await queueAccess(sql,p,queueManaged);
+  await assertNoSaveAssembly(sql,p);
   const v=await readSaveTrainingSnapshot(sql,p);if(v.revision!==request.expectedRevision)fail('stale_revision');
   if((await sql.query('select 1 from eq2_save_qa.jobs where character_id=$1 and terminal is null',[p.characterId])).rows.length)fail('active_job');
   if((await sql.query("select 1 from eq2_save_qa.gather_runs where character_id=$1 and status='active'",[p.characterId])).rows.length)fail('active_gathering');

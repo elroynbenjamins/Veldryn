@@ -80,7 +80,7 @@ const guideModal=readFileSync('src/components/GuideTopicModal.tsx','utf8');
 const companions=readFileSync('src/components/CombatCompanionPanel.tsx','utf8');
 assert.ok(guideModal.includes('gameGuideStepAction(definition.id,index,canNavigate)')&&guideModal.includes('onOpen(action.destination,action)'),'guide navigation respects preview locks and dispatches exact targets');
 assert.ok(guideModal.includes('!hasStepActions'),'avoid redundant footer action for contextual guides');
-assert.ok(app.includes('companionNavigationMemory.current={characterId:state.character.id,context:{section:action.companionSection'),'guide routes retain character scope');
+assert.ok(app.includes('const character=state.character;\n      if(!character)return;')&&app.includes('companionNavigationMemory.current={characterId:character.id,context:{section:action.companionSection'),'guide routes retain character scope and guard missing characters');
 assert.ok(companions.includes("initialNavigation?.section??'Collection'")&&companions.includes('navigationCallback.current?.({section,selection})'),'companion guide opens and remembers actual subsections');
 assert.ok(companions.includes('companionTutorialContext(state,section)')&&companions.includes('context={companionTutorialText'),'live companion guide displays character-specific context');
 console.log('PASS actionable guide and companion context UI contracts');

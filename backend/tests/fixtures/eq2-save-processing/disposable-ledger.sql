@@ -86,3 +86,15 @@ create trigger immutable_scouting_blueprint_completion before update or delete o
 create table eq2_save_qa.switch_prepare_receipts(account_id text not null references eq2_save_qa.accounts(id),request_id text not null,fingerprint text not null,receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,request_id));
 alter table eq2_save_qa.switch_prepare_receipts enable row level security;
 revoke all on eq2_save_qa.switch_prepare_receipts from public;
+
+-- Scouting discovery rehearsal using the same account lock as blueprint custody.
+-- Fixture-only settled survey evidence; no public writer or production DDL.
+create table eq2_save_qa.scouting_elite_survey_proofs(completion_id text primary key,account_id text not null,character_id text not null,survey jsonb not null,key_digest text not null check(length(key_digest)=64),unique(completion_id,account_id,character_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
+create table eq2_save_qa.scouting_elite_decisions(completion_id text primary key,account_id text not null,character_id text not null,outcome jsonb not null check(jsonb_typeof(outcome)='object' and outcome ? 'decision'),foreign key(completion_id,account_id,character_id) references eq2_save_qa.scouting_elite_survey_proofs(completion_id,account_id,character_id));
+alter table eq2_save_qa.scouting_elite_survey_proofs enable row level security;
+alter table eq2_save_qa.scouting_elite_decisions enable row level security;
+revoke all on eq2_save_qa.scouting_elite_survey_proofs,eq2_save_qa.scouting_elite_decisions from public;
+create function eq2_save_qa.guard_scouting_elite_immutable() returns trigger language plpgsql set search_path=pg_catalog,eq2_save_qa as $$
+begin raise exception 'scouting_elite_evidence_immutable'; end $$;
+create trigger immutable_scouting_elite_survey before update or delete on eq2_save_qa.scouting_elite_survey_proofs for each row execute function eq2_save_qa.guard_scouting_elite_immutable();
+create trigger immutable_scouting_elite_decision before update or delete on eq2_save_qa.scouting_elite_decisions for each row execute function eq2_save_qa.guard_scouting_elite_immutable();

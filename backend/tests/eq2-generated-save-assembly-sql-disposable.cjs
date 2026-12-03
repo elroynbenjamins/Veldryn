@@ -8,6 +8,8 @@ const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
 const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
+const {settleSaveScoutDiscoveryQA,scoutDiscoveryKeyDigestQA,SAVE_SCOUT_DISCOVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-scouting-discovery-save-sql.js');
+const {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview}=require(build+'exploration/scouting-elite-discovery-roll-review.js');
 const {deliverSaveEquipmentQA,SAVE_EQUIPMENT_DELIVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
 const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
 const {beginSaveGather,claimSaveGather}=require(build+'equipment/equipment-crafting-v2-training-save-sql.js');
@@ -52,6 +54,29 @@ async function main(){
   await q('insert into eq2_save_qa.characters values($1,$2)',[alt.characterId,p.accountId]);
   await q('insert into eq2_save_qa.accounts(id) values($1)',[foreign.accountId]);
   await q('insert into eq2_save_qa.characters values($1,$2)',[foreign.characterId,foreign.accountId]);
+  assert.equal(SAVE_SCOUT_DISCOVERY_RELEASED,false);
+  const scoutKey='scouting-fixture-entropy-key-123456789';
+  const survey={accountId:p.accountId,characterId:p.characterId,completionId:'scout_discovery_0',routeId:'SCOUT2_FROST_WYRMSPINE',kind:'survey',explorationLevelAtDispatch:50,companionCount:1,trainingMinutes:480,endsAtMs:1000,settled:true,policyVersion:SCOUT_ELITE_DISCOVERY_POLICY};
+  const outcomes=new Map();
+  for(let i=0;i<1000&&outcomes.size<2;i++){
+   const s={...survey,completionId:'scout_discovery_'+i};
+   const d=decideEliteDiscoveryReview(s,scoutKey,1000);
+   if(d&&!outcomes.has(d.discovered))outcomes.set(d.discovered,s);
+  }
+  assert.equal(outcomes.size,2);
+  for(const [discovered,s] of outcomes){
+   await q('insert into eq2_save_qa.scouting_elite_survey_proofs values($1,$2,$3,$4::jsonb,$5)',[s.completionId,p.accountId,p.characterId,JSON.stringify(s),scoutDiscoveryKeyDigestQA(scoutKey)]);
+   await assert.rejects(()=>settleSaveScoutDiscoveryQA(db,p,s.completionId,scoutKey,999),/invalid_elite_survey_evidence/);
+   await assert.rejects(()=>settleSaveScoutDiscoveryQA(db,alt,s.completionId,scoutKey,1000),/invalid_proof/);
+   await assert.rejects(()=>settleSaveScoutDiscoveryQA(db,foreign,s.completionId,scoutKey,1000),/invalid_proof/);
+   await assert.rejects(()=>settleSaveScoutDiscoveryQA(db,p,s.completionId,scoutKey+'different',1000),/invalid_proof/);
+   const grants=await Promise.all(Array.from({length:16},()=>settleSaveScoutDiscoveryQA(db,p,s.completionId,scoutKey,1000)));
+   assert.equal(grants.filter(x=>!x.replayed).length,1);
+   assert.ok(grants.every(x=>x.decision.discovered===discovered));
+   await assert.rejects(()=>q('update eq2_save_qa.scouting_elite_decisions set outcome=$1::jsonb where completion_id=$2',[JSON.stringify({decision:null}),s.completionId]),/scouting_elite_evidence_immutable/);
+   await assert.rejects(()=>q('delete from eq2_save_qa.scouting_elite_survey_proofs where completion_id=$1',[s.completionId]),/scouting_elite_evidence_immutable/);
+  }
+  assert.equal((await q('select count(*)::text as n from eq2_save_qa.scouting_elite_decisions')).rows[0].n,'2');
   const proof=(sourceId,bp,kind,committed=true,awarded=true,digest=stage.candidateDigest)=>{
    const recipe=stage.recipes.find(r=>r.terms.blueprintId===bp).terms.recipeId;
    return q('insert into eq2_save_qa.blueprint_source_proofs values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[sourceId,p.accountId,p.characterId,kind,'qa-source',recipe,bp,digest,committed,awarded]);

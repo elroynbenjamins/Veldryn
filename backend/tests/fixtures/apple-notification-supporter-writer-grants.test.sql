@@ -36,6 +36,22 @@ create table private.apple_commerce_projection_candidate(
  vip boolean not null default false,vip_plus boolean not null default false,
  supporter_expires_at timestamptz,updated_at timestamptz not null default clock_timestamp()
 );
+create or replace function private.commerce_entitlements_v1(p_account_id uuid)
+returns table(vip boolean,vip_plus boolean,supporter boolean)
+language sql stable security definer set search_path='' as $function$
+ select
+   coalesce(e.vip,false) or coalesce(e.vip_plus,false) or coalesce(p.vip,false) or coalesce(p.vip_plus,false)
+     or coalesce(a.vip,false) or coalesce(a.vip_plus,false),
+   coalesce(e.vip_plus,false) or coalesce(p.vip_plus,false) or coalesce(a.vip_plus,false),
+   (coalesce(e.supporter_active,false) and (e.supporter_expires_at is null or e.supporter_expires_at>now()))
+     or coalesce(p.supporter_lifetime,false) or coalesce(p.supporter_expires_at>now(),false)
+     or coalesce(a.supporter_expires_at>now(),false)
+ from (select 1) seed
+ left join private.account_commerce_entitlements_v1 e on e.account_id=p_account_id
+ left join private.commerce_promo_entitlements_v1 p on p.account_id=p_account_id
+ left join private.apple_commerce_projection_candidate a on a.account_id=p_account_id;
+$function$;
+
 create table private.supporter_badge_progress_v2(
  account_id uuid primary key,
  verified_since timestamptz,
@@ -63,6 +79,8 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-executor-preflight-candidate.sql
 alter table auth.sessions enable row level security;
 \i docs/operations/apple-interactive-writer-grants-candidate.sql
+\i docs/operations/apple-server-context-candidate.sql
+\i docs/operations/apple-server-context-grants-candidate.sql
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -298,6 +316,29 @@ begin
   exception when raise_exception then
    if sqlerrm<>'ROLLBACK_INTERACTIVE_TEST' then raise;end if;
   end;
+ end;
+ -- Context can read the existing immutable binding and combined sources,
+ -- but cannot call either checkout or notification settlement.
+ declare
+  g text:='veldryn_apple_context_candidate';
+  o text:='veldryn_apple_context_owner_candidate';
+  context_row record;
+  ctx_session uuid:='00000000-0000-4000-8000-000000000076';
+ begin
+  if has_function_privilege(g,'private.apple_commit_permanent_settlement_candidate(uuid,uuid,uuid,text,text,text,text,bigint,bigint,bigint)','EXECUTE')
+   or has_function_privilege(g,'private.apple_notification_queue_claim_candidate(text)','EXECUTE')
+   or has_any_column_privilege(o,'private.apple_transactions_candidate','INSERT')
+   or has_any_column_privilege(o,'private.apple_commerce_projection_candidate','UPDATE')
+   or has_any_column_privilege(o,'private.apple_notification_receipts_candidate','INSERT')
+   or has_function_privilege('veldryn_apple_interactive_permanent_candidate','private.apple_current_context_candidate(uuid,uuid)','EXECUTE')
+  then raise exception 'CONTEXT_COMMERCE_PRIVILEGE_CROSSOVER';end if;
+  insert into auth.sessions values(ctx_session,a,null);
+  execute 'set local role veldryn_apple_context_candidate';
+  select * into context_row from private.apple_current_context_candidate(a,ctx_session);
+  execute 'reset role';
+  if context_row.app_account_token is distinct from '00000000-0000-4000-8000-000000000003'::uuid
+   or context_row.vip is distinct from true or context_row.vip_plus is distinct from true
+  then raise exception 'CONTEXT_SOURCE_UNION_INVALID';end if;
  end;
  -- The original interactive schema still allows a REAL user-session request
  -- and the new check constraint forbids forged dual-source and source-less rows.
@@ -689,6 +730,16 @@ begin
    or exists(select 1 from private.apple_notification_receipts_candidate where notification_id=permanent_id)
   then raise exception 'POST_ERASURE_PERMANENT_EFFECT';end if;
  end;
+ execute 'set local role veldryn_apple_context_candidate';
+ denied:=false;
+ begin
+  perform private.apple_current_context_candidate(a,device_session);
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+  denied:=true;
+ end;
+ execute 'reset role';
+ if not denied then raise exception 'CONTEXT_AFTER_ERASURE_ACCEPTED';end if;
  -- Previously allocated checkout and a fresh allocation must both fail
  -- after approved erasure even if the device session is still present.
  begin

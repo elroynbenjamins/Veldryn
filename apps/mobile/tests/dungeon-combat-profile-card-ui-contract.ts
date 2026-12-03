@@ -117,8 +117,14 @@ ok(!stage.includes('Previous combat event')&&!stage.includes('Next combat event'
 ok(stage.includes('cueIndex>=cues.length-1')&&stage.includes('setCueIndex(value=>Math.min(value+1,cues.length-1))'),'Automatic replay must clamp at cue boundaries');
 ok(!stage.includes('setPaused('),'All replay modes must remain automatic without hidden pause state');
 ok(stage.includes('onClose={()=>setInspectKey(undefined)}'),'Inspection close must remain available without playback controls');
-for(const enemy of ['The Hollow Regent','The Coinbound Captain','The Rimebell Colossus','Veilshade Stalker','Ledger Hexer','Bellfrost Spirit'])ok(enemyArt.toLowerCase().includes(enemy.toLowerCase()),enemy+' must have registered encounter artwork');
+for(const enemy of ['The Hollow Regent','The Coinbound Captain','The Rimebell Colossus','Veilshade Stalker','Ledger Hexer','Bellfrost Spirit','Rimefang Marauder','Giftwork Colossus'])ok(enemyArt.toLowerCase().includes(enemy.toLowerCase()),enemy+' must have registered encounter artwork');
 ok(enemyArt.includes("require('../../assets/dungeon-enemies-v1/"),'Enemy artwork must be bundled as static Metro assets');
+for(const [enemy,file] of [['rimefang marauder','rimefang-marauder.webp'],['giftwork colossus','giftwork-colossus.webp'],['bellfrost spirit','bellfrost-spirit.webp'],['the rimebell colossus','rimebell-colossus.webp']]){
+ ok(enemyArt.includes(`'${enemy}':require('../../assets/dungeon-enemies-v1/${file}')`),enemy+' must use its dedicated bundled portrait');
+ const header=fs.readFileSync(`assets/dungeon-enemies-v1/${file}`,'latin1');
+ ok(header.slice(0,4)==='RIFF'&&header.slice(8,12)==='WEBP',file+' must contain real WebP image bytes');
+}
+ok(!enemyArt.includes("'rimefang marauder':'Bellfang Hunter'"),'Rimefang Marauder must not reuse the Trial Hunter portrait');
 
 ok(art.includes('classIconArtwork[classId as ClassId]'),'Dungeon combat uses class profile icons');
 ok(!art.includes('profileIconId'),'Dungeon combat art must remain class-locked rather than use player cosmetic icon selection');

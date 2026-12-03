@@ -1,13 +1,13 @@
 import type {LiveEventRuntime} from '../core/types';
 import {supabase} from './supabase';
 
-type ActiveEventRow={event_id:string;starts_at:string|null;ends_at:string|null;grace_ends_at?:string|null;priority?:number|null;modules?:string[]|null};
+type ActiveEventRow={event_id:string;starts_at:string|null;ends_at:string|null;grace_ends_at?:string|null;claim_ends_at?:string|null;priority?:number|null;modules?:string[]|null};
 type CalendarEventRow={event_id:string;name:string;starts_at:string|null;ends_at:string|null;grace_ends_at:string|null;priority:number|null};
 
 export type PublicEventSchedule={eventId:string;name:string;startsAtMs?:number;endsAtMs?:number;graceEndsAtMs?:number;priority:number};
 
 /** Reads only the server's public active-event window; reward settlement remains server-authoritative online. */
-export async function fetchActiveEventRuntime(nowMs=Date.now()):Promise<LiveEventRuntime|undefined>{
+export async function fetchActiveEventRuntime(nowMs=Date.now(),authoritativeSchedule=false):Promise<LiveEventRuntime|undefined>{
   if(!supabase)return undefined;
   // visible_live_events is authenticated-only. Startup may run this before a
   // guest or restored account session exists; do not send an anonymous RPC.
@@ -15,11 +15,14 @@ export async function fetchActiveEventRuntime(nowMs=Date.now()):Promise<LiveEven
   if(authError)throw authError;
   if(!auth.session)return undefined;
   // PostgREST projects only fields this caller consumes; leave the legacy RPC and ordering intact.
-  const {data,error}=await supabase.rpc('visible_live_events').select('event_id,starts_at,ends_at,grace_ends_at,priority,modules').limit(1);
+  const query=supabase.rpc('visible_live_events').select('event_id,starts_at,ends_at,grace_ends_at,claim_ends_at,priority,modules');
+  // Match load_online_game_server_v1: undated entries do not own an online gameplay window.
+  const {data,error}=await (authoritativeSchedule?query.not('starts_at','is',null).not('ends_at','is',null):query).limit(1);
   if(error)throw error;
   const row=(data as ActiveEventRow[]|null)?.[0];
   if(!row)return undefined;
-  return {eventId:row.event_id,enabled:true,startsAtMs:row.starts_at?Date.parse(row.starts_at):nowMs-60_000,endsAtMs:row.ends_at?Date.parse(row.ends_at):nowMs+86400_000,...(row.grace_ends_at?{graceEndsAtMs:Date.parse(row.grace_ends_at)}:{}),...(row.priority!==null&&row.priority!==undefined?{priority:row.priority}:{}),...(row.modules?.length?{modules:row.modules}:{})};
+  const graceEnd=row.grace_ends_at??(authoritativeSchedule?row.claim_ends_at:undefined);
+  return {eventId:row.event_id,enabled:true,startsAtMs:row.starts_at?Date.parse(row.starts_at):nowMs-60_000,endsAtMs:row.ends_at?Date.parse(row.ends_at):nowMs+86400_000,...(graceEnd?{graceEndsAtMs:Date.parse(graceEnd)}:{}),...(row.priority!==null&&row.priority!==undefined?{priority:row.priority}:{}),...(row.modules?.length?{modules:row.modules}:{})};
 }
 
 /** Public planning dates include disabled festivals; activation remains server-controlled. */

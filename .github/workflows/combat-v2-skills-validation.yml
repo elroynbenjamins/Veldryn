@@ -453,6 +453,8 @@ jobs:
           node backend/dist/server/combat/v2/__tests__/forge-rarity-quality-calibration.js 2>&1 | tee /tmp/v2-role-pressure/forge-rarity-quality.log
       - name: Verify role rating candidate math and unpriced effect gates
         run: node backend/dist/server/combat/v2/__tests__/role-rating-candidate-review.js
+      - name: Verify isolated advanced channel calibration math
+        run: node backend/dist/server/combat/v2/__tests__/advanced-channel-calibration-review.js
       - name: Measure individual equipment source value under matched boss pressure
         run: |
           mkdir -p /tmp/v2-role-pressure

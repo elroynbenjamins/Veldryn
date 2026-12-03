@@ -16,6 +16,7 @@ import {compileExactEquipmentTraitSourceV2,type TrustedEquipmentTraitReceiptPort
 import type {VerifiedSkillBuildV2} from '../skill-effects';
 import {bosses,profiles,setup} from './ten-slot-boss-fixture';
 import {compareRoleRatingCandidatesQA,summarizeRoleRatingTrialsQA,type RatingTrialQA} from '../role-rating-candidate-review';
+import {observeAdvancedChannelQA,summarizeAdvancedChannelsQA,type AdvancedObservationQA} from '../advanced-channel-calibration-review';
 
 const classes=Object.keys(CLASS_NAMES_V2) as ClassIdV2[];
 const parties:ClassIdV2[][]=[
@@ -99,6 +100,7 @@ type Measurement=ReturnType<typeof measure>;
 type Row={classId:ClassIdV2;spec:number;boss:string;arm:Arm;before:Measurement;after:Measurement;statDelta:Record<string,number>};
 const rows:Row[]=[];
 const ratingTrials:RatingTrialQA[]=[];
+const advancedTrials:AdvancedObservationQA[]=[];
 const fixedReference=new Map(bosses.map(boss=>{
  const roster=classes.map(c=>launchPlayer(CLASS_NAMES_V2[c],boss.level));
  return [boss.id,{averageHp:roster.reduce((n,p)=>n+p.stats.maxHp,0)/roster.length,
@@ -181,6 +183,9 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
    // Reuse the already computed matched encounters: no extra simulation,
    // no rescaling of the reference after gear changes.
    ratingTrials.push({classId,spec,boss:boss.id,arm,before,after,rating:compareRoleRatingCandidatesQA(classId,a.statStages.afterSkills,a.statStages.afterAffixes,b.statStages.afterAffixes,base.combat.players[i].definition.combatV2?.equipmentEffects,next.combat.players[i].definition.combatV2?.equipmentEffects)});
+   // Only single-channel matched changes are used for per-unit evidence.
+   const advanced=observeAdvancedChannelQA({classId,spec,boss:boss.id,arm,before,after,beforeEffects:base.combat.players[i].definition.combatV2?.equipmentEffects,afterEffects:next.combat.players[i].definition.combatV2?.equipmentEffects,actor:base.combat.players[i].definition,enemies:base.combat.enemies.map(e=>e.definition)});
+   if(advanced)advancedTrials.push(advanced);
    rows.push({classId,spec,boss:boss.id,arm,before,after,statDelta:Object.fromEntries(statKeys.map(k=>[k,b.statStages.afterAffixes[k]-a.statStages.afterAffixes[k]]))});
   }
  }
@@ -210,3 +215,10 @@ assert.equal(ratingReview.comparisons,rows.length);
 assert.equal(ratingReview.coverage.classes,9);assert.equal(ratingReview.coverage.classSpecs,18);assert.equal(ratingReview.coverage.bosses,6);
 assert.equal(ratingReview.cpApproved,false);
 console.log('ROLE_RATING_CANDIDATES '+JSON.stringify(ratingReview));
+
+const advancedReview=summarizeAdvancedChannelsQA(advancedTrials);
+assert.equal(advancedReview.channels.length,9);
+assert(advancedReview.channels.every(c=>c.trials>0),'Each advanced channel must appear in matched probes');
+assert.equal(advancedReview.mixedTrialsExcluded,0);
+assert.equal(advancedReview.channels.find(c=>c.channel==='tenacityPp')!.eligibleForLaunchValuation,false);
+console.log('ADVANCED_CHANNEL_CALIBRATION '+JSON.stringify(advancedReview));

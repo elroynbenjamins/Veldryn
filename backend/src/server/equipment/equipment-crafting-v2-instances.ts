@@ -1,4 +1,4 @@
-import {V2_SERVER_MANIFEST_VERSION,type V2ServerPiece,v2ServerPiece,v2ServerRecipeAndPiece} from './equipment-crafting-v2-manifest';
+import {V2_SERVER_MANIFEST_VERSION,V2_ARCHIVED_MANIFEST_VERSION,type V2ServerPiece,v2ServerArchivedPiece,v2ServerArchivedRecipeAndPiece} from './equipment-crafting-v2-manifest';
 import {
  EQUIPMENT_V2_SERVER_RULES_VERSION,V2_SERVER_RARITY_BANDS,V2_SERVER_RARITY_BASE_MULTIPLIER,V2_SERVER_AFFIX_RANGES,
  type V2DraftRollOutcome,type V2Affix,type V2Slot,type V2Tier,
@@ -84,14 +84,15 @@ function validateRolledOutcome(piece:V2ServerPiece,roll:V2DraftRollOutcome){
 /** Immutable by protocol: a *copy* is persisted with the item at claim time.
  * Later balance changes cannot rewrite old stat snapshots.
  */
-export function v2ServerCreateExactTemplate(piece:V2ServerPiece,roll:V2DraftRollOutcome):V2ExactEquipmentTemplate{
- const canonical=v2ServerPiece(piece.id);
- const boundRecipe=v2ServerRecipeAndPiece(roll.recipeId);
+export function v2ServerCreateExactTemplate(piece:V2ServerPiece,roll:V2DraftRollOutcome,manifestVersion:string=V2_SERVER_MANIFEST_VERSION):V2ExactEquipmentTemplate{
+ if(manifestVersion!==V2_ARCHIVED_MANIFEST_VERSION)throw new Error('unsupported_v2_template_version');
+ const canonical=v2ServerArchivedPiece(manifestVersion,piece.id);
+ const boundRecipe=v2ServerArchivedRecipeAndPiece(manifestVersion,roll.recipeId);
  if(!canonical||canonical!==piece||!boundRecipe||boundRecipe.piece!==piece)
   throw new Error('uncanonical_v2_item_template');
  validateRolledOutcome(piece,roll);
  return {
-  manifestVersion:V2_SERVER_MANIFEST_VERSION,rulesVersion:EQUIPMENT_V2_SERVER_RULES_VERSION,
+  manifestVersion:V2_ARCHIVED_MANIFEST_VERSION,rulesVersion:EQUIPMENT_V2_SERVER_RULES_VERSION,
   pieceId:piece.id,name:piece.name,tier:piece.tier,slot:piece.slot,
   profile:piece.profile,role:piece.role,material:piece.material,
   ...(piece.setId?{setId:piece.setId}:{}),
@@ -105,8 +106,8 @@ export function v2ServerCreateExactTemplate(piece:V2ServerPiece,roll:V2DraftRoll
  * exact item. Ownership/trade/lock/equipped state must be checked separately.
  */
 export function v2ServerExactTemplateConsistent(item:V2ExactEquipmentTemplate){
- const piece=item&&v2ServerPiece(item.pieceId);
- if(!piece||item.manifestVersion!==V2_SERVER_MANIFEST_VERSION
+ const piece=item&&v2ServerArchivedPiece(item.manifestVersion,item.pieceId);
+ if(!piece||item.manifestVersion!==V2_ARCHIVED_MANIFEST_VERSION
   ||item.rulesVersion!==EQUIPMENT_V2_SERVER_RULES_VERSION
   ||item.slot!==piece.slot||item.tier!==piece.tier||item.profile!==piece.profile
   ||item.role!==piece.role||item.material!==piece.material||item.name!==piece.name

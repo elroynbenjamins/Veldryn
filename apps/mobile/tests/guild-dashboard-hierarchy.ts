@@ -5,7 +5,7 @@ const ok=(v:unknown,m:string)=>{if(!v)throw new Error(m)};
 const home=read('src/components/GuildHomeActions.tsx');
 const screen=read('src/screens/GuildScreen.tsx');
 const wallet=read('src/components/GuildHallSummary.tsx');
-const hierarchy=['{summary}{voteReminder}','THIS WEEK','GUILD ACTIVITY','COMMUNITY','MORE'];
+const hierarchy=['{summary}{voteReminder}','This week','Guild activity','Community','More'];
 const pos=hierarchy.map(v=>home.indexOf(v));
 ok(pos.every(v=>v>=0)&&pos.every((v,i)=>i===0||v>pos[i-1]),'Home orders claims and voting before weekly play, activity, community and utilities');
 ok(home.includes('onPress={item.action}')&&home.includes('onPress={onQuests}')&&home.includes('onPress={onChat}')&&home.includes('onPress={onRoster}'),'Every gameplay and community card is interactive');

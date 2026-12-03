@@ -39,11 +39,11 @@ export function GameButton({title,onPress,disabled=false,loading=false,selected,
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel??title} accessibilityState={{disabled:inactive,busy:loading||pending,selected}}
     disabled={inactive} onPress={execute} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)}
     style={({pressed})=>[s.button,compact&&s.compact,toneStyle,selectedStyle,style,focused&&s.focused,pressed&&!inactive&&s.pressed,inactive&&!loading&&!pending&&s.disabled]}>
-    {(loading||pending)&&<ActivityIndicator color={labelColor} size="small"/>}
-    <Text textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,compactGermanLabel&&s.compactGermanLabel,{color:labelColor}]}>{title}</Text>
+    {(loading||pending)&&<View pointerEvents="none" style={s.spinner}><ActivityIndicator color={labelColor} size="small"/></View>}
+    <Text textBreakStrategy="balanced" android_hyphenationFrequency="normal" style={[s.label,compactGermanLabel&&s.compactGermanLabel,{color:labelColor,opacity:loading||pending?0:1}]}>{title}</Text>
   </Pressable>;
 }
 const s=StyleSheet.create({
   button:{minHeight:touchTargetPreferred,minWidth:0,maxWidth:'100%',paddingHorizontal:spacing.md,paddingVertical:10,justifyContent:'center',alignItems:'center',flexDirection:'row',gap:8,borderWidth:1,borderRadius:radii.sm},compact:{minHeight:touchTargetMin,paddingHorizontal:spacing.sm,paddingVertical:7,borderRadius:radii.sm},
-  focused:{borderWidth:2},pressed:{opacity:.76,transform:[{translateY:1}]},disabled:{opacity:.45},label:{...typography.bodyStrong,textAlign:'center',flexShrink:1,includeFontPadding:false,textAlignVertical:'center'},compactGermanLabel:{fontSize:13,lineHeight:19},
+  spinner:{...StyleSheet.absoluteFillObject,alignItems:'center',justifyContent:'center'},focused:{borderColor:'#b9a16c'},pressed:{opacity:.76},disabled:{opacity:.45},label:{...typography.bodyStrong,textAlign:'center',flexShrink:1,includeFontPadding:false,textAlignVertical:'center'},compactGermanLabel:{fontSize:13,lineHeight:19},
 });

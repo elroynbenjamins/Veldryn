@@ -42,7 +42,7 @@ export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
  const chip=(key:string,label:string,selected:boolean,press:()=>void)=><Pressable key={key} accessibilityRole="radio" accessibilityState={{checked:selected,disabled:busy}} disabled={busy} onPress={press} style={[s.chip,selected&&s.selected]}><Text style={s.chipText}>{selected?'✓ ':''}{label}</Text></Pressable>;
  return <GameModalSurface visible reduceMotion={state.settings.reduceMotion} onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={!busy}>
   <GameModalHeader title={gt('Queue activity')} onClose={onClose} closeDisabled={busy}/>
-  <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Text style={s.title}>{gl(activityQueueLabel({...entry,goal:undefined}))}</Text>
    <Text style={s.label}>{craft?gt('Batches to craft'):gt('New activity goal')}</Text>
    {!craft?<View style={s.chips}>{chip('duration',gt('Duration'),kind==='duration_seconds',()=>chooseKind('duration_seconds'))}{combat?<>{chip('kills',gt('Enemies defeated'),kind==='session_kills',()=>chooseKind('session_kills'))}{chip('character-level',gt('Character level'),kind==='character_level',()=>chooseKind('character_level'))}</>:<>{chip('items',gt('Resource quantity'),kind==='item_quantity',()=>chooseKind('item_quantity'))}{chip('level',gt('Skill level'),kind==='skill_level',()=>chooseKind('skill_level'))}</>}</View>:null}

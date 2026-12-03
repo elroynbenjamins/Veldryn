@@ -3,7 +3,7 @@ import {executeGameCommand,validateGameCommand} from '../../apps/mobile/src/core
 import {withVerifiedUltraLuxeGrants,ultraLuxeGrantProjection} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {newGame} from '../../apps/mobile/src/core/game';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
-import {validateWinterHearthBonusWindows} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
+import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
 import type {GameState} from '../../apps/mobile/src/core/types';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
@@ -22,7 +22,7 @@ export interface GameplayServices{
  randomId():string;randomRoll():number;
 }
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
-interface LoadedGame {ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
+interface LoadedGame {frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -93,6 +93,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   state.guildSkillEffects=undefined;
   // The two account-scoped projections are independent; fail closed individually.
   state.winterHearthBonusWindows=undefined;
+  state.frostfallRedeemWindow=validateFrostfallRedeemWindow(loaded.frostfallRedeemWindow===undefined?null:loaded.frostfallRedeemWindow);
   if(state.account.guildMember){
    await Promise.all([
     (async()=>{try{state.guildSkillEffects=await services.rpc('guild_skill_effects_server_v1',{p_account_id:accountId});}catch{/* no bonus this resolution */}})(),

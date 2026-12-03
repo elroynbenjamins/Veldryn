@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {newGame,createCharacter,startGathering,previewActivityReward,claimActivity} from '../../../apps/mobile/src/core/game';
+import {frostfallRedeemFactor,validateFrostfallRedeemWindow,winterHearthGatheringTimeline} from '../../../apps/mobile/src/core/winter-hearth-bonus-windows';
+const start=Date.parse('2026-12-03T12:00:00Z'),end=start+72*3600000,window={startsAt:new Date(start).toISOString(),endsAt:new Date(end).toISOString()};
+assert.deepEqual(validateFrostfallRedeemWindow(window),window);
+assert.equal(frostfallRedeemFactor(window,start-1),1);assert.equal(frostfallRedeemFactor(window,start),1.1);assert.equal(frostfallRedeemFactor(window,end),1);
+const pace=(at:number,elapsedSeconds:number)=>winterHearthGatheringTimeline({startsAtMs:at,elapsedSeconds,progressFraction:0,cycleSeconds:10},[],window).encounters.length;
+assert.equal(pace(start,100),11);assert.equal(pace(start-100000,200),21);assert.equal(pace(end-100000,200),21);assert.equal(pace(end,100),10);
+const base=startGathering(createCharacter(newGame(start),'IRONWARDEN','PromoGather'),'GREENWOOD_TREE',start),boosted={...base,frostfallRedeemWindow:window},at=start+1800000;
+const plain=previewActivityReward(base,at),promo=previewActivityReward(boosted,at);assert.ok(promo.kills>plain.kills&&promo.xp>plain.xp);
+const result=claimActivity(boosted,at);assert.equal(result.reward.xp,promo.xp);assert.equal(claimActivity(result.state,at).reward.xp,0);
+console.log('PASS v77 Frostfall window, gathering speed, skill XP and replay');

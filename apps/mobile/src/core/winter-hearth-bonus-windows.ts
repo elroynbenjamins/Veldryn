@@ -9,6 +9,18 @@ export interface WinterHearthBonusWindow {
  percent:25|50|75|100;startsAt:string;endsAt:string;
  gatheringSpeedBps:number;skillXpBps:number;combatXpBps:number;
 }
+/** Independently granted, account-wide 72-hour promotion. */
+export interface FrostfallRedeemWindow {startsAt:string;endsAt:string;}
+export function validateFrostfallRedeemWindow(value:unknown):FrostfallRedeemWindow|undefined{
+ if(value===null)return undefined;
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid Frostfall redeem projection.');
+ const {startsAt,endsAt}=value as Record<string,unknown>;
+ if(typeof startsAt!=='string'||typeof endsAt!=='string'||!Number.isFinite(Date.parse(startsAt))||Date.parse(endsAt)-Date.parse(startsAt)!==72*3600000)throw Error('Invalid Frostfall redeem window.');
+ return {startsAt,endsAt};
+}
+export function frostfallRedeemFactor(window:FrostfallRedeemWindow|undefined,atMs:number){
+ return window&&atMs>=Date.parse(window.startsAt)&&atMs<Date.parse(window.endsAt)?1.1:1;
+}
 export interface WinterHearthBonuses {
  gatheringSpeedBps:number;skillXpBps:number;combatXpBps:number;
 }
@@ -83,8 +95,8 @@ export function winterHearthXpFactorForActionTimes(
 export function winterHearthGatheringTimeline(input:{
  startsAtMs:number;elapsedSeconds:number;progressFraction:number;
  cycleSeconds:number;candy?:CombatCandyWindow;
-},windows:readonly WinterHearthBonusWindow[]){
- if(!windows.length)return combatTimeline({
+},windows:readonly WinterHearthBonusWindow[],promo?:FrostfallRedeemWindow){
+ if(!windows.length&&!promo)return combatTimeline({
   ...input,preparationEncounters:0,preparedCycleSeconds:input.cycleSeconds,
  });
  const end=input.startsAtMs+Math.max(0,input.elapsedSeconds)*1000;
@@ -93,6 +105,7 @@ export function winterHearthGatheringTimeline(input:{
   if(Number.isFinite(point)&&point>input.startsAtMs&&point<end)points.push(point);
  };
  for(const win of windows){add(Date.parse(win.startsAt));add(Date.parse(win.endsAt));}
+ if(promo){add(Date.parse(promo.startsAt));add(Date.parse(promo.endsAt));}
  if(input.candy){add(input.candy.startsAtMs);add(input.candy.endsAtMs);}
  const boundaries=[...new Set(points)].sort((a,b)=>a-b);
  let progress=Math.max(0,Math.min(.999999999,input.progressFraction));
@@ -102,7 +115,7 @@ export function winterHearthGatheringTimeline(input:{
   if(stop<=start)continue;
   const bps=winterHearthBonusesAt(windows,start).gatheringSpeedBps;
   const candy=!!input.candy&&start>=input.candy.startsAtMs&&start<input.candy.endsAtMs;
-  const effectiveCycle=input.cycleSeconds/(1+bps/10000)/(candy?1.1:1);
+  const effectiveCycle=input.cycleSeconds/(1+bps/10000)/frostfallRedeemFactor(promo,start)/(candy?1.1:1);
   const part=combatTimeline({
    startsAtMs:start,elapsedSeconds:(stop-start)/1000,progressFraction:progress,
    preparationEncounters:0,cycleSeconds:effectiveCycle,preparedCycleSeconds:effectiveCycle,

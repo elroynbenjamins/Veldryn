@@ -1,0 +1,56 @@
+/** Pure presentation adapter for a verified, append-only encounter replay.
+ * Caller must supply the authenticated encounter identity and actor roster.
+ * Never use this as authentication, combat authority, or reward evidence.
+ */
+export interface VisualReplayEventV2{
+ readonly atMs:number;readonly type:string;readonly actorId?:string;readonly targetId?:string;
+ readonly abilityId?:string;readonly amount?:number;readonly critical?:boolean;
+}
+export interface VisualReplayCursorV2{readonly encounterId:string;readonly atMs:number;readonly consumed:number;readonly foreground:boolean}
+export type ReplayCueKindV2='hit'|'critical'|'miss'|'heal'|'shield'|'periodic_damage'|'periodic_heal'|'passive'|'capstone';
+export interface ReplayCueV2{readonly index:number;readonly atMs:number;readonly actorId:string;readonly targetId?:string;readonly abilityId?:string;readonly kind:ReplayCueKindV2}
+export const REPLAY_CUE_CAP_V2=4;
+export const REPLAY_CUE_FRESH_MS_V2=750;
+const safeInt=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+const positive=(n:unknown)=>typeof n==='number'&&Number.isFinite(n)&&n>0;
+function cueKind(e:VisualReplayEventV2):ReplayCueKindV2|undefined{
+ switch(e.type){
+  case 'damage':return positive(e.amount)?e.critical===true?'critical':'hit':undefined;
+  case 'miss':return 'miss';
+  case 'heal':return positive(e.amount)?'heal':undefined;
+  case 'shield':return positive(e.amount)?'shield':undefined;
+  case 'dot_tick':return positive(e.amount)?'periodic_damage':undefined;
+  case 'hot_tick':return positive(e.amount)?'periodic_heal':undefined;
+  case 'passive_trigger':return e.abilityId?.startsWith('v2:passive:')?'passive':undefined;
+  case 'capstone_trigger':return e.abilityId?.startsWith('v2:capstone:')?'capstone':undefined;
+  default:return undefined;
+ }
+}
+/** First mount, background/resume, identity change or rewind consume history
+ * silently. Equal-timestamp appends are consumed by event index, not clock.
+ * The caller must reset the cursor on replay replacement or lifecycle changes\n * that occurred without a projection call.
+ */
+export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
+ const {encounterId,actorIds,events,serverCursorMs,foreground,previous}=input;
+ const empty={cursor:null,cues:[]} as const;
+ if(!encounterId||!safeInt(serverCursorMs)||!Array.isArray(events)||events.length>5000||!Array.isArray(actorIds)||actorIds.length===0||actorIds.length>32)return empty;
+ const actors=new Set(actorIds);
+ if(actors.size!==actorIds.length||actorIds.some(id=>typeof id!=='string'||!id))return empty;
+ let count=0,last=-1;
+ for(const e of events){
+  if(!e||!safeInt(e.atMs)||e.atMs<last)return empty;
+  last=e.atMs;if(e.atMs<=serverCursorMs)count++;
+ }
+ const cursor={encounterId,atMs:serverCursorMs,consumed:count,foreground};
+ if(!foreground||!previous||!previous.foreground||previous.encounterId!==encounterId||!safeInt(previous.atMs)||!safeInt(previous.consumed)||previous.atMs>serverCursorMs||previous.consumed>count)return {cursor,cues:[]};
+ // Only actual newly appended/crossed events, never cast starts or inferred hits.
+ const cues:ReplayCueV2[]=[];
+ for(let index=previous.consumed;index<count;index++){
+  const e=events[index];
+  if(e.atMs<previous.atMs||serverCursorMs-e.atMs>REPLAY_CUE_FRESH_MS_V2||!e.actorId||!actors.has(e.actorId)||e.targetId&&!actors.has(e.targetId))continue;
+  const kind=cueKind(e);
+  if(!kind||(!e.targetId&&kind!=='passive'&&kind!=='capstone'))continue;
+  cues.push({index,atMs:e.atMs,actorId:e.actorId,targetId:e.targetId,abilityId:e.abilityId,kind});
+ }
+ return {cursor,cues:cues.slice(-REPLAY_CUE_CAP_V2)};
+}

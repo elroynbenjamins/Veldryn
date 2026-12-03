@@ -1,0 +1,312 @@
+{
+  "schema": "eq2-rare-standalone-overlay-v1",
+  "status": "REVIEW_ONLY_NOT_AUTHORIZED",
+  "releaseEnabled": false,
+  "policy": {
+    "historicalBulkMultiplier": 1.4,
+    "newBulkMultiplier": 1.15,
+    "goldTimeMultiplier": 1.15,
+    "xpMultiplier": 1,
+    "signatureQuantity": 1,
+    "ordinaryUnchanged": true,
+    "oneRecipePerPiece": true,
+    "sourceAssignmentsProvisional": true,
+    "sourceSkillAndCombatFloorsNotInterchangeable": true
+  },
+  "items": [
+    {
+      "kind": "historical",
+      "pieceId": "EQ2_RARE_T2_IRONROOT_GUARD",
+      "blueprintId": "EQ2_BP_T2_IRONROOT_GUARD",
+      "tier": 2,
+      "referencePieceId": "EQ2_IRONWOOD_SENTINEL_CHEST",
+      "wearLevel": 19,
+      "signature": "RUNEBOUND_CORE"
+    },
+    {
+      "kind": "historical",
+      "pieceId": "EQ2_RARE_T2_WOODLAND_MENDING",
+      "blueprintId": "EQ2_BP_T2_WOODLAND_MENDING",
+      "tier": 2,
+      "referencePieceId": "EQ2_EXP_T2_SUPPORT_CAPE",
+      "wearLevel": 14,
+      "signature": "EQ2_TROLL_SINEW"
+    },
+    {
+      "kind": "historical",
+      "pieceId": "EQ2_RARE_T3_MIRAGE_PRECISION",
+      "blueprintId": "EQ2_BP_T3_MIRAGE_PRECISION",
+      "tier": 3,
+      "referencePieceId": "EQ2_ALT_T3_DAMAGE_GLOVES",
+      "wearLevel": 32,
+      "signature": "EQ2_MIRAGE_ESSENCE"
+    },
+    {
+      "kind": "historical",
+      "pieceId": "EQ2_RARE_T3_AMBERGLASS_WARD",
+      "blueprintId": "EQ2_BP_T3_AMBERGLASS_WARD",
+      "tier": 3,
+      "referencePieceId": "EQ2_EXP_T3_SUPPORT_RING",
+      "wearLevel": 36,
+      "signature": "AMBERGLASS"
+    },
+    {
+      "kind": "historical",
+      "pieceId": "EQ2_RARE_T4_STEADFAST_ANCHOR",
+      "blueprintId": "EQ2_BP_T4_STEADFAST_ANCHOR",
+      "tier": 4,
+      "referencePieceId": "EQ2_GLASSBOUND_BULWARK_BOOTS",
+      "wearLevel": 42,
+      "signature": "GLASSBOUND_CORE"
+    },
+    {
+      "kind": "historical",
+      "pieceId": "EQ2_RARE_T4_SPELLTHREAD_ECHO",
+      "blueprintId": "EQ2_BP_T4_SPELLTHREAD_ECHO",
+      "tier": 4,
+      "referencePieceId": "EQ2_GLASSBOUND_SPELLWEAVE_AMULET",
+      "wearLevel": 42,
+      "signature": "ASTRAL_SCRIPT"
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_IRONWARDEN",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_IRONWARDEN",
+      "referencePieceId": "EQ2_WEAPON_T5_IRONWARDEN",
+      "name": "Rimeguard Oathblade",
+      "wearLevel": 56,
+      "signature": "EQ2_FROSTBOUND_INSIGNIA",
+      "sourceFamilies": [
+        "mining",
+        "hidden_elite"
+      ],
+      "innate": {
+        "stat": "attack_pct",
+        "value": 2.5,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_BASTION",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_BASTION",
+      "referencePieceId": "EQ2_WEAPON_T5_BASTION",
+      "name": "Glacier Bastion Shieldblade",
+      "wearLevel": 56,
+      "signature": "EQ2_FROSTBOUND_INSIGNIA",
+      "sourceFamilies": [
+        "dungeon_chest",
+        "mining"
+      ],
+      "innate": {
+        "stat": "attack_pct",
+        "value": 2.5,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_DREADGUARD",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_DREADGUARD",
+      "referencePieceId": "EQ2_WEAPON_T5_DREADGUARD",
+      "name": "Winterchain Scourge",
+      "wearLevel": 56,
+      "signature": "EQ2_SNOWHORN_HORN",
+      "sourceFamilies": [
+        "hidden_elite",
+        "exploration"
+      ],
+      "innate": {
+        "stat": "penetration_pp",
+        "value": 1.5,
+        "unit": "percentage_points"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_WAYFINDER",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_WAYFINDER",
+      "referencePieceId": "EQ2_WEAPON_T5_WAYFINDER",
+      "name": "Whiteshadow Bow",
+      "wearLevel": 56,
+      "signature": "EQ2_RIME_FANG",
+      "sourceFamilies": [
+        "woodcutting",
+        "fishing"
+      ],
+      "innate": {
+        "stat": "accuracy_pp",
+        "value": 2,
+        "unit": "percentage_points"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_RAVAGER",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_RAVAGER",
+      "referencePieceId": "EQ2_WEAPON_T5_RAVAGER",
+      "name": "Avalanche Edge",
+      "wearLevel": 56,
+      "signature": "EQ2_SNOWHORN_HORN",
+      "sourceFamilies": [
+        "dungeon_chest",
+        "hidden_elite"
+      ],
+      "innate": {
+        "stat": "crit_damage_pct",
+        "value": 3,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_HEXWEAVER",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_HEXWEAVER",
+      "referencePieceId": "EQ2_WEAPON_T5_HEXWEAVER",
+      "name": "Aurora Hexwand",
+      "wearLevel": 56,
+      "signature": "EQ2_RIMECAP_HEART",
+      "sourceFamilies": [
+        "herbalism",
+        "exploration"
+      ],
+      "innate": {
+        "stat": "hex_potency_pct",
+        "value": 3,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_KNIFE_DANCER",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_KNIFE_DANCER",
+      "referencePieceId": "EQ2_WEAPON_T5_KNIFE_DANCER",
+      "name": "Rimefang Twins",
+      "wearLevel": 56,
+      "signature": "EQ2_RIME_FANG",
+      "sourceFamilies": [
+        "fishing",
+        "hidden_elite"
+      ],
+      "innate": {
+        "stat": "crit_rate_pp",
+        "value": 1.5,
+        "unit": "percentage_points"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_DAWNKEEPER",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_DAWNKEEPER",
+      "referencePieceId": "EQ2_WEAPON_T5_DAWNKEEPER",
+      "name": "Dawnfrost Mace",
+      "wearLevel": 56,
+      "signature": "EQ2_FROSTBOUND_INSIGNIA",
+      "sourceFamilies": [
+        "world_boss_chest",
+        "dungeon_chest"
+      ],
+      "innate": {
+        "stat": "class_healing_pct",
+        "value": 3,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WEAPON_STONECALLER",
+      "blueprintId": "EQ2_BP_RARE_T5_WEAPON_STONECALLER",
+      "referencePieceId": "EQ2_WEAPON_T5_STONECALLER",
+      "name": "Whitepine Resonance Staff",
+      "wearLevel": 56,
+      "signature": "EQ2_RIMECAP_HEART",
+      "sourceFamilies": [
+        "woodcutting",
+        "exploration"
+      ],
+      "innate": {
+        "stat": "class_healing_pct",
+        "value": 3,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_WINTERBASTION_RING",
+      "blueprintId": "EQ2_BP_RARE_T5_WINTERBASTION_RING",
+      "referencePieceId": "EQ2_LAUNCH_T5_RIMEWATCH_RING",
+      "name": "Winterbastion Ring",
+      "wearLevel": 56,
+      "signature": "EQ2_FROSTBOUND_INSIGNIA",
+      "sourceFamilies": [
+        "mining",
+        "dungeon_chest"
+      ],
+      "innate": {
+        "stat": "max_hp_pct",
+        "value": 3,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_RIMEHUNTER_PENDANT",
+      "blueprintId": "EQ2_BP_RARE_T5_RIMEHUNTER_PENDANT",
+      "referencePieceId": "EQ2_LAUNCH_T5_FARWIND_AMULET",
+      "name": "Rimehunter Pendant",
+      "wearLevel": 56,
+      "signature": "EQ2_RIME_FANG",
+      "sourceFamilies": [
+        "fishing",
+        "exploration"
+      ],
+      "innate": {
+        "stat": "crit_rate_pp",
+        "value": 1.5,
+        "unit": "percentage_points"
+      },
+      "baseBudgetMultiplier": 0.96
+    },
+    {
+      "kind": "new",
+      "tier": 5,
+      "pieceId": "EQ2_RARE_T5_AURORA_HEART",
+      "blueprintId": "EQ2_BP_RARE_T5_AURORA_HEART",
+      "referencePieceId": "EQ2_LAUNCH_T5_DAWNWEAVE_AMULET",
+      "name": "Aurora Heart Amulet",
+      "wearLevel": 56,
+      "signature": "EQ2_RIMECAP_HEART",
+      "sourceFamilies": [
+        "herbalism",
+        "world_boss_chest"
+      ],
+      "innate": {
+        "stat": "class_healing_pct",
+        "value": 3,
+        "unit": "relative_percent"
+      },
+      "baseBudgetMultiplier": 0.96
+    }
+  ]
+}

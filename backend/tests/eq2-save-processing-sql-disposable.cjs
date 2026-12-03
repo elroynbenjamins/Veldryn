@@ -11,7 +11,7 @@ const state={character:{id:'hero',gold:1000,equipment:{weapon:'copy-01'}},invent
 async function main(){
  let db=new PGlite(dir);
  const sql=(q,a)=>db.query(q,a),read=async()=>({save:(await sql("select state,revision::text from eq2_save_qa.saves where account_id='account'")).rows[0],wallet:(await sql("select gold::text,smithing_xp::text,tailoring_xp::text,overall_xp::text from eq2_save_qa.wallets where character_id='hero'")).rows[0]});
- const start=(id='job-one',revision=7,batches=2)=>reserveSaveProcessing(db,p,{requestId:id,recipeId,batches,expectedRevision:revision},1000);
+ const start=(id='job-one',revision=7,batches=2,now=1000)=>reserveSaveProcessing(db,p,{requestId:id,recipeId,batches,expectedRevision:revision},now);
  const settle=(kind='cancel',revision=8,now=129000,id='job-one')=>settleSaveProcessing(db,p,id,kind,revision,now);
  try{
   assert.equal(SAVE_PROCESSING_RELEASED,false);
@@ -55,9 +55,9 @@ async function main(){
   await db.close();db=new PGlite(dir);
   assert.equal((await settle()).replayed,true);assert.deepEqual(await read(),end);
   // A new one-batch reservation can be claimed exactly once at finish.
-  const second=await start('job-two',9,1);
+  const second=await start('job-two',9,1,130000);
   assert.equal(second.job.outputPerBatch,1);
-  const claims=await Promise.all(Array.from({length:16},()=>settle('claim',10,129000,'job-two')));
+  const claims=await Promise.all(Array.from({length:16},()=>settle('claim',10,258000,'job-two')));
   assert.equal(claims.filter(x=>!x.replayed).length,1);
   const claimed=await read();
   assert.equal(claimed.save.revision,'11');assert.equal(claimed.wallet.gold,'520');

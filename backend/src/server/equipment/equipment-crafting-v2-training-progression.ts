@@ -4,7 +4,7 @@
  */
 import {proposeTrustedActivityXpV2} from '../progression/v2/character-progression';
 export const TRAINING_PROGRESSION_POLICY='eq2-training-progression-v1' as const;
-const floors=[1,12,26,40,46] as const;
+import {CORE_GATHER_TOOL_ENTRY_LEVELS as floors} from '../progression/v2/core-profession-entry-review';
 const xpRanges=[[2,4],[3,5],[4,6],[5,8],[6,9]] as const;
 const speedRanges=[[2,4],[3,5],[4,6],[5,7],[6,8]] as const;
 export type TrainingToolCopy={copyId:string;definitionId:string;slot:string;roll:null|{kind:string;value:number}};

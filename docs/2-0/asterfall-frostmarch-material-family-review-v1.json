@@ -190,6 +190,20 @@
             "existingDrop": false,
             "note": "Proposed starter tanning-quality pelt from a mammal. Must be optional until real grant; check if existing suitable early hide identity can substitute."
           }
+        },
+        {
+          "id": "EQ2_THORN_FIBRE",
+          "name": "Thorn Fibre",
+          "tier": 2,
+          "scarcity": "bulk",
+          "status": "prior_draft",
+          "source": {
+            "kind": "unresolved_gather_candidate",
+            "level": 8,
+            "skill": "herbalism",
+            "candidateNodeId": "EQ2_THORN_FIBRE_PATCH",
+            "note": "Exact existing hidden gathering candidate; no registered grant."
+          }
         }
       ],
       "components": [
@@ -344,6 +358,17 @@
           },
           "output": 1,
           "status": "new_candidate"
+        },
+        {
+          "id": "EQ2_THORN_CLOTH",
+          "name": "Thorn Cloth",
+          "tier": 2,
+          "skill": "tailoring",
+          "inputs": {
+            "EQ2_THORN_FIBRE": 4
+          },
+          "output": 1,
+          "status": "prior_draft_formula"
         }
       ],
       "bills": [
@@ -716,7 +741,12 @@
           "source": {
             "kind": "unresolved_gather_candidate",
             "level": 51,
-            "note": "Cold-hardy fibre; proposed independent herbalism/fibre node in first Frostmarch area; no verified grant."
+            "note": "Cold-hardy fibre; proposed independent herbalism/fibre node in first Frostmarch area; no verified grant.",
+            "entryCandidate": {
+              "level": 46,
+              "legacyNode": "EQ2_T5_FROSTFLAX_PATCH",
+              "note": "Hidden gathering candidate EQ2_T5_FROSTFLAX must resolve to one registered EQ2_FROSTFLAX identity; not a legacy source or live grant."
+            }
           }
         },
         {
@@ -978,11 +1008,10 @@
           "tier": 5,
           "skill": "tailoring",
           "inputs": {
-            "EQ2_FROSTFLAX": 3,
-            "EQ2_FROSTCLOTH": 1
+            "EQ2_FROSTFLAX": 3
           },
           "output": 1,
-          "status": "new_candidate"
+          "status": "proposed_revision_of_prior_draft"
         },
         {
           "id": "EQ2_SALT_TEMPERED_PLATE",

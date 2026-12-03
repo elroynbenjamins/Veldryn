@@ -13,7 +13,7 @@ type Props={state:GameState;entry:QueuedActivity;onClose:()=>void;onCommand:(com
 export function QueueActivitySheet({state,entry,onClose,onCommand}:Props){
  const {gt,gl}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const craft=entry.kind==='alchemy'||entry.kind==='processing',combat=entry.kind==='combat';
- const [kind,setKind]=useState<ActivityQueueGoal['kind']>('duration_seconds'),[amount,setAmount]=useState(craft?'10':'60');
+ const [kind,setKind]=useState<ActivityQueueGoal['kind']>('duration_seconds'),[amount,setAmount]=useState(craft?String(entry.craftBatchCount??10):'60');
  const [handoff,setHandoff]=useState<'30'|'60'|'120'|'level'|'manual'|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const current=state.activity,needsHandoff=currentActivityNeedsQueueHandoff(state),existing=activityQueueHandoffStatus(state);
  const canSet=!!current&&['combat','mining','woodcutting','fishing','herbalism'].includes(current.kind);

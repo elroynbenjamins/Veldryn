@@ -62,6 +62,11 @@ if(WINTER_HEARTH_GUILD_RELEASED){
  ok(winterHearthRemainingCraftBatches(withAlt,start)===30,'Inactive character reservations count across professions');
  throws(()=>startProcessingBatch(withAlt,tailor,31,start),'Alt cannot oversubscribe shared allowance');
  const reserved=startProcessingBatch(withAlt,tailor,30,start);
+ const legacy={...reserved,activity:{...reserved.activity!,processing:{...reserved.activity!.processing!,inputsPerBatch:[{itemId:'MOSS_FIBER',quantity:8},{itemId:'DEWLEAF',quantity:4},{itemId:'WISP_DUST',quantity:1}]}}};
+ const legacyRestored=normalizeSave(legacy);
+ ok(legacyRestored.activity?.processing?.inputsPerBatch.some(input=>input.itemId==='MOSS_FIBER'),'Live legacy Tailoring reservation preserves original ingredients');
+ const legacyCancelled=stopActivity(legacyRestored,start);
+ ok(qty(legacyCancelled,'MOSS_FIBER')===240,'Legacy cancellation refunds prepaid Moss Fiber, not Copper Ore');
  ok(winterHearthRemainingCraftBatches(reserved,start)===0,'All reserved batches consume shared allowance');
  const cancelled=stopActivity(reserved,start);
  ok(winterHearthRemainingCraftBatches(cancelled,start)===30,'Cancelling releases uncompleted allowance');

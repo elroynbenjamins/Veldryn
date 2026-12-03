@@ -4,9 +4,10 @@
  * Only a verified stored SOLO snapshot may supply the preview and replay data.
  * Never calculate damage, stats, combat decisions or timers on the device.
  */
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
-import {Panel} from './Panel';
+import {SectionV2,DisclosureV2} from './GameUiV2';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography} from '../theme/theme';
 import {bossV2LocalizedCast,bossV2Words,
@@ -37,16 +38,17 @@ export function BossV2CounterplayPreview({
  const compact=width<360||fontScale>=1.3;
  const state=projectBossV2Replay(preview,events,serverCursorMs);
  const words=bossV2Words(locale);
+ const [expanded,setExpanded]=useState<string|null>(null);
+ useEffect(()=>setExpanded(null),[preview?.bossId]);
  // Defense in depth: never display unsupported boss IDs or raw server text.
  // No client flag can activate gameplay. This is a preview-only component.
  if(BOSS_V2_PREVIEW_PUBLIC_ENABLED||!state||!preview||
     !BOSS_NAMES[preview.bossId])return null;
  const current=state.currentCast;
  const activeName=current?bossV2LocalizedCast(current.abilityId,locale)?.name:null;
- return <Panel style={[styles.root,{borderColor:C.lineStrong}]}>
+ return <SectionV2 title={words.title} domain="combat" summary="Server replay">
   <View style={[styles.heading,compact&&styles.headingCompact]}>
    <View style={styles.grow}>
-    <Text style={[typography.title,{color:C.text}]}>{words.title}</Text>
     <Text style={[typography.bodyStrong,{color:C.text}]}>{BOSS_NAMES[preview.bossId]}</Text>
    </View>
    <Text style={[typography.caption,{color:C.muted}]}>
@@ -54,9 +56,9 @@ export function BossV2CounterplayPreview({
    </Text>
   </View>
   {current&&activeName?
-   <View style={[styles.active,{borderColor:C.lineStrong,backgroundColor:C.panel2}]}
+   <View style={[styles.active,{borderColor:current.remainingMs>0?C.warning:C.lineStrong,backgroundColor:current.remainingMs>0?C.warningSurface:C.panel2}]}
     accessibilityLiveRegion="polite">
-    <Text style={[typography.bodyStrong,{color:C.accent}]}>
+    <Text style={[typography.bodyStrong,{color:current.remainingMs>0?C.warning:C.text}]}>
      {activeName} · {current.remainingMs>0
        ?words.remaining+' '+sec(current.remainingMs):words.resolving}
     </Text>
@@ -67,30 +69,25 @@ export function BossV2CounterplayPreview({
      }}
      style={[styles.track,{backgroundColor:C.lineStrong}]}>
      <View style={[styles.fill,{
-      backgroundColor:C.accent,
+      backgroundColor:C.warning,
       width:`${Math.max(0,Math.min(100,
        (current.durationMs-current.remainingMs)/current.durationMs*100))}%` as `${number}%`,
      }]}/>
     </View>
+    <Text style={[typography.bodyStrong,{color:C.text}]}>{bossV2LocalizedCast(current.abilityId,locale)?.counter}</Text>
+    <Text style={[typography.caption,{color:C.muted}]}>{bossV2LocalizedCast(current.abilityId,locale)?.fallback}</Text>
    </View>:null}
   <Text style={[typography.bodyStrong,{color:C.text}]}>{words.upcoming}</Text>
   {preview.casts.map(cast=>{
    const translation=bossV2LocalizedCast(cast.abilityId,locale);
    if(!translation)return null;
-   return <View key={cast.abilityId}
-    style={[styles.cast,{borderColor:C.line}]}>
-    <View style={[styles.heading,compact&&styles.headingCompact]}>
-     <Text style={[typography.bodyStrong,styles.grow,{color:C.text}]}>
-      {translation.name}
-     </Text>
-     <Text style={[typography.caption,{color:C.muted}]}>
-      {cast.interruptible?words.interruptible:words.uninterruptible}
-     </Text>
-    </View>
+   return <DisclosureV2 key={cast.abilityId} title={translation.name}
+    summary={(cast.interruptible?words.interruptible:words.uninterruptible)+' · '+sec(cast.castMs)}
+    expanded={expanded===cast.abilityId} onToggle={()=>setExpanded(old=>old===cast.abilityId?null:cast.abilityId)}>
     <Text style={[typography.body,{color:C.text}]}>{translation.tell}</Text>
-    <Text style={[typography.caption,{color:C.accent}]}>{translation.counter}</Text>
+    <Text style={[typography.bodyStrong,{color:gameplayAccentV2(C,'combat')}]}>{translation.counter}</Text>
     <Text style={[typography.caption,{color:C.muted}]}>{translation.fallback}</Text>
-   </View>;
+   </DisclosureV2>;
   })}
   <View style={[styles.phase,{borderColor:C.line}]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>
@@ -102,7 +99,7 @@ export function BossV2CounterplayPreview({
      {words.complete}: {state.latestPhase.hpPercent}%
     </Text>:null}
   </View>
- </Panel>;
+ </SectionV2>;
 }
 const styles=StyleSheet.create({
  root:{gap:spacing.sm,borderWidth:1},

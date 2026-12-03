@@ -17,6 +17,7 @@ declare module 'node:assert' {
     notEqual(actual: unknown, expected: unknown, message?: string): void;
     throws(block: () => unknown, expected?: RegExp, message?: string): void;
     rejects(block: Promise<unknown>|(()=>Promise<unknown>), expected?: RegExp, message?: string): Promise<void>;
+    fail(message?: string | Error): never;
     match(actual: string, expected: RegExp, message?: string): void;
   };
 }

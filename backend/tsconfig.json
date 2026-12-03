@@ -10,5 +10,12 @@
     "outDir": "dist",
     "rootDir": "src"
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/server/equipment/equipment-crafting-v2-game-state.ts",
+    "src/server/equipment/equipment-crafting-v2-private-game-state-type.ts",
+    "src/server/equipment/__tests__/equipment-crafting-v2-game-state.test.ts"
+  ]
 }

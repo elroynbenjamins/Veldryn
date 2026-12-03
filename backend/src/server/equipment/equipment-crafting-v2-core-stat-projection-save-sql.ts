@@ -6,6 +6,10 @@
 import type {CombatantDefinition,CombatStats} from '../combat/types';
 import {CLASS_ROLES_V2,GEAR_SLOTS_V2,type ClassIdV2,type GearSlotV2} from '../combat/v2/build-contract';
 import {CLASS_NAMES_V2} from '../combat/v2/skill-catalog';
+import {issueClassOnlyActorV2,type ApprovedClassBaselinePolicyV2} from '../combat/v2/class-baseline';
+import {compileServerSkillBuildV2} from '../combat/v2/skill-effects';
+import type {BuildSelectionV2} from '../combat/v2/build-contract';
+import {reviewEquipmentStatFocusQA} from './equipment-crafting-v2-stat-focus';
 import {compileVerifiedCoreCandidateAffixesQA,compileTrustedEquipmentAffixesV2,type ServerAffixPolicyV2} from '../combat/v2/equipment-affixes';
 import {applyExactSetStatCandidatesQA,type ApprovedSetPolicyV2,type ApprovedSetStatEffectV2} from '../combat/v2/equipment-set-effects';
 import {projectSetImpactQA,type SetImpactAuditQA} from './equipment-crafting-v2-core-set-impact';
@@ -18,6 +22,7 @@ export const SAVE_EQUIPMENT_STAT_PROJECTION_RELEASED=false as const;
 type Json=Record<string,unknown>;
 type Evidence=Awaited<ReturnType<typeof readExactEquipmentEvidenceQA>>[number];
 type Baseline={accountId:string;characterId:string;revision:number;actor:CombatantDefinition;policyVersion:string};
+type SavedBaselineSource={classPolicy:ApprovedClassBaselinePolicyV2};
 const fail=(s:string):never=>{throw Error('eq2_save_equipment_projection_'+s);};
 const obj=(x:unknown):Json=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as Json:fail('invalid_save');
 const instance=(x:unknown):x is string=>typeof x==='string'&&/^qa:[a-f0-9]{64}$/.test(x);
@@ -25,6 +30,22 @@ const slots=GEAR_SLOTS_V2 as readonly string[];
 const keys:readonly (keyof CombatStats)[]=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'];
 const round=(n:number)=>Math.round(n*100000)/100000;
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
+/** Same-snapshot server compilation of QA-saved skill IDs. No equipment or
+ * arbitrary stat payload is read from the build. Numeric profiles must come
+ * from a trusted server caller, not from the save or mobile request. */
+function savedBaselineQA(p:StarterPrincipal,revision:number,c:Json,classId:ClassIdV2,level:number,source:SavedBaselineSource):Baseline{
+ const role=CLASS_ROLES_V2[classId];
+ if(!role||!Number.isSafeInteger(level)||level<1||level>60)return fail('invalid_saved_class');
+ const raw=obj(c.equipmentV2SkillBuildQA);
+ if(Object.keys(raw).sort().join(',')!=='activeSkills,capstoneId,signaturePassiveIds,specializationId,talentRanks'||!(raw.specializationId===null||typeof raw.specializationId==='string')||!(raw.capstoneId===null||typeof raw.capstoneId==='string')||!Array.isArray(raw.activeSkills)||raw.activeSkills.some(x=>{const r=obj(x);return Object.keys(r).sort().join(',')!=='skillId,variantId'||typeof r.skillId!=='string'||typeof r.variantId!=='string';})||!Array.isArray(raw.signaturePassiveIds)||raw.signaturePassiveIds.some(x=>typeof x!=='string')||Object.values(obj(raw.talentRanks)).some(x=>typeof x!=='number'||!Number.isSafeInteger(x)))return fail('invalid_saved_skill_build');
+ const profile=source.classPolicy.profiles[classId];if(!profile)return fail('missing_class_profile');
+ const verified={classId,level,ownedInstanceIds:new Set<string>()};
+ const actorSource:CombatantDefinition={id:'QA_PLAYER_'+p.characterId,name:CLASS_NAMES_V2[classId],classId,level,team:'players',role,stats:profile.statsAtLevel(level),basicAttackMs:profile.basicAttackMs,basicAttackCoeff:profile.basicAttackCoeff,abilities:[...profile.abilities]};
+ const classOnly=issueClassOnlyActorV2(actorSource,verified,source.classPolicy);
+ const selected:BuildSelectionV2={specializationId:raw.specializationId as string|null,activeSkills:raw.activeSkills as BuildSelectionV2['activeSkills'],talentRanks:raw.talentRanks as BuildSelectionV2['talentRanks'],signaturePassiveIds:raw.signaturePassiveIds as string[],capstoneId:raw.capstoneId as string|null,equipment:{}};
+ const actor=compileServerSkillBuildV2(true,{actor:classOnly,verified,selected,ownedItemsById:{},setsById:{}});
+ return {...p,revision,actor,policyVersion:source.classPolicy.version};
+}
 function configuration(items:readonly Evidence[],classId:ClassIdV2,level:number){
  const seen=new Set<string>();
  for(const {view:v} of items){
@@ -52,15 +73,17 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
 /** Read selected copy and entire currently equipped exact loadout under one
  * owner lock. Baseline is injected only by a trusted server/QA caller.
  */
-export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,candidateId:string,key:string,baseline:Baseline,policy:ServerAffixPolicyV2,setReview?:{audit:SetImpactAuditQA;ceilings:ApprovedSetPolicyV2['ceilings']}){
+export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,candidateId:string,key:string,baselineInput:Baseline|SavedBaselineSource,policy:ServerAffixPolicyV2,setReview?:{audit:SetImpactAuditQA;ceilings:ApprovedSetPolicyV2['ceilings']}){
  if(process.env.NODE_ENV==='production'||!p.accountId.startsWith('QA_')||!p.characterId.startsWith('QA_')||!instance(candidateId)||typeof key!=='string'||key.length<32)return fail('disabled_scope');
  return db.transaction(async sql=>{
   await lockSaveTrainingOwner(sql,p);
   const v=await readSaveTrainingSnapshot(sql,p),c=obj(v.state.character),classId=c.classId as ClassIdV2,level=c.level as number;
+  const baseline='classPolicy' in baselineInput?savedBaselineQA(p,v.revision,c,classId,level,baselineInput):baselineInput;
   const actor=baseline.actor;
   if(baseline.accountId!==p.accountId||baseline.characterId!==p.characterId||baseline.revision!==v.revision||!baseline.policyVersion||!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>60||
    !actor.id.startsWith('QA_PLAYER_')||actor.level!==level||actor.team!=='players'||actor.role!==CLASS_ROLES_V2[classId]||(actor.classId!==classId&&actor.classId!==CLASS_NAMES_V2[classId])||
    !actor.tags?.includes('combat-v2-class-base-only')||!actor.tags.includes('combat-v2')||actor.tags.some(t=>t.includes('gear-base-resolved')||t.includes('affixes-applied')||t.includes('set-bonus'))||!actor.combatV2||actor.combatV2.equipmentEffects||actor.alchemyModifiers||(actor.effectGems?.length??0)>0||keys.some(k=>!finite(actor.stats[k])||actor.stats[k]<0))return fail('baseline_mismatch');
+  const focus=reviewEquipmentStatFocusQA(classId,actor.combatV2?.specializationId??null);
   const equipment=c.equipment==null?{}:obj(c.equipment),instances=c.equipmentInstanceIds==null?{}:obj(c.equipmentInstanceIds);
   const occupied=[...new Set([...Object.keys(equipment),...Object.keys(instances)])].filter(s=>equipment[s]!=null||instances[s]!=null);
   if(occupied.some(s=>!slots.includes(s)||typeof equipment[s]!=='string'||!instance(instances[s])))return fail('legacy_or_invalid_equipment');
@@ -78,13 +101,13 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   const impact=projectSetImpactQA(before.map(member),after.map(member),setReview?.audit);
   const setChanges=impact.sets.filter(s=>s.before!==s.after).map(({setId,before,after})=>({setId,before,after}));
   const setImpact={sets:impact.sets,pending:impact.pending,releaseEnabled:false as const};
-  if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,setChanges,setImpact,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
+  if(!impact.canPreviewStatic)return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:'set_effects_pending' as const,stats:[],effects:[],combatPowerDelta:null,released:false as const};
   const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0;
   if(hasStatic&&!setReview)return fail('missing_set_review');
   const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings);
   const stats=keys.map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
   const ae=old.combatV2?.equipmentEffects??{},be=next.combatV2?.equipmentEffects??{};
   const effects=([...new Set([...Object.keys(ae),...Object.keys(be)])] as (keyof typeof ae)[]).map(stat=>{const before=Number(ae[stat]??0),after=Number(be[stat]??0);return {stat,before,after,delta:round(after-before)};});
-  return {revision:v.revision,selectedId:candidateId,setChanges,setImpact,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
+  return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
  });
 }

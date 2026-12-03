@@ -296,6 +296,35 @@ async function main(){
    assert.deepEqual(await read(),beforeProjection);
    report.launchSetImpact={craftableSets:all.length,milestoneCrossings:crossed,staticDefensePreview:3,releaseEnabled:false};
   }
+  // Compile the actual saved specialization/skill IDs under the same lock.
+  const {launchPlayer}=require(build+'combat/content/launch-combat.js');
+  const {CLASS_NAMES_V2,SPECIALIZATIONS_V2,SKILL_IDENTITIES_V2}=require(build+'combat/v2/skill-catalog.js');
+  const {reviewEquipmentStatFocusQA}=require(build+'equipment/equipment-crafting-v2-stat-focus.js');
+  for(const [classId,role] of Object.entries(CLASS_ROLES_V2)){
+   const specs=SPECIALIZATIONS_V2.filter(s=>s.classId===classId);assert.equal(specs.length,2);
+   const a=reviewEquipmentStatFocusQA(classId,specs[0].id),b=reviewEquipmentStatFocusQA(classId,specs[1].id);
+   assert.equal(a.role,role);assert.equal(b.role,role);assert.notDeepEqual(a.priorityStats,b.priorityStats);
+   assert.equal(reviewEquipmentStatFocusQA(classId,'unknown'),null);
+   assert.equal(reviewEquipmentStatFocusQA(classId,null).specializationName,null);
+  }
+  const specs=SPECIALIZATIONS_V2.filter(s=>s.classId===cls),skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===cls).slice(0,2);
+  const saved=structuredClone(ready);
+  saved.character.equipmentV2SkillBuildQA={specializationId:specs[0].id,activeSkills:skills.map(s=>({skillId:s.id,variantId:s.variants[0].id})),talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(saved)]);
+  const fixtureActor=launchPlayer(CLASS_NAMES_V2[cls],60);
+  const classPolicy={version:'synthetic-class-profile-qa',profiles:{[cls]:{classId:cls,minLevel:1,maxLevel:60,statsAtLevel:()=>({...baseline.actor.stats}),basicAttackMs:2400,basicAttackCoeff:1,abilities:fixtureActor.abilities}}};
+  const source={classPolicy},beforeSaved=await read();
+  const compiled=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,source,policy);
+  assert.equal(compiled.focus.specializationId,specs[0].id);assert.deepEqual(await read(),beforeSaved);
+  const secondSpec=structuredClone(saved);secondSpec.character.equipmentV2SkillBuildQA.specializationId=specs[1].id;
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(secondSpec)]);
+  const secondProjection=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,source,policy);
+  assert.equal(secondProjection.focus.specializationId,specs[1].id);assert.notDeepEqual(secondProjection.focus.priorityStats,compiled.focus.priorityStats);
+  const bad=structuredClone(saved);bad.character.equipmentV2SkillBuildQA.specializationId='foreign-spec';
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(bad)]);
+  await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,source,policy),/invalid_build/);
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
+  report.savedSkillBaselineProjection=true;report.specializationFocusCount=18;
   report.savedStatProjection=true;
   report.equipmentDeliveryCopies=469;report.autoDeferred=autoDeferred.length;report.deferredRecovery=true;
   report.regionalBaseSources=REGIONAL_GATHER_SOURCES.length;

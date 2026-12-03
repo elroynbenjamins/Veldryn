@@ -18,3 +18,9 @@ assert.equal(characterImpactPresentationV2(impact,2,'fixture-b'),null);
 assert.equal(characterImpactPresentationV2(impact,1,'fixture-a'),null);
 assert.equal(characterImpactPresentationV2({...impact,stats:[{stat:'defense',before:100,after:103,delta:3}]},1,'fixture-b'),null);
 assert.equal(formatImpactRowV2({stat:'critChance',before:.03,after:.05,delta:.02}).delta,'+2 pp');
+
+const focused:CharacterImpactV2={...impact,status:'base_and_affix_projection',setImpact:{sets:[],pending:[],releaseEnabled:false},focus:{classId:'BASTION',className:'Bastion',role:'tank',specializationId:'v2:spec:bastion:fortress',specializationName:'Fortress',priorityStats:['defense','maxHp'],scope:'display_priority_only'},stats:[{stat:'attackPower',before:100,after:90,delta:-10},{stat:'defense',before:100,after:103,delta:3},{stat:'maxHp',before:1000,after:990,delta:-10}],effects:[]};
+const ordered=characterImpactPresentationV2(focused,1,'fixture-b')!.ordered;
+assert.deepEqual(ordered.map(r=>r.stat),['defense','maxHp','attackPower']);
+assert.deepEqual(ordered.filter(r=>r.direction==='loss').map(r=>r.stat),['maxHp','attackPower']);
+assert.equal(ordered[0].priority,true);assert.equal(ordered[2].priority,false);

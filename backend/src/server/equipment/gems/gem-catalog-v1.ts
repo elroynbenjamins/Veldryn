@@ -66,3 +66,4 @@ export function rawGemItemId(familyId:string,grade:GemGrade):string{return `raw_
 export function findStatGem(familyId:string):StatGemDefinition|undefined{return STAT_GEMS_V1.find(v=>v.familyId===familyId);}
 export function findEffectGem(familyId:string):EffectGemDefinition|undefined{return EFFECT_GEMS_V1.find(v=>v.familyId===familyId);}
 export function validateGemCatalogV1():string[]{const errors:string[]=[];const ids=[...STAT_GEMS_V1,...EFFECT_GEMS_V1].map(v=>v.familyId);if(new Set(ids).size!==ids.length)errors.push('duplicate_family_id');if(STAT_GEMS_V1.length!==12)errors.push('stat_family_count');if(EFFECT_GEMS_V1.length!==20)errors.push('effect_family_count');for(const e of EFFECT_GEMS_V1)if(e.maxEquippedCopies!==3)errors.push(`${e.familyId}:max_copies`);return errors;}
+export {findEffectGemReviewV2,findStatGemReviewV2,GEM_BALANCE_REVIEW_V2,GemBalanceReviewPolicyV2,RETIRED_STAT_GEM_FAMILIES_REVIEW_V2} from './gem-catalog-v2-review';

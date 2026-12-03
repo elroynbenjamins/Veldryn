@@ -15,8 +15,8 @@ const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const one=(rows:unknown[],reason:string)=>{if(rows.length!==1)fail(reason);};
 const xpColumn=(p:string)=>p==='smithing'?'smithing_xp':p==='tailoring'?'tailoring_xp':fail('invalid_profession');
-type Job={accountId:string;characterId:string;requestId:string;contract:CoreContract;startedAtMs:number;finishesAtMs:number;entropyKeyDigest:string};
-type Result={candidateId:string;ownerCharacterId:string;roll:CoreRollCandidate;baseStats:{attack:number;defense:number;hp:number};innate:CoreContract['template']['innate'];xpAwarded:number;mayMint:false;mayEquip:false};
+export type Job={accountId:string;characterId:string;requestId:string;contract:CoreContract;startedAtMs:number;finishesAtMs:number;entropyKeyDigest:string};
+export type Result={candidateId:string;ownerCharacterId:string;roll:CoreRollCandidate;baseStats:{attack:number;defense:number;hp:number};innate:CoreContract['template']['innate'];xpAwarded:number;mayMint:false;mayEquip:false};
 type Row={job_text:string;job_digest:string;status:'reserved'|'completed';result_text:string|null};
 function verifyJob(row:Row,p:StarterPrincipal,requestId:string){
  const j=JSON.parse(row.job_text) as Job;
@@ -26,7 +26,7 @@ function verifyJob(row:Row,p:StarterPrincipal,requestId:string){
 function validateRequest(p:StarterPrincipal,requestId:string,now:number,key:string){
  if(!id(p.accountId)||!id(p.characterId)||!id(requestId)||!int(now)||typeof key!=='string'||key.length<32)fail('invalid_request');
 }
-function deterministicDraw(key:string,j:Job){
+export function deterministicDraw(key:string,j:Job){
  // Uniform rejection sampling, bound to accepted account/character/job and
  // both contract hashes. Roll retries cannot change the accepted stream.
  let counter=0;
@@ -40,6 +40,15 @@ function deterministicDraw(key:string,j:Job){
   }
   return fail('entropy_exhausted');
  };
+}
+export function deriveCoreAssemblyResult(serviceKey:string,job:Job):Result{
+ const p=job,requestId=job.requestId;
+  const c=job.contract,t=c.terms,roll=previewCoreRoll(c.identity,deterministicDraw(serviceKey,job));
+  if(!coreRollCandidateConsistent(roll,c.identity))fail('invalid_roll');
+  const round=(n:number)=>Math.round(n*100)/100;
+  const result:Result={candidateId:'qa:'+coreDigest([p.accountId,p.characterId,requestId]),ownerCharacterId:p.characterId,roll,
+   baseStats:{attack:round(c.template.baseStats.attack*roll.baseStatMultiplier),defense:round(c.template.baseStats.defense*roll.baseStatMultiplier),hp:round(c.template.baseStats.hp*roll.baseStatMultiplier)},innate:c.template.innate,xpAwarded:t.xp,mayMint:false,mayEquip:false};
+ return result;
 }
 export async function reserveCoreAssemblyQA(db:StarterSqlDatabase,catalogue:CoreCatalogue,p:StarterPrincipal,request:{recipeId:string;requestId:string},now:number,serviceKey:string){
  validateRequest(p,request.requestId,now,serviceKey);
@@ -82,11 +91,7 @@ export async function claimCoreAssemblyQA(db:StarterSqlDatabase,p:StarterPrincip
   if(row.status==='completed'){if(!row.result_text)return fail('missing_result');return {replayed:true,result:JSON.parse(row.result_text) as Result};}
   if(now<job.finishesAtMs)fail('job_not_finished');
   if(job.entropyKeyDigest!==coreDigest(serviceKey))fail('entropy_key_mismatch');
-  const c=job.contract,t=c.terms,roll=previewCoreRoll(c.identity,deterministicDraw(serviceKey,job));
-  if(!coreRollCandidateConsistent(roll,c.identity))fail('invalid_roll');
-  const round=(n:number)=>Math.round(n*100)/100;
-  const result:Result={candidateId:'qa:'+coreDigest([p.accountId,p.characterId,requestId]),ownerCharacterId:p.characterId,roll,
-   baseStats:{attack:round(c.template.baseStats.attack*roll.baseStatMultiplier),defense:round(c.template.baseStats.defense*roll.baseStatMultiplier),hp:round(c.template.baseStats.hp*roll.baseStatMultiplier)},innate:c.template.innate,xpAwarded:t.xp,mayMint:false,mayEquip:false};
+  const t=job.contract.terms,result=deriveCoreAssemblyResult(serviceKey,job);
   const column=xpColumn(t.profession);
   one((await sql.query('update eq2_starter_qa.training_wallets set '+column+'='+column+'+$2::bigint where character_id=$1 and '+column+'<=9007199254740991-$2::bigint returning character_id',[p.characterId,t.xp])).rows,'xp_overflow');
   one((await sql.query('insert into eq2_starter_qa.core_assembly_results(account_id,character_id,request_id,candidate_id,result_text) values($1,$2,$3,$4,$5) returning candidate_id',[p.accountId,p.characterId,requestId,result.candidateId,JSON.stringify(result)])).rows,'result_failed');

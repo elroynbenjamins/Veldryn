@@ -18,8 +18,8 @@ ok(navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Pr
 ok(navigation.includes("?value:null"),'Secondary Guild screens must not impersonate Home in the active tab');
 ok(screen.includes("setActivityView('Quests');setOnlineSection('Activities')"),'Quests shortcut must select Quests even after visiting Muster');
 ok(screen.includes('title="← Guild Home"'),'Secondary Guild screens must provide explicit return navigation');
-ok(home.indexOf('{summary}{voteReminder}')<home.indexOf('THIS WEEK'),'Guild reward and vote actions must precede weekly gameplay');
-ok(home.indexOf('THIS WEEK')<home.indexOf('GUILD ACTIVITY')&&home.indexOf('GUILD ACTIVITY')<home.indexOf('COMMUNITY')&&home.indexOf('COMMUNITY')<home.indexOf('MORE'),'Weekly play, activity, community and utilities appear in logical order');
+ok(home.indexOf('{summary}{voteReminder}')<home.indexOf('This week'),'Guild reward and vote actions must precede weekly gameplay');
+ok(home.indexOf('This week')<home.indexOf('Guild activity')&&home.indexOf('Guild activity')<home.indexOf('Community')&&home.indexOf('Community')<home.indexOf('More'),'Weekly play, activity, community and utilities appear in logical order');
 ok(home.includes('weekGrid:')&&home.includes('minHeight:44'),'Two weekly actions and touch-friendly More links fit narrow phones');
 ok(screen.includes('<GuildHallSummary compact')&&summary.includes('claimAll(true)'),'Guild Home provides safe compact daily and weekly claims');
 ok(screen.includes('onRewardsChanged={onTokenRewardsChanged}')&&screen.includes('onRewardsChanged={onRewardsChanged}'),'Guild Home claims must refresh global rewards');

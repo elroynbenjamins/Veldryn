@@ -1,0 +1,258 @@
+import type {GameplayDomainV2} from '../theme/gameplay-identity-v2';
+export const PRIMARY_DESTINATIONS_V2=['Character','Skills','World','Inventory','Account'] as const;
+export type PrimaryDestinationV2=typeof PRIMARY_DESTINATIONS_V2[number];
+type SystemEntryV2=readonly [id:string,label:string,description:string,domain:GameplayDomainV2];
+// Proposed information architecture, not a feature enablement or entitlement table.
+export const SYSTEM_DIRECTORY_V2={
+  "Character": [
+    [
+      "builds",
+      "Combat builds",
+      "Combat loadouts, abilities, talents and specializations",
+      "combat"
+    ],
+    [
+      "passive-tree",
+      "Passive stat tree",
+      "Character stat allocation and path planning",
+      "magic"
+    ],
+    [
+      "equipment",
+      "Equipment",
+      "Role sets, affixes, quality, damage types and comparisons",
+      "inventory"
+    ],
+    [
+      "faith",
+      "Faith",
+      "One selected choice per category and active effects",
+      "magic"
+    ],
+    [
+      "class-sync",
+      "Class sync",
+      "Cross-character class synergy and diminishing returns",
+      "magic"
+    ],
+    [
+      "mastery",
+      "Class mastery",
+      "Combined class skill progression",
+      "combat"
+    ],
+    [
+      "activity-loadouts",
+      "Activity loadouts",
+      "Combat and per-gathering equipment, pet and faith selections",
+      "inventory"
+    ]
+  ],
+  "Skills": [
+    [
+      "gathering",
+      "Gathering professions",
+      "Independent mining, woodcutting, fishing and herbalism careers",
+      "gathering"
+    ],
+    [
+      "crafting",
+      "Crafting professions",
+      "Refining, components, alchemy, smithing and tailoring",
+      "crafting"
+    ],
+    [
+      "tools",
+      "Tools & gathering upgrades",
+      "Tool affixes, skill XP, yield and speed",
+      "gathering"
+    ],
+    [
+      "recipes",
+      "Equipment recipe browser",
+      "Tier, class, equipment type and set filters",
+      "crafting"
+    ],
+    [
+      "profession-mastery",
+      "Profession mastery",
+      "Independent career progress and mastery",
+      "gathering"
+    ]
+  ],
+  "World": [
+    [
+      "regions",
+      "Regions & travel",
+      "Region progression, difficulty and boss gates",
+      "gathering"
+    ],
+    [
+      "scouting",
+      "Scouting",
+      "Discoveries, regional routes and scouting progression",
+      "gathering"
+    ],
+    [
+      "combat",
+      "Hunting & bosses",
+      "Enemy roles, counterplay, encounters and story bosses",
+      "combat"
+    ],
+    [
+      "enemy-mastery",
+      "Enemy mastery",
+      "Monster and family mastery",
+      "combat"
+    ],
+    [
+      "dungeons",
+      "Dungeons",
+      "Live, offline and endurance modes",
+      "dungeons"
+    ],
+    [
+      "world-bosses",
+      "World bosses",
+      "Preparation, battle attempts and reward chests",
+      "dungeons"
+    ],
+    [
+      "party-events",
+      "Party events",
+      "Shared preparation, combat and rewards",
+      "social"
+    ],
+    [
+      "quests",
+      "Quests",
+      "Unified quest progress and claims",
+      "quests"
+    ],
+    [
+      "journal",
+      "Journal",
+      "Story and discoveries, separate from quest claims",
+      "quests"
+    ],
+    [
+      "events",
+      "Seasonal events",
+      "Event activities and seasonal rewards",
+      "events"
+    ]
+  ],
+  "Inventory": [
+    [
+      "bag",
+      "Inventory & storage",
+      "Equipment, materials, consumables, protection and storage",
+      "inventory"
+    ],
+    [
+      "market",
+      "Player market",
+      "Browse, sell, orders, receipts and recovery",
+      "inventory"
+    ],
+    [
+      "forge",
+      "Forge & enhancement",
+      "Crafting queue, gear upgrades and gems",
+      "crafting"
+    ],
+    [
+      "codex",
+      "Resource codex",
+      "Sources, uses, rare drops and component chains",
+      "crafting"
+    ]
+  ],
+  "Account": [
+    [
+      "guild",
+      "Guild",
+      "Members, projects, quests, progression and shop",
+      "social"
+    ],
+    [
+      "party",
+      "Party & friends",
+      "Persistent parties, contracts and recruitment",
+      "social"
+    ],
+    [
+      "companions",
+      "Companions",
+      "Bond, ascension, trials and expedition progression",
+      "companions"
+    ],
+    [
+      "pets",
+      "Pets",
+      "Collection, active selection and passive bonuses",
+      "companions"
+    ],
+    [
+      "collections",
+      "Collections & cosmetics",
+      "Wardrobe, titles, emotes and profile identity",
+      "events"
+    ],
+    [
+      "shops",
+      "Shops",
+      "Memberships and grouped reward currencies",
+      "events"
+    ],
+    [
+      "settings",
+      "Settings & help",
+      "Accessibility, language, account and guidance",
+      "social"
+    ]
+  ]
+} as const satisfies Record<PrimaryDestinationV2,readonly SystemEntryV2[]>;
+export const SHELL_CONTEXTS_V2={
+  "standard": {
+    "header": true,
+    "activity": true,
+    "chat": "world",
+    "navigation": true
+  },
+  "focused": {
+    "header": true,
+    "activity": false,
+    "chat": "none",
+    "navigation": true
+  },
+  "event": {
+    "header": true,
+    "activity": false,
+    "chat": "none",
+    "navigation": true
+  },
+  "dungeonSetup": {
+    "header": true,
+    "activity": false,
+    "chat": "none",
+    "navigation": true
+  },
+  "dungeonOffline": {
+    "header": false,
+    "activity": false,
+    "chat": "none",
+    "navigation": false
+  },
+  "dungeonLive": {
+    "header": false,
+    "activity": false,
+    "chat": "party",
+    "navigation": false
+  }
+} as const;
+export type ShellContextV2=keyof typeof SHELL_CONTEXTS_V2;
+export function searchSystemsV2(query:string,active:PrimaryDestinationV2){
+ const needle=query.trim().toLowerCase();
+ return PRIMARY_DESTINATIONS_V2.flatMap(owner=>SYSTEM_DIRECTORY_V2[owner].map(entry=>({owner,entry}))).filter(({owner,entry})=>needle?[owner,...entry].join(' ').toLowerCase().includes(needle):owner===active);
+}

@@ -4,7 +4,9 @@ import {Platform} from 'react-native';
 const App=Platform.OS==='web'&&process.env.EXPO_PUBLIC_BROWSER_REVIEW==='1'
   ?require('./src/dev/BrowserReview').default
   :__DEV__&&process.env.EXPO_PUBLIC_VISUAL_QA==='1'
-  ?(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='combat-art'
+  ?(process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='ui-v2-shell'
+    ?require('./src/dev/GameShellV2Review').default
+    :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='combat-art'
     ?require('./src/dev/CombatArtReview').default
     :process.env.EXPO_PUBLIC_VISUAL_QA_SCREEN==='boards'
     ?require('./src/dev/BoardExperienceReview').default

@@ -1,0 +1,42 @@
+import type {ReactNode} from 'react';
+import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {ThemedNavigationIcon,ThemedIcon} from './ThemedNavigationIcon';
+import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
+import {spacing,touchTargetMin,typography} from '../theme/theme';
+import {PRIMARY_DESTINATIONS_V2,SHELL_CONTEXTS_V2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
+import type {QuickNavDestination} from '../core/quick-navigation';
+
+type Shortcut={id:QuickNavDestination;label:string;domain?:GameplayDomainV2;onPress:()=>void};
+type Activity={label:string;detail:string;domain:GameplayDomainV2;onPress:()=>void};
+type Props={context:ShellContextV2;active:PrimaryDestinationV2;labelFor:(id:PrimaryDestinationV2)=>string;onNavigate:(id:PrimaryDestinationV2)=>void;environment:{label:string;onPress:()=>void};goldLabel:string;shortcuts:readonly Shortcut[];activity?:Activity;chat?:{label:string;detail:string;onPress:()=>void};children:ReactNode;};
+/** Private presentation only: the host supplies data and callbacks and owns scrolling. */
+export function GameShellV2({context,active,labelFor,onNavigate,environment,goldLabel,shortcuts,activity,chat,children}:Props){
+ const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),{bottom}=useSafeAreaInsets();
+ const policy=SHELL_CONTEXTS_V2[context],large=fontScale>=1.25,wrapNav=large||width<300;
+ const domains:Partial<Record<PrimaryDestinationV2,GameplayDomainV2>>={Skills:'magic',World:'gathering',Inventory:'inventory'};
+ const accent=(domain?:GameplayDomainV2)=>domain?gameplayAccentV2(C,domain):C.accent;
+ return <View style={[s.root,{backgroundColor:C.bg,paddingBottom:Math.max(bottom,4)}]}>
+  {policy.header?<View style={[s.header,{backgroundColor:C.panel,borderColor:C.line}]}>
+   <View style={s.meta}><Pressable accessibilityRole="button" onPress={environment.onPress} style={({pressed})=>[s.environment,pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.text}]}>{environment.label} ›</Text></Pressable><Text style={[typography.bodyStrong,{color:C.text,flexShrink:1,textAlign:'right'}]}>{goldLabel}</Text></View>
+   <View style={s.shortcuts}>{shortcuts.map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityLabel={item.label} onPress={item.onPress} style={({pressed})=>[s.shortcut,large&&s.shortcutWide,pressed&&s.pressed]}><ThemedNavigationIcon destination={item.id} size={22}/><Text style={[typography.caption,{color:accent(item.domain),textAlign:'center'}]}>{item.label}</Text></Pressable>)}</View>
+  </View>:null}
+  {policy.activity&&activity?<Pressable accessibilityRole="button" accessibilityLabel={activity.label+'. '+activity.detail} onPress={activity.onPress} style={({pressed})=>[s.activity,{backgroundColor:C.panel,borderColor:C.line,borderLeftColor:accent(activity.domain)},pressed&&s.pressed]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:accent(activity.domain)}]}>{activity.label}</Text><Text style={[typography.caption,{color:C.muted}]}>{activity.detail}</Text></View><Text style={[typography.title,{color:C.text}]}>›</Text></Pressable>:null}
+  <View style={s.body}>{children}</View>
+  {policy.chat!=='none'&&chat?<Pressable accessibilityRole="button" accessibilityLabel={chat.label+'. '+chat.detail} onPress={chat.onPress} style={({pressed})=>[s.chat,{backgroundColor:C.panel,borderColor:C.line},pressed&&s.pressed]}><ThemedIcon name="chat" size={22}/><View style={s.flex}><Text style={[typography.bodyStrong,{color:accent('social')}]}>{chat.label}</Text><Text style={[typography.caption,{color:C.text}]}>{chat.detail}</Text></View><Text style={[typography.title,{color:C.text}]}>›</Text></Pressable>:null}
+  {policy.navigation?<View accessibilityRole="tablist" style={[s.nav,{backgroundColor:C.navBg,borderColor:C.line}]}>
+   {PRIMARY_DESTINATIONS_V2.map(id=>{const selected=id===active;return <Pressable key={id} accessibilityRole="tab" accessibilityState={{selected}} onPress={()=>onNavigate(id)} style={({pressed})=>[s.navItem,wrapNav&&s.navWide,pressed&&s.pressed]}>
+    {selected?<View accessible={false} pointerEvents="none" style={[s.marker,{backgroundColor:accent(domains[id])}]}/>:null}<ThemedNavigationIcon destination={id} muted={!selected} size={26}/><Text style={[typography.caption,{textAlign:'center',color:selected?C.text:C.muted,fontWeight:selected?'700':'400'}]}>{labelFor(id)}</Text></Pressable>;})}
+  </View>:null}
+ </View>;
+}
+const s=StyleSheet.create({
+ root:{flex:1,minHeight:0},header:{paddingHorizontal:spacing.md,borderBottomWidth:1},meta:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:spacing.sm},
+ environment:{minHeight:touchTargetMin,justifyContent:'center',flexShrink:1},shortcuts:{flexDirection:'row',flexWrap:'wrap',paddingBottom:spacing.xs,gap:spacing.xs},
+ shortcut:{flex:1,minWidth:48,minHeight:touchTargetMin,alignItems:'center',justifyContent:'center',paddingVertical:spacing.xs,gap:2},shortcutWide:{flexBasis:'28%'},
+ activity:{minHeight:touchTargetMin,borderBottomWidth:1,borderLeftWidth:3,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,flexDirection:'row',alignItems:'center',gap:spacing.sm},
+ body:{flex:1,minHeight:0},flex:{flex:1,minWidth:0},chat:{minHeight:touchTargetMin,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderTopWidth:1,flexDirection:'row',alignItems:'center',gap:spacing.sm},
+ nav:{flexDirection:'row',flexWrap:'wrap',borderTopWidth:1},navItem:{position:'relative',flex:1,minWidth:44,minHeight:52,alignItems:'center',justifyContent:'center',paddingHorizontal:2,paddingVertical:spacing.sm,gap:2},
+ navWide:{flexBasis:'30%'},marker:{position:'absolute',top:0,left:8,right:8,height:3,borderBottomLeftRadius:2,borderBottomRightRadius:2},pressed:{opacity:.72}
+});

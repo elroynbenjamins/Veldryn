@@ -1,0 +1,44 @@
+import {useState} from 'react';
+import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {SafeAreaProvider,SafeAreaView} from 'react-native-safe-area-context';
+import {GameThemeProvider,useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {GameShellV2} from '../components/GameShellV2';
+import {PRIMARY_DESTINATIONS_V2,SHELL_CONTEXTS_V2,searchSystemsV2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
+import {spacing,typography,touchTargetMin,type UiThemeId} from '../theme/theme';
+import {SkillsV2PreviewScreen} from '../screens/SkillsV2PreviewScreen';
+import {EquipmentCraftingV2CataloguePreview} from '../components/EquipmentCraftingV2CataloguePreview';
+
+export default function GameShellV2Review(){
+ const [theme,setTheme]=useState<UiThemeId>('obsidian');
+ return <SafeAreaProvider><GameThemeProvider themeId={theme}><Review theme={theme} onTheme={setTheme}/></GameThemeProvider></SafeAreaProvider>;
+}
+function Review({theme,onTheme}:{theme:UiThemeId;onTheme:(value:UiThemeId)=>void}){
+ const C=useGameTheme(),[active,setActive]=useState<PrimaryDestinationV2>('Character'),[context,setContext]=useState<ShellContextV2>('standard'),[query,setQuery]=useState(''),[detail,setDetail]=useState<string|null>(null),[notice,setNotice]=useState('');
+ const [controls,setControls]=useState(false);
+ const navigate=(id:PrimaryDestinationV2)=>{setActive(id);setQuery('');setDetail(null);setNotice('');};
+ const open=(owner:PrimaryDestinationV2,id:string)=>{navigate(owner);setDetail(id);};
+ const rows=searchSystemsV2(query,active);
+ const selected=detail?searchSystemsV2(detail,active).find(row=>row.entry[0]===detail):undefined;
+ const control=(label:string,selected:boolean,onPress:()=>void)=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={[s.control,{borderColor:selected?C.selectionLine:C.line,backgroundColor:selected?C.selection:C.panel}]}><Text style={{color:C.text}}>{label}</Text></Pressable>;
+ return <SafeAreaView edges={['top','left','right']} style={{flex:1,backgroundColor:C.bg}}>
+  <Pressable accessibilityRole="button" accessibilityState={{expanded:controls}} onPress={()=>setControls(v=>!v)} style={s.control}><Text style={[typography.bodyStrong,{color:C.text}]}>Private UI 2.0 review · {controls?'Hide':'Show'} QA controls</Text></Pressable>
+  {controls?<View style={{maxHeight:180}}><ScrollView contentContainerStyle={s.controls}><View style={s.wrap}>{(['obsidian','ember','ivory'] as const).map(id=>control(id,theme===id,()=>onTheme(id)))}</View><View style={s.wrap}>{(Object.keys(SHELL_CONTEXTS_V2) as ShellContextV2[]).map(id=>control(id,context===id,()=>{setContext(id);setDetail(null);setQuery('');}))}</View></ScrollView></View>:null}
+  <GameShellV2 context={context} active={active} labelFor={id=>id} onNavigate={navigate} environment={{label:'Asterfall · Snow',onPress:()=>setNotice('Environment details · fixture only')}} goldLabel="4,500 Gold" shortcuts={[
+   {id:'Guild',label:'Guild',domain:'social',onPress:()=>open('Account','guild')},
+   {id:'Dungeon',label:'Dungeon',domain:'dungeons',onPress:()=>open('World','dungeons')},
+   {id:'Quests',label:'Quests',domain:'quests',onPress:()=>open('World','quests')},
+   {id:'Activity',label:'Activity',domain:'gathering',onPress:()=>open('Skills','gathering')},
+   {id:'Settings',label:'Settings',onPress:()=>open('Account','settings')}
+  ]} activity={{label:'Woodcutting',detail:'Greenwood · gathering fixture',domain:'gathering',onPress:()=>open('Skills','gathering')}} chat={{label:context==='dungeonLive'?'Party chat':'World chat',detail:'Local review · no network feed',onPress:()=>setNotice('Chat preview only; no messages sent')}}>
+   {notice?<Text accessibilityLiveRegion="polite" style={[typography.body,{color:C.text,padding:spacing.sm}]}>{notice}</Text>:null}
+   {context==='dungeonOffline'||context==='dungeonLive'?<ScrollView contentContainerStyle={s.content}><Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,'dungeons')}]}>{context==='dungeonLive'?'Live dungeon':'Offline dungeon'}</Text><Text style={{color:C.text}}>Immersive shell fixture. Gameplay and rewards are not connected.</Text>{control('Exit review encounter',false,()=>setContext('standard'))}</ScrollView>:detail==='builds'?<SkillsV2PreviewScreen classId="IRONWARDEN" level={25} onClose={()=>setDetail(null)}/>:detail==='recipes'?<View style={{flex:1}}>{control('Back to Skills',false,()=>setDetail(null))}<EquipmentCraftingV2CataloguePreview activeClass="IRONWARDEN"/></View>:selected?<ScrollView contentContainerStyle={s.content}>{control('Back to '+active,false,()=>setDetail(null))}<Text accessibilityRole="header" style={[typography.hero,{color:gameplayAccentV2(C,selected.entry[3])}]}>{selected.entry[1]}</Text><Text style={[typography.body,{color:C.text}]}>{selected.entry[2]}</Text><Text style={[typography.caption,{color:C.muted}]}>Proposed navigation destination. Screen integration pending; no live action is available here.</Text></ScrollView>:<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
+    <Text accessibilityRole="header" style={[typography.hero,{color:C.text}]}>{active}</Text>
+    <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Find a system" placeholder="Find a system…" placeholderTextColor={C.muted} style={[s.search,{color:C.text,borderColor:C.line,backgroundColor:C.panel}]}/>
+    {rows.map(({owner,entry})=><Pressable key={entry[0]} accessibilityRole="button" onPress={()=>open(owner,entry[0])} style={({pressed})=>[s.row,{borderColor:C.line},pressed&&{opacity:.72}]}><View style={{flex:1,minWidth:0}}><Text style={[typography.bodyStrong,{color:gameplayAccentV2(C,entry[3])}]}>{entry[1]}</Text><Text style={[typography.caption,{color:C.muted}]}>{query.trim()?owner+' · ':''}{entry[2]}</Text></View><Text style={{color:C.text,fontSize:20}}>›</Text></Pressable>)}
+    {!rows.length?<Text style={{color:C.text}}>No matching systems. Try another search.</Text>:null}
+   </ScrollView>}
+  </GameShellV2>
+ </SafeAreaView>;
+}
+const s=StyleSheet.create({controls:{padding:spacing.sm,gap:spacing.sm},wrap:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},control:{minHeight:touchTargetMin,justifyContent:'center',paddingHorizontal:spacing.sm,paddingVertical:spacing.xs,borderWidth:1,borderRadius:6},content:{padding:spacing.md,gap:spacing.sm},search:{minHeight:touchTargetMin,borderWidth:1,borderRadius:8,padding:spacing.sm,fontSize:14},row:{minHeight:touchTargetMin,paddingVertical:spacing.sm,borderBottomWidth:1,flexDirection:'row',alignItems:'center',gap:spacing.sm}});

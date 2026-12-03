@@ -5,7 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  expo-iap@5.0.1: 0b285f082b7f358fa51cce9b60a8a88ca8cf1d013c573d91fd6bd2917bb35ef7
+  expo-iap@5.0.1:
+    hash: 0b285f082b7f358fa51cce9b60a8a88ca8cf1d013c573d91fd6bd2917bb35ef7
+    path: patches/expo-iap@5.0.1.patch
 
 importers:
 

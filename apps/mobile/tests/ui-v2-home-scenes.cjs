@@ -9,7 +9,7 @@ assert.ok(home.includes('sceneOnly paused={!working}'));
 assert.ok(home.includes('!stopped&&!capped&&!paused'));
 assert.ok(home.includes('<HomeWorkSceneV2 state={state} working={working}'));
 assert.ok(review.includes("startCombat(state,'MOSS_RAT'"));
-assert.ok(review.includes('scenePaused={activityOpen||chatOpen||!!rewardMode}'));
+assert.ok(review.includes('scenePaused={activityOpen||chatOpen||!!rewardMode||foodHelp}'));
 assert.ok(review.includes("['idle','woodcutting','mining','fishing','herbalism','smithing','combat']"));
 assert.ok(hunt.includes('useLiveHuntProjection(state,active,paused)'));
 assert.ok(read('src/components/useLiveHuntProjection.ts').includes('const subscribe=paused?inactiveStore.subscribe:store.subscribe'));

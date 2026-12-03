@@ -6,6 +6,7 @@ on:
       - 'tools/review-eq2-*.mjs'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
       - 'docs/2-0/eq2-blueprint-discovery-review-v1.json'
+      - 'docs/2-0/eq2-rare-standalone-overlay-v1.json'
       - 'docs/2-0/tailoring-training-parity-review-v1.json'
       - 'docs/2-0/gathering-v2-resource-families-review-v1.json'
       - 'apps/mobile/src/content/gathering-tools.ts'
@@ -96,6 +97,12 @@ jobs:
           p="$RUNNER_TEMP/eq2-pins"
           node tools/review-eq2-blueprint-discovery.mjs /tmp/eq2-staged-registration.json "$p/rare-inherited" "$p/rare-expansion" "$p/rare-legacy" > /tmp/eq2-blueprint-discovery.json
           cat /tmp/eq2-blueprint-discovery.json
+      - name: Generate rare standalone recipe and equipment overlay
+        run: |
+          p="$RUNNER_TEMP/eq2-pins"
+          node tools/review-eq2-rare-standalone-overlay.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json "$p/rare-legacy" /tmp/eq2-rare-standalone.json
+          node tools/review-eq2-rare-standalone-overlay.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json "$p/rare-legacy" "$p/rare-standalone-repeat.json"
+          cmp /tmp/eq2-rare-standalone.json "$p/rare-standalone-repeat.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

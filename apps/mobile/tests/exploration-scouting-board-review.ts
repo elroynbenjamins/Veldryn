@@ -44,3 +44,15 @@ assert.equal(check([ev]).status,'eligible_review');assert.equal(check([ev]).mayE
 assert.equal(scoutingBoardReview(state,authority,[],2,200,account,[],[ev],access).elites[0].name,elite.name);
 const frost=SCOUTING_ELITES[4],fe={...ev,eliteId:frost.id,routeId:frost.routeId,explorationLevelAtDispatch:frost.explorationLevel};
 assert.equal(scoutingEliteAccessReview(frost.id,'a','c',[fe],{...access,combatLevel:60,zoneIds:['FROSTMARCH'],areaIds:[]}).status,'travel_required');
+
+import {SPECIAL_SCOUTING_MISSIONS,specialScoutingCollection} from '../../../backend/src/server/exploration/scouting-special-missions-review';
+assert.equal(b.specialMissions.length,6);assert.equal(b.landmarks.length,6);
+assert.ok(b.specialMissions.every(m=>!m.canDispatch));
+assert.equal(b.specialMissions[0].requirement,'preview_only');assert.equal(b.specialMissions[1].requirement,'discover_route_first');
+assert.ok(SPECIAL_SCOUTING_MISSIONS.every(m=>SCOUT_ROUTES.some(r=>r.released&&r.legacyId===m.routeId&&r.zoneId===m.zoneId)));
+const special=SPECIAL_SCOUTING_MISSIONS[0],landmark={accountId:'a',characterId:'alt',missionId:special.id,landmarkId:special.landmark.id,completionId:'special_01',settled:true,discovered:true};
+assert.equal(specialScoutingCollection('a',[landmark,landmark]).filter(x=>x.discovered).length,1);
+assert.equal(specialScoutingCollection('b',[landmark]).filter(x=>x.discovered).length,0);
+assert.equal(specialScoutingCollection('a',[{...landmark,settled:false}]).filter(x=>x.discovered).length,0);
+assert.equal(specialScoutingCollection('a',[{...landmark,missionId:'other'}]).filter(x=>x.discovered).length,0);
+assert.equal(scoutingBoardReview(state,authority,[],2,200,account,[],[],undefined,[landmark]).landmarks[0].name,special.landmark.name);

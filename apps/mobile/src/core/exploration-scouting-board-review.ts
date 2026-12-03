@@ -6,8 +6,9 @@ import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from 
 import {explorationDiscoveryCollection} from './exploration-discovery-review';
 import type {AccountExploration} from './exploration-account-review';
 import {SCOUTING_ELITES,scoutingEliteAccessReview,type EliteDiscoveryEvidence,type EliteCharacterAccess} from '../../../../backend/src/server/exploration/scouting-elite-review';
+import {SPECIAL_SCOUTING_MISSIONS,specialScoutingCollection,type LandmarkEvidence} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 export const SCOUT_BOARD_RELEASED=false as const;
-export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,receipts:readonly ScoutReceipt[],pensLevel:number,now:number,account?:AccountExploration,claimedCollectionIds:readonly string[]=[],eliteEvidence:readonly EliteDiscoveryEvidence[]=[],eliteAccess?:EliteCharacterAccess){
+export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,receipts:readonly ScoutReceipt[],pensLevel:number,now:number,account?:AccountExploration,claimedCollectionIds:readonly string[]=[],eliteEvidence:readonly EliteDiscoveryEvidence[]=[],eliteAccess?:EliteCharacterAccess,landmarkEvidence:readonly LandmarkEvidence[]=[]){
  const camp=scoutingCampOverview(state,authority,receipts,pensLevel,now);
  const routes=SCOUT_ROUTES.filter(r=>r.released).map(r=>{
   const discovered=state.discoveredRouteIds.includes(r.legacyId),retained=!discovered&&scoutingPrerequisiteMet(state,r.legacyId);
@@ -24,6 +25,12 @@ export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,re
  const campActive=(authority.campAssignments??[]).filter(a=>a.accountId===state.accountId&&a.status==='active').map(a=>({id:a.assignmentId,name:missions.find(m=>m.id===a.missionId)?.name??a.missionId,remainingMs:Math.max(0,a.endsAt-now),claimable:a.endsAt<=now&&a.characterId===state.characterId,otherCharacter:a.characterId!==state.characterId,kind:'camp' as const}));
  const collection=account?.accountId===state.accountId?explorationDiscoveryCollection(account,claimedCollectionIds):undefined;
  const elites=SCOUTING_ELITES.map(e=>{const access=scoutingEliteAccessReview(e.id,state.accountId,state.characterId,eliteEvidence,eliteAccess);return {id:e.id,region:e.region,zoneId:e.zoneId,routeId:e.routeId,requiredExplorationLevel:e.explorationLevel,requiredCombatLevel:e.combatLevel,name:access.status==='undiscovered'?null:e.name,location:access.status==='undiscovered'?null:e.location,status:access.status,mayEnter:access.mayEnter};});
- return {elites,collection,released:SCOUT_BOARD_RELEASED,level:state.explorationLevel,xp:state.explorationXp,gatheringBonus:explorationGatheringSpeedBonus(state.explorationLevel),speedBonus:explorationScoutingSpeedMultiplier(state.explorationLevel)-1,camp,routes,missions,active:[...active,...campActive]};
+ const specialMissions=SPECIAL_SCOUTING_MISSIONS.map(m=>{
+  const mapped=routes.some(r=>r.id==='scout2:'+m.routeId&&r.discovered);
+  const requirement=!mapped?'discover_route_first':state.explorationLevel<m.level?'exploration_level':pensLevel<m.camp?'camp_level':camp.free===0?'camp_full':'preview_only';
+  return {id:m.id,name:m.name,region:m.zoneId,requiredLevel:m.level,durationMs:m.minutes*60000,minimumCamp:m.camp,goldCost:m.gold,materials:m.materials,requirement,canDispatch:false as const};
+ });
+ const landmarks=specialScoutingCollection(state.accountId,landmarkEvidence);
+ return {specialMissions,landmarks,elites,collection,released:SCOUT_BOARD_RELEASED,level:state.explorationLevel,xp:state.explorationXp,gatheringBonus:explorationGatheringSpeedBonus(state.explorationLevel),speedBonus:explorationScoutingSpeedMultiplier(state.explorationLevel)-1,camp,routes,missions,active:[...active,...campActive]};
 }
 export type ScoutingBoardReview=ReturnType<typeof scoutingBoardReview>;

@@ -5,6 +5,7 @@ const {readFileSync,writeFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const build='../.equipment-v2-foundation-build/backend/src/server/';
+const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
 const {loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
 const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
@@ -29,6 +30,11 @@ async function main(){
   const q=(s,a=[])=>db.query(s,a);
   await q('insert into eq2_save_qa.assembly_materials select id from eq2_starter_qa.materials');
   const registered=new Set((await q('select id from eq2_save_qa.assembly_materials')).rows.map(r=>r.id)),totals=new Map();
+  assert.equal(SPECIAL_SCOUTING_MISSIONS.length,6);
+  for(const mission of SPECIAL_SCOUTING_MISSIONS)for(const reward of mission.materials){
+   assert.ok(registered.has(reward.itemId),'Unregistered special mission material '+reward.itemId);
+   assert.ok(Number.isSafeInteger(reward.quantity)&&reward.quantity>0);
+  }
   for(const {terms:t} of stage.recipes)for(const i of t.inputs){
    assert(registered.has(i.itemId),'Unregistered '+i.itemId);
    totals.set(i.itemId,(totals.get(i.itemId)??0)+i.quantity);

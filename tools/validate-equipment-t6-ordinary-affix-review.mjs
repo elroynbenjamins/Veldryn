@@ -12,6 +12,15 @@ function audit(d,source){
  check(x.ranges.length===6&&x.ranges.every((q,i,a)=>q.tier===i+1&&Number.isSafeInteger(q.minBps)&&Number.isSafeInteger(q.maxBps)&&q.minBps>0&&q.maxBps>=q.minBps&&(!i||q.minBps>=a[i-1].minBps&&q.maxBps>a[i-1].maxBps)),'ranges '+x.id);
  check(x.t6SingleChannelRawUpperEnvelopeBps===x.slots.length*x.ranges[5].maxBps,'envelope '+x.id);
  }
+ const policy=d.policy.specialization;
+ check(policy.minimaUnchanged&&policy.oneSameStatPerPhysicalItem&&policy.noUniversalHardCapChange&&policy.rollDistributionPending&&policy.healingAliasesCannotDoubleApply,'specialization guardrails');
+ check(d.supersedes.previousRanges.length===15,'prior range coverage');
+ for(const x of d.channels){
+  const prior=d.supersedes.previousRanges.find(y=>y.id===x.id);
+  check(prior&&prior.ranges.length===6&&x.previousT6SingleChannelRawUpperEnvelopeBps===prior.t6SingleChannelRawUpperEnvelopeBps,'prior '+x.id);
+  check(x.ranges.every((q,i)=>q.minBps===prior?.ranges[i]?.minBps&&q.maxBps>prior?.ranges[i]?.maxBps&&q.maxBps===Math.round(policy.maxCeilingByChannelBps[x.id]*policy.ceilingIndexByUnit[x.unit][i]/100/5)*5),'wider range '+x.id);
+  check(x.t6SingleChannelRawUpperEnvelopeBps>x.previousT6SingleChannelRawUpperEnvelopeBps,'higher specialization '+x.id);
+ }
  return errors;
 }
 const load=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');

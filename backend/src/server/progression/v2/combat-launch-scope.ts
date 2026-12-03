@@ -9,7 +9,7 @@ import {SUNSCAR_BOSSES_V20} from '../../content/sunscar-region-v20';
 export const COMBAT_LAUNCH_SCOPE_V2='combat-v2-launch60-frost-wyrm' as const;
 export const COMBAT_REGION_RANGES_V2=Object.freeze([
  {id:'ASTERFALL',min:1,max:25},
- {id:'SUNSCAR',min:25,max:45},
+ {id:'SUNSCAR',min:26,max:45},
  {id:'FROSTMARCH',min:45,max:60},
 ] as const);
 /** Chapter IV shares level 60 as its future entry checkpoint; not launch content. */

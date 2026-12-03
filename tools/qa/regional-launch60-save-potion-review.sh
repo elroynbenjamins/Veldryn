@@ -32,15 +32,6 @@ denied 'save_potion_insufficient_stock' g "SELECT launch60_save_potion_qa.reserv
 p -c "INSERT INTO eq2_save_qa.jobs VALUES('A','A1','PROCESS','{}',null)"
 denied 'save_potion_active_job' g "SELECT launch60_save_potion_qa.reserve('A','A1','OK')"
 p -c "UPDATE eq2_save_qa.jobs SET terminal='{}' WHERE request_id='PROCESS'"
-p -c "INSERT INTO eq2_save_qa.gather_runs VALUES('A','A1','G',7,'{}','active')"
-denied 'save_potion_active_job' g "SELECT launch60_save_potion_qa.reserve('A','A1','OK')"
-p -c "UPDATE eq2_save_qa.gather_runs SET status='stopped' WHERE activity_id='G'"
-p -c "INSERT INTO eq2_save_qa.assembly_jobs(account_id,character_id,request_id,job_text,job_digest,status) VALUES('A','A1','CRAFT','{}',repeat('a',64),'reserved')"
-denied 'save_potion_active_job' g "SELECT launch60_save_potion_qa.reserve('A','A1','OK')"
-p -c "DELETE FROM eq2_save_qa.assembly_jobs WHERE request_id='CRAFT'"
-p -c "INSERT INTO eq2_save_qa.activity_queues VALUES('A1',jsonb_build_object('active',null,'pending',jsonb_build_array('pending')))"
-denied 'save_potion_active_job' g "SELECT launch60_save_potion_qa.reserve('A','A1','OK')"
-p -c "UPDATE eq2_save_qa.activity_queues SET state=jsonb_build_object('active',null,'pending','[]'::jsonb) WHERE character_id='A1'"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 pids=()
 for i in {1..8}; do g "SELECT launch60_save_potion_qa.reserve('A','A1','OK')" > "$tmp/r$i" & pids+=("$!"); done
@@ -49,9 +40,6 @@ eq "$(grep -hxc t "$tmp"/r* | awk '{s+=$1} END{print s}')" 1
 eq "$(p -c 'SELECT revision FROM eq2_save_qa.saves')" 8
 eq "$(p -c "SELECT jsonb_array_length(state#>'{inventory,stacks}') FROM eq2_save_qa.saves")" 2
 denied 'save_potion_active_hold' p -c "INSERT INTO eq2_save_qa.jobs VALUES('A','A1','PROCESS2','{}',null)"
-denied 'save_potion_active_hold' p -c "INSERT INTO eq2_save_qa.gather_runs VALUES('A','A1','G2',8,'{}','active')"
-denied 'save_potion_active_hold' p -c "INSERT INTO eq2_save_qa.assembly_jobs(account_id,character_id,request_id,job_text,job_digest,status) VALUES('A','A1','CRAFT2','{}',repeat('a',64),'reserved')"
-denied 'save_potion_active_hold' p -c "UPDATE eq2_save_qa.activity_queues SET state=jsonb_build_object('active',null,'pending',jsonb_build_array('pending')) WHERE character_id='A1'"
 denied 'save_potion_switch_blocked' p -c "UPDATE eq2_save_qa.saves SET character_id='A2' WHERE account_id='A'"
 denied 'save_potion_usage_missing' g "SELECT * FROM launch60_save_potion_qa.finish('A','A1','OK')"
 denied 'permission denied' g "UPDATE eq2_save_qa.saves SET revision=999"

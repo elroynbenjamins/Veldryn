@@ -6,9 +6,10 @@ import type {CombatInput,CombatResult} from '../../types';
 import {simulateCombat} from '../../engine';
 import {issueEnemyV2EngineAuthority,enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {ENEMY_V2_RULESET} from '../../enemy-v2-prototype';
-import {COMPLETION_BOSSES_REVIEW_V2,type CompletionBossIdV2} from './regional-completion-boss-review';
+import type {CompletionBossIdV2} from './regional-completion-boss-review';
+import {completionReviewProfile,completionQuestBindingValid,type CompletionReviewRuleset} from './regional-completion-launch-policy';
 import type {CompletionVictoryEvidenceV2} from './regional-completion-ledger-review';
-type Reservation={accountId:string;characterId:string;actorId:string;receiptId:string;bossId:CompletionBossIdV2;inputDigest:string;startedAtMs:number;revision:number};
+type Reservation={accountId:string;characterId:string;actorId:string;receiptId:string;bossId:CompletionBossIdV2;inputDigest:string;startedAtMs:number;revision:number;ruleset?:CompletionReviewRuleset;prerequisiteQuestId?:string;prerequisiteReceiptId?:string};
 const digest=enemyV2SnapshotDigest;
 export function completionEventDigestReviewV2(result:CombatResult){
  // Each event is canonicalized separately, then folded in order; no truncation
@@ -21,14 +22,15 @@ export function completionEventDigestReviewV2(result:CombatResult){
 }
 export function replayRegionalCompletionReceiptReviewV2(reservation:Readonly<Reservation>,input:CombatInput,
  verifyReservation:(r:Readonly<Reservation>)=>boolean):Readonly<CompletionVictoryEvidenceV2>{
- const p=COMPLETION_BOSSES_REVIEW_V2.find(b=>b.id===reservation.bossId);
+ const ruleset=reservation.ruleset??'completion-v2-review';
+ const p=completionReviewProfile(reservation.bossId,ruleset);
  const actor=input.players[0],enemy=input.enemies[0];
- if(!p||!reservation.accountId||!reservation.characterId||!reservation.receiptId||
+ if(!p||!completionQuestBindingValid(p.requiredQuest,reservation.prerequisiteQuestId,reservation.prerequisiteReceiptId)||!reservation.accountId||!reservation.characterId||!reservation.receiptId||
   !Number.isSafeInteger(reservation.revision)||reservation.revision<1||
   !Number.isSafeInteger(reservation.startedAtMs)||reservation.startedAtMs<=0||
   input.players.length!==1||input.enemies.length!==1||input.initialPlayerState!==undefined||
   input.enemyDamageProfile!==undefined||!actor||actor.team!=='players'||actor.combatV2?.version!==2||
-  actor.id!==reservation.actorId||actor.level<p.level||!enemy||enemy.team!=='enemies'||
+  actor.id!==reservation.actorId||!Number.isSafeInteger(actor.level)||actor.level<p.level||actor.level>p.cap||!enemy||enemy.team!=='enemies'||
   enemy.id!==p.id||enemy.level!==p.level||enemy.boss!==true||digest(input)!==reservation.inputDigest)
   throw Error('completion_engine_reservation_mismatch');
  const frozen=Object.freeze({...reservation});
@@ -48,6 +50,6 @@ export function replayRegionalCompletionReceiptReviewV2(reservation:Readonly<Res
   throw Error('completion_engine_not_terminal_victory');
  return Object.freeze({accountId:frozen.accountId,characterId:frozen.characterId,receiptId:frozen.receiptId,
   bossId:frozen.bossId,levelAtStart:actor.level,inputDigest:frozen.inputDigest,eventDigest:completionEventDigestReviewV2(result),
-  kind:'regional_completion',ruleset:'completion-v2-review',reason:'victory',victory:true,
+  kind:'regional_completion',ruleset,...(p.requiredQuest===null?{}:{prerequisiteQuestId:frozen.prerequisiteQuestId,prerequisiteReceiptId:frozen.prerequisiteReceiptId}),reason:'victory',victory:true,
   enemyHp:result.enemies[0].hp,playerHp:result.players[0].hp,completedAtMs});
 }

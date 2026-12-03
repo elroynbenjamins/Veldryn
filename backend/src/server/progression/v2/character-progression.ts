@@ -6,12 +6,11 @@
  * All events supplied to this module must originate from trusted server settlements;
  * callers must persist event IDs atomically before applying XP.
  */
+import {combatLevelFromXpV2} from './combat-xp-curve';
+
 export const OVERALL_PROGRESSION_VERSION_V2 = 1 as const;
 export const OVERALL_CHARACTER_LEVEL_CAP_V2 = 100 as const;
 export const PROFESSION_LEVEL_CAP_V2 = 100 as const;
-/** Historical general career-tier licence proposal. Not the exact level for
- * a resource, tool, or processing recipe; the core-entry review separates
- * these concepts. Retained for old entitlement/cutover audits. */
 export const PROFESSION_TIER_FLOORS_V2 = [1, 12, 24, 36, 48, 60, 72, 84, 96] as const;
 
 export const PROFESSION_IDS_V2 = [
@@ -86,9 +85,6 @@ export function projectCharacterProgressionV2(source: TrustedCharacterProgressio
     professionLevels,
   };
 }
-/** General historical career-licence check only. Never apply this as an
- * additional gate to an independently authored exact resource or recipe. */
-import {combatLevelFromXpV2} from './combat-xp-curve';
 /** Explicit opt-in for the hidden 2.0 combat curve. Existing legacy-level callers remain unchanged. */
 export function projectXpDerivedCharacterProgressionV2(source: Omit<TrustedCharacterProgressionV2,'combatLevel'>&{readonly combatLifetimeXp:number}):ProjectedCharacterProgressionV2{
  return projectCharacterProgressionV2({...source,combatLevel:combatLevelFromXpV2(source.combatLifetimeXp)});

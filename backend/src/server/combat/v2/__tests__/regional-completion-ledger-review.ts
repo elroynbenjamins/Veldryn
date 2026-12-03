@@ -1,20 +1,20 @@
 /** Private, pure progression contract. Not a DB migration or runtime authority.
  * Caller must load evidence from authenticated, server-owned storage.
  * Never accept evidence, ledger or verifier from a client. */
-import {COMPLETION_BOSSES_REVIEW_V2,type CompletionBossIdV2} from './regional-completion-boss-review';
+import type {CompletionBossIdV2} from './regional-completion-boss-review';
+import {completionReviewProfile,completionQuestBindingValid,type CompletionReviewRuleset} from './regional-completion-launch-policy';
 type Chapter='asterfall'|'sunscar'|'frostmarch'|'region4';
 type Identity={accountId:string;characterId:string};
 export type CompletionVictoryEvidenceV2={accountId:string;characterId:string;receiptId:string;bossId:CompletionBossIdV2;
  kind:'regional_completion';levelAtStart:number;inputDigest:string;eventDigest:string;
  reason:'victory'|'wipe'|'timeout';victory:boolean;enemyHp:number;playerHp:number;completedAtMs:number;
- ruleset:'completion-v2-review'};
+ ruleset:CompletionReviewRuleset;prerequisiteQuestId?:string;prerequisiteReceiptId?:string};
 export type LegacyCompletionEvidenceV2={accountId:string;characterId:string;source:'legacy_story_state'|'legacy_regional_receipt';
  sourceId:string;bossId:CompletionBossIdV2;victory:boolean};
 type Entry={bossId:CompletionBossIdV2;sourceId:string;source:'v2_receipt'|'legacy_story_state'|'legacy_regional_receipt'};
 export type CompletionLedgerReviewV2=Identity&{entries:readonly Entry[];legacyTravel:readonly Chapter[]};
 const hex=(s:string)=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
 const own=(a:Identity,b:Identity)=>a.accountId===b.accountId&&a.characterId===b.characterId;
-const profile=(id:CompletionBossIdV2)=>COMPLETION_BOSSES_REVIEW_V2.find(p=>p.id===id);
 export function createCompletionLedgerReviewV2(identity:Identity,verifiedExistingTravel:readonly Chapter[]=[]):CompletionLedgerReviewV2{
  if(!identity.accountId||!identity.characterId||verifiedExistingTravel.some(c=>!['asterfall','sunscar','frostmarch'].includes(c)))throw Error('invalid_completion_identity_or_travel');
  return {...identity,entries:[],legacyTravel:[...new Set(verifiedExistingTravel)]};
@@ -35,10 +35,11 @@ function append(ledger:CompletionLedgerReviewV2,e:Entry){
  const duplicate=ledger.entries.some(x=>x.bossId===e.bossId);
  return {ledger:{...ledger,entries:[...ledger.entries,e]},duplicate,grant:false as const};
 }
-export function reviewCompletionVictoryV2(ledger:CompletionLedgerReviewV2,e:CompletionVictoryEvidenceV2,verify:(e:Readonly<CompletionVictoryEvidenceV2>)=>boolean){
- const p=profile(e.bossId);
- if(!p||!own(ledger,e)||!e.receiptId||e.kind!=='regional_completion'||e.ruleset!=='completion-v2-review'||
-  !Number.isSafeInteger(e.levelAtStart)||e.levelAtStart<p.level||!hex(e.inputDigest)||!hex(e.eventDigest)||
+export function reviewCompletionVictoryV2(ledger:CompletionLedgerReviewV2,e:CompletionVictoryEvidenceV2,verify:(e:Readonly<CompletionVictoryEvidenceV2>)=>boolean,expectedRuleset:CompletionReviewRuleset='completion-v2-review'){
+ const p=completionReviewProfile(e.bossId,expectedRuleset);
+ if(!p||!own(ledger,e)||!e.receiptId||e.kind!=='regional_completion'||e.ruleset!==expectedRuleset||
+  !completionQuestBindingValid(p.requiredQuest,e.prerequisiteQuestId,e.prerequisiteReceiptId)||
+  !Number.isSafeInteger(e.levelAtStart)||e.levelAtStart<p.level||e.levelAtStart>p.cap||!hex(e.inputDigest)||!hex(e.eventDigest)||
   !Number.isSafeInteger(e.completedAtMs)||e.completedAtMs<=0||e.reason!=='victory'||e.victory!==true||
   e.enemyHp!==0||!Number.isFinite(e.playerHp)||e.playerHp<=0)throw Error('invalid_completion_victory');
  const frozen=Object.freeze({...e});

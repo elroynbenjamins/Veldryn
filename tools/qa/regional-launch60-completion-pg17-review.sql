@@ -24,7 +24,7 @@ CREATE TABLE launch60_completion_review.terminal_fixture (
  ruleset text NOT NULL CHECK(ruleset IN ('completion-v2-review','completion-v2-launch60-review')),
  prerequisite_quest_id text, prerequisite_receipt_id text,
  reason text NOT NULL CHECK(reason IN ('victory','wipe','timeout')),
- victory boolean NOT NULL, enemy_hp double precision NOT NULL, player_hp double precision NOT NULL,
+ victory boolean NOT NULL, enemy_hp integer NOT NULL, player_hp integer NOT NULL,
  completed_at_ms bigint NOT NULL CHECK(completed_at_ms BETWEEN 1 AND 9007199254740991),
  FOREIGN KEY(account_id,character_id) REFERENCES launch60_completion_review.owner_fixture(account_id,character_id),
  UNIQUE(receipt_id,account_id,character_id,boss_id,input_digest,event_digest)
@@ -73,7 +73,6 @@ BEGIN
  SELECT * INTO v FROM launch60_completion_review.terminal_fixture t WHERE t.receipt_id=p_receipt;
  IF NOT FOUND THEN RAISE EXCEPTION 'completion_receipt_not_found'; END IF;
  IF v.account_id<>p_account OR v.character_id<>p_character OR NOT v.victory OR v.reason<>'victory' OR v.enemy_hp<>0 OR v.player_hp<=0
- OR v.player_hp::text IN ('NaN','Infinity','-Infinity') OR v.enemy_hp::text IN ('NaN','Infinity','-Infinity')
  OR v.ruleset <> 'completion-v2-launch60-review'
  OR v.level_at_start > 60
  OR v.level_at_start < (CASE v.boss_id WHEN 'FALLEN_KNIGHT' THEN 25 WHEN 'BOSS_002' THEN 45 ELSE 60 END)

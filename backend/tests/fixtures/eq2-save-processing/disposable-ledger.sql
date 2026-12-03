@@ -8,33 +8,10 @@ create table eq2_save_qa.saves(account_id text primary key references eq2_save_q
 create table eq2_save_qa.wallets(character_id text primary key references eq2_save_qa.characters(id),gold bigint not null check(gold between 0 and 9007199254740991),smithing_xp bigint not null check(smithing_xp between 0 and 9007199254740991),tailoring_xp bigint not null check(tailoring_xp between 0 and 9007199254740991),overall_xp bigint not null check(overall_xp between 0 and 9007199254740991));
 create table eq2_save_qa.jobs(account_id text not null,character_id text not null,request_id text not null,job jsonb not null check(jsonb_typeof(job)='object'),terminal jsonb check(terminal is null or jsonb_typeof(terminal)='object'),primary key(account_id,request_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
 create unique index eq2_save_qa_one_active_job on eq2_save_qa.jobs(character_id) where terminal is null;
-alter table eq2_save_qa.wallets add column mining_xp bigint not null default 0 check(mining_xp between 0 and 9007199254740991),add column woodcutting_xp bigint not null default 0 check(woodcutting_xp between 0 and 9007199254740991),add column herbalism_xp bigint not null default 0 check(herbalism_xp between 0 and 9007199254740991);
-create table eq2_save_qa.gather_access(character_id text not null references eq2_save_qa.characters(id),node_id text not null,safe_route_verified boolean not null,primary key(character_id,node_id));
-create table eq2_save_qa.gather_runs(account_id text not null,character_id text not null,activity_id text not null,start_revision bigint not null check(start_revision>=0),run jsonb not null check(jsonb_typeof(run)='object'),status text not null check(status in ('active','stopped')),primary key(account_id,activity_id),foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id));
-create unique index eq2_save_qa_one_active_gather on eq2_save_qa.gather_runs(character_id) where status='active';
-create table eq2_save_qa.gather_receipts(account_id text not null,activity_id text not null,run_revision bigint not null check(run_revision>=0),receipt jsonb not null check(jsonb_typeof(receipt)='object'),primary key(account_id,activity_id,run_revision),foreign key(account_id,activity_id) references eq2_save_qa.gather_runs(account_id,activity_id));
-alter table eq2_save_qa.gather_access enable row level security;
-alter table eq2_save_qa.gather_runs enable row level security;
-alter table eq2_save_qa.gather_receipts enable row level security;
 alter table eq2_save_qa.accounts enable row level security;
 alter table eq2_save_qa.characters enable row level security;
 alter table eq2_save_qa.saves enable row level security;
 alter table eq2_save_qa.wallets enable row level security;
 alter table eq2_save_qa.jobs enable row level security;
-alter table eq2_save_qa.accounts add column queue_capacity integer not null default 2 check(queue_capacity in (2,3));
-create table eq2_save_qa.activity_queues(character_id text primary key references eq2_save_qa.characters(id),state jsonb not null check(jsonb_typeof(state)='object'));
-create table eq2_save_qa.activity_queue_entries(character_id text not null references eq2_save_qa.characters(id),entry_id text not null,expected_revision bigint not null check(expected_revision>=0),entry jsonb not null,primary key(character_id,entry_id));
-create table eq2_save_qa.activity_queue_receipts(character_id text not null references eq2_save_qa.characters(id),request_id text not null,expected_revision bigint not null check(expected_revision>=0),receipt jsonb not null,primary key(character_id,request_id));
-alter table eq2_save_qa.activity_queues enable row level security;
-alter table eq2_save_qa.activity_queue_entries enable row level security;
-alter table eq2_save_qa.activity_queue_receipts add column operation text not null default 'advance' check(operation in ('advance','edit')),add column fingerprint text,add check((operation='advance' and fingerprint is null) or (operation='edit' and fingerprint is not null));
-alter table eq2_save_qa.activity_queue_receipts enable row level security;
--- QA-only source proof; production must verify authenticated grant and custody.
-create table eq2_save_qa.gather_tool_proofs(character_id text not null references eq2_save_qa.characters(id),skill text not null check(skill in ('mining','woodcutting','fishing')),tier integer not null check(tier between 1 and 4),item_id text not null,copy_id text,source_roll jsonb,primary key(character_id,skill,tier),check((copy_id is null and source_roll is null) or (copy_id is not null and jsonb_typeof(source_roll)='object')));
-create unique index eq2_save_qa_unique_tool_proof on eq2_save_qa.gather_tool_proofs(copy_id) where copy_id is not null;
-alter table eq2_save_qa.gather_tool_proofs enable row level security;
--- Explicit disposable source registration; never use a client-supplied rare ID.
-create table eq2_save_qa.gather_rare_sources(node_id text primary key,item_id text not null,catalogue_blob text not null check(length(catalogue_blob)=40));
-alter table eq2_save_qa.gather_rare_sources enable row level security;
 revoke all on all tables in schema eq2_save_qa from public;
 commit;

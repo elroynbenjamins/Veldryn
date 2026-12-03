@@ -320,9 +320,9 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
     :next.kind==='exploration'
      ?startExploration(launch,next.targetId,nowMs)
      :next.kind==='alchemy'
-      ?beginAlchemyBatch(launch,next.targetId,nowMs)
+      ?beginAlchemyBatch(launch,next.targetId,nowMs,next.craftBatchCount)
       :next.kind==='processing'
-       ?beginProcessingBatch(launch,next.targetId,nowMs)
+       ?beginProcessingBatch(launch,next.targetId,nowMs,next.craftBatchCount)
      :startGathering(launch,next.targetId,nowMs);
   if(next.kind==='combat'&&state.character!.activityQueueCombatRecovery){
    const firstCycle=combatRuntimeDetails(started,next.targetId).killCycleSeconds;

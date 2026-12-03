@@ -7,6 +7,7 @@ import {authorizePartySyncV2,type PartySyncAuthorityV2} from './v2/party-sync-au
 import type {SyncStatV2} from './v2/party-synchronization';
 import {CRITICAL_SUPPORT_HP_V2,supportV2,tankV2,damageV2,emergencySupportRankV2,supportTargetsV2,incomingBossPressureV2,predictiveShieldTargetsV2,ordinaryHealSufficientV2,tankProtectionDecisionV2,damageTacticsV2,pureSingleHealV2,coordinatedHealV2,redundantPureShieldV2,sequenceDamageActionV2} from './v2/tactical-ai';
 import {EquipmentTraitRuntimeV2} from './v2/equipment-trait-engine-runtime';
+import {soloPotionReviewPlanV2,type SoloPotionReviewV2} from './v2/solo-potion-review';
 import {authorizeChoiceEngineV2,choiceDamageMultiplierV2,type ChoiceEngineAuthority} from './v2/choice-progression-engine-authority';
 import {authorizeEq2PrivateHitQaV22,type Eq2PrivateHitAuthorityV22} from './v2/equipment-private-hit-qa-v22';
 import {authorizePrivateDamageGemReviewV2,type PrivateDamageGemAuthorityV2} from './v2/effect-gem-private-damage-authority';
@@ -53,25 +54,29 @@ export interface ServerCombatAuthoritiesV2 {
  readonly privateDamageGem?:PrivateDamageGemAuthorityV2;
  /** Hidden choice review only; never supplied by public gameplay. */
  readonly choice?:ChoiceEngineAuthority;
+ /** Private solo balance only; never part of CombatInput or a public route. */
+ readonly soloPotionReview?:SoloPotionReviewV2;
 }
 export function simulateCombatWithServerAuthoritiesV2(
  input:CombatInput,authorities:ServerCombatAuthoritiesV2,
 ):CombatResult{
  if(!authorities||typeof authorities!=='object'||Array.isArray(authorities)||
-   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice'].includes(key)))
+   Object.keys(authorities).some(key=>!['enemy','equipmentTrait','dungeonReward','privateHit','partySync','aiPolicy','rngReviewPolicy','privateDamageGem','choice','soloPotionReview'].includes(key)))
   throw Error('combat_v2_unknown_authority_channel');
  if(authorities.aiPolicy!==undefined&&authorities.aiPolicy!=='tactical'&&authorities.aiPolicy!=='authored-priority')
   throw Error('combat_v2_unknown_ai_policy');
  return simulateCombat(input,authorities.enemy,authorities.equipmentTrait,
-  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice);
+  authorities.dungeonReward,authorities.privateHit,authorities.partySync,authorities.aiPolicy,authorities.rngReviewPolicy,authorities.privateDamageGem,authorities.choice,authorities.soloPotionReview);
 }
 
 /** Optional server-issued second parameter is never parsed from CombatInput JSON. */
-export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority): CombatResult {
+export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2EngineAuthority, equipmentTraitAuthority?:EquipmentV2TraitEngineAuthority, dungeonRewardAuthority?:DungeonRewardEngineAuthorityV2, eq2PrivateHitAuthority?:Eq2PrivateHitAuthorityV22, partySyncAuthority?:PartySyncAuthorityV2, reviewAiPolicy?:'tactical'|'authored-priority', rngReviewPolicy?:ActionStreamRngReviewPolicy,privateDamageGemAuthority?:PrivateDamageGemAuthorityV2, choiceAuthority?:ChoiceEngineAuthority,soloPotionReview?:SoloPotionReviewV2): CombatResult {
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
   if(choiceAuthority!==undefined&&(dungeonRewardAuthority!==undefined||eq2PrivateHitAuthority!==undefined||partySyncAuthority!==undefined||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined))
     throw Error('combat_v2_mixed_choice_review_authority');
   const choiceProfiles=authorizeChoiceEngineV2(input,choiceAuthority);
+  // Choice profiles include enemies as well as players; a solo boss has two.
+  const potionReview=soloPotionReviewPlanV2(input,soloPotionReview,choiceAuthority!==undefined&&input.players.length===1&&input.enemies.length===1&&choiceProfiles.size===2&&choiceProfiles.has(input.players[0].id)&&choiceProfiles.has(input.enemies[0].id));
   const enemyV2Effects=authorizeEnemyV2EngineExecution(input,enemyV2Authority);
   // No token -> no equipment trait runtime actions, preserving every legacy
   // and previously compiled V2 run. Exact-token validation is server-owned.
@@ -603,6 +608,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       if(source.hp<=0){source.alive=false;source.downed=source.definition.team==='players';events.push({atMs:now,type:source.downed?'down':'death',targetId:source.definition.id,actorId:owner.definition.id,abilityId:'COMPANION_REFLECT'});}
     }
     if(target.reflectiveShields)target.reflectiveShields=target.reflectiveShields.filter(s=>s.remaining>0);
+    // Private QA only. Heal after a nonlethal incoming HP hit, without class/gem/trait procs.
+    potionReview?.afterIncomingHit(now,source,target,dealt,events);
     if(target.hp<=0&&target.alive){
       const kill=privateDamageGem?.onOriginalKill(now,source,target,abilityId,privateOriginalLethal);
       if(kill){

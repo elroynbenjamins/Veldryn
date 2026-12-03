@@ -56,3 +56,13 @@ assert.equal(specialScoutingCollection('b',[landmark]).filter(x=>x.discovered).l
 assert.equal(specialScoutingCollection('a',[{...landmark,settled:false}]).filter(x=>x.discovered).length,0);
 assert.equal(specialScoutingCollection('a',[{...landmark,missionId:'other'}]).filter(x=>x.discovered).length,0);
 assert.equal(scoutingBoardReview(state,authority,[],2,200,account,[],[],undefined,[landmark]).landmarks[0].name,special.landmark.name);
+
+import {specialScoutingMilestones} from '../../../backend/src/server/exploration/scouting-special-missions-review';
+const allLandmarks=SPECIAL_SCOUTING_MISSIONS.map((m,i)=>({accountId:'a',characterId:'alt',missionId:m.id,landmarkId:m.landmark.id,completionId:'special_'+i,settled:true,discovered:true}));
+const partialMilestones=specialScoutingMilestones('a',allLandmarks.slice(0,2));
+assert.equal(partialMilestones.region[0].complete,true);assert.equal(partialMilestones.region[1].complete,false);assert.equal(partialMilestones.realm.complete,false);
+const completeMilestones=specialScoutingMilestones('a',[...allLandmarks,...allLandmarks]);
+assert.equal(completeMilestones.realm.count,6);assert.ok(completeMilestones.region.every(r=>r.eligible));
+assert.equal(completeMilestones.realm.eligible,true);assert.equal(completeMilestones.realm.rewardGranted,false);
+assert.equal(specialScoutingMilestones('a',allLandmarks,[completeMilestones.realm.id]).realm.eligible,false);
+assert.equal(specialScoutingMilestones('other',allLandmarks,[completeMilestones.realm.id]).realm.claimed,false);

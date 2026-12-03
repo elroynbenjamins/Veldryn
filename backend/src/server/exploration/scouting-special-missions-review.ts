@@ -19,3 +19,22 @@ export function specialScoutingCollection(accountId:string,evidence:readonly Lan
   return {id:m.landmark.id,region:m.region,kind:m.landmark.kind,discovered:found,name:found?m.landmark.name:null,description:found?m.landmark.description:null,rewardGranted:false as const};
  });
 }
+
+/** Cosmetic title candidates only; no stats, duplicate XP, or ownership grant.
+ * Eligible milestones derive exclusively from settled account landmark evidence. */
+const landmarkTitles=[
+ {id:'asterfall',region:'ASTERFALL',title:'Keeper of Asterfall Trails'},
+ {id:'sunscar',region:'SUNSCAR',title:'Secrets of the Sands'},
+ {id:'frostmarch',region:'FROSTMARCH',title:'Keeper of the Frozen Paths'},
+] as const;
+export function specialScoutingMilestones(accountId:string,evidence:readonly LandmarkEvidence[],claimedIds:readonly string[]=[]){
+ const landmarks=specialScoutingCollection(accountId,evidence);
+ const claimed=new Set(claimedIds);
+ const region=landmarkTitles.map(r=>{
+  const rows=landmarks.filter(l=>l.region===r.region),count=rows.filter(l=>l.discovered).length;
+  const id='scouting2:landmarks:'+r.id+':v1',complete=rows.length>0&&count===rows.length;
+  return {id,title:r.title,region:r.region,count,total:rows.length,complete,claimed:complete&&claimed.has(id),eligible:complete&&!claimed.has(id),rewardGranted:false as const};
+ });
+ const count=landmarks.filter(l=>l.discovered).length,total=landmarks.length,id='scouting2:landmarks:realm:v1',complete=total>0&&count===total;
+ return {region,realm:{id,title:'Keeper of Forgotten Places',count,total,complete,claimed:complete&&claimed.has(id),eligible:complete&&!claimed.has(id),rewardGranted:false as const},released:SPECIAL_SCOUTING_RELEASED};
+}

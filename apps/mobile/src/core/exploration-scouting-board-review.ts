@@ -6,7 +6,7 @@ import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from 
 import {explorationDiscoveryCollection} from './exploration-discovery-review';
 import type {AccountExploration} from './exploration-account-review';
 import {SCOUTING_ELITES,scoutingEliteAccessReview,type EliteDiscoveryEvidence,type EliteCharacterAccess} from '../../../../backend/src/server/exploration/scouting-elite-review';
-import {SPECIAL_SCOUTING_MISSIONS,specialScoutingCollection,type LandmarkEvidence} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
+import {SPECIAL_SCOUTING_MISSIONS,specialScoutingCollection,specialScoutingMilestones,type LandmarkEvidence} from '../../../../backend/src/server/exploration/scouting-special-missions-review';
 export const SCOUT_BOARD_RELEASED=false as const;
 export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,receipts:readonly ScoutReceipt[],pensLevel:number,now:number,account?:AccountExploration,claimedCollectionIds:readonly string[]=[],eliteEvidence:readonly EliteDiscoveryEvidence[]=[],eliteAccess?:EliteCharacterAccess,landmarkEvidence:readonly LandmarkEvidence[]=[]){
  const camp=scoutingCampOverview(state,authority,receipts,pensLevel,now);
@@ -33,6 +33,6 @@ export function scoutingBoardReview(state:ScoutState,authority:ScoutAuthority,re
   return {id:m.id,name:m.name,region:m.zoneId,requiredLevel:m.level,durationMs:m.minutes*60000,minimumCamp:m.camp,goldCost:m.gold,materials:m.materials,requirement,canDispatch:false as const};
  });
  const landmarks=specialScoutingCollection(state.accountId,landmarkEvidence);
- return {specialMissions,landmarks,elites,collection,released:SCOUT_BOARD_RELEASED,level:state.explorationLevel,xp:state.explorationXp,gatheringBonus:explorationGatheringSpeedBonus(state.explorationLevel),speedBonus:explorationScoutingSpeedMultiplier(state.explorationLevel)-1,camp,routes,missions,active:[...active,...campActive]};
+ return {specialMissions,landmarks,landmarkMilestones:specialScoutingMilestones(state.accountId,landmarkEvidence,claimedCollectionIds),elites,collection,released:SCOUT_BOARD_RELEASED,level:state.explorationLevel,xp:state.explorationXp,gatheringBonus:explorationGatheringSpeedBonus(state.explorationLevel),speedBonus:explorationScoutingSpeedMultiplier(state.explorationLevel)-1,camp,routes,missions,active:[...active,...campActive]};
 }
 export type ScoutingBoardReview=ReturnType<typeof scoutingBoardReview>;

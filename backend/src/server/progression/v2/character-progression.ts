@@ -88,6 +88,11 @@ export function projectCharacterProgressionV2(source: TrustedCharacterProgressio
 }
 /** General historical career-licence check only. Never apply this as an
  * additional gate to an independently authored exact resource or recipe. */
+import {combatLevelFromXpV2} from './combat-xp-curve';
+/** Explicit opt-in for the hidden 2.0 combat curve. Existing legacy-level callers remain unchanged. */
+export function projectXpDerivedCharacterProgressionV2(source: Omit<TrustedCharacterProgressionV2,'combatLevel'>&{readonly combatLifetimeXp:number}):ProjectedCharacterProgressionV2{
+ return projectCharacterProgressionV2({...source,combatLevel:combatLevelFromXpV2(source.combatLifetimeXp)});
+}
 export function mayWorkProfessionTierV2(source: TrustedCharacterProgressionV2, professionId: ProfessionIdV2, tier: number): boolean {
   const projection = projectCharacterProgressionV2(source);
   if (!PROFESSION_ID_SET_V2.has(professionId) || !TIERED_PROFESSIONS_V2.has(professionId) ||

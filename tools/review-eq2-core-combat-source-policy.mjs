@@ -53,30 +53,30 @@ for(const file of ['backend/src/server/content/sunscar-region-v20.ts','backend/s
   assert(!regional.has(m[1]));regional.set(m[1],{enemyId:m[1],enemyName:m[2],authoredLevel:+m[3],zoneId:m[4],hooks:[...h[1].matchAll(/'([^']+)'/g)].map(x=>x[1])});
  }
 }
-// Current map, not the historical regional concept's level range.
-// The overlay is an explicitly disabled source proposal, never a travel grant.
-const areasText=read('apps/mobile/src/content/regional-areas.ts');
-const areas=new Map([...areasText.matchAll(/\{id:'(ZONE_\d+)',regionId:'(SUNSCAR|FROSTMARCH)',name:.*?,minLevel:(\d+),maxLevel:(\d+),/g)].map(m=>[m[1],{id:m[1],region:m[2],min:+m[3],max:+m[4]}]));
-assert.equal(areas.size,8);
-const areaAliases=new Map([...areasText.matchAll(/^  (ZONE_\d+):'(ZONE_\d+)'/gm)].map(m=>[m[1],m[2]]));
-assert.equal(areaAliases.get('ZONE_009'),'ZONE_010');
-assert.equal(areaAliases.get('ZONE_014'),'ZONE_015');
-const regionFloor={SUNSCAR:26,FROSTMARCH:51};
-const world=read('apps/mobile/src/content/world-map.ts');
-assert(world.includes("minLevel:zone.id==='SUNSCAR'?26:zone.id==='FROSTMARCH'?51:"));
-assert(world.includes("maxLevel:zone.id==='SUNSCAR'?50:zone.id==='FROSTMARCH'?75:"));
-const access=read('apps/mobile/src/core/world-navigation.ts');
-assert(access.includes('REGION_SCOUT_REQUIREMENTS[zone.id]'));
-assert(access.includes('FIRST_CHAPTER_BOSS_ID'));
-assert(access.includes('retainedRegionalVisit(state,zone)'));
+// Read the consolidated hidden launch policy, not the legacy 1.x map.
+const launchPolicy=read('backend/src/server/progression/v2/combat-launch-balance.ts');
+const scopePolicy=read('backend/src/server/progression/v2/combat-launch-scope.ts');
+assert(scopePolicy.includes("{id:'SUNSCAR',min:25,max:45}"));
+assert(scopePolicy.includes("{id:'FROSTMARCH',min:45,max:60}"));
+assert(scopePolicy.includes("id:'ASHLANDS',min:60,max:75,tier:6,releaseEnabled:false"));
+const areas=new Map([...launchPolicy.matchAll(/\{id:'(ZONE_\d+)',region:'(SUNSCAR|FROSTMARCH)',min:(\d+),max:(\d+)\}/g)].map(m=>[m[1],{id:m[1],region:m[2],min:+m[3],max:+m[4]}]));
+assert.equal(areas.size,10);
+const levels=new Map([...launchPolicy.matchAll(/((?:SUN|FR)MON_\d+):(\d+)/g)].map(m=>[m[1],+m[2]]));
+assert.equal(levels.size,32);
+const hunts=new Map([...launchPolicy.matchAll(/\['([A-Z_]+)','ZONE_\d+',([0-9]+)\]/g)].map(m=>[m[1],+m[2]]));
+assert.equal(hunts.size,24);
+const frost=json('docs/2-0/frostmarch-launch60-source-review-v1.json');
+const frostSources=new Map(frost.sources.map(s=>[s.id,s]));
 function proposedAccess(enemy){
- const currentAreaId=areaAliases.get(enemy.zoneId)??enemy.zoneId;
- const area=areas.get(currentAreaId);assert(area,enemy.zoneId);
- const minimum=Math.max(regionFloor[area.region],area.min,enemy.authoredLevel);
- assert(minimum<=area.max,enemy.enemyId+' outside current area band');
- return {currentAreaId,areaMinLevel:area.min,areaMaxLevel:area.max,
+ const area=areas.get(enemy.zoneId),minimum=levels.get(enemy.enemyId);assert(area&&minimum,enemy.enemyId);
+ assert(minimum>=area.min&&minimum<=area.max&&minimum<60,enemy.enemyId+' outside pre-boss area band');
+ return {currentAreaId:area.id,areaMinLevel:area.min,areaMaxLevel:area.max,
   candidateCharacterLevel:minimum,requiresVerifiedRegionAccess:true,
-  requiresRegisteredEncounter:true,mayAuthorize:false};
+  requiresVerifiedSunscarClear:area.region==='FROSTMARCH',requiresRegisteredEncounter:true,mayAuthorize:false};
+}
+for(const row of rawRows){
+ row.launchCandidateLevel=hunts.get(row.enemyId)??null;
+ row.legacyOnlyOrDeferred=row.zone==='Ashlands';
 }
 // New isolated hook definitions; the old enemy content remains untouched.
 // Ordinary crafting does not consume any of these rare signature identities.
@@ -131,6 +131,7 @@ const rows=ids.map(id=>{
  const maxExpectedKills=candidateChance?largestDemand/candidateChance:null;
  const gatedSources=regionalSources.filter(s=>s.proposedRoll||s.isolatedHookProposal);
  const candidateFloor=gatedSources.length?Math.min(...gatedSources.map(s=>s.access.candidateCharacterLevel)):null;
+ if(d.region==='Frostmarch'){const approved=frostSources.get(id);assert(approved&&approved.candidateCombatFloor===candidateFloor,'launch60 source floor drift '+id);}
  const lateConsumers=candidateFloor===null?[]:consumers.filter(r=>r.wearLevelCandidate<candidateFloor);
  if(rareSignatures.has(id))assert(consumers.every(r=>r.blueprintRequired),'Rare signature leaked into ordinary gear '+id);
  return {id,region:d.region,tier:d.tier,rareSignature:rareSignatures.has(id),legacySources,regionalSources,
@@ -148,9 +149,9 @@ assert.equal(rows.flatMap(r=>r.regionalSources).filter(s=>!s.hookPresent).length
 const allLate=new Set(rows.flatMap(r=>r.recipeDemand.latePieceIds));
 const ordinaryLate=new Set(rows.flatMap(r=>r.recipeDemand.lateOrdinaryPieceIds));
 assert.equal(rows.flatMap(r=>r.regionalSources).filter(s=>s.isolatedHookProposal).length,3);
-const body={version:'eq2-core-combat-source-review-v2',releaseEnabled:false,mayGrant:false,
+const body={version:'eq2-core-combat-source-review-launch60-v3',releaseEnabled:false,mayGrant:false,
  counts:{identities:rows.length,legacyIdentities:5,hookBackedCandidates:10,missingSignatureHooks:3,legacySourceRows:rawRows.length,regionalHookRows:rows.flatMap(r=>r.regionalSources).filter(s=>s.hookPresent).length,missingHookRows:4,isolatedSignatureHookProposals:3,lateCandidatePieces:allLate.size,lateOrdinaryPieces:ordinaryLate.size},
  accessReview:{latePieceIds:[...allLate].sort(),lateOrdinaryPieceIds:[...ordinaryLate].sort(),noAutomaticGateChanges:true},
- limitations:['Existing normalized legacy rates are source references, not an instruction to roll twice.','New rates are proposals; real kill cadence, access, item registration and reward authority are not established.','Candidate access floors use current map area minimums and old enemy levels, not registered enemy unlocks. Never infer authorization from a level floor; actual region, scouting, boss and encounter access must be checked.','Three absent rare signature hooks now have disabled overlay proposals; optional Solar Construct plate hook remains un-authored. No legacy enemy mutation.','No pity policy is introduced; no boss or deferred content is required.'],
+ limitations:['Existing normalized legacy rates are source references, not an instruction to roll twice.','New rates are proposals; real kill cadence, access, item registration and reward authority are not established.','Candidate access floors use the hidden launch60 exact enemy and zone policy, not legacy 25-level geography. Actual registration, boss/scouting access and authority remain unverified.','Three absent rare signature hooks now have disabled overlay proposals; optional Solar Construct plate hook remains un-authored. No legacy enemy mutation.','No pity policy is introduced; no boss or deferred content is required.'],
  rows};
 console.log(JSON.stringify({...body,digest:createHash('sha256').update(JSON.stringify(body)).digest('hex')},null,2));

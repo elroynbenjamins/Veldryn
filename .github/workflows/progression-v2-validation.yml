@@ -34,6 +34,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck and exercise isolated V2 progression policy
         run: pnpm test:progression-v2
+      - name: Verify exact hidden launch60 ranges, XP and Frostmarch sources
+        run: |
+          node dist-progression-v2/server/progression/v2/__tests__/combat-xp-curve.js
+          node ../tools/review-frostmarch-launch60-sources.mjs ../backend/dist-progression-v2/server/progression/v2/combat-launch-balance.js
       - name: Rehearse atomic save-preserving sidecar migration
         run: node tests/eq2-snapshot-migration-sql-disposable.cjs
 

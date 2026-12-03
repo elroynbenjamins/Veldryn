@@ -21,6 +21,10 @@ on:
       - 'tools/audit-enemy-loot-demand-v2.mjs'
       - 'docs/2-0/*material-family-review-v1.json'
       - 'apps/mobile/src/content/monsters.ts'
+      - 'backend/src/server/progression/v2/combat-launch-balance.ts'
+      - 'backend/src/server/progression/v2/combat-launch-scope.ts'
+      - 'docs/2-0/frostmarch-launch60-source-review-v1.json'
+      - 'tools/review-launch60-recipe-floors.mjs'
       - 'apps/mobile/src/content/regional-areas.ts'
       - 'apps/mobile/src/content/world-map.ts'
       - 'apps/mobile/src/core/world-navigation.ts'
@@ -97,6 +101,8 @@ jobs:
           node tools/review-eq2-core-combat-source-policy.mjs /tmp/eq2-individual.json > "$RUNNER_TEMP/eq2-combat-source-repeat.json"
           cmp /tmp/eq2-combat-source-policy.json "$RUNNER_TEMP/eq2-combat-source-repeat.json"
           node -e 'const d=require("/tmp/eq2-combat-source-policy.json"); console.log(JSON.stringify(d.counts,null,2))'
+      - name: Audit launch60 candidate acquisition floors for actual T5 bills
+        run: node tools/review-launch60-recipe-floors.mjs /tmp/eq2-individual.json /tmp/eq2-catalogue.json > /tmp/eq2-launch60-floors.json
       - name: Verify resource and component visual backlog and prioritize by recipe demand
         run: node tools/review-eq2-core-visual-checklist.mjs /tmp/eq2-individual.json
       - name: Reconcile exact launch design against checked-out server crafting manifest

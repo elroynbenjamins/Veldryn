@@ -352,6 +352,22 @@
         "legacyNode": "SUNSCALE_BLOOM",
         "note": "Botanical ingredient; never shell or leather. Existing legacy gathering node at 26, continuity into 2.0 requires verification."
       }
+    },
+    {
+      "id": "EQ2_SOUL_FIBRE",
+      "name": "Soul Fibre",
+      "status": "prior_draft",
+      "family": "plant_fibre",
+      "scarcity": "bulk",
+      "tier": 4,
+      "source": {
+        "kind": "gather_candidate",
+        "skill": "herbalism",
+        "location": "ZONE_007",
+        "level": 34,
+        "candidateNodeId": "EQ2_SOUL_FIBRE_PATCH",
+        "note": "Exact hidden candidate, requires safe route and grant registration."
+      }
     }
   ],
   "components": [
@@ -562,6 +578,17 @@
       },
       "output": 1,
       "status": "new_recipe_candidate"
+    },
+    {
+      "id": "EQ2_SOULWEAVE_CLOTH",
+      "name": "Soulweave Cloth",
+      "tier": 4,
+      "skill": "tailoring",
+      "inputs": {
+        "EQ2_SOUL_FIBRE": 5
+      },
+      "output": 1,
+      "status": "proposed_revision_of_prior_draft"
     }
   ],
   "bills": [

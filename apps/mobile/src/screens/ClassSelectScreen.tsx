@@ -14,6 +14,10 @@ import {t} from '../i18n';
 import {UI_THEMES,type ThemeColors,type UiThemeId} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 import {startupWordmark} from '../theme/startup-art';
+import {skillsV2PreviewFor} from '../content/skills-v2-preview';
+const CINEMATIC_CLASS_REVIEW=__DEV__&&process.env.EXPO_PUBLIC_INTRO_V2_CLASS_PRESENTATION==='1';
+const CLASS_ROLES=['Tank','Damage','Support'] as const;
+const classStageArt=require('../../assets/card-backgrounds/kingdom_approach_wide_v2.webp');
 
 type Step='welcome'|'class'|'identity'|'review';
 const CREATION_STEPS:readonly Exclude<Step,'welcome'>[]=['class','identity','review'];
@@ -49,11 +53,14 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const [nameTouched,setNameTouched]=useState(false);
  const [nameFocused,setNameFocused]=useState(false);
  const [detailsOpen,setDetailsOpen]=useState(false);
+ const [reviewSection,setReviewSection]=useState<'Overview'|'Abilities'|'Builds'>('Overview');
  const [confirming,setConfirming]=useState(false);
  const [saving,setSaving]=useState(false);
  const [saveError,setSaveError]=useState('');
  const selected=CLASSES[index]??CLASSES[0];
  const selectedLocked=lockedRoles.includes(selected.role);
+ const cinematic=CINEMATIC_CLASS_REVIEW;
+ const candidate=useMemo(()=>cinematic?skillsV2PreviewFor(selected.id):null,[cinematic,selected.id]);
  useEffect(()=>{if(selectedLocked){const next=CLASSES.findIndex(item=>!lockedRoles.includes(item.role));if(next>=0)setIndex(next);}},[selectedLocked,lockedRoles.join('|')]);
  const details=useMemo(()=>classSelectionDetails(selected.id),[selected.id]);
  const activeThemeId=themeId??C.id;
@@ -93,7 +100,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  }
  const selectClass=(nextIndex:number)=>{
   if(submitting.current||!CLASSES[nextIndex]||lockedRoles.includes(CLASSES[nextIndex].role))return;
-  setIndex(nextIndex);setDetailsOpen(false);
+  setIndex(nextIndex);setDetailsOpen(false);setReviewSection('Overview');
  };
  const stepName=step==='class'?t(language,'onboarding.stepClass'):step==='identity'?t(language,'onboarding.stepIdentity'):t(language,'onboarding.stepReview');
  return <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==='ios'?'padding':'height'}>
@@ -139,9 +146,11 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      <Text accessibilityRole="header" style={s.heading}>{t(language,'onboarding.chooseCalling')}</Text>
      <Text style={s.description}>{ct(language,'Select one of nine classes to see its strengths.')}</Text>
      {!!lockedRoles.length&&<Text style={s.description}>{ct(language,'One Tank, one Damage, one Support. Pick any order.')}</Text>}
+     {cinematic&&<View style={s.reviewTabs}>{CLASS_ROLES.map(role=>{const locked=lockedRoles.includes(role);return <Pressable key={role} accessibilityRole="tab" accessibilityState={{selected:selected.role===role,disabled:locked||saving}} disabled={locked||saving} onPress={()=>selectClass(CLASSES.findIndex(item=>item.role===role))} style={[s.reviewTab,selected.role===role&&s.classCardSelected,locked&&s.classCardLocked]}><Text style={[s.classRole,{color:roleColors[role]}]}>{ct(language,role)}</Text>{locked&&<Text style={s.classLockLabel}>{ct(language,'Role already filled')}</Text>}</Pressable>;})}</View>}
      <View style={s.hero}>
-      <View style={[s.heroRow,fontScale>1.3&&s.heroRowStacked]}>
-       <Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={[s.heroArt,compact&&s.heroArtCompact]}/>
+      {cinematic&&<Image accessible={false} source={classStageArt} resizeMode="cover" style={[StyleSheet.absoluteFill,{width:'100%',height:'100%',opacity:.18}]}/>}
+      <View style={[s.heroRow,(cinematic||fontScale>1.3)&&s.heroRowStacked]}>
+       <Image accessible={false} source={classEmblemArtwork[selected.id]} resizeMode="contain" style={[s.heroArt,compact&&s.heroArtCompact,cinematic&&s.cinematicHeroArt]}/>
        <View style={s.flex}>
         <Text style={[s.roleTag,{color:roleColor}]}>{ct(language,selected.role).toUpperCase()}</Text>
         <Text style={s.heroTitle} numberOfLines={2}>{selected.name}</Text>
@@ -158,6 +167,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
      </View>
      <Text style={s.label}>{ct(language,'AVAILABLE CLASSES')} · {CLASSES.length}</Text>
      <View style={s.classGrid}>{CLASSES.map((item,i)=>{
+      if(cinematic&&item.role!==selected.role)return null;
       const locked=lockedRoles.includes(item.role);
       return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={locked?item.name+' · '+ct(language,'Role already filled'):ct(language,'Select {name}',{name:item.name})} accessibilityState={{selected:!locked&&item.id===selected.id,disabled:saving||locked}} disabled={saving||locked} onPress={()=>selectClass(i)} style={({pressed})=>[s.classCard,{width:classWidth},!locked&&item.id===selected.id&&s.classCardSelected,locked&&s.classCardLocked,pressed&&!locked&&s.pressed]}>
        {!locked&&item.id===selected.id&&<Text style={s.classSelectedMark}>✓</Text>}
@@ -167,7 +177,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
        {locked&&<Text style={s.classLockLabel}>{ct(language,'Role already filled')}</Text>}
       </Pressable>;
      })}</View>
-     <Pressable accessibilityRole="button" accessibilityLabel={ct(language,'Ability details')} accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(open=>!open)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
+     {cinematic&&candidate?<><View style={s.reviewTabs}>{(['Overview','Abilities','Builds'] as const).map(tab=><Pressable key={tab} accessibilityRole="tab" accessibilityState={{selected:reviewSection===tab}} onPress={()=>setReviewSection(tab)} style={[s.reviewTab,reviewSection===tab&&s.classCardSelected]}><Text style={s.className}>{tab}</Text></Pressable>)}</View><View style={s.detailsPanel}><Text style={s.detailHint}>2.0 design preview · not current combat rules</Text>{reviewSection==='Overview'?<><Text style={s.traits}>{creationText(language,CLASS_COMBAT_TRAITS[selected.id])}</Text><Text style={s.abilityDescription}>{creationText(language,CLASS_PLAYSTYLE[selected.id])}</Text><Text style={s.abilityDescription}>Every role brings value to group content. As you progress, you can create two more characters.</Text></>:reviewSection==='Abilities'?candidate.skills.map(ability=><View key={ability.name} style={s.abilityRow}><View style={s.flex}><Text style={s.abilityName}>{ability.name}</Text><Text style={s.abilityDescription}>{ability.description}</Text></View></View>):<>{candidate.specializations.map(build=><View key={build.name}><Text style={s.abilityName}>{build.name}</Text><Text style={s.abilityDescription}>{build.theme}</Text></View>)}<Text style={s.detailHint}>Future builds remain open. No specialization is chosen here.</Text></>}</View></>:<><Pressable accessibilityRole="button" accessibilityLabel={ct(language,'Ability details')} accessibilityState={{expanded:detailsOpen}} onPress={()=>setDetailsOpen(open=>!open)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
       <Text style={s.disclosureTitle}>{ct(language,'Encounter abilities')} &amp; {ct(language,'Idle hunting')}</Text>
       <Text style={s.disclosureChevron}>{detailsOpen?'−':'+'}</Text>
      </Pressable>
@@ -182,7 +192,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
        <Text style={s.abilityDescription}>{creationText(language,CLASS_PLAYSTYLE[selected.id])}</Text>
        <Text style={s.detailHint}>{ct(language,'Encounter abilities do not activate during idle hunting.')}</Text>
       </View>
-     </View>}
+     </View>}</>}
      <Text style={s.note}>{ct(language,'Your class cannot be changed after creating this character.')}</Text>
     </>}
     {step==='identity'&&<>
@@ -288,7 +298,7 @@ function makeStyles(C:ThemeColors){
  welcomeCardCopy:{fontSize:12,lineHeight:18,color:C.muted},
  signIn:{minHeight:44,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel2,paddingHorizontal:12,paddingVertical:11,alignItems:'center',justifyContent:'center',marginTop:6},
  signInText:{fontSize:12,lineHeight:18,fontWeight:'700',color:C.accentSoft,textAlign:'center'},
- hero:{backgroundColor:C.panel,borderColor:C.lineStrong,borderWidth:1,borderRadius:12,padding:12,gap:10},
+ reviewTabs:{flexDirection:'row',gap:6},reviewTab:{flex:1,minHeight:44,justifyContent:'center',alignItems:'center',borderWidth:1,borderColor:C.line,borderRadius:6,padding:5},cinematicHeroArt:{width:176,height:176},hero:{overflow:'hidden',backgroundColor:C.panel,borderColor:C.lineStrong,borderWidth:1,borderRadius:12,padding:12,gap:10},
  heroRow:{flexDirection:'row',alignItems:'center',gap:10},
  heroRowStacked:{flexDirection:'column',alignItems:'stretch'},
  heroArt:{width:104,height:104,alignSelf:'center',flexShrink:0},

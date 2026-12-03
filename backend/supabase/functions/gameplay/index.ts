@@ -102,6 +102,155 @@ var init_progression = __esm({
   }
 });
 
+// ../apps/mobile/src/core/combat-timing.ts
+function combatTimeline(input) {
+  const end = input.startsAtMs + Math.max(0, input.elapsedSeconds) * 1e3;
+  let at = input.startsAtMs, progress = Math.max(0, Math.min(0.999999999, input.progressFraction)), remaining = Math.max(0, Math.floor(input.preparationEncounters));
+  const encounters = [];
+  const segments = [];
+  while (at < end) {
+    const prepared = remaining > 0, candy = !!input.candy && at >= input.candy.startsAtMs && at < input.candy.endsAtMs;
+    const authoredSeconds = input.cycleSecondsForEncounter?.(encounters.length, prepared) ?? (prepared ? input.preparedCycleSeconds : input.cycleSeconds);
+    const cycleSeconds = authoredSeconds / (candy ? 1.1 : 1);
+    if (!Number.isFinite(cycleSeconds) || cycleSeconds <= 0) throw new Error("Invalid combat cycle");
+    const boundary = Math.min(end, ...input.candy ? [input.candy.startsAtMs, input.candy.endsAtMs].filter((t) => t > at) : []);
+    const fromFraction = progress, startsAtMs = at;
+    const needed = (1 - progress) * cycleSeconds * 1e3, available = boundary - at;
+    if (needed <= available + 1e-6) {
+      at = Math.min(boundary, at + needed);
+      progress = 0;
+      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: at, fromFraction, toFraction: 1, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
+      encounters.push({ atMs: at, prepared, candy, cycleSeconds });
+      if (prepared) remaining--;
+    } else {
+      progress += available / (cycleSeconds * 1e3);
+      at = boundary;
+      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: at, fromFraction, toFraction: progress, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
+    }
+  }
+  return { encounters, nextProgressFraction: progress, segments };
+}
+var init_combat_timing = __esm({
+  "../apps/mobile/src/core/combat-timing.ts"() {
+    "use strict";
+  }
+});
+
+// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
+function validateFrostfallRedeemWindow(value) {
+  if (value === null) return void 0;
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Invalid Frostfall redeem projection.");
+  const { startsAt, endsAt } = value;
+  if (typeof startsAt !== "string" || typeof endsAt !== "string" || !Number.isFinite(Date.parse(startsAt)) || Date.parse(endsAt) - Date.parse(startsAt) !== 72 * 36e5) throw Error("Invalid Frostfall redeem window.");
+  return { startsAt, endsAt };
+}
+function frostfallRedeemFactor(window, atMs) {
+  return window && atMs >= Date.parse(window.startsAt) && atMs < Date.parse(window.endsAt) ? 1.1 : 1;
+}
+function validateWinterHearthBonusWindows(value) {
+  if (!Array.isArray(value) || value.length > 4) throw new Error("Invalid Winter Hearth bonus projection.");
+  const seen = /* @__PURE__ */ new Set(), out = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") throw new Error("Invalid Winter Hearth bonus window.");
+    const row = item;
+    const percent = Number(row.percent), expected = EXACT[percent];
+    if (!expected || seen.has(percent) || typeof row.startsAt !== "string" || typeof row.endsAt !== "string" || !Number.isFinite(Date.parse(row.startsAt)) || !Number.isFinite(Date.parse(row.endsAt)) || Date.parse(row.startsAt) < Date.parse("2026-12-03T00:00:00Z") || Date.parse(row.endsAt) > Date.parse("2026-12-27T00:00:00Z") || Date.parse(row.startsAt) >= Date.parse(row.endsAt) || row.gatheringSpeedBps !== expected.gatheringSpeedBps || row.skillXpBps !== expected.skillXpBps || row.combatXpBps !== expected.combatXpBps)
+      throw new Error("Untrusted Winter Hearth milestone effect.");
+    seen.add(percent);
+    out.push({
+      percent,
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
+      ...expected
+    });
+  }
+  return out.sort((a, b) => a.percent - b.percent);
+}
+function winterHearthBonusesAt(windows, atMs) {
+  if (!Number.isFinite(atMs)) return ZERO;
+  let result = ZERO, stage = 0;
+  for (const window of windows) {
+    if (atMs >= Date.parse(window.startsAt) && atMs < Date.parse(window.endsAt) && window.percent > stage) {
+      stage = window.percent;
+      result = EXACT[stage] ?? ZERO;
+    }
+  }
+  return result;
+}
+function winterHearthXpFactorForActionTimes(windows, times, kind) {
+  if (times.length === 0) return 1;
+  let sum = 0;
+  for (const at of times) {
+    const bonus = winterHearthBonusesAt(windows, at);
+    sum += kind === "skill" ? bonus.skillXpBps : bonus.combatXpBps;
+  }
+  return 1 + sum / (times.length * 1e4);
+}
+function winterHearthGatheringTimeline(input, windows, promo) {
+  if (!windows.length && !promo) return combatTimeline({
+    ...input,
+    preparationEncounters: 0,
+    preparedCycleSeconds: input.cycleSeconds
+  });
+  const end = input.startsAtMs + Math.max(0, input.elapsedSeconds) * 1e3;
+  const points = [input.startsAtMs, end];
+  const add = (point) => {
+    if (Number.isFinite(point) && point > input.startsAtMs && point < end) points.push(point);
+  };
+  for (const win of windows) {
+    add(Date.parse(win.startsAt));
+    add(Date.parse(win.endsAt));
+  }
+  if (promo) {
+    add(Date.parse(promo.startsAt));
+    add(Date.parse(promo.endsAt));
+  }
+  if (input.candy) {
+    add(input.candy.startsAtMs);
+    add(input.candy.endsAtMs);
+  }
+  const boundaries = [...new Set(points)].sort((a, b) => a - b);
+  let progress = Math.max(0, Math.min(0.999999999, input.progressFraction));
+  const encounters = [];
+  for (let i = 0; i < boundaries.length - 1; i++) {
+    const start = boundaries[i], stop = boundaries[i + 1];
+    if (stop <= start) continue;
+    const bps = winterHearthBonusesAt(windows, start).gatheringSpeedBps;
+    const candy = !!input.candy && start >= input.candy.startsAtMs && start < input.candy.endsAtMs;
+    const effectiveCycle = input.cycleSeconds / (1 + bps / 1e4) / frostfallRedeemFactor(promo, start) / (candy ? 1.1 : 1);
+    const relative = !!promo;
+    const part = combatTimeline({
+      startsAtMs: relative ? 0 : start,
+      elapsedSeconds: (stop - start) / 1e3,
+      progressFraction: progress,
+      preparationEncounters: 0,
+      cycleSeconds: effectiveCycle,
+      preparedCycleSeconds: effectiveCycle
+    });
+    encounters.push(...part.encounters.map((row) => ({ ...row, atMs: relative ? Math.min(stop, start + row.atMs) : row.atMs, candy })));
+    progress = part.nextProgressFraction;
+  }
+  return { encounters, nextProgressFraction: progress, segments: [] };
+}
+var ZERO, EXACT;
+var init_winter_hearth_bonus_windows = __esm({
+  "../apps/mobile/src/core/winter-hearth-bonus-windows.ts"() {
+    "use strict";
+    init_combat_timing();
+    ZERO = Object.freeze({
+      gatheringSpeedBps: 0,
+      skillXpBps: 0,
+      combatXpBps: 0
+    });
+    EXACT = {
+      25: { gatheringSpeedBps: 400, skillXpBps: 0, combatXpBps: 0 },
+      50: { gatheringSpeedBps: 400, skillXpBps: 600, combatXpBps: 0 },
+      75: { gatheringSpeedBps: 400, skillXpBps: 600, combatXpBps: 600 },
+      100: { gatheringSpeedBps: 1e3, skillXpBps: 1e3, combatXpBps: 1e3 }
+    };
+  }
+});
+
 // ../apps/mobile/src/core/meal-buffs.ts
 function mealBonusDef(itemId) {
   return MEAL_BONUSES.find((row) => row.itemId === itemId);
@@ -316,12 +465,26 @@ function settleFaithPractice(state, now, capSeconds) {
   const p = faith.practice ?? (reservation && reservationTier ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: Math.floor(Math.max(0, Math.min(0.999999, reservation.progressFraction)) * reservationTier.seconds * 1e3) } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
   if (!state.character || !p || !tier || now < p.lastClaimAtMs) return { state, reward: empty2, refund: 0 };
   const elapsed = Math.min(capSeconds * 1e3, now - p.lastClaimAtMs), speed = mealSpeedFactor(state.character, "noncombat"), total = p.progressMs + elapsed * speed;
-  const actions = Math.min(p.remaining, Math.floor(total / (tier.seconds * 1e3)), Math.ceil((MAX_XP - faith.xp) / tier.xp)), xp = Math.min(MAX_XP - faith.xp, actions * tier.xp);
+  const possible = Math.min(p.remaining, Math.floor(total / (tier.seconds * 1e3)), Math.ceil((MAX_XP - faith.xp) / tier.xp));
+  const key = "xp:faith:frostfall:" + state.character.id;
+  let actions = possible, xp = Math.min(MAX_XP - faith.xp, possible * tier.xp), remainder = 0;
+  if (state.frostfallRedeemWindow) {
+    const prior = state.rewardRemainders?.[key] ?? 0;
+    let rawXp = Number.isFinite(prior) ? Math.max(0, Math.min(0.999999999, prior)) : 0;
+    actions = 0;
+    while (actions < possible && Math.floor(rawXp + 1e-9) < MAX_XP - faith.xp) {
+      const at = p.lastClaimAtMs + ((actions + 1) * tier.seconds * 1e3 - p.progressMs) / speed;
+      rawXp += tier.xp * frostfallRedeemFactor(state.frostfallRedeemWindow, at);
+      actions++;
+    }
+    xp = Math.min(MAX_XP - faith.xp, Math.floor(rawXp + 1e-9));
+    remainder = xp >= MAX_XP - faith.xp ? 0 : Math.max(0, rawXp - xp);
+  }
   const remaining = p.remaining - actions, mastered = faith.xp + xp === MAX_XP, refund = mastered ? remaining * tier.water : 0;
   const nextPractice = remaining && !mastered ? { ...p, remaining, lastClaimAtMs: now, progressMs: Math.floor(total % (tier.seconds * 1e3)) } : void 0;
   const nextActivity = nextPractice && state.activity ? { ...state.activity, lastClaimAtMs: now, faithPractice: { tierId: nextPractice.tierId, remainingPractices: nextPractice.remaining, lastClaimAtMs: now, progressFraction: nextPractice.progressMs / (tier.seconds * 1e3) } } : null;
   const qualifyingActivitySeconds = nextPractice ? Math.floor(elapsed / 1e3) : actions ? Math.max(0, Math.min(Math.floor(elapsed / 1e3), Math.floor((actions * tier.seconds * 1e3 - p.progressMs) / speed / 1e3))) : 0;
-  return { state: { ...state, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: faith.xp + xp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
+  return { state: { ...state, ...state.frostfallRedeemWindow ? { rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: remainder } } : {}, activity: nextActivity, character: { ...state.character, faith: { ...faith, xp: faith.xp + xp, practice: nextPractice } } }, refund, reward: { ...empty2, xp, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds, faithActions: actions, faithXp: xp, holyWaterConsumed: actions * tier.water, faithWaterRefund: refund } };
 }
 function cancelFaithPractice(state) {
   const faith = activeFaithPreferences(state), reservation = state.activity?.faithPractice, p = faith.practice ?? (reservation ? { tierId: reservation.tierId, remaining: reservation.remainingPractices, lastClaimAtMs: reservation.lastClaimAtMs, progressMs: 0 } : void 0), tier = FAITH_TIERS.find((t) => t.id === p?.tierId);
@@ -337,6 +500,7 @@ var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFait
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
     "use strict";
+    init_winter_hearth_bonus_windows();
     init_meal_buffs();
     init_faith();
     init_progression();
@@ -43666,34 +43830,8 @@ function classWeightedGearStats(classId, attack, defense) {
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
 
-// ../apps/mobile/src/core/combat-timing.ts
-function combatTimeline(input) {
-  const end = input.startsAtMs + Math.max(0, input.elapsedSeconds) * 1e3;
-  let at = input.startsAtMs, progress = Math.max(0, Math.min(0.999999999, input.progressFraction)), remaining = Math.max(0, Math.floor(input.preparationEncounters));
-  const encounters = [];
-  const segments = [];
-  while (at < end) {
-    const prepared = remaining > 0, candy = !!input.candy && at >= input.candy.startsAtMs && at < input.candy.endsAtMs;
-    const authoredSeconds = input.cycleSecondsForEncounter?.(encounters.length, prepared) ?? (prepared ? input.preparedCycleSeconds : input.cycleSeconds);
-    const cycleSeconds = authoredSeconds / (candy ? 1.1 : 1);
-    if (!Number.isFinite(cycleSeconds) || cycleSeconds <= 0) throw new Error("Invalid combat cycle");
-    const boundary = Math.min(end, ...input.candy ? [input.candy.startsAtMs, input.candy.endsAtMs].filter((t) => t > at) : []);
-    const fromFraction = progress, startsAtMs = at;
-    const needed = (1 - progress) * cycleSeconds * 1e3, available = boundary - at;
-    if (needed <= available + 1e-6) {
-      at = Math.min(boundary, at + needed);
-      progress = 0;
-      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: at, fromFraction, toFraction: 1, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
-      encounters.push({ atMs: at, prepared, candy, cycleSeconds });
-      if (prepared) remaining--;
-    } else {
-      progress += available / (cycleSeconds * 1e3);
-      at = boundary;
-      if (input.trackSegments) segments.push({ startsAtMs, endsAtMs: at, fromFraction, toFraction: progress, prepared, candy, cycleSeconds, encounterIndex: encounters.length });
-    }
-  }
-  return { encounters, nextProgressFraction: progress, segments };
-}
+// ../apps/mobile/src/core/game.ts
+init_combat_timing();
 
 // ../apps/mobile/src/core/combat-hit-timeline.ts
 var clamp2 = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
@@ -49293,98 +49431,8 @@ function winterHearthCraftSettlementWindow(input) {
   return { expired, elapsedSeconds: Math.max(0, Math.min(offlineCapSeconds2, (settledAtMs - lastClaimAtMs) / 1e3)) };
 }
 
-// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
-var ZERO = Object.freeze({
-  gatheringSpeedBps: 0,
-  skillXpBps: 0,
-  combatXpBps: 0
-});
-var EXACT = {
-  25: { gatheringSpeedBps: 400, skillXpBps: 0, combatXpBps: 0 },
-  50: { gatheringSpeedBps: 400, skillXpBps: 600, combatXpBps: 0 },
-  75: { gatheringSpeedBps: 400, skillXpBps: 600, combatXpBps: 600 },
-  100: { gatheringSpeedBps: 1e3, skillXpBps: 1e3, combatXpBps: 1e3 }
-};
-function validateWinterHearthBonusWindows(value) {
-  if (!Array.isArray(value) || value.length > 4) throw new Error("Invalid Winter Hearth bonus projection.");
-  const seen = /* @__PURE__ */ new Set(), out = [];
-  for (const item of value) {
-    if (!item || typeof item !== "object") throw new Error("Invalid Winter Hearth bonus window.");
-    const row = item;
-    const percent = Number(row.percent), expected = EXACT[percent];
-    if (!expected || seen.has(percent) || typeof row.startsAt !== "string" || typeof row.endsAt !== "string" || !Number.isFinite(Date.parse(row.startsAt)) || !Number.isFinite(Date.parse(row.endsAt)) || Date.parse(row.startsAt) < Date.parse("2026-12-03T00:00:00Z") || Date.parse(row.endsAt) > Date.parse("2026-12-27T00:00:00Z") || Date.parse(row.startsAt) >= Date.parse(row.endsAt) || row.gatheringSpeedBps !== expected.gatheringSpeedBps || row.skillXpBps !== expected.skillXpBps || row.combatXpBps !== expected.combatXpBps)
-      throw new Error("Untrusted Winter Hearth milestone effect.");
-    seen.add(percent);
-    out.push({
-      percent,
-      startsAt: row.startsAt,
-      endsAt: row.endsAt,
-      ...expected
-    });
-  }
-  return out.sort((a, b) => a.percent - b.percent);
-}
-function winterHearthBonusesAt(windows, atMs) {
-  if (!Number.isFinite(atMs)) return ZERO;
-  let result = ZERO, stage = 0;
-  for (const window of windows) {
-    if (atMs >= Date.parse(window.startsAt) && atMs < Date.parse(window.endsAt) && window.percent > stage) {
-      stage = window.percent;
-      result = EXACT[stage] ?? ZERO;
-    }
-  }
-  return result;
-}
-function winterHearthXpFactorForActionTimes(windows, times, kind) {
-  if (times.length === 0) return 1;
-  let sum = 0;
-  for (const at of times) {
-    const bonus = winterHearthBonusesAt(windows, at);
-    sum += kind === "skill" ? bonus.skillXpBps : bonus.combatXpBps;
-  }
-  return 1 + sum / (times.length * 1e4);
-}
-function winterHearthGatheringTimeline(input, windows) {
-  if (!windows.length) return combatTimeline({
-    ...input,
-    preparationEncounters: 0,
-    preparedCycleSeconds: input.cycleSeconds
-  });
-  const end = input.startsAtMs + Math.max(0, input.elapsedSeconds) * 1e3;
-  const points = [input.startsAtMs, end];
-  const add = (point) => {
-    if (Number.isFinite(point) && point > input.startsAtMs && point < end) points.push(point);
-  };
-  for (const win of windows) {
-    add(Date.parse(win.startsAt));
-    add(Date.parse(win.endsAt));
-  }
-  if (input.candy) {
-    add(input.candy.startsAtMs);
-    add(input.candy.endsAtMs);
-  }
-  const boundaries = [...new Set(points)].sort((a, b) => a - b);
-  let progress = Math.max(0, Math.min(0.999999999, input.progressFraction));
-  const encounters = [];
-  for (let i = 0; i < boundaries.length - 1; i++) {
-    const start = boundaries[i], stop = boundaries[i + 1];
-    if (stop <= start) continue;
-    const bps = winterHearthBonusesAt(windows, start).gatheringSpeedBps;
-    const candy = !!input.candy && start >= input.candy.startsAtMs && start < input.candy.endsAtMs;
-    const effectiveCycle = input.cycleSeconds / (1 + bps / 1e4) / (candy ? 1.1 : 1);
-    const part = combatTimeline({
-      startsAtMs: start,
-      elapsedSeconds: (stop - start) / 1e3,
-      progressFraction: progress,
-      preparationEncounters: 0,
-      cycleSeconds: effectiveCycle,
-      preparedCycleSeconds: effectiveCycle
-    });
-    encounters.push(...part.encounters.map((row) => ({ ...row, candy })));
-    progress = part.nextProgressFraction;
-  }
-  return { encounters, nextProgressFraction: progress, segments: [] };
-}
+// ../apps/mobile/src/core/game.ts
+init_winter_hearth_bonus_windows();
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
 var FROSTFALL_PETS = [
@@ -50442,17 +50490,17 @@ function startAlchemyUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
   if (batches < 1) throw new Error("Not enough AFK time for one brewing cycle.");
   return startAlchemyBatch(state, status.recipe.id, batches, nowMs);
 }
-function previewAlchemyReward(state, elapsed) {
+function previewAlchemyReward(state, elapsed, xpFactorAtWorkTime) {
   const activity = state.activity, brew = activity?.brew;
   if (activity?.kind !== "alchemy" || !brew) throw new Error("Missing reserved alchemy batch.");
   const progress = elapsed / brew.cycleSeconds + (activity.progressFraction ?? 0);
   const actions = Math.min(brew.remainingBatches, Math.max(0, Math.floor(progress + 1e-10)));
   const remaining = brew.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
-  const mastery = professionMasteryMultipliers(brew.recipeId, state.account.professionMasteryByAction?.[brew.recipeId]), xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, "alchemy") : "xp:alchemy", raw2 = actions * brew.xpPerBatch + (remainders[xpKey] ?? 0), whole = Math.floor(raw2 + 1e-10);
-  const xp = Math.max(0, Math.min(whole, totalXpAtLevel(100) - (state.skills.find((s) => s.skillId === "alchemy")?.xp ?? 0)));
-  remainders[xpKey] = xp < whole ? 0 : Math.max(0, raw2 - whole);
   const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * brew.cycleSeconds);
   const times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * brew.cycleSeconds) * 1e3));
+  const mastery = professionMasteryMultipliers(brew.recipeId, state.account.professionMasteryByAction?.[brew.recipeId]), xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, "alchemy") : "xp:alchemy", raw2 = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * brew.xpPerBatch + (remainders[xpKey] ?? 0), whole = Math.floor(raw2 + 1e-10);
+  const xp = Math.max(0, Math.min(whole, totalXpAtLevel(100) - (state.skills.find((s) => s.skillId === "alchemy")?.xp ?? 0)));
+  remainders[xpKey] = xp < whole ? 0 : Math.max(0, raw2 - whole);
   const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
   const yieldKey = `mastery:alchemy:${brew.recipeId}:yield`, yieldRaw = actions * brew.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = Math.floor(yieldRaw + 1e-10);
   remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
@@ -50664,16 +50712,16 @@ function startProcessingUntilLimited(state, recipeId, nowMs, afkCapSeconds) {
   if (batches < 1) throw new Error("Not enough AFK time for one processing cycle.");
   return startProcessingBatch(state, recipeId, batches, nowMs);
 }
-function previewProcessingReward(state, elapsed) {
+function previewProcessingReward(state, elapsed, xpFactorAtWorkTime) {
   const activity = state.activity, processing = activity?.processing;
   if (activity?.kind !== "processing" || !processing) throw new Error("Missing reserved processing batch.");
   const progress = elapsed / processing.cycleSeconds + (activity.progressFraction ?? 0), actions = Math.min(processing.remainingBatches, Math.max(0, Math.floor(progress + 1e-10))), remaining = processing.remainingBatches - actions, remainders = { ...state.rewardRemainders ?? {} };
-  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = actions * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
+  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
+  const xpKey = activity.skillAffinity ? affinityXpRemainderKey(state.character.id, processing.skillId) : `xp:processing:${processing.skillId}`, rawXp = (xpFactorAtWorkTime ? times.reduce((sum, at) => sum + xpFactorAtWorkTime(at), 0) : actions) * processing.xpPerBatch + (remainders[xpKey] ?? 0), wholeXp = Math.floor(rawXp + 1e-10), skill2 = state.skills.find((row) => row.skillId === processing.skillId);
   const xp = Math.max(0, Math.min(wholeXp, totalXpAtLevel(100) - (skill2?.xp ?? 0)));
   remainders[xpKey] = xp < wholeXp ? 0 : Math.max(0, rawXp - wholeXp);
   const mastery = professionMasteryMultipliers(processing.recipeId, state.account.professionMasteryByAction?.[processing.recipeId]), yieldKey = `mastery:processing:${processing.recipeId}:yield`, yieldRaw = actions * processing.outputPerBatch.quantity * mastery.yield + (remainders[yieldKey] ?? 0), yieldQuantity = processing.fixedMealOutput ? actions : Math.floor(yieldRaw + 1e-10);
   if (!processing.fixedMealOutput) remainders[yieldKey] = Math.max(0, yieldRaw - yieldQuantity);
-  const first = Math.max(0, (1 - (activity.progressFraction ?? 0)) * processing.cycleSeconds), times = Array.from({ length: actions }, (_, index) => Math.round(activity.lastClaimAtMs + (first + index * processing.cycleSeconds) * 1e3));
   const qualifyingActivitySeconds = remaining ? elapsed : actions ? Math.max(0, Math.min(elapsed, (times[times.length - 1] - activity.lastClaimAtMs) / 1e3)) : 0;
   return {
     xp,
@@ -54323,9 +54371,9 @@ function dailySupplySpeedMultiplier(state, type, elapsedSeconds) {
 function dailySupplyCraftWorkSeconds(state, elapsed) {
   return elapsed + dailySupplyCoverage(state, "crafting_speed", elapsed).weightedBonusSeconds;
 }
-function dailySupplyAdjustTimedCraftReward(state, reward3, realElapsed) {
+function dailySupplyCraftCompletionClock(state) {
   const start = state.activity?.lastClaimAtMs ?? 0, active2 = activeDailySupplyBoosts(state).crafting_speed;
-  if (!active2) return { ...reward3, elapsedSeconds: realElapsed };
+  if (!active2) return (workAtMs) => workAtMs;
   const queue = [...dailySupplyQueued(state).crafting_speed ?? []].sort((a, b) => b.bonus - a.bonus || b.remainingSeconds - a.remainingSeconds);
   const workToReal = (rawWork) => {
     let pending = Math.max(0, rawWork), real = 0;
@@ -54337,7 +54385,12 @@ function dailySupplyAdjustTimedCraftReward(state, reward3, realElapsed) {
     }
     return real + pending;
   };
-  const times = (reward3.craftingCompletedAtMs ?? []).map((when) => Math.round(start + workToReal((when - start) / 1e3) * 1e3));
+  return (when) => Math.round(start + workToReal((when - start) / 1e3) * 1e3);
+}
+function dailySupplyAdjustTimedCraftReward(state, reward3, realElapsed) {
+  const start = state.activity?.lastClaimAtMs ?? 0;
+  if (!activeDailySupplyBoosts(state).crafting_speed) return { ...reward3, elapsedSeconds: realElapsed };
+  const times = (reward3.craftingCompletedAtMs ?? []).map(dailySupplyCraftCompletionClock(state));
   const stillWorking = !!reward3.nextBrewRemaining || !!reward3.nextProcessingRemaining;
   const end = times.length ? Math.max(0, (times[times.length - 1] - start) / 1e3) : 0;
   return { ...reward3, elapsedSeconds: realElapsed, qualifyingActivitySeconds: stillWorking ? realElapsed : Math.min(realElapsed, end), craftingCompletedAtMs: times };
@@ -55465,15 +55518,17 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
       const totalSeconds = bankedSeconds + elapsed;
       const actions2 = Math.floor(totalSeconds / routeSeconds);
       const nextProgressFraction = actions2 > 0 ? totalSeconds % routeSeconds / routeSeconds : totalSeconds / routeSeconds;
-      let boostedActions = 0;
+      let boostedActions = 0, weightedActions = 0;
       const actionTimes = [];
       for (let i = 1; i <= actions2; i++) {
         const at = state.activity.lastClaimAtMs + (i * routeSeconds - bankedSeconds) * 1e3;
         actionTimes.push(at);
-        if (candy && at > candy.startsAtMs && at <= candy.endsAtMs) boostedActions++;
+        const boosted = !!candy && at > candy.startsAtMs && at <= candy.endsAtMs;
+        if (boosted) boostedActions++;
+        weightedActions += (boosted ? 1.1 : 1) * frostfallRedeemFactor(state.frostfallRedeemWindow, at);
       }
       const winterXp = WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], actionTimes, "skill") : 1;
-      return { xp: Math.floor((actions2 + 0.1 * boostedActions) * route.xp * characterPermanentMultipliers(state).skillXpMultiplier * winterXp), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
+      return { xp: Math.floor((state.frostfallRedeemWindow ? weightedActions : actions2 + 0.1 * boostedActions) * route.xp * characterPermanentMultipliers(state).skillXpMultiplier * winterXp), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
     }
     const g = [...GATHERING, ...HERB_NODES].find((x) => x.id === state.activity.targetId);
     if (!g) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
@@ -55483,13 +55538,13 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
     const specialtySpeed = g.skillId === "fishing" ? multipliers.fishingSpeedMultiplier : g.skillId === "herbalism" ? multipliers.herbalismSpeedMultiplier : 1;
     const effectiveActionSeconds = g.seconds * GATHER_TIME_SCALE * pacing.timeMultiplier * effect3.actionTimeMultiplier * (method?.actionTimeMultiplier ?? 1) / (multipliers.gatheringSpeedMultiplier * specialtySpeed * mastery2.speed * affinity.speedMultiplier * dailySupplySpeedMultiplier(state, "gathering_speed", elapsed));
     const elapsedMs = Math.min(offlineCapSeconds(state) * 1e3, Math.max(0, effectiveNowMs - state.activity.lastClaimAtMs));
-    const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length ? winterHearthGatheringTimeline({
+    const timeline = WINTER_HEARTH_GUILD_RELEASED && state.winterHearthBonusWindows?.length || state.frostfallRedeemWindow ? winterHearthGatheringTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
       elapsedSeconds: elapsedMs / 1e3,
       progressFraction: state.activity.progressFraction ?? 0,
       cycleSeconds: effectiveActionSeconds,
       candy: eventCandyWindow(state, "skill")
-    }, state.winterHearthBonusWindows) : combatTimeline({
+    }, WINTER_HEARTH_GUILD_RELEASED ? state.winterHearthBonusWindows ?? [] : [], state.frostfallRedeemWindow) : combatTimeline({
       startsAtMs: state.activity.lastClaimAtMs,
       elapsedSeconds: elapsedMs / 1e3,
       progressFraction: state.activity.progressFraction ?? 0,
@@ -55499,7 +55554,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
       candy: eventCandyWindow(state, "skill")
     });
     const actions = timeline.encounters.length, candyActions = timeline.encounters.filter((row) => row.candy).length;
-    const candyXpMultiplier = actions ? 1 + 0.1 * candyActions / actions : 1;
+    const candyXpMultiplier = actions ? state.frostfallRedeemWindow ? timeline.encounters.reduce((sum, row) => sum + (row.candy ? 1.1 : 1) * frostfallRedeemFactor(state.frostfallRedeemWindow, row.atMs), 0) / actions : 1 + 0.1 * candyActions / actions : 1;
     const seed = `${state.character.id}:${state.activity.lastClaimAtMs}:${g.id}:yield`;
     let baseQuantity = 0;
     for (let i = 0; i < actions; i++) baseQuantity += g.min + Math.floor(random01(seed, i) * (g.max - g.min + 1));
@@ -55696,10 +55751,18 @@ function processingSettlementWindow(state, nowMs) {
   const runtime = state.account.liveEvent;
   return winterHearthCraftSettlementWindow({ lastClaimAtMs: activity.lastClaimAtMs, nowMs, offlineCapSeconds: offlineCapSeconds(state), savedEndMs: processing.seasonEndsAtMs, runtimeEndMs: runtime?.eventId === WINTER_HEARTH_2026_ID ? runtime.endsAtMs : void 0, released: WINTER_HEARTH_GUILD_RELEASED });
 }
+function promoTimedCraftFactor(state) {
+  if (!state.frostfallRedeemWindow) return void 0;
+  const clock = dailySupplyCraftCompletionClock(state);
+  return (at) => {
+    const real = clock(at);
+    return frostfallRedeemFactor(state.frostfallRedeemWindow, real) * (WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], [real], "skill") : 1);
+  };
+}
 function processingTimedPreview(state, nowMs) {
   const window = processingSettlementWindow(state, nowMs), elapsed = window.elapsedSeconds;
-  const raw2 = dailySupplyAdjustTimedCraftReward(state, previewProcessingReward(state, dailySupplyCraftWorkSeconds(state, elapsed)), elapsed);
-  return { window, raw: { ...raw2, xp: Math.floor((raw2.xp ?? 0) * (WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], raw2.craftingCompletedAtMs ?? [], "skill") : 1)), ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
+  const raw2 = dailySupplyAdjustTimedCraftReward(state, previewProcessingReward(state, dailySupplyCraftWorkSeconds(state, elapsed), promoTimedCraftFactor(state)), elapsed);
+  return { window, raw: { ...raw2, xp: Math.floor((raw2.xp ?? 0) * (!state.frostfallRedeemWindow && WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], raw2.craftingCompletedAtMs ?? [], "skill") : 1)), ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) } };
 }
 function previewActivityReward(state, nowMs) {
   if (state.character?.classTraining) return settleClassDrills(state, nowMs, offlineCapSeconds(state)).reward;
@@ -55708,7 +55771,7 @@ function previewActivityReward(state, nowMs) {
     return previewDailySupplyTimedReward(state, settled.reward, "skill").reward;
   }
   if (state.activity?.kind === "alchemy") {
-    const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3)), raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed)), elapsed), base = { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) };
+    const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3)), raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed), promoTimedCraftFactor(state)), elapsed), base = { ...raw2, ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) };
     return previewDailySupplyTimedReward(state, base, "crafting").reward;
   }
   if (state.activity?.kind === "processing") {
@@ -55881,7 +55944,7 @@ function claimActivitySegmentRaw(state, nowMs) {
   if (state.activity?.kind === "alchemy") {
     const source = state.activity;
     if (nowMs <= state.activity.lastClaimAtMs) return { state, reward: previewActivityReward(state, state.activity.lastClaimAtMs) };
-    const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3)), raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed)), elapsed), baseReward = { ...raw2, xp: Math.floor((raw2.xp ?? 0) * (WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], raw2.craftingCompletedAtMs ?? [], "skill") : 1)), ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) }, boost = previewDailySupplyTimedReward(state, baseReward, "crafting"), reward4 = boost.reward, brew = state.activity.brew;
+    const elapsed = Math.min(offlineCapSeconds(state), Math.max(0, (nowMs - state.activity.lastClaimAtMs) / 1e3)), raw2 = dailySupplyAdjustTimedCraftReward(state, previewAlchemyReward(state, dailySupplyCraftWorkSeconds(state, elapsed), promoTimedCraftFactor(state)), elapsed), baseReward = { ...raw2, xp: Math.floor((raw2.xp ?? 0) * (!state.frostfallRedeemWindow && WINTER_HEARTH_GUILD_RELEASED ? winterHearthXpFactorForActionTimes(state.winterHearthBonusWindows ?? [], raw2.craftingCompletedAtMs ?? [], "skill") : 1)), ...timedEventRewards(state, "crafting", raw2.craftingCompletedAtMs ?? []) }, boost = previewDailySupplyTimedReward(state, baseReward, "crafting"), reward4 = boost.reward, brew = state.activity.brew;
     const routed2 = routeRewards(state, reward4.items, nowMs);
     const skills2 = state.skills.map((x) => x.skillId === "alchemy" ? { ...x, xp: Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0)), level: levelFromXp(Math.min(totalXpAtLevel(100), x.xp + (reward4.xp ?? 0))) } : x);
     const nextBase2 = { ...state, ...routed2, skills: skills2, rewardRemainders: reward4.nextRewardRemainders, activity: reward4.nextBrewRemaining ? { ...state.activity, lastClaimAtMs: nowMs, progressFraction: reward4.nextProgressFraction, brew: { ...brew, remainingBatches: reward4.nextBrewRemaining } } : null };
@@ -56459,7 +56522,7 @@ function craftRecipe(state, recipeId, nowMs = Date.now(), sequence = 0) {
   const sk = state.skills.find((x) => x.skillId === r.skillId);
   if (!sk || sk.level < r.level) throw new Error(`Requires ${r.skillId} level ${r.level}`);
   if (state.character.gold < r.gold) throw new Error("Not enough gold");
-  const outputDef = itemDef(r.output.itemId), multipliers = characterPermanentMultipliers(state), candyMultiplier = eventCandyUtilityMultiplier(state, nowMs), mastery = professionMasteryMultipliers(r.id, state.account.professionMasteryByAction?.[r.id]), outputEligible = outputDef.type !== "gear" && outputDef.type !== "tool", affinityXpKey = affinityXpRemainderKey(state.character.id, r.skillId), affinityXpGain = settleAffinitySkillXp(professionActionPace(state, r, "instant").xpPerAction * candyMultiplier, state.rewardRemainders?.[affinityXpKey], totalXpAtLevel(100) - sk.xp), baseXp = affinityXpGain.xp, masteryKey = `mastery:craft:${r.id}:yield`, masteryRaw = r.output.quantity * (outputEligible ? mastery.yield : 1) + (state.rewardRemainders?.[masteryKey] ?? 0), masteryOutput = outputEligible ? Math.floor(masteryRaw) : r.output.quantity, masteryRemainder = outputEligible ? Math.max(0, masteryRaw - masteryOutput) : 0;
+  const outputDef = itemDef(r.output.itemId), multipliers = characterPermanentMultipliers(state), candyMultiplier = eventCandyUtilityMultiplier(state, nowMs) * frostfallRedeemFactor(state.frostfallRedeemWindow, nowMs), mastery = professionMasteryMultipliers(r.id, state.account.professionMasteryByAction?.[r.id]), outputEligible = outputDef.type !== "gear" && outputDef.type !== "tool", affinityXpKey = affinityXpRemainderKey(state.character.id, r.skillId), affinityXpGain = settleAffinitySkillXp(professionActionPace(state, r, "instant").xpPerAction * candyMultiplier, state.rewardRemainders?.[affinityXpKey], totalXpAtLevel(100) - sk.xp), baseXp = affinityXpGain.xp, masteryKey = `mastery:craft:${r.id}:yield`, masteryRaw = r.output.quantity * (outputEligible ? mastery.yield : 1) + (state.rewardRemainders?.[masteryKey] ?? 0), masteryOutput = outputEligible ? Math.floor(masteryRaw) : r.output.quantity, masteryRemainder = outputEligible ? Math.max(0, masteryRaw - masteryOutput) : 0;
   const masteryState = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [affinityXpKey]: affinityXpGain.remainder, [masteryKey]: masteryRemainder } };
   const boosted = applyDailySupplyCraft(masteryState, { seconds: r.seconds, outputQuantity: masteryOutput, xp: baseXp, outputEligible }), boostedState = boosted.state;
   let inv = boostedState.inventory.stacks, bank = boostedState.bank.stacks;
@@ -56788,6 +56851,7 @@ function canUseProfileEffect(state, id) {
 }
 
 // ../apps/mobile/src/core/equipment-crafting-queue.ts
+init_winter_hearth_bonus_windows();
 init_progression();
 
 // ../apps/mobile/src/core/profession-mastery-presentation.ts
@@ -58095,7 +58159,7 @@ function awardOwnerSkillXp(state, ownerCharacterId, recipe2, job) {
   const skill2 = ownerSkills.find((row) => row.skillId === recipe2.skillId);
   if (!skill2) throw new Error("Crafting owner skill is missing");
   const mastery = professionMasteryMultipliers(recipe2.id, state.account.professionMasteryByAction?.[recipe2.id]);
-  const rawXp = job.xpPerCraft ?? Math.max(1, Math.floor(recipe2.xp * mastery.xp));
+  const rawXp = (job.xpPerCraft ?? Math.max(1, Math.floor(recipe2.xp * mastery.xp))) * frostfallRedeemFactor(state.frostfallRedeemWindow, job.completesAtMs);
   const key = affinityXpRemainderKey(ownerCharacterId, recipe2.skillId), gain = settleAffinitySkillXp(rawXp, state.rewardRemainders?.[key], totalXpAtLevel(100) - skill2.xp);
   const next = { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: gain.remainder } };
   const award = (skills) => skills.map((row) => {
@@ -58106,16 +58170,19 @@ function awardOwnerSkillXp(state, ownerCharacterId, recipe2, job) {
   if (state.character?.id === ownerCharacterId) return { ...next, skills: award(state.skills) };
   return { ...next, otherCharacters: (state.otherCharacters ?? []).map((entry2) => entry2.character.id === ownerCharacterId ? { ...entry2, skills: award(entry2.skills) } : entry2) };
 }
-function awardOwnerForgeXp(state, ownerCharacterId, recipeXp) {
-  const gain = forgeXpForRecipe(recipeXp);
+function awardOwnerForgeXp(state, ownerCharacterId, recipeXp, completedAtMs) {
+  const gain = forgeXpForRecipe(recipeXp) * frostfallRedeemFactor(state.frostfallRedeemWindow, completedAtMs);
+  const ownerSkills = state.character?.id === ownerCharacterId ? state.skills : state.otherCharacters?.find((row) => row.character.id === ownerCharacterId)?.skills;
+  const key = affinityXpRemainderKey(ownerCharacterId, "forge"), settled = settleAffinitySkillXp(gain, state.rewardRemainders?.[key], totalXpAtLevel(100) - (ownerSkills?.find((row) => row.skillId === "forge")?.xp ?? 0));
+  const next = state.frostfallRedeemWindow ? { ...state, rewardRemainders: { ...state.rewardRemainders ?? {}, [key]: settled.remainder } } : state;
   const add = (skills) => {
     const current = skills.find((row) => row.skillId === "forge");
-    const xp = Math.min(totalXpAtLevel(100), (current?.xp ?? 0) + gain);
+    const xp = Math.min(totalXpAtLevel(100), (current?.xp ?? 0) + (state.frostfallRedeemWindow ? settled.xp : gain));
     const entry2 = { skillId: "forge", xp, level: levelFromXp(xp) };
     return current ? skills.map((row) => row.skillId === "forge" ? entry2 : row) : [...skills, entry2];
   };
-  if (state.character?.id === ownerCharacterId) return { ...state, skills: add(state.skills) };
-  return { ...state, otherCharacters: (state.otherCharacters ?? []).map((row) => row.character.id === ownerCharacterId ? { ...row, skills: add(row.skills) } : row) };
+  if (state.character?.id === ownerCharacterId) return { ...next, skills: add(state.skills) };
+  return { ...next, otherCharacters: (state.otherCharacters ?? []).map((row) => row.character.id === ownerCharacterId ? { ...row, skills: add(row.skills) } : row) };
 }
 function claimForgeJob(state, jobId, nowMs, rarityRoll = Math.random()) {
   const projected = withProjectedQueue(state, nowMs), queue = equipmentCraftingQueue(projected), job = queue.find((row) => row.id === jobId);
@@ -58175,7 +58242,7 @@ function claimForgeJob(state, jobId, nowMs, rarityRoll = Math.random()) {
       next = deliverExactForgeCopy(next, itemId, draft.id, job.ownerCharacterId);
       next = createCraftedGearInstance(next, args).state;
     }
-    next = awardOwnerForgeXp(awardOwnerSkillXp(next, job.ownerCharacterId, equipmentRecipe, job), job.ownerCharacterId, equipmentRecipe.xp);
+    next = awardOwnerForgeXp(awardOwnerSkillXp(next, job.ownerCharacterId, equipmentRecipe, job), job.ownerCharacterId, equipmentRecipe.xp, job.completesAtMs);
     next = { ...next, account: { ...next.account, equipmentCraftingQueue: queue.filter((row) => row.id !== jobId) } };
     next = applyTrustedLongTermProgression(next, [{ kind: "crafting", contentId: equipmentRecipe.id, units: 1, startedAtMs: job.startedAtMs }], void 0, nowMs, { accountId: next.account.longTermAccountScopeId ?? `local-account:${next.createdAtMs}`, eventId: `forge:${job.id}:${nowMs}` }).state;
     return {
@@ -61133,6 +61200,7 @@ function executeGameCommand(previous, value, now, options = {}) {
 }
 
 // online/gameplay.ts
+init_winter_hearth_bonus_windows();
 init_progression();
 var GameplayError = class extends Error {
   constructor(message, status = 400) {
@@ -61221,6 +61289,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       if (state.character && loaded.walletGold !== null) state.character.gold = loaded.walletGold;
       state.guildSkillEffects = void 0;
       state.winterHearthBonusWindows = void 0;
+      state.frostfallRedeemWindow = validateFrostfallRedeemWindow(loaded.frostfallRedeemWindow === void 0 ? null : loaded.frostfallRedeemWindow);
       if (state.account.guildMember) {
         await Promise.all([
           (async () => {

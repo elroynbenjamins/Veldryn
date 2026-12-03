@@ -143,6 +143,27 @@ var init_faith = __esm({
   }
 });
 
+// ../apps/mobile/src/core/combat-timing.ts
+var init_combat_timing = __esm({
+  "../apps/mobile/src/core/combat-timing.ts"() {
+    "use strict";
+  }
+});
+
+// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
+var ZERO;
+var init_winter_hearth_bonus_windows = __esm({
+  "../apps/mobile/src/core/winter-hearth-bonus-windows.ts"() {
+    "use strict";
+    init_combat_timing();
+    ZERO = Object.freeze({
+      gatheringSpeedBps: 0,
+      skillXpBps: 0,
+      combatXpBps: 0
+    });
+  }
+});
+
 // ../apps/mobile/src/core/meal-buffs.ts
 function mealBonusDef(itemId) {
   return MEAL_BONUSES.find((row) => row.itemId === itemId);
@@ -195,6 +216,7 @@ var MAX_XP, faithLevel, selectedFaithBlessing, selectedFaithBlessings;
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
     "use strict";
+    init_winter_hearth_bonus_windows();
     init_meal_buffs();
     init_faith();
     init_progression();
@@ -43590,6 +43612,9 @@ function classWeightedGearStats(classId, attack, defense) {
   return { attack: convertedAttack, defense: total - convertedAttack };
 }
 
+// ../apps/mobile/src/core/game.ts
+init_combat_timing();
+
 // ../apps/mobile/src/content/veilbreak-event.ts
 function veilbreakCompanionMilestones(_classId) {
   return ["EVT_UNIT_008", "EVT_UNIT_007"].map((id) => EVENT_COMPANIONS.find((companion) => companion.id === id)).map((companion, index) => ({ points: index === 0 ? 16e3 : 2e4, reward: { kind: "companion", id: companion.id, name: companion.name, rarity: "epic" } }));
@@ -45710,12 +45735,8 @@ function promotedEventCurrency(eventId, quantity, earnedAtMs) {
 var WINTER_HEARTH_2026_START_MS = Date.parse("2026-12-03T00:00:00.000Z");
 var WINTER_HEARTH_2026_END_MS = Date.parse("2026-12-27T00:00:00.000Z");
 
-// ../apps/mobile/src/core/winter-hearth-bonus-windows.ts
-var ZERO = Object.freeze({
-  gatheringSpeedBps: 0,
-  skillXpBps: 0,
-  combatXpBps: 0
-});
+// ../apps/mobile/src/core/game.ts
+init_winter_hearth_bonus_windows();
 
 // ../apps/mobile/src/content/event-collectible-content-active.ts
 var FROSTFALL_PETS = [
@@ -48991,6 +49012,7 @@ var PROFILE_EFFECTS = [
 var PROFILE_ALL_EFFECTS = [...PROFILE_EFFECTS, ...PREMIUM_PROFILE_COSMETICS.map((row) => ({ id: row.effectId, name: row.effectName, collection: row.name, borderId: row.borderId, borderName: row.borderName, fallbackBorderId: row.fallbackBorderId }))];
 
 // ../apps/mobile/src/core/equipment-crafting-queue.ts
+init_winter_hearth_bonus_windows();
 init_progression();
 
 // ../apps/mobile/src/core/balance-projection.ts
@@ -49936,6 +49958,7 @@ var TOOL_INSTANCE_ID_MAX = 200;
 var INVENTORY_SELECTION_ID_MAX = TOOL_INSTANCE_ID_MAX + "copy:".length;
 
 // online/gameplay.ts
+init_winter_hearth_bonus_windows();
 init_progression();
 var GameplayError = class extends Error {
   constructor(message, status = 400) {

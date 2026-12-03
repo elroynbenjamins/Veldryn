@@ -13,7 +13,7 @@ const fail=(reason:string):never=>{throw Error('eq2_training_'+reason);};
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Za-z0-9:_-]{1,128}$/.test(s);
 const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const one=(rows:unknown[],reason:string)=>{if(rows.length!==1)fail(reason);};
-async function lockOwner(sql:StarterSqlTransaction,p:StarterPrincipal,now:number){
+export async function lockOwner(sql:StarterSqlTransaction,p:StarterPrincipal,now:number){
  if(!id(p.accountId)||!id(p.characterId)||!int(now))fail('invalid_scope');
  const r=await sql.query<{activated_at_ms:string|null}>(
   'select a.activated_at_ms::text from eq2_starter_qa.accounts a join eq2_starter_qa.characters c on c.account_id=a.id where a.id=$1 and c.id=$2 for update of a,c',[p.accountId,p.characterId]);
@@ -44,6 +44,8 @@ export async function reserveTrainingPilot(db:StarterSqlDatabase,p:StarterPrinci
   // No double-queue or spend: same owner lock and unique active job constraint.
   const active=await sql.query('select 1 from eq2_starter_qa.training_jobs where character_id=$1 and status=\'reserved\'',[p.characterId]);
   if(active.rows.length)fail('active_job');
+  const gathering=await sql.query("select 1 from eq2_starter_qa.training_gather_runs where character_id=$1 and status='active'",[p.characterId]);
+  if(gathering.rows.length)fail('active_gathering');
   one((await sql.query('update eq2_starter_qa.balances set quantity=quantity-$3::bigint where character_id=$1 and material_id=$2 and quantity >= $3::bigint returning material_id',[p.characterId,job.input,job.inputQuantity])).rows,'insufficient_material');
   one((await sql.query('update eq2_starter_qa.training_wallets set gold=gold-$2::bigint where character_id=$1 and gold >= $2::bigint returning character_id',[p.characterId,job.gold])).rows,'insufficient_gold');
   one((await sql.query('insert into eq2_starter_qa.training_jobs(account_id,character_id,request_id,job,status) values($1,$2,$3,$4::jsonb,\'reserved\') returning request_id',[p.accountId,p.characterId,request.requestId,JSON.stringify(job)])).rows,'reservation_failed');

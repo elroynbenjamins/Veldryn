@@ -49121,11 +49121,16 @@ function eventDailyFestivalBlessing2(state, nowMs = Date.now()) {
   const startDay = Date.parse(new Date(event.runtime.startsAtMs).toISOString().slice(0, 10) + "T00:00:00.000Z"), today = Date.parse(utcDayKey(nowMs) + "T00:00:00.000Z"), eventDay = Math.max(1, Math.floor((today - startDay) / 864e5) + 1);
   return eventDailyFestivalBlessing(event.definition, eventDay);
 }
-function eventEffectiveDropRate(state, eventId, source, nowMs = Date.now()) {
+function frostfallCombatReputationMultiplier(enemyLevel = 1) {
+  const level = Number.isFinite(enemyLevel) ? Math.max(1, Math.min(75, Math.floor(enemyLevel))) : 1;
+  return 1 + (level - 1) / 10;
+}
+function eventEffectiveDropRate(state, eventId, source, nowMs = Date.now(), enemyLevel = 1) {
   const event = liveEventDef(eventId);
   if (!event) return 0;
   const blessing = eventDailyFestivalBlessing2(state, nowMs), blessingMultiplier = blessing?.source === source ? 1 + blessing.bonusBps / 1e4 : 1;
-  return event.dropRates[source] * (eventProjectChoice(state, eventId)?.dropMultipliers?.[source] ?? 1) * blessingMultiplier * (1 + eventCurrencyBonusBps(state, eventId, nowMs) / 1e4);
+  const enemyMultiplier = eventId === FROSTFALL_2026_EVENT_ID && source === "combat" ? frostfallCombatReputationMultiplier(enemyLevel) : 1;
+  return event.dropRates[source] * (eventProjectChoice(state, eventId)?.dropMultipliers?.[source] ?? 1) * blessingMultiplier * (1 + eventCurrencyBonusBps(state, eventId, nowMs) / 1e4) * enemyMultiplier;
 }
 function eventContributionValue(state, eventId, spent) {
   const multiplier = eventProjectChoice(state, eventId)?.contributionMultiplier ?? 1;
@@ -49136,14 +49141,14 @@ function frostfallCraftReputationUnitsRemaining(state, eventId, nowMs) {
   const completed = state.account.eventPeriodActivityById?.[`${eventId}:day:${utcDayKey(nowMs)}`]?.crafting ?? 0;
   return Math.max(0, FROSTFALL_DAILY_CRAFT_REPUTATION_LIMIT - Math.max(0, Math.floor(completed)));
 }
-function eventDropQuantity(state, source, units, nowMs) {
+function eventDropQuantity(state, source, units, nowMs, enemyLevel = 1) {
   const event = activeLiveEvent(state, nowMs);
   if (!event || units <= 0) return 0;
   const credited = source === "crafting" && event.definition.visualKey === "frostfall" ? Math.min(units, frostfallCraftReputationUnitsRemaining(state, event.definition.id, nowMs)) : units;
-  const expected = credited * eventEffectiveDropRate(state, event.definition.id, source, nowMs), whole = Math.floor(expected), fraction = expected - whole;
+  const expected = credited * eventEffectiveDropRate(state, event.definition.id, source, nowMs, enemyLevel), whole = Math.floor(expected), fraction = expected - whole;
   return whole + (random01(`${state.character?.id}:${event.definition.id}:${source}:${nowMs}`, 0) < fraction ? 1 : 0);
 }
-function timedEventRewards(state, source, completedAtMs) {
+function timedEventRewards(state, source, completedAtMs, enemyLevel = 1) {
   const runtime = state.account.liveEvent;
   if (!runtime?.enabled || !liveEventDef(runtime.eventId)) return { eventDrops: [], eventDiscoveries: [] };
   const days = /* @__PURE__ */ new Map();
@@ -49154,7 +49159,7 @@ function timedEventRewards(state, source, completedAtMs) {
   }
   const definition = liveEventDef(runtime.eventId), eventDrops = [], discoveries = /* @__PURE__ */ new Map();
   for (const { units, at } of days.values()) {
-    eventDrops.push({ eventId: definition.id, currencyId: definition.currencyId, name: definition.currencyName, quantity: eventDropQuantity(state, source, units, at), source, units, recordedAtMs: at });
+    eventDrops.push({ eventId: definition.id, currencyId: definition.currencyId, name: definition.currencyName, quantity: eventDropQuantity(state, source, units, at, enemyLevel), source, units, recordedAtMs: at });
     for (const find of activityEventDiscoveries(state, source, units, at)) {
       const prior = discoveries.get(find.discoveryId);
       discoveries.set(find.discoveryId, { ...find, quantity: (prior?.quantity ?? 0) + find.quantity });
@@ -55860,7 +55865,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs) {
   }
   const momentumGold = huntMomentumBonus(baseGoldPerKill, sessionKills, sim.kills);
   const reward3 = { nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
-  return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs)) };
+  return { ...reward3, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs), m.level) };
 }
 function previewStandardActivityRewardWithSupplies(state, effectiveNowMs) {
   const base = previewStandardActivityRewardRaw(state, effectiveNowMs), mode = dailySupplyActivityMode(state.activity);

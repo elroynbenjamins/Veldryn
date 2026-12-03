@@ -37,7 +37,8 @@ export function ProgressionFeedbackV2({before,after,reward,reduceMotion=false,on
   const rows=progressionNoticeRowsV2(moments,extra);
   return {moments,loot,...splitProgressNoticesV2(rows)};
  },[before,after,reward]);
- const notice=(row:ProgressNoticeV2)=><View key={row.key} style={[s.row,{borderColor:C.line}]}><Text style={[typography.bodyStrong,{color:row.major?C.accent:C.text}]}>{row.title}</Text><Text style={[typography.caption,{color:C.muted}]}>{row.detail}</Text></View>;
+ const unlockDetails=(key:string)=>{const m=model.moments.find(moment=>moment.kind+':'+moment.id===key);if(!m||!m.unlocks.length&&!m.nextMilestone)return null;return <View style={s.unlocks}>{m.unlocks.map((label,i)=><Text key={i} style={[typography.body,{color:C.text}]}>{label}</Text>)}{m.nextMilestone?<Text style={[typography.caption,{color:C.muted}]}>Next {m.kind==='mastery_rank'?'R':'Lv '}{m.nextMilestone.level} · {m.nextMilestone.items.join(' · ')}</Text>:null}</View>};
+ const notice=(row:ProgressNoticeV2)=><View key={row.key} style={[s.row,{borderColor:C.line}]}><Text style={[typography.bodyStrong,{color:row.major?C.accent:C.text}]}>{row.title}</Text><Text style={[typography.caption,{color:C.muted}]}>{row.detail}</Text>{unlockDetails(row.key)}</View>;
  return <GameModalSurface visible onClose={onClose} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
   <GameModalHeader eyebrow="PRIVATE QA · EXAMPLE SETTLEMENT" title="Adventure recap" onClose={onClose}/>
   <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
@@ -45,7 +46,7 @@ export function ProgressionFeedbackV2({before,after,reward,reduceMotion=false,on
    {model.featured?<View style={[s.featured,{borderColor:C.accent,backgroundColor:C.accentSurface}]}><Text style={[typography.caption,{color:C.accent}]}>ADVENTURE MILESTONE</Text><Text accessibilityRole="header" style={[typography.title,{color:C.text}]}>{model.featured.title}</Text><Text style={[typography.bodyStrong,{color:C.accent}]}>{model.featured.detail}</Text></View>:null}
    {model.remaining.length||model.moments.some(m=>m.unlocks.length||m.nextMilestone)?<DisclosureV2 title="Progress and unlocks" summary={model.remaining.length+' other moments'} expanded={details} onToggle={()=>setDetails(v=>!v)}>
     {model.remaining.map(notice)}
-    {model.moments.filter(m=>m.unlocks.length||m.nextMilestone).map(m=><View key={m.kind+':'+m.id} style={s.row}><Text style={[typography.bodyStrong,{color:C.text}]}>{m.label}</Text>{m.unlocks.map((label,i)=><Text key={i} style={[typography.body,{color:C.text}]}>{label}</Text>)}{m.nextMilestone?<Text style={[typography.caption,{color:C.muted}]}>Next {m.kind==='mastery_rank'?'R':'Lv '}{m.nextMilestone.level} · {m.nextMilestone.items.join(' · ')}</Text>:null}</View>)}
+    {model.featured?unlockDetails(model.featured.key):null}
    </DisclosureV2>:null}
    {model.loot.length?<DisclosureV2 title="Loot and resources" summary={model.loot.length+' entries'} expanded={lootOpen} onToggle={()=>setLootOpen(v=>!v)}>{model.loot.map(row=><View key={row.key} style={[s.loot,{borderColor:C.line}]}><ItemIdentityV2 name={row.name} rarity={row.type==='gear'?undefined:row.rarity} details={['× '+row.quantity,...(row.type==='gear'?['Exact roll unavailable']:[])]} artwork={<ItemArtwork itemId={row.itemId} size={36}/>}/></View>)}</DisclosureV2>:null}
    {reward.stoppedReason?<SectionV2 title="Activity stopped" domain="quests"><Text style={[typography.body,{color:C.warning}]}>{reward.stoppedReason}</Text></SectionV2>:null}
@@ -54,4 +55,4 @@ export function ProgressionFeedbackV2({before,after,reward,reduceMotion=false,on
   <GameButton title="Continue adventure" onPress={onClose}/>
  </GameModalSurface>;
 }
-const s=StyleSheet.create({surface:{maxHeight:'88%'},content:{gap:spacing.sm,paddingBottom:spacing.sm},featured:{padding:spacing.md,borderLeftWidth:3,borderRadius:8,gap:spacing.xs},row:{gap:spacing.xs,paddingVertical:spacing.xs,borderBottomWidth:StyleSheet.hairlineWidth},loot:{paddingVertical:spacing.xs,borderBottomWidth:1}});
+const s=StyleSheet.create({surface:{maxHeight:'88%'},content:{gap:spacing.sm,paddingBottom:spacing.sm},featured:{padding:spacing.md,borderLeftWidth:3,borderRadius:8,gap:spacing.xs},row:{gap:spacing.xs,paddingVertical:spacing.xs,borderBottomWidth:StyleSheet.hairlineWidth},unlocks:{gap:spacing.xs,paddingVertical:spacing.xs},loot:{paddingVertical:spacing.xs,borderBottomWidth:1}});

@@ -230,8 +230,8 @@ async function saveBacked(){
   assert.equal(replaced.receipt.displacedId,current);
   const afterSwap=await read();assert.equal(afterSwap.save.state.character.equipmentInstanceIds.helmet,candidate);assert.equal(afterSwap.save.state.character.equipmentPouch.stacks[0].instanceId,current);
   assert.equal((await inspectAgainstEquippedQA(db,p,candidate,key)).comparisonTarget,'already_equipped');
-  const full=structuredClone(afterSwap.save.state);full.inventory.capacity=full.inventory.stacks.length;
-  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(full)]);
+  const fullMovement=structuredClone(afterSwap.save.state);fullMovement.inventory.capacity=fullMovement.inventory.stacks.length;
+  await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(fullMovement)]);
   const remove={requestId:'unequip-copy',action:'unequip',instanceId:candidate,expectedRevision:rev};
   const beforeBlocked=await read();await assert.rejects(()=>moveSaveEquipmentQA(db,p,remove,key),/storage_full/);assert.deepEqual(await read(),beforeBlocked);
   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(afterSwap.save.state)]);

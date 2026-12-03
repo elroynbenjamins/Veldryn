@@ -1,3 +1,4 @@
+import {OUTPUT_BONUS_LABELS_V2,OUTPUT_BONUS_DESCRIPTIONS_V2} from '../src/core/equipment-crafting-v2-output-labels';
 import assert from 'node:assert/strict';
 import {FIXTURE_INSPECTION_V2 as p,inspectionPresentationV2} from '../src/core/equipment-crafting-v2-inspection-preview';
 const a=inspectionPresentationV2(p,'fixture-a')!,b=inspectionPresentationV2(p,'fixture-b')!;
@@ -40,7 +41,6 @@ const clean=characterImpactPresentationV2({...focused,stats:[...focused.stats,ze
 assert.deepEqual(clean?.ordered.map(v=>v.stat),ordered.map(v=>v.stat));
 assert.equal(clean?.effects.length,0);
 console.log('PASS: unified output labels and retired channel isolation');
-import {OUTPUT_BONUS_LABELS_V2,OUTPUT_BONUS_DESCRIPTIONS_V2} from '../src/core/equipment-crafting-v2-output-labels';
 const healingItem={...p.items[0],affixes:[{id:'forge_healing_power_pct',unit:'relative_percent',percent:5,grade:80}]};
 const single=inspectionPresentationV2({...p,items:[healingItem],comparison:null},healingItem.instanceId)!;
 assert.equal(single.groups.find(g=>g.title==='Random affixes')!.rows[0].label,'Healing & Shielding');

@@ -34,3 +34,5 @@ Merging this foundation does not activate the isolated 2.0 controllers or dispos
 - Both canonical Edge bundles passed byte-for-byte parity and private-code isolation.
 
 The Edge audit workflow's temporary-directory expression belongs on its runner step, not the job environment. The foundation compilation also explicitly includes launch-combat and scouting discovery modules required dynamically by the generated SQL fixture.
+
+Final hosted integration run: 57 checks passed, including full mobile core, both platform exports, source validation, Edge audit, regional PostgreSQL and Exploration. Native Android/iOS builds and long combat matrices were still running. The external Cloudflare build check failed independently. The remaining Equipment workflow failure exposed stale fixture assumptions; all nine Equipment SQL suites and both mobile catalogue/comparison suites now pass locally after fixing regional herb provenance, a duplicate fixture variable and import initialization order. These final edits affect tests only. Hosted validation on the final merge remains required before a release build is approved.

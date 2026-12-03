@@ -10,16 +10,34 @@ const fail=()=>{throw Error('APPLE_SESSION_REQUIRED')};
 const same=(a,b)=>a.accountId===b.accountId&&a.sessionId===b.sessionId&&a.expectedAppAccountToken===b.expectedAppAccountToken;
 export function createAppleBillingAccountPort({config,db,verifySession,now=Date.now}){
  if(config?.enabled!==true||config.supabaseUrl!==STAGE||
-  typeof db?.query!=='function'||typeof verifySession!=='function'||typeof now!=='function')
+  config.contextIdentityVerified!==true||typeof db?.connect!=='function'||typeof verifySession!=='function'||typeof now!=='function')
   throw Error('APPLE_CONTEXT_DISABLED');
  // The SQL function provides a stable random app_account_token, checks Auth
- // session still exists, and locks the shared account-erasure write fence.
+ // session still exists, and locks the shared account-erasure serial gate.
  async function context(accountId,sessionId){
-  const r=await db.query('select app_account_token,vip,vip_plus,supporter from private.apple_current_context_candidate($1::uuid,$2::uuid)',[accountId,sessionId]);
-  if(!Array.isArray(r?.rows)||r.rows.length!==1)fail();
-  const row=r.rows[0];
-  if(!validUuid(row?.app_account_token)||typeof row.vip!=='boolean'||typeof row.vip_plus!=='boolean'||typeof row.supporter!=='boolean')fail();
-  return row;
+  let c,began=false,committing=false,discard=false;
+  try{
+   c=await db.connect();
+   await c.query('BEGIN');began=true;
+   const identity=await c.query('select current_user::text as role_name, session_user::text as login_name');
+   if(identity?.rows?.length!==1||
+    identity.rows[0]?.role_name!=='veldryn_apple_context_candidate'||
+    identity.rows[0]?.login_name!=='veldryn_apple_context_login')fail();
+   await c.query("SET LOCAL statement_timeout = '5s'");
+   await c.query("SET LOCAL lock_timeout = '2s'");
+   const r=await c.query('select app_account_token,vip,vip_plus,supporter from private.apple_current_context_candidate($1::uuid,$2::uuid)',[accountId,sessionId]);
+   if(!Array.isArray(r?.rows)||r.rows.length!==1)fail();
+   const row=r.rows[0];
+   if(!validUuid(row?.app_account_token)||typeof row.vip!=='boolean'||typeof row.vip_plus!=='boolean'||typeof row.supporter!=='boolean')fail();
+   committing=true;
+   if((await c.query('COMMIT'))?.command!=='COMMIT')fail();
+   began=false;
+   return row;
+  }catch{
+   discard=true;
+   if(c&&began&&!committing){try{await c.query('ROLLBACK')}catch{}}
+   fail();
+  }finally{if(c){try{c.release(discard)}catch{}}}
  }
  const sessions=Object.freeze({
   async resolve(credential){

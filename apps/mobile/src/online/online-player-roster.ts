@@ -75,7 +75,7 @@ export function useOnlinePlayerRoster(active:boolean,details=false){
    return;
   }
   const requestedDetails=scope.current.details,serverCapability=capability.current;
-  const current=()=>scope.current.accountId===accountId&&scope.current.active;
+  const current=()=>scope.current.accountId===accountId&&scope.current.active&&pending.current===flight&&(AppState.currentState==='active'||AppState.currentState===null);
   const flight={accountId,details:requestedDetails,promise:Promise.resolve()};
   pending.current=flight;
   setState(previous=>({accountId,count:previous?.accountId===accountId?previous.count:null,players:previous?.accountId===accountId?previous.players:[],loading:true,error:''}));
@@ -89,13 +89,14 @@ export function useOnlinePlayerRoster(active:boolean,details=false){
   })();
   await flight.promise;
  },[accountId]);
+ useEffect(()=>{countStamp.current=null;pending.current=null;setState(null);},[accountId]);
  useEffect(()=>{
   if(!active||!accountId||!supabase)return;
   let timer:ReturnType<typeof setInterval>|undefined;
   const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
   const start=()=>{if(timer!==undefined)return;void refresh(false);timer=setInterval(()=>void refresh(false),45_000);};
   if(AppState.currentState==='active'||AppState.currentState===null)start();
-  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start();else{stop();countStamp.current=null;}});
+  const foreground=AppState.addEventListener('change',next=>{if(next==='active')start();else{stop();countStamp.current=null;pending.current=null;setState(previous=>previous?{...previous,players:[],loading:false}:previous);}});
   return()=>{stop();foreground.remove();};
  },[active,accountId,refresh]);
  useEffect(()=>{

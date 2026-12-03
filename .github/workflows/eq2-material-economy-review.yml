@@ -11,6 +11,7 @@ on:
       - 'backend/src/server/equipment/equipment-crafting-v2-instances.ts'
       - 'backend/src/server/combat/v2/equipment-affixes.ts'
       - 'tools/review-launch60-recipe-floors.mjs'
+      - 'tools/review-launch60-template-join.mjs'
       - 'docs/2-0/choice-equipment-t5-budget-candidates-v1.json'
       - 'docs/2-0/frostmarch-launch60-source-review-v1.json'
       - 'docs/2-0/CORE_RELEASE_SCOPE.md'
@@ -112,6 +113,10 @@ jobs:
       - name: Exercise all actual generated assembly recipes and audit material registration
         working-directory: backend
         run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-individual.json /tmp/eq2-material-registration-coverage.json
+      - name: Bind exact boss preparation gear to versioned assembly templates
+        run: |
+          node tools/review-launch60-template-join.mjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-floors.json > /tmp/eq2-launch60-template-join.json
+          node -e 'const d=require("/tmp/eq2-launch60-template-join.json"); console.log(JSON.stringify({matchedSimulationPieces:d.matchedSimulationPieces,loadouts:d.loadouts,classesBlockedByAuthoredWearOrBlueprint:d.classesBlockedByAuthoredWearOrBlueprint},null,2))'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -18,7 +18,7 @@ permissions:
 jobs:
   level60:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -60,9 +60,12 @@ jobs:
         run: |
           set -euo pipefail
           node backend/dist/server/combat/v2/__tests__/solo-potion-review-test.js
-          for profile in riverheart1 riverheart3 oathbloom3; do
+          for profile in riverheart1 riverheart2 riverheart3 oathbloom1 oathbloom2 oathbloom3; do
             SOLO_POTION_REVIEW_PROFILE="$profile" node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js | tee "regional-$profile.log"
           done
+      - name: Summarize matched class preparation across potion allowances
+        if: matrix.pressure == 10000
+        run: node tools/review-launch60-potion-matrix.mjs frost-wyrm-launch60.log regional-*.log > regional-preparation.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,3 +73,4 @@ jobs:
           path: |
             frost-wyrm-launch60.log
             regional-*.log
+            regional-preparation.json

@@ -8,8 +8,21 @@ create schema auth;
 create schema private;
 create table auth.users(id uuid primary key,is_anonymous boolean not null);
 create table auth.sessions(id uuid primary key,user_id uuid not null,not_after timestamptz);
-create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null);
+create table private.account_erasure_write_fence_candidate(account_id uuid primary key,fenced boolean not null default false);
+-- Synthetic intake table with the reviewed migration's exact columns and
+-- constraints; no production migration copied or applied in this fixture.
+create table private.online_account_deletion_requests_v1 (
+ account_id uuid primary key references auth.users(id) on delete cascade,
+ request_id uuid not null,
+ status text not null default 'pending_review'
+ check(status in ('pending_review','cancelled','reviewing','erasure_blocked')),
+ policy_version text not null default 'deletion-request-v1',
+ requested_at timestamptz not null default pg_catalog.transaction_timestamp(),
+ updated_at timestamptz not null default pg_catalog.transaction_timestamp()
+);
+alter table private.online_account_deletion_requests_v1 enable row level security;
 \i docs/operations/apple-erasure-serialization-gate-candidate.sql
+\i docs/operations/account-erasure-begin-candidate.sql
 create table private.account_commerce_entitlements_v1(
  account_id uuid primary key,vip boolean default false,vip_plus boolean default false,
  supporter_active boolean default false,supporter_expires_at timestamptz
@@ -46,6 +59,7 @@ create table private.supporter_badge_progress_v2(
 \i docs/operations/apple-notification-queue-grants-candidate.sql
 \i docs/operations/apple-notification-receipt-recovery-candidate.sql
 \i docs/operations/apple-notification-recovery-grants-candidate.sql
+\i docs/operations/apple-notification-ingress-reader-grants-candidate.sql
 
 insert into auth.users values ('00000000-0000-4000-8000-000000000001',false),
  ('00000000-0000-4000-8000-000000000002',true);
@@ -442,17 +456,80 @@ begin
   fenced_id,repeat('e',64),now_ms-1000,'DID_RENEW',
   'reconcile_subscription',a,'8001','8002');
  claim:=private.apple_notification_claim_kind_candidate('reconcile_subscription');
- perform private.account_erasure_serial_gate_begin_candidate(a);
- update private.account_erasure_write_fence_candidate
- set fenced=true where account_id=a;
+ -- Exercise actual trusted begin, not a synthetic fence toggle.
+ declare
+  req uuid:='00000000-0000-4000-8000-000000000022';
+  approval uuid:='00000000-0000-4000-8000-000000000032';
+  sess uuid:='00000000-0000-4000-8000-000000000012';
+  result jsonb;
+  saved jsonb;
+ begin
+  insert into auth.sessions values(sess,a,null);
+  insert into private.online_account_deletion_requests_v1(account_id,request_id,status)
+   values(a,req,'pending_review');
+  insert into private.account_erasure_approval_candidate(
+   approval_id,account_id,request_id,session_id,verified_at,expires_at)
+   values(approval,a,req,sess,clock_timestamp()-interval '1 second',clock_timestamp()+interval '2 minutes');
+  select jsonb_build_array(
+   (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
+   (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
+   (select count(*) from private.apple_transactions_candidate),
+   (select count(*) from private.apple_notification_receipts_candidate))
+   into saved;
+  begin
+   perform private.begin_account_erasure_candidate(a,req,'00000000-0000-4000-8000-000000000099');
+   raise exception 'INVALID_APPROVAL_ACCEPTED';
+  exception when raise_exception then
+   if sqlerrm<>'APPROVAL_REQUIRED' then raise;end if;
+  end;
+  if (select fenced from private.account_erasure_write_fence_candidate where account_id=a)
+   or exists(select 1 from private.account_erasure_jobs_candidate where account_id=a)
+  then raise exception 'INVALID_APPROVAL_CHANGED_PAYMENT_BOUNDARY';end if;
+  result:=private.begin_account_erasure_candidate(a,req,approval);
+  if result->>'state' is distinct from 'blocked' or result->>'replayed' is distinct from 'false'
+  then raise exception 'ERASURE_BEGIN_NOT_BLOCKED';end if;
+  result:=private.begin_account_erasure_candidate(a,req,approval);
+  if result->>'replayed' is distinct from 'true'
+   or (select count(*) from private.account_erasure_jobs_candidate where account_id=a)<>1
+   or (select fenced from private.account_erasure_write_fence_candidate where account_id=a) is distinct from true
+  then raise exception 'ERASURE_BEGIN_REPLAY_OR_FENCE_FAILED';end if;
+  if saved is distinct from jsonb_build_array(
+   (select to_jsonb(x) from private.apple_commerce_projection_candidate x where account_id=a),
+   (select to_jsonb(x) from private.supporter_badge_progress_v2 x where account_id=a),
+   (select count(*) from private.apple_transactions_candidate),
+   (select count(*) from private.apple_notification_receipts_candidate))
+  then raise exception 'ERASURE_BEGIN_MUTATED_COMMERCE_OR_BADGE';end if;
+ end;
  denied:=false;
+ execute 'set local role veldryn_apple_supporter_writer_candidate';
  begin
   perform private.apple_notification_commit_supporter_candidate(
    fenced_id,1,(claim->>'leaseToken')::uuid,
    '8002','8002','8001',purchase_ms,signed_ms,active_expires,
    null,renew_ms,1,null,false,true,observed_ms,repeat('f',64));
- exception when others then denied:=true;end;
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+  denied:=true;
+ end;
+ execute 'reset role';
  if not denied then raise exception 'WRITE_FENCE_BYPASSED';end if;
+ execute 'set local role veldryn_apple_notification_reader_candidate';
+ if exists(select 1 from private.apple_notification_owner_by_token_candidate('00000000-0000-4000-8000-000000000003'))
+  or exists(select 1 from private.apple_notification_owner_by_lease_candidate(a,fenced_id,1,(claim->>'leaseToken')::uuid,'reconcile_subscription'))
+ then raise exception 'ERASURE_OWNER_READ_BYPASS';end if;
+ execute 'reset role';
+ execute 'set local role veldryn_apple_notification_recovery_candidate';
+ denied:=false;
+ begin
+  perform private.apple_notification_recover_receipt_candidate(renewal_id);
+ exception when raise_exception then
+  if sqlerrm<>'APPLE_ACCOUNT_FENCED' then raise;end if;
+  denied:=true;
+ end;
+ execute 'reset role';
+ if not denied then raise exception 'RECOVERY_AFTER_ERASURE_ACCEPTED';end if;
+ if (select fenced from private.account_erasure_write_fence_candidate where account_id='00000000-0000-4000-8000-000000000004') is distinct from false
+ then raise exception 'ERASURE_AFFECTED_UNRELATED_ACCOUNT';end if;
  if (select count(*) from private.apple_notification_receipts_candidate)<>4
  then raise exception 'UNEXPECTED_SUPPORTER_RECEIPT_COUNT';end if;
 end $checks$;

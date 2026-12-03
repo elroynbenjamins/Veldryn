@@ -1,5 +1,5 @@
 import {useMemo,useState,type ReactNode} from 'react';
-import {FlatList,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {FlatList,Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import type {ClassId,GearSlot} from '../core/types';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_SETS} from '../content/equipment-v2-catalog';
 import {defaultLaunchPreviewFiltersV2 as defaultEquipmentBrowserFiltersV2,launchPreviewClassV2 as equipmentBrowserClassV2,launchPreviewItemsV2 as equipmentBrowserItemsV2,launchPreviewRecipesV2 as equipmentBrowserRecipesV2,launchPreviewSelectedV2 as equipmentBrowserSelectedV2,launchPreviewSetsV2 as equipmentBrowserSetsV2,launchPreviewTiersV2 as equipmentBrowserTiersV2,type LaunchPreviewFiltersV2 as EquipmentBrowserFiltersV2,type LaunchPreviewPieceV2 as EquipmentV2CraftablePiece} from '../core/equipment-launch-preview-v2';
@@ -8,6 +8,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {GameModalSurface,GameModalHeader} from './GameModalSurface';
 import {MaterialRowV2,MaterialSourceInspectorV2} from './MaterialSourceInspectorV2';
 import {ItemIdentityV2} from './ItemIdentityV2';
+import {eq2ReviewArtworkById} from '../theme/eq2-review-art.generated';
 import {FilterChipV2} from './GameUiV2';
 import type {ThemeColors} from '../theme/theme';
 
@@ -51,7 +52,7 @@ export function EquipmentCraftingV2CataloguePreview({activeClass,profession,text
   <Pressable accessibilityRole="button" accessibilityLabel={label+': '+value} accessibilityState={{expanded:expandedFilter===key}} onPress={()=>setExpandedFilter(old=>old===key?null:key)} style={s.fieldButton}><Text style={s.note}>{label}</Text><Text style={s.label}>{value} {expandedFilter===key?'⌃':'⌄'}</Text></Pressable>
   {expandedFilter===key?<View style={s.chips}>{choices}</View>:null}
  </View>;
- const artwork=(id:string,slot:GearSlot,size:number)=><View style={[s.art,{width:size,height:size}]}>{renderArtwork?.(id,size)??<Text style={s.slotPlaceholder}>{slotNames[slot]}</Text>}</View>;
+ const artwork=(id:string,slot:GearSlot,size:number)=>{const source=Object.prototype.hasOwnProperty.call(eq2ReviewArtworkById,id)?eq2ReviewArtworkById[id]:undefined;return <View style={[s.art,{width:size,height:size}]}>{source?<Image source={source} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>:renderArtwork?.(id,size)??<Text style={s.slotPlaceholder}>{slotNames[slot]}</Text>}</View>;};
  const classScope=filters.classScope;
  const showMembership=mode==='items';
  return <View style={s.root}>

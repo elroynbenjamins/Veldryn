@@ -27,3 +27,5 @@ jobs:
       - run: node tools/validate-equipment-t6-gem-enchanting-review.mjs
       - run: node tools/validate-equipment-t6-cap-sensitivity-review.mjs
       - run: node tools/validate-equipment-t6-art-cost-region-review.mjs
+      - run: node tools/validate-equipment-t6-acquisition-training-review.mjs
+      - run: node tools/validate-equipment-t6-combat-pacing-review.mjs

@@ -53,14 +53,14 @@ export function GuildMemberIdentityCard({guild,role,members,onRoster,onManage,ev
    {eventAction}
  </View>:null;
  return <View style={s.banner}>
-  <CardBackground sources={backdrop} shade={.7}/>
+  <CardBackground sources={backdrop} shade={.56}/>
   <View style={s.identity}><GuildCrest size={52} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/><View style={s.flex}><GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={stackActions?undefined:2} style={s.bannerName}/><Text style={s.bannerMeta}>{st('Guild Level {level}',{level:guild.level})} · {members===null?'—':members+'/'+guild.member_cap}</Text>{guild.motto?<Text numberOfLines={1} style={s.bannerMeta}>{guild.motto}</Text>:null}</View>{!stackActions?actions:null}</View>
   {stackActions?actions:null}
  </View>;
 
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- banner:{padding:10,minHeight:96,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:10,overflow:'hidden',backgroundColor:C.panelRaised},bannerName:{fontSize:19,lineHeight:25,fontWeight:'700',color:'#E8ECEF'},bannerMeta:{fontSize:11,lineHeight:17,color:'#D3DCE8'},bannerActions:{maxWidth:106,gap:2,flexShrink:1},bannerActionsStack:{maxWidth:undefined,flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-start',alignItems:'center',gap:6,marginTop:4},bannerAction:{minHeight:44,minWidth:44,justifyContent:'center',paddingHorizontal:4},bannerActionText:{fontSize:11,lineHeight:16,color:'#E8ECEF',fontWeight:'600'},
+ banner:{padding:12,minHeight:104,justifyContent:'center',borderWidth:0,borderColor:C.line,borderRadius:10,overflow:'hidden',backgroundColor:C.panelRaised},bannerName:{fontSize:21,lineHeight:27,fontWeight:'700',color:'#F4D59A'},bannerMeta:{fontSize:12,lineHeight:18,color:'#F0F3F8'},bannerActions:{maxWidth:106,gap:2,flexShrink:1},bannerActionsStack:{maxWidth:undefined,flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-start',alignItems:'center',gap:6,marginTop:4},bannerAction:{minHeight:44,minWidth:44,justifyContent:'center',paddingHorizontal:4},bannerActionText:{fontSize:11,lineHeight:16,color:'#E8ECEF',fontWeight:'600'},
  card:{gap:11},loading:{flexDirection:'row',alignItems:'center',gap:10},flex:{flex:1,minWidth:0},
  identity:{flexDirection:'row',alignItems:'center',gap:8},
  kicker:{color:C.accent,fontSize:11,lineHeight:15,fontWeight:'900',letterSpacing:1},

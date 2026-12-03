@@ -6,11 +6,14 @@
 export interface NetworkRequestSummary{route:string;operation:string;count:number;failures:number;totalMs:number;maxMs:number;reportedResponseBytes:number;responsesWithLength:number;}
 const buckets=new Map<string,NetworkRequestSummary>();
 let activeRoute='Startup';
-let enabled=false,epoch=0,started=0,completed=0,failed=0,knownBytes=0,knownLengths=0,evictedGroups=0;
-let captureStartedAt:number|null=null;
+let enabled=false,epoch=0,started=0,completed=0,failed=0,knownBytes=0,knownLengths=0,evictedGroups=0,abandoned=0,discontinuities=0;
+let captureStartedAt:number|null=null,captureEndedAt:number|null=null;
 const LIMIT=160;
 const SAFE_ROUTES=new Set(['Startup','Home','Character','Skills','World','Inventory','More','Guild','Friends','Social','Party','Combat','Coop','Events','Profile','ProfileCustomize','Settings','Collections','Other']);
-export function enableNetworkRequestMetrics(value:boolean){if(value===enabled)return;enabled=value;epoch++;if(value)captureStartedAt=Date.now();}
+export function enableNetworkRequestMetrics(value:boolean){if(value===enabled)return;enabled=value;epoch++;
+ if(value){if(captureStartedAt!==null)discontinuities++;else captureStartedAt=Date.now();captureEndedAt=null;}
+ else{abandoned+=started-completed-abandoned;captureEndedAt=Date.now();}
+}
 export function networkRequestMetricsEnabled(){return enabled;}
 export function setNetworkMetricsRoute(route:string){activeRoute=SAFE_ROUTES.has(route)?route:'Other';}
 export function currentNetworkMetricsRoute(){return activeRoute;}
@@ -53,6 +56,6 @@ export function recordNetworkRequest(operation:string,elapsedMs:number,successfu
 }
 export function networkRequestSnapshot(){
  const rows=[...buckets.values()].map(row=>({...row}));
- return {count:completed,started,pending:started-completed,failures:failed,reportedResponseBytes:knownBytes,responsesWithLength:knownLengths,evictedGroups,captureStartedAt,captureActive:enabled,rows:rows.sort((a,b)=>b.count-a.count||a.route.localeCompare(b.route))};
+ return {count:completed,started,pending:started-completed-abandoned,abandoned,discontinuities,failures:failed,reportedResponseBytes:knownBytes,responsesWithLength:knownLengths,evictedGroups,captureStartedAt,captureEndedAt,captureActive:enabled,rows:rows.sort((a,b)=>b.count-a.count||a.route.localeCompare(b.route))};
 }
-export function resetNetworkRequestMetrics(){epoch++;buckets.clear();started=0;completed=0;failed=0;knownBytes=0;knownLengths=0;evictedGroups=0;captureStartedAt=enabled?Date.now():null;}
+export function resetNetworkRequestMetrics(){epoch++;buckets.clear();started=0;completed=0;failed=0;knownBytes=0;knownLengths=0;evictedGroups=0;abandoned=0;discontinuities=0;captureStartedAt=enabled?Date.now():null;captureEndedAt=null;}

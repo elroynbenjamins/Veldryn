@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {assertIndependentIosPolicy as check,preflightIndependentIosPolicy as read} from './ios-staging-policy-preflight.mjs';
+const row={channel:'staging-ios',platform:'ios',minimum_version:'0.1.0',latest_version:'1.2.0',force_after:null,maintenance_mode:false};
+assert.equal(check([row],'1.2.0',1000),true);
+assert.equal(check([row],'1.0.0',1000),true);
+for(const rows of [[],[row,row],[{...row,platform:'android'}],[{...row,channel:'other'}],[{...row,maintenance_mode:true}],[{...row,maintenance_mode:null}],[{...row,minimum_version:'bad'}],[{...row,force_after:'bad'}],[{...row,force_after:undefined}],[{...row,minimum_version:'2.0.0'}]])assert.throws(()=>check(rows,'1.2.0',1000));
+assert.throws(()=>check([{...row,force_after:new Date(1000).toISOString()}],'1.1.0',1000));
+assert.equal(check([{...row,force_after:new Date(1001).toISOString()}],'1.1.0',1000),true);
+let calls=0;
+const origin='https://iqfmmpvwanvvmxcftfxw.supabase.co';
+const opts={origin,anonKey:'synthetic-key',version:'1.2.0',fetcher:async(url,init)=>{calls++;assert.ok(url.startsWith(origin+'/rest/v1/app_release_policy?'));assert.ok(url.endsWith('platform=eq.ios'));assert.equal(init.method,'GET');assert.deepEqual(init.headers,{apikey:'synthetic-key'});return {ok:true,json:async()=>[row]};}};
+assert.equal(await read(opts),true);
+await assert.rejects(read({...opts,origin:'https://production.invalid'}));
+assert.equal(calls,1);
+await assert.rejects(read({...opts,fetcher:async()=>({ok:false,status:403})}));
+await assert.rejects(read({...opts,fetcher:async()=>({ok:true,json:async()=>[]})}));
+console.log('PASS independent iOS staging policy preflight');

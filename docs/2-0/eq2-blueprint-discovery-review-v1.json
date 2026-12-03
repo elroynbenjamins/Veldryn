@@ -1,0 +1,295 @@
+{
+  "schema": "eq2-blueprint-discovery-review-v1",
+  "status": "REVIEW_ONLY_NOT_AUTHORIZED",
+  "releaseEnabled": false,
+  "sourcePins": [
+    {
+      "commit": "087be0d98978c7fdf4889f9a1c4f74c13cafb233",
+      "path": "docs/equipment-2-0/t5-rare-set-catalogue-review-v1.json",
+      "blob": "d918a45319405903e9f9e74d2c0809dbaebf8a8f"
+    },
+    {
+      "commit": "087be0d98978c7fdf4889f9a1c4f74c13cafb233",
+      "path": "docs/equipment-2-0/t5-catalogue-expansion-review-v4.json",
+      "blob": "38defcd1b31b348e0a27d38b83b5421f1b4e5e52"
+    },
+    {
+      "commit": "e53ddb65209353eb7dc682b5d558863fc25e3bfd",
+      "path": "backend/src/server/equipment/equipment-crafting-v2-blueprint-policy.mjs",
+      "blob": "49da47ac24814de5537dccdc4ac2f43a6ffa5bab"
+    }
+  ],
+  "rules": {
+    "oneRecipePerPiece": true,
+    "learningConsumesOneCopyOnce": true,
+    "alreadyKnownPreservesCopy": true,
+    "permanentAccountKnowledgeCandidate": true,
+    "craftProfessionGateRemains": true,
+    "randomItemRarityIndependent": true,
+    "ordinaryProgressionNotGated": true,
+    "marketLaterOnly": true,
+    "onePoolRollPerEligibleReceipt": true,
+    "ordinaryRarityModifiersExcluded": true
+  },
+  "ratesPpm": {
+    "mining": [
+      50,
+      150
+    ],
+    "woodcutting": [
+      50,
+      150
+    ],
+    "fishing": [
+      50,
+      150
+    ],
+    "herbalism": [
+      50,
+      150
+    ],
+    "exploration": [
+      5000,
+      20000
+    ],
+    "hidden_elite": [
+      2500,
+      10000
+    ],
+    "dungeon_chest": [
+      10000,
+      30000
+    ],
+    "world_boss_chest": [
+      50000,
+      100000
+    ]
+  },
+  "ratePolicy": "Proposed pool hit per eligible event, then weighted selection; not per blueprint. Gathering reference 15 seconds of credited active time; normalize by actual settled duration, not number of claims. Legacy per-ID elite/zone boss odds remain historical, not overwritten. World Boss source eligibility must be bound to a concrete reward tier; no ordinary boss substitution.",
+  "blueprints": [
+    {
+      "blueprintId": "EQ2_BP_T2_IRONROOT_GUARD",
+      "tier": 2,
+      "kind": "individual",
+      "pieceIds": [
+        "EQ2_RARE_T2_IRONROOT_GUARD"
+      ],
+      "catalogueStatus": "MISSING_CANONICAL_RECIPE",
+      "historicalEliteBps": 5,
+      "historicalZoneBossBps": 20,
+      "sourceFamilies": [
+        "mining",
+        "hidden_elite"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_T2_WOODLAND_MENDING",
+      "tier": 2,
+      "kind": "individual",
+      "pieceIds": [
+        "EQ2_RARE_T2_WOODLAND_MENDING"
+      ],
+      "catalogueStatus": "MISSING_CANONICAL_RECIPE",
+      "historicalEliteBps": 5,
+      "historicalZoneBossBps": 20,
+      "sourceFamilies": [
+        "woodcutting",
+        "exploration"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_T3_MIRAGE_PRECISION",
+      "tier": 3,
+      "kind": "individual",
+      "pieceIds": [
+        "EQ2_RARE_T3_MIRAGE_PRECISION"
+      ],
+      "catalogueStatus": "MISSING_CANONICAL_RECIPE",
+      "historicalEliteBps": 3,
+      "historicalZoneBossBps": 12,
+      "sourceFamilies": [
+        "fishing",
+        "dungeon_chest"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_T3_AMBERGLASS_WARD",
+      "tier": 3,
+      "kind": "individual",
+      "pieceIds": [
+        "EQ2_RARE_T3_AMBERGLASS_WARD"
+      ],
+      "catalogueStatus": "MISSING_CANONICAL_RECIPE",
+      "historicalEliteBps": 3,
+      "historicalZoneBossBps": 12,
+      "sourceFamilies": [
+        "herbalism",
+        "exploration"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_T4_STEADFAST_ANCHOR",
+      "tier": 4,
+      "kind": "individual",
+      "pieceIds": [
+        "EQ2_RARE_T4_STEADFAST_ANCHOR"
+      ],
+      "catalogueStatus": "MISSING_CANONICAL_RECIPE",
+      "historicalEliteBps": 2,
+      "historicalZoneBossBps": 8,
+      "sourceFamilies": [
+        "mining",
+        "dungeon_chest"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_T4_SPELLTHREAD_ECHO",
+      "tier": 4,
+      "kind": "individual",
+      "pieceIds": [
+        "EQ2_RARE_T4_SPELLTHREAD_ECHO"
+      ],
+      "catalogueStatus": "MISSING_CANONICAL_RECIPE",
+      "historicalEliteBps": 2,
+      "historicalZoneBossBps": 8,
+      "sourceFamilies": [
+        "herbalism",
+        "hidden_elite"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_RARE_T5_CITADEL",
+      "tier": 5,
+      "kind": "master",
+      "setId": "eq2_rare_t5_citadel",
+      "pieceIds": [
+        "EQ2_RARE_T5_CITADEL_HELMET",
+        "EQ2_RARE_T5_CITADEL_CHEST",
+        "EQ2_RARE_T5_CITADEL_LEGS",
+        "EQ2_RARE_T5_CITADEL_BOOTS",
+        "EQ2_RARE_T5_CITADEL_CAPE",
+        "EQ2_RARE_T5_CITADEL_RING"
+      ],
+      "catalogueStatus": "STAGED_GATED_RECIPE",
+      "sourceFamilies": [
+        "dungeon_chest",
+        "world_boss_chest"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_RARE_T5_BLOODSTEEL",
+      "tier": 5,
+      "kind": "master",
+      "setId": "eq2_rare_t5_bloodsteel",
+      "pieceIds": [
+        "EQ2_RARE_T5_BLOODSTEEL_GLOVES",
+        "EQ2_RARE_T5_BLOODSTEEL_BOOTS",
+        "EQ2_RARE_T5_BLOODSTEEL_AMULET",
+        "EQ2_RARE_T5_BLOODSTEEL_RING"
+      ],
+      "catalogueStatus": "STAGED_GATED_RECIPE",
+      "sourceFamilies": [
+        "hidden_elite",
+        "world_boss_chest"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_RARE_T5_SHARDRUNNER",
+      "tier": 5,
+      "kind": "master",
+      "setId": "eq2_rare_t5_shardrunner",
+      "pieceIds": [
+        "EQ2_RARE_T5_SHARDRUNNER_GLOVES",
+        "EQ2_RARE_T5_SHARDRUNNER_BOOTS",
+        "EQ2_RARE_T5_SHARDRUNNER_CAPE",
+        "EQ2_RARE_T5_SHARDRUNNER_AMULET"
+      ],
+      "catalogueStatus": "STAGED_GATED_RECIPE",
+      "sourceFamilies": [
+        "fishing",
+        "woodcutting",
+        "exploration"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    },
+    {
+      "blueprintId": "EQ2_BP_RARE_T5_DAWNSPIRE",
+      "tier": 5,
+      "kind": "master",
+      "setId": "eq2_rare_t5_dawnspire",
+      "pieceIds": [
+        "EQ2_RARE_T5_DAWNSPIRE_HELMET",
+        "EQ2_RARE_T5_DAWNSPIRE_CHEST",
+        "EQ2_RARE_T5_DAWNSPIRE_GLOVES",
+        "EQ2_RARE_T5_DAWNSPIRE_BOOTS",
+        "EQ2_RARE_T5_DAWNSPIRE_CAPE",
+        "EQ2_RARE_T5_DAWNSPIRE_RING"
+      ],
+      "catalogueStatus": "STAGED_GATED_RECIPE",
+      "sourceFamilies": [
+        "herbalism",
+        "mining",
+        "exploration"
+      ],
+      "sourceAuthority": "UNBOUND",
+      "knowledgeScope": "account_candidate",
+      "futureMarket": true,
+      "mayDrop": false,
+      "mayLearn": false,
+      "mayTrade": false
+    }
+  ]
+}

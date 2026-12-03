@@ -110,3 +110,22 @@ for(const [id,asset] of Object.entries(dedicatedRewardArt)){
 assert.ok(frostfallBlock.includes("commonCurrencyIcon:require('../../assets/events/frostfall/currency_frostbell_token.png')"));
 assert.ok(frostfallBlock.includes("prestigeCurrencyIcon:require('../../assets/events/frostfall/currency_aurora_chime.png')"));
 console.log('PASS Frostfall catalogue artwork, both currency icons and real reward asset paths');
+
+// Seasonal inventory and wallet artwork must share canonical item/currency IDs.
+const seasonalResourceSource=fs.readFileSync(path.resolve(__dirname,'../src/theme/resource-assets.ts'),'utf8');
+const winterHearthScreen=fs.readFileSync(path.resolve(__dirname,'../src/components/WinterHearthGuildScreen.tsx'),'utf8');
+const guildEventHub=fs.readFileSync(path.resolve(__dirname,'../src/components/GuildEventHub.tsx'),'utf8');
+const {assertPng}=require('../scripts/repair-frostfall-currency-images.cjs');
+const seasonalIcons={FROSTFALL_CHRISTMAS_LIGHTS_2026:'christmas_lights.png',FROSTBELL_TOKEN:'currency_frostbell_token.png',AURORA_CHIME:'currency_aurora_chime.png'};
+const seasonalHashes=new Set();
+for(const [id,file] of Object.entries(seasonalIcons)){
+ assert.ok(seasonalResourceSource.includes(id+":require('../../assets/events/frostfall/"+file+"')"),'Canonical seasonal resource art: '+id);
+ const bytes=fs.readFileSync(path.resolve(__dirname,'../assets/events/frostfall',file));
+ assertPng(bytes,id); // strict 128x128 RGBA, CRC and decoded scanline validation
+ seasonalHashes.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+}
+assert.equal(seasonalHashes.size,3,'Seasonal icons are distinct');
+assert.ok(winterHearthScreen.includes('<ResourceIcon resourceId={id} size={28}/>'),'Donation picker uses canonical resource art');
+assert.ok(winterHearthScreen.includes('<ResourceIcon resourceId={WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID}'),'Winter Hearth uses lights artwork');
+assert.ok(guildEventHub.includes('<ResourceIcon resourceId={WINTER_HEARTH_CHRISTMAS_LIGHTS_ITEM_ID}'),'Guild hub uses lights artwork');
+console.log('PASS Frostfall seasonal item and currency PNG registration and format');

@@ -1,6 +1,6 @@
 import {equal,deepEqual} from './assertions';
 import {createGameGuideReadPreferenceStore} from '../src/core/game-guide-read-preferences';
-import {acknowledgeGameGuide,guideDefinition,GAME_GUIDE_STEPS,newlyUnlockedGameGuide,normalizeOnboardingGuideState,unlockedGameGuide} from '../src/core/onboarding';
+import {acknowledgeGameGuide,guideDefinition,GAME_GUIDE_STEPS,gameGuideStepAction,newlyUnlockedGameGuide,normalizeOnboardingGuideState,unlockedGameGuide} from '../src/core/onboarding';
 import {migrateSave} from '../src/core/save-migrations';
 import {browseGameGuides} from '../src/core/game-guide-browse';
 import {GAME_GUIDE,GAME_GUIDE_CATEGORIES,type GameGuideId} from '../src/core/onboarding';
@@ -76,3 +76,36 @@ equal(browse('all').some(entry=>entry.id==='coop_dungeons'),true,'locked feature
 equal(guideDefinition('additional_characters').summary.includes('three'),true,'character guide reflects the three-character roster');
 equal(GAME_GUIDE_STEPS.coop_dungeons.some(step=>step.includes('Asterfall')),true,'dungeon guide describes Asterfall solo access');
 console.log('guide hub navigation and current-copy contract passed');
+
+deepEqual(gameGuideStepAction('equipment_inventory',0,true),{destination:'Character'},'equipment step opens character');
+deepEqual(gameGuideStepAction('equipment_inventory',1,true),{destination:'Inventory'},'inventory step opens items');
+equal(gameGuideStepAction('equipment_inventory',2,true),undefined,'avoid repeated actions for the same destination');
+deepEqual(gameGuideStepAction('gathering_crafting',2,true),{destination:'Skills',skillId:'smithing'},'crafting guidance targets Smithing');
+deepEqual(gameGuideStepAction('combat_companions',2,true),{destination:'Companions',companionSection:'Training'},'training opens the exact companion section');
+deepEqual(gameGuideStepAction('combat_companions',3,true),{destination:'Companions',companionSection:'Expeditions'},'expedition guidance opens the correct section');
+deepEqual(gameGuideStepAction('companion_trials',0,true),{destination:'Companions',companionSection:'Trials'},'trial guidance opens Trials');
+deepEqual(gameGuideStepAction('faith_blessings',0,true),{destination:'Skills',skillId:'faith'},'faith guide opens Faith');
+deepEqual(gameGuideStepAction('gems_enhancements',2,true),{destination:'Skills',skillId:'enchanting'},'gem guide opens Enchanting');
+equal(gameGuideStepAction('combat_companions',2,false),undefined,'locked previews cannot navigate');
+equal(gameGuideStepAction('equipment_inventory',-1,true),undefined,'invalid step cannot navigate');
+equal(gameGuideStepAction('equipment_inventory',99,true),undefined,'invalid step cannot navigate');
+equal(gameGuideStepAction('getting_started',0,true),undefined,'generic guide keeps its existing primary action');
+console.log('PASS contextual guide navigation contracts');
+
+deepEqual(gameGuideStepAction('guilds',0,true),{destination:'Guild',guildSection:'Home'},'Guild introduction opens membership discovery or Home');
+deepEqual(gameGuideStepAction('guilds',1,true),{destination:'Guild',guildSection:'Activities/Quests'},'Guild activity guidance opens quests');
+deepEqual(gameGuideStepAction('guilds',2,true),{destination:'Guild',guildSection:'Hall'},'Guild Hall guide opens overview');
+deepEqual(gameGuideStepAction('guilds',3,true),{destination:'Guild',guildSection:'PvE'},'Guild boss guidance opens Raid Gate');
+equal(gameGuideStepAction('guilds',3,false),undefined,'Locked guild preview cannot navigate');
+deepEqual(gameGuideStepAction('coop_dungeons',0,true),{destination:'Coop'},'Dungeon guide opens finder');
+equal(gameGuideStepAction('coop_dungeons',0,false),undefined,'Locked dungeon preview cannot navigate');
+equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('suggested for Solo and required for Live'),true,'Solo CP is advisory');
+equal(GAME_GUIDE_STEPS.guilds[1].includes('Open Progress for Projects and Guild Skills'),true,'Guild guide reflects current navigation');
+console.log('PASS dungeon and guild actionable help routes');
+
+equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('Sunscar requires Level 25 and defeating the Fallen Knight'),true,'Story gate applies to Sunscar rather than every Live dungeon');
+
+deepEqual(gameGuideStepAction('gems_enhancements',0,true),{destination:'Inventory',inventorySection:'gem_pouch'},'Gem guide opens the pouch directly');
+equal(gameGuideStepAction('gems_enhancements',0,false),undefined,'locked Gem guide cannot navigate');
+equal(GAME_GUIDE_STEPS.faith_blessings[1].includes('per category'),true,'Faith guide reflects category selections');
+equal(GAME_GUIDE_STEPS.gems_enhancements[3].includes('can fail'),true,'Gem guide explains merge risk');

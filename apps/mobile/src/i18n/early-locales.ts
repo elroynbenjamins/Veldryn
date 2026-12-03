@@ -15,6 +15,14 @@ import {RUSSIAN_RELEASE_POLISH_ROWS} from './russian-release-polish';
 
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
+  "Prepare for Ironwood": ["Подготовьтесь к Железному лесу","Ironwood için hazırlan"],
+  "Prepare food for longer hunts. Combat rewards raise your character level.": ["Готовьте еду для долгих охот. Боевые награды повышают уровень персонажа.","Uzun avlar için yemek hazırla. Savaş ödülleri karakter seviyeni yükseltir."],
+  "Gather wood": ["Соберите древесину","Odun topla"],
+  "Catch fish": ["Поймайте рыбу","Balık tut"],
+  "Prepare food": ["Приготовьте еду","Yemek pişir"],
+  "Ironwood access": ["Доступ к Железному лесу","Ironwood erişimi"],
+  "Continue tutorial": ["Продолжить обучение","Eğitime devam et"],
+  "Close tutorial": ["Закрыть обучение","Eğitimi kapat"],
   "Crafting event earnings: {remaining}/{limit} recipes left today (UTC). Weekly progress continues.": ["Доход события за ремесло: сегодня осталось {remaining}/{limit} рецептов (UTC). Недельный прогресс продолжается.","Etkinlik üretim kazancı: bugün {remaining}/{limit} tarif kaldı (UTC). Haftalık ilerleme devam eder."],
   "Apple account": ["Аккаунт Apple","Apple hesabı"],
   "Sign in with Apple": ["Войти через Apple","Apple ile giriş yap"],

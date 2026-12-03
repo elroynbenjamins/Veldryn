@@ -82,3 +82,26 @@ const legacyCombat=simulateCombat(encounter(legacy,enemy(),'legacy-parity'));
 assert.deepEqual(simulateCombat(encounter(legacy,enemy(),'legacy-parity')),legacyCombat,
  'Legacy class replay must remain deterministic');
 console.log('PASS: hit/evasion, penetration, ward, shields and hex DoT effect channels; physical and legacy isolation');
+
+// Launch core semantics: unified damage and recovery, historical tests above unchanged.
+const core=(mods:Partial<CombatV2EquipmentEffects>,skill:AbilityDefinition):CombatantDefinition=>{
+ const actor=profile(mods,skill);return {...actor,tags:[...actor.tags!,'combat-v2-core-unified-output-v1']};
+};
+for(const ability of [hex,physicalDoT]){
+ const a=simulateCombat(encounter(core({},ability),enemy(),'unified-dot'));
+ const b=simulateCombat(encounter(core({abilityDamagePct:.20},ability),enemy(),'unified-dot'));
+ assert(b.players[0].damageDone>a.players[0].damageDone,'Ability Damage covers class DoTs of every damage type');
+ const legacyIgnored=simulateCombat(encounter(core({hexPotencyPct:.20},ability),enemy(),'unified-dot'));
+ assert.deepEqual(legacyIgnored.events,a.events,'Retired Hex Potency has no core effect');
+}
+const coreShieldBase=simulateCombat(encounter(core({},shield),enemy(),'unified-shield'));
+const coreShieldBonus=simulateCombat(encounter(core({forgeHealingPowerPct:.20},shield),enemy(),'unified-shield'));
+assert(shieldAmount(coreShieldBonus)>shieldAmount(coreShieldBase),'Healing bonus covers authored class shields');
+assert.deepEqual(simulateCombat(encounter(core({shieldStrengthPct:.20},shield),enemy(),'unified-shield')).events,coreShieldBase.events,'Retired shield strength has no core effect');
+const coreHitBase=simulateCombat(encounter(core({},hit),enemy(),'unified-hit'));
+const coreHitBonus=simulateCombat(encounter(core({abilityDamagePct:.20},hit),enemy(),'unified-hit'));
+assert(coreHitBonus.players[0].damageDone>coreHitBase.players[0].damageDone);
+const basic={...core({},hit),abilities:[],basicAttackMs:1500};
+const basicBonus={...basic,combatV2:{...basic.combatV2!,equipmentEffects:{...zero,abilityDamagePct:.20}}};
+assert.deepEqual(simulateCombat(encounter(basic,enemy(),'unified-basic')).events,simulateCombat(encounter(basicBonus,enemy(),'unified-basic')).events,'Basic attacks remain excluded');
+console.log('PASS: core unified direct/periodic damage and class shielding; historical channels isolated');

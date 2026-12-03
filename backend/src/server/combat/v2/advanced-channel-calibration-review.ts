@@ -68,6 +68,6 @@ export function summarizeAdvancedChannelsQA(rows:readonly AdvancedObservationQA[
   });
   return {key,channel:first.channel,...definitions[first.channel],role:first.role,classId:first.classId,spec:first.spec,boss:first.boss,applicability:first.applicability,trials:rs.length,outcomes};
  });
- return {scope:'ISOLATED_ADVANCED_CHANNEL_RESPONSE_PER_UNIT' as const,isolatedTrials:isolated.length,mixedTrialsExcluded:mixed,channels:ADVANCED_CHANNELS_QA.map(channel=>({channel,...definitions[channel],trials:isolated.filter(r=>r.channel===channel).length,eligibleForLaunchValuation:channel!=='tenacityPp'})),cells,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const,
- limitations:['synthetic_gear','matched_five_percent_probes_not_full_response_curve','potential_applicability_not_event_exposure','party_absorption_not_actor_attribution','no_tenacity_launch_valuation','no_approved_cp_coefficients'] as const};
+ return {scope:'ISOLATED_ADVANCED_CHANNEL_RESPONSE_PER_UNIT' as const,isolatedTrials:isolated.length,mixedTrialsExcluded:mixed,channels:ADVANCED_CHANNELS_QA.map(channel=>({channel,...definitions[channel],trials:isolated.filter(r=>r.channel===channel).length,eligibleForLaunchValuation:!['tenacityPp','hexPotencyPct','shieldStrengthPct'].includes(channel)})),cells,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const,
+ limitations:['synthetic_gear','matched_five_percent_probes_not_full_response_curve','potential_applicability_not_event_exposure','party_absorption_not_actor_attribution','retired_tenacity_hex_and_shield_channels_historical_only','original_marginal_matrix_precedes_unified_output_semantics','no_approved_cp_coefficients'] as const};
 }

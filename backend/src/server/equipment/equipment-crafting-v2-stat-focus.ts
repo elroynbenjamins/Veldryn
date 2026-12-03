@@ -6,20 +6,20 @@ import {CLASS_ROLES_V2,type ClassIdV2} from '../combat/v2/build-contract';
 import {CLASS_NAMES_V2,specializationIdV2} from '../combat/v2/skill-catalog';
 import {SPECIALIZATION_STYLES_V2} from '../combat/v2/specialization-styles';
 const roleFocus={
- tank:['maxHp','defense','wardPp','shieldStrengthPct'],
+ tank:['maxHp','defense','wardPp','forgeHealingPowerPct'],
  damage:['attackPower','critChance','critMultiplier','abilityDamagePct','penetrationPp'],
- support:['healingPower','forgeHealingPowerPct','shieldStrengthPct','haste'],
+ support:['healingPower','forgeHealingPowerPct','forgeHealingPowerPct','haste'],
 } as const;
 const specFocus:Readonly<Record<string,readonly string[]>>={
- Sentinel:['defense','shieldStrengthPct','maxHp'],Warlord:['attackPower','abilityDamagePct','defense'],
- Fortress:['maxHp','defense','shieldStrengthPct'],Guardian:['shieldStrengthPct','healingPower','defense'],
+ Sentinel:['defense','forgeHealingPowerPct','maxHp'],Warlord:['attackPower','abilityDamagePct','defense'],
+ Fortress:['maxHp','defense','forgeHealingPowerPct'],Guardian:['forgeHealingPowerPct','healingPower','defense'],
  Bloodbound:['maxHp','healingPower','forgeHealingPowerPct'],Harbinger:['attackPower','abilityDamagePct','maxHp'],
  Deadeye:['critChance','critMultiplier','accuracyPp'],Pathfinder:['haste','attackPower','accuracyPp'],
  Executioner:['abilityDamagePct','critMultiplier','attackPower'],Berserker:['haste','attackPower','critChance'],
- Cursebinder:['attackPower','hexPotencyPct','haste'],Voidcaller:['attackPower','abilityDamagePct','critChance'],
+ Cursebinder:['attackPower','abilityDamagePct','haste'],Voidcaller:['attackPower','abilityDamagePct','critChance'],
  Bladedancer:['haste','critChance','attackPower'],Shadowblade:['evasion','evasionPp','defense'],
- Lightbringer:['healingPower','forgeHealingPowerPct','haste'],Sunwarden:['attackPower','abilityDamagePct','shieldStrengthPct'],
- Earthwarden:['shieldStrengthPct','defense','healingPower'],Runeshaper:['haste','attackPower','healingPower'],
+ Lightbringer:['healingPower','forgeHealingPowerPct','haste'],Sunwarden:['attackPower','abilityDamagePct','forgeHealingPowerPct'],
+ Earthwarden:['forgeHealingPowerPct','defense','healingPower'],Runeshaper:['haste','attackPower','healingPower'],
 };
 export function reviewEquipmentStatFocusQA(classId:ClassIdV2,specId:string|null){
  const role=CLASS_ROLES_V2[classId];if(!role)return null;

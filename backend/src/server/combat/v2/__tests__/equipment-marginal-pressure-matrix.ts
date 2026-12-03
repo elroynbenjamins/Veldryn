@@ -220,5 +220,5 @@ const advancedReview=summarizeAdvancedChannelsQA(advancedTrials);
 assert.equal(advancedReview.channels.length,9);
 assert(advancedReview.channels.every(c=>c.trials>0),'Each advanced channel must appear in matched probes');
 assert.equal(advancedReview.mixedTrialsExcluded,0);
-assert.equal(advancedReview.channels.find(c=>c.channel==='tenacityPp')!.eligibleForLaunchValuation,false);
+for(const retired of ['tenacityPp','hexPotencyPct','shieldStrengthPct'])assert.equal(advancedReview.channels.find(c=>c.channel===retired)!.eligibleForLaunchValuation,false);
 console.log('ADVANCED_CHANNEL_CALIBRATION '+JSON.stringify(advancedReview));

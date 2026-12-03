@@ -68,7 +68,7 @@ const rows=scope.map(j=>{
    const innateBlocked=c.template.innate.some(i=>i.blockers.length>0);
    if(innateBlocked){assert.throws(()=>compile(),/core_candidate_qa_innate_blocked/);innateBlockedCases++;}
    else {
-    const out=compile();assert.equal(out.sources.length,1+c.template.innate.length);assert.equal(out.sources[0].id,r.affixes[0].id);
+    const out=compile();assert(out.actor.tags?.includes('combat-v2-core-unified-output-v1'));assert.equal(out.sources.length,1+c.template.innate.length);assert.equal(out.sources[0].id,r.affixes[0].id);
     assert.deepEqual(out.fixedInnateSources.map(a=>({id:a.id,unit:a.unit,value:a.value})),c.template.innate.map(i=>({id:i.stat,unit:i.unit,value:Math.round(i.value/100*100000)/100000})));
     assert(Math.abs(out.sources[0].value-r.affixes[0].percent/100)<1e-8);
     assert.deepEqual(out,compile());compiledCases++;

@@ -331,7 +331,7 @@ export function compileVerifiedCoreCandidateAffixesQA(
     !Number.isFinite(innate.value)||innate.value<=0||innate.value>100||
     !Array.isArray(innate.blockers)||innate.blockers.length!==0||
     !Object.hasOwn(EQUIPMENT_AFFIXES_V2,innate.stat)||fixedIds.has(innate.stat)||
-    ['tenacity_pp','resolute_pp'].includes(innate.stat))throw Error('core_candidate_qa_innate_blocked');
+    ['tenacity_pp','resolute_pp','hex_potency_pct','shield_strength_pct'].includes(innate.stat))throw Error('core_candidate_qa_innate_blocked');
    const id=innate.stat as EquipmentAffixIdV2,def=EQUIPMENT_AFFIXES_V2[id];
    if(def.unit!==innate.unit||def.runtime!=='supported'||!def.slots.includes(s.slot))throw Error('core_candidate_qa_innate_blocked');
    fixedIds.add(id);fixedInnateSources.push({instanceId:r.candidateId,id,unit:def.unit,value:percent(innate.value/100)});
@@ -340,5 +340,9 @@ export function compileVerifiedCoreCandidateAffixesQA(
    affixes:r.roll.affixes.map(a=>{const def=EQUIPMENT_AFFIXES_V2[a.id];if(!def||def.unit!==a.unit||def.runtime!=='supported')throw Error('core_candidate_qa_affix');
     return {id:a.id,value:a.percent/100};})};
  });
- return {...compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedInnateSources),fixedInnateSources};
+ const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedInnateSources);
+ // Version the interpretation, not the immutable original item rolls.
+ // Historical Forge and synthetic replay paths keep their old semantics.
+ if(compiled.actor.combatV2?.equipmentEffects?.hexPotencyPct||compiled.actor.combatV2?.equipmentEffects?.shieldStrengthPct)throw Error('core_candidate_qa_retired_output_channel');
+ return {...compiled,actor:{...compiled.actor,tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1']},fixedInnateSources};
 }

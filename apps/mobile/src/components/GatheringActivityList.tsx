@@ -19,11 +19,13 @@ import {gatheringBalanceProjection} from '../core/balance-projection';
 import {gatheringDropPercent,gatheringDropPreview,type GatheringDropPreviewRow} from '../core/gathering-drop-preview';
 import {petArtSource} from '../theme/pet-art';
 import {DisclosureControl} from './DisclosureControl';
+import {GameButton} from './GameButton';
+import {activityQueueCapacity} from '../core/activity-queue';
 
 const IRONWOOD_T2_BINDING_RECIPE=RECIPES.find(recipe=>recipe.id==='BREW_IRONWOOD_BINDING_RESIN');
 
 /** A normal gathering skill is deliberately one tap: select a resource and begin. */
-export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
+export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
@@ -36,6 +38,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
   .sort((a,b)=>a.rank-b.rank||Number(b.activity.id===preferredActionId)-Number(a.activity.id===preferredActionId)||a.activity.unlockLevel-b.activity.unlockLevel)
   .map(entry=>({...entry,cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0})),
   [state,skillId,skillLevel,currentRegionOnly,region.id,areaId,preferredActionId]);
+ const queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
  const readyCount=entries.filter(entry=>entry.readyHere||entry.active).length;
  const travelCount=entries.filter(entry=>entry.travelReady).length;
  const lockedCount=entries.length-readyCount-travelCount;
@@ -110,6 +113,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
+     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueue(activity.id)}/>:null}
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>

@@ -1,0 +1,3035 @@
+{
+  "schemaVersion": "eq2-ashlands-t6-economy-review-v1",
+  "status": "REVIEW_ONLY_NON_AUTHORIZING",
+  "source": {
+    "path": "docs/equipment-2-0/t6-catalogue-foundation-review-v1.json",
+    "ref": "ed6caa7e2e27671f437730744dd0e00480cf3aec",
+    "blob": "14a1dd94fa37fb0eb689006cbea77762ad8d483e"
+  },
+  "releaseActivation": false,
+  "assumptions": {
+    "oneOutputRoutePerItem": true,
+    "ordinaryMaterialsNoncombat": true,
+    "rareBlueprintInputsTradableCandidate": true,
+    "secondsPerUnitNoBuffNoYieldBonus": true,
+    "componentCostsIllustrative": true,
+    "professionLevelFloorsUnapproved": true,
+    "noLevelCurveChange": true,
+    "noMarketPriceAssumptions": true,
+    "legacyGatherTimesOnlyBaseline": true,
+    "trainingParityMetric": "base component batches with craft-only and fully self-sourced XP per hour; excludes nested XP and travel",
+    "t5CostComparison": "pending source reconciliation"
+  },
+  "sources": [
+    {
+      "materialId": "T6_REVIEW_MAT_BLACKGLASS_ORE",
+      "skill": "mining",
+      "sourceId": "BLACKGLASS_VEIN",
+      "secondsPerUnit": 78,
+      "status": "existing_hidden_route",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_CINDERWOOD_LOG",
+      "skill": "woodcutting",
+      "sourceId": "CINDERWOOD_TREE",
+      "secondsPerUnit": 76,
+      "status": "existing_hidden_route",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_ASHFLAX",
+      "skill": "herbalism",
+      "sourceId": "ASHFLAX_PATCH_REVIEW",
+      "secondsPerUnit": 78,
+      "status": "new_noncombat_route_candidate",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_ASHHIDE",
+      "skill": "fishing",
+      "sourceId": "ASHHIDE_SHOAL_REVIEW",
+      "secondsPerUnit": 84,
+      "status": "new_noncombat_route_candidate; heat-resistant shed scales",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_OBSIDIAN_SHARD",
+      "skill": "mining",
+      "sourceId": "OBSIDIAN_SEAM_REVIEW",
+      "secondsPerUnit": 78,
+      "status": "new_noncombat_route_candidate",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+      "skill": "herbalism",
+      "sourceId": "ASHEN_MYRRH_GROVE",
+      "secondsPerUnit": 145,
+      "status": "existing_hidden_route",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+      "skill": "combat",
+      "sourceId": "BLACKGLASS_MIRELING",
+      "secondsPerUnit": null,
+      "status": "existing_hidden_drop_identity; rate undecided",
+      "level": null,
+      "accessApproved": false
+    },
+    {
+      "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+      "skill": "combat",
+      "sourceId": "CINDER_TITAN",
+      "secondsPerUnit": null,
+      "status": "existing_hidden_drop_identity; rate undecided",
+      "level": null,
+      "accessApproved": false
+    }
+  ],
+  "componentRecipes": [
+    {
+      "id": "T6_REVIEW_PROCESS_BLACKGLASS_INGOT",
+      "outputId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+      "profession": "smithing",
+      "outputQuantity": 3,
+      "seconds": 180,
+      "xp": 360,
+      "gold": 600,
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_ORE",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LOG",
+          "quantity": 4
+        }
+      ],
+      "level": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_PROCESS_ASHFLAX_CLOTH",
+      "outputId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+      "profession": "tailoring",
+      "outputQuantity": 3,
+      "seconds": 180,
+      "xp": 360,
+      "gold": 600,
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+          "quantity": 2
+        }
+      ],
+      "level": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_PROCESS_ASHHIDE_LEATHER",
+      "outputId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+      "profession": "tailoring",
+      "outputQuantity": 3,
+      "seconds": 180,
+      "xp": 360,
+      "gold": 600,
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+          "quantity": 2
+        }
+      ],
+      "level": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_PROCESS_OBSIDIAN_SETTING",
+      "outputId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+      "profession": "smithing",
+      "outputQuantity": 2,
+      "seconds": 180,
+      "xp": 360,
+      "gold": 600,
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SHARD",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 1
+        }
+      ],
+      "level": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_PROCESS_CINDERWOOD_LAMINATE",
+      "outputId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+      "profession": "woodcutting",
+      "outputQuantity": 3,
+      "seconds": 180,
+      "xp": 360,
+      "gold": 600,
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LOG",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+          "quantity": 2
+        }
+      ],
+      "level": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_PROCESS_MYRRH_BINDER",
+      "outputId": "T6_REVIEW_MAT_MYRRH_BINDER",
+      "profession": "alchemy",
+      "outputQuantity": 3,
+      "seconds": 180,
+      "xp": 360,
+      "gold": 600,
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHEN_MYRRH",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SHARD",
+          "quantity": 2
+        }
+      ],
+      "level": null,
+      "registered": false
+    }
+  ],
+  "equipmentRecipes": [
+    {
+      "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_HELMET",
+      "outputId": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_HELMET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_CHEST",
+      "outputId": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CHEST",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_LEGS",
+      "outputId": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_LEGS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_BLACKGLASS_BULWARK_CAPE",
+      "outputId": "EQ2_REVIEW_T6_BLACKGLASS_BULWARK_CAPE",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_HELMET",
+      "outputId": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_HELMET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_CHEST",
+      "outputId": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CHEST",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_LEGS",
+      "outputId": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_LEGS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_BOOTS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_CAPE",
+      "outputId": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_CAPE",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERPLATE_BASTION_RING",
+      "outputId": "EQ2_REVIEW_T6_CINDERPLATE_BASTION_RING",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_FURNACE_SENTINEL_GLOVES",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_FURNACE_SENTINEL_BOOTS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_AMULET",
+      "outputId": "EQ2_REVIEW_T6_FURNACE_SENTINEL_AMULET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 11900,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FURNACE_SENTINEL_RING",
+      "outputId": "EQ2_REVIEW_T6_FURNACE_SENTINEL_RING",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHWARD_HELMET",
+      "outputId": "EQ2_REVIEW_T6_ASHWARD_HELMET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHWARD_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_ASHWARD_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHWARD_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_ASHWARD_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHFANG_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_ASHFANG_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHFANG_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_ASHFANG_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHFANG_CAPE",
+      "outputId": "EQ2_REVIEW_T6_ASHFANG_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_HELMET",
+      "outputId": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_HELMET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_AMULET",
+      "outputId": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_AMULET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 11900,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWIND_HUNTER_RING",
+      "outputId": "EQ2_REVIEW_T6_EMBERWIND_HUNTER_RING",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_SOOTWOVEN_CHEST",
+      "outputId": "EQ2_REVIEW_T6_SOOTWOVEN_CHEST",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_SOOTWOVEN_LEGS",
+      "outputId": "EQ2_REVIEW_T6_SOOTWOVEN_LEGS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_SOOTWOVEN_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_SOOTWOVEN_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_SOOTWOVEN_CAPE",
+      "outputId": "EQ2_REVIEW_T6_SOOTWOVEN_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_HELMET",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_HELMET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_CHEST",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_CHEST",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_LEGS",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_LEGS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_BOOTS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_AMULET",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_AMULET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 11900,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_REAVER_RING",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_REAVER_RING",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWEAVE_CHEST",
+      "outputId": "EQ2_REVIEW_T6_EMBERWEAVE_CHEST",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWEAVE_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_EMBERWEAVE_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWEAVE_CAPE",
+      "outputId": "EQ2_REVIEW_T6_EMBERWEAVE_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERWEAVE_AMULET",
+      "outputId": "EQ2_REVIEW_T6_EMBERWEAVE_AMULET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 11900,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FLAMECANT_HELMET",
+      "outputId": "EQ2_REVIEW_T6_FLAMECANT_HELMET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FLAMECANT_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_FLAMECANT_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FLAMECANT_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_FLAMECANT_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERROOT_HELMET",
+      "outputId": "EQ2_REVIEW_T6_CINDERROOT_HELMET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERROOT_CHEST",
+      "outputId": "EQ2_REVIEW_T6_CINDERROOT_CHEST",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERROOT_LEGS",
+      "outputId": "EQ2_REVIEW_T6_CINDERROOT_LEGS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERROOT_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_CINDERROOT_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERROOT_CAPE",
+      "outputId": "EQ2_REVIEW_T6_CINDERROOT_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDERROOT_RING",
+      "outputId": "EQ2_REVIEW_T6_CINDERROOT_RING",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_HELMET",
+      "outputId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_HELMET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_LEGS",
+      "outputId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_LEGS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHHIDE_COVENANT_RING",
+      "outputId": "EQ2_REVIEW_T6_ASHHIDE_COVENANT_RING",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 15400,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 16500,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_CAPE",
+      "outputId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 18700,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_OBSIDIAN_PURSUIT_AMULET",
+      "outputId": "EQ2_REVIEW_T6_OBSIDIAN_PURSUIT_AMULET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 14300,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_HELMET",
+      "outputId": "EQ2_REVIEW_T6_PHOENIX_CHORUS_HELMET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 18700,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_CHEST",
+      "outputId": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CHEST",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 2
+        }
+      ],
+      "gold": 26400,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_PHOENIX_CHORUS_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 15400,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_PHOENIX_CHORUS_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 16500,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_CAPE",
+      "outputId": "EQ2_REVIEW_T6_PHOENIX_CHORUS_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 18700,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_PHOENIX_CHORUS_RING",
+      "outputId": "EQ2_REVIEW_T6_PHOENIX_CHORUS_RING",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 12100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_HELMET",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_HELMET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 18700,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_CHEST",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CHEST",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 2
+        }
+      ],
+      "gold": 26400,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_LEGS",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_LEGS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_BOOTS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 16500,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_CAPE",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_CAPE",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 18700,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRUCIBLE_CITADEL_RING",
+      "outputId": "EQ2_REVIEW_T6_CRUCIBLE_CITADEL_RING",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 12100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_GLOVES",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 15400,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_BOOTS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 16500,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_AMULET",
+      "outputId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_AMULET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_CORE",
+          "quantity": 1
+        }
+      ],
+      "gold": 14300,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_MAGMAFORGED_PACT_RING",
+      "outputId": "EQ2_REVIEW_T6_MAGMAFORGED_PACT_RING",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDER_HEART",
+          "quantity": 1
+        }
+      ],
+      "gold": 12100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": true,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_IRONWARDEN",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_IRONWARDEN",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_BASTION",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_BASTION",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_DREADGUARD",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_DREADGUARD",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_WAYFINDER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_WAYFINDER",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_RAVAGER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_RAVAGER",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_HEXWEAVER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_HEXWEAVER",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_KNIFE_DANCER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_KNIFE_DANCER",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_DAWNKEEPER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_DAWNKEEPER",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_WEAPON_STONECALLER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_WEAPON_STONECALLER",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 10
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 24800,
+      "xp": 2475,
+      "seconds": 1350,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_IRONWARDEN",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_OFFHAND_IRONWARDEN",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 21100,
+      "xp": 2108,
+      "seconds": 1150,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_BASTION",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_OFFHAND_BASTION",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 21100,
+      "xp": 2108,
+      "seconds": 1150,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_HEXWEAVER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_OFFHAND_HEXWEAVER",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 21100,
+      "xp": 2108,
+      "seconds": 1150,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CRAFT_OFFHAND_DAWNKEEPER",
+      "outputId": "EQ2_REVIEW_T6_CRAFT_OFFHAND_DAWNKEEPER",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 21100,
+      "xp": 2108,
+      "seconds": 1150,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERCLASP_AEGIS_HELMET",
+      "outputId": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_HELMET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERCLASP_AEGIS_CAPE",
+      "outputId": "EQ2_REVIEW_T6_EMBERCLASP_AEGIS_CAPE",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_BASALT_FRAME_CHEST",
+      "outputId": "EQ2_REVIEW_T6_BASALT_FRAME_CHEST",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 9
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 22000,
+      "xp": 2200,
+      "seconds": 1200,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_BASALT_FRAME_LEGS",
+      "outputId": "EQ2_REVIEW_T6_BASALT_FRAME_LEGS",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDER_TALONS_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_CINDER_TALONS_GLOVES",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_CINDER_TALONS_BOOTS",
+      "outputId": "EQ2_REVIEW_T6_CINDER_TALONS_BOOTS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 13800,
+      "xp": 1375,
+      "seconds": 750,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHSILK_THREAD_CAPE",
+      "outputId": "EQ2_REVIEW_T6_ASHSILK_THREAD_CAPE",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 6
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 15600,
+      "xp": 1558,
+      "seconds": 850,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_ASHSILK_THREAD_RING",
+      "outputId": "EQ2_REVIEW_T6_ASHSILK_THREAD_RING",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 10100,
+      "xp": 1008,
+      "seconds": 550,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERMENDER_CHAIN_LEGS",
+      "outputId": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_LEGS",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 8
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 2
+        }
+      ],
+      "gold": 18300,
+      "xp": 1833,
+      "seconds": 1000,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_EMBERMENDER_CHAIN_AMULET",
+      "outputId": "EQ2_REVIEW_T6_EMBERMENDER_CHAIN_AMULET",
+      "outputQuantity": 1,
+      "profession": "tailoring",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 11900,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FURNACE_LINK_GLOVES",
+      "outputId": "EQ2_REVIEW_T6_FURNACE_LINK_GLOVES",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 5
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 12800,
+      "xp": 1283,
+      "seconds": 700,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    },
+    {
+      "id": "T6_REVIEW_RECIPE_FURNACE_LINK_AMULET",
+      "outputId": "EQ2_REVIEW_T6_FURNACE_LINK_AMULET",
+      "outputQuantity": 1,
+      "profession": "smithing",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "gold": 11900,
+      "xp": 1192,
+      "seconds": 650,
+      "blueprintRequired": false,
+      "professionLevel": null,
+      "combatLevelRequiredForCraft": null,
+      "registered": false
+    }
+  ],
+  "nonEquipmentDemandCandidates": [
+    {
+      "id": "T6_REVIEW_TOOL_PICK_HEAD",
+      "profession": "smithing",
+      "name": "Mining tool head",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 1
+        }
+      ],
+      "outputId": null,
+      "registered": false,
+      "status": "demand_candidate_only"
+    },
+    {
+      "id": "T6_REVIEW_GUILD_REINFORCEMENT",
+      "profession": "smithing",
+      "name": "Guild project reinforcement",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+          "quantity": 4
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 1
+        }
+      ],
+      "outputId": null,
+      "registered": false,
+      "status": "demand_candidate_only"
+    },
+    {
+      "id": "T6_REVIEW_TOOL_GRIP",
+      "profession": "tailoring",
+      "name": "Gathering tool grip",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 1
+        }
+      ],
+      "outputId": null,
+      "registered": false,
+      "status": "demand_candidate_only"
+    },
+    {
+      "id": "T6_REVIEW_FIELD_PACK",
+      "profession": "tailoring",
+      "name": "Guild field supply pack",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 3
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "outputId": null,
+      "registered": false,
+      "status": "demand_candidate_only"
+    },
+    {
+      "id": "T6_REVIEW_FISHING_TACKLE",
+      "profession": "tailoring",
+      "name": "Fishing tackle",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_CINDERWOOD_LAMINATE",
+          "quantity": 2
+        }
+      ],
+      "outputId": null,
+      "registered": false,
+      "status": "demand_candidate_only"
+    },
+    {
+      "id": "T6_REVIEW_ENCHANT_SETTING",
+      "profession": "enchanting",
+      "name": "Enchanting setting",
+      "inputs": [
+        {
+          "materialId": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+          "quantity": 2
+        },
+        {
+          "materialId": "T6_REVIEW_MAT_MYRRH_BINDER",
+          "quantity": 1
+        }
+      ],
+      "outputId": null,
+      "registered": false,
+      "status": "demand_candidate_only"
+    }
+  ],
+  "trainingRates": [
+    {
+      "id": "T6_REVIEW_MAT_BLACKGLASS_INGOT",
+      "processingXpPerHour": 7200,
+      "selfSourceXpPerHour": 1361.3445378151262
+    },
+    {
+      "id": "T6_REVIEW_MAT_ASHFLAX_CLOTH",
+      "processingXpPerHour": 7200,
+      "selfSourceXpPerHour": 1381.6631130063965
+    },
+    {
+      "id": "T6_REVIEW_MAT_ASHHIDE_LEATHER",
+      "processingXpPerHour": 7200,
+      "selfSourceXpPerHour": 1330.5954825462013
+    },
+    {
+      "id": "T6_REVIEW_MAT_OBSIDIAN_SETTING",
+      "processingXpPerHour": 7200,
+      "selfSourceXpPerHour": 1342.5414364640885
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "eq2-random-affix-tier-review-v1",
+  "schemaVersion": "eq2-random-affix-tier-review-v2-specialization",
   "status": "REVIEW_ONLY_NON_AUTHORIZING",
   "source": {
     "path": "backend/src/server/combat/v2/equipment-affixes.ts",
@@ -42,7 +42,55 @@
       }
     ],
     "healingChannelSharedBudgetRequired": true,
-    "finalCapsPending": true
+    "finalCapsPending": true,
+    "specialization": {
+      "ownerDirection": "Higher ordinary affix maxima should reward distinctive specialized builds.",
+      "minimaUnchanged": true,
+      "maxCeilingByChannelBps": {
+        "attack_pct": 1000,
+        "defense_pct": 1000,
+        "max_hp_pct": 1100,
+        "haste_pp": 450,
+        "crit_rate_pp": 450,
+        "crit_damage_pct": 1500,
+        "accuracy_pp": 450,
+        "evasion_pp": 400,
+        "penetration_pp": 550,
+        "ward_pp": 400,
+        "shield_strength_pct": 1000,
+        "class_healing_pct": 1000,
+        "hex_potency_pct": 900,
+        "ability_damage_pct": 1000,
+        "forge_healing_power_pct": 1000
+      },
+      "ceilingIndexByUnit": {
+        "relative_percent": [
+          40,
+          50,
+          62,
+          75,
+          88,
+          100
+        ],
+        "percentage_points": [
+          50,
+          60,
+          70,
+          80,
+          90,
+          100
+        ]
+      },
+      "rollDistributionPending": true,
+      "preferRareHighRollsWithoutExtraAffixSlots": true,
+      "oneSameStatPerPhysicalItem": true,
+      "noUniversalHardCapChange": true,
+      "strictSlotEnvelopeNotGuaranteedAchievable": true,
+      "roleWeightedForgeExceptionRequiresSeparateAudit": true,
+      "healingAliasesCannotDoubleApply": true,
+      "diminishingReturnsOnlyAfterMeaningfulSpecializationCandidate": true,
+      "doNotApplyBothOldAndNewTierMultipliers": true
+    }
   },
   "channels": [
     {
@@ -58,35 +106,36 @@
         {
           "tier": 1,
           "minBps": 130,
-          "maxBps": 295
+          "maxBps": 400
         },
         {
           "tier": 2,
           "minBps": 145,
-          "maxBps": 330
+          "maxBps": 500
         },
         {
           "tier": 3,
           "minBps": 165,
-          "maxBps": 370
+          "maxBps": 620
         },
         {
           "tier": 4,
           "minBps": 180,
-          "maxBps": 410
+          "maxBps": 750
         },
         {
           "tier": 5,
           "minBps": 200,
-          "maxBps": 450
+          "maxBps": 880
         },
         {
           "tier": 6,
           "minBps": 230,
-          "maxBps": 520
+          "maxBps": 1000
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2080
+      "t6SingleChannelRawUpperEnvelopeBps": 4000,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2080
     },
     {
       "id": "defense_pct",
@@ -102,35 +151,36 @@
         {
           "tier": 1,
           "minBps": 130,
-          "maxBps": 295
+          "maxBps": 400
         },
         {
           "tier": 2,
           "minBps": 145,
-          "maxBps": 330
+          "maxBps": 500
         },
         {
           "tier": 3,
           "minBps": 165,
-          "maxBps": 370
+          "maxBps": 620
         },
         {
           "tier": 4,
           "minBps": 180,
-          "maxBps": 410
+          "maxBps": 750
         },
         {
           "tier": 5,
           "minBps": 200,
-          "maxBps": 450
+          "maxBps": 880
         },
         {
           "tier": 6,
           "minBps": 230,
-          "maxBps": 520
+          "maxBps": 1000
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2600
+      "t6SingleChannelRawUpperEnvelopeBps": 5000,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2600
     },
     {
       "id": "max_hp_pct",
@@ -146,35 +196,36 @@
         {
           "tier": 1,
           "minBps": 165,
-          "maxBps": 325
+          "maxBps": 440
         },
         {
           "tier": 2,
           "minBps": 185,
-          "maxBps": 365
+          "maxBps": 550
         },
         {
           "tier": 3,
           "minBps": 205,
-          "maxBps": 410
+          "maxBps": 680
         },
         {
           "tier": 4,
           "minBps": 230,
-          "maxBps": 455
+          "maxBps": 825
         },
         {
           "tier": 5,
           "minBps": 250,
-          "maxBps": 500
+          "maxBps": 970
         },
         {
           "tier": 6,
           "minBps": 290,
-          "maxBps": 575
+          "maxBps": 1100
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2875
+      "t6SingleChannelRawUpperEnvelopeBps": 5500,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2875
     },
     {
       "id": "haste_pp",
@@ -190,35 +241,36 @@
         {
           "tier": 1,
           "minBps": 80,
-          "maxBps": 180
+          "maxBps": 225
         },
         {
           "tier": 2,
           "minBps": 85,
-          "maxBps": 190
+          "maxBps": 270
         },
         {
           "tier": 3,
           "minBps": 90,
-          "maxBps": 205
+          "maxBps": 315
         },
         {
           "tier": 4,
           "minBps": 95,
-          "maxBps": 215
+          "maxBps": 360
         },
         {
           "tier": 5,
           "minBps": 100,
-          "maxBps": 225
+          "maxBps": 405
         },
         {
           "tier": 6,
           "minBps": 110,
-          "maxBps": 245
+          "maxBps": 450
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 1225
+      "t6SingleChannelRawUpperEnvelopeBps": 2250,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 1225
     },
     {
       "id": "crit_rate_pp",
@@ -233,35 +285,36 @@
         {
           "tier": 1,
           "minBps": 80,
-          "maxBps": 160
+          "maxBps": 225
         },
         {
           "tier": 2,
           "minBps": 85,
-          "maxBps": 170
+          "maxBps": 270
         },
         {
           "tier": 3,
           "minBps": 90,
-          "maxBps": 180
+          "maxBps": 315
         },
         {
           "tier": 4,
           "minBps": 95,
-          "maxBps": 190
+          "maxBps": 360
         },
         {
           "tier": 5,
           "minBps": 100,
-          "maxBps": 200
+          "maxBps": 405
         },
         {
           "tier": 6,
           "minBps": 110,
-          "maxBps": 215
+          "maxBps": 450
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 860
+      "t6SingleChannelRawUpperEnvelopeBps": 1800,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 860
     },
     {
       "id": "crit_damage_pct",
@@ -275,35 +328,36 @@
         {
           "tier": 1,
           "minBps": 195,
-          "maxBps": 390
+          "maxBps": 600
         },
         {
           "tier": 2,
           "minBps": 220,
-          "maxBps": 440
+          "maxBps": 750
         },
         {
           "tier": 3,
           "minBps": 245,
-          "maxBps": 490
+          "maxBps": 930
         },
         {
           "tier": 4,
           "minBps": 275,
-          "maxBps": 545
+          "maxBps": 1125
         },
         {
           "tier": 5,
           "minBps": 300,
-          "maxBps": 600
+          "maxBps": 1320
         },
         {
           "tier": 6,
           "minBps": 345,
-          "maxBps": 690
+          "maxBps": 1500
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2070
+      "t6SingleChannelRawUpperEnvelopeBps": 4500,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2070
     },
     {
       "id": "accuracy_pp",
@@ -318,35 +372,36 @@
         {
           "tier": 1,
           "minBps": 60,
-          "maxBps": 160
+          "maxBps": 225
         },
         {
           "tier": 2,
           "minBps": 65,
-          "maxBps": 170
+          "maxBps": 270
         },
         {
           "tier": 3,
           "minBps": 70,
-          "maxBps": 180
+          "maxBps": 315
         },
         {
           "tier": 4,
           "minBps": 70,
-          "maxBps": 190
+          "maxBps": 360
         },
         {
           "tier": 5,
           "minBps": 75,
-          "maxBps": 200
+          "maxBps": 405
         },
         {
           "tier": 6,
           "minBps": 80,
-          "maxBps": 215
+          "maxBps": 450
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 860
+      "t6SingleChannelRawUpperEnvelopeBps": 1800,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 860
     },
     {
       "id": "evasion_pp",
@@ -361,35 +416,36 @@
         {
           "tier": 1,
           "minBps": 60,
-          "maxBps": 140
+          "maxBps": 200
         },
         {
           "tier": 2,
           "minBps": 65,
-          "maxBps": 150
+          "maxBps": 240
         },
         {
           "tier": 3,
           "minBps": 70,
-          "maxBps": 160
+          "maxBps": 280
         },
         {
           "tier": 4,
           "minBps": 70,
-          "maxBps": 165
+          "maxBps": 320
         },
         {
           "tier": 5,
           "minBps": 75,
-          "maxBps": 175
+          "maxBps": 360
         },
         {
           "tier": 6,
           "minBps": 80,
-          "maxBps": 190
+          "maxBps": 400
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 760
+      "t6SingleChannelRawUpperEnvelopeBps": 1600,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 760
     },
     {
       "id": "penetration_pp",
@@ -404,35 +460,36 @@
         {
           "tier": 1,
           "minBps": 80,
-          "maxBps": 200
+          "maxBps": 275
         },
         {
           "tier": 2,
           "minBps": 85,
-          "maxBps": 215
+          "maxBps": 330
         },
         {
           "tier": 3,
           "minBps": 90,
-          "maxBps": 225
+          "maxBps": 385
         },
         {
           "tier": 4,
           "minBps": 95,
-          "maxBps": 240
+          "maxBps": 440
         },
         {
           "tier": 5,
           "minBps": 100,
-          "maxBps": 250
+          "maxBps": 495
         },
         {
           "tier": 6,
           "minBps": 110,
-          "maxBps": 270
+          "maxBps": 550
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 1080
+      "t6SingleChannelRawUpperEnvelopeBps": 2200,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 1080
     },
     {
       "id": "ward_pp",
@@ -447,35 +504,36 @@
         {
           "tier": 1,
           "minBps": 60,
-          "maxBps": 140
+          "maxBps": 200
         },
         {
           "tier": 2,
           "minBps": 65,
-          "maxBps": 150
+          "maxBps": 240
         },
         {
           "tier": 3,
           "minBps": 70,
-          "maxBps": 160
+          "maxBps": 280
         },
         {
           "tier": 4,
           "minBps": 70,
-          "maxBps": 165
+          "maxBps": 320
         },
         {
           "tier": 5,
           "minBps": 75,
-          "maxBps": 175
+          "maxBps": 360
         },
         {
           "tier": 6,
           "minBps": 80,
-          "maxBps": 190
+          "maxBps": 400
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 760
+      "t6SingleChannelRawUpperEnvelopeBps": 1600,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 760
     },
     {
       "id": "shield_strength_pct",
@@ -490,35 +548,36 @@
         {
           "tier": 1,
           "minBps": 130,
-          "maxBps": 295
+          "maxBps": 400
         },
         {
           "tier": 2,
           "minBps": 145,
-          "maxBps": 330
+          "maxBps": 500
         },
         {
           "tier": 3,
           "minBps": 165,
-          "maxBps": 370
+          "maxBps": 620
         },
         {
           "tier": 4,
           "minBps": 180,
-          "maxBps": 410
+          "maxBps": 750
         },
         {
           "tier": 5,
           "minBps": 200,
-          "maxBps": 450
+          "maxBps": 880
         },
         {
           "tier": 6,
           "minBps": 230,
-          "maxBps": 520
+          "maxBps": 1000
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2080
+      "t6SingleChannelRawUpperEnvelopeBps": 4000,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2080
     },
     {
       "id": "class_healing_pct",
@@ -533,35 +592,36 @@
         {
           "tier": 1,
           "minBps": 130,
-          "maxBps": 295
+          "maxBps": 400
         },
         {
           "tier": 2,
           "minBps": 145,
-          "maxBps": 330
+          "maxBps": 500
         },
         {
           "tier": 3,
           "minBps": 165,
-          "maxBps": 370
+          "maxBps": 620
         },
         {
           "tier": 4,
           "minBps": 180,
-          "maxBps": 410
+          "maxBps": 750
         },
         {
           "tier": 5,
           "minBps": 200,
-          "maxBps": 450
+          "maxBps": 880
         },
         {
           "tier": 6,
           "minBps": 230,
-          "maxBps": 520
+          "maxBps": 1000
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2080
+      "t6SingleChannelRawUpperEnvelopeBps": 4000,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2080
     },
     {
       "id": "hex_potency_pct",
@@ -576,35 +636,36 @@
         {
           "tier": 1,
           "minBps": 100,
-          "maxBps": 260
+          "maxBps": 360
         },
         {
           "tier": 2,
           "minBps": 110,
-          "maxBps": 290
+          "maxBps": 450
         },
         {
           "tier": 3,
           "minBps": 125,
-          "maxBps": 330
+          "maxBps": 560
         },
         {
           "tier": 4,
           "minBps": 135,
-          "maxBps": 365
+          "maxBps": 675
         },
         {
           "tier": 5,
           "minBps": 150,
-          "maxBps": 400
+          "maxBps": 790
         },
         {
           "tier": 6,
           "minBps": 175,
-          "maxBps": 460
+          "maxBps": 900
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 1840
+      "t6SingleChannelRawUpperEnvelopeBps": 3600,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 1840
     },
     {
       "id": "ability_damage_pct",
@@ -619,35 +680,36 @@
         {
           "tier": 1,
           "minBps": 130,
-          "maxBps": 295
+          "maxBps": 400
         },
         {
           "tier": 2,
           "minBps": 145,
-          "maxBps": 330
+          "maxBps": 500
         },
         {
           "tier": 3,
           "minBps": 165,
-          "maxBps": 370
+          "maxBps": 620
         },
         {
           "tier": 4,
           "minBps": 180,
-          "maxBps": 410
+          "maxBps": 750
         },
         {
           "tier": 5,
           "minBps": 200,
-          "maxBps": 450
+          "maxBps": 880
         },
         {
           "tier": 6,
           "minBps": 230,
-          "maxBps": 520
+          "maxBps": 1000
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2080
+      "t6SingleChannelRawUpperEnvelopeBps": 4000,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2080
     },
     {
       "id": "forge_healing_power_pct",
@@ -662,40 +724,586 @@
         {
           "tier": 1,
           "minBps": 130,
-          "maxBps": 295
+          "maxBps": 400
         },
         {
           "tier": 2,
           "minBps": 145,
-          "maxBps": 330
+          "maxBps": 500
         },
         {
           "tier": 3,
           "minBps": 165,
-          "maxBps": 370
+          "maxBps": 620
         },
         {
           "tier": 4,
           "minBps": 180,
-          "maxBps": 410
+          "maxBps": 750
         },
         {
           "tier": 5,
           "minBps": 200,
-          "maxBps": 450
+          "maxBps": 880
         },
         {
           "tier": 6,
           "minBps": 230,
-          "maxBps": 520
+          "maxBps": 1000
         }
       ],
-      "t6SingleChannelRawUpperEnvelopeBps": 2080
+      "t6SingleChannelRawUpperEnvelopeBps": 4000,
+      "previousT6SingleChannelRawUpperEnvelopeBps": 2080
     }
   ],
   "summary": {
     "channels": 15,
     "tiers": 6,
     "rangeRows": 90
+  },
+  "supersedes": {
+    "blob": "b7b15723f0239bb634691a76e002e38ad7fe5c05",
+    "previousRanges": [
+      {
+        "id": "attack_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 130,
+            "maxBps": 295
+          },
+          {
+            "tier": 2,
+            "minBps": 145,
+            "maxBps": 330
+          },
+          {
+            "tier": 3,
+            "minBps": 165,
+            "maxBps": 370
+          },
+          {
+            "tier": 4,
+            "minBps": 180,
+            "maxBps": 410
+          },
+          {
+            "tier": 5,
+            "minBps": 200,
+            "maxBps": 450
+          },
+          {
+            "tier": 6,
+            "minBps": 230,
+            "maxBps": 520
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2080
+      },
+      {
+        "id": "defense_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 130,
+            "maxBps": 295
+          },
+          {
+            "tier": 2,
+            "minBps": 145,
+            "maxBps": 330
+          },
+          {
+            "tier": 3,
+            "minBps": 165,
+            "maxBps": 370
+          },
+          {
+            "tier": 4,
+            "minBps": 180,
+            "maxBps": 410
+          },
+          {
+            "tier": 5,
+            "minBps": 200,
+            "maxBps": 450
+          },
+          {
+            "tier": 6,
+            "minBps": 230,
+            "maxBps": 520
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2600
+      },
+      {
+        "id": "max_hp_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 165,
+            "maxBps": 325
+          },
+          {
+            "tier": 2,
+            "minBps": 185,
+            "maxBps": 365
+          },
+          {
+            "tier": 3,
+            "minBps": 205,
+            "maxBps": 410
+          },
+          {
+            "tier": 4,
+            "minBps": 230,
+            "maxBps": 455
+          },
+          {
+            "tier": 5,
+            "minBps": 250,
+            "maxBps": 500
+          },
+          {
+            "tier": 6,
+            "minBps": 290,
+            "maxBps": 575
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2875
+      },
+      {
+        "id": "haste_pp",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 80,
+            "maxBps": 180
+          },
+          {
+            "tier": 2,
+            "minBps": 85,
+            "maxBps": 190
+          },
+          {
+            "tier": 3,
+            "minBps": 90,
+            "maxBps": 205
+          },
+          {
+            "tier": 4,
+            "minBps": 95,
+            "maxBps": 215
+          },
+          {
+            "tier": 5,
+            "minBps": 100,
+            "maxBps": 225
+          },
+          {
+            "tier": 6,
+            "minBps": 110,
+            "maxBps": 245
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 1225
+      },
+      {
+        "id": "crit_rate_pp",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 80,
+            "maxBps": 160
+          },
+          {
+            "tier": 2,
+            "minBps": 85,
+            "maxBps": 170
+          },
+          {
+            "tier": 3,
+            "minBps": 90,
+            "maxBps": 180
+          },
+          {
+            "tier": 4,
+            "minBps": 95,
+            "maxBps": 190
+          },
+          {
+            "tier": 5,
+            "minBps": 100,
+            "maxBps": 200
+          },
+          {
+            "tier": 6,
+            "minBps": 110,
+            "maxBps": 215
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 860
+      },
+      {
+        "id": "crit_damage_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 195,
+            "maxBps": 390
+          },
+          {
+            "tier": 2,
+            "minBps": 220,
+            "maxBps": 440
+          },
+          {
+            "tier": 3,
+            "minBps": 245,
+            "maxBps": 490
+          },
+          {
+            "tier": 4,
+            "minBps": 275,
+            "maxBps": 545
+          },
+          {
+            "tier": 5,
+            "minBps": 300,
+            "maxBps": 600
+          },
+          {
+            "tier": 6,
+            "minBps": 345,
+            "maxBps": 690
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2070
+      },
+      {
+        "id": "accuracy_pp",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 60,
+            "maxBps": 160
+          },
+          {
+            "tier": 2,
+            "minBps": 65,
+            "maxBps": 170
+          },
+          {
+            "tier": 3,
+            "minBps": 70,
+            "maxBps": 180
+          },
+          {
+            "tier": 4,
+            "minBps": 70,
+            "maxBps": 190
+          },
+          {
+            "tier": 5,
+            "minBps": 75,
+            "maxBps": 200
+          },
+          {
+            "tier": 6,
+            "minBps": 80,
+            "maxBps": 215
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 860
+      },
+      {
+        "id": "evasion_pp",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 60,
+            "maxBps": 140
+          },
+          {
+            "tier": 2,
+            "minBps": 65,
+            "maxBps": 150
+          },
+          {
+            "tier": 3,
+            "minBps": 70,
+            "maxBps": 160
+          },
+          {
+            "tier": 4,
+            "minBps": 70,
+            "maxBps": 165
+          },
+          {
+            "tier": 5,
+            "minBps": 75,
+            "maxBps": 175
+          },
+          {
+            "tier": 6,
+            "minBps": 80,
+            "maxBps": 190
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 760
+      },
+      {
+        "id": "penetration_pp",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 80,
+            "maxBps": 200
+          },
+          {
+            "tier": 2,
+            "minBps": 85,
+            "maxBps": 215
+          },
+          {
+            "tier": 3,
+            "minBps": 90,
+            "maxBps": 225
+          },
+          {
+            "tier": 4,
+            "minBps": 95,
+            "maxBps": 240
+          },
+          {
+            "tier": 5,
+            "minBps": 100,
+            "maxBps": 250
+          },
+          {
+            "tier": 6,
+            "minBps": 110,
+            "maxBps": 270
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 1080
+      },
+      {
+        "id": "ward_pp",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 60,
+            "maxBps": 140
+          },
+          {
+            "tier": 2,
+            "minBps": 65,
+            "maxBps": 150
+          },
+          {
+            "tier": 3,
+            "minBps": 70,
+            "maxBps": 160
+          },
+          {
+            "tier": 4,
+            "minBps": 70,
+            "maxBps": 165
+          },
+          {
+            "tier": 5,
+            "minBps": 75,
+            "maxBps": 175
+          },
+          {
+            "tier": 6,
+            "minBps": 80,
+            "maxBps": 190
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 760
+      },
+      {
+        "id": "shield_strength_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 130,
+            "maxBps": 295
+          },
+          {
+            "tier": 2,
+            "minBps": 145,
+            "maxBps": 330
+          },
+          {
+            "tier": 3,
+            "minBps": 165,
+            "maxBps": 370
+          },
+          {
+            "tier": 4,
+            "minBps": 180,
+            "maxBps": 410
+          },
+          {
+            "tier": 5,
+            "minBps": 200,
+            "maxBps": 450
+          },
+          {
+            "tier": 6,
+            "minBps": 230,
+            "maxBps": 520
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2080
+      },
+      {
+        "id": "class_healing_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 130,
+            "maxBps": 295
+          },
+          {
+            "tier": 2,
+            "minBps": 145,
+            "maxBps": 330
+          },
+          {
+            "tier": 3,
+            "minBps": 165,
+            "maxBps": 370
+          },
+          {
+            "tier": 4,
+            "minBps": 180,
+            "maxBps": 410
+          },
+          {
+            "tier": 5,
+            "minBps": 200,
+            "maxBps": 450
+          },
+          {
+            "tier": 6,
+            "minBps": 230,
+            "maxBps": 520
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2080
+      },
+      {
+        "id": "hex_potency_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 100,
+            "maxBps": 260
+          },
+          {
+            "tier": 2,
+            "minBps": 110,
+            "maxBps": 290
+          },
+          {
+            "tier": 3,
+            "minBps": 125,
+            "maxBps": 330
+          },
+          {
+            "tier": 4,
+            "minBps": 135,
+            "maxBps": 365
+          },
+          {
+            "tier": 5,
+            "minBps": 150,
+            "maxBps": 400
+          },
+          {
+            "tier": 6,
+            "minBps": 175,
+            "maxBps": 460
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 1840
+      },
+      {
+        "id": "ability_damage_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 130,
+            "maxBps": 295
+          },
+          {
+            "tier": 2,
+            "minBps": 145,
+            "maxBps": 330
+          },
+          {
+            "tier": 3,
+            "minBps": 165,
+            "maxBps": 370
+          },
+          {
+            "tier": 4,
+            "minBps": 180,
+            "maxBps": 410
+          },
+          {
+            "tier": 5,
+            "minBps": 200,
+            "maxBps": 450
+          },
+          {
+            "tier": 6,
+            "minBps": 230,
+            "maxBps": 520
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2080
+      },
+      {
+        "id": "forge_healing_power_pct",
+        "ranges": [
+          {
+            "tier": 1,
+            "minBps": 130,
+            "maxBps": 295
+          },
+          {
+            "tier": 2,
+            "minBps": 145,
+            "maxBps": 330
+          },
+          {
+            "tier": 3,
+            "minBps": 165,
+            "maxBps": 370
+          },
+          {
+            "tier": 4,
+            "minBps": 180,
+            "maxBps": 410
+          },
+          {
+            "tier": 5,
+            "minBps": 200,
+            "maxBps": 450
+          },
+          {
+            "tier": 6,
+            "minBps": 230,
+            "maxBps": 520
+          }
+        ],
+        "t6SingleChannelRawUpperEnvelopeBps": 2080
+      }
+    ]
   }
 }

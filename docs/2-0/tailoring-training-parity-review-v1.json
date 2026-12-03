@@ -1,0 +1,104 @@
+{
+  "schema": "eq2-tailoring-training-parity-review-v1",
+  "releaseEnabled": false,
+  "recipePolicy": "one_per_item",
+  "ratePolicy": "match_smithing_acquisition_and_processing_xp_per_hour",
+  "note": "Hidden launch design; existing Smithing recipes unchanged. Fibre sources are unregistered candidates. Match Smithing without mandatory combat, other crafting skills, player market or seasonal events. T4 uses Sunstone smelting benchmark until a dedicated T4 smelting formula is finalized. Prior EQ2_SOULWEAVE_CLOTH and EQ2_FROSTFLAX_WEAVE draft ingredient bills are superseded in the launch design, not additional routes.",
+  "tiers": [
+    {
+      "tier": 1,
+      "smithReference": "SMELT_COPPER_INGOT",
+      "recipeId": "WEAVE_EQ2_MOSS_CLOTH",
+      "outputId": "EQ2_MOSS_CLOTH",
+      "fibreId": "MOSS_FIBER",
+      "gatheringIdentity": "MOSS_FIBER",
+      "inputQuantity": 4,
+      "outputQuantity": 1,
+      "professionLevel": 1
+    },
+    {
+      "tier": 2,
+      "smithReference": "SMELT_ASTER_IRON_INGOT",
+      "recipeId": "WEAVE_EQ2_THORN_CLOTH",
+      "outputId": "EQ2_THORN_CLOTH",
+      "fibreId": "EQ2_THORN_FIBRE",
+      "gatheringIdentity": "EQ2_THORN_FIBRE",
+      "inputQuantity": 4,
+      "outputQuantity": 1,
+      "professionLevel": 8
+    },
+    {
+      "tier": 3,
+      "smithReference": "SMELT_SUNSTONE_INGOT",
+      "recipeId": "TAILOR_DUNE_CLOTH",
+      "outputId": "EQ2_DUNE_CLOTH",
+      "fibreId": "EQ2_DUNE_FIBRE",
+      "gatheringIdentity": "EQ2_DUNE_FIBRE",
+      "inputQuantity": 4,
+      "outputQuantity": 1,
+      "professionLevel": 26
+    },
+    {
+      "tier": 4,
+      "smithReference": "SMELT_SUNSTONE_INGOT",
+      "recipeId": "WEAVE_EQ2_SOULWEAVE_CLOTH",
+      "outputId": "EQ2_SOULWEAVE_CLOTH",
+      "fibreId": "EQ2_SOUL_FIBRE",
+      "gatheringIdentity": "EQ2_SOUL_FIBRE",
+      "inputQuantity": 5,
+      "outputQuantity": 1,
+      "professionLevel": 34
+    },
+    {
+      "tier": 5,
+      "smithReference": "SMELT_FROSTIRON_INGOT",
+      "recipeId": "WEAVE_EQ2_FROSTFLAX_WEAVE",
+      "outputId": "EQ2_FROSTFLAX_WEAVE",
+      "fibreId": "EQ2_FROSTFLAX",
+      "gatheringIdentity": "EQ2_T5_FROSTFLAX",
+      "inputQuantity": 3,
+      "outputQuantity": 1,
+      "professionLevel": 46
+    }
+  ],
+  "nonEquipmentUse": {
+    "status": "REVIEW_ONLY_NOT_AUTHORIZED",
+    "existingToolSubstitutions": [
+      {
+        "toolId": "GREENWOOD_HATCHET",
+        "ingredient": "MOSS_FIBER",
+        "replacement": "EQ2_MOSS_CLOTH",
+        "rawPerComponent": 4
+      },
+      {
+        "toolId": "REEDLINE_ROD",
+        "ingredient": "MOSS_FIBER",
+        "replacement": "EQ2_MOSS_CLOTH",
+        "rawPerComponent": 4
+      }
+    ],
+    "futureCoreToolUsage": [
+      {
+        "tier": 2,
+        "component": "EQ2_THORN_CLOTH",
+        "purpose": "handle grips and rod wraps"
+      },
+      {
+        "tier": 3,
+        "component": "EQ2_DUNE_CLOTH",
+        "purpose": "tool wraps and straps"
+      },
+      {
+        "tier": 4,
+        "component": "EQ2_SOULWEAVE_CLOTH",
+        "purpose": "reinforced tool bindings"
+      },
+      {
+        "tier": 5,
+        "component": "EQ2_FROSTFLAX_WEAVE",
+        "purpose": "insulated tool grips"
+      }
+    ],
+    "rule": "Replace appropriate raw ingredients in the one existing or future canonical tool bill; do not stack a universal cloth tax on every tool, add alternative recipes, or add combat-gated mandatory training. Final tool bills and recurring non-equipment demand still require authoring."
+  }
+}

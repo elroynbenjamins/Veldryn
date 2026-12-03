@@ -29,7 +29,7 @@ export function CombatCastSlotV2({title,timing,detail,fallback,active,progress}:
  </View>;
 }
 export type CombatHudEffectV2={id:string;label:string;kind:'beneficial'|'harmful'};
-/** Two permanent lanes. Overflow stays in an explicitly opened sheet, never
+/** Two permanent lanes. Show every name that fits, dash-separated. Overflow stays in an explicitly opened sheet, never
  * creates new inline rows or reorders the combat controls. */
 export function CombatEffectsSlotV2({effects}:{effects:readonly CombatHudEffectV2[]}){
  const C=useGameTheme(),{fontScale,height}=useWindowDimensions(),[open,setOpen]=useState(false);
@@ -37,9 +37,9 @@ export function CombatEffectsSlotV2({effects}:{effects:readonly CombatHudEffectV
  return <View style={s.lanes}>
   {(['beneficial','harmful'] as const).map(kind=>{
    const rows=effects.filter(e=>e.kind===kind),label=kind==='beneficial'?'Beneficial effects':'Harmful effects',color=kind==='beneficial'?C.good:C.bad;
-   const summary=rows.length?rows[0].label+(rows.length>1?' +'+(rows.length-1):''):'None active';
+   const summary=rows.length?rows.map(e=>e.label).join(' - '):'None active';
    return <Pressable key={kind} accessibilityRole="button" accessibilityLabel={label+', '+rows.length+' active. '+rows.map(e=>e.label).join(', ')+'. View details'} onPress={()=>setOpen(true)} style={[s.lane,{height:laneHeight,borderColor:rows.length?color:C.line,backgroundColor:C.panel}]}>
-    <View style={{flex:1,minWidth:0,gap:spacing.xs}}><Text numberOfLines={1} style={[typography.bodyStrong,{lineHeight:BODY_LINE,color:rows.length?color:C.muted}]}>{label} · {rows.length}</Text><Text numberOfLines={1} style={[typography.caption,{lineHeight:CAPTION_LINE,color:C.text}]}>{summary}</Text></View><Text accessible={false} style={[typography.title,{color:C.muted}]}>›</Text>
+    <View style={{flex:1,minWidth:0,gap:spacing.xs}}><Text numberOfLines={1} style={[typography.bodyStrong,{lineHeight:BODY_LINE,color:rows.length?color:C.muted}]}>{label} · {rows.length}</Text><Text numberOfLines={1} ellipsizeMode="tail" style={[typography.caption,{lineHeight:CAPTION_LINE,color:C.text}]}>{summary}</Text></View><Text accessible={false} style={[typography.title,{color:C.muted}]}>›</Text>
    </Pressable>;
   })}
   <GameModalSurface visible={open} onClose={()=>setOpen(false)}><GameModalHeader title="Active effects" onClose={()=>setOpen(false)}/><ScrollView style={{height:Math.min(320,Math.max(100,Math.floor(height*.42))),flexGrow:0}} contentContainerStyle={s.copy}>{(['beneficial','harmful'] as const).map(kind=><View key={kind} style={s.copy}><Text style={[typography.bodyStrong,{color:kind==='beneficial'?C.good:C.bad}]}>{kind==='beneficial'?'Beneficial effects':'Harmful effects'}</Text>{effects.filter(e=>e.kind===kind).map(e=><Text key={e.id} style={[typography.body,{color:C.text}]}>{e.label}</Text>)}{!effects.some(e=>e.kind===kind)?<Text style={[typography.caption,{color:C.muted}]}>None active</Text>:null}</View>)}</ScrollView></GameModalSurface>

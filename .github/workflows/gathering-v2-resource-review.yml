@@ -8,6 +8,7 @@ on:
       - 'docs/2-0/gathering-v2-future-tiers-review-v1.json'
       - 'tools/*gathering-v2-*-review.mjs'
       - 'backend/src/server/progression/v2/character-progression.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-training-gathering.ts'
       - 'backend/src/server/progression/v2/profession-tier-reconciliation-review.ts'
       - '.github/workflows/gathering-v2-resource-review.yml'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'docs/2-0/gathering-v2-future-tiers-review-v1.json'
       - 'tools/*gathering-v2-*-review.mjs'
       - 'backend/src/server/progression/v2/character-progression.ts'
+      - 'backend/src/server/equipment/equipment-crafting-v2-training-gathering.ts'
       - 'backend/src/server/progression/v2/profession-tier-reconciliation-review.ts'
       - '.github/workflows/gathering-v2-resource-review.yml'
 permissions:

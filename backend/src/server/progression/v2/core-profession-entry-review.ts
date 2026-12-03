@@ -13,7 +13,7 @@ export const CORE_PROFESSION_ENTRY=Object.freeze({
  fishing:Object.freeze([entry(1,'MEADOW_PERCH_POOL'),entry(8,'RIVER_EEL_POOL'),entry(26,'OASIS_CARP_POOL'),entry(36,'GLASSFIN_POOL'),entry(46,'ICEFISH_POOL')]),
  herbalism:Object.freeze([entry(1,'EQ2_GATHER_NODE_MOSS_FIBER'),entry(8,'EQ2_THORN_FIBRE_PATCH'),entry(26,'EQ2_DUNE_FIBRE_PATCH'),entry(34,'EQ2_SOUL_FIBRE_PATCH'),entry(46,'EQ2_T5_FROSTFLAX_PATCH')]),
  tailoring:Object.freeze([entry(1,'WEAVE_EQ2_MOSS_CLOTH'),entry(8,'WEAVE_EQ2_THORN_CLOTH'),entry(26,'TAILOR_DUNE_CLOTH'),entry(34,'WEAVE_EQ2_SOULWEAVE_CLOTH'),entry(46,'WEAVE_EQ2_FROSTFLAX_WEAVE')]),
- smithing:Object.freeze([entry(1,'SMELT_COPPER_INGOT'),entry(8,'SMELT_ASTER_IRON_INGOT'),entry(26,'SMELT_SUNSTONE_INGOT'),null,entry(46,'SMELT_FROSTIRON_INGOT')]),
+ smithing:Object.freeze([entry(1,'SMELT_COPPER_INGOT'),entry(8,'SMELT_ASTER_IRON_INGOT'),entry(26,'SMELT_SUNSTONE_INGOT'),entry(34,'SMELT_EQ2_GLASSBOUND_ALLOY_BAR'),entry(46,'SMELT_FROSTIRON_INGOT')]),
 });
 export type CoreEntrySkill=keyof typeof CORE_PROFESSION_ENTRY;
 export const CORE_GATHER_TOOL_ENTRY_LEVELS=Object.freeze([1,12,26,40,46] as const);

@@ -16,7 +16,7 @@ function setup(){
   if(sql.includes('allocate_subscription'))return {rows:[{sequence_id:state.seq}]};
   if(sql.includes('settlement_candidate')||sql.includes('commit_subscription_candidate'))return {rows:[{receipt:state.receipt}]};
   return {command:sql};
- },release:discard=>calls.push(['release',discard])})};
+ },release:discard=>calls.push(['release',discard])})});
  const config={enabled:true,supabaseUrl:'https://iqfmmpvwanvvmxcftfxw.supabase.co',supporterConfirmed:true,interactiveIdentityVerified:true};
  const permanentPool=makePool('permanent'),supporterPool=makePool('supporter');
  return {db:createAppleSettlementDatabase({config,permanentPool,supporterPool,now:()=>now}),state,calls,config,permanentPool,supporterPool};

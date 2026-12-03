@@ -17,6 +17,10 @@ on:
       - 'backend/tsconfig.json'
       - 'backend/tsconfig.equipment-v2-foundation.json'
       - 'backend/tests/eq2-starter-material-sql-disposable.cjs'
+      - 'backend/tests/eq2-blueprint-knowledge-sql-disposable.cjs'
+      - 'backend/tests/fixtures/eq2-blueprints/**'
+      - 'docs/2-0/eq2-blueprint-discovery-review-v1.json'
+      - 'docs/2-0/eq2-rare-standalone-overlay-v1.json'
       - 'backend/tests/eq2-training-sql-disposable.cjs'
       - 'backend/tests/eq2-training-queue-sql-disposable.cjs'
       - 'backend/tests/eq2-multi-training-sql-disposable.cjs'
@@ -90,6 +94,9 @@ jobs:
           for test_file in "${tests[@]}"; do
             node "$test_file"
           done
+      - name: Validate permanent blueprint knowledge in disposable SQL
+        working-directory: backend
+        run: node tests/eq2-blueprint-knowledge-sql-disposable.cjs
       - name: Validate durable starter material settlement in disposable SQL
         working-directory: backend
         run: node tests/eq2-starter-material-sql-disposable.cjs

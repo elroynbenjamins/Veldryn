@@ -7,6 +7,7 @@ import {useAuthSession} from './AuthSessionProvider';
 import {createOnlineGameRepository,serverGameplayEnabled} from './gameplay';
 import {supabase} from './supabase';
 import {fetchActiveEventRuntime} from './live-events';
+import {eventScheduleRefreshNeededV2} from '../core/event-schedule-refresh-v2';
 import type {GameCommand} from '../core/game-commands';
 import type {OnlineSnapshot} from '../core/online-game-repository';
 import {saveAndRefreshPlayerNameStyle} from '../core/player-name-style-save';
@@ -43,15 +44,17 @@ export function useOnlineGame(){
  useEffect(()=>{
   const client=supabase;
   if(!serverGameplayEnabled||!accountId||!client)return;
-  let foreground=AppState.currentState==='active',lastPresenceAt=0;
+  let foreground=AppState.currentState==='active'||AppState.currentState===null,lastPresenceAt=0;
+  let timer:ReturnType<typeof setInterval>|undefined;
   // Best-effort presence while foregrounded. Keep older-client compatibility
   // with the existing 5-minute presence buckets, but refresh more frequently.
   const heartbeat=()=>{if(!foreground)return;const now=Date.now();if(now-lastPresenceAt<60_000)return;lastPresenceAt=now;void client.rpc('record_player_presence_v1').then(()=>{},()=>{});};
   // Do not leave newly signed-in players invisible until their first timer tick.
-  heartbeat();
-  const timer=setInterval(heartbeat,2*60_000);
-  const sub=AppState.addEventListener('change',next=>{foreground=next==='active';if(foreground)heartbeat();});
-  return()=>{clearInterval(timer);sub.remove();};
+  const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
+  const start=()=>{if(timer!==undefined)return;heartbeat();timer=setInterval(heartbeat,2*60_000);};
+  if(foreground)start();
+  const sub=AppState.addEventListener('change',next=>{foreground=next==='active';if(foreground)start();else stop();});
+  return()=>{foreground=false;stop();sub.remove();};
  },[accountId]);
  // Poll the lightweight public event window only while foregrounded. Refresh the
  // authoritative account snapshot when its schedule or lifecycle changes;
@@ -69,18 +72,12 @@ export function useOnlineGame(){
     // window. Do not add an immediate duplicate public schedule request.
     const age=Date.now()-current.serverNow;
     if(age>=0&&age<30_000)return;
-    const runtime=await fetchActiveEventRuntime();
+    const runtime=await fetchActiveEventRuntime(Date.now(),true);
     if(disposed||AppState.currentState!=='active'||active.current!==repo||refreshInFlight.current?.repo===repo||commandSaving.current===repo||nameStyleSaving.current===repo)return;
     const previous=repo.snapshot;
     if(!previous)return;
     const stored=previous.state.account.liveEvent;
-    const key=(r:typeof stored)=>r?JSON.stringify([r.eventId,r.enabled,r.startsAtMs,r.endsAtMs,r.graceEndsAtMs??null,r.priority??null,r.modules??[]]):'';
-    const now=Date.now();
-    const boundaryCrossed=!!runtime&&[runtime.startsAtMs,runtime.endsAtMs,runtime.graceEndsAtMs].some(at=>typeof at==='number'&&previous.serverNow<at&&at<=now);
-    // The gameplay service may retain an expired runtime for historical
-    // claims. Ignore that expected difference after its grace window closes.
-    const expired=!!stored&&now>=(stored.graceEndsAtMs??stored.endsAtMs);
-    if((key(runtime)!==key(stored)&&!(runtime===undefined&&expired))||boundaryCrossed)await refresh();
+    if(eventScheduleRefreshNeededV2(stored,runtime,previous.serverNow,Date.now()))await refresh();
    }catch{/* Retry on next foreground tick; never clear ownership on a network error. */}
    finally{inFlight=false;}
   };

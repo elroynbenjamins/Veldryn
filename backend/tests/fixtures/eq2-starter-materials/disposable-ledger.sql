@@ -203,9 +203,7 @@ create table eq2_starter_qa.core_learned_blueprints (
 create table eq2_starter_qa.core_assembly_jobs (
  account_id text not null, character_id text not null, request_id text not null,
  job_text text not null check(jsonb_typeof(job_text::jsonb)='object'),
- job_digest text not null check(job_digest ~ '^[a-f0-9]{64}
-commit;
-),
+ job_digest text not null check(job_digest ~ '^[a-f0-9]{64}$'),
  status text not null check(status in ('reserved','completed')),
  result_text text check(result_text is null or jsonb_typeof(result_text::jsonb)='object'),
  check((status='completed')=(result_text is not null)),

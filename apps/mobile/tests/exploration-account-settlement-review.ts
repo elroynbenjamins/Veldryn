@@ -86,3 +86,16 @@ assert.equal(specialPaid.ledger.account.xp,specialLedger.account.xp);
 assert.equal(claimSpecialScoutingReview(specialPaid.ledger,'a','c1',specialCmd.requestId,specialStart.receipt.endsAt+1).ledger,specialPaid.ledger);
 assert.throws(()=>dispatchSpecialScoutingReview(specialPaid.ledger,'a','c1',{...specialCmd,requestId:'special_003'},specialStart.receipt.endsAt+1),/special_mission_already_reserved/);
 assert.doesNotThrow(()=>assertScoutingCompanionIdleReview(specialPaid.ledger,'a','c2',['UNIT_001']));
+
+import {scoutingReportsReview} from '../src/core/exploration-scouting-settlement-review';
+import {scoutingBoardReview} from '../src/core/exploration-scouting-board-review';
+const readyReports=scoutingReportsReview(specialStart.ledger,'a','c1',specialStart.receipt.endsAt);
+assert.equal(readyReports.special[0].claimable,true);
+assert.equal(readyReports.special[0].landmarkName,undefined);
+assert.equal(scoutingReportsReview(specialStart.ledger,'a','c2',specialStart.receipt.endsAt).special[0].claimable,false);
+const collectedReports=scoutingReportsReview(specialPaid.ledger,'a','c2',specialStart.receipt.endsAt);
+assert.equal(collectedReports.special[0].landmarkName,'The Mossbound Waystone');
+const activeBoard=scoutingBoardReview(specialStart.ledger.characters.c1,{...specialStart.ledger.authority,campAssignments:specialStart.ledger.specialMissions},[],2,specialStart.receipt.startedAt);
+assert.equal(activeBoard.specialMissions[0].requirement,'mission_active');
+const completedBoard=scoutingBoardReview(specialPaid.ledger.characters.c1,specialPaid.ledger.authority,[],2,specialStart.receipt.endsAt,specialPaid.ledger.account,[],[],undefined,[specialPaid.claim.landmark]);
+assert.equal(completedBoard.specialMissions[0].requirement,'already_discovered');

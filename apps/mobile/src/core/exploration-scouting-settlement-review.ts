@@ -159,5 +159,12 @@ export function scoutingReportsReview(l:ScoutLedger,accountId:string,characterId
   claimable:r.status==='completed',remainingMs:r.status==='active'?Math.max(0,Date.parse(r.endsAt)-now):0,missionId:r.missionId,
   companionIds:[...r.companionIds],final:r.status==='claimed'&&r.rewardSnapshot?{grade:r.performanceGrade,reward:structuredClone(r.rewardSnapshot)}:undefined,
  }));
- return {training,camps,legacy,all:[...training,...camps,...legacy]};
+ const special=(l.specialMissions??[]).filter(r=>r.accountId===accountId).map(r=>{
+  const mission=SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===r.missionId),claim=(l.specialClaims??[]).find(c=>c.requestId===r.requestId);
+  return {id:r.requestId,source:'special' as const,characterId:r.characterId,otherCharacter:r.characterId!==characterId,status:r.status,
+   claimable:r.status==='active'&&r.characterId===characterId&&now>=r.endsAt,remainingMs:r.status==='active'?Math.max(0,r.endsAt-now):0,
+   missionId:r.missionId,name:mission?.name??r.missionId,companionIds:[...r.companionIds],
+   materials:structuredClone(r.materialRewards),landmarkName:r.status==='claimed'&&claim?.landmark.discovered?mission?.landmark.name:undefined};
+ });
+ return {training,camps,special,legacy,all:[...training,...camps,...special,...legacy]};
 }

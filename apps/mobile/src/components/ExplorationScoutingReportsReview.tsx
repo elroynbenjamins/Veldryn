@@ -18,6 +18,12 @@ export function ExplorationScoutingReportsReview({reports}:{reports:Reports}){
    <Text style={{color:C.muted}}>{r.otherCharacter?'Assigned by another character':r.claimable?'Companions returned':r.status==='claimed'?'Collected':Math.ceil(r.remainingMs/60000)+'m remaining'}</Text>
    {r.final?<><Text style={{color:C.good}}>Grade {r.final.grade??'—'} · Final rewards</Text><Text style={{color:C.text}}>{r.final.reward.gold} Gold · {r.final.reward.companionEssence} Essence · {r.final.reward.companionXp} Companion XP</Text>{r.final.reward.bondstones?<Text style={{color:C.special}}>Bondstone ×{r.final.reward.bondstones}</Text>:null}</>:r.preview?<><Text style={{color:C.text}}>Base preview: {r.preview.gold} Gold · {r.preview.essence} Essence</Text><Text style={{color:C.muted}}>Rare bonus outcome remains hidden until claim.</Text></>:null}
   </View>)}
+  {reports.special.map(r=><View key={'s:'+r.id} style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
+   <Text style={[s.heading,{color:C.text}]}>{r.name}</Text>
+   <Text style={{color:C.muted}}>{r.status==='claimed'?'Collected':r.otherCharacter?'Assigned by another character':r.claimable?'Report ready':Math.ceil(r.remainingMs/60000)+'m remaining'}</Text>
+   <Text style={{color:C.text}}>{r.materials.map(m=>m.quantity+' '+m.itemId.replace(/^EQ2_/,'').replace(/_/g,' ').toLowerCase()).join(' · ')}</Text>
+   {r.landmarkName?<Text style={{color:C.good}}>Discovered: {r.landmarkName}</Text>:<Text style={{color:C.muted}}>One-time investigation</Text>}
+  </View>)}
   {reports.legacy.map(r=><View key={'l:'+r.id} style={[s.card,{borderColor:C.warning,backgroundColor:C.panel}]}>
    <Text style={[s.heading,{color:C.text}]}>Previous expedition</Text><Text style={{color:C.muted}}>{r.missionId} · {r.claimable?'Original rewards ready':r.status==='claimed'?'Collected':Math.ceil(r.remainingMs/60000)+'m remaining'}</Text>
    <Text style={{color:C.text}}>Original mission version and rewards are preserved.</Text>

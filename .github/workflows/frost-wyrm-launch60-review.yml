@@ -1,5 +1,8 @@
 name: Hidden regional launch boss balance review
 on:
+  push:
+    branches:
+      - review/v2-combat-xp-curve-20261203
   pull_request:
     paths:
       - 'backend/src/server/progression/v2/**'

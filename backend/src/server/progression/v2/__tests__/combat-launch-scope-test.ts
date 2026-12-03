@@ -1,3 +1,4 @@
+import './combat-launch-balance-test';
 import {SUNSCAR_STORY_BOSS_V2,mayEnterFrostmarchLaunchV2,COMBAT_REGION_RANGES_V2,ASHLANDS_EXPANSION_V2,isCombatTierLaunchEligibleV2,FINAL_STORY_BOSS_V2,FROSTMARCH_LAUNCH_STORY_V2,mayEnterOrdinaryCombatContentV2,projectFrostmarchLaunchStoryV2} from '../combat-launch-scope';
 const eq=(a:unknown,b:unknown,l:string)=>{if(a!==b)throw Error(l+': expected '+String(b)+' got '+String(a))};
 eq(JSON.stringify(COMBAT_REGION_RANGES_V2),JSON.stringify([{id:'ASTERFALL',min:1,max:25},{id:'SUNSCAR',min:26,max:45},{id:'FROSTMARCH',min:45,max:60}]),'launch ranges');
@@ -5,7 +6,8 @@ eq(FINAL_STORY_BOSS_V2.requiredCombatLevel,60,'final boss reachable at cap');
 eq(ASHLANDS_EXPANSION_V2.min,60,'expansion entry');eq(ASHLANDS_EXPANSION_V2.max,75,'expansion end');eq(ASHLANDS_EXPANSION_V2.tier,6,'future tier');eq(ASHLANDS_EXPANSION_V2.releaseEnabled,false,'future only');
 for(const tier of [1,2,3,4,5,6,7,8,9])eq(isCombatTierLaunchEligibleV2('FROSTMARCH',tier),tier===5,'Frostmarch only T5');
 eq(isCombatTierLaunchEligibleV2('ASHLANDS',6),false,'T6 deferred');eq(isCombatTierLaunchEligibleV2('constructor',5),false,'unknown region rejected');
-eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',57,60),true,'reachable ordinary content');
+eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',57,60,true),true,'reachable ordinary content');
+eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',45,60),false,'ordinary content cannot bypass boss gate');
 eq(mayEnterOrdinaryCombatContentV2('FROSTMARCH',1,44),false,'region minimum cannot be bypassed');
 eq(SUNSCAR_STORY_BOSS_V2.targetCombatLevel,45,'Sand Tyrant level');eq(SUNSCAR_STORY_BOSS_V2.preparationTier,4,'T4 boss');
 eq(mayEnterFrostmarchLaunchV2(45,true),true,'shared level 45 transition');eq(mayEnterFrostmarchLaunchV2(45,false),false,'level alone cannot unlock');eq(mayEnterFrostmarchLaunchV2(44,true),false,'early clear cannot bypass level gate');

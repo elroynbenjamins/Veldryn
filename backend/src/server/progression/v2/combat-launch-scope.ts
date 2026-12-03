@@ -60,9 +60,10 @@ export function isCombatRegionLaunchEligibleV2(region:string){
 }
 /** Ordinary content retains the original requirement. An unreachable authored
  * level is deferred, not automatically clamped down to 60. */
-export function mayEnterOrdinaryCombatContentV2(region:string,requiredLevel:number,combatLevel:number){
+export function mayEnterOrdinaryCombatContentV2(region:string,requiredLevel:number,combatLevel:number,verifiedSunscarClear=false){
  const band=COMBAT_REGION_RANGES_V2.find(r=>r.id===region);
- return !!band&&validLevel(requiredLevel)&&validLevel(combatLevel)&&combatLevel>=Math.max(band.min,requiredLevel);
+ return !!band&&validLevel(requiredLevel)&&validLevel(combatLevel)&&combatLevel>=Math.max(band.min,requiredLevel)&&
+  (region!=='FROSTMARCH'||mayEnterFrostmarchLaunchV2(combatLevel,verifiedSunscarClear));
 }
 /** Preview only. Caller must verify ownership, region/boss clear and actual quest
  * receipts. Never use a client-supplied quest list to authorize an encounter. */

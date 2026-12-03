@@ -25,7 +25,7 @@ const sandMode=process.env.SAND_TYRANT_LAUNCH_REVIEW==='1';
 const pressureBps=Number(process.env.FROST_WYRM_PRESSURE_BPS??'10000');
 const launchBoss=launchMode?(sandMode?sandTyrantLaunchCandidateV2(pressureBps):frostWyrmLaunchCandidateV2(pressureBps)):undefined;
 const potionProfile=process.env.SOLO_POTION_REVIEW_PROFILE??'none';
-const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart3:{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},oathbloom3:{itemId:'OATHBLOOM_DRAUGHT',quantity:3,thresholdPct:50}};
+const potionProfiles:Readonly<Record<string,SoloPotionReviewV2>>={riverheart1:{itemId:'RIVERHEART_DRAUGHT',quantity:1,thresholdPct:50},riverheart2:{itemId:'RIVERHEART_DRAUGHT',quantity:2,thresholdPct:50},riverheart3:{itemId:'RIVERHEART_DRAUGHT',quantity:3,thresholdPct:50},oathbloom1:{itemId:'OATHBLOOM_DRAUGHT',quantity:1,thresholdPct:50},oathbloom2:{itemId:'OATHBLOOM_DRAUGHT',quantity:2,thresholdPct:50},oathbloom3:{itemId:'OATHBLOOM_DRAUGHT',quantity:3,thresholdPct:50}};
 if(potionProfile!=='none'&&(!launchMode||!Object.hasOwn(potionProfiles,potionProfile)))throw Error('invalid_solo_potion_profile');
 const soloPotionReview=potionProfile==='none'?undefined:potionProfiles[potionProfile];
 const sourceMode=launchMode||process.env.CHOICE_SOURCE_EQUIPMENT_REVIEW==='1';
@@ -173,6 +173,16 @@ if(launchMode){
   return {classId,spec:s.id,wins:group.filter(r=>r.victory).length,paths:group.map(r=>({arm:r.arm,reason:r.reason,victory:r.victory,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,enemyRemaining:r.remainingEnemyPct,potionsUsed:r.potionsUsed,potionHealing:r.potionHealing}))};
  }));
  const classesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!optimized.some(r=>r.classId===c&&r.victory));
+ // Report all matched allocated builds, not just rare Q75 winners. A common
+ // baseline class failure must remain visible even if a rare build wins.
+ const preparationRows=rows.filter(r=>r.arm!=='unallocated').map(r=>({
+  classId:r.classId,spec:r.spec,role:r.role,quality:r.quality,rarity:r.rarity,arm:r.arm,
+  victory:r.victory,reason:r.reason,durationMs:r.durationMs,hpRemaining:r.remainingHpPct,
+  enemyRemaining:r.remainingEnemyPct,potionsUsed:r.potionsUsed,potionHealing:r.potionHealing,
+ }));
+ assert.equal(preparationRows.length,162);
+ const commonQ75ClassesWithoutWin=Object.keys(CLASS_ROLES_V2).filter(c=>!preparationRows.some(r=>r.classId===c&&r.quality===75&&r.rarity==='common'&&r.victory));
+ console.log('REGIONAL_LAUNCH_PREPARATION '+JSON.stringify({boss:launchBoss!.enemy.id,pressureBps,potionProfile,potionConfig:soloPotionReview??null,commonQ75ClassesWithoutWin,rows:preparationRows,sourceAuthorityVerified:false,releaseBalanceApproved:false}));
  console.log((sandMode?'SAND_TYRANT_LAUNCH_REVIEW ':'FROST_WYRM_LAUNCH_REVIEW ')+JSON.stringify({pressureBps:launchBoss!.pressureBps,potionProfile,potionConfig:soloPotionReview??null,totalPotionsUsed:rows.reduce((n,r)=>n+r.potionsUsed,0),totalPotionHealing:round(rows.reduce((n,r)=>n+r.potionHealing,0)),boss:launchBoss!.enemy.id,stats:launchBoss!.enemy.stats,cases:rows.length,profiles:['Q25 common','Q75 common','Q75 rare + one 3% affix per slot'].map((profile,i)=>{const group=rows.filter(r=>r.quality===(i===0?25:75)&&r.rarity===(i===2?'rare':'common'));return {profile,cases:group.length,potionsUsed:group.reduce((n,r)=>n+r.potionsUsed,0),wins:group.filter(r=>r.victory).length,wipes:group.filter(r=>r.reason==='wipe').length,unallocatedWins:group.filter(r=>r.victory&&r.arm==='unallocated').length,medianVictoryMs:group.filter(r=>r.victory).map(r=>r.durationMs).sort((a,b)=>a-b)[Math.floor(group.filter(r=>r.victory).length/2)]??null};}),optimizedCases:optimized.length,optimizedWins:optimized.filter(r=>r.victory).length,classesWithoutWin,bySpec,releaseBalanceApproved:false}));
 }
 const mean=(a:number[])=>round(a.reduce((n,x)=>n+x,0)/Math.max(1,a.length));

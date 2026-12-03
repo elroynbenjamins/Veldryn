@@ -187,7 +187,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Existing Forge claims, cancels and inventory operations remain untouched.
   if(command.type==='craft'||command.type==='craft_prerequisites'){
    const recipe=RECIPES.find(row=>row.id===command.args?.id);
-   if(legacyV33CraftStartDenied(recipe?.output.itemId))throw new GameplayError('legacy_equipment_acquisition_retired',409);
+   if(legacyV33CraftStartDenied(recipe?.output.itemId,loaded.serverNow))throw new GameplayError('legacy_equipment_acquisition_retired',409);
   }
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){

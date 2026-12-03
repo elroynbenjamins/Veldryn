@@ -2,6 +2,7 @@
  * The future cutover must be pinned to the same trusted UTC millisecond on all authorities.
  * Existing earned receipts and custody transfers must not call this new-reward selector.
  */
+/** Single timestamp for both new craft starts and new reward selection. */
 export const LEGACY_V33_REWARD_CUTOVER_AT_MS:number|null=null;
 export function isLegacyV33RewardIdentity(itemId:string):boolean{
  return /^T[1-9][PX]_\d{3}$/.test(itemId);

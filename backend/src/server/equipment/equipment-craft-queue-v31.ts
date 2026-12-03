@@ -8,7 +8,7 @@ export interface CraftQueueRepoV31 {findByIdempotency(characterId:string,key:str
 /** Persists only craft/process work. Gathering/combat/dungeon work remains a blocker, never an automated queue step. */
 export async function createCraftQueueV31(repo:CraftQueueRepoV31,input:{id:string;characterId:string;pieceId:string;state:CraftPlannerStateV31;now:Date;idempotencyKey:string}):Promise<CraftQueueV31>{
   const existing=await repo.findByIdempotency(input.characterId,input.idempotencyKey);if(existing)return existing;
-  assertLegacyV33CraftStartAllowed(input.pieceId);
+  assertLegacyV33CraftStartAllowed(input.pieceId,input.now.getTime());
   const plan=buildCraftPlanV31(input.pieceId,input.state);
   const steps=plan.steps.filter(s=>s.kind!=='final'||plan.canFinishNow).map((s,i)=>({...s,position:i,state:s.status==='blocked'?'blocked':'pending'} as CraftQueueStepV31));
   const queue:CraftQueueV31={id:input.id,characterId:input.characterId,pieceId:input.pieceId,createdAt:input.now.toISOString(),state:steps.some(s=>s.state==='blocked')||plan.blockers.length?'blocked':'planned',steps,blockerKeys:plan.blockers.map(b=>`${b.kind}:${b.key}`)};

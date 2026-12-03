@@ -1,0 +1,49 @@
+{
+  "sourceCommit": "6515e3228d08768f9261a3652f6a9f0bc77314c3",
+  "scope": "reviewed source paths only; no evidence of full production issuance coverage",
+  "sources": [
+    {
+      "path": "backend/src/server/coop/reward-integrity.ts",
+      "finding": "Marks-only in-memory claim; earnedAtMs preserved; do not filter claims."
+    },
+    {
+      "path": "backend/src/server/combat/v2/dungeon-rewards-v2.ts",
+      "finding": "Run-local boons/artifacts, not item custody."
+    },
+    {
+      "path": "backend/src/server/expeditions/reward-base.ts",
+      "finding": "Frozen run base Marks already retained."
+    },
+    {
+      "path": "backend/online/world-boss-rewards-v28.ts",
+      "finding": "Hidden Sigil claim receipts, no equipment grants in this path."
+    },
+    {
+      "path": "backend/src/server/shared-world/shared-world-rewards.ts",
+      "finding": "Opaque bundle IDs; actual bundle resolution must be audited."
+    },
+    {
+      "path": "backend/src/server/party/weekly-party-rewards-v2.ts",
+      "finding": "Hidden Gold/XP/Essence/Bondstones/Renown/material offers."
+    },
+    {
+      "path": "backend/src/server/party/weekly-party-reward-claim-v25.ts",
+      "finding": "Nonpaying frozen quote; never rewrite on claim."
+    },
+    {
+      "path": "backend/src/server/liveops/reward-service.ts",
+      "finding": "Delegates opaque bundle to grantRewardBundle; actual issuance not established."
+    },
+    {
+      "path": "backend/online/dungeon-shop.ts",
+      "finding": "Existing shop quotes and service-only purchases require independent SKU policy."
+    }
+  ],
+  "remaining": [
+    "actual equipment chest mint authorities and bundle resolution",
+    "receipt earning timestamps and pending entitlement inventory",
+    "authoritative SQL/service transaction enforcement and recovery",
+    "full compile and Edge bundle",
+    "trusted release time and new EQ2 issuance readiness"
+  ]
+}

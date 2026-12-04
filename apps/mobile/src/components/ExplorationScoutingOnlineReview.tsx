@@ -15,11 +15,11 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 /** Account identity supplied by the authenticated shell when mounted in World.
  * Existing gated Skills entry also requires a matching persisted account scope. */
-export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),starterTutorial}:{state:GameState;accountId?:string;nowMs?:number;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
+export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial}:{state:GameState;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
  const C=useGameTheme(),language=useGameLanguage(),characterId=state.character?.id??'',s=useMemo(()=>styles(),[]);
  const scopeMatches=!!accountId&&state.account.longTermAccountScopeId===accountId&&!!characterId;
  const {snapshot,loadStatus,recovery,canRefresh,refresh}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
- const reload=refresh;
+ const reload=()=>{onGameplayRefresh?.();refresh();};
  const [legacyBusy,setLegacyBusy]=useState(false),[legacyError,setLegacyError]=useState(false),legacyFlight=useRef(false);
  const claimLegacy=async(id:string)=>{
   if(!scopeMatches||!starterTutorial||legacyFlight.current)return;

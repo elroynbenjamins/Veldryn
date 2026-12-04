@@ -3,6 +3,7 @@
 -- Initial vertical slice: guide or starter companion, first three canonical routes and practice.
 -- Survey, camp, resource, gold and elite rewards remain unavailable pending settlement.
 begin;
+DO $guard$ BEGIN IF current_database()<>'scouting_review_ci' THEN RAISE EXCEPTION 'wrong database';END IF;END $guard$;
 -- Inspect the entire persisted roster, not just the active character.
 create or replace function public.scouting_saved_busy_ids_review_v1(s jsonb)
 returns text[] language sql immutable security invoker set search_path=pg_catalog,public,pg_temp as $$

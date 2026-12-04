@@ -12,6 +12,29 @@ type Report={releaseEnabled:false;rollPolicy?:string;recipeCatalogueDigest:strin
 export type SetMemberEvidenceQA={itemId:string;slot:string;setId:string|null;recipeCatalogueDigest:string;templateCatalogueDigest:string};
 const fail=(s:string):never=>{throw Error('eq2_set_impact_'+s);};
 const digest=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
+// Exact source-authored T5 conditional thresholds, audited against the
+// pinned expansion and inherited rare set catalogues. This list conveys
+// NO execution authority. Frostclasp reauthoring and dungeon Bellwake
+// intentionally stay blocked, as do unauthored or historical drafts.
+const permanentPreviewConditionalIds=new Set([
+ 'eq2_t5_oathplate:4','eq2_t5_rimewatch:4','eq2_t5_rimewatch:6',
+ 'eq2_t5_rimebrand:4','eq2_t5_snowveil:3','eq2_t5_whitefang:3',
+ 'eq2_t5_farwind:4','eq2_t5_nightglass:4','eq2_t5_avalanche:4','eq2_t5_avalanche:6',
+ 'eq2_t5_dawnweave:4','eq2_t5_stormthread:3','eq2_t5_winterroot:4','eq2_t5_winterroot:6','eq2_t5_echohide:4',
+ 'eq2_combo_t5_stonewinter_frame:2','eq2_combo_t5_glacier_talons:2','eq2_combo_t5_astral_rime:2',
+ 'eq2_combo_t5_dawnmender_chain:2','eq2_combo_t5_runeforge_link:2',
+ 'eq2_rare_t5_shardrunner:4','eq2_rare_t5_dawnspire:4','eq2_rare_t5_dawnspire:6',
+ 'eq2_rare_t5_citadel:4','eq2_rare_t5_citadel:6','eq2_rare_t5_bloodsteel:4'
+]);
+function conditionalOnly(setId:string,t:Threshold,audit:SetImpactAuditQA|undefined):boolean{
+ if(audit?.rollPolicy!=='eq2-core-roll-candidate-v2'||!permanentPreviewConditionalIds.has(setId+':'+t.pieces)||
+ t.kind!=='REACTIVE_ENGINE_REQUIRED'||t.statCandidate!==null||t.simplifiedStatCandidate!==undefined||
+ !t.original||typeof t.original!=='object')return false;
+ const source=t.original as Record<string,unknown>,icd=source.icdSeconds??source.internalCooldownSeconds;
+ // Exact pinned audit has a positive authored internal cooldown, not a
+ // merely inferred trigger or a static effect with an ambiguous unit.
+ return typeof source.effect==='string'&&source.effect.length>0&&typeof icd==='number'&&Number.isFinite(icd)&&icd>0;
+}
 export function loadSetImpactAuditQA(text:string,expectedDigest:string,recipeDigest:string,templateDigest:string){
  if(process.env.NODE_ENV==='production')return fail('disabled');
  const r=JSON.parse(text) as Report;
@@ -47,20 +70,21 @@ export function projectSetImpactQA(before:readonly SetMemberEvidenceQA[],after:r
   }
   return counts;
  };
- const a=count(before),b=count(after),beforeRules:Rule[]=[],afterRules:Rule[]=[],beforeSimplifiedRules:SimplifiedSetBonusQA[]=[],afterSimplifiedRules:SimplifiedSetBonusQA[]=[],pending:string[]=[];
+ const a=count(before),b=count(after),beforeRules:Rule[]=[],afterRules:Rule[]=[],beforeSimplifiedRules:SimplifiedSetBonusQA[]=[],afterSimplifiedRules:SimplifiedSetBonusQA[]=[],pending:string[]=[],conditionalPending:string[]=[],blockingPending:string[]=[];
  const sets=[...new Set([...a.keys(),...b.keys()])].sort().map(setId=>{
   const old=a.get(setId)??0,next=b.get(setId)??0,s=audit?.lookup(setId);
-  if(!s&&Math.max(old,next)>=2)pending.push(setId+':unverified_thresholds');
+  if(!s&&Math.max(old,next)>=2){const id=setId+':unverified_thresholds';pending.push(id);blockingPending.push(id);}
   const milestones=(s?.thresholds??[]).map(t=>{
    const was=old>=t.pieces,will=next>=t.pieces;
    const staticRule=['STATIC_STAT_CANDIDATE','SIMPLIFIED_STATIC_STAT_CANDIDATE'].includes(t.kind)&&t.statCandidate!==null;
+   const conditional=conditionalOnly(setId,t,audit);
    if(was||will){
-    if(!staticRule)pending.push(setId+':'+t.pieces);
+    if(!staticRule){const id=setId+':'+t.pieces;pending.push(id);(conditional?conditionalPending:blockingPending).push(id);}
     else {if(was){beforeRules.push(...t.statCandidate!);beforeSimplifiedRules.push(...(t.simplifiedStatCandidate??[]));}if(will){afterRules.push(...t.statCandidate!);afterSimplifiedRules.push(...(t.simplifiedStatCandidate??[]));}}
    }
-   return {pieces:t.pieces,beforeReached:was,afterReached:will,change:was===will?'unchanged' as const:will?'gained' as const:'lost' as const,kind:t.kind,original:t.original,reauthored:t.reauthored,staticCandidate:staticRule?t.statCandidate:null,appliedLive:false as const};
+   return {pieces:t.pieces,beforeReached:was,afterReached:will,change:was===will?'unchanged' as const:will?'gained' as const:'lost' as const,kind:t.kind,original:t.original,reauthored:t.reauthored,staticCandidate:staticRule?t.statCandidate:null,simplifiedStaticCandidate:staticRule?t.simplifiedStatCandidate??[]:[],conditionalOnly:conditional,appliedLive:false as const};
   });
   return {setId,before:old,after:next,memberCount:s?.members.length??null,thresholdsVerified:!!s,milestones};
  });
- return {sets,beforeRules,afterRules,beforeSimplifiedRules,afterSimplifiedRules,pending,canPreviewStatic:pending.length===0,releaseEnabled:false as const};
+ return {sets,beforeRules,afterRules,beforeSimplifiedRules,afterSimplifiedRules,pending,conditionalPending,blockingPending,canPreviewStatic:pending.length===0,canPreviewPermanent:blockingPending.length===0,releaseEnabled:false as const};
 }

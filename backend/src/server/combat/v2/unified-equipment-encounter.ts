@@ -228,7 +228,7 @@ function compileEquippedActor(
  // Strict boundary: the launch actor's stats/abilities may already contain
  // legacy gear. Only verified server class-level policy can issue the base.
  const classOnly=issueClassOnlyActorV2(actor,build.verified,runtime.classBaselinePolicy);
- const skills=compileServerSkillBuildV2(true,{...build,actor:classOnly},choiceElementalVariants);
+ const skills=compileServerSkillBuildV2(true,{...build,actor:classOnly},choiceElementalVariants,Boolean(coreCandidateQA?.readSimplifiedVerified));
  // Gate every full encounter on the verified and deterministic 0–100
  // quality curve and authored rarity ordering before changing stats.
  assertApprovedEquipmentScalingV2(runtime.basePolicy,runtime.rarityPolicy);

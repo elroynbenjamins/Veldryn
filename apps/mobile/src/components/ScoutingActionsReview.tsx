@@ -20,11 +20,11 @@ import {useGameTheme} from '../theme/ThemeContext';
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
-type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;onRefresh:()=>void};
+type Props={state:GameState;scope:ScoutActionScope;snapshot:ScoutingSnapshotProjection;nowMs:number;onRefresh:()=>void};
 export function ScoutingActionsReview(props:Props){
  return <ScopedActions key={JSON.stringify([props.scope.accountId,props.scope.characterId])} {...props}/>;
 }
-function ScopedActions({state,scope,snapshot,onRefresh}:Props){
+function ScopedActions({state,scope,snapshot,nowMs,onRefresh}:Props){
  const C=useGameTheme(),language=useGameLanguage(),copy=SCOUT_ACTION_COPY[language],missionCopy=SCOUT_MISSION_COPY[language],s=useMemo(()=>StyleSheet.create({
  root:{gap:10},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{minHeight:44,borderWidth:1,borderRadius:8,padding:10,justifyContent:'center',alignItems:'center'},heading:{fontSize:14,fontWeight:'800'},body:{fontSize:12,lineHeight:17},selected:{borderWidth:2},disabled:{opacity:.5},
  }),[]);
@@ -66,12 +66,14 @@ function ScopedActions({state,scope,snapshot,onRefresh}:Props){
  if(!ready)return <Text accessibilityLiveRegion="polite" style={[s.body,{color:C.muted}]}>{error?copy.storage:copy.loading}</Text>;
  if(pending)return <View style={s.root}><Text accessibilityLiveRegion="polite" style={[s.body,{color:C.warning}]}>{pending.characterId!==scope.characterId?copy.other:busy?copy.busy:copy.failed}</Text>{pending.characterId===scope.characterId?<>{button(copy.retry,()=>void run(),busy)}<Text style={[s.body,{color:C.muted}]}>{missionCopy.resolveHint}</Text>{button(missionCopy.resolve,()=>void run(undefined,true),busy)}</>:null}</View>;
  const disabled=busy||trainingBusy||!validTeam;
+ const remaining=(endsAt:string)=>{const end=Date.parse(endsAt);if(!Number.isFinite(end)||!Number.isFinite(nowMs))return '—';const seconds=Math.max(0,Math.ceil((end-nowMs)/1000));return seconds>=3600?Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'m':Math.floor(seconds/60)+'m '+seconds%60+'s';};
  return <View style={s.root}>
   <View style={s.row}>{(['Routes','Missions','Reports','Collection'] as const).map(t=>button(scoutingReviewText(language,t),()=>setTab(t),busy,t===tab,t))}</View>
   {tab==='Reports'?<View style={s.root}>
    {running.map(a=><View key={a.assignmentId} style={s.root}>
     <Text style={[s.heading,{color:C.text}]}>{a.routeId?routes.find(r=>r.id===a.routeId||r.legacyId===a.routeId)?.name??a.routeId:a.missionId?SCOUT_OPTIONAL_MISSIONS.find(m=>m.missionId===a.missionId)?.name??SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===a.missionId)?.name??a.missionId:a.kind}</Text>
-    <Text style={{color:C.muted}}>{a.characterId!==scope.characterId?copy.other:a.status==='completed'?copy.claim:copy.waiting}</Text>
+    <Text style={{color:C.muted}}>{a.characterId!==scope.characterId?scoutingReviewText(language,'Assigned by another character'):a.status==='completed'?scoutingReviewText(language,'Report ready'):copy.waiting}{a.status==='active'?' · '+remaining(a.endsAt):''}</Text>
+    {a.status==='active'&&Date.parse(a.endsAt)<=nowMs?button(copy.refresh,onRefresh,busy,false,'refresh-'+a.assignmentId):null}
     {a.characterId===scope.characterId&&a.status==='completed'?button(copy.claim,()=>void run({kind:'claim',assignmentId:a.assignmentId}),busy,false,a.assignmentId):null}
    </View>)}
    {button(copy.refresh,onRefresh,busy)}

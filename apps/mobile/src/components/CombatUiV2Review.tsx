@@ -54,6 +54,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
   return [
    {atMs:900,type:'damage',actorId:'qa-player',targetId:'qa-enemy',abilityId,amount:20},
    {atMs:950,type:'miss',actorId:'qa-enemy',targetId:'qa-player'},
+   {atMs:975,type:'damage',actorId:'qa-enemy',targetId:'qa-player',amount:8,damageType:'fire'},
    {atMs:1900,type:'passive_trigger',actorId:'qa-player',abilityId:'V2_PASSIVE:'+REACTIVE_VISUAL_NAMES_V2[resource.id][0]},
    {atMs:1950,type:'heal',actorId:'qa-player',targetId:'qa-player',amount:10},
    {atMs:2900,type:'capstone_trigger',actorId:'qa-player',abilityId:'v2:capstone:'+resource.id.toLowerCase()+':'+capstone},

@@ -402,3 +402,26 @@ for(const patch of [{atMs:999},{revision:'r2'},{actorId:'hero'},{encounterId:'ot
 assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,remainingMs:2000},warningScope).remainingMs,undefined);
 assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,interruptible:undefined},warningScope).interruptible,undefined);
 console.log('PASS: confirmed floating amounts, exact replay prefix, scoped boss cast warning and wider lone enemy cards');
+
+const groupReview=load('group-visual-review-v2');
+const groupRevision='c'.repeat(64),groupEncounter='qa-group-'+groupRevision.slice(0,32);
+const groupFixture={version:1,mode:'guild_owned',claimable:false,rewardGranted:false,encounterId:groupEncounter,revision:groupRevision,focusActorId:'ally-1',durationMs:1000,actors:[
+ {id:'ally-1',team:'players',classId:'IRONWARDEN',role:'tank'},
+ {id:'ally-2',team:'players',classId:'RAVAGER',role:'damage'},
+ {id:'ally-3',team:'players',classId:'DAWNKEEPER',role:'support'},
+ {id:'enemy-1',team:'enemies',name:'Test Boss'}
+],events:[{atMs:100,type:'damage',actorId:'ally-2',targetId:'enemy-1',amount:42,detail:'private'}],
+finalStates:['ally-1','ally-2','ally-3','enemy-1'].map(id=>({actorId:id,hp:740,maxHp:1000,shield:20,downed:false}))};
+const groupScope={encounterId:groupEncounter,revision:groupRevision};
+const validatedGroup=groupReview.validateGroupVisualReviewV2(groupFixture,groupScope);
+assert.ok(validatedGroup);assert.equal(validatedGroup.events[0].detail,undefined);
+assert.equal(groupReview.groupVisualFinalStatesV2(validatedGroup,999),undefined);
+assert.equal(groupReview.groupVisualFinalStatesV2(validatedGroup,1000)[0].hp,740);
+const guildPositions=groupReview.groupVisualAnchorsV2(validatedGroup);
+assert.equal(guildPositions[0].y,guildPositions[1].y);assert.equal(guildPositions[2].x,.5);assert.ok(guildPositions[2].y>guildPositions[0].y);
+for(const patch of [{rewardGranted:true},{claimable:true},{revision:'d'.repeat(64)},{focusActorId:'enemy-1'},{actors:[groupFixture.actors[1],groupFixture.actors[0],...groupFixture.actors.slice(2)]},{events:[{...groupFixture.events[0],targetId:'foreign'}]},{events:[{...groupFixture.events[0],atMs:1001}]},{events:[{...groupFixture.events[0],type:'miss'}]},{finalStates:groupFixture.finalStates.map((s,i)=>i===0?{...s,hp:1001}:s)}])assert.equal(groupReview.validateGroupVisualReviewV2({...groupFixture,...patch},groupScope),null);
+const cachedElements=load('elemental-effects-v2');
+for(const id of Object.keys(cachedElements.ELEMENT_PIXEL_ART_V2))for(const frame of [0,1,2]){
+ const runs=cachedElements.pixelRunsV2(id,frame);assert.equal(runs,cachedElements.pixelRunsV2(id,frame));assert.ok(Object.isFrozen(runs));assert.ok(runs.every(Object.isFrozen));
+}
+console.log('PASS: nonpaying group decoder, final-only actor state and immutable 18-frame cache');

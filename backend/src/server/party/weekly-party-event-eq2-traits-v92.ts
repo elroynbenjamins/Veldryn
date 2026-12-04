@@ -286,7 +286,7 @@ export function simulateCompiledPartyEventEquipmentV92(input:{
   combat:{seed:witness.seed,players:[...prepared.players],enemies:[boss],
    maxDurationMs:PARTY_EVENT_EQ2_TRAIT_V92_MAX_MS},
   sources:prepared.sources,ports,
- },true);
+ },true,visualFrames);
 }
 
 /**
@@ -302,7 +302,7 @@ export function simulateFrozenPartyEventEquipmentV92(input:{
  readonly combat:CombatInput;
  readonly sources:readonly VerifiedV2EquipmentEffectSource[];
  readonly ports:VerifiedPartyEventV92Ports;
-},qaEnabled=false):CombatResult{
+},qaEnabled=false,visualFrames?:VisualStateFrameReviewV2[]):CombatResult{
  if(!qaEnabled||PARTY_EVENT_EQ2_TRAIT_V92_RELEASED||
   process.env.NODE_ENV==='production')
   fail('unreleased');

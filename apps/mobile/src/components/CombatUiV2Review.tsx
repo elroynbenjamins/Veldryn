@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import {SkillEffectPreviewV2} from './SkillEffectPreviewV2';
-import {CombatReplayCueLayerV2} from './CombatReplayCueLayerV2';
+import {CombatReplayCueLayerV2,type ReplayVisualActorV2} from './CombatReplayCueLayerV2';
+import {partyVisualAnchorsV2} from '../content/party-visual-anchors-v2';
 import {REACTIVE_VISUAL_NAMES_V2} from '../content/replay-cue-visuals-v2';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import type {VisualReplayEventV2} from '../content/combat-replay-cues-v2';
@@ -22,6 +23,21 @@ import {BOSS_V2_PRESENTATION_IDS} from '../content/boss-v2-replay-preview';
 import {bossV2LocalizedCast} from '../content/boss-v2-preview-locales';
 type Tab='encounter'|'traits'|'bosses';
 const QA_EFFECT_ANCHORS=[{id:'qa-player',x:.23,y:.5},{id:'qa-enemy',x:.77,y:.5}] as const;
+const PARTY_ACTORS:readonly ReplayVisualActorV2[]=[{id:'qa-tank',classId:'IRONWARDEN'},{id:'qa-damage-a',classId:'WAYFINDER'},{id:'qa-damage-b',classId:'HEXWEAVER'},{id:'qa-support',classId:'DAWNKEEPER'},{id:'qa-boss'}];
+const PARTY_ANCHORS=partyVisualAnchorsV2(PARTY_ACTORS.slice(0,4).map(a=>a.id),['qa-boss'])!;
+const PARTY_EVENTS:readonly VisualReplayEventV2[]=[
+ {atMs:900,type:'damage',actorId:'qa-boss',targetId:'qa-tank',amount:40,damageType:'physical'},
+ {atMs:910,type:'shield',actorId:'qa-support',targetId:'qa-tank',amount:25},
+ {atMs:920,type:'damage',actorId:'qa-damage-a',targetId:'qa-boss',abilityId:'WF_SHOT:v2:0',amount:10},
+ {atMs:930,type:'damage',actorId:'qa-damage-b',targetId:'qa-boss',amount:12,damageType:'shadow'},
+ {atMs:940,type:'heal',actorId:'qa-support',targetId:'qa-tank',amount:14},
+ {atMs:950,type:'damage',actorId:'qa-damage-a',targetId:'qa-boss',amount:15},
+ {atMs:1900,type:'damage',actorId:'qa-boss',targetId:'qa-damage-b',amount:24,damageType:'fire'},
+ {atMs:1910,type:'heal',actorId:'qa-support',targetId:'qa-damage-b',amount:18},
+ {atMs:1920,type:'damage',actorId:'qa-damage-b',targetId:'qa-boss',amount:20,damageType:'shadow'},
+ {atMs:1930,type:'damage',actorId:'qa-tank',targetId:'qa-boss',amount:12},
+ {atMs:1940,type:'damage',actorId:'qa-damage-a',targetId:'qa-boss',amount:10},
+];
 const statusSamples:Readonly<Record<StatusVisualIdV2,string>>={burn:'Burning',poison:'Poison',frost:'Frost',bleed:'Bleeding',barrier:'Barrier',healing:'Healing',ward:'Elemental Ward',stun:'Stun',hex:'Hex',haste:'Haste',cleanse:'Cleanse'};
 const names:Record<string,string>={IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',STONECALLER:'Stonecaller'};
 const bosses:Record<string,string>={BOSS_EXP_ROOT:'Rootbound Heart',BOSS_EXP_BELL:'Bell-Warden',BOSS_EXP_SOLAR:'The Buried Heliarch',BOSS_EXP_SPHINX:'The Veiled Sphinx',BOSS_EXP_BELLBEAST:'The Bellbeast of Shiverlake',BOSS_EXP_CANTOR:'The Frozen Cantor'};
@@ -43,6 +59,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
  const [statusSample,setStatusSample]=useState<StatusVisualIdV2>('burn');
  const [elementSample,setElementSample]=useState<ElementVisualIdV2>('fire');
  const [cueQuality,setCueQuality]=useState<EffectQualityV2>('standard');
+ const [partyFrame,setPartyFrame]=useState(0),[partyFocus,setPartyFocus]=useState('qa-tank');
  const f=frames[frame],resource=CLASS_RESOURCE_REFERENCE_V2[classIndex],accent=gameplayAccentV2(C,'combat');
  const scope={encounterId:'qa-fixture',actorId:'qa-player',serverCursorMs:frame*1000};
  const snapshot:StatusSnapshotV2={...scope,atMs:scope.serverCursorMs,alive:true,downed:false,shield:f.effects.some(e=>e.id==='barrier')?100:0,periodic:f.effects.filter(e=>e.id==='poison'||e.id==='bleed').map(e=>({kind:'dot' as const,tag:e.id,expiresAt:5000})),modifiers:f.effects.filter(e=>e.id==='hex'||e.id==='ward').map(e=>({kind:e.kind==='beneficial'?'buff' as const:'debuff' as const,tag:e.id==='ward'?'elemental_ward':e.id,expiresAt:5000}))};
@@ -77,6 +94,12 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     <CombatReplayCueLayerV2 encounterId="qa-fixture" revision={resource.id} actors={cueActors} focusActorId="qa-player" anchors={QA_EFFECT_ANCHORS} events={cueEvents} serverCursorMs={frame*1000} quality={cueQuality}/>
     <View style={s.wrap}>{(['off','minimal','standard','enhanced'] as const).map(q=>chip('Effects '+q,cueQuality===q,()=>setCueQuality(q)))}</View>
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
+   </SectionV2>
+   <SectionV2 title="Party effects review" domain="combat">
+    <Text style={[typography.caption,{color:C.muted}]}>Four-player fixture · choose a viewpoint, then advance a frame. No real party or combat session.</Text>
+    <View style={s.wrap}>{PARTY_ACTORS.slice(0,4).map(a=>chip(a.classId?names[a.classId]:a.id,partyFocus===a.id,()=>{setPartyFocus(a.id);setPartyFrame(0);}))}</View>
+    <CombatReplayCueLayerV2 encounterId="qa-party-fixture" revision="party-fixture-1" actors={PARTY_ACTORS} focusActorId={partyFocus} anchors={PARTY_ANCHORS} events={PARTY_EVENTS} serverCursorMs={partyFrame*1000} quality={cueQuality}/>
+    <View style={s.wrap}>{[0,1,2].map(n=>chip('Frame '+n,partyFrame===n,()=>setPartyFrame(n)))}</View>
    </SectionV2>
    <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/><Text style={[typography.caption,{color:C.muted}]}>Illustrative effect samples, not active encounter statuses.</Text><View style={s.wrap}>{(Object.keys(statusSamples) as StatusVisualIdV2[]).map(id=>chip(statusSamples[id],statusSample===id,()=>setStatusSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={statusSamples[statusSample]} status={statusSample}/></SectionV2>
    <SectionV2 title="Elemental effects" domain="magic"><Text style={[typography.caption,{color:C.muted}]}>Art samples only, not ability damage types.</Text><View style={s.wrap}>{(Object.keys(ELEMENT_VISUAL_LABELS_V2) as ElementVisualIdV2[]).map(id=>chip(ELEMENT_VISUAL_LABELS_V2[id],elementSample===id,()=>setElementSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={ELEMENT_VISUAL_LABELS_V2[elementSample]} element={elementSample}/></SectionV2>

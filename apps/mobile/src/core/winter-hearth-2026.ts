@@ -58,9 +58,22 @@ export function normalizeWinterHearthCraftLedger(value:unknown):Record<string,nu
  }
  return result;
 }
+/** Recover launch-week crafts from server-settled mastery when v77 has no ledger. Never use lifetime mastery after the first reset. */
+function winterHearthCraftLedgerForState(state:GameState):Record<string,number>{
+ const ledger=normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek);
+ const week=winterHearthCraftWeekStartMs(WINTER_HEARTH_2026_START_MS),key=String(week);
+ if(ledger[key]===undefined){
+  const count=WINTER_HEARTH_LIGHT_RECIPE_IDS.reduce((sum,id)=>{
+   const row=state.account.professionMasteryByAction?.[id];
+   return sum+(row&&Number.isSafeInteger(row.points)&&row.points>0&&row.updatedAtMs>=WINTER_HEARTH_2026_START_MS&&row.updatedAtMs<week+WEEK_MS?row.points:0);
+  },0);
+  if(count>0)ledger[key]=Math.min(BATCH_CAP,count);
+ }
+ return ledger;
+}
 export function winterHearthCompletedBatchAllowance(state:GameState,startedAtMs:number):number{
  const key=String(winterHearthCraftWeekStartMs(startedAtMs));
- return BATCH_CAP-(normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek)[key]??0);
+ return BATCH_CAP-(winterHearthCraftLedgerForState(state)[key]??0);
 }
 export function winterHearthRemainingCraftBatches(state:GameState,nowMs:number):number{
  const week=winterHearthCraftWeekStartMs(nowMs);
@@ -70,7 +83,7 @@ export function winterHearthRemainingCraftBatches(state:GameState,nowMs:number):
 }
 export function recordWinterHearthCompletedBatches(state:GameState,startedAtMs:number,batches:number):GameState{
  if(!batches)return state;
- const key=String(winterHearthCraftWeekStartMs(startedAtMs)),ledger=normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek);
+ const key=String(winterHearthCraftWeekStartMs(startedAtMs)),ledger=winterHearthCraftLedgerForState(state);
  if(!Number.isSafeInteger(batches)||batches<0||batches>winterHearthCompletedBatchAllowance(state,startedAtMs))throw new Error('Winter Hearth weekly crafting allowance exceeded.');
  return {...state,account:{...state.account,winterHearthCraftedBatchesByWeek:{...ledger,[key]:(ledger[key]??0)+batches}}};
 }

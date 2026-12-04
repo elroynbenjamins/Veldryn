@@ -1,3 +1,4 @@
+import {hasPrivateConditionalDefinitionQA} from '../combat/v2/equipment-private-hit-qa-v22';
 import {projectSimplifiedCompanionAssistQA,type SimplifiedCompanionSourceQA} from '../companions/simplified-character-assist-review';
 import {projectSimplifiedChoiceStatsQA,type ChoicePlayerSource} from '../combat/v2/choice-progression-engine-authority';
 import type {SimplifiedCoreGemSourceQA} from '../combat/v2/simplified-core-gem-sources';
@@ -173,6 +174,14 @@ export async function projectSaveCharacterStatsQA(db:StarterSqlDatabase,catalogu
   const members=worn.map(e=>({itemId:e.view.itemId,slot:e.view.slot,setId:e.view.setId,recipeCatalogueDigest:e.contract.catalogueDigest,templateCatalogueDigest:e.contract.templateCatalogueDigest}));
   if(setReview&&setReview.audit.rollPolicy!=='eq2-core-roll-candidate-v2')return fail('set_roll_policy_mismatch');
   const impact=projectSetImpactQA(members,members,setReview?.audit);
+  // Derived ONLY after exact owned copies, custody, recipe digests,
+  // wear level, slots and hands are verified under the save lock.
+  const reachedConditionalSets=impact.sets.flatMap(set=>set.milestones.filter(m=>m.afterReached&&m.conditionalOnly).map(m=>{
+   const thresholdId=set.setId+':'+m.pieces;
+   return {thresholdId,requiredPieces:m.pieces,wornCopies:worn.filter(e=>e.view.setId===set.setId).map(e=>({instanceId:e.view.instanceId,itemId:e.view.itemId,slot:e.view.slot,rollDigest:coreDigest(e.roll)})).sort((a,b)=>a.instanceId.localeCompare(b.instanceId)),privateDefinitionExists:hasPrivateConditionalDefinitionQA(thresholdId),mayExecute:false as const};
+  }));
+  const reactiveBody={accountId:p.accountId,characterId:p.characterId,revision:v.revision,rollPolicy:'eq2-core-roll-candidate-v2',recipeDigest:setReview?.audit.recipeDigest??null,templateDigest:setReview?.audit.templateDigest??null,reached:reachedConditionalSets,blocked:impact.blockingPending,releaseEnabled:false as const};
+  const reactiveSetEvidence={...reactiveBody,digest:coreDigest(reactiveBody)};
   const equippedCompanionId=c.equippedCombatCompanionId??null;
   if(equippedCompanionId!==null&&(typeof equippedCompanionId!=='string'||!equippedCompanionId))return fail('invalid_companion_selection');
   const sourceScope=Object.freeze({...p,saveRevision:v.revision,classId,level,actorId:base.id,wornIds:Object.freeze([...ids].sort()),equippedCompanionId});
@@ -188,7 +197,7 @@ export async function projectSaveCharacterStatsQA(db:StarterSqlDatabase,catalogu
   const common={version:'eq2-character-stat-preview-v2' as const,characterId:p.characterId,revision:v.revision,classId,level,
    coverage:'class_skills_exact_gear_static_sets_only' as const,excluded,
    supplemental:{choiceRevision:choice?.source.revision??null,gemRevision:gems?.revision??null,companionRevision:companion?.source.revision??null},
-   pending:impact.pending,conditionalPending:impact.conditionalPending,combatPower:null,releaseEnabled:false as const};
+   pending:impact.pending,conditionalPending:impact.conditionalPending,reactiveSetEvidence,combatPower:null,releaseEnabled:false as const};
   if(!impact.canPreviewPermanent)return {...common,status:'set_effects_pending' as const,values:null,speedDetails:null,companionDetails:null};
   const equipped=compile(base,p,classId,level,worn,catalogue,policy,impact.beforeRules,setReview?.ceilings,impact.beforeSimplifiedRules,true,gems);
   const chosen=choice?projectSimplifiedChoiceStatsQA(equipped,sourceScope,choice.source,choice.verify):equipped;

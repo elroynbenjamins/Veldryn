@@ -9,6 +9,7 @@ ASSETS=ROOT/"apps/mobile/assets/equipment-2-0/accepted"
 REGISTRY=ROOT/"apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts"
 CATALOG=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
+EQUIPMENT_ARTWORK=ROOT/"apps/mobile/src/components/EquipmentArtwork.tsx"
 CATALOGUE_PREVIEW=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
 EXPECTED_ACCEPTED_COUNT=202
 
@@ -34,6 +35,15 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
         self.assertEqual(len(requires),EXPECTED_ACCEPTED_COUNT)
         self.assertEqual(len(requires),len(set(requires)))
         self.assertNotIn("name",self.registry.lower().split("export function",1)[0])
+
+    def test_equipment_renderer_prefers_exact_icons_without_changing_legacy_fallback(self):
+        shared=EQUIPMENT_ARTWORK.read_text(encoding="utf-8")
+        self.assertIn("hasEquipmentV2RuntimeArtwork(item.id)||hasStarterWeaponArtwork(item.id)",shared)
+        self.assertIn("equipmentV2RuntimeArtworkSource(item.id)",shared)
+        self.assertLess(shared.index("if(eq2Artwork)return"),shared.index("if(hasStarterWeaponArtwork(item.id))return"))
+        self.assertIn('source={eq2Artwork} resizeMode="contain" fadeDuration={0}',shared)
+        self.assertIn("[s.frame,frameStyle]",shared)
+        self.assertIn("equipmentArtworkLayout(slotIndex",shared)
 
     def test_shared_and_catalogue_renderers_consume_the_registry(self):
         shared=ITEM_ARTWORK.read_text(encoding="utf-8")

@@ -1,3 +1,5 @@
+import {reserveGuildWeeklyReviewV2,settleGuildWeeklyReviewV2,type GuildWeekReviewStateV2} from '../../combat/v2/guild-weekly-settlement-review';
+import {readIssuedGuildReviewEvidenceV2} from '../../combat/v2/guild-owned-combat-review';
 import {buildContractFocusCardV112,planContractFocusBallotV112,type ContractFocusOfferV112} from '../party-contract-focus-vote-review-v112';
 import {permanentPartyRosterDigestV109,planPermanentPartyRosterWriteV109,type PartyStorageSnapshotV109} from '../permanent-party-roster-write-plan-v109';
 import {planPartyRoleSwapResponseV107} from '../party-role-swap-transition-review-v107';
@@ -596,7 +598,33 @@ denied(()=>simulateFrozenPartyEventEquipmentV92({
 // QA persistence callback. A distinct item template is not the custody key.
 for(const size of [2,3,4]){
  const scope=fixture('broken_caravan','standard',size,1);
- // Real engine visual projections, separate from the existing receipt and ledger.
+let verifierCalls=0;
+ const reused=scope.sources.map((row,i)=>i===1?{
+  ...row,ownedEquippedInstanceIds:[...row.ownedEquippedInstanceIds,scope.sources[0]!.ownedEquippedInstanceIds[0]!],
+ }:row);
+ denied(()=>simulateFrozenPartyEventEquipmentV92({
+  ...scope,sources:reused,ports:{verifyPersisted:()=>{verifierCalls++;return true;}},
+ },true),'duplicate_party_equipment_copy');
+ assert.equal(verifierCalls,0,'duplicate physical copy rejected before persistence');
+}
+const canonicalBoss=original.combat.enemies[0];
+for(const changed of [
+ {...canonicalBoss,stats:{...canonicalBoss.stats,accuracy:751}},
+ {...canonicalBoss,abilities:[
+  {...canonicalBoss.abilities[0],cooldownMs:14250},
+  ...canonicalBoss.abilities.slice(1)]},
+ {...canonicalBoss,phases:[
+  {...canonicalBoss.phases![0],effects:[{kind:'shield' as const,flat:1}]},
+  ...canonicalBoss.phases!.slice(1)]},
+ {...canonicalBoss,tags:[...(canonicalBoss.tags??[]),'extra:untrusted']},
+])denied(()=>simulateFrozenPartyEventEquipmentV92({
+ ...original,combat:{...original.combat,enemies:[changed]},
+},true),'noncanonical_v90_boss_kit');
+// V95 is strictly a QA evidence envelope — no minted certificates, claims,
+// Sigils, XP, Gold, items or Inbox rows. Replay must be stable.
+assert.equal(PARTY_EVENT_RESULT_AUDIT_V95_RELEASED,false);
+const reviewResult=simulateFrozenPartyEventEquipmentV92(original,true);
+// Real engine visual projections, separate from the existing receipt and ledger.
 for(const size of [2,3,4]){
  const pair=fixture('broken_caravan','standard',size,1);
  const visual=reviewPartyEventVisualReplayV2(pair,pair.witness.roster[0].accountId,true);
@@ -642,32 +670,34 @@ denied(()=>reviewGuildOwnedCombatV2({...owned,sources:[ownedSources[0],{...owned
 denied(()=>reviewGuildOwnedCombatV2({...owned,port:{verifyFrozen:()=>false}},true),'persisted_ledger_not_verified');
 denied(()=>reviewGuildOwnedCombatV2({...owned,witness:{...ownedWitness,combatDigest:'f'.repeat(64)}},true),'scope_mismatch');
 console.log('PASS: private engine-derived party and same-account three-character guild visual review; ownership, copy and frozen-source rejection');
-let verifierCalls=0;
- const reused=scope.sources.map((row,i)=>i===1?{
-  ...row,ownedEquippedInstanceIds:[...row.ownedEquippedInstanceIds,scope.sources[0]!.ownedEquippedInstanceIds[0]!],
- }:row);
- denied(()=>simulateFrozenPartyEventEquipmentV92({
-  ...scope,sources:reused,ports:{verifyPersisted:()=>{verifierCalls++;return true;}},
- },true),'duplicate_party_equipment_copy');
- assert.equal(verifierCalls,0,'duplicate physical copy rejected before persistence');
-}
-const canonicalBoss=original.combat.enemies[0];
-for(const changed of [
- {...canonicalBoss,stats:{...canonicalBoss.stats,accuracy:751}},
- {...canonicalBoss,abilities:[
-  {...canonicalBoss.abilities[0],cooldownMs:14250},
-  ...canonicalBoss.abilities.slice(1)]},
- {...canonicalBoss,phases:[
-  {...canonicalBoss.phases![0],effects:[{kind:'shield' as const,flat:1}]},
-  ...canonicalBoss.phases!.slice(1)]},
- {...canonicalBoss,tags:[...(canonicalBoss.tags??[]),'extra:untrusted']},
-])denied(()=>simulateFrozenPartyEventEquipmentV92({
- ...original,combat:{...original.combat,enemies:[changed]},
-},true),'noncanonical_v90_boss_kit');
-// V95 is strictly a QA evidence envelope — no minted certificates, claims,
-// Sigils, XP, Gold, items or Inbox rows. Replay must be stable.
-assert.equal(PARTY_EVENT_RESULT_AUDIT_V95_RELEASED,false);
-const reviewResult=simulateFrozenPartyEventEquipmentV92(original,true);
+
+
+// Nonpaying settlement transition tests use actual issued engine evidence.
+const evidence=readIssuedGuildReviewEvidenceV2(ownedReplay);
+assert.ok(evidence);assert.equal(readIssuedGuildReviewEvidenceV2(JSON.parse(JSON.stringify(ownedReplay))),undefined);
+const weekScope={accountId:ownedWitness.accountId,guildId:ownedWitness.guildId,encounterId:ownedWitness.encounterId,weekKey:'QA_WEEK_1'};
+const initialWeek:GuildWeekReviewStateV2={scope:weekScope,eligible:true,open:true,bossMaxHp:evidence.bossMaxHp,bossRemainingHp:Math.min(25,evidence.bossMaxHp),contribution:0,attemptsUsed:0,attempts:[]};
+const req={scope:weekScope,requestId:'QA_ATTEMPT_1',combatDigest:ownedWitness.combatDigest};
+denied(()=>reserveGuildWeeklyReviewV2(initialWeek,req),'unreleased');
+const reserved=reserveGuildWeeklyReviewV2(initialWeek,req,true);
+assert.equal(reserved.state.attemptsUsed,1);assert.equal(initialWeek.attemptsUsed,0);
+assert.equal(reserveGuildWeeklyReviewV2(reserved.state,req,true).newlyReserved,false);
+denied(()=>reserveGuildWeeklyReviewV2(reserved.state,{...req,requestId:'QA_DUPLICATE'},true),'combat_already_reserved');
+denied(()=>reserveGuildWeeklyReviewV2(reserved.state,{...req,requestId:'QA_SECOND',combatDigest:'a'.repeat(64)},true),'attempt_in_progress');
+denied(()=>settleGuildWeeklyReviewV2(reserved.state,req.requestId,JSON.parse(JSON.stringify(ownedReplay)),true),'unverified_outcome');
+const settled=settleGuildWeeklyReviewV2(reserved.state,req.requestId,ownedReplay,true);
+const credited=Math.min(initialWeek.bossRemainingHp,Math.floor(evidence.bossMaxHp-evidence.bossFinalHp));
+assert.equal(settled.receipt.creditedDamage,credited);assert.equal(settled.state.contribution,credited);assert.equal(settled.state.bossRemainingHp,initialWeek.bossRemainingHp-credited);
+assert.equal(settled.state.attemptsUsed,1);
+assert.equal(settleGuildWeeklyReviewV2(settled.state,req.requestId,ownedReplay,true).newlySettled,false);
+denied(()=>reserveGuildWeeklyReviewV2(settled.state,{...req,requestId:'QA_DUPLICATE'},true),'combat_already_reserved');
+const capState={...initialWeek,attemptsUsed:3};
+denied(()=>reserveGuildWeeklyReviewV2(capState,req,true),'attempt_cap');
+denied(()=>reserveGuildWeeklyReviewV2({...initialWeek,open:false},req,true),'unavailable');
+denied(()=>reserveGuildWeeklyReviewV2({...initialWeek,bossRemainingHp:0},req,true),'unavailable');
+assert.equal(reserveGuildWeeklyReviewV2({...reserved.state,open:false},req,true).newlyReserved,false);
+console.log('PASS: nonpaying weekly account cap, idempotent retry, issued-result binding and shared HP clipping');
+
 const reviewInput={...original,result:reviewResult};
 const review=reviewPartyEventCombatResultV95(reviewInput,true);
 assert.deepEqual(review,reviewPartyEventCombatResultV95(reviewInput,true));

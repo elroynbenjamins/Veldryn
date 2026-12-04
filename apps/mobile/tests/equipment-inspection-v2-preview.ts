@@ -110,3 +110,17 @@ assert.equal(characterStatPresentationV2({...withSources,supplemental:{choiceRev
 assert.equal(characterStatPresentationV2({...withSources,excluded:[...withSources.excluded,'gems']},charIdentity),null);
 assert.equal(characterStatPresentationV2({...withSources,supplemental:{choiceRevision:null,gemRevision:2}},charIdentity),null);
 console.log('PASS: independent source revisions and truthful included/excluded coverage');
+
+const companionPreview:CharacterStatPreviewV2={...withSources,supplemental:{choiceRevision:3,gemRevision:2,companionRevision:4},
+ excluded:withSources.excluded.map(k=>k==='companions'?'companion_active_assists':k),
+ companionDetails:{companionId:'UNIT_005',speedDelta:.015,defenseDelta:0}};
+const assistedProfile=characterStatPresentationV2(companionPreview,charIdentity)!;
+assert.ok(assistedProfile.included.includes('Permanent companion bonuses'));
+assert.ok(assistedProfile.missing.includes('Active companion abilities'));
+assert.deepEqual(assistedProfile.companionDetails,{equipped:true,speed:'+1.5%',defense:'0'});
+assert.equal(assistedProfile.rows.length,10);
+assert.equal(characterStatPresentationV2({...companionPreview,companionDetails:null},charIdentity),null);
+assert.equal(characterStatPresentationV2({...companionPreview,supplemental:{choiceRevision:3,gemRevision:2,companionRevision:0}},charIdentity),null);
+assert.equal(characterStatPresentationV2({...companionPreview,companionDetails:{companionId:null,speedDelta:.015,defenseDelta:0}},charIdentity),null);
+assert.deepEqual(characterStatPresentationV2({...companionPreview,companionDetails:{companionId:null,speedDelta:0,defenseDelta:0}},charIdentity)?.companionDetails,{equipped:false,speed:'0%',defense:'0'});
+console.log('PASS: verified companion source coverage and permanent bonus attribution without an eleventh stat');

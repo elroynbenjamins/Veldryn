@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState,type ComponentRef,type ReactNode} from 'react';
 import {ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {GameModalSurface} from '../components/GameModalSurface';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {usePartySocial} from '../online/PartySocialProvider';
@@ -204,8 +205,7 @@ export function FeaturePreviewScreen({route,onClose,onOpenParty,onOpenPartyChat,
     <View style={s.footer}><Text style={s.footerText}>VELDRYN  •  FEATURE DESIGN REVIEW</Text></View>
    </ScrollView>
    {feature==='party'?<PartyPreviewDock s={s} accent={accent} partyUnread={partyUnread} onOpenParty={onOpenParty} onOpenPartyChat={onOpenPartyChat}/>:null}
-   <Modal transparent animationType={reduceMotion?'none':'fade'} visible={guide} onRequestClose={()=>setGuide(false)}>
-     <View style={s.modalShade} onAccessibilityEscape={()=>setGuide(false)}><Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close guide" onPress={()=>setGuide(false)}/><View style={s.modal}>
+   <GameModalSurface visible={guide} onClose={()=>setGuide(false)} presentation="dialog" reduceMotion={reduceMotion} backdropLabel="Close guide" surfaceStyle={s.modal}>
        <View style={s.modalHeading}><View style={s.flex}><Text style={[s.eyebrow,{color:accent}]}>FIELD GUIDE</Text><Text accessibilityRole="header" style={s.cardTitle}>{title.title}</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Close guide" onPress={()=>setGuide(false)} style={s.help}><Text style={s.helpText}>×</Text></Pressable></View>
        <View style={s.resultCount}><Text accessibilityLiveRegion="polite" style={s.finePrint}>Step {guideIndex+1} of {guideTopics.length}</Text><Text style={s.finePrint}>Tap Next to learn more</Text></View>
        <Progress s={s} value={(guideIndex+1)/guideTopics.length*100} accent={accent}/>
@@ -219,8 +219,7 @@ export function FeaturePreviewScreen({route,onClose,onOpenParty,onOpenPartyChat,
         <View style={s.modalActionSlot}><Action label="Previous" secondary disabled={guideIndex===0} onPress={()=>setGuideIndex(i=>Math.max(0,i-1))} s={s}/></View>
         <View style={s.modalActionSlot}><Action label={guideIndex===guideTopics.length-1?'Got it':'Next'} onPress={()=>{if(guideIndex>=guideTopics.length-1)setGuide(false);else setGuideIndex(i=>i+1)}} s={s}/></View>
        </View>
-     </View></View>
-   </Modal>
+   </GameModalSurface>
  </View>;
 }
 

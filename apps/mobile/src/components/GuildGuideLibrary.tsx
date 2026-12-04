@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {GameModalSurface} from './GameModalSurface';
 import {localizedGuildDetailedGuide} from '../i18n/guild-detailed-guide-locales';
 import {guildGuideLibraryText,guildGuideSectionTitle,type GuildGuideLibraryLabel} from '../i18n/guild-guide-library';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -19,7 +19,7 @@ const GROUPS:readonly {id:GuildGuideLibraryLabel;sections:readonly string[];lead
 ];
 
 export function GuildGuideLibrary({visible,onClose,role,onOpenSection}:{visible:boolean;onClose:()=>void;role:GuildRole;onOpenSection?:(section:string)=>void}){
- const C=useGameTheme(),language=useGameLanguage(),insets=useSafeAreaInsets(),t=(label:GuildGuideLibraryLabel)=>guildGuideLibraryText(language,label);
+ const C=useGameTheme(),language=useGameLanguage(),t=(label:GuildGuideLibraryLabel)=>guildGuideLibraryText(language,label);
  const [section,setSection]=useState<string|null>(null),[topicIndex,setTopicIndex]=useState(0);
  const leadership=role==='leader'||role==='officer';
  useEffect(()=>{if(!visible){setSection(null);setTopicIndex(0)}},[visible]);
@@ -29,10 +29,8 @@ export function GuildGuideLibrary({visible,onClose,role,onOpenSection}:{visible:
  const canOpenSection=!!section&&GROUPS.some(group=>(!group.leadership||leadership)&&group.sections.includes(section));
  const choose=(id:string)=>{setSection(id);setTopicIndex(0)};
  const back=()=>{setSection(null);setTopicIndex(0)};
- return <Modal visible={visible} animationType="none" transparent statusBarTranslucent onRequestClose={onClose}>
-  <View style={[s.shade,{paddingTop:insets.top+12,paddingBottom:insets.bottom+12}]}>
-   <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onClose} style={StyleSheet.absoluteFill}/>
-   <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[s.modal,{backgroundColor:C.panel,borderColor:C.selectionLine}]}>
+ return <GameModalSurface visible={visible} onClose={onClose} presentation="dialog" reduceMotion surfaceStyle={[s.modal,{borderColor:C.selectionLine}]}>
+   <View style={s.shell}>
     <View style={s.header}>
      <View style={[s.icon,{backgroundColor:C.selection,borderColor:C.selectionLine}]}><ThemedIcon name="guild" size={23}/></View>
      <View style={s.flex}>
@@ -64,12 +62,11 @@ export function GuildGuideLibrary({visible,onClose,role,onOpenSection}:{visible:
      {section&&canOpenSection&&onOpenSection?<Pressable accessibilityRole="button" testID="guild-guide-open-section" onPress={()=>{onClose();onOpenSection(section);}} style={({pressed})=>[s.openSection,{backgroundColor:C.selection,borderColor:C.selectionLine},pressed&&s.pressed]}><Text style={[s.backText,{color:C.text}]}>{t('Open section')} ›</Text></Pressable>:null}
     </View>}
    </View>
-  </View>
- </Modal>;
+ </GameModalSurface>;
 }
 const s=StyleSheet.create({
- shade:{flex:1,justifyContent:'center',paddingHorizontal:14,paddingVertical:25,backgroundColor:'rgba(0,0,0,0.48)'},
- modal:{maxHeight:'92%',minHeight:0,width:'100%',maxWidth:480,alignSelf:'center',gap:10,padding:13,borderWidth:1,borderRadius:10,overflow:'hidden'},
+ shell:{flexShrink:1,minHeight:0,gap:10},
+ modal:{maxWidth:480,padding:13,overflow:'hidden'},
  libraryScroll:{flexShrink:1,minHeight:0},
  header:{flexDirection:'row',alignItems:'center',gap:9},flex:{flex:1,minWidth:0},icon:{width:42,height:42,borderWidth:1,borderRadius:10,alignItems:'center',justifyContent:'center'},
  eyebrow:{fontSize:10,fontWeight:'900',letterSpacing:.7},title:{fontSize:18,lineHeight:24,fontWeight:'800'},

@@ -23,3 +23,18 @@ export function participationCoverageReviewV2(samples:readonly number[],referenc
  const covered=(attempts:number)=>samples.filter(n=>Math.floor(n)*attempts>=referenceFloor).length;
  return {samples:samples.length,referenceFloor,oneAttempt:covered(1),threeIdenticalAttempts:covered(3),zeroDamage:samples.filter(n=>Math.floor(n)===0).length,diagnosticOnly:true as const};
 }
+
+/** Sensitivity table using measured net loss, not an actual claim rule.
+ * A boss personal-cap or remaining HP can only reduce available credit.
+ * No assumed entitlement for heals, tanking, character count or voids. */
+export function participationSensitivityV2(samples:readonly number[],floors:readonly number[]=[250,500,1000,1500]){
+ if(!Array.isArray(floors)||floors.length<1||floors.length>12||new Set(floors).size!==floors.length||floors.some(f=>!count(f)||f===0))throw Error('guild_reward_floor_review_invalid');
+ return [...floors].sort((a,b)=>a-b).map(f=>participationCoverageReviewV2(samples,f));
+}
+/** Candidate milestone display from authoritative credited damage only.
+ * Never a reward receipt; the actual claim ledger remains separate. */
+export function guildBossMilestoneReviewV2(input:{bossMaxHp:number;bossRemainingHp:number;personalCredit:number;participationFloor:number;claimed:readonly number[]}){
+ if(!input||![input.bossMaxHp,input.bossRemainingHp,input.personalCredit,input.participationFloor].every(count)||input.bossMaxHp===0||input.participationFloor===0||input.bossRemainingHp>input.bossMaxHp||input.personalCredit>input.bossMaxHp-input.bossRemainingHp||!Array.isArray(input.claimed)||input.claimed.length>3||new Set(input.claimed).size!==input.claimed.length||input.claimed.some(p=>![25,50,100].includes(p)))throw Error('guild_reward_milestone_review_invalid');
+ const sharedLoss=input.bossMaxHp-input.bossRemainingHp;
+ return [25,50,100].map(percent=>({percent,reached:BigInt(sharedLoss)*100n>=BigInt(input.bossMaxHp)*BigInt(percent),claimed:input.claimed.includes(percent),participationMet:input.personalCredit>=input.participationFloor,claimable:false as const}));
+}

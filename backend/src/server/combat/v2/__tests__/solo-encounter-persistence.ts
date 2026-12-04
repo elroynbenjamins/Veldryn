@@ -1,6 +1,6 @@
 import {strict as assert} from 'node:assert';
 import {readSoloVisualReplayV2} from '../solo-visual-replay';
-import type {CombatantDefinition,CombatStats} from '../../types';
+import type {CombatantDefinition,CombatStats,DamageType} from '../../types';
 import {launchPlayer} from '../../content/launch-combat';
 import {prepareSoloEnemyKitsV2} from '../enemy-kit-composer';
 import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
@@ -136,7 +136,13 @@ async function run(){
  assert.deepEqual(await service.load(scope,true),prepared);
  const second=await service.replay(scope,true);
  await rejects(readSoloVisualReplayV2(service,scope),/visual_replay_disabled/);
+ const damageSidecar=new Map<number,DamageType>();
+ const typed=await service.replayBound(scope,true,damageSidecar);
+ assert.deepEqual(typed.result,first,'Sidecar capture must preserve canonical result exactly');
+ assert.ok(damageSidecar.size>0,'Basic attacks must emit explicit physical damage metadata');
+ for(const [index,damageType] of damageSidecar){assert.ok(['damage','dot_tick'].includes(first.events[index].type));assert.ok(['physical','fire','ice','shadow','arcane','nature','true'].includes(damageType));}
  const visual=await readSoloVisualReplayV2(service,scope,true);
+ assert.ok(visual.events.some(e=>'damageType' in e&&e.damageType==='physical'));
  assert.deepEqual(await readSoloVisualReplayV2(service,scope,true),visual);
  assert.equal(visual.focusActorId,'player');
  assert.equal(visual.encounterId,scope.encounterId);
@@ -144,7 +150,7 @@ async function run(){
  assert.ok(visual.events.every(e=>['player','enemy-1'].includes(e.actorId)&&(!e.targetId||['player','enemy-1'].includes(e.targetId))));
  assert.ok(visual.events.length>0);
  assert.ok(visual.events.every(e=>['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger'].includes(e.type)));
- assert.ok(visual.events.every(e=>Object.keys(e).every(k=>['atMs','type','actorId','targetId','abilityId','amount','critical'].includes(k))));
+ assert.ok(visual.events.every(e=>Object.keys(e).every(k=>['atMs','type','actorId','targetId','abilityId','amount','critical','damageType'].includes(k))));
  const json=JSON.stringify(visual);
  for(const secret of ['combatInput','snapshotDigest','characterFingerprint','equipmentEvidence','accountId','characterId',sourceSeed,scope.accountId,scope.characterId])assert.ok(!json.includes(secret),secret);
  await rejects(readSoloVisualReplayV2(service,{...scope,accountId:'other'},true),/character_mismatch/);

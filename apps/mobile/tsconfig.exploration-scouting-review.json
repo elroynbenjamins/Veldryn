@@ -25,7 +25,9 @@
     "src/online/use-scouting-story-recovery-review.ts",
     "src/components/StarterCompanionHandoffReview.tsx",
     "src/components/StarterCompanionTutorialHostReview.tsx",
-    "tests/starter-handoff-preferences-review.ts"
+    "tests/starter-handoff-preferences-review.ts",
+    "src/screens/WorldScreen.tsx",
+    "src/components/FirstSessionTutorialPopup.tsx"
   ],
   "exclude": []
 }

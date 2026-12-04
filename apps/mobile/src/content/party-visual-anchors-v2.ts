@@ -43,3 +43,18 @@ export function partyVisualPortraitPointV2(anchor:ReplayActorAnchorV2,stageWidth
  // Header center is 2 + 4 + 52/2 from the card top.
  return {x:anchor.x*stageWidth-cardWidth/2+7+(size+4)/2,y:anchor.y*stageHeight-PARTY_CARD_HEIGHT_V2/2+32};
 }
+
+/** Accept only the canonical fixed formation, not arbitrary supplied
+ * coordinates. Avoid clipping/overlap and reject duplicate/stale actor IDs. */
+export function validatePartyVisualAnchorsV2(raw:readonly ReplayActorAnchorV2[]|undefined,actorIds:readonly string[]):readonly ReplayActorAnchorV2[]|null{
+ if(!Array.isArray(raw)||!Array.isArray(actorIds)||raw.length!==actorIds.length||raw.length<2||raw.length>8||new Set(actorIds).size!==actorIds.length)return null;
+ const ids=new Set(actorIds),seen=new Set<string>(),players:string[]=[],enemies:string[]=[];
+ for(const a of raw){
+  if(!a||!ids.has(a.id)||seen.has(a.id)||!Number.isFinite(a.x)||!Number.isFinite(a.y)||a.y===.5)return null;
+  seen.add(a.id);(a.y<.5?enemies:players).push(a.id);
+ }
+ const expected=partyVisualAnchorsV2(players,enemies);
+ if(!expected)return null;
+ const positions=new Map(expected.map(a=>[a.id,a]));
+ return raw.every(a=>{const p=positions.get(a.id);return !!p&&p.x===a.x&&p.y===a.y;})?expected:null;
+}

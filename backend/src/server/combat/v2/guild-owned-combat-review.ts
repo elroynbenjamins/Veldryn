@@ -11,7 +11,7 @@ import {issueEquipmentV2TraitAuthority,type VerifiedV2EquipmentEffectSource} fro
 import {visualFrameDigestV2,type VisualStateFrameReviewV2} from './visual-state-frames-review';
 import {projectGroupVisualReviewV2} from './group-visual-replay-review';
 import {CLASS_NAMES_V2} from './skill-catalog';
-import type {ClassIdV2} from './build-contract';
+import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 export const GUILD_OWNED_COMBAT_REVIEW_RELEASED=false;
 export interface GuildOwnedRosterWitnessV2{
  readonly source:'guild-owned-boss-review-v2';readonly accountId:string;readonly encounterId:string;readonly guildId:string;
@@ -57,7 +57,7 @@ export function reviewGuildOwnedCombatV2(input:{witness:GuildOwnedRosterWitnessV
  for(let i=0;i<w.roster.length;i++){
   const m=w.roster[i],s=sources[i],a=combat.players[i],roleIndex=roles.indexOf(a.role);
   const classId=(Object.keys(CLASS_NAMES_V2) as ClassIdV2[]).find(cid=>cid===a.classId||CLASS_NAMES_V2[cid]===a.classId);
-  if(!m||!s||!classId||a.team!=='players'||a.combatV2?.version!==2||
+  if(!m||!s||!classId||CLASS_ROLES_V2[classId]!==a.role||a.team!=='players'||a.combatV2?.version!==2||
    !id(m.characterId)||!id(m.actorId)||!positiveInt(m.receiptRevision)||!digest(m.equipmentReceiptDigest)||
    m.actorId!==a.id||m.actorId!==s.actorId||m.characterId!==s.characterId||w.accountId!==s.accountId||
    m.receiptRevision!==s.revision||m.equipmentReceiptDigest!==s.equipmentReceiptDigest||

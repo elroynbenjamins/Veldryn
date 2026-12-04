@@ -36,7 +36,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const food=foodStock.flatMap(i=>{const n=Number(quantities[i.id]??0);return Number.isSafeInteger(n)&&n>0?[{itemId:i.id,quantity:n}]:[]});
  const quantitiesValid=Object.entries(quantities).every(([id,value])=>{if(value===''||value==='0')return true;const n=Number(value);return /^\d+$/.test(value)&&Number.isSafeInteger(n)&&n>0&&n<=Math.min(9999,foodStock.find(i=>i.id===id)?.quantity??0);})&&food.length<=16;
  const required=mission?companionExpeditionStaminaCost(mission.durationMs/3600000)*COMPANION_STAMINA_HP_PER_POINT:0;
- const quote=mission?scoutingProvisionQuote({costs:mission.costs,healingHpRequired:required},wallet,food):undefined;
+ const quote=mission?scoutingProvisionQuote({costs:{gold:mission.costs.gold,materials:mission.costs.materials??{}},healingHpRequired:required},wallet,food):undefined;
  const supplied=food.reduce((n,r)=>n+(foodStock.find(i=>i.id===r.itemId)?.heal??0)*r.quantity,0);
  const canSend=!!mission&&!!quote?.ok&&quantitiesValid&&team.length>0&&team.every(id=>available.includes(id))&&snapshot.camp.active<snapshot.camp.capacity&&(!effectiveXp||!trainingBusy)&&!busy;
  const btn=(label:string,action:()=>void,selected=false,disabled=busy,key=label)=><Pressable key={key} accessibilityRole="button" accessibilityState={{selected,disabled}} onPress={action} disabled={disabled} style={[s.button,{borderColor:selected?C.accent:C.line,opacity:disabled?.5:1}]}><Text style={{color:C.text,fontWeight:'700',textAlign:'center'}}>{label}</Text></Pressable>;
@@ -44,7 +44,7 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  return <View style={s.root}>
   <View style={s.row}>{missions.map(m=>btn(m.name,()=>setMission(m.missionId),m.missionId===mission.missionId,busy,m.missionId))}</View>
   <Text style={{color:C.text}}>{copy.gold}: {mission.costs.gold.toLocaleString(language)}</Text>
-  {Object.entries(mission.costs.materials).map(([id,n])=><Text key={id} style={{color:C.muted}}>{ITEMS.find(i=>i.id===id)?.name??id}: {n}</Text>)}
+  {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:C.muted}}>{ITEMS.find(i=>i.id===id)?.name??id}: {n}</Text>)}
   <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Choose companions')}</Text>
   <View style={s.row}>{available.map(id=>btn(companionServerDefinition(id)?.name??id,()=>setTeam(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old),team.includes(id),busy||team.length===3&&!team.includes(id),id))}</View>
   <View style={s.row}>{btn(copy.xp,()=>setEarnXp(true),effectiveXp,busy||trainingBusy||mission.special)}{btn(copy.noXp,()=>setEarnXp(false),!effectiveXp,busy||mission.special)}</View>

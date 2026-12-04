@@ -268,3 +268,20 @@ assert.deepEqual(partyCall(200,partyCall(0).cursor).cues.map(c=>c.index),[0,1,2,
 assert.deepEqual(partyCall(200,partyCall(0).cursor,1).cues.map(c=>c.index),[2]);
 assert.deepEqual(partyCall(200,partyCall(200,partyCall(0).cursor).cursor).cues,[]);
 console.log('PASS: focused party cue priorities, minimal mode cap and no replay duplication');
+
+
+const soloVisual=load('solo-visual-replay-v2');
+const soloFixture={version:1,encounterId:'qa-solo',revision:'a'.repeat(64),focusActorId:'player',actors:[{id:'player',classId:'IRONWARDEN'},{id:'enemy-1'}],events:[{atMs:10,type:'damage',actorId:'enemy-1',targetId:'player',amount:3,detail:'private'}],durationMs:100};
+const parsed=soloVisual.validateSoloVisualReplayV2(soloFixture,'qa-solo');
+assert.ok(parsed);assert.equal(parsed.events[0].detail,undefined);
+assert.equal(soloVisual.validateSoloVisualReplayV2(soloFixture,'different'),null);
+for(const patch of [{revision:'bad'},{focusActorId:'enemy-1'},{actors:[{id:'player',classId:'IRONWARDEN'},{id:'enemy-2'}]},{events:[{...soloFixture.events[0],targetId:'foreign'}]},{events:[{...soloFixture.events[0],atMs:101}]},{events:[{...soloFixture.events[0],amount:-2}]}])assert.equal(soloVisual.validateSoloVisualReplayV2({...soloFixture,...patch},'qa-solo'),null);
+for(let count=1;count<=4;count++){
+ const fixture={...soloFixture,actors:[soloFixture.actors[0],...Array.from({length:count},(_,i)=>({id:'enemy-'+(i+1)}))]};
+ const validated=soloVisual.validateSoloVisualReplayV2(fixture,'qa-solo');
+ const positions=soloVisual.soloVisualAnchorsV2(validated);
+ assert.equal(positions.length,count+1);
+ assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,count+1);
+ assert.ok(positions.every(a=>a.x>=.1&&a.x<=.9&&a.y>=.15&&a.y<=.85));
+}
+console.log('PASS: bounded solo transport decoder, invalid scope/event rejection and 1–4 enemy layout');

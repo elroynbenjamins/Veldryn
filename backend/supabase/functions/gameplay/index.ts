@@ -63368,15 +63368,10 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
     if (!["GET", "POST"].includes(request.method)) return json({ error: "method_not_allowed" }, 405);
     const startedAt = Date.now();
     let telemetryCommandType;
-    const afterResponse = (work) => {
-      if (!services2.background) return work;
-      services2.background(work);
-      return void 0;
-    };
     const recordOutcome = (outcome) => {
       if (!telemetryCommandType) return;
-      return afterResponse(services2.rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
-      }));
+      return services2.rpc("record_online_command_outcome_server_v1", { p_outcome: outcome, p_command_type: telemetryCommandType, p_latency_ms: Math.max(0, Date.now() - startedAt) }).catch(() => {
+      });
     };
     try {
       const bearer = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -63577,7 +63572,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const commitRpc = privateGrants ? "commit_online_game_ultra_luxe_v1" : "commit_online_game_guild_pve_v1";
       const committed = await services2.rpc(commitRpc, { p_account_id: accountId, p_expected_version: loaded.version, p_expected_gold: loaded.walletGold, p_request_id: body.requestId, p_request_hash: requestHash, p_response: response, p_contributions: contributions, ...privateGrants ? { p_expected_grants: trustedCollectionIds } : {}, ...command.type === "roster_delete" ? { p_deleted_character_id: command.args.id } : {} });
       const questTelemetry = contributions.length > 0 ? services2.rpc("guild_quest_record_contributions_v1", { p_account_id: accountId, p_contributions: contributions.map((e) => ({ ...e, units: e.questUnits ?? e.units })) }).catch(() => void 0) : Promise.resolve();
-      await Promise.all([afterResponse(questTelemetry), recordOutcome("committed")]);
+      await Promise.all([questTelemetry, recordOutcome("committed")]);
       return json(committed);
     } catch (error) {
       const message = error instanceof Error ? error.message : "server_error";
@@ -65005,7 +65000,6 @@ var services = {
     }
     return body;
   },
-  background: typeof EdgeRuntime !== "undefined" && typeof EdgeRuntime?.waitUntil === "function" ? (work) => EdgeRuntime.waitUntil(work) : void 0,
   randomId: () => crypto.randomUUID(),
   randomRoll: () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 };

@@ -385,3 +385,52 @@ removed and mocked compiler/evidence/storage passed 12 checks. Engine-backed
 regression assertions added to the existing compiled ten-slot suite remain
 unexecuted here. SQL fixtures and workflows remain private; no hosted schema,
 reward, gameplay or device changes.
+
+
+## Approved 2.0 Guild Boss / 2.8 Guild Raid split
+
+Guild Boss remains the account's 1–3 owned characters (one centered, two
+paired, three tank/damage front + centered support), three weekly attempts
+per account, recorded net HP loss and shared milestone progression.
+The 5×5 guild-wide Raid is a separate 2.8 scope: one selected character
+per guild member, up to 20 participants on 25 tiles; meaningful positioning,
+ranges and protection/healing, asynchronous five-day preparation and
+two-day battle cycle. Do not mount the grid or add its mechanics to 2.0.
+This is the approved direction, not an implemented raid engine.
+
+### Balance and economy review
+
+The hidden `guild-owned-balance-review.ts` matrix includes all nine actual
+catalog classes through four tank/damage/support lineups, all seven nonempty
+subsets per lineup, three regional synthetic boss fixtures, two equipment
+profiles and two specialization/seed scenarios (336 cases, 180s maximum).
+Each runs the compiled exact-copy engine review; no roster-size multipliers
+or fake damage. Reports median net loss, zero-damage cases, survivors,
+duration, recorded heal/shield events and coverage of the historical 1000
+participation floor after one or three identical hypothetical attempts.
+Three-identical-attempt coverage is a diagnostic, not a population clear
+probability. The fixtures are regional synthetic QA opponents, not approved
+guild boss kits. CI has not yet executed the full matrix.
+
+The historical mobile catalog is not verified production reward data.
+The nonpaying reward module illustrates a 50% reduction against that
+reference only (250/500/1000 personal gold becomes 125/250/500, and
+100/200/400 event currency becomes 50/100/200). Do not apply a second
+reduction if the live event has already been reduced. Weekly non-event
+reward values are unchanged. Odd indivisible item/candy quantities are
+flagged; floor values are review candidates, not approved payouts.
+Three owned characters do not multiply account milestone entitlements.
+33 direct calculation checks passed after removing TS annotations; actual
+balance and economy review still requires measured engine results and
+authoritative current rewards.
+
+### Arena polish
+
+Four explicit guild presentation keys reuse existing bundled Frostfall and
+weekly boss artwork. Single-boss arenas use a clipped darkened backdrop
+behind the existing stable cards and authored boss portrait. Private
+Frostbell Herald preview uses actual bundled artwork with synthetic combat.
+Group host may supply matching encounter/revision arena key only for owned
+guild review. No new raster bytes, network requests or geometry changes.
+Added static UI assertions; device rendering and full CI are not verified.
+No production balance, rewards, assets or deployment modified.

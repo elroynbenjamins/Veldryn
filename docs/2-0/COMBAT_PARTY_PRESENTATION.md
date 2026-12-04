@@ -137,3 +137,51 @@ compilation, native rendering and physical device checks still require CI.
 Actual guild attempt reservation, independently persisted ownership/boss kit,
 authoritative snapshot delivery, production social identity attachment and
 reward settlement remain separate release gates.
+
+
+## Recorded state and shared device preference — follow-up
+
+Supersedes the previous final-only state presentation for group reviews.
+The opt-in private engine sidecar records completed ticks at approximately
+500ms intervals (the first completed tick at zero, plus exact terminal state).
+For the standard 100ms tick and 180s fight this is at most 361 samples.
+The recorder has a hard 362-frame guard. It copies HP, max HP, shield and
+downed state; active periodic effects and classified timed modifiers become
+deduplicated presentation categories. Unclassified modifiers are not inferred.
+These are sampled state summaries, not a complete per-stack status ledger.
+
+Guild-owned and Party Event review paths compare the captured frame digests
+across both deterministic runs. Canonical events, CombatResult and existing
+V95/V96/V97 receipt formats are unchanged. The optional projected frame array
+uses encounter-local aliases and its own chunked digest. The decoder rejects
+out-of-order, inconsistent, oversized or wrong-roster frame sets.
+
+The group panel selects the last recorded sample no later than its replay
+cursor, preserves that sample's timestamp, and displays the time. No client
+health prediction, extrapolation or new network polling. The inspect modal
+uses the same sample and shows its classified helpful/harmful statuses.
+Final-only old review envelopes still render without invented intermediate
+state. Engine-side capture remains review-only and is rejected in production.
+
+A trusted host can supply `GroupPortraitBindingV2` for the expected encounter
+and revision. Duplicate, foreign, stale or enemy aliases are rejected.
+Cosmetics cannot modify role, class, focus or engine data. Viewer-relative
+friend/guild badges apply to party-event members; owned guild characters do
+not get fake social badges. The actual authenticated roster/cache mapping
+is still required.
+
+The four effect quality choices (Off, Minimal, Standard, Enhanced) now share
+one device-local AsyncStorage key. Preview and private replay components use
+the same preference; explicit host overrides remain supported. Serialized
+writes prevent rapid taps from saving an earlier choice and pending initial
+reads cannot replace an explicit selection. Reduced motion remains separate.
+The public Settings screen is not changed by this pass.
+
+Focused execution of fetched recorder and sample-selection code with TS
+annotations removed: 19 checks passed including expiry, terminal replacement,
+old sample immutability, no future sample, and 361 samples in a simulated
+180s/100ms tick series. This does not execute the full combat engine or native
+rendering. Added canonical-result parity, snapshot digest parity, decoder,
+portrait and preference wiring regression assertions to the existing suites.
+Full CI, authenticated ownership/boss kit, attempt reservation/settlement,
+actual profile-cache integration and Android/iOS device testing remain gates.

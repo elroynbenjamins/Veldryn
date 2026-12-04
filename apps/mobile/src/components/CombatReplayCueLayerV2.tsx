@@ -54,7 +54,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  const opacity=reduced?1:progress.interpolate({inputRange:[0,.16,.68,1],outputRange:[0,1,1,0]});
  const enemyCount=anchors?.filter(a=>a.y<.5).length??0,allyCount=(anchors?.length??0)-enemyCount;
  const stageHeight=partyVisualStageHeightV2(allyCount,enemyCount);
- const actorWidth=partyVisualCardWidthV2(stageWidth);
+ const cardWidth=(anchor:ReplayActorAnchorV2)=>partyVisualCardWidthV2(stageWidth,enemyCount===1&&anchor.y<.5);
  const middle=enemyCount>0?Math.max(...(anchors??[]).filter(a=>a.y<.5).map(a=>a.y*stageHeight))+PARTY_CARD_HEIGHT_V2/2+PARTY_ARENA_GAP_V2/2:stageHeight/2;
  const feedbackOpacity=reduced?1:progress.interpolate({inputRange:[0,.12,.75,1],outputRange:[0,1,1,0]});
  const feedbackLift=reduced?0:progress.interpolate({inputRange:[0,.2,1],outputRange:[2,0,-2]});
@@ -66,10 +66,10 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  {showBossWarning?<CombatBossWarningV2 warning={warning}/>:null}
  {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
   <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
-  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id),feedback=feedbackByActor.get(a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
+  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
-   const sourcePoint=partyVisualPortraitPointV2(anchor.source,stageWidth,stageHeight,actorWidth),targetPoint=partyVisualPortraitPointV2(anchor.target,stageWidth,stageHeight,actorWidth);
+   const sourcePoint=partyVisualPortraitPointV2(anchor.source,stageWidth,stageHeight,cardWidth(anchor.source)),targetPoint=partyVisualPortraitPointV2(anchor.target,stageWidth,stageHeight,cardWidth(anchor.target));
    const dx=sourcePoint.x-targetPoint.x,dy=sourcePoint.y-targetPoint.y;
    const travel=anchor.travel&&!reduced&&quality!=='minimal';
    const tx=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dx,0,0]}):0;

@@ -15,6 +15,7 @@ export interface ReplayCueV2{readonly index:number;readonly atMs:number;readonly
 const preparedTimelines=new WeakSet<readonly VisualReplayEventV2[]>();
 export function prepareReplayTimelineV2(events:readonly VisualReplayEventV2[]):readonly VisualReplayEventV2[]|null{
  if(!Array.isArray(events)||events.length>5000)return null;
+ if(preparedTimelines.has(events))return events;
  let last=-1;
  const copy:VisualReplayEventV2[]=[];
  for(const e of events){

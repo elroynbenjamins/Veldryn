@@ -6,7 +6,7 @@ import {MAX_VISUAL_FRAMES_V2,visualFrameDigestV2,type VisualStateFrameReviewV2} 
 import type {CombatInput,CombatResult} from '../types';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {CLASS_NAMES_V2} from './skill-catalog';
-import type {ClassIdV2} from './build-contract';
+import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
 const allowed=new Set(['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger']);
 const id=(v:unknown):v is string=>typeof v==='string'&&v.length>0&&v.length<=128&&/^[A-Za-z0-9:_ -]+$/.test(v);
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
@@ -24,7 +24,7 @@ export function projectGroupVisualReviewV2(input:CombatInput,result:CombatResult
  const actors=definitions.map((a,i)=>{
   if(i>=input.players.length)return {id:'enemy-1',team:'enemies' as const,name:typeof a.name==='string'?a.name.slice(0,64):'Boss'};
   const classId=(Object.keys(CLASS_NAMES_V2) as ClassIdV2[]).find(cid=>cid===a.classId||CLASS_NAMES_V2[cid]===a.classId);
-  if(!classId||a.combatV2?.version!==2||!['tank','damage','support'].includes(a.role))return fail();
+  if(!classId||a.combatV2?.version!==2||CLASS_ROLES_V2[classId]!==a.role)return fail();
   return {id:'ally-'+(i+1),team:'players' as const,classId,role:a.role};
  });
  const aliases=new Map(definitions.map((a,i)=>[a.id,actors[i].id]));

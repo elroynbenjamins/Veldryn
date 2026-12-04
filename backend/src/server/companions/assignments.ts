@@ -23,7 +23,8 @@ export function activeCompanionMissions(serverNowMs:number){
  return {weekKey,definitions:definitions.slice(0,COMPANION_EXPEDITION_WEEKLY_COUNT)};
 }
 
-export function busyCompanionIds(assignments:readonly CompanionAssignment[]){return new Set(assignments.filter(x=>x.status==='active').flatMap(x=>x.companionIds));}
+/** A completed report frees camp capacity, not its reserved companions. */
+export function busyCompanionIds(assignments:readonly CompanionAssignment[]){return new Set(assignments.filter(x=>x.status!=='claimed'&&x.status!=='cancelled').flatMap(x=>x.companionIds));}
 export function rolloverCompanionAssignmentStatuses(assignments:readonly CompanionAssignment[],serverNowMs:number){return assignments.map(a=>a.status==='active'&&serverNowMs>=Date.parse(a.endsAt)?{...a,status:'completed' as const}:a);}
 function hash(text:string){let h=2166136261>>>0;for(const ch of text){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
 function spend(e:CompanionEconomyState,cost:{gold:number;materials?:Record<string,number>}){if(e.gold<cost.gold)throw new Error('missing_gold');for(const [id,q] of Object.entries(cost.materials??{}))if((e.materials[id]??0)<q)throw new Error(`missing_material:${id}`);const materials={...e.materials};for(const [id,q] of Object.entries(cost.materials??{}))materials[id]-=q;return {...e,gold:e.gold-cost.gold,materials};}

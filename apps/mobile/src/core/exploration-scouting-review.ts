@@ -5,6 +5,7 @@ import {FROSTMARCH_SCOUT_ADDITIONS_V2} from '../content/scouting-ui-reference-v2
 import {LAUNCH_ZONE_BANDS} from '../../../../backend/src/server/progression/v2/combat-launch-balance';
 import {WORLD_ZONES,worldZoneInDevelopment} from '../content/world-map';
 import {companionServerDefinition} from '../../../../backend/src/server/companions/content';
+import {busyCompanionIds} from '../../../../backend/src/server/companions/assignments';
 import type {CompanionAssignment,OwnedCompanionSnapshot} from '../../../../backend/src/server/companions/domain';
 
 export const EXPLORATION_2_RELEASED=false as const;
@@ -42,7 +43,7 @@ export type ScoutAuthority={owned:Record<string,OwnedCompanionSnapshot>;legacyAs
  * Legacy assignments are already account-scoped by the trusted caller. */
 export function scoutingReservedCompanionIds(accountId:string,authority:ScoutAuthority,receipts:readonly ScoutReceipt[]){
  const busy=new Set([...authority.equipped,...authority.trialLocked,...authority.unavailable]);
- for(const a of authority.legacyAssignments)if(a.status!=='claimed'&&a.status!=='cancelled')for(const id of a.companionIds)busy.add(id);
+ for(const id of busyCompanionIds(authority.legacyAssignments))busy.add(id);
  for(const a of authority.campAssignments??[])if(a.accountId===accountId&&a.status==='active')for(const id of a.companionIds)busy.add(id);
  for(const a of receipts)if(a.accountId===accountId&&a.status==='active')for(const id of a.companionIds)busy.add(id);
  return busy;

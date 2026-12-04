@@ -32,7 +32,7 @@ export function scoutingOnlineTutorial(snapshot:ScoutingSnapshotProjection,accou
  }
  if(!starterQuestActive)return undefined;
  if(snapshot.character.discoveredRouteIds.includes('SCOUT_IRONWOOD'))return {phase:'story',title:'Ironwood trail mapped',body:'Check your story objective in the Journal. Travel and combat access still have separate requirements.',label:'Asterfall Journal'} as const;
- const state:ScoutState={accountId,characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.prerequisiteRouteIds??[]};
+ const state:ScoutState={accountId,characterId,explorationLevel:snapshot.account.level,explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds??[]};
  const starter=SCOUT_ROUTES.filter(r=>['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD'].includes(r.legacyId));
  const next=starter.find(r=>scoutingAvailability(state,r,'route')==='available');
  if(next)return {phase:'route',title:'Map your next route',body:'Choose the free local guide. First-time route mapping is guaranteed, and no food or companion is needed.',label:next.name,routeId:next.id} as const;

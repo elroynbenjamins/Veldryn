@@ -6,6 +6,8 @@ const root=path.resolve(__dirname,'..');
 const raidScreen=fs.readFileSync(path.join(root,'src/components/GuildRaidEncounter.tsx'),'utf8');
 const presentation=fs.readFileSync(path.join(root,'src/core/guild-pve-encounters.ts'),'utf8');
 const theater=fs.readFileSync(path.join(root,'src/components/GuildRaidTheater.tsx'),'utf8');
+const artModule=fs.readFileSync(path.join(root,'src/theme/guild-raid-art.ts'),'utf8');
+const artSource=raidScreen+'\n'+artModule;
 
 for(const [key,name] of [
  ['guild_fallen_oathbreaker','fallen_oathbreaker'],
@@ -23,12 +25,12 @@ for(const [key,name] of [
  assert.ok((buf[20]&0x10)!==0,'Transparent alpha channel: '+name);
  assert.equal(1+buf.readUIntLE(24,3),384,'Width: '+name);
  assert.equal(1+buf.readUIntLE(27,3),480,'Height: '+name);
- assert.ok(raidScreen.includes(key+':require(\'../../assets/guild-bosses/'+name+'.webp\')'),'Static Metro require for '+name);
+ assert.ok(artSource.includes(key+':require(\'../../assets/guild-bosses/'+name+'.webp\')'),'Static Metro require for '+name);
  assert.ok(presentation.includes("visualKey:'"+key+"'"),'Weekly presentation uses '+key);
 }
-assert.ok(raidScreen.includes("source={bossArt[presentation.visualKey]}"),'Raid card must show the selected artwork');
-assert.ok(raidScreen.includes("bossArt={bossArt[presentation.visualKey]}"),'Fight theater must use the same selected boss artwork');
+assert.ok(raidScreen.includes("guildRaidBossArtwork[presentation.visualKey]"),'Raid card must show the selected artwork');
+assert.ok(raidScreen.includes("bossArt={guildRaidBossArtwork[presentation.visualKey]}"),'Fight theater must use the same selected boss artwork');
 assert.ok(theater.includes('source={bossArt}'),'Fight theater must render its provided boss art');
 assert.ok(presentation.includes("if(row.eventId?.startsWith('EVT_ANNUAL_010'))"),'Event boss visual identity stays independent');
-assert.ok(raidScreen.includes("veilbreak:require('../../assets/monsters/oathglass_revenant.webp')"),'Seasonal veil artwork is preserved');
+assert.ok(artSource.includes("veilbreak:require('../../assets/monsters/oathglass_revenant.webp')"),'Seasonal veil artwork is preserved');
 console.log('PASS three original transparent 384x480 Guild Boss artworks, Metro imports and combat theater parity');

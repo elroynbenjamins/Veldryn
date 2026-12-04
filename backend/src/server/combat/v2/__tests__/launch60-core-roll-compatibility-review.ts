@@ -1,4 +1,4 @@
-import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2} from '../../../equipment/gems/gem-catalog-v2-review';
+import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2,EFFECT_GEMS_REVIEW_V2} from '../../../equipment/gems/gem-catalog-v2-review';
 import type {SimplifiedCoreGemSourceQA} from '../simplified-core-gem-sources';
 import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
 /** Test-only generated equipment compatibility. Do not mount in gameplay. */
@@ -7,7 +7,10 @@ import {readFileSync} from 'node:fs';
 import {loadDisabledCoreCatalogue,coreDigest} from '../../../equipment/equipment-crafting-v2-core-catalogue';
 import {CORE_AFFIXES,CORE_RARITY_BANDS,previewCoreRoll,coreRollCandidateConsistent,coreQualityMultiplier,SIMPLIFIED_CORE_AFFIXES,previewSimplifiedCoreRoll,simplifiedCoreRollCandidateConsistent} from '../../../equipment/equipment-crafting-v2-core-roll-policy';
 import {V2_SERVER_RARITY_BASE_MULTIPLIER} from '../../../equipment/equipment-crafting-v2-rolls';
-import type {CombatantDefinition} from '../../types';
+import type {CombatantDefinition,CombatInput} from '../../types';
+import {issueSimplifiedEffectGemAuthorityQA,authorizePrivateDamageGemReviewV2} from '../effect-gem-private-damage-authority';
+import {EQUIPMENT_V2_TRAIT_ENGINE_POLICY,type VerifiedV2EquipmentEffectSource} from '../equipment-trait-engine-authority';
+import {enemyV2SnapshotDigest} from '../enemy-engine-authority';
 import {CLASS_ROLES_V2,type ClassIdV2} from '../build-contract';
 import {compileVerifiedCoreCandidateAffixesQA,compileVerifiedSimplifiedCoreAffixesQA,simplifiedSpeedProjectionQA,validateTrustedAffixesV2,EQUIPMENT_AFFIXES_V2,type ServerAffixPolicyV2} from '../equipment-affixes';
 import type {GearSlotV2} from '../build-contract';
@@ -102,7 +105,7 @@ assert.deepEqual(simplifiedSpeedProjectionQA(.40),{haste:.30,evasionPp:.075});
 assert.throws(()=>simplifiedSpeedProjectionQA(-.1),/simplified_speed_out_of_range/);
 const simplifiedText=readFileSync(simplifiedTemplatePath,'utf8');
 const simplifiedCatalogue=loadDisabledCoreCatalogue(stageText,simplifiedText,{...expected,templateDigest:JSON.parse(simplifiedText).templateCatalogueDigest,rollVersion:'eq2-core-roll-candidate-v2'});
-let simplifiedCases=0,simplifiedRareCases=0,simplifiedBlocked=0,simplifiedGemCases=0;
+let simplifiedCases=0,simplifiedRareCases=0,simplifiedBlocked=0,simplifiedGemCases=0,effectSocketCases=0;
 for(const j of scope){
  const c=simplifiedCatalogue.lookup(j.recipeId)!;
  assert.equal(c.rollVersion,'eq2-core-roll-candidate-v2');
@@ -179,6 +182,41 @@ for(const j of scope){
     simplifiedGemCases++;
    }
    const swift=socket('gem:stat_swift:g5',100);
+   // One source-linked item is sufficient to check every effect family
+   // alongside a permanent stat gem. This is the runtime authority
+   // boundary, not a four-player combat balance test.
+   if(effectSocketCases===0){
+    const base=compileGem(swift);
+    for(const gem of EFFECT_GEMS_REVIEW_V2){
+     const gemId='gem:'+gem.familyId+':g5',rollPercent=120;
+     const source:SimplifiedCoreGemSourceQA={...swift,revision:2,
+      sidecar:{slots:[{...swift.sidecar.slots[0],effect:{gemId,rollPercent}}],
+       receipts:[...swift.sidecar.receipts,{requestId:'QA_EFFECT_SOCKET',fingerprint:'gem:'+receipt.candidateId+':'+gemId,instanceId:receipt.candidateId,socket:'effect',gemId,source:'gem_pouch',rollPercent,burnedGemId:null,version:2}]},
+      verifyPersisted:(_digest,revision)=>revision===2};
+     assert.throws(()=>compileGem(source),/effect_gem_requires_runtime/);
+     const projected=compileVerifiedSimplifiedCoreAffixesQA(actor,principal,selected,id=>simplifiedCatalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy,rules,source,true);
+     assert.deepEqual(projected.actor,base.actor,'effect gems must not alter permanent stat totals');
+     const evidence=projected.simplifiedGemEvidence!;
+     assert.equal(evidence.actorDigest,enemyV2SnapshotDigest(projected.actor));
+     assert.equal(evidence.effects?.effectSources.length,1);
+     assert.equal(evidence.effects?.effectResonanceReview.families[0].familyId,gem.familyId);
+     assert.equal(evidence.effects?.effectResonanceReview.families[0].totalValue,Math.round(gem.values[5]*1.2*1e9)/1e9);
+     const players=[projected.actor,...[1,2,3].map(i=>({...base.actor,id:'QA_PLAYER_EFFECT_'+i}))];
+     const input:CombatInput={seed:'QA_SIMPLIFIED_EFFECT_'+gem.familyId,players,enemies:[{...actor,id:'QA_ENEMY',team:'enemies',role:'enemy',combatV2:undefined}]};
+     const expectedDigest=enemyV2SnapshotDigest(input);
+     const token=issueSimplifiedEffectGemAuthorityQA(input,projected.actor.id,evidence,(p,digest)=>p===evidence&&digest===expectedDigest);
+     const gear=new Map<string,VerifiedV2EquipmentEffectSource>(players.map((p,i)=>[p.id,{source:'server-persisted-equipment-v2',policy:EQUIPMENT_V2_TRAIT_ENGINE_POLICY,revision:2,
+      accountId:i===0?evidence.accountId:'QA_OTHER_ACCOUNT_'+i,characterId:i===0?evidence.characterId:'QA_OTHER_CHAR_'+i,actorId:p.id,
+      ownedEquippedInstanceIds:i===0?evidence.equippedInstanceIds:[],equipmentReceiptDigest:i===0?evidence.digest:'a'.repeat(64),traits:[],basicAttackDamagePct:0,abilityDamagePct:0,reflectDamagePct:0}]));
+     assert.ok(authorizePrivateDamageGemReviewV2(input,token,gear));
+     assert.throws(()=>issueSimplifiedEffectGemAuthorityQA(input,projected.actor.id,{...evidence,actorDigest:'b'.repeat(64)},()=>true),/simplified_actor_binding/);
+     assert.throws(()=>issueSimplifiedEffectGemAuthorityQA(input,projected.actor.id,evidence,()=>false),/not_verified/);
+     assert.throws(()=>authorizePrivateDamageGemReviewV2({...input,seed:'QA_CHANGED'},token,gear),/token_mismatch/);
+     const mismatched=new Map(gear);mismatched.set(projected.actor.id,{...gear.get(projected.actor.id)!,revision:3});
+     assert.throws(()=>authorizePrivateDamageGemReviewV2(input,token,mismatched),/equipment_binding/);
+     effectSocketCases++;
+    }
+   }
    assert.throws(()=>compileGem({...swift,accountId:'QA_FOREIGN'}),/simplified_core_gem_qa_scope/);
    assert.throws(()=>compileGem({...swift,verifyPersisted:()=>false}),/unverified_snapshot/);
    assert.throws(()=>compileGem(socket('gem:stat_swift:g5',125)),/invalid_v2_installed_gem/);
@@ -204,6 +242,7 @@ for(const j of scope){
 assert.equal(simplifiedCases+simplifiedBlocked,84*2*9);
 assert(simplifiedRareCases>0);
 assert.equal(simplifiedGemCases,64*10*2*2);
+assert.equal(effectSocketCases,20);
 console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
  currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
- simplified:{gemCases:simplifiedGemCases,cases:simplifiedCases,rareCases:simplifiedRareCases,blockedCases:simplifiedBlocked,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'source-linked T5 ordinary and blueprint templates; fixed innates only, no set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));
+ simplified:{effectSocketCases,gemCases:simplifiedGemCases,cases:simplifiedCases,rareCases:simplifiedRareCases,blockedCases:simplifiedBlocked,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'source-linked T5 ordinary and blueprint templates; fixed innates only, no set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));

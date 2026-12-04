@@ -31,7 +31,7 @@ type Props={
   travelBusy?:boolean;
   onStartTravelObjective?:()=>unknown;
   onCancelTravelObjective?:()=>void;
-  scoutingReview?:{state:GameState;accountId:string;nowMs:number;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
+  scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
 export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
@@ -42,10 +42,10 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
   const sunscar=currentId==='SUNSCAR',frostmarch=currentId==='FROSTMARCH';
   const storyRegion=currentId==='SUNSCAR'||currentId==='FROSTMARCH'||currentId==='ASHLANDS'?currentId:undefined;
   const [expandedProgress,setExpandedProgress]=useState(false);
-  const [scoutingOpen,setScoutingOpen]=useState(false);
+  const [scoutingOpen,setScoutingOpen]=useState(!!scoutingReview?.openRequest);
   const scoutingReady=SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED&&!!scoutingReview&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
   const starterStory=scoutingReview?.state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')===true;
-  useEffect(()=>{setScoutingOpen(false);},[scoutingReview?.accountId,state.character?.id]);
+  useEffect(()=>{setScoutingOpen(!!scoutingReview?.openRequest);},[scoutingReview?.accountId,state.character?.id,scoutingReview?.openRequest]);
   const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
   useEffect(()=>{setExpandedProgress(false);},[currentId]);
   useEffect(()=>{

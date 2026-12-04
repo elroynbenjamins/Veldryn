@@ -65,7 +65,8 @@ export function reviewSimplifiedSocketSourcesQA(projection:ReturnType<typeof rev
  // Existing verifier checks worn copies, unique stat sockets and raw units.
  inspectSocketStackingCapReviewV2(projection,SOCKET_CAP_GENTLE_V2);
  if(![equipment.speed,equipment.abilityPower].every(v=>Number.isFinite(v)&&v>=0&&v<=1))throw Error('simplified_socket_equipment_totals');
- const sources=[],retired=[];
+ const sources:{instanceId:string;gemId:string;stat:NonNullable<ReturnType<typeof findSimplifiedStatGemV2>>['stat'];value:number;unit:'percentage_points'|'relative_percent'}[]=[];
+ const retired:{instanceId:string;gemId:string;reason:'explicit_migration_required'}[]=[];
  for(const row of projection.gemSources){
   const match=/^gem:([a-z0-9_]+):g([1-5])$/.exec(row.gemId);
   if(!match||Number(match[2])!==row.grade||!Number.isFinite(row.rollPercent)||row.rollPercent<=0)throw Error('simplified_socket_identity');

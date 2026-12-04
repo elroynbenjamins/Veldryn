@@ -1,3 +1,4 @@
+import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
 /** Test-only generated equipment compatibility. Do not mount in gameplay. */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -141,6 +142,14 @@ for(const j of scope){
    // saved set audit tests separately verify actual threshold crossings.
    const withSet=(bonuses:typeof rules)=>compileVerifiedSimplifiedCoreAffixesQA(actor,principal,selected,id=>simplifiedCatalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy,bonuses);
    const boosted=withSet(rules);
+   const cpInputs=reviewSimplifiedRatingInputsQA(boosted.actor);
+   assert.equal(Object.keys(cpInputs.values).length,10);
+   assert.equal(cpInputs.values.speed,simplifiedSpeedProjectionQA(expectedSpeed+.03).haste);
+   assert.equal(cpInputs.values.abilityPower,boosted.actor.combatV2!.equipmentEffects!.abilityDamagePct);
+   assert.equal(cpInputs.cp,null);assert.equal(cpInputs.canGateContent,false);
+   const meta=boosted.actor.combatV2!;
+   assert.throws(()=>reviewSimplifiedRatingInputsQA({...boosted.actor,combatV2:{...meta,equipmentEffects:{...meta.equipmentEffects!,forgeHealingPowerPct:.5}}}),/simplified_projection_mismatch/);
+
    assert.equal(boosted.actor.stats.haste,simplifiedSpeedProjectionQA(expectedSpeed+.03).haste);
    assert.equal(boosted.actor.combatV2!.equipmentEffects!.abilityDamagePct,Math.round((expectedPower+.03)*100000)/100000);
    assert.equal(boosted.actor.combatV2!.equipmentEffects!.forgeHealingPowerPct,boosted.actor.combatV2!.equipmentEffects!.abilityDamagePct);

@@ -12,6 +12,7 @@ export const PIXEL_SCENE={width:200,height:56,ground:48} as const;
 export const GATHERER_SHEETS={
   mining:{source:require('../../assets/pixel-scenes-v1/gatherer-mine.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[150,90,190,60,110,90,110,160],impactFrame:4},
   woodcutting:{source:require('../../assets/pixel-scenes-v1/gatherer-chop.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[170,100,200,60,130,90,120,170],impactFrame:4},
+  herbalism:{source:require('../../assets/pixel-scenes-v1/gatherer-harvest.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[260,170,190,70,170,200,210,190],impactFrame:3},
   fishingCast:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-cast.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[170,150,80,130,150,220],landFrame:4},
   fishingWait:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-wait.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[800,700,700,800,260,700]},
   fishingPull:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-pull.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[160,110,130,170,200,330]},
@@ -21,6 +22,8 @@ export const GATHERING_LAYOUT={
   swing:{left:64,top:11},
   miningContact:{x:100,y:44},
   choppingContact:{x:102,y:39},
+  harvestContact:{x:101,y:48},
+  herb:{left:96,top:29,width:26,height:20},
   rock:{left:98,top:27,width:28,height:22},
   tree:{left:82,top:-5,width:46,height:54},
   fishing:{left:52,top:3},
@@ -34,10 +37,11 @@ export const GATHERING_LAYOUT={
   caveCrystals:[{x:26,y:14},{x:74,y:9},{x:134,y:17},{x:168,y:27}],
 } as const;
 
-export const SCENE_BACKGROUNDS:Record<'cave'|'forest'|'water',Record<PixelBiome,ImageSourcePropType>>={
+export const SCENE_BACKGROUNDS:Record<'cave'|'forest'|'water'|'meadow',Record<PixelBiome,ImageSourcePropType>>={
   cave:{asterfall:require('../../assets/pixel-scenes-v1/bg-cave-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-cave-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-cave-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-cave-ashlands.png')},
   forest:{asterfall:require('../../assets/pixel-scenes-v1/bg-forest-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-forest-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-forest-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-forest-ashlands.png')},
   water:{asterfall:require('../../assets/pixel-scenes-v1/bg-water-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-water-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-water-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-water-ashlands.png')},
+  meadow:{asterfall:require('../../assets/pixel-scenes-v1/bg-meadow-asterfall.png'),sunscar:require('../../assets/pixel-scenes-v1/bg-meadow-sunscar.png'),frostmarch:require('../../assets/pixel-scenes-v1/bg-meadow-frostmarch.png'),ashlands:require('../../assets/pixel-scenes-v1/bg-meadow-ashlands.png')},
 };
 /** Underground pools (for example the Old Mines) fish against a cave wall instead of open sky. */
 export const CAVE_POOL_BACKGROUND:ImageSourcePropType=require('../../assets/pixel-scenes-v1/bg-water-cave.png');
@@ -67,6 +71,20 @@ export const WOOD_NODES:Record<string,{biome:PixelBiome;tree:ImageSourcePropType
   WHITEPINE_LOG:{biome:'frostmarch',tree:require('../../assets/pixel-scenes-v1/tree-whitepine-log.png'),log:require('../../assets/pixel-scenes-v1/log-whitepine-log.png'),chip:'#6a5648',chipLight:'#ead8b8',leaf:'#3f7a6c'},
   CINDERWOOD_LOG:{biome:'ashlands',tree:require('../../assets/pixel-scenes-v1/tree-cinderwood-log.png'),log:require('../../assets/pixel-scenes-v1/log-cinderwood-log.png'),chip:'#3a2c2c',chipLight:'#c98a5a',leaf:'#e0562c'},
 };
+/** A patch of one herb and the single cutting that pops off it. The first four colours are its cut debris. */
+export const HERB_NODES:Record<string,{patch:ImageSourcePropType;sprig:ImageSourcePropType;stem:string;leaf:string;bloom:string;bloomLight:string}>={
+  DEWLEAF:{patch:require('../../assets/pixel-scenes-v1/herb-dewleaf.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-dewleaf.png'),stem:'#3d7a40',leaf:'#5fb04a',bloom:'#bfeaf2',bloomLight:'#ffffff'},
+  RIVER_MINT:{patch:require('../../assets/pixel-scenes-v1/herb-river-mint.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-river-mint.png'),stem:'#2f7a66',leaf:'#49b394',bloom:'#c9a6f0',bloomLight:'#efe0ff'},
+  IRONBLOOM:{patch:require('../../assets/pixel-scenes-v1/herb-ironbloom.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-ironbloom.png'),stem:'#4a5a4a',leaf:'#6f8472',bloom:'#7f9ac0',bloomLight:'#e0edf7'},
+  CAVELICHEN:{patch:require('../../assets/pixel-scenes-v1/herb-cavelichen.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-cavelichen.png'),stem:'#474f5a',leaf:'#69727f',bloom:'#49c2b1',bloomLight:'#b6fff0'},
+  CROWN_SAGE:{patch:require('../../assets/pixel-scenes-v1/herb-crown-sage.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-crown-sage.png'),stem:'#6f8a7a',leaf:'#a9c4b0',bloom:'#f0b63e',bloomLight:'#fff0a8'},
+  OATHBLOSSOM:{patch:require('../../assets/pixel-scenes-v1/herb-oathblossom.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-oathblossom.png'),stem:'#3f6a4a',leaf:'#5f9a6a',bloom:'#8a72c4',bloomLight:'#e0d6f5'},
+  SUNSCALE:{patch:require('../../assets/pixel-scenes-v1/herb-sunscale.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-sunscale.png'),stem:'#9a7a2c',leaf:'#d9a83a',bloom:'#f0763a',bloomLight:'#ffd08a'},
+  FROSTBLOOM:{patch:require('../../assets/pixel-scenes-v1/herb-frostbloom.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-frostbloom.png'),stem:'#5f8aa6',leaf:'#8fbcd6',bloom:'#9fd6ff',bloomLight:'#ffffff'},
+  WINTERMINT:{patch:require('../../assets/pixel-scenes-v1/herb-wintermint.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-wintermint.png'),stem:'#3f7a7a',leaf:'#6fb8b0',bloom:'#ffffff',bloomLight:'#e4f6fc'},
+  ASHEN_MYRRH:{patch:require('../../assets/pixel-scenes-v1/herb-ashen-myrrh.png'),sprig:require('../../assets/pixel-scenes-v1/sprig-ashen-myrrh.png'),stem:'#2a1c1c',leaf:'#54403a',bloom:'#ff7a3c',bloomLight:'#ffd08a'},
+};
+export const SPRIG_SIZE={width:9,height:12} as const;
 export const CHUNK_SIZE={width:10,height:10} as const;
 export const LOG_SIZE={width:13,height:9} as const;
 

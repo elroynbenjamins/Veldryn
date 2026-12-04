@@ -1,19 +1,20 @@
 import {GATHERING} from '../content/skills';
+import {HERB_NODES} from '../content/herbalism';
 
 /**
  * Which miniature scene represents a running gathering activity.
  * Presentation only: derived from the activity's own node definition, never from
  * anything the scene animates, and it grants or predicts nothing.
  */
-export type GatheringSceneKind='mining'|'woodcutting'|'fishing';
+export type GatheringSceneKind='mining'|'woodcutting'|'fishing'|'herbalism';
 export type GatheringSceneBiome='asterfall'|'sunscar'|'frostmarch'|'ashlands';
 export interface GatheringSceneModel{
   kind:GatheringSceneKind;
   biome:GatheringSceneBiome;
-  /** Resource the node yields; selects the ore vein or tree variant when art exists. */
+  /** Resource the node yields; selects the ore vein, tree, fish or herb when art exists. */
   itemId:string;
-  /** Underground water (fishing inside a mine) uses a cave backdrop instead of open sky. */
-  cavePool:boolean;
+  /** The node is inside a mine: fishing and foraging there use a cave backdrop instead of open sky. */
+  underground:boolean;
 }
 
 const ZONE_BIOME:Readonly<Record<string,GatheringSceneBiome>>={SUNSCAR:'sunscar',FROSTMARCH:'frostmarch',ASHLANDS:'ashlands'};
@@ -25,18 +26,19 @@ export function gatheringSceneBiome(zoneId:string|undefined):GatheringSceneBiome
 }
 
 export function isGatheringSceneKind(kind:string|undefined):kind is GatheringSceneKind{
-  return kind==='mining'||kind==='woodcutting'||kind==='fishing';
+  return kind==='mining'||kind==='woodcutting'||kind==='fishing'||kind==='herbalism';
 }
 
 export function gatheringSceneModel(activity:{kind:string;targetId:string}|null|undefined):GatheringSceneModel|undefined{
   if(!activity||!isGatheringSceneKind(activity.kind))return undefined;
-  const node=GATHERING.find(entry=>entry.id===activity.targetId&&entry.skillId===activity.kind);
+  const node=GATHERING.find(entry=>entry.id===activity.targetId&&entry.skillId===activity.kind)
+    ??HERB_NODES.find(entry=>entry.id===activity.targetId&&entry.skillId===activity.kind);
   if(!node)return undefined;
   return {
     kind:activity.kind,
     biome:gatheringSceneBiome(node.zoneId),
     itemId:node.itemId,
-    cavePool:activity.kind==='fishing'&&CAVE_ZONES.has(node.zoneId),
+    underground:CAVE_ZONES.has(node.zoneId),
   };
 }
 

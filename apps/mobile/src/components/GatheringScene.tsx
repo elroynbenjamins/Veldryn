@@ -3,7 +3,7 @@ import {Animated,Easing,Image,StyleSheet,View,type ImageSourcePropType,type Styl
 import type {ActiveActivity} from '../core/types';
 import {gatheringSceneModel,nextFishingPhase,type FishingScenePhase,type GatheringSceneModel} from '../core/gathering-scene';
 import {ballisticTracks,clipDurationMs,frameStarts,heldSteps,windowTrack,type BallisticParticle} from '../core/sprite-animation';
-import {BIOME_PARTICLES,CAVE_POOL_BACKGROUND,CHUNK_SIZE,FALLBACK_FISH_CATCH,FISH_CATCHES,GATHERER_SHEETS,GATHERING_LAYOUT as L,GATHER_FX,LOG_SIZE,ORE_NODES,PIXEL_SCENE,PIXEL_UNIT,SCENE_BACKGROUNDS,WATER_FX,WOOD_NODES,type PixelSpriteSheet} from '../theme/pixel-scene-assets';
+import {BIOME_PARTICLES,CAVE_POOL_BACKGROUND,CHUNK_SIZE,FALLBACK_FISH_CATCH,FISH_CATCHES,GATHERER_SHEETS,GATHERING_LAYOUT as L,GATHER_FX,HERB_NODES,LOG_SIZE,ORE_NODES,PIXEL_SCENE,PIXEL_UNIT,SCENE_BACKGROUNDS,SPRIG_SIZE,WATER_FX,WOOD_NODES,type PixelSpriteSheet} from '../theme/pixel-scene-assets';
 import {SpriteFrames} from './anim/SpriteFrames';
 import {playSound} from '../storage/audio';
 import {LOOP_NATIVE_DRIVER,track,useActionCompleted,useLoopProgress,useMotionEnabled,type Progress} from './anim/motion';
@@ -14,7 +14,7 @@ const FLUTTER_MS=340;
 const clamp='clamp' as const;
 
 /**
- * A miniature pixel-art scene for a running Mining, Woodcutting or Fishing activity.
+ * A miniature pixel-art scene for a running Mining, Woodcutting, Fishing or Herbalism activity.
  *
  * Purely decorative: it reads the activity's node and clock, never writes game state and
  * never requests anything. The swing loops are aesthetic; the only moments tied to
@@ -32,7 +32,7 @@ export function GatheringScene({activity,cycleSeconds,reduceMotion=false,working
   // Whole-number scale: the art never lands between device pixels.
   const unit=Math.max(PIXEL_UNIT,Math.min(6,Math.ceil(width/PIXEL_SCENE.width)));
   const clock={lastClaimAtMs:activity.lastClaimAtMs,progressFraction:activity.progressFraction,cycleSeconds};
-  const Scene=model.kind==='fishing'?FishingScene:SwingScene;
+  const Scene=model.kind==='fishing'?FishingScene:model.kind==='herbalism'?HarvestScene:SwingScene;
   return <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none"
     onLayout={event=>{const next=Math.round(event.nativeEvent.layout.width);setWidth(current=>current===next?current:next);}}
     style={[s.window,{height:PIXEL_SCENE.height*unit},style]}>
@@ -133,6 +133,57 @@ function SwingScene({model,unit,motion,clock}:SceneProps){
     {kind==='woodcutting'?<ForestAmbient biome={model.biome} leaf={woodNode!.leaf} ambient={ambient} unit={unit} motion={motion}/>:null}
     <YieldPop source={oreNode?oreNode.chunk:woodNode!.log} size={oreNode?CHUNK_SIZE:LOG_SIZE} x={node.left+(oreNode?9:14)} y={oreNode?node.top-2:L.choppingContact.y-6}
       travel={oreNode?-13:-6} accent={accent} unit={unit} clock={clock} enabled={motion}/>
+  </>;
+}
+
+// ------------------------------------------------------------------ herbalism
+const HARVEST_PARTICLES:readonly SwingParticle[]=[
+  {dx:-7,dy:-9,gravity:10,life:.3,tone:1,size:1},{dx:-3,dy:-12,gravity:11,life:.34,tone:1,size:2},{dx:4,dy:-11,gravity:11,life:.32,tone:0,size:1},
+  {dx:-10,dy:-5,gravity:8,life:.28,tone:2,size:1},{dx:7,dy:-8,gravity:10,life:.3,tone:3,size:1},{dx:1,dy:-14,gravity:9,life:.3,tone:2,size:1},
+];
+/**
+ * The forager stoops to a patch of the herb this node actually yields and cuts a stem with each
+ * pass of the sickle. Quieter than a pick or an axe: the patch rustles and sheds a few leaves.
+ */
+function HarvestScene({model,unit,motion,clock}:SceneProps){
+  const sheet=GATHERER_SHEETS.herbalism,herb=HERB_NODES[model.itemId]??HERB_NODES.DEWLEAF;
+  const swing=useLoopProgress(clipDurationMs(sheet.durationsMs),motion);
+  const ambient=useLoopProgress(AMBIENT_MS,motion);
+  const impactAt=frameStarts(sheet.durationsMs)[sheet.impactFrame];
+  // Stems are cut a little above the soil.
+  const cut={x:L.harvestContact.x+2,y:L.harvestContact.y-4};
+  const tones=[herb.stem,herb.leaf,herb.bloom,herb.bloomLight];
+  const particles=useMemo(()=>HARVEST_PARTICLES.map(particle=>({particle,tracks:ballisticTracks({...particle,at:impactAt},unit,8)})),[impactAt,unit]);
+  const rustle=useMemo(()=>heldSteps([0,impactAt,impactAt+.05,impactAt+.1,impactAt+.15,1],[0,unit,-unit,unit,0]),[impactAt,unit]);
+  return <>
+    <Layer source={model.underground?SCENE_BACKGROUNDS.cave[model.biome]:SCENE_BACKGROUNDS.meadow[model.biome]} left={0} top={0} width={PIXEL_SCENE.width} height={PIXEL_SCENE.height} unit={unit}/>
+    {model.underground?<CaveAmbient biome={model.biome} ambient={ambient} unit={unit} motion={motion}/>:null}
+    <GroundShadow feet={L.feet.swing} unit={unit}/>
+    <SpriteFrames sheet={sheet} progress={motion?swing:undefined} unit={unit} style={{position:'absolute',left:L.swing.left*unit,top:L.swing.top*unit}}/>
+    {/* The patch grows in front of the forager's boots, so it is drawn over them. */}
+    <Layer source={herb.patch} left={L.herb.left} top={L.herb.top} width={L.herb.width} height={L.herb.height} unit={unit}
+      style={motion?{transform:[{translateX:swing.interpolate({...rustle,extrapolate:clamp})}]}:undefined}/>
+    {motion?<>
+      <FxWindow sheet={GATHER_FX.twinkle} source={swing} from={impactAt} to={impactAt+.14} x={cut.x-3} y={cut.y-3} unit={unit} tint={herb.bloomLight}/>
+      {particles.map(({particle,tracks},index)=><Pixel key={index} x={cut.x} y={cut.y} size={particle.size} color={tones[particle.tone]} unit={unit}
+        opacity={swing.interpolate({...tracks.opacity,extrapolate:clamp})}
+        translateX={swing.interpolate({...tracks.x,extrapolate:clamp})} translateY={swing.interpolate({...tracks.y,extrapolate:clamp})}/>)}
+      {!model.underground?<MeadowAmbient biome={model.biome} ambient={ambient} unit={unit}/>:null}
+    </>:null}
+    <YieldPop source={herb.sprig} size={SPRIG_SIZE} x={L.herb.left+9} y={L.herb.top-2} travel={-13} accent={herb.bloomLight} unit={unit} clock={clock} enabled={motion}/>
+  </>;
+}
+/** Open-field life: a bird overhead, two butterflies working the flowers, and the region's weather. */
+function MeadowAmbient({biome,ambient,unit}:{biome:GatheringSceneModel['biome'];ambient:Progress;unit:number}){
+  const temperate=BIOME_PARTICLES[biome].ambient==='motes';
+  return <>
+    {biome!=='ashlands'?<Bird ambient={ambient} unit={unit} y={8} from={.3} to={.78}/>:null}
+    {temperate?<>
+      <Drifter ambient={ambient} unit={unit} color="#fff2a8" x={136} y={40} dx={12} dy={-7} from={.04} to={.4}/>
+      <Drifter ambient={ambient} unit={unit} color="#ffffff" x={148} y={33} dx={-9} dy={6} from={.4} to={.7}/>
+      <Drifter ambient={ambient} unit={unit} color="#ffb3c7" x={22} y={38} dx={10} dy={-5} from={.52} to={.94}/>
+    </>:null}
+    <BiomeDrift biome={biome} ambient={ambient} unit={unit}/>
   </>;
 }
 
@@ -308,21 +359,21 @@ function FishingScene({model,unit,motion,clock,startedAtMs}:SceneProps){
     return phase==='cast'?{from:landsAt,to:Math.min(.999,landsAt+.34)}:{from:frameStarts(GATHERER_SHEETS.fishingPull.durationsMs)[1],to:.56};
   },[phase]);
   const shimmer=useMemo(()=>[0,1].map(group=>heldSteps([0,.125,.25,.375,.5,.625,.75,.875,1],[0,1,2,3,4,5,6,7].map(step=>step%2===group?.85:0))),[]);
-  const waterLight=model.cavePool?'#8fd9d2':palette.waterLight;
+  const waterLight=model.underground?'#8fd9d2':palette.waterLight;
   const caught=useMemo(()=>{
     const starts=frameStarts(GATHERER_SHEETS.fishingPull.durationsMs),hook=L.catchHooks[4]!,fish=FISH_CATCHES[model.itemId]??FALLBACK_FISH_CATCH;
     return {from:starts[4],to:starts[4]+.24,x:hook.x-3,y:hook.y+Math.floor(fish.height/2)-3};
   },[model.itemId]);
   return <>
-    <Layer source={model.cavePool?CAVE_POOL_BACKGROUND:SCENE_BACKGROUNDS.water[model.biome]} left={0} top={0} width={PIXEL_SCENE.width} height={PIXEL_SCENE.height} unit={unit}/>
+    <Layer source={model.underground?CAVE_POOL_BACKGROUND:SCENE_BACKGROUNDS.water[model.biome]} left={0} top={0} width={PIXEL_SCENE.width} height={PIXEL_SCENE.height} unit={unit}/>
     {motion?<>
       {SHIMMER.map(([x,y,width,group],index)=><Pixel key={index} x={x} y={y} width={width} color={waterLight} unit={unit} opacity={ambient.interpolate({...shimmer[group],extrapolate:clamp})}/>)}
       {/* A stray ring further out, so the water is alive between bites. */}
       <FxWindow sheet={RIPPLE_SHEET} source={ambient} from={.58} to={.76} x={148} y={36} unit={unit} tint={waterLight}/>
       {phase==='wait'?<FxWindow sheet={RIPPLE_SHEET} source={ambient} from={.12} to={.3} x={L.bobber.x-10} y={L.bobber.y-3} unit={unit} tint={waterLight}/>:null}
       {phase==='wait'?<FishShadow ambient={ambient} unit={unit}/>:null}
-      {!model.cavePool&&model.biome!=='ashlands'?<Bird ambient={ambient} unit={unit} y={6} from={.4} to={.86}/>:null}
-      {!model.cavePool?<BiomeDrift biome={model.biome} ambient={ambient} unit={unit}/>:null}
+      {!model.underground&&model.biome!=='ashlands'?<Bird ambient={ambient} unit={unit} y={6} from={.4} to={.86}/>:null}
+      {!model.underground?<BiomeDrift biome={model.biome} ambient={ambient} unit={unit}/>:null}
     </>:null}
     <GroundShadow feet={L.feet.fishing} unit={unit}/>
     <SpriteFrames key={phase} sheet={sheet} progress={motion?progress:undefined} unit={unit} style={{position:'absolute',left:L.fishing.left*unit,top:L.fishing.top*unit}}/>

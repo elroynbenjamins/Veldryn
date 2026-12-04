@@ -4,6 +4,7 @@ import {gatheringSceneBiome,gatheringSceneModel,isGatheringSceneKind,nextFishing
 import {huntStrikePresentation} from '../src/core/hunt-strike-presentation';
 import {DUNGEON_COMBAT_CLASS_FX} from '../src/core/dungeon-combat-fx';
 import {GATHERING} from '../src/content/skills';
+import {HERB_NODES} from '../src/content/herbalism';
 import {createCharacter,newGame,previewActivityReward,startGathering} from '../src/core/game';
 import {activeGatheringRuntimeProjection} from '../src/core/balance-projection';
 
@@ -58,14 +59,17 @@ assert.equal(previewActivityReward(state,firstBoundary+Math.round(runtime!.cycle
 // ---- scene selection -----------------------------------------------------------------
 assert.equal(gatheringSceneBiome('SUNSCAR'),'sunscar');assert.equal(gatheringSceneBiome('FROSTMARCH'),'frostmarch');assert.equal(gatheringSceneBiome('ASHLANDS'),'ashlands');
 assert.equal(gatheringSceneBiome('IRONWOOD'),'asterfall');assert.equal(gatheringSceneBiome(undefined),'asterfall','unknown regions use the generic temperate scene');
-assert.ok(isGatheringSceneKind('mining')&&isGatheringSceneKind('woodcutting')&&isGatheringSceneKind('fishing'));
-assert.ok(!isGatheringSceneKind('herbalism')&&!isGatheringSceneKind('combat')&&!isGatheringSceneKind(undefined));
-assert.deepEqual(gatheringSceneModel({kind:'mining',targetId:'FROSTIRON_VEIN'}),{kind:'mining',biome:'frostmarch',itemId:'FROSTIRON',cavePool:false});
-assert.deepEqual(gatheringSceneModel({kind:'fishing',targetId:'CAVE_LOACH_POOL'}),{kind:'fishing',biome:'asterfall',itemId:'CAVE_LOACH',cavePool:true});
+assert.ok(isGatheringSceneKind('mining')&&isGatheringSceneKind('woodcutting')&&isGatheringSceneKind('fishing')&&isGatheringSceneKind('herbalism'));
+assert.ok(!isGatheringSceneKind('smithing')&&!isGatheringSceneKind('combat')&&!isGatheringSceneKind(undefined));
+assert.deepEqual(gatheringSceneModel({kind:'mining',targetId:'FROSTIRON_VEIN'}),{kind:'mining',biome:'frostmarch',itemId:'FROSTIRON',underground:false});
+assert.deepEqual(gatheringSceneModel({kind:'fishing',targetId:'CAVE_LOACH_POOL'}),{kind:'fishing',biome:'asterfall',itemId:'CAVE_LOACH',underground:true});
+assert.deepEqual(gatheringSceneModel({kind:'herbalism',targetId:'FROSTBELL_FLOWER'}),{kind:'herbalism',biome:'frostmarch',itemId:'FROSTBLOOM',underground:false});
+assert.equal(gatheringSceneModel({kind:'herbalism',targetId:'CAVELICHEN_COLONY'})?.underground,true,'lichen is picked inside the mine');
+assert.equal(gatheringSceneModel({kind:'mining',targetId:'DEWLEAF_PATCH'}),undefined,'a herb patch is never shown under another skill');
 assert.equal(gatheringSceneModel({kind:'combat',targetId:'MOSS_RAT'}),undefined);
 assert.equal(gatheringSceneModel({kind:'mining',targetId:'GREENWOOD_TREE'}),undefined,'a node is never shown under the wrong skill');
 assert.equal(gatheringSceneModel(null),undefined);
-for(const node of GATHERING.filter(entry=>isGatheringSceneKind(entry.skillId))){
+for(const node of [...GATHERING,...HERB_NODES].filter(entry=>isGatheringSceneKind(entry.skillId))){
   const model=gatheringSceneModel({kind:node.skillId,targetId:node.id});
   assert.ok(model,`every ${node.skillId} node resolves a scene: ${node.id}`);
 }
@@ -90,4 +94,4 @@ assert.equal(huntStrikePresentation(DUNGEON_COMBAT_CLASS_FX.HEXWEAVER).projectil
 assert.equal(huntStrikePresentation(DUNGEON_COMBAT_CLASS_FX.IRONWARDEN).projectile,undefined);
 assert.equal(huntStrikePresentation(undefined).impactFx,'slash','an unknown class falls back to a plain melee strike');
 
-console.log('PASS pixel animation: held frame stepping, pixel-snapped particles, settlement-clock action cues, scene selection, earned fishing catch, class strike timing');
+console.log('PASS pixel animation: held frame stepping, pixel-snapped particles, settlement-clock action cues, scene selection, earned fishing catch, herbalism scenes, class strike timing');

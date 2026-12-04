@@ -25,6 +25,8 @@ export interface GameplayServices{
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
  ultraLuxeFullSetAuthority?:boolean;
+ /** Coordinated 2.0 server release policy. Never derive from client payload, save, or QA status. */
+ earlyStarterChoiceAuthority?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
  remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
@@ -183,7 +185,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
-  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
+  }else try{result=executeGameCommand(state,command,loaded.serverNow,{characterId:command.type==='create'||command.type==='roster_create'||(command.type==='qa_prepare'&&!loaded.characterId)?services.randomId():loaded.characterId??services.randomId(),randomRoll:services.randomRoll(),accountId,eventId:String(body.requestId),adminQa,earlyStarterChoice:services.earlyStarterChoiceAuthority===true});}catch(e){throw new GameplayError(e instanceof Error?e.message:'invalid_command');}
   // Translate verified actions using the same current content as the simulation, never client weights.
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;

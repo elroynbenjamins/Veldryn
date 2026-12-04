@@ -57,6 +57,12 @@ on:
       - 'apps/mobile/src/components/ScoutingActionsReview.tsx'
       - 'apps/mobile/src/i18n/scouting-actions-review.ts'
       - 'apps/mobile/tests/scouting-action-queue-review.ts'
+      - 'apps/mobile/tests/scouting-resolution-review.ts'
+      - 'apps/mobile/src/components/ScoutingCampActionsReview.tsx'
+      - 'apps/mobile/src/i18n/scouting-missions-review.ts'
+      - 'backend/online/scouting-sql-store-review.ts'
+      - 'backend/online/scouting-sql-repository-review.ts'
+      - 'backend/online/scouting-game-save-codec-review.ts'
       - 'apps/mobile/src/screens/CompanionsScreen.tsx'
       - 'backend/online/scouting-settlement-transaction-review.ts'
       - 'backend/online/scouting-cutover-preflight-review.ts'
@@ -129,3 +135,4 @@ jobs:
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-online-review.js
       - run: node .core-build/apps/mobile/tests/scouting-action-queue-review.js
+      - run: node .core-build/apps/mobile/tests/scouting-resolution-review.js

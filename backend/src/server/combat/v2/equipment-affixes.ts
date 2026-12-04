@@ -419,7 +419,12 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
   // the same pre-affix base arithmetic and retain independent provenance.
   fixedSources.push({instanceId:a.instanceId,id,value:a.value,unit:a.unit});
  }
- const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedSources);
+ // Raw nominal Speed is not final action speed. Avoid rejecting an
+ // otherwise legal diminished total in the internal representative pass.
+ // The real server cap is validated again on final projected haste below.
+ if(!finite(policy.maxFinalHaste)||policy.maxFinalHaste<0)throw Error('simplified_core_qa_speed_cap');
+ const representativePolicy={...policy,maxFinalHaste:Math.max(policy.maxFinalHaste,actor.stats.haste+1)};
+ const compiled=compileAffixesWithSourcePolicy(actor,rows,representativePolicy,true,true,fixedSources);
  const sum=(id:EquipmentAffixIdV2)=>compiled.sources.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
  // Only exact, digest-audited static threshold rules may enter here.
  // Count each threshold/stat once, with the same cap and Speed curve as rolls.

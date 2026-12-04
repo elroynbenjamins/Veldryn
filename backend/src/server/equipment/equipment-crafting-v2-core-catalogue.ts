@@ -15,7 +15,7 @@ const fail=(s:string):never=>{throw Error('eq2_core_catalogue_'+s);};
 const pos=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 const id=(s:unknown):s is string=>typeof s==='string'&&/^[A-Z0-9_]{1,128}$/.test(s);
 const digest=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
-export interface CoreCatalogue {lookup(recipeId:string):CoreContract|undefined;lookupBlueprint?(blueprintId:string):CoreContract|undefined;lookupPiece?(pieceId:string):CoreContract|undefined;count:number}
+export interface CoreCatalogue {readonly rareOverlayDigest?:string;readonly baseRecipeDigest?:string;lookup(recipeId:string):CoreContract|undefined;lookupBlueprint?(blueprintId:string):CoreContract|undefined;lookupPiece?(pieceId:string):CoreContract|undefined;count:number}
 export function loadDisabledCoreCatalogue(stageText:string,templatesText:string,expected:{recipeDigest:string;templateDigest:string}):CoreCatalogue{
  const stage=JSON.parse(stageText) as Stage,templates=JSON.parse(templatesText) as Templates;
  const {candidateDigest,...stageBody}=stage,{templateCatalogueDigest,...templateBody}=templates;
@@ -81,5 +81,5 @@ export function extendDisabledCoreRareCatalogueQA(base:CoreCatalogue,overlayText
  const templateCatalogueDigest=coreDigest(['eq2-rare-overlay-template-v1',expected.templateDigest,overlayDigest,candidates.map(c=>c.identity)]);
  for(const c of candidates){const contract:CoreContract={...c,templateCatalogueDigest};extra.set(c.terms.recipeId,contract);pieces.set(c.terms.pieceId,contract);blueprints.set(c.terms.blueprintId!,contract);}
  const copy=(c:CoreContract|undefined)=>c?structuredClone(c):undefined;
- return Object.freeze({count:base.count+extra.size,lookup(recipeId:string){return copy(extra.get(recipeId))??base.lookup(recipeId);},lookupPiece(pieceId:string){return copy(pieces.get(pieceId))??base.lookupPiece!(pieceId);},lookupBlueprint(blueprintId:string){return copy(blueprints.get(blueprintId))??base.lookupBlueprint!(blueprintId);}});
+ return Object.freeze({count:base.count+extra.size,rareOverlayDigest:overlayDigest,baseRecipeDigest:expected.recipeDigest,lookup(recipeId:string){return copy(extra.get(recipeId))??base.lookup(recipeId);},lookupPiece(pieceId:string){return copy(pieces.get(pieceId))??base.lookupPiece!(pieceId);},lookupBlueprint(blueprintId:string){return copy(blueprints.get(blueprintId))??base.lookupBlueprint!(blueprintId);}});
 }

@@ -10,7 +10,7 @@ const {settleSaveSpecialScoutingQA,reserveSaveSpecialScoutingQA,assertSaveSpecia
 const {SPECIAL_SCOUTING_MISSIONS}=require(build+'exploration/scouting-special-missions-review.js');
 const {loadDisabledCoreCatalogue,extendDisabledCoreRareCatalogueQA,CORE_RARE_OVERLAY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveSaveAssemblyQA,claimSaveAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-save-sql.js');
-const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS,SCOUT_BLUEPRINT_ROLL_POLICY,scoutingBlueprintPoolReviewQA,scoutBlueprintKeyDigestQA,decideScoutingBlueprintRollQA,settleScoutingBlueprintRollQA}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
+const {acquireSaveBlueprintQA,acquireScoutingBlueprintQA,learnSaveBlueprintQA,SAVE_BLUEPRINTS_RELEASED,SAVE_BLUEPRINT_SOURCE_KINDS,SCOUT_BLUEPRINT_ROLL_POLICY,SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY,scoutingBlueprintPoolReviewQA,scoutBlueprintKeyDigestQA,decideScoutingBlueprintRollQA,settleScoutingBlueprintRollQA}=require(build+'equipment/equipment-crafting-v2-core-blueprint-save-sql.js');
 const {settleSaveScoutDiscoveryQA,scoutDiscoveryKeyDigestQA,SAVE_SCOUT_DISCOVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-scouting-discovery-save-sql.js');
 const {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview}=require(build+'exploration/scouting-elite-discovery-roll-review.js');
 const {deliverSaveEquipmentQA,SAVE_EQUIPMENT_DELIVERY_RELEASED}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
@@ -520,7 +520,31 @@ async function main(){
     const done=await claimSaveAssemblyQA(db,owner,req.requestId,rareRev,rareNow,key);rareRev++;
     assert.equal(done.result.roll.pieceId,t.pieceId);assert.deepEqual(done.result.innate,c.template.innate);assert.equal(done.result.mayMint,false);assert.equal(done.result.mayEquip,false);
    }
-   report.rareOverlayQA={base:469,additional:12,blockedTraits:6,crafted:12,releaseEnabled:false};
+   // Both policies coexist. Older rolls retain their exact outcome against
+   // the expanded catalogue; V2 may award authored individual pieces.
+   const v1=baseRoll,v2={...baseRoll,policy:SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY,catalogue_digest:overlay.digest};
+   assert.equal(decideScoutingBlueprintRollQA(catalogue,v1,rollKey),decideScoutingBlueprintRollQA(expanded,v1,rollKey));
+   assert.throws(()=>decideScoutingBlueprintRollQA(catalogue,v2,rollKey),/catalogue_mismatch/);
+   for(const [kind,target] of [['exploration','scout2:SCOUT2_FROST_WYRMSPINE'],['exploration_elite','SCOUT_ELITE_WYRMSPINE']]){
+    const selected=new Map(),entries=scoutingBlueprintPoolReviewQA()[kind].entries;
+    for(let i=0;i<100000&&selected.size<3;i++){
+     const r={...v2,source_kind:kind,source_target:target,completion_id:'roll_v2_'+kind+'_'+i};
+     const recipe=decideScoutingBlueprintRollQA(expanded,r,rollKey);
+     const contract=recipe?expanded.lookup(recipe):null;
+     const bucket=!contract?'none':contract.catalogueDigest===overlay.digest?'individual':'master';
+     if(contract)assert.ok(entries.some(e=>e.id===contract.terms.blueprintId));
+     if(!selected.has(bucket))selected.set(bucket,r);
+    }
+    assert.equal(selected.size,3);
+    for(const [bucket,r] of selected){
+     await q('insert into eq2_save_qa.scouting_blueprint_roll_proofs values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[r.completion_id,r.account_id,r.character_id,r.source_kind,r.source_target,r.committed,r.eligible,r.policy,r.catalogue_digest,r.key_digest]);
+     const results=await Promise.all(Array.from({length:16},()=>settleScoutingBlueprintRollQA(db,expanded,p,r.completion_id,rollKey)));
+     assert.equal(results.filter(x=>!x.rollReplayed).length,1);assert.ok(results.every(x=>x.awarded===(bucket!=='none')));
+     if(bucket!=='none'){const c=expanded.lookupBlueprint(results[0].copy.blueprintId);assert.equal(c.catalogueDigest,bucket==='individual'?overlay.digest:stage.candidateDigest);}
+     else assert.ok(results.every(x=>x.copy===null));
+    }
+   }
+   report.rareOverlayQA={base:469,additional:12,blockedTraits:6,crafted:12,versionedRolls:true,releaseEnabled:false};
   }
   report.scoutingBlueprintRollSettlement=true;
   report.landmarkTitleSettlement=true;

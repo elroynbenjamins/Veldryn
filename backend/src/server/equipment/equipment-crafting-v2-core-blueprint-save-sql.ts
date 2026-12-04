@@ -127,6 +127,7 @@ export async function hasLearnedSaveBlueprintQA(sql:StarterSqlTransaction,accoun
  * An unavailable entry produces no drop, not a reroll or an inflated master rate.
  * Other tiers currently have no registered blueprint recipes. QA only. */
 export const SCOUT_BLUEPRINT_ROLL_POLICY='eq2-scouting-blueprint-t5-v1' as const;
+export const SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY='eq2-scouting-blueprint-t5-v2' as const;
 type ScoutKind='exploration'|'exploration_elite';
 type Entry={id:string;weight:number;registered:boolean};
 const master=(id:string):Entry=>({id:'EQ2_BP_RARE_T5_'+id,weight:1,registered:true});
@@ -143,15 +144,18 @@ export const scoutBlueprintKeyDigestQA=(key:string)=>createHash('sha256').update
  * eligible means a committed rewarded survey or an authorized elite victory,
  * not simply that the player is present in the region. */
 export function decideScoutingBlueprintRollQA(catalogue:CoreCatalogue,r:RollProof,serverKey:string){
- if(!id(r.completion_id)||!id(r.account_id)||!id(r.character_id)||!id(r.source_target)||r.committed!==true||typeof r.eligible!=='boolean'||r.policy!==SCOUT_BLUEPRINT_ROLL_POLICY||!['exploration','exploration_elite'].includes(r.source_kind)||typeof serverKey!=='string'||serverKey.length<32||r.key_digest!==scoutBlueprintKeyDigestQA(serverKey))return fail('invalid_roll_proof');
+ if(!id(r.completion_id)||!id(r.account_id)||!id(r.character_id)||!id(r.source_target)||r.committed!==true||typeof r.eligible!=='boolean'||![SCOUT_BLUEPRINT_ROLL_POLICY,SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY].some(v=>v===r.policy)||!['exploration','exploration_elite'].includes(r.source_kind)||typeof serverKey!=='string'||serverKey.length<32||r.key_digest!==scoutBlueprintKeyDigestQA(serverKey))return fail('invalid_roll_proof');
  const ceiling=scoutBlueprintSourceCeiling(r.source_kind,r.source_target);
  if(ceiling===undefined)return fail('unknown_roll_source');
- const pool=pools[r.source_kind];
- // Validate against the pinned loaded base catalogue even on a no-drop.
+ const pool=pools[r.source_kind],overlay=r.policy===SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY;
+ if(overlay&&(catalogue.count!==481||catalogue.rareOverlayDigest!==r.catalogue_digest||!catalogue.baseRecipeDigest))return fail('catalogue_mismatch');
+ // V1 freezes the original master-only availability; V2 requires the full
+ // disabled T5 overlay and never reinterprets V1 proofs.
  const contracts=new Map<string,NonNullable<ReturnType<CoreCatalogue['lookup']>>>();
- for(const e of pool.entries.filter(e=>e.registered)){
+ for(const e of pool.entries.filter(e=>e.registered||overlay)){
   const c=catalogue.lookupBlueprint?.(e.id);
-  if(!c||c.version!==CORE_ASSEMBLY_VERSION||c.catalogueDigest!==r.catalogue_digest||c.terms.tier!==5||!c.terms.blueprintRequired||c.terms.blueprintId!==e.id)return fail('catalogue_mismatch');
+  const expectedDigest=overlay&&e.registered?catalogue.baseRecipeDigest:r.catalogue_digest;
+  if(!c||c.version!==CORE_ASSEMBLY_VERSION||c.catalogueDigest!==expectedDigest||c.terms.tier!==5||!c.terms.blueprintRequired||c.terms.blueprintId!==e.id)return fail('catalogue_mismatch');
   contracts.set(e.id,c);
  }
  if(!r.eligible||ceiling!==5)return null;
@@ -159,7 +163,7 @@ export function decideScoutingBlueprintRollQA(catalogue:CoreCatalogue,r:RollProo
  if(draw.readUInt32BE(0)>=Math.floor(pool.chancePpm*0x100000000/1000000))return null;
  let ticket=Math.floor(draw.readUInt32BE(4)/0x100000000*pool.entries.reduce((n,e)=>n+e.weight,0));
  for(const e of pool.entries){
-  if(ticket<e.weight)return e.registered?contracts.get(e.id)!.terms.recipeId:null;
+  if(ticket<e.weight)return contracts.get(e.id)?.terms.recipeId??null;
   ticket-=e.weight;
  }
  return fail('invalid_pool');
@@ -174,15 +178,22 @@ export async function settleScoutingBlueprintRollQA(db:StarterSqlDatabase,catalo
   const proof=one((await sql.query<RollProof>('select * from eq2_save_qa.scouting_blueprint_roll_proofs where completion_id=$1 for update',[completionId])).rows,'missing_roll_proof');
   if(proof.completion_id!==completionId||proof.account_id!==p.accountId||proof.character_id!==p.characterId)return fail('invalid_roll_proof');
   if(typeof serverKey!=='string'||serverKey.length<32||proof.key_digest!==scoutBlueprintKeyDigestQA(serverKey))return fail('invalid_roll_proof');
-  const prior=(await sql.query<{account_id:string;character_id:string;source_kind:string;source_target:string;status:string;catalogue_digest:string}>('select account_id,character_id,source_kind,source_target,status,catalogue_digest from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows[0];
+  const prior=(await sql.query<{account_id:string;character_id:string;source_kind:string;source_target:string;status:string;catalogue_digest:string;recipe_id:string|null}>('select account_id,character_id,source_kind,source_target,status,catalogue_digest,recipe_id from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows[0];
   const recorded=(await sql.query('select 1 from eq2_save_qa.scouting_blueprint_roll_settlements where completion_id=$1',[completionId])).rows.length===1;
   if(prior){
-   if(!recorded||prior.account_id!==p.accountId||prior.character_id!==p.characterId||prior.source_kind!==proof.source_kind||prior.source_target!==proof.source_target||prior.status!=='settled'||prior.catalogue_digest!==proof.catalogue_digest)return fail('roll_collision');
+   // A V2 master copy still uses its unchanged base contract digest.
+   const overlay=proof.policy===SCOUT_BLUEPRINT_OVERLAY_ROLL_POLICY;
+   if(overlay&&(catalogue.rareOverlayDigest!==proof.catalogue_digest||!catalogue.baseRecipeDigest))return fail('catalogue_mismatch');
+   const contract=prior.recipe_id===null?undefined:catalogue.lookup(prior.recipe_id);
+   const completionDigest=overlay&&contract?contract.catalogueDigest:proof.catalogue_digest;
+   if(!recorded||prior.account_id!==p.accountId||prior.character_id!==p.characterId||prior.source_kind!==proof.source_kind||prior.source_target!==proof.source_target||prior.status!=='settled'||prior.catalogue_digest!==completionDigest||prior.recipe_id!==null&&!contract)return fail('roll_collision');
    return {rollReplayed:true,...await acquireLockedScoutingBlueprintQA(sql,catalogue,p,completionId)};
   }
   if(recorded)return fail('roll_collision');
   const recipe=decideScoutingBlueprintRollQA(catalogue,proof,serverKey);
-  await sql.query('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,proof.source_kind,proof.source_target,'settled',recipe,proof.catalogue_digest]);
+  const completionDigest=recipe===null?proof.catalogue_digest:catalogue.lookup(recipe)?.catalogueDigest;
+  if(!completionDigest)return fail('catalogue_mismatch');
+  await sql.query('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',[completionId,p.accountId,p.characterId,proof.source_kind,proof.source_target,'settled',recipe,completionDigest]);
   await sql.query('insert into eq2_save_qa.scouting_blueprint_roll_settlements(completion_id) values($1)',[completionId]);
   return {rollReplayed:false,...await acquireLockedScoutingBlueprintQA(sql,catalogue,p,completionId)};
  });

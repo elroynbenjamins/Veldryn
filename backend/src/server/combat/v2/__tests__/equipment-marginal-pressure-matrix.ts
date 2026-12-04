@@ -485,3 +485,42 @@ console.log('SIMPLIFIED_STAT_BUDGET_ENVELOPE '+JSON.stringify({
  excludes:['fixed innates','skills','sets','companions','sync','temporary effects','server caps','socket availability','rarity probability'],
  cpApproved:false,releaseEnabled:false
 }));
+
+// CP preparation, not CP assignment. Compare equal *nominal* 5pp
+// investments on exactly the same class/spec/party/boss baseline. Do not
+// combine damage, protection and recovery into a guessed utility target.
+const pairKey=(r:CanonicalRow)=>[r.classId,r.spec,r.boss,r.party].join('|');
+const matchedPower=new Map(canonicalRows.filter(r=>r.arm==='ability_power'&&r.abilityPower===.05).map(r=>[pairKey(r),r]));
+const lowSpeed=canonicalRows.filter(r=>r.arm==='speed_5pct');
+assert.equal(lowSpeed.length,144);assert.equal(matchedPower.size,144);
+assert.equal(new Set(lowSpeed.map(pairKey)).size,144);
+const ratingEvidenceGroups=new Map<string,{speed:CanonicalRow;power:CanonicalRow}[]>();
+for(const speed of lowSpeed){
+ const power=matchedPower.get(pairKey(speed));assert.ok(power,'missing matched 5pp power arm');
+ assert.deepEqual(speed.before,power.before);
+ assert.equal(speed.speed,.05);assert.equal(speed.abilityPower,0);
+ assert.equal(power.speed,0);assert.equal(power.abilityPower,.05);
+ const key=[CLASS_ROLES_V2[speed.classId],speed.classId,speed.spec].join('|');
+ const group=ratingEvidenceGroups.get(key)??[];group.push({speed,power});ratingEvidenceGroups.set(key,group);
+}
+assert.equal(ratingEvidenceGroups.size,18);
+const pricedMetrics=['dps','classDamage','classHealing','classShields','partyAlive','partyHp','victory','incomingHpDamage'] as const;
+const summarizePairedMetric=(group:{speed:CanonicalRow;power:CanonicalRow}[],metric:typeof pricedMetrics[number])=>{
+ const polarity=metric==='incomingHpDamage'?-1:1;
+ const pairs=group.map(({speed,power})=>({base:speed.before[metric],speed:polarity*(speed.after[metric]-speed.before[metric]),power:polarity*(power.after[metric]-power.before[metric])}));
+ const mean=(values:number[])=>values.length?values.reduce((n,x)=>n+x,0)/values.length:null;
+ const exposure=pairs.filter(p=>p.base>1e-6);
+ return {metric,cases:pairs.length,positiveBaselineCases:exposure.length,
+  speedMeanPerNominalPp:mean(pairs.map(p=>p.speed/5)),powerMeanPerNominalPp:mean(pairs.map(p=>p.power/5)),
+  speedMeanRelativePercentPerNominalPp:mean(exposure.map(p=>p.speed/p.base*100/5)),
+  powerMeanRelativePercentPerNominalPp:mean(exposure.map(p=>p.power/p.base*100/5)),
+  speedHigher:pairs.filter(p=>p.speed-p.power>1e-6).length,powerHigher:pairs.filter(p=>p.power-p.speed>1e-6).length,
+  tied:pairs.filter(p=>Math.abs(p.speed-p.power)<=1e-6).length};
+};
+console.log('CANONICAL_CP_PAIRED_EVIDENCE '+JSON.stringify({
+ version:'eq2-canonical-cp-paired-evidence-v1',scope:'SYNTHETIC_5PP_MATCHED_NOMINAL_NOT_ITEM_BUDGET',
+ comparedStats:['speed','abilityPower'],pairedCases:lowSpeed.length,classSpecs:ratingEvidenceGroups.size,
+ byClassSpec:[...ratingEvidenceGroups].map(([key,group])=>({key,cases:group.length,metrics:pricedMetrics.map(metric=>summarizePairedMetric(group,metric))})),
+ weights:null,cp:null,cpApproved:false,canGateContent:false,releaseEnabled:false,
+ blockers:['action-stream paired verified encounters','attainable item-budget comparisons','all ten canonical stats','conditional effects and companion valuation','cross-role and held-out validation']
+}));

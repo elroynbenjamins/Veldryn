@@ -130,3 +130,13 @@ assert.match(cueLayer,/quality==='enhanced'&&!reduced/);
 assert.match(combatReview,/anchors=\{QA_EFFECT_ANCHORS\}/);
 assert.doesNotMatch(renderer,/StyleSheet\.absoluteFillObject/);
 console.log('PASS: fixed positioned stage, enhanced particles, dev-only compact creation demonstration');
+
+
+const introReview=read('src/dev/IntroV2Review.tsx');
+assert.match(introReview,/huntDemo==='idle'&&tutorialSkill/);
+assert.match(introReview,/name=\{tutorialSkill.name\} compact/);
+assert.match(introReview,/See a class skill in action/);
+assert.match(cueLayer,/weaponEffectRunsV2\(shape\)/);
+assert.match(cueLayer,/staticOnly=\{reduced\|\|quality!=='enhanced'\}/);
+assert.match(combatReview,/damageType:'fire'/);
+console.log('PASS: opt-in local tutorial and bounded elemental playback integration');

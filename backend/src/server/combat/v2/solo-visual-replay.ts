@@ -3,6 +3,7 @@
  * returned. Authentication and feature authorization belong to the server host.
  * Keep canonical CombatEvent bytes unchanged (settlement hashes them).
  */
+import type {DamageType} from '../types';
 import type {SoloEncounterPersistenceServiceV2,TrustedSoloIdentityV2} from './solo-encounter-persistence';
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {CLASS_NAMES_V2} from './skill-catalog';
@@ -25,7 +26,8 @@ export async function readSoloVisualReplayV2(
  if(!serverEnabled)throw Error('combat_v2_visual_replay_disabled');
  if(!scope||!id(scope.accountId)||!id(scope.characterId)||!id(scope.encounterId))deny();
  const frozen=Object.freeze({...scope});
- const {snapshot,result}=await solo.replayBound(frozen,true);
+ const damageTypes=new Map<number,DamageType>();
+ const {snapshot,result}=await solo.replayBound(frozen,true,damageTypes);
  if(!snapshot||snapshot.accountId!==frozen.accountId||snapshot.characterId!==frozen.characterId||
   snapshot.encounterId!==frozen.encounterId||!id(snapshot.encounterId)||!int(result?.durationMs)||
   !Array.isArray(result.events)||result.events.length>MAX_EVENTS||
@@ -40,7 +42,7 @@ export async function readSoloVisualReplayV2(
  const aliases=new Map(rawIds.map((actorId,i)=>[actorId,actors[i].id]));
  let last=-1;
  const events=[];
- for(const event of result.events){
+ for(const [index,event] of result.events.entries()){
   if(!event||!int(event.atMs)||event.atMs<last||event.atMs>result.durationMs)deny();
   last=event.atMs;
   if(!allowed.has(event.type))continue;
@@ -48,11 +50,13 @@ export async function readSoloVisualReplayV2(
   const activation=event.type==='passive_trigger'||event.type==='capstone_trigger';
   if(!activation&&!event.targetId)continue;
   if(!activation&&event.type!=='miss'&&!(typeof event.amount==='number'&&Number.isFinite(event.amount)&&event.amount>0))continue;
+  const damageType=damageTypes.get(index);
   events.push({atMs:event.atMs,type:event.type,actorId:aliases.get(event.actorId)!,
    ...(event.targetId?{targetId:aliases.get(event.targetId)!}:{}),
    ...(id(event.abilityId)?{abilityId:event.abilityId}:{}),
    ...(typeof event.amount==='number'&&Number.isFinite(event.amount)&&event.amount>0?{amount:event.amount}:{}),
-   ...(event.type==='damage'&&event.critical===true?{critical:true}:{})});
+   ...(event.type==='damage'&&event.critical===true?{critical:true}:{}),
+   ...((event.type==='damage'||event.type==='dot_tick')&&damageType&&['physical','fire','ice','shadow','arcane','nature','true'].includes(damageType)?{damageType}:{})});
  }
  const body={version:1 as const,encounterId:snapshot.encounterId,focusActorId:'player',actors,events,durationMs:result.durationMs};
  // Revision hashes the public projection only; not raw seed or stored input.

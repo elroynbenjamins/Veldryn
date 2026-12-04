@@ -276,3 +276,40 @@ remaining HP and clipping). Existing engine-backed regression assertions
 were added and the prior test block was moved after its canonical reference
 result declaration. These do not replace full engine, database concurrency,
 CI, native or migration tests.
+
+
+## Concurrent settlement and consolidation follow-up
+
+Supersedes the preceding QA zero-credit reservation policy. An accepted
+pending attempt that settles after another member has already defeated the
+shared boss is marked **voided**, credits zero and restores the reserved
+account chance exactly once. A genuine zero-damage fight against a living
+boss still consumes its attempt. Exact retries read the immutable receipt;
+attempt serial numbers are not reused. Legacy usage above three is retained
+and blocks new reservations, rather than resetting existing usage. These
+are private proposed policies, not activated gameplay changes.
+
+The new `guild-weekly-transaction-review.ts` orchestrates a single locked
+transaction with validated account/week and boss scope, an atomic
+compare-and-write port, readback comparison and detached response. The
+read-only command can retrieve a completed or voided receipt without the
+process-local engine evidence. The port must acquire consistent account/week
+and shared-boss locks, preserve legacy usage, flag pending reservations in
+other encounters, and roll back all changes on failure. No privileged
+database repository or durable engine evidence implementation is supplied.
+
+A disposable globally serialized store exercises duplicate concurrent
+reservation, competing boss settlement, cross-encounter pending guard,
+stale-target refund, legacy over-cap guard, and exact receipt retrieval.
+The focused execution of fetched TypeScript logic with annotations removed
+passed 19 checks with injected mock engine evidence. Added a separate
+engine-backed concurrency regression to the existing hidden Party Event CI
+workflow; its execution has not yet been verified. In-memory serialization
+is not evidence of SQL transaction correctness or crash recovery.
+
+Consolidation: main and this branch had one overlapping modified file
+(`apps/mobile/src/screens/SettingsScreen.tsx`). Restored the branch's file to
+its exact merge-base contents to remove our preview-specific Settings edit
+without overriding main's newer UI. Shared local quality preference and the
+private preview controls remain. Reattach the public Display selector to
+the consolidated settings implementation after review.

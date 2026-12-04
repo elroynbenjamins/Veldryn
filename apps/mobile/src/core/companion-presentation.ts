@@ -7,7 +7,7 @@ import {ITEMS} from '../content/items';
 import {COMBAT_COMPANIONS,combatCompanionDef,visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_STAGE_CAPS,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
 import {monsterMastery,monsterMasteryRankFromKills,monsterMasteryKillsForRank} from './monster-mastery';
 
-export function companionMaterialName(id:string){return ITEMS.find(item=>item.id===id)?.name??id.toLowerCase().replace(/_/g,' ').replace(/^./,s=>s.toUpperCase());}
+export function companionMaterialName(id:string){if(id==='TRIAL_SANCTUARY_MATERIAL')return 'Sanctuary Material';return ITEMS.find(item=>item.id===id)?.name??id.toLowerCase().replace(/_/g,' ').replace(/^./,s=>s.toUpperCase());}
 export type CompanionMaterialSourceTarget=
  |{kind:'combat';id:string;label:string;detail:string;monsterId:string;zoneName:string}
  |{kind:'crafting';id:string;label:string;detail:string;skillId:string}
@@ -25,13 +25,12 @@ export function companionMaterialSourceTargets(id:string):CompanionMaterialSourc
  }
  for(const recipe of RECIPES.filter(row=>row.output.itemId===id))sources.push({kind:'crafting',id:`craft:${recipe.id}`,label:`Craft ${recipe.name}`,detail:`${recipe.skillId.replace(/_/g,' ')} · level ${recipe.level}`,skillId:recipe.skillId});
  for(const node of GATHERING.filter(row=>row.itemId===id))sources.push({kind:'gathering',id:`gather:${node.id}`,label:`Gather at ${node.name}`,detail:`${node.skillId.replace(/_/g,' ')} · level ${node.unlockLevel}`,skillId:node.skillId,nodeId:node.id,zoneId:node.zoneId});
- if(id==='TRIAL_SANCTUARY_MATERIAL')sources.push({kind:'companion',id:'trials:first-clear',label:'Clear Companion Trial bosses',detail:'First-clear Trial boss rewards',section:'Trials'});
+ if(id==='TRIAL_SANCTUARY_MATERIAL')sources.push({kind:'info',id:'exploration:sanctuary-material',label:'Complete Exploration assignments',detail:'Earn Sanctuary Materials through qualifying guaranteed Bondstone rewards.'});
  if(id==='EVENT_BONDBLOOM'){
   sources.push({kind:'events',id:'events:bondbloom',label:'Open the active event',detail:'Event companion acquisition grants a starter Bondbloom bundle'});
-  sources.push({kind:'companion',id:'trials:proving-grounds',label:'Weekly Proving Grounds',detail:'Available while you own an event companion',section:'Trials'});
   sources.push({kind:'events',id:'events:prestige-shop',label:'Event prestige rewards',detail:'Returning events can offer additional Bondbloom'});
  }
- if(!sources.length)sources.push({kind:'companion',id:'expeditions:materials',label:'Check Sanctuary Expeditions',detail:'Assignment rewards or later-region companion content can provide this material',section:'Expeditions'});
+ if(!sources.length)sources.push({kind:'info',id:'exploration:materials',label:'Check Exploration',detail:'Assignment rewards or later-region companion content can provide this material'});
  return sources;
 }
 

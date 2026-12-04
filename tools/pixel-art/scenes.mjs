@@ -1,9 +1,10 @@
 // Biome backdrops and harvest nodes for the gathering scenes. Every painter is deterministic
 // and palette-driven, so a new region is a palette entry rather than a new illustration.
-import {PixelCanvas,dither,noise,mix} from './canvas.mjs';
+import {PixelCanvas,dither,noise,mix,rgba} from './canvas.mjs';
 import {INK} from './gatherer.mjs';
 
 export const SCENE={width:200,height:56,ground:48};
+const rgbaKey=hex=>{const [r,g,b]=rgba(hex);return r<<16|g<<8|b;};
 
 /** Dithered vertical bands between palette stops. */
 function gradient(canvas,y0,y1,stops,x0=0,x1=canvas.width){
@@ -28,6 +29,61 @@ function ridge(canvas,baseY,amplitude,period,phase,color,fillTo,seed=0){
     const y=Math.round(baseY-amplitude*(.55*Math.sin((x+phase)/period)+.3*Math.sin((x+phase*2)/(period*.43))+.15*(noise(Math.floor(x/3),7,seed)-.5)*2));
     for(let yy=y;yy<fillTo;yy++)canvas.set(x,yy,color);
   }
+}
+
+/** A puffy two-tone cloud: lit on top, shaded underneath. */
+function cloud(c,x,y,w,light,shade){
+  c.ellipse(x+w*.3,y,w*.22,2.2,light);c.ellipse(x+w*.55,y-1,w*.26,3,light);c.ellipse(x+w*.78,y,w*.18,2,light);
+  c.rect(Math.round(x+w*.08),y+1,Math.round(w*.84),2,light);
+  c.rect(Math.round(x+w*.14),y+2,Math.round(w*.72),1,shade);
+}
+/** Far peaks with a paler cap, washed toward the sky colour so they sit behind everything. */
+function peaks(c,baseY,color,cap,fillTo,seed){
+  const tri=value=>Math.abs((((value%1)+1)%1)-.5)*2;
+  for(let x=0;x<c.width;x++){
+    const h=9*tri((x+seed*13)/46)+5*tri((x+seed*29)/19)+2*noise(Math.floor(x/2),3,seed),y=Math.round(baseY-h);
+    for(let yy=y;yy<fillTo;yy++)c.set(x,yy,yy-y<2&&h>9?cap:color);
+  }
+}
+/** Grass (or snow, or ash) blades breaking the straight edge of a ground band. */
+function blades(c,x0,x1,topY,light,tip,seed){
+  for(let x=x0;x<x1;x++){
+    const n=noise(x,97,seed);
+    if(n>.58)c.set(x,topY-1,light);
+    if(n>.86)c.set(x,topY-2,tip);
+  }
+}
+/** A stack of cut logs seen end-on. */
+function logPile(c,x,baseY,bark,barkDark,wood,woodDark){
+  for(const [dx,dy] of [[0,0],[6,0],[12,0],[3,-4],[9,-4],[6,-8]]){
+    c.ellipse(x+dx+2.5,baseY+dy-2,2.7,2.3,barkDark);c.ellipse(x+dx+2.5,baseY+dy-2.2,2.4,2,bark);
+    c.ellipse(x+dx+2.5,baseY+dy-2,1.6,1.4,wood);c.set(x+dx+2,baseY+dy-2,woodDark);
+  }
+}
+function stump(c,x,baseY,bark,barkDark,wood,woodDark){
+  c.rect(x,baseY-4,8,5,bark);c.rect(x+6,baseY-4,2,5,barkDark);c.set(x-1,baseY,bark);c.set(x+8,baseY,barkDark);
+  c.ellipse(x+3.5,baseY-5,4,1.6,wood);c.rect(x+2,baseY-5,3,1,woodDark);
+}
+/** An ore cart standing on its rails. */
+function mineCart(c,x,baseY,heap,ore,oreLight){
+  const iron='#4a4f5a',ironLight='#7d8794',ironDark='#2e323a';
+  c.ellipse(x+9,baseY-10,7.5,3,heap);
+  for(const [dx,dy] of [[4,-12],[8,-13],[12,-12],[10,-11],[6,-11]]){c.set(x+dx,baseY+dy,ore);c.set(x+dx+1,baseY+dy,oreLight);}
+  c.rect(x,baseY-9,19,7,iron);c.rect(x,baseY-9,19,1,ironLight);c.rect(x+1,baseY-3,17,1,ironDark);c.rect(x+17,baseY-8,2,6,ironDark);
+  for(const dx of [3,8,13])c.set(x+dx,baseY-6,ironLight);
+  c.rect(x-1,baseY-10,21,1,ironDark);
+  for(const dx of [4,14]){c.ellipse(x+dx,baseY-1,2,2,ironDark);c.set(x+dx,baseY-1,ironLight);}
+}
+function crate(c,x,baseY){
+  const wood='#7d5a38',light='#a67c4e',dark='#4a3524';
+  c.rect(x,baseY-7,9,7,wood);c.rect(x,baseY-7,9,1,light);c.rect(x,baseY-1,9,1,dark);c.rect(x,baseY-7,1,7,dark);c.rect(x+8,baseY-7,1,7,dark);
+  c.line(x+1,baseY-6,x+7,baseY-2,dark);c.set(x+2,baseY-4,light);
+}
+function bucket(c,x,baseY,fish,fishLight){
+  const wood='#8a5f38',light='#b98b52',dark='#5a3c22',band='#9aa7b4';
+  c.rect(x+2,baseY-9,1,3,fish);c.set(x+1,baseY-10,fish);c.set(x+3,baseY-10,fishLight);
+  c.rect(x,baseY-6,7,6,wood);c.rect(x,baseY-6,2,6,light);c.rect(x+5,baseY-6,2,6,dark);c.rect(x,baseY-5,7,1,band);c.rect(x,baseY-2,7,1,band);
+  c.rect(x+1,baseY-7,5,1,dark);
 }
 
 // ---------------------------------------------------------------- biome palettes
@@ -90,13 +146,18 @@ export function caveBackground(biome){
     }
     x+=width+Math.floor(noise(x,11,3)*5);
   }
-  // Crystal clusters growing from the wall (their glints are animated at runtime).
+  // Crystal clusters growing from the wall (their glints are animated at runtime), each lighting the rock around it.
   for(const [x,y] of CAVE_CRYSTALS){
+    glow(c,x+1,y-1,8,mix(p.wall,p.crystal,.3),.5);glow(c,x+1,y-1,4,mix(p.wall,p.crystal,.55),.6);
+    c.rect(x-3,y-1,1,2,p.crystal);c.set(x-3,y-2,p.crystalLight);c.rect(x+5,y,1,1,p.crystal);
     c.rect(x,y-3,2,4,p.crystal);c.rect(x,y-3,1,3,p.crystalLight);c.rect(x+2,y-1,2,2,p.crystal);c.set(x-1,y,p.crystal);c.set(x+3,y-2,p.crystalLight);
   }
   if(biome!=='frostmarch'){
     // Timber shoring: two posts and a lintel.
-    const timber='#5a4028',timberLight='#7d5a38',timberDark='#3a2818';
+    const timber='#5a4028',timberLight='#7d5a38',timberDark='#3a2818',voidDark=mix(p.wallDark,INK,.6);
+    // The shored opening is a real tunnel mouth: dark, with the faintest light far down it.
+    for(let y=14;y<floorY;y++)for(let x=159;x<180;x++)c.set(x,y,dither(x,y,.2+.5*Math.abs(x-169.5)/10.5)?p.wallDark:voidDark);
+    glow(c,170,floorY-4,5,mix(voidDark,p.lamp,.35),.5);
     for(const x of [156,180]){c.rect(x,14,3,floorY-14,timber);c.rect(x,14,1,floorY-14,timberLight);c.rect(x+2,14,1,floorY-14,timberDark);}
     c.rect(152,11,35,3,timber);c.rect(152,11,35,1,timberLight);c.rect(152,13,35,1,timberDark);
     c.line(159,22,165,14,timberDark);c.line(179,22,173,14,timberDark);
@@ -113,6 +174,11 @@ export function caveBackground(biome){
   for(let x=0;x<W;x++)if(noise(x,30,7)>.55)c.set(x,floorY+1,p.floorLight);
   speckle(c,0,floorY+2,W,SCENE.height,p.floorDark,.2,8);speckle(c,0,floorY+3,W,SCENE.height,p.floorLight,.05,9);
   gradient(c,SCENE.height-3,SCENE.height,[p.floor,p.floorDark]);
+  // Cart rails run the length of the gallery, with an ore cart parked by the lamp and a supply crate.
+  for(let x=2;x<W;x+=7)c.rect(x,floorY+3,3,3,mix(p.floorDark,'#4a3524',.6));
+  c.rect(0,floorY+4,W,1,'#6d7682');for(let x=0;x<W;x++)if(noise(x,33,5)>.7)c.set(x,floorY+4,'#a9b6c2');
+  mineCart(c,6,floorY+4,p.floorDark,p.crystal,p.crystalLight);
+  crate(c,50,floorY+1);c.line(60,floorY,64,floorY-9,'#8a5f38');c.rect(62,floorY-10,5,1,'#9aa7b4');c.set(61,floorY-9,'#9aa7b4');c.set(67,floorY-9,'#9aa7b4');
   // Loose rubble.
   for(let i=0;i<9;i++){
     const x=6+Math.floor(noise(i,40,2)*(W-12)),y=floorY+2+Math.floor(noise(i,41,2)*4);
@@ -133,6 +199,7 @@ function roundTree(c,x,baseY,height,width,trunk,leaf,leafDark){
   c.rect(x,baseY-Math.floor(height*.45),2,Math.floor(height*.45),trunk);
   c.ellipse(x+1,baseY-height*.62,width/2,height*.42,leafDark);
   c.ellipse(x,baseY-height*.68,width/2-1.5,height*.32,leaf);
+  if(width>=12)c.ellipse(x-1,baseY-height*.76,Math.max(1,width/2-4),height*.13,mix(leaf,'#ffffff',.2));
 }
 function pine(c,x,baseY,height,width,trunk,leaf,snow){
   c.rect(x,baseY-3,2,3,trunk);
@@ -163,8 +230,10 @@ export function forestBackground(biome){
   if(biome==='ashlands')glow(c,150,30,22,'#f08a4a',.7);
   if(biome==='asterfall'||biome==='frostmarch'){
     // Soft clouds.
-    for(const [x,y,w] of [[28,8,16],[92,5,12],[160,10,18]]){c.rect(x,y,w,2,'#ffffff');c.rect(x+2,y-1,w-5,1,'#ffffff');}
+    for(const [x,y,w] of [[24,8,20],[92,5,15],[158,10,24]])cloud(c,x,y,w,'#ffffff',mix(p.skyTop,'#ffffff',.55));
   }
+  const haze=mix(p.skyBottom,p.far,.42);
+  peaks(c,27,haze,biome==='ashlands'?mix(haze,'#f08a4a',.35):mix(haze,'#ffffff',.6),groundY,biome.length);
   ridge(c,30,5,31,0,p.far,groundY,1);
   if(biome==='sunscar'){
     ridge(c,36,4,23,40,p.mid,groundY,2);ridge(c,41,3,17,90,p.near,groundY,3);
@@ -184,6 +253,7 @@ export function forestBackground(biome){
   for(let x=0;x<W;x++){c.set(x,groundY,p.groundLight);if(noise(x,60,6)>.5)c.set(x,groundY+1,p.groundLight);}
   speckle(c,0,groundY+2,W,SCENE.height,p.groundDark,.16,12);
   gradient(c,SCENE.height-4,SCENE.height,[p.ground,p.groundDark]);
+  blades(c,0,W,groundY,p.groundLight,p.tuft,23);
   // Worn footpath where the gatherer works.
   for(let x=62;x<120;x++)for(let y=groundY+3;y<groundY+7;y++)if(dither(x,y,.42))c.set(x,y,p.dirt);
   // Tufts, flowers and undergrowth.
@@ -195,6 +265,19 @@ export function forestBackground(biome){
   for(const [x,w] of [[4,15],[168,20],[142,10]]){
     c.ellipse(x+w/2,groundY-1,w/2,4,p.near);c.ellipse(x+w/2-1,groundY-2,w/2-2,2.6,p.mid);
     if(biome==='frostmarch')c.rect(Math.round(x+w/4),groundY-5,Math.round(w/2),1,p.groundLight);
+  }
+  // The day's work: a stack of cut logs, an old stump, and whatever grows in the litter.
+  const bark=mix(p.dirt,INK,.12),barkDark=mix(p.dirt,INK,.45),heart=mix(p.dirt,'#f6e0b0',.72),heartDark=mix(p.dirt,'#f6e0b0',.4);
+  logPile(c,28,groundY+4,bark,barkDark,heart,heartDark);
+  stump(c,134,groundY+3,bark,barkDark,heart,heartDark);
+  if(biome==='frostmarch'){c.rect(29,groundY-6,14,1,p.groundLight);c.rect(135,groundY-3,6,1,p.groundLight);}
+  if(biome==='asterfall')for(const [x,y] of [[20,groundY+4],[56,groundY+5],[150,groundY+5],[188,groundY+3]]){c.rect(x,y-1,3,1,'#d8473c');c.set(x+1,y-2,'#d8473c');c.set(x,y-1,'#ffffff');c.set(x+1,y,'#f0e6d0');}
+  for(const [x,y] of [[12,groundY+6],[118,groundY+6],[160,groundY+4],[70,groundY+7]]){c.rect(x,y,3,2,mix(p.groundDark,'#8b95a3',.6));c.rect(x,y,2,1,mix(p.groundLight,'#c4ccd6',.6));}
+  // A dark fringe along the bottom edge frames the scene and pushes the ground back.
+  const fringe=mix(p.groundDark,INK,.3);
+  for(let x=0;x<W;x++){
+    const edge=Math.max(0,1-Math.min(x,W-1-x)/34),h=Math.floor(noise(x,95,19)*2.4+edge*3.2);
+    if(h>0)c.rect(x,SCENE.height-h,1,h,fringe);
   }
   return c;
 }
@@ -210,13 +293,15 @@ export function watersideBackground(biome,cave=false){
       for(let i=0;i<width;i++)c.rect(x+i,0,1,Math.round(length*(1-Math.abs(i-(width-1)/2)/((width+1)/2)))+2,cavePalette.wallDark);
       x+=width+Math.floor(noise(x,11,41)*5);
     }
-    for(let i=0;i<6;i++){const x=12+Math.floor(noise(i,20,42)*(W-24)),y=10+Math.floor(noise(i,21,42)*12);c.set(x,y,cavePalette.crystal);c.set(x,y-1,cavePalette.crystalLight);c.set(x+1,y,cavePalette.crystal);}
+    for(let i=0;i<6;i++){const x=12+Math.floor(noise(i,20,42)*(W-24)),y=10+Math.floor(noise(i,21,42)*12);glow(c,x,y,5,mix(cavePalette.wall,cavePalette.crystal,.4),.5);c.rect(x,y-2,1,2,cavePalette.crystal);c.set(x-1,y,cavePalette.crystal);c.set(x,y,cavePalette.crystal);c.set(x,y-1,cavePalette.crystalLight);c.set(x+1,y,cavePalette.crystal);}
     ridge(c,horizon-2,2,13,5,cavePalette.wallDark,horizon+1,43);
   }else{
     gradient(c,0,horizon,[p.skyTop,p.skyBottom,p.skyBottom]);
     if(biome==='sunscar'){c.ellipse(156,10,5,5,'#fff4c8');c.ellipse(156,10,3,3,'#ffffff');}
     if(biome==='ashlands')glow(c,150,24,20,'#f08a4a',.7);
-    if(biome==='asterfall'||biome==='frostmarch')for(const [x,y,w] of [[34,7,15],[110,4,11],[168,9,16]]){c.rect(x,y,w,2,'#ffffff');c.rect(x+2,y-1,w-5,1,'#ffffff');}
+    if(biome==='asterfall'||biome==='frostmarch')for(const [x,y,w] of [[30,7,20],[108,4,14],[166,9,22]])cloud(c,x,y,w,'#ffffff',mix(p.skyTop,'#ffffff',.55));
+    const haze=mix(p.skyBottom,p.far,.42);
+    peaks(c,horizon-7,haze,biome==='ashlands'?mix(haze,'#f08a4a',.35):mix(haze,'#ffffff',.6),horizon+1,biome.length+3);
     ridge(c,horizon-6,5,29,10,p.far,horizon+1,44);
     if(biome==='frostmarch')for(let i=0;i<11;i++){const x=6+i*18+Math.floor(noise(i,1,45)*8);pine(c,x,horizon,9+Math.floor(noise(i,2,45)*5),8,'#4a3a30',p.farDark,'#ffffff');}
     else if(biome==='sunscar')for(const x of [20,64,128,180])acacia(c,x,horizon,9,11,'#7a5230',p.reed,p.farDark);
@@ -224,7 +309,16 @@ export function watersideBackground(biome,cave=false){
     else for(let i=0;i<13;i++){const x=4+i*16+Math.floor(noise(i,1,46)*7);roundTree(c,x,horizon,9+Math.floor(noise(i,2,46)*5),10,'#5a4630',p.farDark,p.far);}
   }
   // Water: bright at the horizon, deep in the foreground.
+  const shore=cave?null:Array.from({length:10},(_,dy)=>Array.from({length:W},(_,x)=>c.get(x,horizon-1-dy)));
+  const sky=cave?null:rgbaKey(p.skyBottom),skyTop=cave?null:rgbaKey(p.skyTop);
   gradient(c,horizon,SCENE.height,[p.waterFar,p.water,p.water,p.waterDeep]);
+  // The far shore mirrored in the shallows, breaking up as it nears the viewer.
+  if(shore)for(let dy=0;dy<10;dy++)for(let x=0;x<W;x++){
+    const pixel=shore[dy][x],key=pixel[0]<<16|pixel[1]<<8|pixel[2];
+    if(key===sky||key===skyTop||key===0xffffff||!pixel[3])continue;
+    const y=horizon+2+dy,sx=x+((dy>>1)%2);
+    if(dither(sx,y,.82-dy*.075))c.set(sx,y,mix(pixel,p.water,.5+dy*.03));
+  }
   const horizonLight=biome==='ashlands'?mix(p.waterFar,p.waterLight,.45):p.waterLight;
   c.rect(0,horizon,W,1,horizonLight);
   for(let x=0;x<W;x++)if(noise(x,80,14)>.6)c.set(x,horizon+1,horizonLight);
@@ -232,6 +326,15 @@ export function watersideBackground(biome,cave=false){
   for(let i=0;i<16;i++){
     const y=horizon+3+Math.floor(noise(i,81,15)*(SCENE.height-horizon-6)),x=96+Math.floor(noise(i,82,15)*(W-104));
     c.rect(x,y,3+Math.floor(noise(i,83,15)*5),1,mix(p.water,p.waterLight,.45));
+  }
+  // Slow troughs between the light streaks give the surface some swell.
+  for(let i=0;i<12;i++){
+    const y=horizon+6+Math.floor(noise(i,84,25)*(SCENE.height-horizon-9)),x=100+Math.floor(noise(i,85,25)*(W-110)),w=4+Math.floor((y-horizon)/5)+Math.floor(noise(i,86,25)*4);
+    c.rect(x,y,w,1,mix(p.water,p.waterDeep,.6));c.rect(x+1,y-1,Math.max(2,w-3),1,mix(p.water,p.waterLight,.3));
+  }
+  if(!cave&&(biome==='asterfall'||biome==='sunscar'))for(const [x,y,flower] of [[134,39,1],[188,38,0],[150,52,1],[110,53,0]]){
+    c.rect(x,y,5,2,p.reed);c.rect(x+1,y-1,3,1,p.reed);c.rect(x+1,y,2,1,mix(p.reed,p.bankLight,.6));c.set(x+4,y,p.waterDeep);
+    if(flower){c.set(x+2,y-1,'#ffd6e6');c.set(x+3,y-2,'#ffffff');}
   }
   // Rocks breaking the surface.
   for(const [x,y,w] of [[158,35,9],[176,41,6]]){
@@ -247,6 +350,10 @@ export function watersideBackground(biome,cave=false){
   speckle(c,0,bankTop+5,86,SCENE.height,mix(p.bankDark,INK,.3),.12,16);
   speckle(c,0,bankTop+2,86,bankTop+5,p.bankLight,.2,17);
   for(let x=86;x<106;x++){const slope=Math.round(Math.pow((x-86)/18,1.7)*16);c.set(x,bankTop+slope+ (x>100?1:0),p.waterLight);}
+  blades(c,0,86,bankTop,p.bankLight,mix(p.bankLight,'#ffffff',.25),27);
+  // A bucket for the catch and a mooring post make the bank a place someone fishes from.
+  bucket(c,38,bankTop+1,p.rockLight,'#ffffff');
+  c.rect(24,bankTop-9,3,10,'#6b4c30');c.rect(24,bankTop-9,1,10,'#8a6844');c.rect(23,bankTop-10,5,1,'#4a3524');c.rect(24,bankTop-6,3,1,'#d6c08a');c.line(27,bankTop-5,31,bankTop-1,'#d6c08a');
   // Reeds at the water's edge.
   for(const [x,h] of [[92,9],[95,12],[98,8],[102,10],[10,7],[14,10]]){
     const base=x<86?bankTop:bankTop+Math.round(Math.pow((x-86)/18,1.7)*16);
@@ -378,4 +485,59 @@ export function splashFrames(){
     ['.x......x.','..........','x........x','..........','..........','..........'],
   ];
   return rows.map(frame=>{const c=new PixelCanvas(10,6);c.stamp(0,0,frame,{x:[255,255,255,255]});return c;});
+}
+
+// ---------------------------------------------------------------- gathering effects
+const WHITE=(alpha=255)=>[255,255,255,alpha];
+const polar=(cx,cy,radius,degrees)=>[cx+Math.cos(degrees*Math.PI/180)*radius,cy+Math.sin(degrees*Math.PI/180)*radius];
+
+/** The flash where a tool bites: a hot core that breaks into rays, then stray sparks. Tinted at runtime. */
+export function impactSparkFrames(){
+  return [0,1,2,3].map(frame=>{
+    const c=new PixelCanvas(16,16),C=8;
+    if(frame===0){c.ellipse(C,C,2,2,WHITE());for(let ray=0;ray<4;ray++){const [x,y]=polar(C,C,4,ray*90+45);c.line(C,C,x,y,WHITE());}}
+    if(frame===1){
+      c.ellipse(C,C,1.2,1.2,WHITE());
+      for(let ray=0;ray<8;ray++){const long=ray%2===0,[x0,y0]=polar(C,C,3,ray*45+20),[x1,y1]=polar(C,C,long?7:5,ray*45+20);c.line(x0,y0,x1,y1,WHITE());}
+    }
+    if(frame===2){
+      for(let ray=0;ray<4;ray++){const [x0,y0]=polar(C,C,5,ray*90+20),[x1,y1]=polar(C,C,7,ray*90+20);c.line(x0,y0,x1,y1,WHITE(230));}
+      for(let dot=0;dot<4;dot++){const [x,y]=polar(C,C,6,dot*90+65);c.set(x,y,WHITE(230));}
+    }
+    if(frame===3)for(let dot=0;dot<4;dot++){const [x,y]=polar(C,C,7,dot*90+20);c.set(x,y,WHITE(150));}
+    return c;
+  });
+}
+/** A low puff of dust or sawdust that swells, lifts and breaks up. Tinted at runtime. */
+export function dustPuffFrames(){
+  const radius=[1.6,2.4,2.9,2.6],keep=[1,1,.7,.36],alpha=[230,210,180,130];
+  return radius.map((r,frame)=>{
+    const puff=new PixelCanvas(22,10),c=new PixelCanvas(22,10);
+    for(const [x,y,scale] of [[6,7,.9],[11,6,1.1],[16,7,.9],[9,8,.7],[13,8,.7]])puff.ellipse(x+(x-11)*frame*.16,y-frame*.8,r*scale,r*scale*.8,WHITE());
+    for(let y=0;y<10;y++)for(let x=0;x<22;x++)if(puff.alpha(x,y)&&dither(x,y,keep[frame]))c.set(x,y,WHITE(alpha[frame]));
+    return c;
+  });
+}
+/** A four-point glint: ore catching the light, a prize landing, a fish flashing. Tinted at runtime. */
+export function twinkleFrames(){
+  return [[0,255],[1,255],[3,255],[2,200],[1,140]].map(([size,alpha])=>{
+    const c=new PixelCanvas(7,7);
+    c.rect(3-size,3,size*2+1,1,WHITE(alpha));c.rect(3,3-size,1,size*2+1,WHITE(alpha));
+    if(size===3)for(const [x,y] of [[2,2],[4,2],[2,4],[4,4]])c.set(x,y,WHITE(170));
+    return c;
+  });
+}
+/** A fish idling under the surface. Dark and translucent so it sits inside any water palette. */
+export function fishShadowFrames(){
+  return [0,1].map(frame=>{
+    const c=new PixelCanvas(14,6),shade=[12,26,44,92];
+    c.ellipse(5,3,4.4,1.7,shade);
+    for(const [x,y] of frame?[[10,3],[11,2],[11,3],[12,1],[12,2]]:[[10,3],[11,3],[11,4],[12,4],[12,5]])c.set(x,y,shade);
+    return c;
+  });
+}
+/** A distant bird, two wing beats. */
+export function birdFrames(){
+  const rows=[['x.....x','.xx.xx.','...x...','.......'],['.......','..xxx..','xx.x.xx','.......']];
+  return rows.map(frame=>{const c=new PixelCanvas(7,4);c.stamp(0,0,frame,{x:[38,42,56,235]});return c;});
 }

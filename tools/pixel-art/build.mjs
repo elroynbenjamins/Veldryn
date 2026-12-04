@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {sheet} from './canvas.mjs';
-import {miningFrames,choppingFrames,fishingFrames} from './gatherer.mjs';
-import {BIOMES,CAVE_CRYSTALS,ORES,ROCK,SCENE,TREE,WOODS,caveBackground,forestBackground,logPiece,oreChunk,oreRock,rippleFrames,splashFrames,tree,watersideBackground} from './scenes.mjs';
+import {FALLBACK_FISH,FISH,miningFrames,choppingFrames,fishSprite,fishingFrames} from './gatherer.mjs';
+import {BIOMES,CAVE_CRYSTALS,ORES,ROCK,SCENE,TREE,WOODS,birdFrames,caveBackground,dustPuffFrames,fishShadowFrames,forestBackground,impactSparkFrames,logPiece,oreChunk,oreRock,rippleFrames,splashFrames,tree,twinkleFrames,watersideBackground} from './scenes.mjs';
 import {FX_SHEETS,arrow} from './fx.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -56,7 +56,7 @@ push(``);
 push(`export const GATHERER_SHEETS={`);
 push(`  mining:${clip('gatherer-mine',mine.frames,mine.durationsMs,mine.frame,`,impactFrame:${mine.impactFrame}`)},`);
 push(`  woodcutting:${clip('gatherer-chop',chop.frames,chop.durationsMs,chop.frame,`,impactFrame:${chop.impactFrame}`)},`);
-push(`  fishingCast:${clip('gatherer-fish-cast',fishing.cast.frames,fishing.cast.durationsMs,fishing.frame)},`);
+push(`  fishingCast:${clip('gatherer-fish-cast',fishing.cast.frames,fishing.cast.durationsMs,fishing.frame,`,landFrame:${fishing.cast.landFrame}`)},`);
 push(`  fishingWait:${clip('gatherer-fish-wait',fishing.wait.frames,fishing.wait.durationsMs,fishing.frame)},`);
 push(`  fishingPull:${clip('gatherer-fish-pull',fishing.pull.frames,fishing.pull.durationsMs,fishing.frame)},`);
 push(`} as const;`);
@@ -69,6 +69,10 @@ push(`  rock:{left:${rockLeft},top:${rockTop},width:${ROCK.width},height:${ROCK.
 push(`  tree:{left:${treeLeft},top:${treeTop},width:${TREE.width},height:${TREE.height}},`);
 push(`  fishing:{left:${fishLeft},top:${fishTop}},`);
 push(`  bobber:{x:${fishLeft+fishing.bobber[0]},y:${fishTop+fishing.bobber[1]}},`);
+push(`  /** Where the line ends on each frame of the catch clip; null while the fish is still under water. */`);
+push(`  catchHooks:[${fishing.pull.hooks.map(hook=>hook?`{x:${fishLeft+hook[0]},y:${fishTop+hook[1]}}`:'null').join(',')}],`);
+push(`  /** Left edge of the gatherer's boots and the ground row they stand on. */`);
+push(`  feet:{swing:{x:${swingLeft+15},y:${groundY}},fishing:{x:${fishLeft+15},y:${bankTop}}},`);
 push(`  waterTop:28,`);
 push(`  caveLamp:{x:40,y:30},`);
 push(`  caveCrystals:[${CAVE_CRYSTALS.map(([x,y])=>`{x:${x},y:${y-3}}`).join(',')}],`);
@@ -104,6 +108,27 @@ for(const [id,wood] of Object.entries(WOODS))push(`  ${id}:{biome:'${wood.biome}
 push(`};`);
 push(`export const CHUNK_SIZE={width:10,height:10} as const;`);
 push(`export const LOG_SIZE={width:13,height:9} as const;`);
+push(``);
+
+// ------------------------------------------------------------------ the catch
+const fishEntry=(name,spec)=>{const sprite=fishSprite(spec);return `{source:${emit(name,sprite)},width:${sprite.width},height:${sprite.height}}`;};
+push(`/** Each fish hangs head-up from the hook at its own size and in its own colours. */`);
+push(`export const FISH_CATCHES:Record<string,{source:ImageSourcePropType;width:number;height:number}>={`);
+for(const [id,spec] of Object.entries(FISH))push(`  ${id}:${fishEntry(`fish-${kebab(id)}`,spec)},`);
+push(`};`);
+push(`export const FALLBACK_FISH_CATCH=${fishEntry('fish-generic',FALLBACK_FISH)};`);
+push(``);
+
+// ------------------------------------------------------------------ gathering effects
+const fx=(name,frames,durationsMs)=>clip(name,frames,durationsMs,{width:frames[0].width,height:frames[0].height});
+push(`/** White sheets are tinted at runtime; the shadow and bird sheets carry their own colour. */`);
+push(`export const GATHER_FX={`);
+push(`  spark:${fx('fx-impact-spark',impactSparkFrames(),[50,60,70,80])},`);
+push(`  dust:${fx('fx-dust-puff',dustPuffFrames(),[80,110,140,170])},`);
+push(`  twinkle:${fx('fx-twinkle',twinkleFrames(),[60,70,110,80,70])},`);
+push(`  fishShadow:${fx('fx-fish-shadow',fishShadowFrames(),[220,220])},`);
+push(`  bird:${fx('fx-bird',birdFrames(),[170,170])},`);
+push(`} as const;`);
 push(``);
 
 // ------------------------------------------------------------------ water effects

@@ -10,11 +10,11 @@ export const PIXEL_UNIT=2;
 export const PIXEL_SCENE={width:200,height:56,ground:48} as const;
 
 export const GATHERER_SHEETS={
-  mining:{source:require('../../assets/pixel-scenes-v1/gatherer-mine.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[230,170,70,120,120,210],impactFrame:3},
-  woodcutting:{source:require('../../assets/pixel-scenes-v1/gatherer-chop.png'),frameWidth:48,frameHeight:40,frames:6,durationsMs:[260,190,70,140,140,220],impactFrame:3},
-  fishingCast:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-cast.png'),frameWidth:80,frameHeight:48,frames:4,durationsMs:[220,90,150,240]},
-  fishingWait:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-wait.png'),frameWidth:80,frameHeight:48,frames:4,durationsMs:[800,800,800,800]},
-  fishingPull:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-pull.png'),frameWidth:80,frameHeight:48,frames:4,durationsMs:[230,170,220,320]},
+  mining:{source:require('../../assets/pixel-scenes-v1/gatherer-mine.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[150,90,190,60,110,90,110,160],impactFrame:4},
+  woodcutting:{source:require('../../assets/pixel-scenes-v1/gatherer-chop.png'),frameWidth:48,frameHeight:40,frames:8,durationsMs:[170,100,200,60,130,90,120,170],impactFrame:4},
+  fishingCast:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-cast.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[170,150,80,130,150,220],landFrame:4},
+  fishingWait:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-wait.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[800,700,700,800,260,700]},
+  fishingPull:{source:require('../../assets/pixel-scenes-v1/gatherer-fish-pull.png'),frameWidth:80,frameHeight:48,frames:6,durationsMs:[160,110,130,170,200,330]},
 } as const;
 
 export const GATHERING_LAYOUT={
@@ -25,6 +25,10 @@ export const GATHERING_LAYOUT={
   tree:{left:82,top:-5,width:46,height:54},
   fishing:{left:52,top:3},
   bobber:{x:118,y:45},
+  /** Where the line ends on each frame of the catch clip; null while the fish is still under water. */
+  catchHooks:[null,{x:116,y:36},{x:109,y:27},{x:93,y:16},{x:86,y:20},{x:86,y:21}],
+  /** Left edge of the gatherer's boots and the ground row they stand on. */
+  feet:{swing:{x:79,y:48},fishing:{x:67,y:40}},
   waterTop:28,
   caveLamp:{x:40,y:30},
   caveCrystals:[{x:26,y:14},{x:74,y:9},{x:134,y:17},{x:168,y:27}],
@@ -65,6 +69,31 @@ export const WOOD_NODES:Record<string,{biome:PixelBiome;tree:ImageSourcePropType
 };
 export const CHUNK_SIZE={width:10,height:10} as const;
 export const LOG_SIZE={width:13,height:9} as const;
+
+/** Each fish hangs head-up from the hook at its own size and in its own colours. */
+export const FISH_CATCHES:Record<string,{source:ImageSourcePropType;width:number;height:number}>={
+  MEADOW_PERCH:{source:require('../../assets/pixel-scenes-v1/fish-meadow-perch.png'),width:11,height:13},
+  SILVERFIN:{source:require('../../assets/pixel-scenes-v1/fish-silverfin.png'),width:10,height:12},
+  RIVER_EEL:{source:require('../../assets/pixel-scenes-v1/fish-river-eel.png'),width:9,height:20},
+  ROOTSTREAM_TROUT:{source:require('../../assets/pixel-scenes-v1/fish-rootstream-trout.png'),width:11,height:15},
+  OATHSCALE_PIKE:{source:require('../../assets/pixel-scenes-v1/fish-oathscale-pike.png'),width:11,height:20},
+  CAVE_LOACH:{source:require('../../assets/pixel-scenes-v1/fish-cave-loach.png'),width:9,height:14},
+  CROWN_CARP:{source:require('../../assets/pixel-scenes-v1/fish-crown-carp.png'),width:13,height:18},
+  OASIS_CARP:{source:require('../../assets/pixel-scenes-v1/fish-oasis-carp.png'),width:12,height:16},
+  GLASSFIN:{source:require('../../assets/pixel-scenes-v1/fish-glassfin.png'),width:11,height:14},
+  ICEFIN:{source:require('../../assets/pixel-scenes-v1/fish-icefin.png'),width:11,height:16},
+  EMBERFIN:{source:require('../../assets/pixel-scenes-v1/fish-emberfin.png'),width:12,height:19},
+};
+export const FALLBACK_FISH_CATCH={source:require('../../assets/pixel-scenes-v1/fish-generic.png'),width:10,height:12};
+
+/** White sheets are tinted at runtime; the shadow and bird sheets carry their own colour. */
+export const GATHER_FX={
+  spark:{source:require('../../assets/pixel-scenes-v1/fx-impact-spark.png'),frameWidth:16,frameHeight:16,frames:4,durationsMs:[50,60,70,80]},
+  dust:{source:require('../../assets/pixel-scenes-v1/fx-dust-puff.png'),frameWidth:22,frameHeight:10,frames:4,durationsMs:[80,110,140,170]},
+  twinkle:{source:require('../../assets/pixel-scenes-v1/fx-twinkle.png'),frameWidth:7,frameHeight:7,frames:5,durationsMs:[60,70,110,80,70]},
+  fishShadow:{source:require('../../assets/pixel-scenes-v1/fx-fish-shadow.png'),frameWidth:14,frameHeight:6,frames:2,durationsMs:[220,220]},
+  bird:{source:require('../../assets/pixel-scenes-v1/fx-bird.png'),frameWidth:7,frameHeight:4,frames:2,durationsMs:[170,170]},
+} as const;
 
 export const WATER_FX={
   ripple:{source:require('../../assets/pixel-scenes-v1/fx-ripple.png'),frameWidth:20,frameHeight:8,frames:4,durationsMs:[260,260,260,300]},

@@ -7,6 +7,7 @@ import {itemRarity,rarityMeta,type ItemRarity} from '../core/item-rarity';
 import {equipmentArtworkScaleBySet,equipmentArtworkSetByItemId,equipmentSheetBySet} from '../theme/equipment-assets';
 import {hasStarterWeaponArtwork,StarterWeaponArtwork} from './StarterWeaponArtwork';
 import {EQUIPMENT_ATLAS_COLUMNS,EQUIPMENT_ATLAS_ROWS,equipmentArtworkLayout} from '../core/equipment-artwork-layout';
+import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
 
 const slots=['helmet','chest','gloves','legs','boots','weapon','offhand','cape','amulet','ring'] as const;
 // Replacement atlases use one shared 5 × 2 grid: 960 × 384, or square cells.
@@ -23,15 +24,17 @@ export function equipmentSheetCellAspect(sheet:ImageSourcePropType){
 
 export function hasEquipmentArtwork(item:ItemDef){
   const setId=equipmentArtworkSetByItemId[item.id];
-  return hasStarterWeaponArtwork(item.id)||Boolean(setId&&equipmentSheetBySet[setId]&&item.slot&&slots.includes(item.slot as typeof slots[number]));
+  return Boolean(equipmentV2WeaponArtworkSource(item.id))||hasStarterWeaponArtwork(item.id)||Boolean(setId&&equipmentSheetBySet[setId]&&item.slot&&slots.includes(item.slot as typeof slots[number]));
 }
 
 export function EquipmentArtwork({item,rarity,compact=false,framed=true,size:requestedSize}:{item:ItemDef;rarity?:ItemRarity;compact?:boolean;framed?:boolean;size?:number}){
  const language=useGameLanguage(),tr=(source:string,params?:Record<string,string|number>)=>visualText(language,source,params);
   const meta=rarityMeta(rarity??itemRarity(item)),size=requestedSize??(compact?48:64);
+  const weaponArt=equipmentV2WeaponArtworkSource(item.id);
   const setId=equipmentArtworkSetByItemId[item.id],sheet=setId?equipmentSheetBySet[setId]:undefined;
   const slotIndex=item.slot?slots.indexOf(item.slot as typeof slots[number]):-1;
   const frameStyle={width:size,height:size,borderColor:meta.color,borderWidth:framed?meta.borderWidth:0,backgroundColor:framed?meta.surface:'transparent'};
+  if(weaponArt)return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><Image source={weaponArt} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/></View>;
   if(hasStarterWeaponArtwork(item.id))return <View accessibilityLabel={tr('{name} equipment artwork',{name:item.name})} style={[s.frame,frameStyle]}><StarterWeaponArtwork itemId={item.id} size={size}/></View>;
   const crop=sheet?equipmentArtworkLayout(slotIndex,size,equipmentSheetCellAspect(sheet),setId?equipmentArtworkScaleBySet[setId]:undefined):null;
   if(sheet&&crop){

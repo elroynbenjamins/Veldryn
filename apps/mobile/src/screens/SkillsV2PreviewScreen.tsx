@@ -25,6 +25,7 @@ import {reviewMobileLayoutV2} from '../core/mobile-layout-v2-review';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
+import {CombatGlyph} from '../components/CombatGlyph';
 
 type Tab='overview'|'skills'|'talents'|'builds';
 type Draft={
@@ -201,7 +202,7 @@ export function SkillsV2PreviewScreen({
     <View style={s.iconSquare}><Text style={s.iconText}>{String(index+1).padStart(2,'0')}</Text></View>
     <View style={s.flex}>
      <Text style={s.skillName}>{skill.name}</Text>
-     <Text style={s.subtitle}>Base {skill.cooldownSeconds}s cooldown · {unlocked?'Available':'Unlocks Lv '+UNLOCK_SKILL[index]}</Text>
+     <View style={s.timingRow}><CombatGlyph kind="cooldown" size={17}/><Text style={s.subtitle}>Base {skill.cooldownSeconds}s cooldown · {unlocked?'Available':'Unlocks Lv '+UNLOCK_SKILL[index]}</Text></View>
     </View>
     <Text style={[s.stateText,{color:equipped?C.good:C.muted}]}>{equipped?'EQUIPPED':unlocked?'VIEW':'LOCKED'}</Text>
    </Pressable>
@@ -244,7 +245,7 @@ export function SkillsV2PreviewScreen({
       style={[s.slotRow,selectedSlot===i&&s.selectedSlot]}>
       <Text style={s.slotNumber}>{i+1}</Text>
       <View style={s.flex}><Text style={s.skillName}>{skill?.name??'Empty slot'}</Text>
-       <Text style={s.mutedSmall}>{skill?skill.variants[draft.variants[index!]??0]+' · base '+skill.cooldownSeconds+'s':'Choose a skill'}</Text>
+       {skill?<View style={s.timingRow}><CombatGlyph kind="cooldown" size={15}/><Text style={s.mutedSmall}>{skill.variants[draft.variants[index!]??0]+' · base '+skill.cooldownSeconds+'s'}</Text></View>:<Text style={s.mutedSmall}>Choose a skill</Text>}
       </View><Text style={s.mutedSmall}>Edit</Text>
     </Pressable>;
    })}
@@ -375,7 +376,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  detail:{gap:6,borderTopWidth:1,borderColor:C.line,paddingTop:8},
  variantChoice:{gap:4,paddingBottom:7,borderBottomWidth:1,borderColor:C.line},
  fieldLabel:{...typography.caption,fontWeight:'700',color:C.accent},
- row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},
+ row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},timingRow:{flexDirection:'row',gap:5,alignItems:'center',flexWrap:'wrap'},
  slotChip:{flex:1,minWidth:100},
  pointCount:{...typography.bodyStrong,color:C.good},
  branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},

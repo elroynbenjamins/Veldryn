@@ -10,8 +10,9 @@ const rows:SkillNavigatorEntry[]=[
 ];
 test('Skill Navigator categories preserve legacy professions and leave future professions visible',()=>{
  equal(SKILL_NAVIGATOR_CATEGORIES,['combat','gathering','crafting','other','companions'],'stable order');
- for(const id of ['mining','woodcutting','fishing','herbalism','exploration'])equal(skillNavigatorCategoryFor(id),'gathering',id);
- for(const id of ['smithing','cooking','alchemy','tailoring','enchanting','faith'])equal(skillNavigatorCategoryFor(id),'crafting',id);
+ for(const id of ['mining','woodcutting','fishing','herbalism'])equal(skillNavigatorCategoryFor(id),'gathering',id);
+ for(const id of ['smithing','cooking','alchemy','tailoring','enchanting'])equal(skillNavigatorCategoryFor(id),'crafting',id);
+ for(const id of ['faith','exploration']){equal(skillNavigatorCategoryFor(id),'other',id);equal(skillNavigatorRouteFor(id),'skill',id+' keeps its detail route');}
  equal(skillNavigatorCategoryFor('future-profession'),'other','new trainable profession is not lost');
 });
 test('Skill Navigator filters groups, names, ids and localized visible kinds without changing route',()=>{

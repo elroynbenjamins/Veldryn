@@ -1,0 +1,43 @@
+name: Hidden Guild Boss PostgreSQL settlement review
+on:
+  pull_request:
+    paths:
+      - 'backend/review/sql/guild-weekly-*'
+      - '.github/workflows/hidden-guild-postgres-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: review
+          POSTGRES_PASSWORD: disposable-review-only
+          POSTGRES_DB: veldryn_guild_review
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U review -d veldryn_guild_review"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: review
+      PGPASSWORD: disposable-review-only
+      PGDATABASE: veldryn_guild_review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Confirm isolated PostgreSQL target
+        run: |
+          test "$PGDATABASE" = veldryn_guild_review
+          psql -X -v ON_ERROR_STOP=1 -Atc 'select current_database()'
+      - name: Execute independent connection concurrency and rollback checks
+        run: bash backend/review/sql/guild-weekly-concurrency-review.sh

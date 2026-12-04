@@ -1,4 +1,5 @@
 import {gameplayHandler,GameplayError,type GameplayServices} from './gameplay';
+import type {ChronicleSnapshot} from './remembrance-chronicle';
 import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
@@ -6,19 +7,39 @@ import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsService
 declare const Deno:{env:{get(name:string):string|undefined};serve(handler:(request:Request)=>Promise<Response>):void};
 const url=Deno.env.get('SUPABASE_URL')!,serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,anonKey=Deno.env.get('SUPABASE_ANON_KEY')!;
 if(!url||!serviceKey||!anonKey)throw new Error('server_configuration_missing');
+type SessionUser={id?:unknown;app_metadata?:{admin_qa?:unknown;roles?:unknown}};
+// Concurrent handlers for the same token share only the in-flight Auth lookup. The entry is
+// removed as soon as it settles, so later requests still revalidate revoked sessions.
+const sessionLookups=new Map<string,Promise<SessionUser|null>>();
+const sessionUser=(token:string):Promise<SessionUser|null>=>{
+ const pending=sessionLookups.get(token);if(pending)return pending;
+ const lookup=(async()=>{try{const response=await fetch(`${url}/auth/v1/user`,{headers:{apikey:anonKey,Authorization:`Bearer ${token}`}});if(!response.ok)return null;return await response.json() as SessionUser;}finally{sessionLookups.delete(token);}})();
+ sessionLookups.set(token,lookup);return lookup;
+};
 async function authenticatePlayer(token:string){
- const response=await fetch(`${url}/auth/v1/user`,{headers:{apikey:anonKey,Authorization:`Bearer ${token}`}});
- if(!response.ok)return null;
- const user=await response.json();
+ const user=await sessionUser(token);
  if(typeof user?.id!=='string'||!user.id)return null;
- const meta=user.app_metadata;
- return {accountId:user.id as string,adminQa:meta?.admin_qa===true||(Array.isArray(meta?.roles)&&meta.roles.includes('admin_qa'))};
+ const meta=user.app_metadata??{};
+ return {accountId:user.id,adminQa:meta.admin_qa===true||(Array.isArray(meta.roles)&&meta.roles.includes('admin_qa'))};
 }
 const services:GameplayServices={
+ // Both opt-in flags require the unified server schema and completed rendering QA.
+ ultraLuxeGrantAuthority:Deno.env.get('ULTRA_LUXE_GRANT_AUTHORITY')==='true',
+ ultraLuxeFullSetAuthority:Deno.env.get('ULTRA_LUXE_FULL_SET_AUTHORITY')==='true',
  authenticate:async token=>(await authenticatePlayer(token))?.accountId??null,
  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{const response=await fetch(`${url}/rest/v1/rpc/${name}`,{method:'POST',headers:{apikey:serviceKey,Authorization:`Bearer ${serviceKey}`,'Content-Type':'application/json'},body:JSON.stringify(args)});const body=await response.json();if(!response.ok){if(body.code==='P0001')throw new GameplayError(body.message);if(body.code==='23505')throw new GameplayError('This character name is already used on your account.');throw new Error('database_unavailable');}return body as T;},
  randomId:()=>crypto.randomUUID(),randomRoll:()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,
 };
+// Off until the reviewed service-only RPCs and storage are installed and tested.
+if(Deno.env.get('REMEMBRANCE_2026_AUTHORITY')==='true'){
+ services.remembranceAuthority=async accountId=>{
+  const value=await services.rpc<{accountCreatedAtMs:number;releasedSourceEventIds:string[];festivalReleased:boolean}>('remembrance_authority_server_2026',{p_account_id:accountId});
+  if(!value||!Number.isSafeInteger(value.accountCreatedAtMs)||value.accountCreatedAtMs<0||
+   typeof value.festivalReleased!=='boolean'||!Array.isArray(value.releasedSourceEventIds)||value.releasedSourceEventIds.some(id=>typeof id!=='string'))throw Error('remembrance_authority_invalid');
+  return value;
+ };
+ services.remembranceChronicleRepository={readFrozen:(accountId,year)=>services.rpc<ChronicleSnapshot|null>('remembrance_chronicle_read_server_2026',{p_account_id:accountId,p_year:year})};
+}
 const gameplay=gameplayHandler(services,authenticatePlayer),regionalCombat=regionalCombatHandlerV1(services);
 const guildShopServices:GuildShopReadServices={
  authenticate:services.authenticate,

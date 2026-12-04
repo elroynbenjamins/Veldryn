@@ -49,6 +49,6 @@ assert.ok(settings.includes('focusChatEmotes?:boolean;')&&
   settings.includes('onContentSizeChange={restoreScroll}')&&
   settings.includes('<ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes}'),
   'Settings expands the correct five-slot editor and scrolls its panel into view');
-assert.ok(settings.includes('onTrayChange={chatEmoteTrayIds=>update({chatEmoteTrayIds})}'),
+assert.ok(settings.includes('onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error'),
   'Settings retains normal persisted tray save behavior');
 console.log('PASS chat emote Edit routes to focused Settings editor; quick insertion and saving retained');

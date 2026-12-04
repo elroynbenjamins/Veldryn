@@ -65,7 +65,8 @@ ok(!quick['Events'],'Legacy Event rewards do not create top-bar shortcut attenti
 ok(!primary.account.display?.includes('16'),'Event reward counts cannot inflate the primary Account badge');
 equal(quick['Guild']?.count,4,'Guild invite and application attention should merge on the Guild shortcut');
 equal(quick['Friends']?.count,2,'Friend requests should route directly to Friends in quick navigation');
-equal(quick['Home']?.count,3,'Finished Forge jobs should alert Home in quick navigation');
+equal(quick['Forge']?.count,3,'Finished Forge jobs should alert the Forge shortcut in quick navigation');
+ok(!quick['Home']?.dot,'Forge jobs no longer use the Home quick shortcut');
 ok(!quick['Skills']?.dot,'Finished Forge jobs should not alert the Skills shortcut');
 equal(buildSubrouteBadges(notifications)['home.forge']?.count,3,'Home Forge shortcut receives the claimable count');
 equal(buildNavigationBadges([...notifications,{key:'forge-1',kind:'equipment_craft_ready',count:3,unread:true}]).home.count,3,'Forge readiness is not double counted');
@@ -74,7 +75,8 @@ ok(quick['Companions']?.dot,'Companion attention should route directly to Compan
 equal(badgeDisplay(100),'99+','Large counts are capped for display');
 const claimable=actionableClaimNotifications({storyRewards:3,overflowStacks:1});
 equal(claimable.filter(row=>row.unread).length,2,'Only story and overflow claims create navigation notifications');
-ok(buildQuickNavigationBadges(claimable)['Quests']?.dot,'Completed story rewards mark the Quests shortcut without a noisy count');
+ok(buildQuickNavigationBadges(claimable)['AdventurersJournal']?.dot,'Completed story rewards mark the Journal shortcut without a noisy count');
+ok(!buildQuickNavigationBadges(claimable)['Quests']?.dot,'Story-only rewards must not flag recurring quests');
 ok(!buildQuickNavigationBadges(claimable)['Events'],'Event rewards do not notify the Events shortcut');
 ok(buildQuickNavigationBadges(claimable)['Inventory']?.dot,'Inventory overflow is actionable as a dot, not a noisy stack count');
 ok(!buildNavigationBadges(claimable).world.dot,'Quest claims do not create a false World badge');
@@ -87,12 +89,13 @@ ok(!Object.values(buildQuickNavigationBadges(cleared)).some(badge=>badge.dot),'B
 const corrupted=actionableClaimNotifications({storyRewards:Number.NaN,overflowStacks:Number.POSITIVE_INFINITY});
 ok(!Object.values(buildQuickNavigationBadges(corrupted)).some(badge=>badge.dot),'Corrupt counters never generate fake or permanent alerts');
 const duped=buildQuickNavigationBadges([...claimable,...claimable]);
-ok(duped['Quests']?.dot,'Stable claim IDs retain a single Quests attention dot');
+ok(duped['AdventurersJournal']?.dot,'Stable claim IDs retain a single Journal attention dot');
 equal(destinationForNotification('inventory_overflow').subroute,'inventory.overflow','Overflow badge points to actual inventory storage management');
-equal(destinationForNotification('story_reward_ready').subroute,'account.quests.story','Story rewards route to Account quests, not weekly contracts');
+equal(destinationForNotification('story_reward_ready').subroute,'account.journal.chronicle','Story rewards route to the Journal chronicle, not recurring quests');
 const classAndMilestones=actionableClaimNotifications({storyRewards:0,challengeRewards:2,milestoneRewards:1,overflowStacks:0});
 ok(buildNavigationBadges(classAndMilestones).account.dot,'Finished unclaimed Class Challenges and milestones mark Account');
-ok(buildQuickNavigationBadges(classAndMilestones)['Quests']?.dot,'Class Challenge rewards mark the Quests shortcut');
+ok(buildQuickNavigationBadges(classAndMilestones)['Quests']?.dot,'Personal quest rewards mark the Quests shortcut');
+ok(!buildQuickNavigationBadges(classAndMilestones)['AdventurersJournal']?.dot,'Recurring quest rewards must not flag the Journal');
 ok(buildSubrouteBadges(classAndMilestones)['account.quests.challenges'].dot,'Class Challenge attention has a dedicated quest subroute');
 ok(buildSubrouteBadges(classAndMilestones)['account.quests.milestones'].dot,'Claimable milestones have dedicated quest attention');
 ok(!buildNavigationBadges(actionableClaimNotifications({storyRewards:0,challengeRewards:0,milestoneRewards:0,overflowStacks:0})).account.dot,'Account quest dot clears when no quest claims remain');

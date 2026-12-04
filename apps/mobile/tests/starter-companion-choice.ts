@@ -1,3 +1,5 @@
+import {companionTutorialContext} from '../src/core/companion-tutorial';
+import {companionTutorialText} from '../src/i18n/companion-tutorial';
 import {createCharacter,newGame} from '../src/core/game';
 import {chooseStarterCombatCompanion,reconcileCombatCompanionUnlocks,starterCombatCompanionChoicePending,starterCombatCompanionChoices,unlockCombatCompanion} from '../src/core/combat-companions';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
@@ -20,6 +22,9 @@ function oldMinesReady<T extends ReturnType<typeof unlocked>>(state:T){return {.
 const damage=unlocked('WAYFINDER');
 equal(damage.account.unlockedCombatCompanionIds?.length??0,0,'claiming Into Ironwood must wait for a starter choice');
 equal(starterCombatCompanionChoicePending(damage),true);
+const guideContext=companionTutorialContext(damage,'Collection');
+equal(guideContext.text,'Choose your first companion above. Any class can choose any role.');
+for(const language of ['de','es','nl','it','fr','ru','tr'] as const)equal(companionTutorialText(language,guideContext.text)!==guideContext.text,true,'starter guide localized: '+language);
 deepEqual(starterCombatCompanionChoices(damage).map(row=>row.id),['UNIT_001','UNIT_002','UNIT_003'],'damage classes may choose all roles');
 deepEqual(starterCombatCompanionChoices(unlocked('IRONWARDEN')).map(row=>row.id),['UNIT_001','UNIT_002','UNIT_003'],'tank classes may choose all roles');
 deepEqual(starterCombatCompanionChoices(unlocked('DAWNKEEPER')).map(row=>row.id),['UNIT_001','UNIT_002','UNIT_003'],'support classes may choose all roles');
@@ -98,3 +103,58 @@ const thirdReload=parseSaveBackup(createSaveBackup(supportThird));
 equal(thirdReload.account.starterThirdCombatCompanionId,'UNIT_002','resolved third-companion reward survives save normalization');
 
 console.log('PASS: unrestricted starter choice with guided follow-up roles');
+
+ // Coordinated 2.0 policy: server caller opts in, never the command payload.
+ const early=createCharacter(newGame(now),'IRONWARDEN','Early Starter');
+ early.quests=early.quests.map(q=>['QST_001','QST_002'].includes(q.questId)?{...q,status:'claimed' as const}:q);
+ equal(starterCombatCompanionChoicePending(early),false,'legacy policy remains unchanged');
+ equal(starterCombatCompanionChoicePending(early,true),true);
+ throws(()=>executeGameCommand(early,{type:'companion_starter',args:{id:'UNIT_003'}},now),/companion_system_locked/,'default server policy stays locked');
+ const incomplete={...early,quests:early.quests.map(q=>q.questId==='QST_002'?{...q,status:'complete' as const}:q)};
+ throws(()=>executeGameCommand(incomplete,{type:'companion_starter',args:{id:'UNIT_003'}},now,{earlyStarterChoice:true}),/companion_system_locked/,'unclaimed quest cannot qualify');
+ for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
+  const selected=executeGameCommand(early,{type:'companion_starter',args:{id}},now,{earlyStarterChoice:true}).state;
+  equal(selected.account.starterCombatCompanionId,id);
+  deepEqual(selected.account.unlockedCombatCompanionIds,[id]);
+  equal(selected.character?.equippedCombatCompanionId,id);
+  equal(starterCombatCompanionChoicePending(selected,true),false);
+  throws(()=>executeGameCommand(selected,{type:'companion_starter',args:{id:'UNIT_001'}},now,{earlyStarterChoice:true}),/already been chosen/,'one choice per account');
+  const unequipped=executeGameCommand(selected,{type:'companion_unequip'},now,{earlyStarterChoice:true}).state;
+  equal(unequipped.character?.equippedCombatCompanionId,undefined);
+  equal(executeGameCommand(unequipped,{type:'companion_equip',args:{id}},now,{earlyStarterChoice:true}).state.character?.equippedCombatCompanionId,id);
+  throws(()=>executeGameCommand(selected,{type:'companion_training'},now,{earlyStarterChoice:true}),/companion_system_locked/,'advanced sanctuary remains locked');
+  equal(parseSaveBackup(createSaveBackup(selected)).account.starterCombatCompanionId,id);
+ }
+ console.log('PASS trusted 2.0 early starter policy and narrow command permissions');
+
+import {starterHandoffReview,confirmedWorldScoutingState} from '../src/core/starter-companion-handoff-review';
+import {starterHandoffText} from '../src/i18n/starter-companion-handoff-review';
+const scopedEarly={...early,account:{...early.account,longTermAccountScopeId:'tutorial-test'},quests:early.quests.map(q=>q.questId==='QST_003'?{...q,status:'active' as const}:q)};
+const handoff={enabled:true,scope:{accountId:'tutorial-test',characterId:scopedEarly.character!.id},state:scopedEarly,introAcknowledged:false,scoutingStarted:false};
+equal(starterHandoffReview(handoff).kind,'choose');
+equal(starterHandoffReview({...handoff,enabled:false}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scope:{...handoff.scope,accountId:'foreign'}}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scope:{...handoff.scope,characterId:'foreign'}}).kind,'hidden');
+equal(starterHandoffReview({...handoff,scoutingStarted:true}).kind,'hidden');
+for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
+ const selected=chooseStarterCombatCompanion(scopedEarly,id,now,true);
+ const next={...handoff,state:selected};
+ deepEqual(starterHandoffReview(next),{kind:'introduce',companionId:id,equipped:true});
+ equal(starterHandoffReview({...next,introAcknowledged:true}).kind,'hidden');
+ deepEqual(starterHandoffReview({...next,state:{...selected,character:{...selected.character!,equippedCombatCompanionId:undefined}}}),{kind:'introduce',companionId:id,equipped:false});
+ equal(starterHandoffReview({...next,state:{...selected,account:{...selected.account,unlockedCombatCompanionIds:[]}}}).kind,'hidden');
+ equal(starterHandoffReview({...next,state:{...selected,quests:selected.quests.map(q=>q.questId==='QST_003'?{...q,status:'claimed' as const}:q)}}).kind,'hidden');
+}
+for(const language of ['en','de','es','nl','it','fr','ru','tr'] as const)equal(Object.values(starterHandoffText(language)).every(Boolean),true);
+console.log('PASS scoped starter handoff, optional navigation and localized copy');
+
+const worldScope={enabled:true,accountId:'tutorial-test',visibleCharacterId:scopedEarly.character!.id,visibleAccountId:'tutorial-test',snapshot:{accountId:'tutorial-test',state:scopedEarly}};
+equal(confirmedWorldScoutingState(worldScope),scopedEarly);
+equal(confirmedWorldScoutingState({...worldScope,enabled:false}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,accountId:undefined}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,visibleAccountId:'foreign'}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,visibleCharacterId:'foreign'}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,snapshot:{...worldScope.snapshot,accountId:'foreign'}}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,snapshot:{...worldScope.snapshot,state:{...scopedEarly,account:{...scopedEarly.account,longTermAccountScopeId:'foreign'}}}}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,snapshot:null}),undefined);
+console.log('PASS World tutorial binds only authenticated matching server snapshots');

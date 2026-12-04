@@ -1,6 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {guildDiscoveryText,germanGuildDiscoveryMessage} from '../i18n/guild-discovery-de';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
 import {GameTextInput} from './GameTextInput';
@@ -30,6 +32,7 @@ const guildPolicy=(guild:OnlineGuild)=>typeof guild.member_count==='number'&&gui
 /** The Guild destination for accounts with no membership. No Guild Hall or member actions mount here. */
 export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const language=useGameLanguage(),tr=(source:string,params:Record<string,string|number>={})=>guildDiscoveryText(language,source,params),message=(source:string)=>germanGuildDiscoveryMessage(language,source);
  const scrollRef=useRef<ScrollViewInstance>(null);
  const [page,setPage]=useState<Page>('welcome');
  const [search,setSearch]=useState(''),[filter,setFilter]=useState<DirectoryFilter>('recruiting');
@@ -98,7 +101,7 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
   finally{setBusy(false)}
  };
  const respondInvite=async(invite:GuildInvitationView,accept:boolean)=>{
-  if(busy||(accept&&(levelLoading||levelLocked(invite.minimumLevel))))return;
+  if(busy||(accept&&(levelLoading||levelLocked(invite.minimumLevel)||invite.memberCount>=invite.memberCap)))return;
   setBusy(true);setError('');
   try{
    await respondGuildInvitation(invite.id,accept);
@@ -135,88 +138,88 @@ export function GuildDiscoveryFlow({onJoined}:{onJoined:()=>void}){
   {page==='welcome'?<>
    <GuildDiscoveryWelcome onFind={()=>navigate('find')} onCreate={()=>navigate('create')} canCreate={!levelLoading&&!levelLocked()}/>
    {invites.length?<Panel>
-    <View style={s.sectionRow}><Text style={s.section}>INVITATIONS</Text><StatusPill label={String(invites.length)+' PENDING'} tone="info"/></View>
+    <View style={s.sectionRow}><Text style={s.section}>{tr("INVITATIONS")}</Text><StatusPill label={tr('{count} PENDING',{count:invites.length})} tone="info"/></View>
     {invites.map(invite=><View key={invite.id} style={s.invite}>
-     <View style={s.flex}><Text style={s.guildName}>{invite.guildName}{invite.guildTag?' ['+invite.guildTag+']':''}</Text><Text style={s.muted}>Invited by {invite.inviterName} · {invite.memberCount}/{invite.memberCap} members · Join Lv. {requiredGuildJoinLevel(invite.minimumLevel)}</Text>{levelLocked(invite.minimumLevel)?<Text style={s.levelHint}>{guildJoinRequirementText(playerLevel,invite.minimumLevel)}</Text>:null}</View>
-     <View style={s.inviteActions}><GameButton compact title={levelLocked(invite.minimumLevel)?`Unlock Lv. ${requiredGuildJoinLevel(invite.minimumLevel)}`:"Accept"} loading={busy} disabled={busy||levelLoading||levelLocked(invite.minimumLevel)} onPress={()=>void respondInvite(invite,true)}/><GameButton compact tone="secondary" title="Decline" loading={busy} disabled={busy} onPress={()=>void respondInvite(invite,false)}/></View>
+     <View style={s.flex}><Text style={s.guildName}>{invite.guildName}{invite.guildTag?' ['+invite.guildTag+']':''}</Text><Text style={s.muted}>{tr('Invited by {name} · {count}/{cap} members · Join Lv. {level}',{name:invite.inviterName,count:invite.memberCount,cap:invite.memberCap,level:requiredGuildJoinLevel(invite.minimumLevel)})}</Text>{levelLocked(invite.minimumLevel)?<Text style={s.levelHint}>{message(guildJoinRequirementText(playerLevel,invite.minimumLevel))}</Text>:null}</View>
+     <View style={s.inviteActions}><GameButton compact title={invite.memberCount>=invite.memberCap?tr("Guild Full"):levelLocked(invite.minimumLevel)?tr('Unlock Lv. {level}',{level:requiredGuildJoinLevel(invite.minimumLevel)}):tr("Accept")} loading={busy} disabled={busy||levelLoading||levelLocked(invite.minimumLevel)||invite.memberCount>=invite.memberCap} onPress={()=>void respondInvite(invite,true)}/><GameButton compact tone="secondary" title={tr("Decline")} loading={busy} disabled={busy} onPress={()=>void respondInvite(invite,false)}/></View>
     </View>)}
    </Panel>:null}
    {pending.length?<Panel>
-    <View style={s.sectionRow}><Text style={s.section}>YOUR APPLICATIONS</Text><StatusPill label="AWAITING REVIEW" tone="warning"/></View>
-    {pending.map(row=><View key={row.guildId} style={s.pendingLine}><Text style={s.guildName}>{row.name}</Text><Text style={s.muted}>An officer will review your request.</Text></View>)}
+    <View style={s.sectionRow}><Text style={s.section}>{tr("YOUR APPLICATIONS")}</Text><StatusPill label={tr("AWAITING REVIEW")} tone="warning"/></View>
+    {pending.map(row=><View key={row.guildId} style={s.pendingLine}><Text style={s.guildName}>{row.name}</Text><Text style={s.muted}>{tr("An officer will review your request.")}</Text></View>)}
    </Panel>:null}
   </>:null}
 
   {page!=='welcome'?<View style={s.headingRow}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Back to previous Guild screen" onPress={back} style={s.back}><Text style={s.backSymbol}>‹</Text></Pressable>
-   <View style={s.flex}><Text style={s.eyebrow}>GUILD NETWORK</Text><Text accessibilityRole="header" style={s.pageTitle}>{page==='find'?'Find a Guild':page==='create'?'Create a Guild':'Guild Details'}</Text></View>
+   <Pressable accessibilityRole="button" accessibilityLabel={tr("Back to previous Guild screen")} onPress={back} style={s.back}><Text style={s.backSymbol}>‹</Text></Pressable>
+   <View style={s.flex}><Text style={s.eyebrow}>{tr("GUILD NETWORK")}</Text><Text accessibilityRole="header" style={s.pageTitle}>{page==='find'?tr("Find a Guild"):page==='create'?tr("Create a Guild"):tr("Guild Details")}</Text></View>
   </View>:null}
 
   {(page==='welcome'||page==='find'||page==='create')&&(levelLoading||playerLevel===null||levelLocked())?<Panel style={s.unlockPanel}>
-   <Text style={s.unlockTitle}>Guilds unlock at Level {GUILD_JOIN_LEVEL}</Text>
-   <Text style={s.muted}>{levelLoading?'Checking your character level…':playerLevel===null?'Guilds can be browsed now. Your level could not be checked, so the server will verify it when you join.':guildJoinRequirementText(playerLevel)}</Text>
+   <Text style={s.unlockTitle}>{tr('Guilds unlock at Level {level}',{level:GUILD_JOIN_LEVEL})}</Text>
+   <Text style={s.muted}>{levelLoading?tr("Checking your character level…"):playerLevel===null?tr("Guilds can be browsed now. Your level could not be checked, so the server will verify it when you join."):message(guildJoinRequirementText(playerLevel))}</Text>
   </Panel>:null}
 
   {page==='find'?<>
    <Panel>
-    <Text style={s.label}>SEARCH GUILDS</Text>
-    <GameTextInput accessibilityLabel="Search Guild name or TAG" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search guild name or TAG…" placeholderTextColor={C.muted} style={s.input}/>
-    <View style={s.filters}>{filters.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:filter===option.id}} onPress={()=>setFilter(option.id)} style={[s.filter,filter===option.id&&s.filterSelected]}><Text style={[s.filterText,filter===option.id&&s.filterTextSelected]}>{option.label}</Text></Pressable>)}</View>
+    <Text style={s.label}>{tr("SEARCH GUILDS")}</Text>
+    <GameTextInput accessibilityLabel={tr("Search Guild name or TAG")} value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder={tr("Search guild name or TAG…")} placeholderTextColor={C.muted} style={s.input}/>
+    <View style={s.filters}>{filters.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:filter===option.id}} onPress={()=>setFilter(option.id)} style={[s.filter,filter===option.id&&s.filterSelected]}><Text style={[s.filterText,filter===option.id&&s.filterTextSelected]}>{tr(option.label)}</Text></Pressable>)}</View>
    </Panel>
-   <View style={s.sectionRow}><View style={s.flex}><Text style={s.section}>{filter==='recruiting'?'RECRUITING GUILDS':'GUILD DIRECTORY'}</Text><Text style={s.muted}>Browse a Guild's identity before joining.</Text></View><Text style={s.count}>{loading?'Searching…':String(guilds.length)+(guilds.length===50?'+':'')+' shown'}</Text></View>
-   {loading?<Panel><ActivityIndicator color={C.accent}/><Text style={s.mutedCenter}>Finding Guilds…</Text></Panel>:null}
-   {!loading&&!error&&loaded&&!guilds.length?<Panel><Text style={s.emptyTitle}>No Guilds found</Text><Text style={s.centerText}>Try another name, TAG, or recruitment filter.</Text><GameButton title={levelLocked()?`Create Guild · Lv. ${GUILD_JOIN_LEVEL}`:"Create a Guild"} tone="secondary" disabled={levelLoading||levelLocked()} onPress={()=>navigate('create')}/></Panel>:null}
-   {!loading&&guilds.map(guild=><Pressable key={guild.id} accessibilityRole="button" accessibilityLabel={'View '+guild.name+' Guild details'} onPress={()=>openDetails(guild)} style={({pressed})=>[s.guildCard,pressed&&s.pressed]}>
+   <View style={s.sectionRow}><View style={s.flex}><Text style={s.section}>{filter==='recruiting'?tr("RECRUITING GUILDS"):tr("GUILD DIRECTORY")}</Text><Text style={s.muted}>{tr("Browse a Guild's identity before joining.")}</Text></View><Text style={s.count}>{loading?tr("Searching…"):tr('{count} shown',{count:String(guilds.length)+(guilds.length===50?'+':'')})}</Text></View>
+   {loading?<Panel><ActivityIndicator color={C.accent}/><Text style={s.mutedCenter}>{tr("Finding Guilds…")}</Text></Panel>:null}
+   {!loading&&!error&&loaded&&!guilds.length?<Panel><Text style={s.emptyTitle}>{tr("No Guilds found")}</Text><Text style={s.centerText}>{tr("Try another name, TAG, or recruitment filter.")}</Text><GameButton title={levelLocked()?tr('Create Guild · Lv. {level}',{level:GUILD_JOIN_LEVEL}):tr("Create a Guild")} tone="secondary" disabled={levelLoading||levelLocked()} onPress={()=>navigate('create')}/></Panel>:null}
+   {!loading&&guilds.map(guild=><Pressable key={guild.id} accessibilityRole="button" accessibilityLabel={tr('View {name} Guild details',{name:guild.name})} onPress={()=>openDetails(guild)} style={({pressed})=>[s.guildCard,pressed&&s.pressed]}>
     <GuildCrest size={56} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
     <View style={s.flex}>
      <Text numberOfLines={1} style={s.guildName}>{guild.name} {guild.tag?'['+guild.tag+']':''}</Text>
-     <View style={s.metaRow}><StatusPill label={guildPolicy(guild)} tone={guildPolicy(guild)==='FULL'?'warning':guild.join_policy==='open'?'good':guild.join_policy==='apply'?'info':'muted'}/><Text style={s.stat}>GUILD LV. {guild.level}</Text><Text style={s.stat}>JOIN LV. {requiredGuildJoinLevel(guild.minimum_level)}</Text><Text style={s.stat}>{typeof guild.member_count==='number'?guild.member_count+'/'+guild.member_cap+' MEMBERS':'MAX '+guild.member_cap}</Text></View>
-     {guild.motto?<Text numberOfLines={2} style={s.motto}>{guild.motto}</Text>:<Text style={s.muted}>Join from character Level {requiredGuildJoinLevel(guild.minimum_level)}</Text>}
+     <View style={s.metaRow}><StatusPill label={tr(guildPolicy(guild))} tone={guildPolicy(guild)==='FULL'?'warning':guild.join_policy==='open'?'good':guild.join_policy==='apply'?'info':'muted'}/><Text style={s.stat}>{tr('GUILD LV. {level}',{level:guild.level})}</Text><Text style={s.stat}>{tr('JOIN LV. {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text><Text style={s.stat}>{typeof guild.member_count==='number'?tr('{count}/{cap} MEMBERS',{count:guild.member_count,cap:guild.member_cap}):tr('MAX {cap}',{cap:guild.member_cap})}</Text></View>
+     {guild.motto?<Text numberOfLines={2} style={s.motto}>{guild.motto}</Text>:<Text style={s.muted}>{tr('Join from character Level {level}',{level:requiredGuildJoinLevel(guild.minimum_level)})}</Text>}
     </View>
     <Text style={s.chevron}>›</Text>
    </Pressable>)}
-   <GameButton title={levelLocked()?`Create Guild · Lv. ${GUILD_JOIN_LEVEL}`:"Create your own Guild"} tone="secondary" disabled={levelLoading||levelLocked()} onPress={()=>navigate('create')}/>
+   <GameButton title={levelLocked()?tr('Create Guild · Lv. {level}',{level:GUILD_JOIN_LEVEL}):tr("Create your own Guild")} tone="secondary" disabled={levelLoading||levelLocked()} onPress={()=>navigate('create')}/>
   </>:null}
 
   {page==='details'&&selected?<>
-   <GuildBoardHero title={selected.name} subtitle={(selected.tag?'['+selected.tag+'] · ':'')+'Guild Level '+selected.level}/>
+   <GuildBoardHero title={selected.name} subtitle={(selected.tag?'['+selected.tag+'] · ':'') +tr('Guild Level {level}',{level:selected.level})}/>
    <Panel>
     <View style={s.detailHeader}>
      <GuildCrest size={70} bannerId={selected.banner_id} frameId={selected.profile_frame_id}/>
-     <View style={s.flex}><Text style={s.guildTitle}>{selected.name}</Text><Text style={s.muted}>{selected.tag?'['+selected.tag+'] · ':''}Guild Level {selected.level}</Text><StatusPill label={guildPolicy(selected)} tone={guildPolicy(selected)==='FULL'?'warning':selected.join_policy==='open'?'good':selected.join_policy==='apply'?'info':'muted'}/></View>
+     <View style={s.flex}><Text style={s.guildTitle}>{selected.name}</Text><Text style={s.muted}>{selected.tag?'['+selected.tag+'] · ':''}{tr('Guild Level {level}',{level:selected.level})}</Text><StatusPill label={tr(guildPolicy(selected))} tone={guildPolicy(selected)==='FULL'?'warning':selected.join_policy==='open'?'good':selected.join_policy==='apply'?'info':'muted'}/></View>
     </View>
-    <View style={s.statRow}><InfoStat title={'LV. '+selected.level} label="Guild Level" C={C}/><InfoStat title={typeof selected.member_count==='number'?selected.member_count+'/'+selected.member_cap:String(selected.member_cap)} label="Members" C={C}/><InfoStat title={'LV. '+requiredGuildJoinLevel(selected.minimum_level)} label="To Join" C={C}/></View>
-    <Text style={s.section}>ABOUT THIS GUILD</Text>
-    <Text style={s.description}>{selected.motto||'This Guild has not written a motto yet.'}</Text>
-    <View style={s.detailNote}><Text style={s.muted}>{guildPolicy(selected)==='FULL'?'This Guild is currently full. You can browse other recruiting Guilds.':selected.join_policy==='open'?'Open recruitment: eligible players can join immediately.':selected.join_policy==='apply'?'Applications: a Guild officer decides whether to accept you.':'This Guild currently accepts invitations only.'}</Text></View>
+    <View style={s.statRow}><InfoStat title={tr('LV. {level}',{level:selected.level})} label={tr("Guild Level")} C={C}/><InfoStat title={typeof selected.member_count==='number'?selected.member_count+'/'+selected.member_cap:String(selected.member_cap)} label={tr("Members")} C={C}/><InfoStat title={tr('LV. {level}',{level:requiredGuildJoinLevel(selected.minimum_level)})} label={tr("To Join")} C={C}/></View>
+    <Text style={s.section}>{tr("ABOUT THIS GUILD")}</Text>
+    <Text style={s.description}>{selected.motto||tr("This Guild has not written a motto yet.")}</Text>
+    <View style={s.detailNote}><Text style={s.muted}>{guildPolicy(selected)==='FULL'?tr("This Guild is currently full. You can browse other recruiting Guilds."):selected.join_policy==='open'?tr("Open recruitment: eligible players can join immediately."):selected.join_policy==='apply'?tr("Applications: a Guild officer decides whether to accept you."):tr("This Guild currently accepts invitations only.")}</Text></View>
    </Panel>
-   {levelLocked(selected.minimum_level)?<Panel style={s.unlockPanel}><Text style={s.unlockTitle}>Level {requiredGuildJoinLevel(selected.minimum_level)} required</Text><Text style={s.muted}>{guildJoinRequirementText(playerLevel,selected.minimum_level)}</Text></Panel>:null}
-    {requested.includes(selected.id)?<Panel accentColor={C.info} accentSurface={C.infoSurface}><Text style={s.guildName}>Application sent</Text><Text style={s.muted}>Your request is waiting for Guild officer review. You can keep browsing other Guilds.</Text></Panel>:null}
-   <GameButton title={requested.includes(selected.id)?'Application pending':guildPolicy(selected)==='FULL'?'Guild Full':selected.join_policy==='invite'?'Invite only':levelLocked(selected.minimum_level)?`Unlock at Level ${requiredGuildJoinLevel(selected.minimum_level)}`:selected.join_policy==='open'?'Join Guild':'Apply to Join'} loading={busy} disabled={busy||levelLoading||levelLocked(selected.minimum_level)||selected.join_policy==='invite'||requested.includes(selected.id)||guildPolicy(selected)==='FULL'} onPress={()=>void apply(selected)}/>
-   <GameButton title="Back to Guilds" tone="secondary" onPress={()=>navigate('find')}/>
+   {levelLocked(selected.minimum_level)?<Panel style={s.unlockPanel}><Text style={s.unlockTitle}>{tr('Level {level} required',{level:requiredGuildJoinLevel(selected.minimum_level)})}</Text><Text style={s.muted}>{message(guildJoinRequirementText(playerLevel,selected.minimum_level))}</Text></Panel>:null}
+    {requested.includes(selected.id)?<Panel accentColor={C.info} accentSurface={C.infoSurface}><Text style={s.guildName}>{tr("Application sent")}</Text><Text style={s.muted}>{tr("Your request is waiting for Guild officer review. You can keep browsing other Guilds.")}</Text></Panel>:null}
+   <GameButton title={requested.includes(selected.id)?tr("Application pending"):guildPolicy(selected)==='FULL'?tr("Guild Full"):selected.join_policy==='invite'?tr("Invite only"):levelLocked(selected.minimum_level)?tr('Unlock at Level {level}',{level:requiredGuildJoinLevel(selected.minimum_level)}):selected.join_policy==='open'?tr("Join Guild"):tr("Apply to Join")} loading={busy} disabled={busy||levelLoading||levelLocked(selected.minimum_level)||selected.join_policy==='invite'||requested.includes(selected.id)||guildPolicy(selected)==='FULL'} onPress={()=>void apply(selected)}/>
+   <GameButton title={tr("Back to Guilds")} tone="secondary" onPress={()=>navigate('find')}/>
   </>:null}
 
   {page==='create'?<>
-   <GuildBoardHero title="Found a new Guild" subtitle="Choose a name and a permanent identity your members can be proud of." compact/>
+   <GuildBoardHero title={tr("Found a new Guild")} subtitle={tr("Choose a name and a permanent identity your members can be proud of.")} compact/>
    <Panel>
-    <Text style={s.section}>GUILD PREVIEW</Text>
-    <View style={s.preview}><GuildCrest size={68}/><View style={s.flex}><Text numberOfLines={2} style={s.guildTitle}>{normalizeGuildName(name)||'Your Guild Name'}</Text><Text style={s.muted}>{tag?'['+tag+']':'[TAG]'} · Founder</Text></View></View>
-    <Text style={s.label}>Guild name</Text>
-    <GameTextInput accessibilityLabel="New Guild name" placeholder="Enter your Guild name" placeholderTextColor={C.muted} value={name} onChangeText={setName} maxLength={GUILD_NAME_MAX_LENGTH} style={s.input}/>
-    <View style={s.sectionRow}><Text style={[s.helper,nameIssue&&s.invalid]}>{nameIssue||'Choose a clear, memorable name.'}</Text><Text style={s.helper}>{name.length}/{GUILD_NAME_MAX_LENGTH}</Text></View>
-    <Text style={s.label}>Guild TAG</Text>
-    <View style={s.tagRow}><GameTextInput accessibilityLabel="Guild TAG" autoCapitalize="characters" autoCorrect={false} placeholder="ABC" placeholderTextColor={C.muted} maxLength={3} value={tag} onChangeText={value=>{setTag(normalizeGuildTag(value).slice(0,3));setTagStatus(null)}} style={[s.input,s.tagInput]}/><View style={s.check}><GameButton title="Check TAG" compact tone="secondary" loading={busy} disabled={busy||tag.length!==3} onPress={()=>void checkTag()}/></View></View>
-    <Text style={[s.helper,tagMatches&&tagStatus?.available&&s.available,tagMatches&&tagStatus&&!tagStatus.available&&s.invalid]}>{tagMatches&&tagStatus?guildTagAvailabilityMessage(tagStatus):'Three letters. TAGs are permanently reserved and cannot be reused.'}</Text>
-    <Text style={s.label}>How will players join?</Text>
-    <View style={s.policyList}>{([['open','Open Guild','Players join immediately when eligible.'],['apply','Applications','Guild officers approve each request.']] as const).map(([id,title,detail])=><Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:policy===id}} onPress={()=>setPolicy(id)} style={[s.policyCard,policy===id&&s.policySelected]}><View style={[s.radio,policy===id&&s.radioSelected]}/><View style={s.flex}><Text style={s.guildName}>{title}</Text><Text style={s.muted}>{detail}</Text></View></Pressable>)}</View>
-    <Text style={s.helper}>Guild members can join from Level 7. Leaders can set a higher minimum later.</Text>
+    <Text style={s.section}>{tr("GUILD PREVIEW")}</Text>
+    <View style={s.preview}><GuildCrest size={68}/><View style={s.flex}><Text numberOfLines={2} style={s.guildTitle}>{normalizeGuildName(name)||tr("Your Guild Name")}</Text><Text style={s.muted}>{tag?'['+tag+']':'[TAG]'} · {tr('Founder')}</Text></View></View>
+    <Text style={s.label}>{tr("Guild name")}</Text>
+    <GameTextInput accessibilityLabel={tr("New Guild name")} placeholder={tr("Enter your Guild name")} placeholderTextColor={C.muted} value={name} onChangeText={setName} maxLength={GUILD_NAME_MAX_LENGTH} style={s.input}/>
+    <View style={s.sectionRow}><Text style={[s.helper,nameIssue&&s.invalid]}>{nameIssue?message(nameIssue):tr('Choose a clear, memorable name.')}</Text><Text style={s.helper}>{name.length}/{GUILD_NAME_MAX_LENGTH}</Text></View>
+    <Text style={s.label}>{tr("Guild TAG")}</Text>
+    <View style={s.tagRow}><GameTextInput accessibilityLabel={tr("Guild TAG")} autoCapitalize="characters" autoCorrect={false} placeholder="ABC" placeholderTextColor={C.muted} maxLength={3} value={tag} onChangeText={value=>{setTag(normalizeGuildTag(value).slice(0,3));setTagStatus(null)}} style={[s.input,s.tagInput]}/><View style={s.check}><GameButton title={tr("Check TAG")} compact tone="secondary" loading={busy} disabled={busy||tag.length!==3} onPress={()=>void checkTag()}/></View></View>
+    <Text style={[s.helper,tagMatches&&tagStatus?.available&&s.available,tagMatches&&tagStatus&&!tagStatus.available&&s.invalid]}>{tagMatches&&tagStatus?message(guildTagAvailabilityMessage(tagStatus)):tr("Three letters. TAGs are permanently reserved and cannot be reused.")}</Text>
+    <Text style={s.label}>{tr("How will players join?")}</Text>
+    <View style={s.policyList}>{([['open','Open Guild','Players join immediately when eligible.'],['apply','Applications','Guild officers approve each request.']] as const).map(([id,title,detail])=><Pressable key={id} accessibilityRole="radio" accessibilityState={{checked:policy===id}} onPress={()=>setPolicy(id)} style={[s.policyCard,policy===id&&s.policySelected]}><View style={[s.radio,policy===id&&s.radioSelected]}/><View style={s.flex}><Text style={s.guildName}>{tr(title)}</Text><Text style={s.muted}>{tr(detail)}</Text></View></Pressable>)}</View>
+    <Text style={s.helper}>{tr("Guild members can join from Level 7. Leaders can set a higher minimum later.")}</Text>
    </Panel>
-   <GameButton title={levelLocked()?`Unlock at Level ${GUILD_JOIN_LEVEL}`:"Create Guild"} loading={busy} disabled={busy||levelLoading||levelLocked()||!!nameIssue||normalizeGuildName(name).length<3||tag.length!==3||!tagMatches||!tagStatus?.available} onPress={()=>void create()}/>
+   <GameButton title={levelLocked()?tr('Unlock at Level {level}',{level:GUILD_JOIN_LEVEL}):tr("Create Guild")} loading={busy} disabled={busy||levelLoading||levelLocked()||!!nameIssue||normalizeGuildName(name).length<3||tag.length!==3||!tagMatches||!tagStatus?.available} onPress={()=>void create()}/>
   </>:null}
 
   {error?<Panel accentColor={C.bad} accentSurface={C.badSurface}>
-    <Text accessibilityRole="alert" style={s.invalid}>{error}</Text>
-    {page==='find'?<GameButton title="Retry search" compact tone="secondary" onPress={()=>{setError('');setReloadIndex(n=>n+1)}}/>:null}
+    <Text accessibilityRole="alert" style={s.invalid}>{message(error)}</Text>
+    {page==='find'?<GameButton title={tr("Retry search")} compact tone="secondary" onPress={()=>{setError('');setReloadIndex(n=>n+1)}}/>:null}
    </Panel>:null}
  </ScrollView>;
 }
@@ -254,18 +257,19 @@ function styles(C:ThemeColors){return StyleSheet.create({
 /** Shared welcome presentation; this component does not read account data. */
 export function GuildDiscoveryWelcome({onFind,onCreate,canCreate=true}:{onFind:()=>void;onCreate:()=>void;canCreate?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const language=useGameLanguage(),tr=(source:string,params:Record<string,string|number>={})=>guildDiscoveryText(language,source,params);
  return <>
-   <GuildBoardHero title="Find your people" subtitle="Forge alliances, take on Guild challenges, and grow together." compact/>
+   <GuildBoardHero title={tr("Find your people")} subtitle={tr("Forge alliances, take on Guild challenges, and grow together.")} compact/>
    <Panel style={s.entryPanel}>
     <View style={s.center}>
-     <Text style={s.centerText}>Discover a Guild that fits your playstyle, or build your own.</Text>
+     <Text style={s.centerText}>{tr("Discover a Guild that fits your playstyle, or build your own.")}</Text>
     </View>
-    <GameButton compact title="Find a Guild" onPress={onFind}/>
-    <GameButton compact title={canCreate?"Create a Guild":`Create Guild · Level ${GUILD_JOIN_LEVEL}`} tone="secondary" disabled={!canCreate} onPress={onCreate}/>
+    <GameButton compact title={tr("Find a Guild")} onPress={onFind}/>
+    <GameButton compact title={canCreate?tr("Create a Guild"):tr('Create Guild · Level {level}',{level:GUILD_JOIN_LEVEL})} tone="secondary" disabled={!canCreate} onPress={onCreate}/>
     <View style={s.benefits}>
-     <Benefit icon="friends" label="Play alongside other adventurers" C={C}/>
-     <Benefit icon="quests" label="Work toward shared Guild rewards" C={C}/>
-     <Benefit icon="guild" label="Build a lasting Guild identity" C={C}/>
+     <Benefit icon="friends" label={tr("Play alongside other adventurers")} C={C}/>
+     <Benefit icon="quests" label={tr("Work toward shared Guild rewards")} C={C}/>
+     <Benefit icon="guild" label={tr("Build a lasting Guild identity")} C={C}/>
     </View>
    </Panel>
  </>;

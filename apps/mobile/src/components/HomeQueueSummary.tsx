@@ -1,16 +1,19 @@
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
-import {activityQueueCapacity,activityQueueHandoffStatus,activityQueueLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
+import {activityQueueCapacity,activityQueueHandoffStatus,activityQueueLabel,currentQueueProgressLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
 import {radii,spacing,type ThemeColors} from '../theme/theme';
 import {GameButton} from './GameButton';
+import {estimateActivityQueue} from '../core/activity-queue-estimates';
+import {formatBalanceDuration} from '../core/balance-projection';
 
 export function HomeQueueSummary({state,onOpen}:{state:GameState;onOpen:()=>void}){
  const {gl}=useGameplayText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const capacity=activityQueueCapacity(state),queue=normalizeActivityQueue(state.character?.activityQueue,capacity),next=queue[0];
  const handoff=activityQueueHandoffStatus(state);
+ const progress=currentQueueProgressLabel(state),estimate=estimateActivityQueue(state);
  const readiness=next?queuedActivityReadiness(state,next):null;
  const waiting=!!next&&!!state.activity;
  return <View style={s.card}>
@@ -20,9 +23,10 @@ export function HomeQueueSummary({state,onOpen}:{state:GameState;onOpen:()=>void
   </View>
   {next?<Pressable accessibilityRole="button" accessibilityLabel={gl('Manage activity queue')} onPress={onOpen} style={({pressed})=>[s.next,pressed&&s.pressed]}>
     <View style={s.number}><Text style={s.numberText}>1</Text></View>
-    <View style={s.flex}><Text numberOfLines={1} style={s.nextTitle}>{gl(activityQueueLabel(next))}</Text><Text numberOfLines={2} style={[s.nextMeta,{color:readiness?.ready?C.muted:C.warning}]}>{readiness?.ready?(waiting?(handoff.armed?gl('Handoff armed · starts after the current goal'):gl('Waiting · set a stop goal to enable handoff')):gl('Ready to start')):gl(readiness?.blocker??handoff.nextBlocker??gl('Needs attention'))}</Text></View>
+    <View style={s.flex}><Text numberOfLines={1} style={s.nextTitle}>{gl(activityQueueLabel(next))}</Text><Text numberOfLines={2} style={[s.nextMeta,{color:readiness?.ready?C.muted:C.warning}]}>{readiness?.ready?(waiting?(handoff.armed?(progress?gl(progress):gl('Handoff armed · starts after the current goal')):gl('Waiting · set a stop goal to enable handoff')):gl('Ready to start')):gl(readiness?.blocker??handoff.nextBlocker??gl('Needs attention'))}</Text></View>
     <Text style={s.chevron}>›</Text>
-   </Pressable>:<Text style={s.empty}>{state.activity?.queueManaged?gl('Open the queue to review your active goal.'):gl('Plan your next hunt, skill or exploration activity.')}</Text>}
+   </Pressable>:<Text style={s.empty}>{state.activity?.queueManaged?gl('Open the queue to review your active goal.'):gl('Plan your next hunt, gathering or crafting activity.')}</Text>}
+  {next&&estimate.totalSeconds!==undefined?<Text style={s.extra}>{gl('Estimated queue completion')}: ~{formatBalanceDuration(estimate.totalSeconds)}{estimate.conditional?' · '+gl('Queue may pause'):''}</Text>:null}
   {queue.length>1?<Text style={s.extra}>{'+'+' '+(queue.length-1)+' '+gl('more queued')}</Text>:null}
   {!next?<GameButton title={gl('＋ Add activity')} compact tone="secondary" onPress={onOpen}/>:null}
  </View>;

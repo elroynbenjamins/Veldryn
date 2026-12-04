@@ -28,6 +28,12 @@ assert(popup.includes('compactOffline?1:undefined'));
 assert(popup.includes('compactOffline&&s.compactActionArea'));
 assert(popup.includes("compactCard:{maxHeight:'96%'"));
 
+// Both regular and compact reports resolve recipe IDs and wrap mastery values.
+assert(popup.includes("activity?activityTargetLabel(activity):'Activity'"));
+assert(popup.includes('gl(rewardSourceLabel(row.actionId))'));
+assert(!popup.includes("row.actionId.replace(/_/g,' ')"));
+assert(popup.includes("<Text style={s.progressMeta}>{gt('Mastery {before} → {after} · +{points}'"));
+
 // Compact timeline keeps the normal presentation as its fallback and
 // retains access to each activity's loot and queue warnings.
 assert(timeline.includes("compact=false}:{reward:RewardBundle;numberMode:'abbreviated'|'exact';compact?:boolean}"));
@@ -35,10 +41,10 @@ assert(timeline.includes('if(compact)return <View'));
 assert(timeline.includes('<MonsterPortraitFrame monster={monster} size={40} framed={false}/>'));
 assert(timeline.includes('<MonsterPortraitFrame monster={monster} size={28} framed={false}/>'));
 assert(timeline.includes('reward.pendingQueue?.map'));
-assert(timeline.includes('recipeDef(row.activity.targetId)?.name'));
+assert(timeline.includes('recipeDef(row.activity.targetId)')&&timeline.includes('recipe?.name')&&timeline.includes('localizedRecipeName(language,recipe)'),'Resolve actual recipe names, retaining English fallback and German localization');
 assert(timeline.includes('compactStatus'));
 assert(timeline.includes('!currentShownInTimeline||current.queueGoalsCompleted'));
-assert(timeline.includes('numberOfLines={2}'));
+assert(timeline.includes("numberOfLines={language==='de'?undefined:2}"));
 assert(timeline.includes('numberOfLines={1} adjustsFontSizeToFit'));
 assert(timeline.includes('reward.offlineCapReached'));
 

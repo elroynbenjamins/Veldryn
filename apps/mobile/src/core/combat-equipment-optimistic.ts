@@ -4,7 +4,7 @@ import type {GameCommand} from './game-commands';
 import type {GameState} from './types';
 
 /**
- * Display-only projection for an in-progress weapon swap during an idle hunt.
+ * Display-only projection for an in-progress equipment swap during an idle hunt.
  *
  * The network command is still sent unchanged and remains server-authoritative:
  * the server settles all elapsed combat with the OLD loadout before equipping.
@@ -19,7 +19,7 @@ export function previewCombatEquipmentCommand(state:GameState,command:GameComman
    const id=command.args?.instanceId;
    if(typeof id!=='string')return null;
    const next=equipCraftedGearInstance(state,id);
-   // Swapping weapons cannot heal a hunter by rebuilding Max HP.
+   // Swapping equipment cannot heal a hunter by rebuilding Max HP.
    return {...next,character:{...next.character!,currentHp:Math.min(state.character.currentHp,effectiveStats(next).hp)}};
   }
   if(command.type==='equip'){

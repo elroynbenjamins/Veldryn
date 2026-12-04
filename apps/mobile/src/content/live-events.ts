@@ -1,3 +1,4 @@
+import {frostfallChristmasTime,FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS} from './frostfall-christmas-sale';
 import {VEILBREAK_EVENT} from './veilbreak-event';
 import {FROSTFALL_EVENT} from './annual-events-v2';
 import type {ClassId} from '../core/types';
@@ -27,12 +28,13 @@ export interface LiveEventDef{
 }
 
 /** Shared event utility consumable. Names and visuals vary per event; balance does not. */
-export function eventCandies(definition:Pick<LiveEventDef,'id'|'name'|'visualKey'>):EventCandyDef[]{
+export function eventCandies(definition:Pick<LiveEventDef,'id'|'name'|'visualKey'>,nowMs?:number):EventCandyDef[]{
   const names:Partial<Record<LiveEventVisualKey,string>>={harvestwake:'Harvest Taffy',veilbreak:'Gloam Candy',frostfall:'Frostmint',turning_of_the_age:'Chronicle Chew',heartbond:'Heartberry Drop',bloomwake:'Bloom Sugar',suncrest:'Sunflare Toffee',starfall:'Starshine Candy',merchant_guild:'Guild Caramel'};
   const base=names[definition.visualKey]??`${definition.name} Candy`;
+  const timedMax=nowMs!==undefined&&frostfallChristmasTime(definition.id,nowMs)?FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS:10*3600;
   return [
-    {kind:'skill',id:`${definition.id}:candy:skill`,name:base,description:'Grants +10% gathering speed and +10% non-combat skill XP.',visualKey:definition.visualKey,bonusBps:1000,secondsPerUse:2*60*60,maxSeconds:10*60*60},
-    {kind:'combat',id:`${definition.id}:candy:combat`,name:`${base} · Battle`,description:'Grants +10% combat XP and +10% damage against ordinary regional PvE enemies only. No PvP, guild, dungeon, or expedition effect.',visualKey:definition.visualKey,bonusBps:1000,secondsPerUse:2*60*60,maxSeconds:10*60*60},
+    {kind:'skill',id:`${definition.id}:candy:skill`,name:base,description:'Grants +10% gathering speed and +10% non-combat skill XP.',visualKey:definition.visualKey,bonusBps:1000,secondsPerUse:2*60*60,maxSeconds:timedMax},
+    {kind:'combat',id:`${definition.id}:candy:combat`,name:`${base} · Battle`,description:'Grants +10% combat XP and +10% damage against ordinary regional PvE enemies only. No PvP, guild, dungeon, or expedition effect.',visualKey:definition.visualKey,bonusBps:1000,secondsPerUse:2*60*60,maxSeconds:timedMax},
     {kind:'companion',id:`${definition.id}:candy:companion`,name:`${base} · Bond`,description:'Awards 75 Companion XP to your selected owned combat companion, equipped or not. It does not increase combat power directly.',visualKey:definition.visualKey,bonusBps:0,secondsPerUse:1,maxSeconds:1},
     {kind:'pet',id:`${definition.id}:candy:pet`,name:`${base} · Pet Luck`,description:'Doubles the base chance of eligible regional pet drops from combat, gathering and exploration for 2 hours. For example, 0.10% becomes 0.20%.',visualKey:definition.visualKey,bonusBps:10000,secondsPerUse:2*60*60,maxSeconds:10*60*60},
   ];

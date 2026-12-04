@@ -1,0 +1,6086 @@
+{
+  "version": "choice-progression-review-v6-equipment-elements",
+  "releaseEnabled": false,
+  "starts": {
+    "IRONWARDEN": [
+      "defense:1",
+      "defense:2"
+    ],
+    "BASTION": [
+      "vitality:1",
+      "vitality:2"
+    ],
+    "DREADGUARD": [
+      "shadow:1",
+      "shadow:2"
+    ],
+    "WAYFINDER": [
+      "nature:1",
+      "nature:2"
+    ],
+    "RAVAGER": [
+      "physical:1",
+      "physical:2"
+    ],
+    "HEXWEAVER": [
+      "arcane:1",
+      "arcane:2"
+    ],
+    "KNIFE_DANCER": [
+      "physical:3",
+      "physical:4"
+    ],
+    "DAWNKEEPER": [
+      "fire:1",
+      "fire:2"
+    ],
+    "STONECALLER": [
+      "support:1",
+      "support:2"
+    ]
+  },
+  "caps": {
+    "physicalDamageBps": 1500,
+    "critChanceBps": 300,
+    "accuracyFlat": 140,
+    "evasionFlat": 140,
+    "hasteBps": 600,
+    "defenseBps": 1600,
+    "maxHpBps": 1800,
+    "healingPowerBps": 1800,
+    "shieldStrengthBps": 1200,
+    "wardBps": 400,
+    "fireDamageBps": 1500,
+    "fireResistanceBps": 1200,
+    "iceDamageBps": 1500,
+    "iceResistanceBps": 1200,
+    "shadowDamageBps": 1500,
+    "shadowResistanceBps": 1200,
+    "arcaneDamageBps": 1500,
+    "arcaneResistanceBps": 1200,
+    "natureDamageBps": 1500,
+    "natureResistanceBps": 1200,
+    "attackFlat": 100,
+    "defenseFlat": 160,
+    "maxHpFlat": 500,
+    "healingPowerFlat": 100,
+    "damageReductionBps": 500,
+    "retaliationBps": 500
+  },
+  "nodes": [
+    {
+      "id": "physical:1",
+      "cluster": "physical",
+      "ring": 1,
+      "spoke": 0,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "physical:5",
+        "physical:2",
+        "physical:6"
+      ]
+    },
+    {
+      "id": "physical:2",
+      "cluster": "physical",
+      "ring": 1,
+      "spoke": 1,
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:1",
+        "physical:6",
+        "physical:3"
+      ]
+    },
+    {
+      "id": "physical:3",
+      "cluster": "physical",
+      "ring": 1,
+      "spoke": 2,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:2",
+        "physical:7",
+        "physical:4",
+        "physical:8"
+      ]
+    },
+    {
+      "id": "physical:4",
+      "cluster": "physical",
+      "ring": 1,
+      "spoke": 3,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "physical:3",
+        "physical:8"
+      ]
+    },
+    {
+      "id": "physical:5",
+      "cluster": "physical",
+      "ring": 2,
+      "spoke": 0,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "physical:1",
+        "physical:9",
+        "physical:6",
+        "shadow:8"
+      ]
+    },
+    {
+      "id": "physical:6",
+      "cluster": "physical",
+      "ring": 2,
+      "spoke": 1,
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "physical:1",
+        "physical:2",
+        "physical:5",
+        "physical:10",
+        "physical:7",
+        "physical:11"
+      ]
+    },
+    {
+      "id": "physical:7",
+      "cluster": "physical",
+      "ring": 2,
+      "spoke": 2,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:3",
+        "physical:6",
+        "physical:11",
+        "physical:8"
+      ]
+    },
+    {
+      "id": "physical:8",
+      "cluster": "physical",
+      "ring": 2,
+      "spoke": 3,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "physical:3",
+        "physical:4",
+        "physical:7",
+        "physical:12",
+        "fire:5"
+      ]
+    },
+    {
+      "id": "physical:9",
+      "cluster": "physical",
+      "ring": 3,
+      "spoke": 0,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:5",
+        "physical:13",
+        "physical:10",
+        "physical:14"
+      ]
+    },
+    {
+      "id": "physical:10",
+      "cluster": "physical",
+      "ring": 3,
+      "spoke": 1,
+      "kind": "small",
+      "cost": 1,
+      "stat": "retaliationBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:6",
+        "physical:9",
+        "physical:14",
+        "physical:11"
+      ]
+    },
+    {
+      "id": "physical:11",
+      "cluster": "physical",
+      "ring": 3,
+      "spoke": 2,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "physical:6",
+        "physical:7",
+        "physical:10",
+        "physical:15",
+        "physical:12",
+        "physical:16"
+      ]
+    },
+    {
+      "id": "physical:12",
+      "cluster": "physical",
+      "ring": 3,
+      "spoke": 3,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "physical:8",
+        "physical:11",
+        "physical:16"
+      ]
+    },
+    {
+      "id": "physical:13",
+      "cluster": "physical",
+      "ring": 4,
+      "spoke": 0,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "physical:9",
+        "physical:17",
+        "physical:14",
+        "shadow:16"
+      ]
+    },
+    {
+      "id": "physical:14",
+      "cluster": "physical",
+      "ring": 4,
+      "spoke": 1,
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:9",
+        "physical:10",
+        "physical:13",
+        "physical:18",
+        "physical:15",
+        "physical:19"
+      ]
+    },
+    {
+      "id": "physical:15",
+      "cluster": "physical",
+      "ring": 4,
+      "spoke": 2,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "physical:11",
+        "physical:14",
+        "physical:19",
+        "physical:16"
+      ]
+    },
+    {
+      "id": "physical:16",
+      "cluster": "physical",
+      "ring": 4,
+      "spoke": 3,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:11",
+        "physical:12",
+        "physical:15",
+        "physical:20",
+        "fire:13"
+      ]
+    },
+    {
+      "id": "physical:17",
+      "cluster": "physical",
+      "ring": 5,
+      "spoke": 0,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "physical:13",
+        "physical:21",
+        "physical:18",
+        "physical:22"
+      ]
+    },
+    {
+      "id": "physical:18",
+      "cluster": "physical",
+      "ring": 5,
+      "spoke": 1,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:14",
+        "physical:17",
+        "physical:22",
+        "physical:19"
+      ]
+    },
+    {
+      "id": "physical:19",
+      "cluster": "physical",
+      "ring": 5,
+      "spoke": 2,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:14",
+        "physical:15",
+        "physical:18",
+        "physical:23",
+        "physical:20",
+        "physical:24"
+      ]
+    },
+    {
+      "id": "physical:20",
+      "cluster": "physical",
+      "ring": 5,
+      "spoke": 3,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "physical:16",
+        "physical:19",
+        "physical:24"
+      ]
+    },
+    {
+      "id": "physical:21",
+      "cluster": "physical",
+      "ring": 6,
+      "spoke": 0,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "physical:17",
+        "physical:22",
+        "shadow:24"
+      ]
+    },
+    {
+      "id": "physical:22",
+      "cluster": "physical",
+      "ring": 6,
+      "spoke": 1,
+      "kind": "small",
+      "cost": 1,
+      "stat": "physicalDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "physical:17",
+        "physical:18",
+        "physical:21",
+        "physical:23"
+      ]
+    },
+    {
+      "id": "physical:23",
+      "cluster": "physical",
+      "ring": 6,
+      "spoke": 2,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 12,
+      "neighbors": [
+        "physical:19",
+        "physical:22",
+        "physical:24"
+      ]
+    },
+    {
+      "id": "physical:24",
+      "cluster": "physical",
+      "ring": 6,
+      "spoke": 3,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "physical:19",
+        "physical:20",
+        "physical:23",
+        "fire:21"
+      ]
+    },
+    {
+      "id": "fire:1",
+      "cluster": "fire",
+      "ring": 1,
+      "spoke": 4,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:5",
+        "fire:2",
+        "fire:6"
+      ]
+    },
+    {
+      "id": "fire:2",
+      "cluster": "fire",
+      "ring": 1,
+      "spoke": 5,
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:1",
+        "fire:6",
+        "fire:3"
+      ]
+    },
+    {
+      "id": "fire:3",
+      "cluster": "fire",
+      "ring": 1,
+      "spoke": 6,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "fire:2",
+        "fire:7",
+        "fire:4",
+        "fire:8"
+      ]
+    },
+    {
+      "id": "fire:4",
+      "cluster": "fire",
+      "ring": 1,
+      "spoke": 7,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "fire:3",
+        "fire:8"
+      ]
+    },
+    {
+      "id": "fire:5",
+      "cluster": "fire",
+      "ring": 2,
+      "spoke": 4,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:8",
+        "fire:1",
+        "fire:9",
+        "fire:6"
+      ]
+    },
+    {
+      "id": "fire:6",
+      "cluster": "fire",
+      "ring": 2,
+      "spoke": 5,
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:1",
+        "fire:2",
+        "fire:5",
+        "fire:10",
+        "fire:7",
+        "fire:11"
+      ]
+    },
+    {
+      "id": "fire:7",
+      "cluster": "fire",
+      "ring": 2,
+      "spoke": 6,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:3",
+        "fire:6",
+        "fire:11",
+        "fire:8"
+      ]
+    },
+    {
+      "id": "fire:8",
+      "cluster": "fire",
+      "ring": 2,
+      "spoke": 7,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:3",
+        "fire:4",
+        "fire:7",
+        "fire:12",
+        "arcane:5"
+      ]
+    },
+    {
+      "id": "fire:9",
+      "cluster": "fire",
+      "ring": 3,
+      "spoke": 4,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "fire:5",
+        "fire:13",
+        "fire:10",
+        "fire:14"
+      ]
+    },
+    {
+      "id": "fire:10",
+      "cluster": "fire",
+      "ring": 3,
+      "spoke": 5,
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:6",
+        "fire:9",
+        "fire:14",
+        "fire:11"
+      ]
+    },
+    {
+      "id": "fire:11",
+      "cluster": "fire",
+      "ring": 3,
+      "spoke": 6,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:6",
+        "fire:7",
+        "fire:10",
+        "fire:15",
+        "fire:12",
+        "fire:16"
+      ]
+    },
+    {
+      "id": "fire:12",
+      "cluster": "fire",
+      "ring": 3,
+      "spoke": 7,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "fire:8",
+        "fire:11",
+        "fire:16"
+      ]
+    },
+    {
+      "id": "fire:13",
+      "cluster": "fire",
+      "ring": 4,
+      "spoke": 4,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "physical:16",
+        "fire:9",
+        "fire:17",
+        "fire:14"
+      ]
+    },
+    {
+      "id": "fire:14",
+      "cluster": "fire",
+      "ring": 4,
+      "spoke": 5,
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "fire:9",
+        "fire:10",
+        "fire:13",
+        "fire:18",
+        "fire:15",
+        "fire:19"
+      ]
+    },
+    {
+      "id": "fire:15",
+      "cluster": "fire",
+      "ring": 4,
+      "spoke": 6,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "fire:11",
+        "fire:14",
+        "fire:19",
+        "fire:16"
+      ]
+    },
+    {
+      "id": "fire:16",
+      "cluster": "fire",
+      "ring": 4,
+      "spoke": 7,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "fire:11",
+        "fire:12",
+        "fire:15",
+        "fire:20",
+        "arcane:13"
+      ]
+    },
+    {
+      "id": "fire:17",
+      "cluster": "fire",
+      "ring": 5,
+      "spoke": 4,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:13",
+        "fire:21",
+        "fire:18",
+        "fire:22"
+      ]
+    },
+    {
+      "id": "fire:18",
+      "cluster": "fire",
+      "ring": 5,
+      "spoke": 5,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:14",
+        "fire:17",
+        "fire:22",
+        "fire:19"
+      ]
+    },
+    {
+      "id": "fire:19",
+      "cluster": "fire",
+      "ring": 5,
+      "spoke": 6,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "fire:14",
+        "fire:15",
+        "fire:18",
+        "fire:23",
+        "fire:20",
+        "fire:24"
+      ]
+    },
+    {
+      "id": "fire:20",
+      "cluster": "fire",
+      "ring": 5,
+      "spoke": 7,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "fire:16",
+        "fire:19",
+        "fire:24"
+      ]
+    },
+    {
+      "id": "fire:21",
+      "cluster": "fire",
+      "ring": 6,
+      "spoke": 4,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "physical:24",
+        "fire:17",
+        "fire:22"
+      ]
+    },
+    {
+      "id": "fire:22",
+      "cluster": "fire",
+      "ring": 6,
+      "spoke": 5,
+      "kind": "small",
+      "cost": 1,
+      "stat": "fireDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "fire:17",
+        "fire:18",
+        "fire:21",
+        "fire:23"
+      ]
+    },
+    {
+      "id": "fire:23",
+      "cluster": "fire",
+      "ring": 6,
+      "spoke": 6,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 12,
+      "neighbors": [
+        "fire:19",
+        "fire:22",
+        "fire:24"
+      ]
+    },
+    {
+      "id": "fire:24",
+      "cluster": "fire",
+      "ring": 6,
+      "spoke": 7,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:19",
+        "fire:20",
+        "fire:23",
+        "arcane:21"
+      ]
+    },
+    {
+      "id": "arcane:1",
+      "cluster": "arcane",
+      "ring": 1,
+      "spoke": 8,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:5",
+        "arcane:2",
+        "arcane:6"
+      ]
+    },
+    {
+      "id": "arcane:2",
+      "cluster": "arcane",
+      "ring": 1,
+      "spoke": 9,
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:1",
+        "arcane:6",
+        "arcane:3"
+      ]
+    },
+    {
+      "id": "arcane:3",
+      "cluster": "arcane",
+      "ring": 1,
+      "spoke": 10,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "arcane:2",
+        "arcane:7",
+        "arcane:4",
+        "arcane:8"
+      ]
+    },
+    {
+      "id": "arcane:4",
+      "cluster": "arcane",
+      "ring": 1,
+      "spoke": 11,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "arcane:3",
+        "arcane:8"
+      ]
+    },
+    {
+      "id": "arcane:5",
+      "cluster": "arcane",
+      "ring": 2,
+      "spoke": 8,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:8",
+        "arcane:1",
+        "arcane:9",
+        "arcane:6"
+      ]
+    },
+    {
+      "id": "arcane:6",
+      "cluster": "arcane",
+      "ring": 2,
+      "spoke": 9,
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:1",
+        "arcane:2",
+        "arcane:5",
+        "arcane:10",
+        "arcane:7",
+        "arcane:11"
+      ]
+    },
+    {
+      "id": "arcane:7",
+      "cluster": "arcane",
+      "ring": 2,
+      "spoke": 10,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:3",
+        "arcane:6",
+        "arcane:11",
+        "arcane:8"
+      ]
+    },
+    {
+      "id": "arcane:8",
+      "cluster": "arcane",
+      "ring": 2,
+      "spoke": 11,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:3",
+        "arcane:4",
+        "arcane:7",
+        "arcane:12",
+        "support:5"
+      ]
+    },
+    {
+      "id": "arcane:9",
+      "cluster": "arcane",
+      "ring": 3,
+      "spoke": 8,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "arcane:5",
+        "arcane:13",
+        "arcane:10",
+        "arcane:14"
+      ]
+    },
+    {
+      "id": "arcane:10",
+      "cluster": "arcane",
+      "ring": 3,
+      "spoke": 9,
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:6",
+        "arcane:9",
+        "arcane:14",
+        "arcane:11"
+      ]
+    },
+    {
+      "id": "arcane:11",
+      "cluster": "arcane",
+      "ring": 3,
+      "spoke": 10,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:6",
+        "arcane:7",
+        "arcane:10",
+        "arcane:15",
+        "arcane:12",
+        "arcane:16"
+      ]
+    },
+    {
+      "id": "arcane:12",
+      "cluster": "arcane",
+      "ring": 3,
+      "spoke": 11,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:8",
+        "arcane:11",
+        "arcane:16"
+      ]
+    },
+    {
+      "id": "arcane:13",
+      "cluster": "arcane",
+      "ring": 4,
+      "spoke": 8,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "fire:16",
+        "arcane:9",
+        "arcane:17",
+        "arcane:14"
+      ]
+    },
+    {
+      "id": "arcane:14",
+      "cluster": "arcane",
+      "ring": 4,
+      "spoke": 9,
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:9",
+        "arcane:10",
+        "arcane:13",
+        "arcane:18",
+        "arcane:15",
+        "arcane:19"
+      ]
+    },
+    {
+      "id": "arcane:15",
+      "cluster": "arcane",
+      "ring": 4,
+      "spoke": 10,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:11",
+        "arcane:14",
+        "arcane:19",
+        "arcane:16"
+      ]
+    },
+    {
+      "id": "arcane:16",
+      "cluster": "arcane",
+      "ring": 4,
+      "spoke": 11,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "arcane:11",
+        "arcane:12",
+        "arcane:15",
+        "arcane:20",
+        "support:13"
+      ]
+    },
+    {
+      "id": "arcane:17",
+      "cluster": "arcane",
+      "ring": 5,
+      "spoke": 8,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:13",
+        "arcane:21",
+        "arcane:18",
+        "arcane:22"
+      ]
+    },
+    {
+      "id": "arcane:18",
+      "cluster": "arcane",
+      "ring": 5,
+      "spoke": 9,
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "arcane:14",
+        "arcane:17",
+        "arcane:22",
+        "arcane:19"
+      ]
+    },
+    {
+      "id": "arcane:19",
+      "cluster": "arcane",
+      "ring": 5,
+      "spoke": 10,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "arcane:14",
+        "arcane:15",
+        "arcane:18",
+        "arcane:23",
+        "arcane:20",
+        "arcane:24"
+      ]
+    },
+    {
+      "id": "arcane:20",
+      "cluster": "arcane",
+      "ring": 5,
+      "spoke": 11,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "arcane:16",
+        "arcane:19",
+        "arcane:24"
+      ]
+    },
+    {
+      "id": "arcane:21",
+      "cluster": "arcane",
+      "ring": 6,
+      "spoke": 8,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "fire:24",
+        "arcane:17",
+        "arcane:22"
+      ]
+    },
+    {
+      "id": "arcane:22",
+      "cluster": "arcane",
+      "ring": 6,
+      "spoke": 9,
+      "kind": "small",
+      "cost": 1,
+      "stat": "arcaneDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "arcane:17",
+        "arcane:18",
+        "arcane:21",
+        "arcane:23"
+      ]
+    },
+    {
+      "id": "arcane:23",
+      "cluster": "arcane",
+      "ring": 6,
+      "spoke": 10,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 20,
+      "neighbors": [
+        "arcane:19",
+        "arcane:22",
+        "arcane:24"
+      ]
+    },
+    {
+      "id": "arcane:24",
+      "cluster": "arcane",
+      "ring": 6,
+      "spoke": 11,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:19",
+        "arcane:20",
+        "arcane:23",
+        "support:21"
+      ]
+    },
+    {
+      "id": "support:1",
+      "cluster": "support",
+      "ring": 1,
+      "spoke": 12,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:5",
+        "support:2",
+        "support:6"
+      ]
+    },
+    {
+      "id": "support:2",
+      "cluster": "support",
+      "ring": 1,
+      "spoke": 13,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "support:1",
+        "support:6",
+        "support:3"
+      ]
+    },
+    {
+      "id": "support:3",
+      "cluster": "support",
+      "ring": 1,
+      "spoke": 14,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "support:2",
+        "support:7",
+        "support:4",
+        "support:8"
+      ]
+    },
+    {
+      "id": "support:4",
+      "cluster": "support",
+      "ring": 1,
+      "spoke": 15,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:3",
+        "support:8"
+      ]
+    },
+    {
+      "id": "support:5",
+      "cluster": "support",
+      "ring": 2,
+      "spoke": 12,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "arcane:8",
+        "support:1",
+        "support:9",
+        "support:6"
+      ]
+    },
+    {
+      "id": "support:6",
+      "cluster": "support",
+      "ring": 2,
+      "spoke": 13,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "support:1",
+        "support:2",
+        "support:5",
+        "support:10",
+        "support:7",
+        "support:11"
+      ]
+    },
+    {
+      "id": "support:7",
+      "cluster": "support",
+      "ring": 2,
+      "spoke": 14,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "support:3",
+        "support:6",
+        "support:11",
+        "support:8"
+      ]
+    },
+    {
+      "id": "support:8",
+      "cluster": "support",
+      "ring": 2,
+      "spoke": 15,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:3",
+        "support:4",
+        "support:7",
+        "support:12",
+        "nature:5"
+      ]
+    },
+    {
+      "id": "support:9",
+      "cluster": "support",
+      "ring": 3,
+      "spoke": 12,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "support:5",
+        "support:13",
+        "support:10",
+        "support:14"
+      ]
+    },
+    {
+      "id": "support:10",
+      "cluster": "support",
+      "ring": 3,
+      "spoke": 13,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "support:6",
+        "support:9",
+        "support:14",
+        "support:11"
+      ]
+    },
+    {
+      "id": "support:11",
+      "cluster": "support",
+      "ring": 3,
+      "spoke": 14,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:6",
+        "support:7",
+        "support:10",
+        "support:15",
+        "support:12",
+        "support:16"
+      ]
+    },
+    {
+      "id": "support:12",
+      "cluster": "support",
+      "ring": 3,
+      "spoke": 15,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "support:8",
+        "support:11",
+        "support:16"
+      ]
+    },
+    {
+      "id": "support:13",
+      "cluster": "support",
+      "ring": 4,
+      "spoke": 12,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "arcane:16",
+        "support:9",
+        "support:17",
+        "support:14"
+      ]
+    },
+    {
+      "id": "support:14",
+      "cluster": "support",
+      "ring": 4,
+      "spoke": 13,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "support:9",
+        "support:10",
+        "support:13",
+        "support:18",
+        "support:15",
+        "support:19"
+      ]
+    },
+    {
+      "id": "support:15",
+      "cluster": "support",
+      "ring": 4,
+      "spoke": 14,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "support:11",
+        "support:14",
+        "support:19",
+        "support:16"
+      ]
+    },
+    {
+      "id": "support:16",
+      "cluster": "support",
+      "ring": 4,
+      "spoke": 15,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "support:11",
+        "support:12",
+        "support:15",
+        "support:20",
+        "nature:13"
+      ]
+    },
+    {
+      "id": "support:17",
+      "cluster": "support",
+      "ring": 5,
+      "spoke": 12,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:13",
+        "support:21",
+        "support:18",
+        "support:22"
+      ]
+    },
+    {
+      "id": "support:18",
+      "cluster": "support",
+      "ring": 5,
+      "spoke": 13,
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "support:14",
+        "support:17",
+        "support:22",
+        "support:19"
+      ]
+    },
+    {
+      "id": "support:19",
+      "cluster": "support",
+      "ring": 5,
+      "spoke": 14,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "support:14",
+        "support:15",
+        "support:18",
+        "support:23",
+        "support:20",
+        "support:24"
+      ]
+    },
+    {
+      "id": "support:20",
+      "cluster": "support",
+      "ring": 5,
+      "spoke": 15,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:16",
+        "support:19",
+        "support:24"
+      ]
+    },
+    {
+      "id": "support:21",
+      "cluster": "support",
+      "ring": 6,
+      "spoke": 12,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "arcane:24",
+        "support:17",
+        "support:22"
+      ]
+    },
+    {
+      "id": "support:22",
+      "cluster": "support",
+      "ring": 6,
+      "spoke": 13,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "support:17",
+        "support:18",
+        "support:21",
+        "support:23"
+      ]
+    },
+    {
+      "id": "support:23",
+      "cluster": "support",
+      "ring": 6,
+      "spoke": 14,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 5,
+      "neighbors": [
+        "support:19",
+        "support:22",
+        "support:24"
+      ]
+    },
+    {
+      "id": "support:24",
+      "cluster": "support",
+      "ring": 6,
+      "spoke": 15,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:19",
+        "support:20",
+        "support:23",
+        "nature:21"
+      ]
+    },
+    {
+      "id": "nature:1",
+      "cluster": "nature",
+      "ring": 1,
+      "spoke": 16,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:5",
+        "nature:2",
+        "nature:6"
+      ]
+    },
+    {
+      "id": "nature:2",
+      "cluster": "nature",
+      "ring": 1,
+      "spoke": 17,
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:1",
+        "nature:6",
+        "nature:3"
+      ]
+    },
+    {
+      "id": "nature:3",
+      "cluster": "nature",
+      "ring": 1,
+      "spoke": 18,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "nature:2",
+        "nature:7",
+        "nature:4",
+        "nature:8"
+      ]
+    },
+    {
+      "id": "nature:4",
+      "cluster": "nature",
+      "ring": 1,
+      "spoke": 19,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "nature:3",
+        "nature:8"
+      ]
+    },
+    {
+      "id": "nature:5",
+      "cluster": "nature",
+      "ring": 2,
+      "spoke": 16,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:8",
+        "nature:1",
+        "nature:9",
+        "nature:6"
+      ]
+    },
+    {
+      "id": "nature:6",
+      "cluster": "nature",
+      "ring": 2,
+      "spoke": 17,
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:1",
+        "nature:2",
+        "nature:5",
+        "nature:10",
+        "nature:7",
+        "nature:11"
+      ]
+    },
+    {
+      "id": "nature:7",
+      "cluster": "nature",
+      "ring": 2,
+      "spoke": 18,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:3",
+        "nature:6",
+        "nature:11",
+        "nature:8"
+      ]
+    },
+    {
+      "id": "nature:8",
+      "cluster": "nature",
+      "ring": 2,
+      "spoke": 19,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:3",
+        "nature:4",
+        "nature:7",
+        "nature:12",
+        "ice:5"
+      ]
+    },
+    {
+      "id": "nature:9",
+      "cluster": "nature",
+      "ring": 3,
+      "spoke": 16,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "nature:5",
+        "nature:13",
+        "nature:10",
+        "nature:14"
+      ]
+    },
+    {
+      "id": "nature:10",
+      "cluster": "nature",
+      "ring": 3,
+      "spoke": 17,
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:6",
+        "nature:9",
+        "nature:14",
+        "nature:11"
+      ]
+    },
+    {
+      "id": "nature:11",
+      "cluster": "nature",
+      "ring": 3,
+      "spoke": 18,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:6",
+        "nature:7",
+        "nature:10",
+        "nature:15",
+        "nature:12",
+        "nature:16"
+      ]
+    },
+    {
+      "id": "nature:12",
+      "cluster": "nature",
+      "ring": 3,
+      "spoke": 19,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:8",
+        "nature:11",
+        "nature:16"
+      ]
+    },
+    {
+      "id": "nature:13",
+      "cluster": "nature",
+      "ring": 4,
+      "spoke": 16,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "support:16",
+        "nature:9",
+        "nature:17",
+        "nature:14"
+      ]
+    },
+    {
+      "id": "nature:14",
+      "cluster": "nature",
+      "ring": 4,
+      "spoke": 17,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:9",
+        "nature:10",
+        "nature:13",
+        "nature:18",
+        "nature:15",
+        "nature:19"
+      ]
+    },
+    {
+      "id": "nature:15",
+      "cluster": "nature",
+      "ring": 4,
+      "spoke": 18,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:11",
+        "nature:14",
+        "nature:19",
+        "nature:16"
+      ]
+    },
+    {
+      "id": "nature:16",
+      "cluster": "nature",
+      "ring": 4,
+      "spoke": 19,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "nature:11",
+        "nature:12",
+        "nature:15",
+        "nature:20",
+        "ice:13"
+      ]
+    },
+    {
+      "id": "nature:17",
+      "cluster": "nature",
+      "ring": 5,
+      "spoke": 16,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:13",
+        "nature:21",
+        "nature:18",
+        "nature:22"
+      ]
+    },
+    {
+      "id": "nature:18",
+      "cluster": "nature",
+      "ring": 5,
+      "spoke": 17,
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "nature:14",
+        "nature:17",
+        "nature:22",
+        "nature:19"
+      ]
+    },
+    {
+      "id": "nature:19",
+      "cluster": "nature",
+      "ring": 5,
+      "spoke": 18,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "nature:14",
+        "nature:15",
+        "nature:18",
+        "nature:23",
+        "nature:20",
+        "nature:24"
+      ]
+    },
+    {
+      "id": "nature:20",
+      "cluster": "nature",
+      "ring": 5,
+      "spoke": 19,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "nature:16",
+        "nature:19",
+        "nature:24"
+      ]
+    },
+    {
+      "id": "nature:21",
+      "cluster": "nature",
+      "ring": 6,
+      "spoke": 16,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "support:24",
+        "nature:17",
+        "nature:22"
+      ]
+    },
+    {
+      "id": "nature:22",
+      "cluster": "nature",
+      "ring": 6,
+      "spoke": 17,
+      "kind": "small",
+      "cost": 1,
+      "stat": "natureDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "nature:17",
+        "nature:18",
+        "nature:21",
+        "nature:23"
+      ]
+    },
+    {
+      "id": "nature:23",
+      "cluster": "nature",
+      "ring": 6,
+      "spoke": 18,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 14,
+      "neighbors": [
+        "nature:19",
+        "nature:22",
+        "nature:24"
+      ]
+    },
+    {
+      "id": "nature:24",
+      "cluster": "nature",
+      "ring": 6,
+      "spoke": 19,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:19",
+        "nature:20",
+        "nature:23",
+        "ice:21"
+      ]
+    },
+    {
+      "id": "ice:1",
+      "cluster": "ice",
+      "ring": 1,
+      "spoke": 20,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "ice:5",
+        "ice:2",
+        "ice:6"
+      ]
+    },
+    {
+      "id": "ice:2",
+      "cluster": "ice",
+      "ring": 1,
+      "spoke": 21,
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:1",
+        "ice:6",
+        "ice:3"
+      ]
+    },
+    {
+      "id": "ice:3",
+      "cluster": "ice",
+      "ring": 1,
+      "spoke": 22,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "ice:2",
+        "ice:7",
+        "ice:4",
+        "ice:8"
+      ]
+    },
+    {
+      "id": "ice:4",
+      "cluster": "ice",
+      "ring": 1,
+      "spoke": 23,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "ice:3",
+        "ice:8"
+      ]
+    },
+    {
+      "id": "ice:5",
+      "cluster": "ice",
+      "ring": 2,
+      "spoke": 20,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "nature:8",
+        "ice:1",
+        "ice:9",
+        "ice:6"
+      ]
+    },
+    {
+      "id": "ice:6",
+      "cluster": "ice",
+      "ring": 2,
+      "spoke": 21,
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:1",
+        "ice:2",
+        "ice:5",
+        "ice:10",
+        "ice:7",
+        "ice:11"
+      ]
+    },
+    {
+      "id": "ice:7",
+      "cluster": "ice",
+      "ring": 2,
+      "spoke": 22,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:3",
+        "ice:6",
+        "ice:11",
+        "ice:8"
+      ]
+    },
+    {
+      "id": "ice:8",
+      "cluster": "ice",
+      "ring": 2,
+      "spoke": 23,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "ice:3",
+        "ice:4",
+        "ice:7",
+        "ice:12",
+        "defense:5"
+      ]
+    },
+    {
+      "id": "ice:9",
+      "cluster": "ice",
+      "ring": 3,
+      "spoke": 20,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "ice:5",
+        "ice:13",
+        "ice:10",
+        "ice:14"
+      ]
+    },
+    {
+      "id": "ice:10",
+      "cluster": "ice",
+      "ring": 3,
+      "spoke": 21,
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:6",
+        "ice:9",
+        "ice:14",
+        "ice:11"
+      ]
+    },
+    {
+      "id": "ice:11",
+      "cluster": "ice",
+      "ring": 3,
+      "spoke": 22,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "ice:6",
+        "ice:7",
+        "ice:10",
+        "ice:15",
+        "ice:12",
+        "ice:16"
+      ]
+    },
+    {
+      "id": "ice:12",
+      "cluster": "ice",
+      "ring": 3,
+      "spoke": 23,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "ice:8",
+        "ice:11",
+        "ice:16"
+      ]
+    },
+    {
+      "id": "ice:13",
+      "cluster": "ice",
+      "ring": 4,
+      "spoke": 20,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "nature:16",
+        "ice:9",
+        "ice:17",
+        "ice:14"
+      ]
+    },
+    {
+      "id": "ice:14",
+      "cluster": "ice",
+      "ring": 4,
+      "spoke": 21,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:9",
+        "ice:10",
+        "ice:13",
+        "ice:18",
+        "ice:15",
+        "ice:19"
+      ]
+    },
+    {
+      "id": "ice:15",
+      "cluster": "ice",
+      "ring": 4,
+      "spoke": 22,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "ice:11",
+        "ice:14",
+        "ice:19",
+        "ice:16"
+      ]
+    },
+    {
+      "id": "ice:16",
+      "cluster": "ice",
+      "ring": 4,
+      "spoke": 23,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "ice:11",
+        "ice:12",
+        "ice:15",
+        "ice:20",
+        "defense:13"
+      ]
+    },
+    {
+      "id": "ice:17",
+      "cluster": "ice",
+      "ring": 5,
+      "spoke": 20,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "ice:13",
+        "ice:21",
+        "ice:18",
+        "ice:22"
+      ]
+    },
+    {
+      "id": "ice:18",
+      "cluster": "ice",
+      "ring": 5,
+      "spoke": 21,
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:14",
+        "ice:17",
+        "ice:22",
+        "ice:19"
+      ]
+    },
+    {
+      "id": "ice:19",
+      "cluster": "ice",
+      "ring": 5,
+      "spoke": 22,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "ice:14",
+        "ice:15",
+        "ice:18",
+        "ice:23",
+        "ice:20",
+        "ice:24"
+      ]
+    },
+    {
+      "id": "ice:20",
+      "cluster": "ice",
+      "ring": 5,
+      "spoke": 23,
+      "kind": "small",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 1,
+      "neighbors": [
+        "ice:16",
+        "ice:19",
+        "ice:24"
+      ]
+    },
+    {
+      "id": "ice:21",
+      "cluster": "ice",
+      "ring": 6,
+      "spoke": 20,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "nature:24",
+        "ice:17",
+        "ice:22"
+      ]
+    },
+    {
+      "id": "ice:22",
+      "cluster": "ice",
+      "ring": 6,
+      "spoke": 21,
+      "kind": "small",
+      "cost": 1,
+      "stat": "iceDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "ice:17",
+        "ice:18",
+        "ice:21",
+        "ice:23"
+      ]
+    },
+    {
+      "id": "ice:23",
+      "cluster": "ice",
+      "ring": 6,
+      "spoke": 22,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "healingPowerFlat",
+      "amount": 5,
+      "neighbors": [
+        "ice:19",
+        "ice:22",
+        "ice:24"
+      ]
+    },
+    {
+      "id": "ice:24",
+      "cluster": "ice",
+      "ring": 6,
+      "spoke": 23,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "ice:19",
+        "ice:20",
+        "ice:23",
+        "defense:21"
+      ]
+    },
+    {
+      "id": "defense:1",
+      "cluster": "defense",
+      "ring": 1,
+      "spoke": 24,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:5",
+        "defense:2",
+        "defense:6"
+      ]
+    },
+    {
+      "id": "defense:2",
+      "cluster": "defense",
+      "ring": 1,
+      "spoke": 25,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:1",
+        "defense:6",
+        "defense:3"
+      ]
+    },
+    {
+      "id": "defense:3",
+      "cluster": "defense",
+      "ring": 1,
+      "spoke": 26,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:2",
+        "defense:7",
+        "defense:4",
+        "defense:8"
+      ]
+    },
+    {
+      "id": "defense:4",
+      "cluster": "defense",
+      "ring": 1,
+      "spoke": 27,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "defense:3",
+        "defense:8"
+      ]
+    },
+    {
+      "id": "defense:5",
+      "cluster": "defense",
+      "ring": 2,
+      "spoke": 24,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "ice:8",
+        "defense:1",
+        "defense:9",
+        "defense:6"
+      ]
+    },
+    {
+      "id": "defense:6",
+      "cluster": "defense",
+      "ring": 2,
+      "spoke": 25,
+      "kind": "small",
+      "cost": 1,
+      "stat": "retaliationBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:1",
+        "defense:2",
+        "defense:5",
+        "defense:10",
+        "defense:7",
+        "defense:11"
+      ]
+    },
+    {
+      "id": "defense:7",
+      "cluster": "defense",
+      "ring": 2,
+      "spoke": 26,
+      "kind": "small",
+      "cost": 1,
+      "stat": "wardBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:3",
+        "defense:6",
+        "defense:11",
+        "defense:8"
+      ]
+    },
+    {
+      "id": "defense:8",
+      "cluster": "defense",
+      "ring": 2,
+      "spoke": 27,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:3",
+        "defense:4",
+        "defense:7",
+        "defense:12",
+        "vitality:5"
+      ]
+    },
+    {
+      "id": "defense:9",
+      "cluster": "defense",
+      "ring": 3,
+      "spoke": 24,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:5",
+        "defense:13",
+        "defense:10",
+        "defense:14"
+      ]
+    },
+    {
+      "id": "defense:10",
+      "cluster": "defense",
+      "ring": 3,
+      "spoke": 25,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:6",
+        "defense:9",
+        "defense:14",
+        "defense:11"
+      ]
+    },
+    {
+      "id": "defense:11",
+      "cluster": "defense",
+      "ring": 3,
+      "spoke": 26,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:6",
+        "defense:7",
+        "defense:10",
+        "defense:15",
+        "defense:12",
+        "defense:16"
+      ]
+    },
+    {
+      "id": "defense:12",
+      "cluster": "defense",
+      "ring": 3,
+      "spoke": 27,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "defense:8",
+        "defense:11",
+        "defense:16"
+      ]
+    },
+    {
+      "id": "defense:13",
+      "cluster": "defense",
+      "ring": 4,
+      "spoke": 24,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "ice:16",
+        "defense:9",
+        "defense:17",
+        "defense:14"
+      ]
+    },
+    {
+      "id": "defense:14",
+      "cluster": "defense",
+      "ring": 4,
+      "spoke": 25,
+      "kind": "small",
+      "cost": 1,
+      "stat": "retaliationBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:9",
+        "defense:10",
+        "defense:13",
+        "defense:18",
+        "defense:15",
+        "defense:19"
+      ]
+    },
+    {
+      "id": "defense:15",
+      "cluster": "defense",
+      "ring": 4,
+      "spoke": 26,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "defense:11",
+        "defense:14",
+        "defense:19",
+        "defense:16"
+      ]
+    },
+    {
+      "id": "defense:16",
+      "cluster": "defense",
+      "ring": 4,
+      "spoke": 27,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:11",
+        "defense:12",
+        "defense:15",
+        "defense:20",
+        "vitality:13"
+      ]
+    },
+    {
+      "id": "defense:17",
+      "cluster": "defense",
+      "ring": 5,
+      "spoke": 24,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:13",
+        "defense:21",
+        "defense:18",
+        "defense:22"
+      ]
+    },
+    {
+      "id": "defense:18",
+      "cluster": "defense",
+      "ring": 5,
+      "spoke": 25,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shieldStrengthBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:14",
+        "defense:17",
+        "defense:22",
+        "defense:19"
+      ]
+    },
+    {
+      "id": "defense:19",
+      "cluster": "defense",
+      "ring": 5,
+      "spoke": 26,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:14",
+        "defense:15",
+        "defense:18",
+        "defense:23",
+        "defense:20",
+        "defense:24"
+      ]
+    },
+    {
+      "id": "defense:20",
+      "cluster": "defense",
+      "ring": 5,
+      "spoke": 27,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "defense:16",
+        "defense:19",
+        "defense:24"
+      ]
+    },
+    {
+      "id": "defense:21",
+      "cluster": "defense",
+      "ring": 6,
+      "spoke": 24,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "ice:24",
+        "defense:17",
+        "defense:22"
+      ]
+    },
+    {
+      "id": "defense:22",
+      "cluster": "defense",
+      "ring": 6,
+      "spoke": 25,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "defense:17",
+        "defense:18",
+        "defense:21",
+        "defense:23"
+      ]
+    },
+    {
+      "id": "defense:23",
+      "cluster": "defense",
+      "ring": 6,
+      "spoke": 26,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 14,
+      "neighbors": [
+        "defense:19",
+        "defense:22",
+        "defense:24"
+      ]
+    },
+    {
+      "id": "defense:24",
+      "cluster": "defense",
+      "ring": 6,
+      "spoke": 27,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:19",
+        "defense:20",
+        "defense:23",
+        "vitality:21"
+      ]
+    },
+    {
+      "id": "vitality:1",
+      "cluster": "vitality",
+      "ring": 1,
+      "spoke": 28,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:5",
+        "vitality:2",
+        "vitality:6"
+      ]
+    },
+    {
+      "id": "vitality:2",
+      "cluster": "vitality",
+      "ring": 1,
+      "spoke": 29,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:1",
+        "vitality:6",
+        "vitality:3"
+      ]
+    },
+    {
+      "id": "vitality:3",
+      "cluster": "vitality",
+      "ring": 1,
+      "spoke": 30,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:2",
+        "vitality:7",
+        "vitality:4",
+        "vitality:8"
+      ]
+    },
+    {
+      "id": "vitality:4",
+      "cluster": "vitality",
+      "ring": 1,
+      "spoke": 31,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:3",
+        "vitality:8"
+      ]
+    },
+    {
+      "id": "vitality:5",
+      "cluster": "vitality",
+      "ring": 2,
+      "spoke": 28,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:8",
+        "vitality:1",
+        "vitality:9",
+        "vitality:6"
+      ]
+    },
+    {
+      "id": "vitality:6",
+      "cluster": "vitality",
+      "ring": 2,
+      "spoke": 29,
+      "kind": "small",
+      "cost": 1,
+      "stat": "retaliationBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:1",
+        "vitality:2",
+        "vitality:5",
+        "vitality:10",
+        "vitality:7",
+        "vitality:11"
+      ]
+    },
+    {
+      "id": "vitality:7",
+      "cluster": "vitality",
+      "ring": 2,
+      "spoke": 30,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:3",
+        "vitality:6",
+        "vitality:11",
+        "vitality:8"
+      ]
+    },
+    {
+      "id": "vitality:8",
+      "cluster": "vitality",
+      "ring": 2,
+      "spoke": 31,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:3",
+        "vitality:4",
+        "vitality:7",
+        "vitality:12",
+        "shadow:5"
+      ]
+    },
+    {
+      "id": "vitality:9",
+      "cluster": "vitality",
+      "ring": 3,
+      "spoke": 28,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:5",
+        "vitality:13",
+        "vitality:10",
+        "vitality:14"
+      ]
+    },
+    {
+      "id": "vitality:10",
+      "cluster": "vitality",
+      "ring": 3,
+      "spoke": 29,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:6",
+        "vitality:9",
+        "vitality:14",
+        "vitality:11"
+      ]
+    },
+    {
+      "id": "vitality:11",
+      "cluster": "vitality",
+      "ring": 3,
+      "spoke": 30,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:6",
+        "vitality:7",
+        "vitality:10",
+        "vitality:15",
+        "vitality:12",
+        "vitality:16"
+      ]
+    },
+    {
+      "id": "vitality:12",
+      "cluster": "vitality",
+      "ring": 3,
+      "spoke": 31,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "vitality:8",
+        "vitality:11",
+        "vitality:16"
+      ]
+    },
+    {
+      "id": "vitality:13",
+      "cluster": "vitality",
+      "ring": 4,
+      "spoke": 28,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "defense:16",
+        "vitality:9",
+        "vitality:17",
+        "vitality:14"
+      ]
+    },
+    {
+      "id": "vitality:14",
+      "cluster": "vitality",
+      "ring": 4,
+      "spoke": 29,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:9",
+        "vitality:10",
+        "vitality:13",
+        "vitality:18",
+        "vitality:15",
+        "vitality:19"
+      ]
+    },
+    {
+      "id": "vitality:15",
+      "cluster": "vitality",
+      "ring": 4,
+      "spoke": 30,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "vitality:11",
+        "vitality:14",
+        "vitality:19",
+        "vitality:16"
+      ]
+    },
+    {
+      "id": "vitality:16",
+      "cluster": "vitality",
+      "ring": 4,
+      "spoke": 31,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:11",
+        "vitality:12",
+        "vitality:15",
+        "vitality:20",
+        "shadow:13"
+      ]
+    },
+    {
+      "id": "vitality:17",
+      "cluster": "vitality",
+      "ring": 5,
+      "spoke": 28,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:13",
+        "vitality:21",
+        "vitality:18",
+        "vitality:22"
+      ]
+    },
+    {
+      "id": "vitality:18",
+      "cluster": "vitality",
+      "ring": 5,
+      "spoke": 29,
+      "kind": "small",
+      "cost": 1,
+      "stat": "retaliationBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:14",
+        "vitality:17",
+        "vitality:22",
+        "vitality:19"
+      ]
+    },
+    {
+      "id": "vitality:19",
+      "cluster": "vitality",
+      "ring": 5,
+      "spoke": 30,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:14",
+        "vitality:15",
+        "vitality:18",
+        "vitality:23",
+        "vitality:20",
+        "vitality:24"
+      ]
+    },
+    {
+      "id": "vitality:20",
+      "cluster": "vitality",
+      "ring": 5,
+      "spoke": 31,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:16",
+        "vitality:19",
+        "vitality:24"
+      ]
+    },
+    {
+      "id": "vitality:21",
+      "cluster": "vitality",
+      "ring": 6,
+      "spoke": 28,
+      "kind": "small",
+      "cost": 1,
+      "stat": "defenseFlat",
+      "amount": 4,
+      "neighbors": [
+        "defense:24",
+        "vitality:17",
+        "vitality:22"
+      ]
+    },
+    {
+      "id": "vitality:22",
+      "cluster": "vitality",
+      "ring": 6,
+      "spoke": 29,
+      "kind": "small",
+      "cost": 1,
+      "stat": "damageReductionBps",
+      "amount": 100,
+      "neighbors": [
+        "vitality:17",
+        "vitality:18",
+        "vitality:21",
+        "vitality:23"
+      ]
+    },
+    {
+      "id": "vitality:23",
+      "cluster": "vitality",
+      "ring": 6,
+      "spoke": 30,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 20,
+      "neighbors": [
+        "vitality:19",
+        "vitality:22",
+        "vitality:24"
+      ]
+    },
+    {
+      "id": "vitality:24",
+      "cluster": "vitality",
+      "ring": 6,
+      "spoke": 31,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "vitality:19",
+        "vitality:20",
+        "vitality:23",
+        "shadow:21"
+      ]
+    },
+    {
+      "id": "shadow:1",
+      "cluster": "shadow",
+      "ring": 1,
+      "spoke": 32,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "shadow:5",
+        "shadow:2",
+        "shadow:6"
+      ]
+    },
+    {
+      "id": "shadow:2",
+      "cluster": "shadow",
+      "ring": 1,
+      "spoke": 33,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:1",
+        "shadow:6",
+        "shadow:3"
+      ]
+    },
+    {
+      "id": "shadow:3",
+      "cluster": "shadow",
+      "ring": 1,
+      "spoke": 34,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "shadow:2",
+        "shadow:7",
+        "shadow:4",
+        "shadow:8"
+      ]
+    },
+    {
+      "id": "shadow:4",
+      "cluster": "shadow",
+      "ring": 1,
+      "spoke": 35,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "shadow:3",
+        "shadow:8"
+      ]
+    },
+    {
+      "id": "shadow:5",
+      "cluster": "shadow",
+      "ring": 2,
+      "spoke": 32,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:8",
+        "shadow:1",
+        "shadow:9",
+        "shadow:6"
+      ]
+    },
+    {
+      "id": "shadow:6",
+      "cluster": "shadow",
+      "ring": 2,
+      "spoke": 33,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowResistanceBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:1",
+        "shadow:2",
+        "shadow:5",
+        "shadow:10",
+        "shadow:7",
+        "shadow:11"
+      ]
+    },
+    {
+      "id": "shadow:7",
+      "cluster": "shadow",
+      "ring": 2,
+      "spoke": 34,
+      "kind": "small",
+      "cost": 1,
+      "stat": "hasteBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:3",
+        "shadow:6",
+        "shadow:11",
+        "shadow:8"
+      ]
+    },
+    {
+      "id": "shadow:8",
+      "cluster": "shadow",
+      "ring": 2,
+      "spoke": 35,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "shadow:3",
+        "shadow:4",
+        "shadow:7",
+        "shadow:12",
+        "physical:5"
+      ]
+    },
+    {
+      "id": "shadow:9",
+      "cluster": "shadow",
+      "ring": 3,
+      "spoke": 32,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "shadow:5",
+        "shadow:13",
+        "shadow:10",
+        "shadow:14"
+      ]
+    },
+    {
+      "id": "shadow:10",
+      "cluster": "shadow",
+      "ring": 3,
+      "spoke": 33,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:6",
+        "shadow:9",
+        "shadow:14",
+        "shadow:11"
+      ]
+    },
+    {
+      "id": "shadow:11",
+      "cluster": "shadow",
+      "ring": 3,
+      "spoke": 34,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "shadow:6",
+        "shadow:7",
+        "shadow:10",
+        "shadow:15",
+        "shadow:12",
+        "shadow:16"
+      ]
+    },
+    {
+      "id": "shadow:12",
+      "cluster": "shadow",
+      "ring": 3,
+      "spoke": 35,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "shadow:8",
+        "shadow:11",
+        "shadow:16"
+      ]
+    },
+    {
+      "id": "shadow:13",
+      "cluster": "shadow",
+      "ring": 4,
+      "spoke": 32,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:16",
+        "shadow:9",
+        "shadow:17",
+        "shadow:14"
+      ]
+    },
+    {
+      "id": "shadow:14",
+      "cluster": "shadow",
+      "ring": 4,
+      "spoke": 33,
+      "kind": "small",
+      "cost": 1,
+      "stat": "critChanceBps",
+      "amount": 25,
+      "neighbors": [
+        "shadow:9",
+        "shadow:10",
+        "shadow:13",
+        "shadow:18",
+        "shadow:15",
+        "shadow:19"
+      ]
+    },
+    {
+      "id": "shadow:15",
+      "cluster": "shadow",
+      "ring": 4,
+      "spoke": 34,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "shadow:11",
+        "shadow:14",
+        "shadow:19",
+        "shadow:16"
+      ]
+    },
+    {
+      "id": "shadow:16",
+      "cluster": "shadow",
+      "ring": 4,
+      "spoke": 35,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "shadow:11",
+        "shadow:12",
+        "shadow:15",
+        "shadow:20",
+        "physical:13"
+      ]
+    },
+    {
+      "id": "shadow:17",
+      "cluster": "shadow",
+      "ring": 5,
+      "spoke": 32,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "shadow:13",
+        "shadow:21",
+        "shadow:18",
+        "shadow:22"
+      ]
+    },
+    {
+      "id": "shadow:18",
+      "cluster": "shadow",
+      "ring": 5,
+      "spoke": 33,
+      "kind": "small",
+      "cost": 1,
+      "stat": "retaliationBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:14",
+        "shadow:17",
+        "shadow:22",
+        "shadow:19"
+      ]
+    },
+    {
+      "id": "shadow:19",
+      "cluster": "shadow",
+      "ring": 5,
+      "spoke": 34,
+      "kind": "small",
+      "cost": 1,
+      "stat": "maxHpFlat",
+      "amount": 5,
+      "neighbors": [
+        "shadow:14",
+        "shadow:15",
+        "shadow:18",
+        "shadow:23",
+        "shadow:20",
+        "shadow:24"
+      ]
+    },
+    {
+      "id": "shadow:20",
+      "cluster": "shadow",
+      "ring": 5,
+      "spoke": 35,
+      "kind": "small",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 7,
+      "neighbors": [
+        "shadow:16",
+        "shadow:19",
+        "shadow:24"
+      ]
+    },
+    {
+      "id": "shadow:21",
+      "cluster": "shadow",
+      "ring": 6,
+      "spoke": 32,
+      "kind": "small",
+      "cost": 1,
+      "stat": "evasionFlat",
+      "amount": 7,
+      "neighbors": [
+        "vitality:24",
+        "shadow:17",
+        "shadow:22"
+      ]
+    },
+    {
+      "id": "shadow:22",
+      "cluster": "shadow",
+      "ring": 6,
+      "spoke": 33,
+      "kind": "small",
+      "cost": 1,
+      "stat": "shadowDamageBps",
+      "amount": 100,
+      "neighbors": [
+        "shadow:17",
+        "shadow:18",
+        "shadow:21",
+        "shadow:23"
+      ]
+    },
+    {
+      "id": "shadow:23",
+      "cluster": "shadow",
+      "ring": 6,
+      "spoke": 34,
+      "kind": "notable",
+      "cost": 1,
+      "stat": "accuracyFlat",
+      "amount": 14,
+      "neighbors": [
+        "shadow:19",
+        "shadow:22",
+        "shadow:24"
+      ]
+    },
+    {
+      "id": "shadow:24",
+      "cluster": "shadow",
+      "ring": 6,
+      "spoke": 35,
+      "kind": "small",
+      "cost": 1,
+      "stat": "attackFlat",
+      "amount": 1,
+      "neighbors": [
+        "shadow:19",
+        "shadow:20",
+        "shadow:23",
+        "physical:21"
+      ]
+    }
+  ],
+  "classTrees": {
+    "IRONWARDEN": {
+      "name": "Iron Bastion",
+      "paths": [
+        "Fortification",
+        "Retaliation",
+        "Shieldbreaker"
+      ],
+      "focusSectors": [
+        "defense",
+        "vitality",
+        "physical"
+      ],
+      "roots": [
+        "defense:1",
+        "defense:2"
+      ],
+      "rotationSpokes": 12,
+      "overrides": {
+        "physical:9": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:10": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "physical:11": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:14": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "physical:15": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:16": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:17": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:18": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "physical:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:21": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:22": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "physical:23": {
+          "stat": "defenseFlat",
+          "amount": 12
+        },
+        "physical:24": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:10": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "defense:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:12": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "defense:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:14": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "defense:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:18": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "defense:19": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "defense:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:22": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "defense:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "defense:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:9": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "vitality:10": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "vitality:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:14": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "vitality:15": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:16": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "vitality:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:18": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "vitality:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:21": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:22": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "vitality:23": {
+          "stat": "accuracyFlat",
+          "amount": 14
+        },
+        "vitality:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:1": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:2": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "defense:3": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:4": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:5": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:6": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "defense:7": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "defense:8": {
+          "stat": "attackFlat",
+          "amount": 1
+        }
+      },
+      "links": [
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ]
+      ]
+    },
+    "BASTION": {
+      "name": "Citadel",
+      "paths": [
+        "Bulwark",
+        "Vitality",
+        "Guardian"
+      ],
+      "focusSectors": [
+        "vitality",
+        "defense",
+        "support"
+      ],
+      "roots": [
+        "vitality:1",
+        "vitality:2"
+      ],
+      "rotationSpokes": 8,
+      "overrides": {
+        "support:9": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:10": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "support:11": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:12": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:14": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "support:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:16": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:17": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:18": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "support:19": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:22": {
+          "stat": "maxHpBps",
+          "amount": 100
+        },
+        "support:23": {
+          "stat": "defenseFlat",
+          "amount": 12
+        },
+        "support:24": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:9": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:10": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "defense:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:14": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "defense:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:16": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:18": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "defense:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:22": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "defense:23": {
+          "stat": "healingPowerFlat",
+          "amount": 5
+        },
+        "defense:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:9": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:10": {
+          "stat": "maxHpBps",
+          "amount": 100
+        },
+        "vitality:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:13": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "vitality:14": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "vitality:15": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:16": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:18": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "vitality:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:20": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "vitality:21": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:22": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "vitality:23": {
+          "stat": "maxHpFlat",
+          "amount": 20
+        },
+        "vitality:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:1": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:2": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "vitality:3": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:4": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:5": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:6": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "vitality:7": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "vitality:8": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        }
+      },
+      "links": [
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ],
+        [
+          "support:9",
+          "support:11"
+        ],
+        [
+          "support:14",
+          "support:16"
+        ],
+        [
+          "support:17",
+          "support:19"
+        ]
+      ]
+    },
+    "DREADGUARD": {
+      "name": "Bloodbound Web",
+      "paths": [
+        "Bloodguard",
+        "Dread",
+        "Reprisal"
+      ],
+      "focusSectors": [
+        "shadow",
+        "vitality",
+        "defense"
+      ],
+      "roots": [
+        "shadow:1",
+        "shadow:2"
+      ],
+      "rotationSpokes": 4,
+      "overrides": {
+        "defense:9": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:10": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "defense:11": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:13": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:14": {
+          "stat": "shadowResistanceBps",
+          "amount": 100
+        },
+        "defense:15": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:16": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:17": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:18": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "defense:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:20": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:21": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:22": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "defense:23": {
+          "stat": "defenseFlat",
+          "amount": 12
+        },
+        "defense:24": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "vitality:9": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:10": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "vitality:11": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:14": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "vitality:15": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "vitality:16": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:17": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:18": {
+          "stat": "shadowResistanceBps",
+          "amount": 100
+        },
+        "vitality:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:21": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "vitality:22": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "vitality:23": {
+          "stat": "maxHpFlat",
+          "amount": 20
+        },
+        "vitality:24": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:10": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "shadow:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "shadow:12": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "shadow:13": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:14": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "shadow:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "shadow:18": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "shadow:19": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "shadow:20": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:22": {
+          "stat": "shadowResistanceBps",
+          "amount": 100
+        },
+        "shadow:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "shadow:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "shadow:1": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:2": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "shadow:3": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:4": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "shadow:5": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:6": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "shadow:7": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "shadow:8": {
+          "stat": "defenseFlat",
+          "amount": 4
+        }
+      },
+      "links": [
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    },
+    "WAYFINDER": {
+      "name": "Hunter's Web",
+      "paths": [
+        "Marksman",
+        "Skirmisher",
+        "Wild Arrow"
+      ],
+      "focusSectors": [
+        "nature",
+        "physical",
+        "ice"
+      ],
+      "roots": [
+        "nature:1",
+        "nature:2"
+      ],
+      "rotationSpokes": 20,
+      "overrides": {
+        "physical:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:10": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "physical:11": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:13": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:14": {
+          "stat": "iceDamageBps",
+          "amount": 100
+        },
+        "physical:15": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:17": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:18": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "physical:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:20": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:21": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:22": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "physical:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "physical:24": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "nature:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:10": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "nature:11": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "nature:12": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:14": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "nature:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "nature:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:17": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "nature:18": {
+          "stat": "iceDamageBps",
+          "amount": 100
+        },
+        "nature:19": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "nature:22": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "nature:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "nature:24": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "ice:9": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "ice:10": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "ice:11": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "ice:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "ice:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "ice:14": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "ice:15": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "ice:16": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "ice:17": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "ice:18": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "ice:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "ice:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "ice:21": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "ice:22": {
+          "stat": "iceDamageBps",
+          "amount": 100
+        },
+        "ice:23": {
+          "stat": "evasionFlat",
+          "amount": 14
+        },
+        "ice:24": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:1": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:2": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "nature:3": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:4": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "nature:5": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:6": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "nature:7": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "nature:8": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        }
+      },
+      "links": [
+        [
+          "nature:9",
+          "nature:11"
+        ],
+        [
+          "nature:14",
+          "nature:16"
+        ],
+        [
+          "nature:17",
+          "nature:19"
+        ],
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "ice:9",
+          "ice:11"
+        ],
+        [
+          "ice:14",
+          "ice:16"
+        ],
+        [
+          "ice:17",
+          "ice:19"
+        ]
+      ]
+    },
+    "RAVAGER": {
+      "name": "Warpath",
+      "paths": [
+        "Crushing Force",
+        "Fury",
+        "Survivor"
+      ],
+      "focusSectors": [
+        "physical",
+        "vitality",
+        "defense"
+      ],
+      "roots": [
+        "physical:1",
+        "physical:2"
+      ],
+      "rotationSpokes": 0,
+      "overrides": {
+        "physical:9": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:10": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "physical:11": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:13": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:14": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "physical:15": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:16": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:17": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:18": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "physical:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:20": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:21": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:22": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "physical:23": {
+          "stat": "defenseFlat",
+          "amount": 12
+        },
+        "physical:24": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:10": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "defense:11": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:12": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "defense:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:14": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "defense:15": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:17": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:18": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "defense:19": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "defense:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:21": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:22": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "defense:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "defense:24": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:9": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "vitality:10": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "vitality:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:14": {
+          "stat": "retaliationBps",
+          "amount": 100
+        },
+        "vitality:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:16": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "vitality:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "vitality:18": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "vitality:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "vitality:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "vitality:22": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "vitality:23": {
+          "stat": "accuracyFlat",
+          "amount": 14
+        },
+        "vitality:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "physical:1": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:2": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "physical:3": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "physical:4": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:5": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:6": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "physical:7": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "physical:8": {
+          "stat": "defenseFlat",
+          "amount": 4
+        }
+      },
+      "links": [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "vitality:9",
+          "vitality:11"
+        ],
+        [
+          "vitality:14",
+          "vitality:16"
+        ],
+        [
+          "vitality:17",
+          "vitality:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    },
+    "HEXWEAVER": {
+      "name": "Runic Constellation",
+      "paths": [
+        "Arcane Force",
+        "Hexes",
+        "Spellguard"
+      ],
+      "focusSectors": [
+        "arcane",
+        "shadow",
+        "fire"
+      ],
+      "roots": [
+        "arcane:1",
+        "arcane:2"
+      ],
+      "rotationSpokes": 28,
+      "overrides": {
+        "fire:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:10": {
+          "stat": "arcaneDamageBps",
+          "amount": 100
+        },
+        "fire:11": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "fire:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:13": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "fire:14": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "fire:15": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "fire:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:17": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "fire:18": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "fire:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:20": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "fire:21": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "fire:22": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "fire:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "fire:24": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "arcane:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:10": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "arcane:11": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "arcane:12": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "arcane:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:14": {
+          "stat": "arcaneDamageBps",
+          "amount": 100
+        },
+        "arcane:15": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "arcane:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:17": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "arcane:18": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "arcane:19": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "arcane:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:21": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "arcane:22": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "arcane:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "arcane:24": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:9": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:10": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "shadow:11": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:12": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "shadow:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:14": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "shadow:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:16": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:17": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:18": {
+          "stat": "arcaneDamageBps",
+          "amount": 100
+        },
+        "shadow:19": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "shadow:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "shadow:22": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "shadow:23": {
+          "stat": "evasionFlat",
+          "amount": 14
+        },
+        "shadow:24": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:1": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:2": {
+          "stat": "arcaneDamageBps",
+          "amount": 100
+        },
+        "arcane:3": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "arcane:4": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "arcane:5": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "arcane:6": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "arcane:7": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "arcane:8": {
+          "stat": "evasionFlat",
+          "amount": 7
+        }
+      },
+      "links": [
+        [
+          "arcane:9",
+          "arcane:11"
+        ],
+        [
+          "arcane:14",
+          "arcane:16"
+        ],
+        [
+          "arcane:17",
+          "arcane:19"
+        ],
+        [
+          "shadow:10",
+          "shadow:12"
+        ],
+        [
+          "shadow:13",
+          "shadow:15"
+        ],
+        [
+          "shadow:18",
+          "shadow:20"
+        ],
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ]
+      ]
+    },
+    "KNIFE_DANCER": {
+      "name": "Blade Spiral",
+      "paths": [
+        "Precision",
+        "Tempo",
+        "Shadowstep"
+      ],
+      "focusSectors": [
+        "physical",
+        "shadow",
+        "nature"
+      ],
+      "roots": [
+        "physical:3",
+        "physical:4"
+      ],
+      "rotationSpokes": 34,
+      "overrides": {
+        "physical:9": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:10": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "physical:11": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:13": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:14": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "physical:15": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:16": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:17": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:18": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "physical:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:20": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:21": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:22": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "physical:23": {
+          "stat": "evasionFlat",
+          "amount": 14
+        },
+        "physical:24": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "nature:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:10": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "nature:11": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:12": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:13": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:14": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "nature:15": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "nature:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:17": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:18": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "nature:19": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:20": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "nature:21": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "nature:22": {
+          "stat": "shadowDamageBps",
+          "amount": 100
+        },
+        "nature:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "nature:24": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:10": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "shadow:11": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:12": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "shadow:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:14": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "shadow:15": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:17": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:18": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "shadow:19": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "shadow:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "shadow:21": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "shadow:22": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "shadow:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "shadow:24": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:3": {
+          "stat": "evasionFlat",
+          "amount": 7
+        },
+        "physical:1": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:2": {
+          "stat": "physicalDamageBps",
+          "amount": 100
+        },
+        "physical:4": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "physical:5": {
+          "stat": "accuracyFlat",
+          "amount": 7
+        },
+        "physical:6": {
+          "stat": "critChanceBps",
+          "amount": 25
+        },
+        "physical:7": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "physical:8": {
+          "stat": "evasionFlat",
+          "amount": 7
+        }
+      },
+      "links": [
+        [
+          "physical:10",
+          "physical:12"
+        ],
+        [
+          "physical:13",
+          "physical:15"
+        ],
+        [
+          "physical:18",
+          "physical:20"
+        ],
+        [
+          "shadow:9",
+          "shadow:11"
+        ],
+        [
+          "shadow:14",
+          "shadow:16"
+        ],
+        [
+          "shadow:17",
+          "shadow:19"
+        ],
+        [
+          "nature:10",
+          "nature:12"
+        ],
+        [
+          "nature:13",
+          "nature:15"
+        ],
+        [
+          "nature:18",
+          "nature:20"
+        ]
+      ]
+    },
+    "DAWNKEEPER": {
+      "name": "Solar Halo",
+      "paths": [
+        "Radiance",
+        "Renewal",
+        "Sunward"
+      ],
+      "focusSectors": [
+        "fire",
+        "support",
+        "defense"
+      ],
+      "roots": [
+        "fire:1",
+        "fire:2"
+      ],
+      "rotationSpokes": 32,
+      "overrides": {
+        "fire:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:10": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "fire:11": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "fire:12": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "fire:13": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "fire:14": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "fire:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "fire:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:17": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "fire:18": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "fire:19": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "fire:20": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "fire:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "fire:22": {
+          "stat": "fireDamageBps",
+          "amount": 100
+        },
+        "fire:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "fire:24": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:9": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:10": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "support:11": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "support:14": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "support:15": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:16": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:17": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:18": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "support:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "support:21": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:22": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "support:23": {
+          "stat": "defenseFlat",
+          "amount": 12
+        },
+        "support:24": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:9": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:10": {
+          "stat": "fireDamageBps",
+          "amount": 100
+        },
+        "defense:11": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:12": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:14": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "defense:15": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:16": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:17": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:18": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "defense:19": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:21": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:22": {
+          "stat": "wardBps",
+          "amount": 100
+        },
+        "defense:23": {
+          "stat": "maxHpFlat",
+          "amount": 20
+        },
+        "defense:24": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:1": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "fire:2": {
+          "stat": "fireDamageBps",
+          "amount": 100
+        },
+        "fire:3": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "fire:4": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "fire:5": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "fire:6": {
+          "stat": "fireResistanceBps",
+          "amount": 100
+        },
+        "fire:7": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "fire:8": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        }
+      },
+      "links": [
+        [
+          "fire:9",
+          "fire:11"
+        ],
+        [
+          "fire:14",
+          "fire:16"
+        ],
+        [
+          "fire:17",
+          "fire:19"
+        ],
+        [
+          "support:10",
+          "support:12"
+        ],
+        [
+          "support:13",
+          "support:15"
+        ],
+        [
+          "support:18",
+          "support:20"
+        ],
+        [
+          "defense:9",
+          "defense:11"
+        ],
+        [
+          "defense:14",
+          "defense:16"
+        ],
+        [
+          "defense:17",
+          "defense:19"
+        ]
+      ]
+    },
+    "STONECALLER": {
+      "name": "Rooted Constellation",
+      "paths": [
+        "Earthguard",
+        "Restoration",
+        "Stormcraft"
+      ],
+      "focusSectors": [
+        "support",
+        "nature",
+        "defense"
+      ],
+      "roots": [
+        "support:1",
+        "support:2"
+      ],
+      "rotationSpokes": 24,
+      "overrides": {
+        "support:9": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "support:10": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "support:11": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:12": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:13": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:14": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "support:15": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:16": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "support:17": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:18": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "support:19": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:20": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:21": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:22": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "support:23": {
+          "stat": "attackFlat",
+          "amount": 5
+        },
+        "support:24": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "nature:9": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "nature:10": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "nature:11": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "nature:12": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "nature:13": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:14": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "nature:15": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "nature:16": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "nature:17": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "nature:18": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "nature:19": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "nature:20": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "nature:21": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "nature:22": {
+          "stat": "natureDamageBps",
+          "amount": 100
+        },
+        "nature:23": {
+          "stat": "healingPowerFlat",
+          "amount": 5
+        },
+        "nature:24": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:9": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:10": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "defense:11": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:12": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:13": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:14": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "defense:15": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:16": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "defense:17": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "defense:18": {
+          "stat": "damageReductionBps",
+          "amount": 100
+        },
+        "defense:19": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:20": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "defense:21": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "defense:22": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "defense:23": {
+          "stat": "maxHpFlat",
+          "amount": 20
+        },
+        "defense:24": {
+          "stat": "attackFlat",
+          "amount": 1
+        },
+        "support:1": {
+          "stat": "healingPowerFlat",
+          "amount": 1
+        },
+        "support:2": {
+          "stat": "shieldStrengthBps",
+          "amount": 100
+        },
+        "support:3": {
+          "stat": "defenseFlat",
+          "amount": 4
+        },
+        "support:4": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:5": {
+          "stat": "maxHpFlat",
+          "amount": 5
+        },
+        "support:6": {
+          "stat": "hasteBps",
+          "amount": 100
+        },
+        "support:7": {
+          "stat": "healingPowerBps",
+          "amount": 100
+        },
+        "support:8": {
+          "stat": "attackFlat",
+          "amount": 1
+        }
+      },
+      "links": [
+        [
+          "support:10",
+          "support:12"
+        ],
+        [
+          "support:13",
+          "support:15"
+        ],
+        [
+          "support:18",
+          "support:20"
+        ],
+        [
+          "nature:9",
+          "nature:11"
+        ],
+        [
+          "nature:14",
+          "nature:16"
+        ],
+        [
+          "nature:17",
+          "nature:19"
+        ],
+        [
+          "defense:10",
+          "defense:12"
+        ],
+        [
+          "defense:13",
+          "defense:15"
+        ],
+        [
+          "defense:18",
+          "defense:20"
+        ]
+      ]
+    }
+  }
+}

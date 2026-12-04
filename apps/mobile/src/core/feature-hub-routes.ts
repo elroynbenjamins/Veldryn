@@ -13,11 +13,11 @@ export function isFeatureHubPreviewRoute(route:string):route is FeatureHubPrevie
 }
 
 /** Keep navigation and offline activities alive while reclaiming vertical space. */
-export function featureHubShellPolicy(route:string){
-  const preview=isFeatureHubPreviewRoute(route);
+export function featureHubShellPolicy(route:string,guildEventPageOpen=false){
+  const immersive=isFeatureHubPreviewRoute(route)||route==='Events'||(route==='Guild'&&guildEventPageOpen);
   return {
-    hideActivityBar:preview,
-    hideGlobalChatDock:preview,
+    hideActivityBar:immersive,
+    hideGlobalChatDock:immersive,
     showLocalPartyChatDock:route==='PartyEventPreview',
   } as const;
 }

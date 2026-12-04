@@ -1,3 +1,4 @@
+import {savedLoadoutProtection} from './activity-loadout-protection';
 import {itemDef} from '../content/items';
 import {itemRarity,ItemRarity} from './item-rarity';
 import {effectiveOwnedGearRarity,craftedGearInstances,craftedGearQualityMultiplier} from './crafted-gear-instances';
@@ -33,7 +34,7 @@ export function upgradeGoldCost(itemId:string,targetRank:number,rarity:ItemRarit
 }
 
 function safeGem(id:unknown){
-  if(typeof id!=='string'||!id)return undefined;
+  if(typeof id!=='string'||!id||id==='RENEWAL_SIGIL')return undefined;
   try{const item=itemDef(id);return item.type==='gem'?item:undefined}catch{return undefined}
 }
 export function gemSocketKind(gemId:string):GemSocketKind{
@@ -80,6 +81,7 @@ export function hasEnhancement(state:GameState,itemId:string){const enhancement=
  */
 export function canDisposeLegacyEquipment(state:GameState,itemId:string,location:'inventory'|'bank'|'equipment_pouch',quantity:number):boolean{
   if(!Number.isSafeInteger(quantity)||quantity<=0)return false;
+  if(savedLoadoutProtection(state,itemId).protected)return false;
   const unmarked=(stacks:readonly ItemStack[])=>stacks.reduce((sum,row)=>
     sum+(row.itemId===itemId&&row.instanceId===undefined&&Number.isSafeInteger(row.quantity)&&row.quantity>0?row.quantity:0),0);
   if(unmarked(location==='equipment_pouch'?state.character?.equipmentPouch?.stacks??[]:state[location].stacks)<quantity)return false;
@@ -256,7 +258,7 @@ export function equippedGemBonuses(state:GameState):Record<GemStat,number>{const
 
 export type EquippedEffectGemBonuses=Record<GemEffectId,number>;
 export function equippedEffectGemBonuses(state:GameState):EquippedEffectGemBonuses{
-  const result:EquippedEffectGemBonuses={combat_speed:0,boss_power:0,damage_reduction:0,recovery:0};
+  const result:EquippedEffectGemBonuses={combat_speed:0,boss_power:0,damage_reduction:0};
   if(!state.character)return result;
   for(const itemId of Object.values(state.character.equipment)){
     if(!itemId)continue;
@@ -267,7 +269,6 @@ export function equippedEffectGemBonuses(state:GameState):EquippedEffectGemBonus
   result.combat_speed=Math.min(.10,result.combat_speed);
   result.boss_power=Math.min(.15,result.boss_power);
   result.damage_reduction=Math.min(.10,result.damage_reduction);
-  result.recovery=Math.min(.50,result.recovery);
   return result;
 }
 export function gemEffectDescription(gemId:string,rollPercent?:number){
@@ -279,6 +280,5 @@ export function gemEffectDescription(gemId:string,rollPercent?:number){
     case 'combat_speed':return `+${pct}% combat speed`;
     case 'boss_power':return `+${pct}% combat power against bosses`;
     case 'damage_reduction':return `-${pct}% incoming combat damage`;
-    case 'recovery':return `+${pct}% out-of-combat recovery`;
   }
 }

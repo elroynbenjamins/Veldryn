@@ -1,0 +1,68 @@
+name: Remembrance release DB migration preparation
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/remembrance-release-db.yml'
+      - 'docs/roadmap/remembrance/remembrance-2026-*-candidate.sql'
+      - 'docs/roadmap/remembrance/remembrance-2026-release-db-ci.sql'
+      - 'docs/roadmap/remembrance/chronicle-2026-disposable-ci.sql'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.event.pull_request.head.ref == 'chatgpt/remembrance-release-db' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Validate installed capture and private release authority
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/chronicle-2026-disposable-ci.sql
+      - name: Validate legacy retirement and unchanged mappings
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-release-db-ci.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare exact validated migrations
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          mkdir -p "${RUNNER_TEMP}/remembrance-release-migrations"
+          for entry in "remembrance_2026_private_authority remembrance-2026-authority-candidate.sql" "remembrance_2026_legacy_retirement remembrance-2026-legacy-retirement-candidate.sql"; do
+            read -r name source <<< "$entry"
+            supabase migration new "$name"
+            mapfile -t generated < <(git ls-files --others --exclude-standard -- "supabase/migrations/*_${name}.sql")
+            test "${#generated[@]}" -eq 1
+            cp "../docs/roadmap/remembrance/$source" "${generated[0]}"
+            cmp -s "../docs/roadmap/remembrance/$source" "${generated[0]}"
+            printf 'Prepared migration: %s\n' "${generated[0]}"
+            cp "${generated[0]}" "${RUNNER_TEMP}/remembrance-release-migrations/"
+            sleep 1
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-2026-reviewed-release-db-migrations
+          path: ${{ runner.temp }}/remembrance-release-migrations/*.sql
+          if-no-files-found: error
+          retention-days: 7

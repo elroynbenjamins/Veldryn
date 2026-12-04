@@ -5,7 +5,7 @@ import type {CompanionAssignment,CompanionEconomyState,OwnedCompanionSnapshot} f
 const ok=(v:unknown,m:string)=>{if(!v)throw new Error(m)};const eq=(a:unknown,b:unknown,m:string)=>{if(a!==b)throw new Error(`${m}: expected ${String(b)}, got ${String(a)}`)};const throws=(f:()=>unknown,m:string)=>{let did=false;try{f()}catch{did=true}if(!did)throw new Error(m)};
 const p=(id:string,level=30,bondLevel=8,ascensionTier:0|1|2|3=3):OwnedCompanionSnapshot=>({companionId:id,level,xp:0,ascensionTier,bondLevel,bondXp:0,bondTraitUnlocked:bondLevel>=10});
 const owned:Record<string,OwnedCompanionSnapshot>={UNIT_001:p('UNIT_001',20,8,2),UNIT_002:p('UNIT_002',20,8,2),UNIT_003:p('UNIT_003',20,8,2),UNIT_004:p('UNIT_004',25,8,2),UNIT_006:p('UNIT_006',25,8,2),UNIT_007:p('UNIT_007',30),UNIT_013:p('UNIT_013',25),UNIT_014:p('UNIT_014',30),UNIT_015:p('UNIT_015',30),UNIT_017:p('UNIT_017',25),UNIT_018:p('UNIT_018',30),UNIT_021:p('UNIT_021',25),UNIT_022:p('UNIT_022',30),UNIT_024:p('UNIT_024',35)};
-const economy:CompanionEconomyState={gold:100000,companionEssence:500,bondstones:5,materials:{SUPPLIES:99,IRONWOOD_FANG:99}};const now=Date.UTC(2026,8,11,12);
+const economy:CompanionEconomyState={gold:100000,companionEssence:500,bondstones:5,materials:{IRONWOOD_FANG:99}};const now=Date.UTC(2026,8,11,12);
 // Weekly server-authoritative mission rotation.
 const rotation=activeCompanionMissions(now),rotationAgain=activeCompanionMissions(now+60_000);
 eq(rotation.definitions.length,COMPANION_EXPEDITION_WEEKLY_COUNT,'Weekly Sanctuary rotation size');
@@ -18,6 +18,21 @@ if(inactive){const ids=inactive.minCompanions===1?['UNIT_001']:inactive.originId
 
 // Mission-pool variety: preserve the existing ten and add seven specialist assignments.
 eq(COMPANION_MISSIONS.length,17,'Sanctuary mission pool should contain seventeen authored assignments');
+
+ // 1.x reward uplift: preserve the pool and entry costs; every base gold payout covers dispatch.
+ for(const mission of COMPANION_MISSIONS){
+   ok(mission.baseRewards.gold>mission.costs.gold,`${mission.id} base gold must exceed dispatch gold`);
+   ok(Object.values(mission.baseRewards.materials??{}).every(q=>q>=2),`${mission.id} material yield too low`);
+   ok(Object.values(mission.bonusRewardChanceByGrade??{}).every(chance=>chance>=0&&chance<=.20),`${mission.id} bonus chance exceeds cap`);
+ }
+ const boostedPatrol=companionMission('MISSION_SCOUT_2H')!;
+ eq(boostedPatrol.baseRewards.companionEssence,6,'Patrol Essence uplift');
+ eq(boostedPatrol.baseRewards.gold,448,'Patrol gold uplift');
+ eq(boostedPatrol.baseRewards.companionXp,128,'Patrol companion XP uplift');
+ eq(boostedPatrol.baseRewards.bondXp,24,'Patrol Bond XP uplift');
+ eq(boostedPatrol.missionVersion,2,'Existing patrols must remain claimable');
+ eq(companionMission('MISSION_ASH_12H')!.baseRewards.companionEssence,44,'Long expedition Essence uplift');
+
 for(const id of ['MISSION_GREENFIELDS_FORAGE_2H','MISSION_IRONWOOD_TRACK_4H','MISSION_SUNSCAR_RELIC_6H','MISSION_FROST_RESONANCE_6H','MISSION_ASHLANDS_SALVAGE_8H','MISSION_OLD_FRIENDS_8H','MISSION_PRESTIGE_VIGIL_12H'])ok(!!companionMission(id),`Missing specialist Sanctuary mission ${id}`);
 for(const id of ['MISSION_APPRENTICE_3H','MISSION_SILVERBROOK_4H','MISSION_FROST_SCOUT_4H','MISSION_SUNSCAR_RUINS_8H','MISSION_ASH_RESCUE_8H'])ok(!!companionMission(id),`Missing expanded Sanctuary mission ${id}`);
 ok(validateCompanionMissionTeam({missionId:'MISSION_APPRENTICE_3H',companionIds:['UNIT_001','UNIT_003'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,'Lower-rarity Apprentice Survey should accept Standard companions');

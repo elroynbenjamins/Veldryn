@@ -30,7 +30,7 @@ for(const [needle,label] of [
  ["pm.left_at is null and p.status<>'disbanded'",'active persistent Party scope'],
 ])need(migration,needle,label);
 
-for(const rpc of ['social_chat_attention_state_v1','mark_social_chat_read_v2'])need(client,"rpc('"+rpc+"'","mobile RPC "+rpc);
+for(const rpc of ['social_notification_snapshot_v1','social_chat_attention_state_v1','mark_social_chat_read_v2'])need(client,"rpc('"+rpc+"'","mobile RPC "+rpc);
 need(client,'p_channel_id:channelId,p_message_id:messageId','displayed message and explicit conversation acknowledgement');
 reject(client,"rpc('mark_social_chat_read_v1'",'server-clock read acknowledgement in updated clients');
 for(const [needle,label] of [
@@ -38,11 +38,11 @@ for(const [needle,label] of [
  ['guildChatMentions','Guild mention projection'],
  ['partyChatUnread','Party unread projection'],
  ['partyChatMentions','Party mention projection'],
- // Unread badges refresh 30s after the previous read completes, with immediate catch-up
+ // Unread badges use adaptive cadence after the previous read completes, with immediate catch-up
  // on resume. Channel changes reuse the same account-scoped polling lifecycle.
  ["if(stopped||!accountId||!active())return;",'foreground-only social attention polling'],
  ["await refresh(force);",'await previous attention refresh'],
- ["if(!stopped&&current===generation&&active())timer=setTimeout(()=>void poll(),30000);",'completion-driven 30-second attention polling'],
+ ["if(!stopped&&current===generation&&active())timer=setTimeout(()=>void poll(),socialNotificationPollDelay(pollHealth.current.solo,pollHealth.current.failures));",'completion-driven adaptive attention polling'],
  ["if(status!=='active'){generation++;clearTimer();}",'background cancellation'],
  ["if(!pollEnabled||!accountId)return;",'startup readiness gates automatic polling'],
  ["stopped=true;generation++;clearTimer();sub.remove();",'poll cleanup stops stale timers and listeners'],

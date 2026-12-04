@@ -1,3 +1,5 @@
+import {getAbyssalReviewAssets} from './abyssal-integration-assets';
+import {getParadoxReviewAssets} from './paradox-integration-assets';
 import {DRACONIC_IDS,DRACONIC_COLLECTION} from '../core/draconic-showcase-layout';
 import {getDraconicAssets} from './draconic-integration-assets';
 const draconic=getDraconicAssets();
@@ -28,8 +30,8 @@ export const PROFILE_BACKGROUND_PREVIEWS:readonly ProfileBackgroundPreview[]=[
   ...(draconic?[{id:DRACONIC_IDS.background,name:DRACONIC_COLLECTION.backgroundName,source:draconic.scene.background,status:'export_prepared' as const,unlockBinding:null}]:[]),
   {id:'premium:celestial-sovereign:astral-sanctum',name:'Astral Sanctum',source:celestial.scene.background,status:'export_prepared',unlockBinding:null},
   ...(draconic?[{id:'premium:draconic-dominion:dominion-of-ash',name:'Dominion of Ash',source:draconic.scene.background,status:'export_prepared' as const,unlockBinding:null}]:[]),
-  {id:'premium:abyssal-majesty:forgotten-abyss',name:'The Forgotten Abyss · Test Fallback',source:require('../../assets/profile-backgrounds/bg_veilbreak.webp'),status:'export_prepared',unlockBinding:null},
-  {id:'premium:paradox-eternal:beyond-the-veil',name:'Beyond the Veil · Test Fallback',source:require('../../assets/profile-backgrounds/dungeon-frostmarch-shiverlake-reflections.webp'),status:'export_prepared',unlockBinding:null},
+  {id:'premium:abyssal-majesty:forgotten-abyss',name:'The Forgotten Abyss',source:getAbyssalReviewAssets().scene.background,status:'export_prepared',unlockBinding:null},
+  {id:'premium:paradox-eternal:beyond-the-veil',name:'Beyond the Veil',source:getParadoxReviewAssets().scene.background,status:'export_prepared',unlockBinding:null},
 ] as const;
 
 export const profileBackgroundPreviewById=new Map(PROFILE_BACKGROUND_PREVIEWS.map(background=>[background.id,background]));

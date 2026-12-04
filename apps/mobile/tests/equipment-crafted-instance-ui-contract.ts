@@ -51,8 +51,11 @@ const craftButton=collection.indexOf('accessibilityState={{disabled:!ready||craf
 const detailsAt=collection.indexOf('<RecipeCard key={recipe.id}');
 ok(craftButton>collection.indexOf('style={s.itemHero}')&&detailsAt>craftButton&&collection.includes('detailsOnly externalQuantity={craftCount}'),
  'Selected gear must offer a craft action before compact details');
-ok(recipeCard.includes("<ForgeOddsGuide itemId={output.id} forgeLevel={state.skills.find(row=>row.skillId==='forge')?.level??1}/>")&&recipeCard.includes("detailTab==='stats'")&&!collection.includes('<ForgeOddsGuide'),
+ok(recipeCard.includes("<ForgeOddsGuide key={output.id} itemId={output.id} forgeLevel={state.skills.find(row=>row.skillId==='forge')?.level??1} alwaysOpen textScale={state.settings.textScale??1}/>")&&recipeCard.includes("detailTab==='rarity'")&&oddsGuide.includes("alwaysOpen||open")&&!collection.includes('<ForgeOddsGuide'),
  'Rarity odds guide must be inside equipment Stats tab without duplicate queue contents');
+const rarityTab=recipeCard.slice(recipeCard.indexOf("output.type==='gear'&&detailTab==='rarity'"),recipeCard.indexOf("output.type==='gear'&&detailTab==='rolls'"));
+ok(rarityTab.includes("gt('Equipment base stats')")&&rarityTab.includes('displayStat(output.attack??0)')&&rarityTab.includes('displayStat(output.defense??0)')&&rarityTab.includes('displayStat(output.hp??0)')&&rarityTab.includes('recipe.v33EquipmentTier')&&rarityTab.includes('recipe.v33Region')&&rarityTab.includes('recipe.v33Path'),
+ 'Moving the odds out of Stats must keep base stats and recipe provenance visible');
 ok(collection.includes("type EquipmentCraftingSkill='smithing'|'tailoring'")&&read('src/screens/SkillsScreen.tsx').includes("initialSkill==='smithing'||initialSkill==='tailoring'"),
  'Smithing and Tailoring must use the same odds-bearing equipment crafting collection');
 ok(oddsGuide.includes('craftedGearRarityOutcomes(item.id,forgeRarityBonusPercent(forgeLevel))')&&oddsGuide.includes('outcomes.filter('),
@@ -66,13 +69,13 @@ ok(oddsGuide.includes('craftedGearQualityChanceAtLeast(quality)')&&oddsGuide.inc
 ok(oddsGuide.includes("gt('Rarity and quality roll on claim.')")&&oddsGuide.includes("gt('Rarity and quality both affect stats.')"),
  'Rarity/quality preview must explain claim-time randomness and real stat effects without misleading tier-based rarity odds');
 
-ok(oddsGuide.includes('style={s.chanceGrid}')&&oddsGuide.includes('s.chanceTile')&&oddsGuide.includes("const stacked=width<320||fontScale>=1.45"),
+ok(oddsGuide.includes('style={s.chanceGrid}')&&oddsGuide.includes('s.chanceTile')&&oddsGuide.includes("const stacked=width<320||Math.max(fontScale,textScale)>=1.3"),
  'Forge odds must use space-efficient two-column tiles that expand for accessibility or narrow screens');
 ok(oddsGuide.includes('const usableWidth=trackWidth-2*SLIDER_INSET')&&oddsGuide.includes('position-SLIDER_INSET'),
  'Quality slider taps must account for its inset so Q0 and Q100 can be reached accurately');
 ok(oddsGuide.includes("gt('Decrease quality')")&&oddsGuide.includes("gt('Increase quality')")&&oddsGuide.includes('accessibilityState={{disabled:quality===CRAFTED_GEAR_QUALITY_MAX}}'),
  'Quality preview must have touch-friendly step controls with bounded disabled states');
-ok(collection.includes('tileColumns=width<295||fontScale>=1.6?3:width<345||fontScale>=1.3?4:5')&&collection.includes("gt('Previous set')")&&collection.includes("gt('Next set')"),
+ok(collection.includes('effectiveScale=Math.max(fontScale,state.settings.textScale??1)')&&collection.includes('tileColumns=width<295||effectiveScale>=1.6?3:width<345||effectiveScale>=1.3?4:5')&&collection.includes("gt('Previous set')")&&collection.includes("gt('Next set')"),
  'Crafting set tiles must support narrow phones / font scaling and accessible set navigation');
 const forgeLocalizations=read('src/i18n/gameplay.ts');
 ok(['Decrease quality','Increase quality','Previous set','Next set'].every(key=>forgeLocalizations.includes('"'+key+'":')),

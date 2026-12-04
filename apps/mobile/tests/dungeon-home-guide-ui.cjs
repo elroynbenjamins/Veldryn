@@ -48,7 +48,7 @@ test('Event content leads the screen while real matchmaking, tiers and shops sta
  assert.match(browser,/mode==='live'\?currentPower:Number\.POSITIVE_INFINITY/);
  assert.match(screen,/currentLevel=\{state.character\?\.level\?\?0\} currentPower=\{combatPowerRating\(state\)\.total\}/);
  assert.match(screen,/onShop=\{\(\)=>setShowShop\(true\)\}/);
- assert.match(app,/showActivityBar=\{tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&\!\(tab==='Guild'&&\(guildEventPageOpen\|\|guildInitialPve\|\|guildRaidScope===/);
+ assert.match(app,/showActivityBar=\{tab!=='PatchNotes'&&tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'&&\!\(tab==='Guild'&&\(guildEventPageOpen\|\|guildInitialPve\|\|guildRaidScope===/);
  assert.ok(app.includes("+':'+guildMembershipRevision)))&& !featureHubShell.hideActivityBar".replace('&& ','&&')));
 });
 
@@ -75,4 +75,15 @@ test('All seven guide sections have translations for all supported languages',()
   for(const language of languages)assert.match(row,new RegExp('(?:^|[\\s,])'+language+':'),text+' lacks '+language);
  }
  assert.match(guide,/export function dungeonGuideText\(language:Language,value:string\):string\{return rows\[value\]\?\.\[language\]\?\?value;\}/);
+});
+
+test('Handbook contextual actions remain navigation-only and preserve the seven optional lessons',()=>{
+ assert.ok(browser.includes('coopDungeonGuideTarget(dungeons,currentLevel,currentPower,mode,liveAvailable,expandedId)'));
+ assert.ok(browser.includes('!loading&&!error&&!activeRun?coopDungeonGuideTarget'));
+ assert.ok(browser.includes('topicContext={readinessContext} topicAction={handbookAction}'));
+ assert.ok(browser.includes('onSelect(guideTarget.dungeon,guideTarget.tier)'));
+ assert.ok(browser.includes("if(topic==='rewards')return {label:st('Open Expedition shop'),onPress:onShop}"));
+ assert.ok(section.includes('close();activeTopicAction.onPress();'));
+ assert.ok(section.includes('useSafeAreaInsets()'));
+ assert.ok(guide.includes('CP is a suggestion, not an entry gate'));
 });

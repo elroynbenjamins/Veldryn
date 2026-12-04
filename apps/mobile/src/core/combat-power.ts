@@ -65,3 +65,8 @@ export function combatPowerRating(state:GameState){
   rows.push({id:'companion',label:'Combat companion',value:rating.companion,detail:def&&progress?`${def.name} · Lv. ${progress.level} · Bond ${progress.bondLevel}`:'No combat companion equipped'});
   return {total:rating.total,player:rating.player,companion:rating.companion,rows};
 }
+
+/** Combat Power is already an integer rating; never apply displayStat's legacy stat multiplier. */
+export function signedCombatPower(delta:number,language?:string):string{
+ return (delta>=0?'+':'')+delta.toLocaleString(language);
+}

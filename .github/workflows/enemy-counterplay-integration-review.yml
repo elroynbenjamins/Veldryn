@@ -1,0 +1,51 @@
+name: Hidden Enemies and Bosses integration review
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/combat/**'
+      - 'apps/mobile/src/content/boss-v2-*.ts'
+      - 'apps/mobile/src/components/BossV2CounterplayPreview.tsx'
+      - 'apps/mobile/tests/boss-v2-preview-*.cjs'
+      - '.github/workflows/enemy-counterplay-integration-review.yml'
+permissions:
+  contents: read
+jobs:
+  private-enemy-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend build
+      - run: node backend/dist/server/combat/v2/__tests__/enemy-t1-intro-kit.js
+      - run: node backend/dist/server/combat/v2/__tests__/enemy-kit-composer.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-counterplay-contract.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-trait-runtime.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-pacing-diagnostics.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-cross-system-readiness.js
+      - run: node backend/dist/server/combat/v2/__tests__/balance-diagnostics.js
+      - run: node backend/dist/server/combat/v2/__tests__/full-cross-tier-balance-matrix.js
+      - run: node backend/dist/server/combat/v2/__tests__/boss-full-gear-pacing-matrix.js
+      - run: node backend/dist/server/combat/v2/__tests__/unified-equipment-encounter.js
+      - run: node backend/dist/server/combat/__tests__/combat-smoke.js
+      - run: node apps/mobile/tests/boss-v2-preview-runtime.cjs
+      - run: node apps/mobile/tests/boss-v2-preview-ui.cjs
+      - name: No private enemy authority import into live routes
+        run: |
+          if git grep -n -E 'prepareSoloBossCounterplayKitsV2|prepareAsterfallBossCounterplayV2|prepareRegionalBossCounterplayV2|projectPersistedBossCounterplayV2|observeBossPacingV2|aggregateBossPacingV2|prepareTierOneIntroEnemyV2' -- backend/online backend/supabase/functions apps/mobile/src; then
+            exit 1
+          fi
+      - name: No preview mounting
+        run: |
+          if git grep -n -E 'BossV2CounterplayPreview|boss-v2-replay-preview' -- apps/mobile/App.tsx apps/mobile/src/screens backend/online backend/supabase; then
+            exit 1
+          fi

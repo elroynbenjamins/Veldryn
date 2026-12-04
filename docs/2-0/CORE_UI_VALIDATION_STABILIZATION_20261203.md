@@ -1,0 +1,7 @@
+# Core/UI validation stabilization — 3 December 2026
+
+- Previous integration head 8e1b7a403e083a3624e9f46b6a8ab2e286470c4e; incorporated core 79b03574c090af467c37d919cfdc733a6ed30a7c (ten commits, seven docs/tools/workflow paths, none overlapping the 106 integration paths). No backend or gameplay source edits in this pass.
+- Direct source review reproduced a stale Home queue regex failure (assertion 15); updated the assertion to require post-settlement character existence and same-character/class-training protection. Re-ran actual static assertion bodies in a limited JavaScript harness with retrieved pinned source and read-only virtual filesystem: Home 17, Activity Loadout 15, Crafting 21, Passive Tree 21, Skills 96; all 170 assertions passed (Home with proposed correction). This is not a full Node/TypeScript/runtime/device validation.
+- Latest prior integration CI run list had all jobs queued/pending; both platform exports and source validation registered. Do not equate older branch success with integrated validation.
+- Edge artifact workflow checks out the exact PR head and validates the input SHA before generation, records both bundle digests, verifies generated output, uploads candidates, then fails on stale committed bundles. No write permission or deployment.
+- Hold further cosmetic work and avoid unnecessary branch pushes that supersede CI. After actual run evidence, fix failures, commit only exact regenerated artifacts and rerun strict parity. Native device testing and release go/no-go remain outstanding.

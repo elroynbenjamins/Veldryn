@@ -4,6 +4,8 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionText} from '../i18n/progression';
 import type {GameState} from '../core/types';
 import {currentRegionId} from '../core/combat-region';
+import {ContextualTravelCard} from '../components/ContextualTravelCard';
+import type {WorkingTowardDestination} from '../core/working-toward';
 import {WorldChapterNavigator} from '../components/WorldChapterNavigator';
 import {RegionalCombatPanel} from '../components/RegionalCombatPanel';
 import {RegionalJournalPanel} from '../components/RegionalJournalPanel';
@@ -11,6 +13,11 @@ import {RegionalStoryLeadsPanel} from '../components/RegionalStoryLeadsPanel';
 import {frostmarchProgressFromState,type RegionProgressV21} from '../core/region-content-v21';
 import {loadActiveFrostmarchContentVersionV21,loadFrostmarchProgressV21} from '../online/regional-content-v21';
 import {useGameTheme} from '../theme/ThemeContext';
+import {ExplorationScoutingOnlineReview} from '../components/ExplorationScoutingOnlineReview';
+import {SCOUT_TUTORIAL_RELEASED} from '../core/exploration-scouting-tutorial-review';
+import {SCOUTING_2_UI_CUTOVER_RELEASED} from '../core/exploration-scouting-cutover-ui-review';
+import type {GameCommand} from '../core/game-commands';
+import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
 type Props={
@@ -20,9 +27,14 @@ type Props={
   onOpenSkills:(areaId?:string)=>void;
   onRegionalRewardsChanged?:()=>Promise<void>|void;
   goalRegionId?:string;
+  travelObjective?:WorkingTowardDestination;
+  travelBusy?:boolean;
+  onStartTravelObjective?:()=>unknown;
+  onCancelTravelObjective?:()=>void;
+  scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
-export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId}:Props){
+export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
   const contextLanguage=useGameLanguage(),language=state.settings.language??contextLanguage;
   const p=(text:string)=>progressionText(language,text);
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -30,6 +42,10 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
   const sunscar=currentId==='SUNSCAR',frostmarch=currentId==='FROSTMARCH';
   const storyRegion=currentId==='SUNSCAR'||currentId==='FROSTMARCH'||currentId==='ASHLANDS'?currentId:undefined;
   const [expandedProgress,setExpandedProgress]=useState(false);
+  const [scoutingOpen,setScoutingOpen]=useState(!!scoutingReview?.openRequest);
+  const scoutingReady=SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED&&!!scoutingReview&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
+  const starterStory=scoutingReview?.state.quests.some(q=>q.questId==='QST_003'&&q.status==='active')===true;
+  useEffect(()=>{setScoutingOpen(!!scoutingReview?.openRequest);},[scoutingReview?.accountId,state.character?.id,scoutingReview?.openRequest]);
   const [serverFrostmarchProgress,setServerFrostmarchProgress]=useState<RegionProgressV21|null>(null);
   useEffect(()=>{setExpandedProgress(false);},[currentId]);
   useEffect(()=>{
@@ -45,7 +61,11 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
 
   // World is only for regions, combat, gathering, and exploration.
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <Text accessibilityRole="header" style={s.heading}>{p('World')}</Text>
+    {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
+    {scoutingReady&&scoutingReview?<View style={s.extraWrap}>
+      <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><View style={s.flex}><Text style={s.extraTitle}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={s.extraChevron}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
+      {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
+    </View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}
         onTravel={onTravel} onOpenCombat={onOpenCombat} onOpenSkills={onOpenSkills}
@@ -73,7 +93,6 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
 function makeStyles(C:ThemeColors){
   return StyleSheet.create({
     root:{padding:spacing.md,gap:10,paddingBottom:spacing.xl},
-    heading:{...typography.hero,color:C.text},
     flex:{flex:1,minWidth:0},
     extraWrap:{borderWidth:1,borderColor:C.line,borderRadius:radii.md,overflow:'hidden',backgroundColor:C.panel},
     extraToggle:{flexDirection:'row',alignItems:'center',gap:8,padding:spacing.md,minHeight:50},

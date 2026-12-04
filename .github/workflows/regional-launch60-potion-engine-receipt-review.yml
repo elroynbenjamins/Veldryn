@@ -1,0 +1,32 @@
+name: Regional launch60 potion engine receipt review (private)
+on:
+  pull_request:
+    paths:
+      - 'backend/src/server/combat/v2/__tests__/regional-potion-engine-receipt-*.ts'
+      - 'backend/src/server/combat/engine-v2-review.ts'
+      - '.github/workflows/regional-launch60-potion-engine-receipt-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - run: pnpm --dir backend build
+      - run: node backend/dist/server/combat/v2/__tests__/solo-potion-review-test.js
+      - run: node backend/dist/server/combat/v2/__tests__/regional-launch-completion-test.js
+      - run: node backend/dist/server/combat/v2/__tests__/regional-potion-engine-receipt-test.js

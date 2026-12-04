@@ -25,7 +25,6 @@ export function companionMaterialSourceTargets(id:string):CompanionMaterialSourc
  }
  for(const recipe of RECIPES.filter(row=>row.output.itemId===id))sources.push({kind:'crafting',id:`craft:${recipe.id}`,label:`Craft ${recipe.name}`,detail:`${recipe.skillId.replace(/_/g,' ')} · level ${recipe.level}`,skillId:recipe.skillId});
  for(const node of GATHERING.filter(row=>row.itemId===id))sources.push({kind:'gathering',id:`gather:${node.id}`,label:`Gather at ${node.name}`,detail:`${node.skillId.replace(/_/g,' ')} · level ${node.unlockLevel}`,skillId:node.skillId,nodeId:node.id,zoneId:node.zoneId});
- if(id==='SUPPLIES')sources.push({kind:'companion',id:'sanctuary:supplies',label:'Buy Sanctuary supplies',detail:'5 Supplies for 250 Gold · Expedition Pens required',section:'Sanctuary'});
  if(id==='TRIAL_SANCTUARY_MATERIAL')sources.push({kind:'companion',id:'trials:first-clear',label:'Clear Companion Trial bosses',detail:'First-clear Trial boss rewards',section:'Trials'});
  if(id==='EVENT_BONDBLOOM'){
   sources.push({kind:'events',id:'events:bondbloom',label:'Open the active event',detail:'Event companion acquisition grants a starter Bondbloom bundle'});

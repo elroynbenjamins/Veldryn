@@ -1,6 +1,8 @@
 import {captureSkillAffinity,normalizeSkillAffinitySnapshot,affinityXpRemainderKey,settleAffinitySkillXp} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
 import {forgeLevel,forgeRarityBonusPercent,forgeXpForRecipe} from './forge-mastery';
+import {eventCandyWindow} from './live-events';
+import {candyXpAtCompletion,seasonalActionXpFactor} from './seasonal-action-xp';
 import {RECIPES,recipeDef,type Recipe} from '../content/skills';
 import {itemDef} from '../content/items';
 import {gatheringToolDef} from '../content/gathering-tools';
@@ -61,6 +63,7 @@ export function normalizeEquipmentCraftingQueue(raw:unknown):EquipmentCraftJob[]
       startedAtMs:Math.max(0,Math.floor(Number(row.startedAtMs)||0)),
       completesAtMs:Math.max(0,Math.floor(Number(row.completesAtMs)||0)),
       xpPerCraft:typeof row.xpPerCraft==='number'&&Number.isFinite(row.xpPerCraft)&&row.xpPerCraft>=0&&row.xpPerCraft<=1000000?row.xpPerCraft:undefined,
+      seasonalSkillXpBps:Number.isSafeInteger(row.seasonalSkillXpBps)&&row.seasonalSkillXpBps>=0&&row.seasonalSkillXpBps<=10000?row.seasonalSkillXpBps:undefined,
       skillAffinity:normalizeSkillAffinitySnapshot(row.skillAffinity),
        forgeRarityBonusPercent:([0,5,10,15] as const).find(value=>value===row.forgeRarityBonusPercent),
       reservedGold:Number.isFinite(Number(row.reservedGold))?Math.max(0,Math.floor(Number(row.reservedGold))):undefined,
@@ -222,6 +225,14 @@ export function advanceForgeSupply(state:GameState,nowMs:number):GameState{
   // If the simulation ended with no work, record the trusted current time.
   // Future jobs must not receive the preceding idle interval as a speed credit.
   queue=scheduleWaiting(queue,capacity,nowMs);
+  // Freeze completed jobs at their actual completion, not the later claim time.
+  queue=queue.map(job=>{
+   if(job.completesAtMs>nowMs||job.seasonalSkillXpBps!==undefined)return job;
+   const owner=current.character?.id===job.ownerCharacterId?current.character:current.otherCharacters?.find(row=>row.character.id===job.ownerCharacterId)?.character;
+   const ownerState={...current,character:owner??null};
+   const factor=seasonalActionXpFactor(ownerState,job.completesAtMs,'skill',candyXpAtCompletion(eventCandyWindow(ownerState,'skill'),job.completesAtMs));
+   return {...job,seasonalSkillXpBps:Math.round((factor-1)*10000)};
+  });
   return {...current,account:{...current.account,equipmentCraftingQueue:queue,
     dailySupplies:{...current.account.dailySupplies!,forgeSettledAtMs:nowMs}}};
 }
@@ -427,7 +438,7 @@ function awardOwnerSkillXp(state:GameState,ownerCharacterId:string,recipe:Pick<R
   const skill=ownerSkills.find(row=>row.skillId===recipe.skillId);
   if(!skill)throw new Error('Crafting owner skill is missing');
   const mastery=professionMasteryMultipliers(recipe.id,state.account.professionMasteryByAction?.[recipe.id]);
-  const rawXp=job.xpPerCraft??Math.max(1,Math.floor(recipe.xp*mastery.xp));
+  const rawXp=(job.xpPerCraft??Math.max(1,Math.floor(recipe.xp*mastery.xp)))*(1+(job.seasonalSkillXpBps??0)/10000);
   const key=affinityXpRemainderKey(ownerCharacterId,recipe.skillId),gain=settleAffinitySkillXp(rawXp,state.rewardRemainders?.[key],totalXpAtLevel(100)-skill.xp);
   const next={...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:gain.remainder}};
   const award=(skills:SkillState[])=>skills.map(row=>{if(row.skillId!==recipe.skillId)return row;const xp=row.xp+gain.xp;return {...row,xp,level:levelFromXp(xp)};});
@@ -436,8 +447,11 @@ function awardOwnerSkillXp(state:GameState,ownerCharacterId:string,recipe:Pick<R
 }
 
 /** Forge progression is granted only once, after successful equipment settlement. */
-function awardOwnerForgeXp(state:GameState,ownerCharacterId:string,recipeXp:number):GameState{
- const gain=forgeXpForRecipe(recipeXp);
+function awardOwnerForgeXp(state:GameState,ownerCharacterId:string,recipeXp:number,job:EquipmentCraftJob):GameState{
+ const ownerSkills=state.character?.id===ownerCharacterId?state.skills:state.otherCharacters?.find(row=>row.character.id===ownerCharacterId)?.skills;
+ const key=affinityXpRemainderKey(ownerCharacterId,'forge'),gainResult=settleAffinitySkillXp(forgeXpForRecipe(recipeXp)*(1+(job.seasonalSkillXpBps??0)/10000),state.rewardRemainders?.[key],totalXpAtLevel(100)-(ownerSkills?.find(row=>row.skillId==='forge')?.xp??0));
+ const gain=gainResult.xp;
+ state={...state,rewardRemainders:{...(state.rewardRemainders??{}),[key]:gainResult.remainder}};
  const add=(skills:SkillState[]):SkillState[]=>{
   const current=skills.find(row=>row.skillId==='forge');
   const xp=Math.min(totalXpAtLevel(100),(current?.xp??0)+gain);
@@ -497,7 +511,7 @@ export function claimForgeJob(state:GameState,jobId:string,nowMs:number,rarityRo
       next=deliverExactForgeCopy(next,itemId,draft.id,job.ownerCharacterId);
       next=createCraftedGearInstance(next,args).state;
     }
-    next=awardOwnerForgeXp(awardOwnerSkillXp(next,job.ownerCharacterId,equipmentRecipe,job),job.ownerCharacterId,equipmentRecipe.xp);
+    next=awardOwnerForgeXp(awardOwnerSkillXp(next,job.ownerCharacterId,equipmentRecipe,job),job.ownerCharacterId,equipmentRecipe.xp,job);
     next={...next,account:{...next.account,equipmentCraftingQueue:queue.filter(row=>row.id!==jobId)}};
     next=applyTrustedLongTermProgression(next,[{kind:'crafting',contentId:equipmentRecipe.id,units:1,startedAtMs:job.startedAtMs}],undefined,nowMs,{accountId:next.account.longTermAccountScopeId??`local-account:${next.createdAtMs}`,eventId:`forge:${job.id}:${nowMs}`}).state;
     return {state:next,recipe:equipmentRecipe,job,kind:'equipment' as const,instance:draft,

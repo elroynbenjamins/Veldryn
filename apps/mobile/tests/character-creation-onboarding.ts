@@ -13,6 +13,15 @@ assert.ok(app.includes('lockedRoles={occupiedCharacterRoles(state)}'),'roster mu
 assert.ok(creation.includes("CLASSES.map((item,i)")&&creation.includes('classEmblemIconArtwork[item.id]'),'all nine classes are offered directly in a compact grid with real art');
 assert.ok(creation.includes('classEmblemArtwork[selected.id]'),'selected class uses high-quality existing class artwork');
 assert.ok(creation.includes('selected.roleRatings'),'role ratings come from the live class catalog');
+assert.ok(!/heroArtFrame|haloLarge|haloSmall|identityHalo|reviewHalo/.test(creation),'creation artwork must not be wrapped in decorative frames or halos');
+for(const key of ['heroArt','classIcon']){
+ const style=creation.match(new RegExp('^ '+key+':\\{([^}]+)\\}', 'm'))?.[1]??'';
+ assert.ok(style.includes('width:')&&!/borderRadius|borderWidth|borderColor|backgroundColor/.test(style),key+' must remain unframed');
+}
+assert.ok(creation.includes('fontScale>1.3?2:3')&&creation.includes('(classColumns-1)*8'),'class grid adapts to larger fonts and narrow screens');
+assert.ok(creation.includes('backgroundColor:roleColors[role]')&&creation.includes('color:roleColors[item.role]'),'role ratings and available class labels use consistent theme role colors');
+assert.ok(creation.includes('i<stepIndex&&s.progressSegmentDone')&&creation.includes('i===stepIndex&&s.progressSegmentActive'),'step indicator distinguishes completed and current stages');
+assert.ok(creation.includes('s.summaryLast')&&creation.includes('summaryLast:{borderBottomWidth:0}'),'review summary does not end in a stray divider');
 assert.ok(creation.includes('setDetailsOpen(open=>!open)')&&creation.includes('detailsOpen&&<View style={s.detailsPanel}>'),'combat details are opt-in rather than forcing a long class page');
 assert.ok(creation.includes('CLASS_COMBAT_TRAITS[selected.id]')&&creation.includes('CLASS_PLAYSTYLE[selected.id]'),'class details explain the playstyle and idle combat');
 assert.ok(!creation.includes('ClassHeroCarousel')&&!creation.includes('RoleFilter')&&!creation.includes('filterRow'),'no carousel or class filter');
@@ -43,3 +52,44 @@ assert.ok(app.includes("canAnnounceLiveEventStart(current.character?.level)&&awa
 assert.ok(app.includes("<FirstSessionTutorialPopup step={activeGlobalPopup==='first-session'?visibleTutorialStep:undefined}"),'first-hunt guidance follows the welcome');
 assert.ok(app.includes("setGoalMonsterId('MOSS_RAT')")&&app.includes("setCurrentTab('Combat')"),'welcome sends new players to Moss Rat hunting');
 console.log('PASS compact character creation, compatibility, theme and welcome contracts');
+
+const tutorial=readFileSync('src/components/FirstSessionTutorialPopup.tsx','utf8');
+const guide=readFileSync('src/components/GameGuidePanel.tsx','utf8');
+const tour=readFileSync('src/components/MainScreenTourPopup.tsx','utf8');
+assert.ok(tutorial.includes('<ItemArtwork itemId={entry.itemId}')&&tutorial.includes('tutorialPreparationProgress(state)'),'preparation uses production item assets and real skill progress');
+assert.ok(tutorial.includes('onOpen(row.skillId)')&&tutorial.includes("testID={'tutorial-skill-'+row.skillId}"),'all three preparation actions navigate directly');
+assert.ok(tutorial.includes('accessibilityRole="progressbar"')&&tutorial.includes('minHeight:44'),'compact tutorial retains progress semantics and touch targets');
+assert.ok(tutorial.includes("const required=step.id==='food_setup'")&&tutorial.includes('onClose={required?()=>{}:onLater}'),'mandatory food setup cannot be dismissed');
+assert.ok(app.includes("if(tab!=='Skills')setTab('Skills');")&&app.includes("setSkillsMode(skillId==='cooking'?'crafting':'gathering');setSelectedSkill(skillId)"),'tutorial deep links preserve the specific skill');
+assert.ok(app.includes('onResumeTutorial={replayTutorialStep?')&&guide.includes('resume-first-session-tutorial'),'current guidance remains replayable in Help & Guide');
+assert.ok(tour.includes('accessibilityRole="progressbar"')&&welcome.includes('classEmblemIconArtwork[classId]'),'tour progress and welcome art use native UI');
+console.log('PASS compact adventure tutorial UI integration contracts');
+
+const foodSheet=readFileSync('src/components/QuickFoodSheet.tsx','utf8');
+const beacon=readFileSync('src/components/TutorialBeacon.tsx','utf8');
+const unlock=readFileSync('src/components/FeatureUnlockPopup.tsx','utf8');
+assert.ok(tutorial.includes('stackActions=width<350||fontScale>1.3')&&shell.includes('key={contentKey}'),'small screens and large fonts retain reachable actions and new steps reset scroll');
+assert.ok(tutorial.includes('tutorialObjectiveProgress(state,step,quest.required)'),'later objectives show collected quest progress from the catalog');
+assert.ok(app.includes("setGoalRegionId('IRONWOOD')")&&app.includes("'SCOUT_IRONWOOD':undefined"),'travel and scouting guides target the exact location and route');
+assert.ok(foodSheet.includes('accessibilityValue={{min:1,max:4,now:phaseNumber}}')&&foodSheet.includes('n<phaseNumber?C.good'),'food walkthrough distinguishes completed and current stages');
+assert.ok(!beacon.includes('transform:[{scale}]')&&beacon.includes('borderWidth:2'),'guide focus ring does not grow over nearby controls');
+assert.ok(unlock.includes('unlockIcons[moment.destination]')&&unlock.includes('[momentId]'),'feature unlocks use destination art and stable sound identity');
+console.log('PASS three-pass tutorial refinement contracts');
+
+const guideModal=readFileSync('src/components/GuideTopicModal.tsx','utf8');
+const companions=readFileSync('src/components/CombatCompanionPanel.tsx','utf8');
+assert.ok(guideModal.includes('gameGuideStepAction(definition.id,index,canNavigate)')&&guideModal.includes('onOpen(action.destination,action)'),'guide navigation respects preview locks and dispatches exact targets');
+assert.ok(guideModal.includes('!hasStepActions'),'avoid redundant footer action for contextual guides');
+assert.ok(app.includes('const character=state.character;\n      if(!character)return;')&&app.includes('companionNavigationMemory.current={characterId:character.id,context:{section:action.companionSection'),'guide routes retain character scope and guard missing characters');
+assert.ok(companions.includes("initialNavigation?.section??'Collection'")&&companions.includes('navigationCallback.current?.({section,selection})'),'companion guide opens and remembers actual subsections');
+assert.ok(companions.includes('companionTutorialContext(state,section)')&&companions.includes('context={companionTutorialText'),'live companion guide displays character-specific context');
+console.log('PASS actionable guide and companion context UI contracts');
+
+const faithGuidePanel=readFileSync('src/components/FaithPanel.tsx','utf8');
+const gemGuidePouch=readFileSync('src/components/GemPouchPanel.tsx','utf8');
+const refineryGuidePanel=readFileSync('src/components/EnchantingRefineryPanel.tsx','utf8');
+assert.ok(faithGuidePanel.includes('selected:selectedCount,total:FAITH_BLESSING_GROUPS.length')&&faithGuidePanel.includes('No Holy Water available.'),'Faith help reflects actual character progress and resources');
+assert.ok(gemGuidePouch.includes('chance:combination.recipe.successChancePercent')&&gemGuidePouch.includes('chance:combineRecipe.successChancePercent'),'Gem merge odds appear before and during confirmation');
+assert.ok(gemGuidePouch.includes('Failure: 1 gem lost, 2 returned. Gold and reagents spent.'),'Gem failure costs are explicit');
+assert.ok(refineryGuidePanel.includes('rows.filter(row=>row.ready).length'),'Refinery guidance uses actual available recipes');
+assert.ok(app.includes("action?.inventorySection==='gem_pouch'")&&app.includes('pouchOpen:true,scrollY:0'),'Guide uses character-scoped inventory memory to open Gem Pouch');

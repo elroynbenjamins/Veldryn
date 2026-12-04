@@ -9,6 +9,9 @@ export type CoopSyncUrgency='decision'|'combat'|'idle';
 export const COOP_CHAT_REFRESH_MS=5_000;
 
 export function coopSyncIntervalMs(mode:CoopSyncMode,urgency:CoopSyncUrgency,realtimeConnected:boolean):number{
+ // Solo/Echo choices are controller-owned and have no Live vote deadline.
+ // User commands still execute immediately; realtime changes still refresh immediately.
+ if(urgency==='decision'&&mode==='qmode')return realtimeConnected?8_000:5_000;
  if(urgency==='decision')return realtimeConnected?3_500:2_000;
  // Echo battles are pre-calculated on the server. During their short
  // handoff, poll once per second to pick up the finalized replay promptly,

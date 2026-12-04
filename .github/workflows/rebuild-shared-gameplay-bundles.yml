@@ -13,12 +13,19 @@ on:
       - 'apps/mobile/src/content/monsters.ts'
       - 'apps/mobile/src/content/gathering-tools.ts'
       - 'apps/mobile/src/content/equipment-recipes-v33.ts'
+      - 'apps/mobile/src/content/crafting-gold-cost.ts'
+      - 'apps/mobile/tests/equipment-crafting-source-v33.ts'
       - 'apps/mobile/tests/gathering-tools.ts'
       - 'apps/mobile/tests/monster-drop-balance.ts'
       - 'apps/mobile/tests/material-retirement-offline.ts'
       - 'apps/mobile/tests/material-purpose-audit.ts'
       - 'apps/mobile/src/core/live-events.ts'
+      - 'apps/mobile/src/core/release-flags.ts'
       - 'apps/mobile/src/core/permanent-boosts.ts'
+      - 'apps/mobile/src/core/collectibles.ts'
+      - 'apps/mobile/src/core/frostfall-reward-visibility.ts'
+      - 'apps/mobile/src/content/event-collectible-content-active.ts'
+      - 'apps/mobile/src/content/collectibles.ts'
       - 'apps/mobile/src/core/equipment-salvage.ts'
       - 'apps/mobile/src/core/crafted-gear-ownership.ts'
       - 'apps/mobile/src/core/equipment-pouch-selling.ts'
@@ -92,7 +99,7 @@ jobs:
           pnpm --dir backend install --frozen-lockfile
           pnpm --dir apps/mobile install --frozen-lockfile
       - name: Verify the two-path equipment and Exploration balance regressions
-        run: node tools/run-mobile-tests.mjs equipment-two-path-balance exploration-balance equipment-salvage-recovery gathering-tools monster-drop-balance material-retirement-offline material-purpose-audit
+        run: node tools/run-mobile-tests.mjs equipment-two-path-balance exploration-balance equipment-salvage-recovery gathering-tools monster-drop-balance material-retirement-offline material-purpose-audit collectible-runtime-parity account-collectibles
       - name: Verify current V33 recipes cannot use retired Echo Bat Wing aliases
         run: |
           pnpm --dir backend exec esbuild src/server/equipment/equipment-v33-recipe-materials.test.ts --bundle --platform=node --format=esm --outfile=/tmp/equipment-v33-retirement-test.mjs

@@ -1,6 +1,6 @@
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {ITEMS,itemDef} from '../src/content/items';
-import {createCharacter,newGame,routeRewards} from '../src/core/game';
+import {createCharacter,newGame,routeRewards,effectiveStats} from '../src/core/game';
 import {claimEquipmentCraft,startEquipmentCraft,equipmentCraftingQueue} from '../src/core/equipment-crafting-queue';
 import {equipmentPouch,equipmentPouchUpgradePreview,moveLegacyEquipmentPouchStack,tryStoreEquipmentInPouch,upgradeEquipmentPouch} from '../src/core/equipment-pouch';
 import {equipmentSalvageReward} from '../src/core/equipment-salvage';
@@ -9,7 +9,9 @@ import {equipmentPouchSaleCandidates,equipmentPouchSaleId,equipmentPouchQuickSel
 import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {itemRarity} from '../src/core/item-rarity';
 import {auditCraftedGearOwnership,equipCraftedGearInstance,moveCraftedGearInstance,unequipCraftedGearInstance} from '../src/core/crafted-gear-ownership';
+import {characterTotalXpAtLevel} from '../src/core/progression';
 import {previewEquipment} from '../src/core/equipment-preview';
+import {previewCombatEquipmentCommand} from '../src/core/combat-equipment-optimistic';
 import {bulkSelectionSummary,bulkTransferSelected} from '../src/core/inventory-bulk';
 import {characterDeleteBlockReason,deleteAccountCharacter} from '../src/core/account-actions';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
@@ -64,6 +66,35 @@ const verifiedStored=executeGameCommand(verifiedInInventory,{type:'gear_move',ar
 ok(verifiedStored.inventory.stacks.length===0&&equipmentPouch(verifiedStored).stacks[0]?.instanceId===record.id
  &&auditCraftedGearOwnership(verifiedStored).consistent,
  'Moving exact crafted gear from Inventory to Gear must preserve the unique receipt and ownership audit');
+// All ordinary hunt gear slots, not only weapons, must be available from both storage paths.
+const armorRecipe=V33_EQUIPMENT_RECIPES.find(row=>row.classId==='BASTION'&&row.v33EquipmentTier==='T1'&&itemDef(row.output.itemId).slot==='chest');
+if(!armorRecipe)throw new Error('T1 Bastion chest fixture missing');
+const armorId=armorRecipe.output.itemId;
+const armorRecord=draftCraftedGearInstance({itemId:armorId,ownerCharacterId:base.character!.id,jobId:'active-hunt-armor',createdAtMs:1000,roll:.003});
+const huntStarted=executeGameCommand(base,{type:'start',args:{kind:'combat',id:'MOSS_RAT'}},1000).state;
+const hunt:GameState={...huntStarted,character:{...huntStarted.character!,level:100,xp:characterTotalXpAtLevel(100)}};
+for(const source of ['inventory','equipment_pouch'] as const){
+ for(const exact of [false,true]){
+  const stack={itemId:armorId,quantity:1,...(exact?{instanceId:armorRecord.id}:{})};
+  const fixture:GameState={...hunt,inventory:{...hunt.inventory,stacks:source==='inventory'?[...hunt.inventory.stacks,stack]:hunt.inventory.stacks},
+   character:{...hunt.character!,equipmentPouch:{capacity:30,stacks:source==='equipment_pouch'?[stack]:[]}},
+   account:{...hunt.account,craftedGearInstances:exact?[armorRecord]:[]}};
+  const command=exact?{type:'gear_equip',args:{instanceId:armorRecord.id}} as const:source==='inventory'?{type:'equip',args:{id:armorId}} as const:{type:'equipment_pouch_equip',args:{itemId:armorId}} as const;
+  const preview=previewEquipment(fixture,armorId,exact?armorRecord.id:null,source);
+  ok(preview.character!.equipment.chest===armorId,'Active hunt armor comparison must succeed');
+  const optimistic=previewCombatEquipmentCommand({...fixture,character:{...fixture.character!,currentHp:1}},command);
+  ok(optimistic?.character?.equipment.chest===armorId&&optimistic.character.currentHp===1,'Active hunt armor optimistic preview must not heal');
+  const oldInterval=executeGameCommand(fixture,{type:'claim'},7000);
+  const swapResult=executeGameCommand(fixture,command,7000);
+  const settled=oldInterval.state,equippedDuringHunt=swapResult.state;
+  ok(swapResult.reward?.kills===oldInterval.reward?.kills&&swapResult.reward?.xp===oldInterval.reward?.xp,'Elapsed combat rewards must settle using the old gear');
+  ok(equippedDuringHunt.activity?.lastClaimAtMs===settled.activity?.lastClaimAtMs,'Gear swap must preserve the settled activity boundary');
+  ok(equippedDuringHunt.activity?.kind==='combat'&&equippedDuringHunt.activity.targetId===hunt.activity?.targetId,'Equipping armor must leave the hunt running');
+  ok(equippedDuringHunt.character!.equipment.chest===armorId,'Authoritative command must equip non-weapon gear');
+  ok(equippedDuringHunt.character!.currentHp===Math.min(settled.character!.currentHp,effectiveStats(equippedDuringHunt).hp),'Active hunt armor swaps must not restore HP');
+  if(exact)ok(equippedDuringHunt.character!.equipmentInstanceIds?.chest===armorRecord.id&&auditCraftedGearOwnership(equippedDuringHunt).consistent,'Active hunt swaps preserve exact copy ownership');
+ }
+}
 const equipped=equipCraftedGearInstance(tagged,record.id);
 ok(equipped.character!.equipmentInstanceIds?.[itemDef(output).slot!]===record.id&&auditCraftedGearOwnership(equipped).consistent,
  'Direct equip from Equipment Pouch must preserve exact item rarity/quality receipts');

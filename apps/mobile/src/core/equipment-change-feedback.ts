@@ -1,6 +1,7 @@
 import {itemDef} from '../content/items';
 import {equipmentSetDef,equippedSetPieceCount} from '../content/equipment-sets';
 import {effectiveStats} from './game';
+import {combatPowerRating} from './combat-power';
 import type {GameState,GearSlot} from './types';
 
 const SLOTS:GearSlot[]=['weapon','offhand','helmet','chest','legs','boots','gloves','cape','amulet','ring'];
@@ -15,6 +16,8 @@ const MILESTONES=[
 export interface EquipmentFeedbackSnapshot{
  characterId?:string;
  equipment:Partial<Record<GearSlot,string>>;
+ equipmentInstanceIds?:Partial<Record<GearSlot,string>>;
+ /** power is the unscaled total Combat Power rating in this presentation snapshot. */
  stats:{attack:number;defense:number;hp:number;power:number};
 }
 export interface EquipmentSetFeedback{
@@ -40,7 +43,8 @@ export function equipmentFeedbackSnapshot(state:GameState):EquipmentFeedbackSnap
  return {
   characterId:state.character?.id,
   equipment:{...(state.character?.equipment??{})},
-  stats:{attack:stats.attack,defense:stats.defense,hp:stats.hp,power:stats.power},
+  equipmentInstanceIds:{...(state.character?.equipmentInstanceIds??{})},
+  stats:{attack:stats.attack,defense:stats.defense,hp:stats.hp,power:combatPowerRating(state).total},
  };
 }
 
@@ -64,7 +68,7 @@ function setChanges(before:EquipmentFeedbackSnapshot,after:EquipmentFeedbackSnap
 /** Derives one-slot equipment feedback only after committed state changes. */
 export function equipmentChangeFeedback(before:EquipmentFeedbackSnapshot,after:EquipmentFeedbackSnapshot):EquipmentChangeFeedback|null{
  if(!before.characterId||before.characterId!==after.characterId)return null;
- const changed=SLOTS.filter(slot=>(before.equipment[slot]??'')!==(after.equipment[slot]??''));
+ const changed=SLOTS.filter(slot=>(before.equipment[slot]??'')!==(after.equipment[slot]??'')||(before.equipmentInstanceIds?.[slot]??'')!==(after.equipmentInstanceIds?.[slot]??''));
  if(changed.length!==1)return null;
  const slot=changed[0],previousItemId=before.equipment[slot],itemId=after.equipment[slot];
  const action=previousItemId&&itemId?'replaced':itemId?'equipped':'unequipped';

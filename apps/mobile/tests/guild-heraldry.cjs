@@ -44,4 +44,27 @@ for(const file of ['GuildCustomizationPanel.tsx','OnlineGuildCustomizationPanel.
  assert.ok(source.includes('<GuildFrameSwatch'),'Preview actual frame artwork');
  assert.ok(source.includes('<GuildBannerArtwork'),'Preview actual banner artwork');
 }
+const guildAssets=fs.readFileSync(path.join(root,'src/theme/guild-customization-assets.ts'),'utf8');
+for(const [id,asset] of [
+ ['border_halloween_veil','../../assets/guild-customization/borders/border_halloween_veil_runtime.webp'],
+ ['border_frostfall_frozen_majesty_2026','../../assets/events/frostfall/winter-hearth/border_frostfall_frozen_majesty_2026.webp'],
+]){
+ assert.ok(guildAssets.includes("'"+id+"',require('"+asset+"')"),'Missing seasonal guild frame mapping: '+id);
+ assert.ok(fs.existsSync(path.resolve(root,'src/theme',asset)),'Missing seasonal guild frame artwork: '+id);
+}
+// Frostfall artwork must match the released seasonal guild asset geometry.
+for(const [id,asset,width,height] of [
+ ['border_frostfall_frozen_majesty_2026','../../assets/events/frostfall/winter-hearth/border_frostfall_frozen_majesty_2026.webp',1672,941],
+ ['banner_frostfall_standard_2026','../../assets/events/frostfall/winter-hearth/banner_frostfall_standard_2026.webp',1024,1536],
+]){
+ assert.ok(guildAssets.includes("'"+id+"',require('"+asset+"')"),'Missing seasonal artwork mapping: '+id);
+ const data=fs.readFileSync(path.resolve(root,'src/theme',asset));
+ assert.ok(data.length>=30,'Truncated WebP: '+id);
+ assert.equal(data.toString('ascii',0,4),'RIFF',id);
+ assert.equal(data.toString('ascii',8,16),'WEBPVP8X',id);
+ assert.equal(data.readUInt32LE(4)+8,data.length,'WebP container length: '+id);
+ assert.ok((data[20]&0x10)!==0,'Transparent WebP required: '+id);
+ assert.equal(data.readUIntLE(24,3)+1,width,'WebP width: '+id);
+ assert.equal(data.readUIntLE(27,3)+1,height,'WebP height: '+id);
+}
 console.log('PASS: guild frame geometry, unclipped crests, full banners and shared appearance previews');

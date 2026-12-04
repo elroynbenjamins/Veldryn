@@ -1,9 +1,15 @@
+import {codexLayout} from '../i18n/codex-layout';
 import {memo,useCallback,useMemo,useState} from 'react';
 import {FlatList,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ListRenderItem} from 'react-native';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {GameTextInput} from '../components/GameTextInput';
 import {ItemArtwork} from '../components/ItemArtwork';
 import {UiIcon} from '../components/UiIcon';
+import {localizeGameplay} from '../i18n/gameplay';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {localizedRecipeName,recipeMatchesLocalizedSearch} from '../i18n/crafting-recipe-names';
+import {codexDetailContent} from '../i18n/item-details';
+import type {Language} from '../i18n/languages';
 import {accountText} from '../i18n/account';
 import {resourceCodexEntries} from '../core/resource-codex';
 import {recipeCodexEntryById,recipeCodexEntriesForClass,recipeCodexAvailableForClass,recipeCodexFilter,recipeCodexIngredients,recipeCodexRequirements,recipeCodexUsesIngredient,RECIPE_CODEX_SKILLS,type RecipeCodexEntry,type RecipeCodexSkill} from '../core/recipe-codex';
@@ -16,12 +22,15 @@ import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 const resourceIds=new Set(resourceCodexEntries().map(entry=>entry.id));
 const keyOf=(entry:RecipeCodexEntry)=>entry.id;
 const label=(name:string)=>name.slice(0,1).toUpperCase()+name.slice(1);
-const RecipeTile=memo(function RecipeTile({entry,width,artSize,C,s,onOpen}:{entry:RecipeCodexEntry;width:number;artSize:number;C:ThemeColors;s:ReturnType<typeof makeStyles>;onOpen:(id:string)=>void}){
+const codexText=(language:Language,value:string)=>codexDetailContent(language,value,source=>{const translated=localizeGameplay(language,source);return translated!==source?translated:accountText(language,source);});
+const recipeName=(language:Language,entry:RecipeCodexEntry)=>language==='de'?localizedRecipeName(language,entry.recipe):entry.name;
+const outputName=(language:Language,entry:RecipeCodexEntry)=>language==='de'?localizedItemName(language,entry.outputId):entry.outputName;
+const RecipeTile=memo(function RecipeTile({entry,width,artSize,C,s,onOpen,language,titleLines,tileHeight}:{titleLines:number;tileHeight:number;language:Language;entry:RecipeCodexEntry;width:number;artSize:number;C:ThemeColors;s:ReturnType<typeof makeStyles>;onOpen:(id:string)=>void}){
  const rarity=rarityMeta(entry.rarity);
- return <Pressable accessibilityRole="button" accessibilityLabel={entry.name+', '+label(entry.skillId)+' level '+entry.level} accessibilityHint="View ingredients and crafting requirements" onPress={()=>onOpen(entry.id)} style={({pressed})=>[s.tile,{width},pressed&&s.pressed]}>
-  <Text style={s.tileName} numberOfLines={2}>{entry.outputName}</Text>
+ return <Pressable accessibilityRole="button" accessibilityLabel={recipeName(language,entry)+', '+codexText(language,label(entry.skillId))+(language==='de'?' Stufe ':' level ')+entry.level} accessibilityHint={codexText(language,'View ingredients and crafting requirements')} onPress={()=>onOpen(entry.id)} style={({pressed})=>[s.tile,{width,height:tileHeight},pressed&&s.pressed]}>
+  <Text style={s.tileName} numberOfLines={titleLines}>{outputName(language,entry)}</Text>
   <View style={[s.artFrame,{borderColor:rarity.color}]}><ItemArtwork itemId={entry.outputId} size={artSize}/></View>
-  <Text style={s.tileMeta} numberOfLines={1}>{label(entry.skillId)} · {entry.level}</Text>
+  <Text style={[s.tileMeta,language==='de'&&{textAlign:'center'}]} numberOfLines={language==='de'?2:1}>{codexText(language,label(entry.skillId))} · {entry.level}</Text>
  </Pressable>;
 });
 
@@ -33,19 +42,19 @@ export function RecipeCodexPanel({state,onNavigateSource,onOpenResource,ingredie
  const language=state.settings.language,a=useCallback((value:string)=>accountText(language,value),[language]);
  const [query,setQuery]=useState(''),[showSearch,setShowSearch]=useState(false),[showFilters,setShowFilters]=useState(false),[skill,setSkill]=useState<RecipeCodexSkill>('All'),[selectedId,setSelectedId]=useState<string|null>(null);
  const classId=state.character?.classId,allRecipes=useMemo(()=>recipeCodexEntriesForClass(classId),[classId]);
- const columns=fontScale>=1.5||state.settings.textScale>=1.5?2:width<300||fontScale>=1.2||state.settings.textScale>=1.2?3:4;
+ const {columns,titleLines,tileHeight,wrapHeader}=codexLayout(language,width,fontScale,state.settings.textScale);
  const cardWidth=Math.max(0,(Math.min(width,960)-spacing.md*2-6*(columns-1))/columns);
  const artSize=Math.min(46,Math.max(30,cardWidth-16));
  const needle=query.trim().toLocaleLowerCase(language);
  const filtered=useMemo(()=>{
-  const matches=recipeCodexFilter(skill,needle,classId);
+  const matches=language==='de'&&needle?recipeCodexFilter(skill,'',classId).filter(entry=>entry.searchText.includes(needle)||recipeMatchesLocalizedSearch(language,entry.recipe,needle)||entry.recipe.inputs.some(input=>localizedItemName(language,input.itemId).toLocaleLowerCase(language).includes(needle))):recipeCodexFilter(skill,needle,classId);
   if(!ingredientFilterId)return matches;
   const ids=new Set(recipeCodexUsesIngredient(ingredientFilterId,classId).map(row=>row.id));
   return matches.filter(row=>ids.has(row.id));
- },[skill,needle,ingredientFilterId,classId]);
+ },[skill,needle,ingredientFilterId,classId,language]);
  const openRecipe=useCallback((id:string)=>setSelectedId(id),[]);
  const closeRecipe=useCallback(()=>setSelectedId(null),[]);
- const renderItem=useCallback<ListRenderItem<RecipeCodexEntry>>(({item})=><RecipeTile entry={item} width={cardWidth} artSize={artSize} C={C} s={s} onOpen={openRecipe}/>,[cardWidth,artSize,C,s,openRecipe]);
+ const renderItem=useCallback<ListRenderItem<RecipeCodexEntry>>(({item})=><RecipeTile entry={item} width={cardWidth} artSize={artSize} C={C} s={s} onOpen={openRecipe} language={language} titleLines={titleLines} tileHeight={tileHeight}/>,[cardWidth,artSize,C,s,openRecipe,language,titleLines,tileHeight]);
  const selectedEntry=selectedId?recipeCodexEntryById(selectedId):undefined;
  const selected=selectedEntry&&recipeCodexAvailableForClass(selectedEntry,classId)?selectedEntry:undefined;
  const requirements=useMemo(()=>selected?recipeCodexRequirements(state,selected):undefined,[selected,state]);
@@ -54,29 +63,29 @@ export function RecipeCodexPanel({state,onNavigateSource,onOpenResource,ingredie
  return <View style={s.root}>
   <FlatList key={columns} data={filtered} numColumns={columns} keyExtractor={keyOf} renderItem={renderItem} columnWrapperStyle={s.row} keyboardShouldPersistTaps="handled" initialNumToRender={16} maxToRenderPerBatch={12} windowSize={5} updateCellsBatchingPeriod={40} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.content}
    ListHeaderComponent={<View style={s.header}>
-    <View style={s.headingRow}><View style={s.headingText}><Text style={s.title} accessibilityRole="header">{a('Recipes')}</Text><Text style={s.hint}>{a('Ingredients, requirements and crafting locations.')}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={a('Filter recipes')} accessibilityState={{expanded:showFilters}} onPress={()=>setShowFilters(value=>!value)} style={s.filterButton}><UiIcon name="filter" size={19}/><Text numberOfLines={1} style={s.filterButtonText}>{skill==='All'?a('All'):a(label(skill))}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={a('Search recipes')} accessibilityState={{expanded:showSearch}} onPress={()=>{setShowSearch(value=>!value);setQuery('');}} style={s.iconButton}><UiIcon name="search" size={23}/></Pressable></View>
+    <View style={[s.headingRow,wrapHeader&&{flexWrap:'wrap'}]}><View style={[s.headingText,wrapHeader&&{flexBasis:'100%'}]}><Text style={s.title} accessibilityRole="header">{a('Recipes')}</Text><Text style={s.hint}>{a('Ingredients, requirements and crafting locations.')}</Text></View><Pressable accessibilityRole="button" accessibilityLabel={a('Filter recipes')} accessibilityState={{expanded:showFilters}} onPress={()=>setShowFilters(value=>!value)} style={s.filterButton}><UiIcon name="filter" size={19}/><Text numberOfLines={language==='de'?2:1} style={s.filterButtonText}>{skill==='All'?a('All'):a(label(skill))}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={a('Search recipes')} accessibilityState={{expanded:showSearch}} onPress={()=>{setShowSearch(value=>!value);setQuery('');}} style={s.iconButton}><UiIcon name="search" size={23}/></Pressable></View>
     {showSearch?<GameTextInput autoFocus autoCorrect={false} value={query} onChangeText={setQuery} placeholder={a('Search recipe or ingredient…')} accessibilityLabel={a('Search recipes')}/>:null}
     {showFilters?<View style={s.filterMenu}>{RECIPE_CODEX_SKILLS.map(value=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:skill===value}} onPress={()=>{setSkill(value);setShowFilters(false);}} style={[s.filterOption,skill===value&&s.chipActive]}><Text style={[s.chipText,skill===value&&s.chipTextActive]}>{value==='All'?a('All'):a(label(value))}</Text></Pressable>)}</View>:null}
     {ingredientFilterId?<View style={s.ingredientFilter}><Text style={s.ingredientFilterLabel}>{a('Recipes using selected resource')}</Text><Pressable accessibilityRole="button" accessibilityLabel={a('Clear ingredient filter')} onPress={onClearIngredientFilter}><Text style={s.clearText}>{a('Clear')} ×</Text></Pressable></View>:null}
-    <View style={s.summaryRow}><Text style={s.summary}>{filtered.length} / {allRecipes.length} {a('recipes')}</Text><Text style={s.summary}>{a('Tap for ingredients')}</Text></View>
+    <View style={[s.summaryRow,language==='de'&&{flexWrap:'wrap',rowGap:4,columnGap:8}]}><Text style={s.summary}>{language==='de'?filtered.length.toLocaleString('de-DE')+' / '+allRecipes.length.toLocaleString('de-DE')+' '+(allRecipes.length===1?'Rezept':'Rezepte'):filtered.length+' / '+allRecipes.length+' '+a('recipes')}</Text><Text style={s.summary}>{a('Tap for ingredients')}</Text></View>
    </View>}
    ListEmptyComponent={<View style={s.empty}><Text style={s.body}>{a('No recipes match these filters.')}</Text><Pressable onPress={()=>{setQuery('');setSkill('All');onClearIngredientFilter();}} accessibilityRole="button" style={s.action}><Text style={s.actionText}>{a('Clear filters')}</Text></Pressable></View>}
   />
   {selected&&requirements?<GameModalSurface visible presentation="sheet" reduceMotion={state.settings.reduceMotion} onClose={closeRecipe}>
-   <GameModalHeader eyebrow={(label(selected.skillId)+' · Lv '+selected.level).toLocaleUpperCase(language)} title={selected.name} onClose={closeRecipe}/>
+   <GameModalHeader eyebrow={(codexText(language,label(selected.skillId))+(language==='de'?' · St. ':' · Lv ')+selected.level).toLocaleUpperCase(language)} title={recipeName(language,selected)} onClose={closeRecipe}/>
    <ScrollView showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.detail}>
-    <View style={s.hero}><View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ItemArtwork itemId={selected.outputId} size={64}/></View><View style={s.heroCopy}><Text style={s.outputName}>{selected.outputName}</Text><Text style={s.body}>{a('Makes')} ×{selected.quantity}</Text><Text style={[s.rarityText,{color:rarityNameColor(selected.rarity,C.dark,C.text)}]}>{rarityMeta(selected.rarity).label}</Text></View></View>
-    <View style={s.metaRow}><Text style={s.meta}>{label(selected.skillId)} Lv {selected.level}</Text><Text style={s.meta}>{selected.recipe.gold.toLocaleString(language)} {a('Gold')}</Text><Text style={s.meta}>+{selected.recipe.xp.toLocaleString(language)} XP</Text></View>
-    {selected.recipe.characterLevel?<Text style={s.hint}>{a('Character level')} {selected.recipe.characterLevel} {a('required')}</Text>:null}
+    <View style={s.hero}><View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ItemArtwork itemId={selected.outputId} size={64}/></View><View style={s.heroCopy}><Text style={s.outputName}>{outputName(language,selected)}</Text><Text style={s.body}>{a('Makes')} ×{language==='de'?selected.quantity.toLocaleString('de-DE'):selected.quantity}</Text><Text style={[s.rarityText,{color:rarityNameColor(selected.rarity,C.dark,C.text)}]}>{codexText(language,rarityMeta(selected.rarity).label)}</Text></View></View>
+    <View style={s.metaRow}><Text style={s.meta}>{codexText(language,label(selected.skillId))} {language==='de'?'St.':'Lv'} {selected.level}</Text><Text style={s.meta}>{selected.recipe.gold.toLocaleString(language)} {a('Gold')}</Text><Text style={s.meta}>+{selected.recipe.xp.toLocaleString(language)} {language==='de'?'EP':'XP'}</Text></View>
+    {selected.recipe.characterLevel?<Text style={s.hint}>{language==='de'?'Benötigt Charakterstufe '+selected.recipe.characterLevel:a('Character level')+' '+selected.recipe.characterLevel+' '+a('required')}</Text>:null}
     {selected.recipe.v33EquipmentTier?<Text style={s.hint}>{selected.recipe.v33EquipmentTier} {selected.recipe.v33Region?' · '+selected.recipe.v33Region:''}</Text>:null}
     <Text style={s.sectionTitle}>{a('Ingredients')}</Text>
-    {ingredients.length?ingredients.map(row=><Pressable key={row.itemId} accessibilityRole="button" accessibilityState={{disabled:!resourceIds.has(row.itemId)}} disabled={!resourceIds.has(row.itemId)} accessibilityLabel={row.name+', '+row.owned+' of '+row.needed+' owned'} onPress={()=>{closeRecipe();onOpenResource(row.itemId);}} style={s.ingredient}>
+    {ingredients.length?ingredients.map(row=><Pressable key={row.itemId} accessibilityRole="button" accessibilityState={{disabled:!resourceIds.has(row.itemId)}} disabled={!resourceIds.has(row.itemId)} accessibilityLabel={language==='de'?(row.knownItem?localizedItemName(language,row.itemId):row.name)+', '+row.owned.toLocaleString('de-DE')+' von '+row.needed.toLocaleString('de-DE')+' im Besitz':row.name+', '+row.owned+' of '+row.needed+' owned'} onPress={()=>{closeRecipe();onOpenResource(row.itemId);}} style={s.ingredient}>
       {row.knownItem?<ItemArtwork itemId={row.itemId} size={31}/>:<UiIcon name="inventory" size={31}/>}
-      <View style={s.flex}><Text style={s.ingredientName}>{row.name}</Text><Text style={s.hint}>{a('Inventory + Bank')}</Text></View>
+      <View style={s.flex}><Text style={s.ingredientName}>{language==='de'&&row.knownItem?localizedItemName(language,row.itemId):row.name}</Text><Text style={s.hint}>{a('Inventory + Bank')}</Text></View>
       <Text style={[s.ingredientAmount,{color:row.sufficient?C.good:C.warning}]}>{row.owned.toLocaleString(language)} / {row.needed.toLocaleString(language)}</Text>{resourceIds.has(row.itemId)?<UiIcon name="next" size={16}/>:null}
      </Pressable>):<Text style={s.body}>{a('No materials required.')}</Text>}
     <Text style={s.sectionTitle}>{a('Requirements')}</Text>
-    <Text style={[s.body,{color:requirements.status==='locked'?C.warning:C.text}]}>{requirements.status==='locked'?requirements.detail:a('Skill requirements met. Check ingredients and Gold before crafting.')}</Text>
+    <Text style={[s.body,{color:requirements.status==='locked'?C.warning:C.text}]}>{requirements.status==='locked'?codexText(language,requirements.detail):a('Skill requirements met. Check ingredients and Gold before crafting.')}</Text>
     {selected.recipe.requiredKnowledgeId?<Text style={s.hint}>{a('Blueprint or recipe knowledge may be required.')}</Text>:null}
     {selected.recipe.classId?<Text style={s.hint}>{a('Class')}: {selected.recipe.classId.replace(/_/g,' ')}</Text>:null}
     <Text style={s.hint}>{a('Actual crafting availability, queue capacity and costs are checked in Skills.')}</Text>

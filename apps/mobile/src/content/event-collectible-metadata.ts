@@ -51,7 +51,7 @@ export const EVENT_COLLECTIBLE_METADATA:readonly EventCollectibleMetadata[]=[
     "event": "turning_of_the_age",
     "rarity": "Epic",
     "source": "gilded_hourling_clockwork_griffin.png",
-    "buff": "+4% Action Speed",
+    "buff": "+4% Combat & Gathering Speed",
     "owned_passive": "+0.50% account-wide owned collectible passive",
     "role": "",
     "description": "A gilded clockwork hourling with celestial time motifs.",

@@ -1,6 +1,6 @@
 import {versionedFetch as fetch} from './versioned-fetch';
 import {guildConstructionBenefits,GUILD_SHOP_ITEM_QUALITY,GUILD_SHOP_QUALITY_TIER,type GuildShopQuality} from '../content/guild-construction-benefits';
-import {supabase,supabasePublicEndpoint,supabasePublicKey} from './supabase';
+import {supabase,supabasePublicEndpoint,supabasePublicKey,edgeFunctionRegionHeaders} from './supabase';
 
 export type GuildTokenShopCategory='pet'|'companion'|'border'|'profile_icon'|'emote_set';
 export type GuildTokenShopStatus='owned'|'guild_level_locked'|'guild_shop_quality_locked'|'insufficient_tokens'|'eligible';
@@ -133,7 +133,7 @@ export async function loadOnlineGuildTokenShop():Promise<GuildTokenShopSnapshot|
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop`,{
    method:'GET',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey},
   });
   if(response.status===403)return null;
   const value=await response.json();
@@ -154,7 +154,7 @@ export async function claimOnlineGuildDailyTokens(kind:'attendance'|'contributio
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop`,{
    method:'POST',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
    body:JSON.stringify({kind}),
   });
   const body=await response.json();
@@ -181,7 +181,7 @@ export async function purchaseOnlineGuildTokenReward(itemId:string):Promise<'pur
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&action=purchase`,{
    method:'POST',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
    body:JSON.stringify({itemId}),
   });
   const body=await response.json();
@@ -204,7 +204,7 @@ export async function claimOnlineGuildEventBonus(eventId:string,milestonePercent
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&action=event-claim`,{
    method:'POST',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
    body:JSON.stringify({eventId,milestonePercent}),
   });
   const value=await response.json();
@@ -228,7 +228,7 @@ export async function claimOnlineGuildWeeklyTokens(kind:GuildWeeklyRewardKind):P
  try{
   const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&action=weekly-claim`,{
    method:'POST',signal:controller.signal,
-   headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
+   headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey,'Content-Type':'application/json'},
    body:JSON.stringify({kind}),
   });
   const value=await response.json();

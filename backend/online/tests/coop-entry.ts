@@ -15,6 +15,7 @@ async function main(){
   if(name==='load_online_game_server_v1')return {state,version:7,serverNow:1000,liveEvent:{eventId:'EVT_ANNUAL_006_2026',enabled:true,startsAtMs:0,endsAtMs:10_000}} as T;
   if(name==='online_coop_entry_state_server_v1')return {activeRunProjection:null} as T;
   if(name==='browse_online_coop_lfg_server_v1')return [] as T;
+  if(name==='frostfall_prelaunch_practice_event_server_v1')return null as T;
   throw new Error('unexpected_rpc');
  }});
  const request=(path:string,body?:unknown,token='valid')=>new Request('https://test.invalid/coop/'+path,{method:body===undefined?'GET':'POST',headers:{authorization:'Bearer '+token},body:body===undefined?undefined:JSON.stringify(body)});
@@ -47,12 +48,12 @@ async function main(){
  assert.ok(!projection.dungeons.some((dungeon:{id:string})=>dungeon.id==='EXP_008'),'Second Ashlands dungeon remains out of the playable catalog');
  const suncrest=projection.eventExpeditions.find((item:{id:string})=>item.id==='EVENT_SUNCREST_SHATTERED_ISLES'),starfall=projection.eventExpeditions.find((item:{id:string})=>item.id==='EVENT_STARFALL_ASTRAL_RIFT');
  assert.equal(suncrest.status,'available');assert.equal(suncrest.liveEventId,'EVT_ANNUAL_006_2026');assert.equal(starfall.status,'preview');
- assert.equal(calls.length,5);assert.equal(calls[0].name,'record_player_activity_server_v1');assert.equal(calls[0].args.p_account_id,'owned-account');assert.deepEqual(projection.liveRecruitment,[]);
+ assert.equal(calls.length,6);assert.deepEqual(calls.filter(row=>row.name==='frostfall_prelaunch_practice_event_server_v1').map(row=>row.args),[{p_account_id:'owned-account'}],'Preview entitlement must be checked for the authenticated account');assert.ok(!projection.eventExpeditions.some((row:{prelaunchPractice?:boolean})=>row.prelaunchPractice),'No practice without a server grant');assert.equal(calls[0].name,'record_player_activity_server_v1');assert.equal(calls[0].args.p_account_id,'owned-account');assert.deepEqual(projection.liveRecruitment,[]);
  // No user-controlled publication or sharing endpoint remains.
  assert.equal((await handler(request('echo',{requestId:'legacy-sharing',expectedVersion:7,share:true}))).status,404);
  assert.equal((await handler(request('echo',{requestId:'legacy-sharing',expectedVersion:7,share:false}))).status,404);
  assert.equal((await handler(request('entry',{requestId:'legacy-sharing',share:true}))).status,405);
- assert.equal(calls.length,5,'Opening Dungeons must not publish any public Echo automatically.');
+ assert.equal(calls.length,6,'Opening Dungeons must not publish any public Echo automatically.');
  assert.equal(calls.some(row=>row.name==='publish_online_coop_loadout_server_v1'),false);
  assert.equal((await handler(request('queue',{}))).status,404);
  // A stale/invalid companion must disable dungeon entry, not the whole catalog.

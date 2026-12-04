@@ -48,6 +48,7 @@ async function main(){
  class CommandError extends Error{constructor(message,definitive){super(message);this.definitive=definitive;}}
  const session={user:{id:'account'},access_token:'valid'};
  const services={
+  '../core/ultra-luxe-full-set-command':{ULTRA_LUXE_FULL_SET_COMMAND:'ultra_luxe_full_set'},
   './versioned-fetch':{versionedFetch:async()=>new Response(JSON.stringify({error:'app_update_required'}),{status:426})},
   './supabase':{supabase:{auth:{getSession:async()=>({data:{session}})}}},
   '@react-native-async-storage/async-storage':mocks['@react-native-async-storage/async-storage'],
@@ -74,8 +75,8 @@ async function main(){
  const stale=gate.fetchAppVersionGate();await new Promise(setImmediate);
  await gate.rememberAppPolicy({...row,minimum_version:'1.0.0'});release({data:row});assert.equal((await stale).updateRequired,true);mocks['./supabase'].supabase.from=previous;
  const React=require('react'),{act,create}=require('react-test-renderer');global.IS_REACT_ACT_ENVIRONMENT=true;
- const native={SafeAreaView:'SafeAreaView',View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:styles=>styles}};
- const uiMocks={'../storage/audio':{playSound(){}},react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,'../theme/theme':{C:{},radii:{},spacing:{},typography:{}},'../theme/ThemeContext':{useGameTheme:()=>({})},'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/shared':{sharedText:(_,text)=>text}};
+ const native={SafeAreaView:'SafeAreaView',View:'View',Text:'Text',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',useWindowDimensions:()=>({width:390,height:844,fontScale:1}),StyleSheet:{create:styles=>styles}};
+ const uiMocks={'../i18n/german-ui-layout':load('src/i18n/german-ui-layout.ts',{}),'../storage/audio':{playSound(){}},react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,'../theme/theme':{C:{},radii:{},spacing:{},typography:{}},'../theme/ThemeContext':{useGameTheme:()=>({})},'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/shared':{sharedText:(_,text)=>text}};
  const button=load('src/components/GameButton.tsx',uiMocks);
  const {UpdateRequiredScreen}=load('src/components/UpdateRequiredScreen.tsx',{...uiMocks,'./GameButton':button});
  let tree,finish,calls=0;const retry=new Promise(resolve=>{finish=resolve;});

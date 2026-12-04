@@ -16,8 +16,8 @@ assert.match(preview,/<EquipmentDisposalStatus compact/,'expanded secondary acti
 assert.doesNotMatch(preview,/actionsOpen|hasOtherActions/,'approved equipment actions must never require opening a drawer');
 assert.match(preview,/hasStorageActions\?<View style=\{\[s\.footerActionRow,stackFooterActions&&s\.footerActionRowStacked\]\}>/,'storage transfers must be directly accessible');
 assert.match(preview,/hasDisposalActions\?<View style=\{s.footerDisposal\}>/,'Sell and Salvage must appear below a thin divider');
-assert.match(preview,/title=\{gearText\('Move to Bank'\)\}/,'bank destination must be explicit and never truncated to To');
-assert.doesNotMatch(preview,/title=\{gearText\('To Bank'\)\}/,'comparison must not use the ambiguous To Bank label');
+assert.equal((preview.match(/title=\{gearText\('To Bank'\)\}/g)||[]).length,2,'both equipment preview states must use the explicit localized To Bank label');
+assert.doesNotMatch(preview,/title=\{gearText\('(To|Move to Bank)'\)\}/,'bank actions must use the consistent To Bank label');
 assert.doesNotMatch(preview,/footerSecondary|onContentSizeChange/,'approved compact footer must avoid auto-scroll jumps');
 assert.match(preview,/width<380\|\|fontScale>=1\.2/,'bonus rows must remain readable on narrow screens and large type');
 assert.match(preview,/scrollWithActions=width<355\|\|shortScreen\|\|fontScale>=1\.25/,'Comparison footer scrolls on constrained screens');

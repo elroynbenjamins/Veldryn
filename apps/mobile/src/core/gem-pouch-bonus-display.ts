@@ -35,7 +35,7 @@ export function gemPouchBonusDisplayV1(itemId:string):{bonus:string;detail?:stri
       const statName={attack:'Attack',defense:'Defense',hp:'Max HP'}[item.gemStat];
       return {bonus:'+'+range(itemId)+' '+statName+' when socketed',detail:'One of nine equally likely rolls, from 80% to 120% of the base bonus.',active:true};
     }
-    const effectLabel={combat_speed:'combat speed',boss_power:'combat power against bosses',damage_reduction:'incoming combat damage',recovery:'out-of-combat recovery'}[item.gemEffect!];
+    const effectLabel={combat_speed:'combat speed',boss_power:'combat power against bosses',damage_reduction:'incoming combat damage'}[item.gemEffect!];
     return {
       bonus:item.gemEffect==='damage_reduction'?range(itemId)+' less '+effectLabel:'+'+range(itemId)+' '+effectLabel,
       detail:'One of nine equally likely rolls. Actual bonus is determined when socketed.',

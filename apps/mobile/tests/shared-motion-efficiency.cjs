@@ -14,9 +14,9 @@ assert.match(art,/memo\(function GatheringToolArtwork/);
 console.log('PASS: shared motion lifecycle and static artwork render contracts');
 
 const theater=read('CombatTheaterModal.tsx');
-assert.match(theater,/useMotionEnabled\(reduceMotion,visible\)/);
-assert.match(theater,/if\(!animate\)return/);
-assert.match(theater,/loop.stop\(\);pulse.stopAnimation\(\)/);
-assert.match(theater,/useNativeDriver:LOOP_NATIVE_DRIVER,isInteraction:false/);
-assert.match(theater,/const \[pulse\]=useState\(\(\)=>new Animated.Value\(0\)\)/);
-assert.match(theater,/haloMotion=useMemo/);
+// Battle theater backdrops stay static; combat cues animate inside their own stages.
+assert.match(theater,/root:\{flex:1,backgroundColor:C\.bg\}/);
+assert.doesNotMatch(theater,/Animated|haloMotion|s\.halo|s\.ambient|useMotionEnabled|pulse/);
+assert.match(theater,/animationType=\{reduceMotion\?'none':'fade'\}/);
+assert.match(theater,/\{children\}/);
+console.log('PASS: static combat theater backdrop and preserved modal motion preference');

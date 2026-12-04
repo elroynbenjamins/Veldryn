@@ -66,6 +66,7 @@ function NonAndroidCommercePanel({language:languageOverride}:{language:Language}
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+  if(Platform.OS==='ios')return <Panel><Text style={s.title}>{a("Memberships")}</Text><Text style={s.body}>{a("New purchases are not available in this iOS test build. Your existing account benefits remain active.")}</Text></Panel>;
   return <Panel><Text style={s.title}>{a("Google Play purchases")}</Text><Text style={s.body}>{a("VIP, VIP+ and Supporter purchases are available in the Android Google Play build.")}</Text></Panel>;
 }
 
@@ -74,7 +75,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),auth=useAuthSession();
-  const {width,fontScale}=useWindowDimensions(),wideActions=width>=390&&fontScale<1.35;
+  const {width,fontScale}=useWindowDimensions(),wideActions=width>=(language==='de'?440:390)&&Math.max(fontScale,language==='de'?state.settings.textScale:1)<(language==='de'?1.2:1.35);
   const accountId=auth.session?.user.is_anonymous?undefined:auth.session?.user.id;
   const viewerRef=useRef(accountId);viewerRef.current=accountId;
   useEffect(()=>{viewerRef.current=accountId;return()=>{viewerRef.current=undefined;};},[accountId]);
@@ -273,7 +274,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       await apply(result,owner);
       if(viewerRef.current!==owner)return;
       const count=result.verifiedProductIds.length;
-      setNotice(count?('Restored '+count+' Google Play purchases.'):a("No restorable VELDRYN purchases were found for this Google Play account."));
+      setNotice(count?(language==='de'?a('Restored {count} Google Play purchases.',{count}):'Restored '+count+' Google Play purchases.'):a("No restorable VELDRYN purchases were found for this Google Play account."));
     }catch(e){if(viewerRef.current===owner)setError(googlePlayBillingErrorMessage(e))}
     finally{if(viewerRef.current===owner){busyRef.current=false;setBusy(false)}}
   };

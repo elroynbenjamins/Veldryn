@@ -1,0 +1,49 @@
+import type {Language} from './languages';
+import {interpolateTranslation} from './translator';
+
+// Fixed authored commerce presentation only. Prices, product IDs and entitlement state stay unchanged.
+export const germanCommerceRows:Readonly<Record<string,string>>={
+  "YOUR ACCOUNT BENEFITS": "DEINE KONTOVORTEILE",
+  "Secure your account to buy": "Sichere dein Konto für Käufe",
+  "Checking verified ownership…": "Käufe werden geprüft…",
+  "Your active and permanent upgrades": "Deine aktiven und dauerhaften Vorteile",
+  "Your adventure starts here": "Hier beginnt dein Abenteuer",
+  "Permanent Upgrades": "Dauerhafte Vorteile",
+  "One-time purchases · VIP and VIP+ stack": "Einmalkäufe · VIP und VIP+ sind kombinierbar",
+  "Monthly Supporter": "Monatlicher Supporter",
+  "Additional benefits while active · Stacks with permanent upgrades": "Zusätzliche Vorteile bei aktivem Abo · Mit dauerhaften Vorteilen kombinierbar",
+  "MONTHLY SUBSCRIPTION": "MONATSABO",
+  "ONE-TIME UPGRADE": "EINMALKAUF",
+  "Included benefits": "Enthaltene Vorteile",
+  "{count} benefits": "{count} Vorteile",
+  "Supporter benefits are currently active.": "Deine Supporter-Vorteile sind aktiv.",
+  "This purchase is permanently owned by your account.": "Dieser Kauf gehört dauerhaft zu deinem Konto.",
+  "Payment and final price are confirmed in Google Play. Purchases are verified against your signed-in VELDRYN account.": "Zahlung und endgültiger Preis werden in Google Play bestätigt. Käufe werden für dein angemeldetes VELDRYN-Konto geprüft.",
+  "Secure your account or sign in before purchasing.": "Sichere dein Konto oder melde dich vor dem Kauf an.",
+  "Ownership must be checked before checkout.": "Vor dem Kauf muss dein Besitz geprüft werden.",
+  "This product is not currently available from Google Play.": "Dieses Produkt ist derzeit nicht bei Google Play verfügbar.",
+  "Checkout is unavailable while purchases are being checked.": "Während der Kaufprüfung sind keine neuen Käufe möglich.",
+  "View {name} benefits": "{name}-Vorteile ansehen",
+  "Opens membership details and purchase availability": "Zeigt Mitgliedschaftsdetails und Kaufverfügbarkeit",
+  "MONTHLY SUPPORTER": "MONATSABO",
+  "PERMANENT UPGRADE": "DAUERHAFT",
+  "CHECKING": "PRÜFUNG",
+  "ACTIVE": "AKTIV",
+  "OWNED": "IM BESITZ",
+  "MONTHLY": "MONATLICH",
+  "ONE-TIME": "EINMALIG",
+  "View details": "Details ansehen",
+  "+1 active Forge slot": "+1 aktiver Schmiedeplatz",
+  "Animated name styles": "Animierte Namensstile",
+  "+30 bank slots": "+30 Bankplätze",
+  "+10% Crafting speed": "+10 % Herstelltempo",
+  "+10 inventory slots": "+10 Inventarplätze",
+  "+5% Gathering speed": "+5 % Sammeltempo",
+  "Permanent benefits: +2h AFK, +10 Inventory, +20 Bank, +1 saved loadout, +5% Gathering speed and +5% Combat XP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +20 Bankplätze, +1 speicherbare Ausrüstungskonfiguration, +5 % Sammeltempo und +5 % Kampf-EP.",
+  "Permanent benefits: +2h AFK, +10 Inventory, +30 Bank, +1 saved loadout, +1 waiting activity slot, +1 active Forge slot, +5% drop chance, +10% Crafting speed and solid RGB name colors, plus 2× Dungeon Combat Replay Speed. Stacks with VIP.": "Dauerhafte Vorteile: +2 Std. AFK, +10 Inventarplätze, +30 Bankplätze, +1 speicherbare Ausrüstungskonfiguration, +1 Warteplatz für Aktivitäten, +1 aktiver Schmiedeplatz, +5 % Beutechance, +10 % Herstelltempo, einfarbige RGB-Namensfarben und 2× Wiedergabegeschwindigkeit im Dungeonkampf. Mit VIP kombinierbar.",
+  "Stacks with VIP/VIP+: +2h AFK, +1 active Forge slot and advanced gradient/animated name styles while active.": "Mit VIP/VIP+ kombinierbar: +2 Std. AFK, +1 aktiver Schmiedeplatz und erweiterte Namensstile mit Farbverläufen oder Animationen während des aktiven Abos."
+};
+export function commerceDisplayText(language:Language,source:string,params:Record<string,string|number>={}):string{
+ const copy=language==='de'&&Object.prototype.hasOwnProperty.call(germanCommerceRows,source)?germanCommerceRows[source]:source;
+ return interpolateTranslation(copy,params);
+}

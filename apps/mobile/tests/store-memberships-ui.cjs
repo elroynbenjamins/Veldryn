@@ -28,7 +28,7 @@ assert.ok(catalog.includes('!current.confirmed||current.owned')&&catalog.include
 assert.ok(catalog.includes('rowPrice(current)')&&catalog.includes('price(row.id)')&&!catalog.includes('€4.99'),'Product price always comes from Google Play data');
 assert.ok(catalog.includes('onBuy(id)')&&catalog.includes('setSelected(null)'),'Only confirmed detail actions reach the existing purchase callback');
 assert.ok(catalog.includes('showsVerticalScrollIndicator={false}')&&catalog.includes('showsHorizontalScrollIndicator={false}'),'Product detail scroll adheres to mobile UI policy');
-assert.ok(catalog.includes('fontScale<1.35')&&catalog.includes('width>=390'),'Card layout adapts to text scale and screen width');
+assert.ok(catalog.includes("width>=(language==='de'?440:390)&&fontScale<(language==='de'?1.2:1.35)"),'Card layout adapts to text scale and screen width');
 assert.ok(billing.includes('verifyGooglePlayPurchase(')&&billing.includes('prepareGooglePlayPurchase(')&&billing.includes('restoreGooglePlayPurchases('),'Google Play verify, prepare and restore flow remains unchanged');
 assert.ok(billing.includes('signedIn={signedIn}')&&billing.includes('reduceMotion={state.settings.reduceMotion}'),'Guest safety and accessibility flow through catalogue');
 assert.ok(cards.includes('onDetails')&&!cards.includes('onBuy('),'Membership cards cannot start an unintended checkout');

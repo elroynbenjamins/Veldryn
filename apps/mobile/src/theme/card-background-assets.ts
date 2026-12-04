@@ -1,3 +1,5 @@
+import {getAbyssalReviewAssets} from './abyssal-integration-assets';
+import {getParadoxReviewAssets} from './paradox-integration-assets';
 import {DRACONIC_IDS} from '../core/draconic-showcase-layout';
 import {getDraconicAssets} from './draconic-integration-assets';
 const draconic=getDraconicAssets();
@@ -14,6 +16,8 @@ const winterAurora=require('../../assets/events/frostfall/winter-hearth/backgrou
 guildBackgroundSources.set('background_frostfall_winter_aurora_2026',{wide:winterAurora,square:winterAurora,portrait:winterAurora});
 // Art reuse does not change personal cosmetic ownership or unlock rules.
 export const personalBackgroundVariants=new Map<string,CardBackgroundSources>([
+ ['premium:abyssal-majesty:forgotten-abyss',{wide:getAbyssalReviewAssets().scene.background,square:getAbyssalReviewAssets().backgroundSquare}],
+ ['premium:paradox-eternal:beyond-the-veil',{wide:getParadoxReviewAssets().scene.background,square:getParadoxReviewAssets().backgroundSquare}],
  ...(draconic?[[DRACONIC_IDS.background,{wide:draconic.scene.background,square:draconic.backgroundSquare}] as [string,CardBackgroundSources]]:[]),
  ...(celestial?[[CELESTIAL_IDS.background,{wide:celestial.scene.background,square:celestial.backgroundSquare}] as [string,CardBackgroundSources]]:[]),
  ['bg_forest_sanctum',guildBackgroundSources.get('forest_sanctum')!],

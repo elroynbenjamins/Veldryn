@@ -7,6 +7,8 @@ import {ResourceIcon} from '../ResourceIcon';
 import {UiIcon} from '../UiIcon';
 import {ProfileFrameOverlay} from '../ProfileFrameOverlay';
 import {RegionArtwork} from '../RegionArtwork';
+import {groupShopOffers} from '../../core/shop-sections';
+import {ShopSectionHeading} from '../ShopSectionHeading';
 import {GameButton} from '../GameButton';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {formatLocalizedNumber} from '../../i18n/translator';
@@ -18,6 +20,10 @@ import {dungeonShopPetOfferArt,dungeonShopPetOfferPortraitArt} from '../../theme
 import {dungeonShopCosmeticOfferArt} from '../../theme/dungeon-shop-cosmetic-art';
 export type {DungeonMarksShopSnapshot,DungeonMarksShopCard,DungeonMarksShopItemStatus} from '../../core/dungeon-marks-shop-types';
 
+const SECTIONS=['Resources & Materials','Supplies','Companion Materials','Pets','Cosmetics'] as const;
+function rewardSection(item:DungeonMarksShopCard):typeof SECTIONS[number]{
+ return item.category==='material'?'Resources & Materials':item.category==='supply'?'Supplies':item.category==='companion'?'Companion Materials':item.category==='pet'?'Pets':'Cosmetics';
+}
 type Shelf='Supplies'|'Collections'|'Owned';
 
 /** The server exposes offer SKUs, not material IDs. Map approved catalogue SKUs
@@ -87,6 +93,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
   shelf==='Supplies'?item.category==='supply'||item.category==='companion'||(item.category==='material'&&item.tier===materialTier):
   !['supply','material','companion'].includes(item.category)
  ).sort((a,b)=>Number(b.category==='material')-Number(a.category==='material'));
+ const groups=groupShopOffers(items,rewardSection,SECTIONS);
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.wallet}>
    <ExpeditionMarkIcon size={34}/>
@@ -114,7 +121,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
   {notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>:null}
   {!snapshot?<Text style={s.meta}>{t('The server has not supplied a verified Dungeon Shop catalogue.')}</Text>:null}
   {snapshot&&!snapshot.shopEnabled?<Text style={s.meta}>{t('Dungeon Shop is being prepared. Purchases are unavailable.')}</Text>:null}
-  {items.map(item=>{
+  {groups.map(group=><View key={group.key} style={{gap:8}}><ShopSectionHeading title={t(group.key)} count={group.items.length}/>{group.items.map(item=>{
    const expanded=selected===item.id;
    const owned=!!item.owned||item.status==='already_owned';
    const offerEligible=!owned&&!!snapshot?.shopEnabled&&item.status==='eligible'&&!!onPurchase;
@@ -163,7 +170,7 @@ export function DungeonMarksShopView({snapshot,onPurchase,onRefresh,busy=false}:
      {!canPurchase&&item.status==='insufficient_marks'?<Text style={s.meta}>{t('Not enough Expedition Marks.')}</Text>:null}
     </View>:null}
    </View>;
-  })}
+  })}</View>)}
   {snapshot&&items.length===0?<Text style={s.meta}>{t('No offers in this category yet.')}</Text>:null}
  </ScrollView>;
 }

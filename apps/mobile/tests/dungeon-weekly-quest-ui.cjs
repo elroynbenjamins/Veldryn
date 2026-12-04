@@ -26,3 +26,38 @@ assert(sql.includes("member.member_kind='human'")&&sql.includes('n.success'),'On
 assert(sql.split('commit;').length===2,'Migration must contain exactly one committed SQL transaction');
 assert(!sql.includes('seasonalContract')&&!sql.includes('monthlyQuest'),'New dungeon rewards must not affect general quest milestones');
 console.log('PASS: standalone weekly dungeon UI, direct claim and isolation from Class Challenges');
+
+const settings=source('src/screens/SettingsScreen.tsx');
+assert(settings.includes("status:'loading',enabled:false")&&settings.includes('disabled={!reminderReady}'),'Unconfirmed reminder preferences cannot be edited');
+assert(settings.includes('},[reminderScope,reminderRetry]);')&&settings.includes('reminderRequest.current===request'),'Account switches and retries invalidate stale responses');
+assert(settings.includes('if(confirmed!==enabled)throw')&&settings.includes("status:'error',enabled:false"),'A write must be confirmed by server readback');
+assert(settings.includes("title={a('Retry')}"),'Unavailable preference can be retried');
+const ts=require('typescript');
+const vm=require('node:vm');
+const compiled=ts.transpileModule(source('src/online/dungeon-weekly-reminder.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+function reminderClient(supabase){
+  const module={exports:{}};
+  vm.runInNewContext(compiled,{exports:module.exports,module,require:id=>id==='./supabase'?{supabase}:{}});
+  return module.exports;
+}
+async function checkReminderPreference(){
+  for(const value of [true,false]){
+    const client=reminderClient({rpc:async name=>{assert.equal(name,'dungeon_reminder_preference_v1');return {data:value,error:null};}});
+    assert.equal(await client.dungeonReminderEnabled(),value);
+  }
+  for(const value of [null,undefined,'true',0,{},[]]){
+    const client=reminderClient({rpc:async()=>({data:value,error:null})});
+    await assert.rejects(client.dungeonReminderEnabled(),/Invalid dungeon reminder preference response/);
+  }
+  await assert.rejects(reminderClient(null).dungeonReminderEnabled(),/Online account required/);
+  const error=new Error('network unavailable');
+  const client=reminderClient({rpc:async()=>({data:null,error})});
+  await assert.rejects(client.dungeonReminderEnabled(),/network unavailable/);
+  await assert.rejects(client.setDungeonReminderEnabled(false),/network unavailable/);
+  let saved;
+  const writable=reminderClient({rpc:async(name,args)=>{if(name==='dungeon_reminder_set_enabled_v1')saved=args.p_enabled;return {data:saved,error:null};}});
+  await writable.setDungeonReminderEnabled(false);
+  assert.equal(await writable.dungeonReminderEnabled(),false);
+  console.log('PASS: strict reminder preference readback, failure handling and Settings retry contract');
+}
+checkReminderPreference().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,56 @@
+name: Remembrance handover validation
+on:
+  pull_request:
+    paths:
+      - 'docs/roadmap/remembrance/remembrance-2026-handover-*.sql'
+      - '.github/workflows/remembrance-handover.yml'
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: postgres
+      PGUSER: postgres
+      PGPASSWORD: local-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f docs/roadmap/remembrance/remembrance-2026-handover-ci.sql
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.3.0
+      - name: Prepare exact inert handover migration
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new --help
+          supabase migration new remembrance_2026_guarded_handover
+          mapfile -t generated < <(git ls-files --others --exclude-standard -- 'supabase/migrations/*_remembrance_2026_guarded_handover.sql')
+          test "${#generated[@]}" -eq 1
+          cp ../docs/roadmap/remembrance/remembrance-2026-handover-candidate.sql "${generated[0]}"
+          cmp -s ../docs/roadmap/remembrance/remembrance-2026-handover-candidate.sql "${generated[0]}"
+          mkdir -p "$RUNNER_TEMP/remembrance-handover-migration"
+          cp "${generated[0]}" "$RUNNER_TEMP/remembrance-handover-migration/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remembrance-handover-migration-candidate
+          path: ${{ runner.temp }}/remembrance-handover-migration/*.sql
+          if-no-files-found: error

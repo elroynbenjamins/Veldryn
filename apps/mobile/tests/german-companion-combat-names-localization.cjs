@@ -14,6 +14,13 @@ const {
  germanCompanionCombatNames,germanCompanionTechniqueNames,germanCompanionCombatDescriptions,germanCompanionLegacySignatures,germanCompanionTrialAbilities,
  companionCombatAbilityName,companionCombatBondName,companionTechniqueName,companionCombatDescriptionText,companionTrialAbilityName,
 }=require('../src/i18n/companion-combat-names-de.ts');
+const {battleText}=require('../src/i18n/battle.ts');
+// Battle replay and companion details must agree on shared authored ability names.
+for(const id of ['UNIT_001','UNIT_002','UNIT_003','UNIT_006']){
+ const [english,german]=germanCompanionCombatNames[id].active;
+ assert.equal(battleText('de',english),german,id+' German replay/detail terminology mismatch');
+ assert.equal(battleText('en',english),english,id+' English source remains intact');
+}
 const source=path=>fs.readFileSync(path,'utf8');
 const core=source(path.join(app,'src/content/combat-companions.ts'));
 const event=source(path.join(app,'src/content/event-companions-v2.ts'));

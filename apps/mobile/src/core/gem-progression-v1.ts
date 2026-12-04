@@ -94,7 +94,7 @@ export function equippedCanonicalSocketsV1(state:GameState){
   // Match normalizeEnhancementGemSlots: a named legacy Stat Gem owns its
   // socket even if a stale gemIds array also contains a canonical gem.
   const valid=(id:string|undefined,kind:'stat'|'effect')=>{
-   if(!id)return undefined;
+   if(!id||id==='RENEWAL_SIGIL')return undefined;
    try{
     const item=itemDef(id);
     return item.type==='gem'&&(item.gemKind??(item.gemEffect?'effect':'stat'))===kind?id:undefined;

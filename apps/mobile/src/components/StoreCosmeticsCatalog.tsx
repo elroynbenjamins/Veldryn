@@ -4,6 +4,8 @@ import type {GameState} from '../core/types';
 import {PROFILE_COSMETIC_STORE_COLLECTIONS,profileCosmeticCollectionOwnership,type ProfileCosmeticCollectionId} from '../content/profile-cosmetic-store';
 import {profileCosmeticRuntimeByEffect} from '../theme/profile-cosmetic-runtime-v1';
 import {profileBorderSourceById,resolveProfileBorderArtworkId} from '../theme/profile-border-assets';
+import {profileText} from '../i18n/profile';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,typography,type ThemeColors} from '../theme/theme';
 import {ProfileFrameOverlay} from './ProfileFrameOverlay';
@@ -12,20 +14,21 @@ import {ProfileEffectThumbnail} from './ProfileCosmeticMotion';
 /** Authored catalog preview only. No price lookup, checkout callback, Play product id or entitlement mutation exists here. */
 export function StoreCosmeticsCatalog({state}:{state:GameState}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
+ const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
  const [selected,setSelected]=useState<ProfileCosmeticCollectionId>('gloamward');
  const collection=PROFILE_COSMETIC_STORE_COLLECTIONS.find(row=>row.id===selected)??PROFILE_COSMETIC_STORE_COLLECTIONS[0];
  const owned=profileCosmeticCollectionOwnership(state,collection);
  const runtime=profileCosmeticRuntimeByEffect.get(collection.effect.itemId);
  const borderSource=runtime?profileBorderSourceById.get(resolveProfileBorderArtworkId(runtime.borderId,runtime.fallbackBorderId)):undefined;
- const status=(value:boolean)=>value?'OWNED':'INCLUDED';
+ const status=(value:boolean)=>copy(value?'OWNED':'INCLUDED');
  return <View style={s.root}>
-  <View style={s.between}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>Profile Cosmetics</Text><Text style={s.copy}>Standard cosmetic sets · Account-wide ownership · Per-character equipment</Text></View><Text style={s.disabled}>CHECKOUT OFF</Text></View>
-  <Text style={s.copy}>These smaller collections are sold only as complete sets. Each set unlocks four cosmetics together: the animated border, showcase effect and two human portrait icons. All four remain independently equippable afterward.</Text>
+  <View style={s.between}><View style={s.flex}><Text accessibilityRole="header" style={s.title}>{copy("Profile Cosmetics")}</Text><Text style={s.copy}>{copy("Standard cosmetic sets · Account-wide ownership · Per-character equipment")}</Text></View><Text style={s.disabled}>{copy("CHECKOUT OFF")}</Text></View>
+  <Text style={s.copy}>{copy("These smaller collections are sold only as complete sets. Each set unlocks four cosmetics together: the animated border, showcase effect and two human portrait icons. All four remain independently equippable afterward.")}</Text>
 
-  <View accessibilityRole="tablist" accessibilityLabel="Cosmetic sets" style={s.tabs}>
+  <View accessibilityRole="tablist" accessibilityLabel={copy("Cosmetic sets")} style={s.tabs}>
    {PROFILE_COSMETIC_STORE_COLLECTIONS.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityState={{selected:selected===row.id}} onPress={()=>setSelected(row.id)}
     style={({pressed})=>[s.tab,{borderColor:selected===row.id?row.accent:C.line,backgroundColor:selected===row.id?C.selection:C.panel},pressed&&s.pressed]}>
-    <Text numberOfLines={1} style={[s.tabText,{color:selected===row.id?C.text:C.muted}]}>{row.name}</Text>
+    <Text numberOfLines={language==='de'?undefined:1} style={[s.tabText,{color:selected===row.id?C.text:C.muted}]}>{row.name}</Text>
    </Pressable>)}
   </View>
 
@@ -34,24 +37,24 @@ export function StoreCosmeticsCatalog({state}:{state:GameState}){
     {runtime?<ProfileEffectThumbnail runtime={runtime}/>:null}
     {borderSource?<ProfileFrameOverlay source={borderSource}/>:null}
    </View>
-   <View style={s.heroCopy}><Text style={s.eyebrow}>STANDARD COSMETIC SET</Text><Text style={[s.collectionName,{color:collection.accent}]}>{collection.name}</Text><Text style={s.copy}>{collection.description}</Text></View>
+   <View style={s.heroCopy}><Text style={s.eyebrow}>{copy("STANDARD COSMETIC SET")}</Text><Text style={[s.collectionName,{color:collection.accent}]}>{collection.name}</Text><Text style={s.copy}>{copy(collection.description)}</Text></View>
   </View>
 
   <View style={[s.setCard,{borderColor:owned.setOwned?C.good:collection.accent}]}>
-   <View style={s.between}><View style={s.flex}><Text style={s.pieceType}>SET ONLY</Text><Text style={s.setName}>{collection.set.name}</Text></View><Text style={[s.bundleCount,{color:owned.setOwned?C.good:collection.accent}]}>{owned.ownedPieces}/4</Text></View>
-   <Text style={s.copy}>The Store does not sell any of the four set contents separately.</Text>
+   <View style={s.between}><View style={s.flex}><Text style={s.pieceType}>{copy("SET ONLY")}</Text><Text style={s.setName}>{collection.set.name}</Text></View><Text style={[s.bundleCount,{color:owned.setOwned?C.good:collection.accent}]}>{owned.ownedPieces}/4</Text></View>
+   <Text style={s.copy}>{copy("The Store does not sell any of the four set contents separately.")}</Text>
    <View style={s.contents}>
-    <View style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>BORDER</Text><Text style={s.contentName}>{collection.border.name}</Text></View><Text style={[s.status,{color:owned.borderOwned?C.good:C.muted}]}>{status(owned.borderOwned)}</Text></View>
-    <View style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>SHOWCASE EFFECT</Text><Text style={s.contentName}>{collection.effect.name}</Text></View><Text style={[s.status,{color:owned.effectOwned?C.good:C.muted}]}>{status(owned.effectOwned)}</Text></View>
-    {collection.portraits.map((portrait,index)=><View key={portrait.id} style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>PROFILE ICON</Text><Text style={s.contentName}>{portrait.name}</Text></View><Text style={[s.status,{color:owned.portraitsOwned[index]?C.good:C.muted}]}>{status(owned.portraitsOwned[index])}</Text></View>)}
+    <View style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>{copy("BORDER")}</Text><Text style={s.contentName}>{collection.border.name}</Text></View><Text style={[s.status,{color:owned.borderOwned?C.good:C.muted}]}>{status(owned.borderOwned)}</Text></View>
+    <View style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>{copy("SHOWCASE EFFECT")}</Text><Text style={s.contentName}>{collection.effect.name}</Text></View><Text style={[s.status,{color:owned.effectOwned?C.good:C.muted}]}>{status(owned.effectOwned)}</Text></View>
+    {collection.portraits.map((portrait,index)=><View key={portrait.id} style={s.contentRow}><View style={s.flex}><Text style={s.contentLabel}>{copy("PROFILE ICON")}</Text><Text style={s.contentName}>{portrait.name}</Text></View><Text style={[s.status,{color:owned.portraitsOwned[index]?C.good:C.muted}]}>{status(owned.portraitsOwned[index])}</Text></View>)}
    </View>
-   <Text style={s.copy}>Once owned, the border, effect and either portrait icon can be equipped independently and mixed with other compatible profile cosmetics.</Text>
-   <Text style={s.noPrice}>Price and checkout are intentionally not registered in this build.</Text>
+   <Text style={s.copy}>{copy("Once owned, the border, effect and either portrait icon can be equipped independently and mixed with other compatible profile cosmetics.")}</Text>
+   <Text style={s.noPrice}>{copy("Price and checkout are intentionally not registered in this build.")}</Text>
   </View>
 
   <View style={[s.note,{borderColor:C.info,backgroundColor:C.infoSurface}]}>
-   <Text style={s.noteTitle}>Prepared, not released</Text>
-   <Text style={s.copy}>This catalog performs no purchase, grant, restore or entitlement write. Google Play set products will be connected only after native QA and server migration approval.</Text>
+   <Text style={s.noteTitle}>{copy("Prepared, not released")}</Text>
+   <Text style={s.copy}>{copy("This catalog performs no purchase, grant, restore or entitlement write. Google Play set products will be connected only after native QA and server migration approval.")}</Text>
   </View>
  </View>;
 }

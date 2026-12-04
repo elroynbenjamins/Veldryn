@@ -18,7 +18,13 @@ import {localProfileGear} from '../core/profile-equipped-gear';
 import {effectivePlayerNameStyle} from '../core/player-name-style';
 import {useSelfProfileGuild} from '../online/useSelfProfileGuild';
 import {usePlayerBadges} from '../online/PlayerBadgeProvider';
-import {profileAnimatedCosmeticsEnabled} from '../core/profile-cosmetic-access';
+import {profileAnimatedCosmeticsEnabled,profileCosmeticsTester} from '../core/profile-cosmetic-access';
+import {useAuthSession} from '../online/AuthSessionProvider';
+import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
+import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
+import {sixLuxeNamesEnabled} from '../online/ultra-luxe-name-readback';
+import {candidateAppearanceHint,verifiedLocalLuxeAppearance} from '../core/ultra-luxe-owned-wardrobe';
+import {ownedUltraLuxeTitles} from '../core/ultra-luxe-titles';
 
 const audienceRows:ReadonlyArray<{id:ProfilePreviewAudience;label:string;detail:string}>=[
  {id:'public',label:'Public viewer',detail:'Signed-in player outside your guild'},
@@ -39,7 +45,13 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
  const characters=[...(state.character?[state.character]:[]),...(state.otherCharacters??[]).map(row=>row.character)];
  const selectedId=identityDraft?.selectedCharacterId??state.character?.id;
  const character=characters.find(row=>row.id===selectedId)??state.character;
+ const accountId=useAuthSession().session?.user.id??'';
+ const raw={background:character?.profileBackgroundId,border:character?.profileBorderId,pet:character?.selectedCosmeticPetId,displayedBadges:[]};
+ const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint(raw),sixLuxeNamesEnabled);
+ const hasPrivateTitle=ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'));
+ const privateName=useUltraLuxeNameSelection(visible&&hasPrivateTitle).style;
  if(!character)return null;
+ const luxe=verifiedLocalLuxeAppearance({...state,character},{accountId,characterId:character.id},projection,raw,character.profileTitle??'',sixLuxeNamesEnabled);
  const visibility=identityDraft?.visibility??'private';
  const canView=profileAudienceCanView(visibility,audience);
  const profile:PublicPlayerProfileV43={
@@ -47,14 +59,14 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   accountId:identityDraft?.accountId??'preview',
   displayName:character.name,
   visibility,
-  nameStyle:effectivePlayerNameStyle(state),
+  nameStyle:privateName??effectivePlayerNameStyle(state),
   playerBadges:badges.identity,
   character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:character.profileIconId??''},
   title:character.profileTitle??'New Adventurer',
-  backgroundId:character.profileBackgroundId??'asterfall-night',
-  borderId:character.profileBorderId??null,
+  ...luxe,
+  ultraLuxeTitleId:luxe.ultraLuxeTitleId??ownedUltraLuxeTitles(state).find(row=>row.name===character.profileTitle)?.id,
+  cosmeticsPreview:profileCosmeticsTester(state),
   effectId:character.profileEffectId??null,
-  petId:character.selectedCosmeticPetId??null,
   bio:identityDraft?.bio??'',
   favoriteSkillId:identityDraft?.favoriteSkillId??null,
   favoriteCompanionId:identityDraft?.favoriteCompanionId??null,

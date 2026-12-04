@@ -35,4 +35,17 @@ assert.ok(adapter.includes("def.active.effectKind==='interrupt'")&&adapter.inclu
 assert.ok(runtime.includes("companionTrialMonthlyHazard(")&&runtime.includes("counterValue="),'Team suggestions must consider monthly counter abilities');
 assert.ok(trials.includes('trialHazard.counter')&&trials.includes('MONTHLY HAZARD'),'Trials screen must show status counters before team lock');
 assert.ok(playback.includes("'status_remove'"),'Combat playback must preserve status removal events');
+// Team editor UI contract: these assertions supplement the behavioral server tests.
+const presentation=read('src/components/CompanionPresentation.tsx');
+assert.ok(presentation.includes('export function CompanionPickerPortrait')&&presentation.includes('companionArtSource(id)')&&presentation.includes('resizeMode="contain"'),'Picker portraits must use canonical art with non-stretched rendering');
+assert.ok(trials.includes('<CompanionPickerPortrait id={id}')&&expedition.includes('<CompanionPickerPortrait id={id}'),'Trials and Expeditions share portrait treatment');
+assert.ok(trials.includes("const trialRoles=['tank','damage','support'] as const")&&trials.includes('trialRoles.map(role=>'),'Trial team displays stable role-specific slots');
+assert.ok(trials.includes('trialRoleFilter===')&&trials.includes('trialSort==='),'Role and sorting controls must affect the roster');
+assert.ok(trials.includes('individualCompanionPower(view.owned[id])')&&trials.includes('const delta=power-'),'Replacement preview must use canonical member power');
+assert.ok(trials.includes('validateCompanionTrialTeam({companionIds:safeTeam,owned:view.owned})')&&trials.includes('safeTeam.every(idle)'),'Only valid and available teams can be confirmed');
+assert.ok(trials.includes('state.account.companionTrialFormationIds')&&trials.includes("type:'companion_trial_formation'"),'Preferred formation is restored and saved through the existing command');
+assert.ok(trials.includes("trialSheet==='team'&&!run")&&trials.includes('Team locked during a run'),'Active runs remain locked');
+assert.ok(trials.includes('selectedTargetMet')&&trials.includes('restrictions:trialTarget.restrictions'),'Current monthly objective feedback follows real restrictions');
+assert.ok(trials.includes('s.pickerFooter')&&trials.includes('onPress={confirmTrialTeam}'),'A persistent confirmation action saves the valid team');
+assert.ok(expedition.includes('validateCompanionMissionTeam(')&&expedition.includes('current.includes(id)?current.filter'),'Mission-specific selection and validation remain independent of Trial role rules');
 console.log('PASS stage matchups affect the server simulation and expedition bonuses are explained before team selection');

@@ -23,7 +23,7 @@ check(collection.includes('+{displayStat(Number(value))}'),'Forge equipment stat
 const card=read('src/components/RecipeCard.tsx');
 check(card.includes('ATK {displayStat(output.attack??0)}'),'Recipe details must also show whole-number gear stats');
 const novice=read('src/components/NoviceWorkshop.tsx');
-check(novice.includes('ATK {displayStat(item.attack??0)}'),'Novice gear previews must also show whole-number gear stats');
+check(novice.includes("{language==='de'?'ANG':'ATK'} {displayStat(item.attack??0)}")&&novice.includes("{language==='de'?'VER':'DEF'} {displayStat(item.defense??0)}")&&novice.includes("{language==='de'?'LP':'HP'} {displayStat(item.hp??0)}"),'Novice gear previews must show localized labels and whole-number stats in all languages');
 check(collection.includes('detailsOnly externalQuantity={craftCount}')&&card.includes('onNavigate(row.destination)')&&card.includes('sourceHelpOpen?<>{preparationRoute'),'Missing material routes must stay available in the shared compact source panel');
 check(collection.indexOf('void onCraft(recipe.id,craftCount)')>0&&collection.indexOf('void onCraft(recipe.id,craftCount)')<collection.indexOf('<RecipeCard key={recipe.id}'),'Craft CTA must remain above compact material details');
 check(screen.includes('<SmithingCollection state={state} skillId={initialSkill}'),'Smithing and Tailoring must continue sharing the same refined component');

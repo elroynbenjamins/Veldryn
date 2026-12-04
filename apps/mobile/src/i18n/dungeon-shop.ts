@@ -13,6 +13,10 @@ export const germanDungeonShopCopy:Readonly<Record<string,string>>={
  'Refresh':'Aktualisieren',
  'Weekly supplies reset Monday 00:00 UTC. Permanent collectibles do not rotate.':'Wöchentliche Vorräte werden montags um 00:00 UTC zurückgesetzt. Dauerhafte Sammlerstücke wechseln nicht.',
  'Supplies':'Vorräte',
+ 'Resources & Materials':'Rohstoffe und Materialien',
+ 'Companion Materials':'Begleitermaterialien',
+ 'Pets':'Haustiere',
+ 'Cosmetics':'Kosmetik',
  'material':'Material',
  'Equipment crafting materials · 100 per bundle':'Ausrüstungsmaterialien · 100 pro Bündel',
  'Choose a tier and resource. Purchases go directly to your shared Bank.':'Wähle eine Stufe und einen Rohstoff. Einkäufe landen direkt in deiner gemeinsamen Bank.',
@@ -127,7 +131,7 @@ const bonusNames:Readonly<Record<string,Readonly<Record<Language,string>>>>={
  healingEffectiveness:{en:'Healing effectiveness',de:'Heilwirkung',es:'Eficacia de curación',nl:'Genezingseffectiviteit',it:'Efficacia delle cure',fr:'Efficacité des soins',ru:'Эффективность лечения',tr:'İyileştirme etkisi'},
  fishingSpeed:{en:'Fishing speed',de:'Angelgeschwindigkeit',es:'Velocidad de pesca',nl:'Vissnelheid',it:'Velocità di pesca',fr:'Vitesse de pêche',ru:'Скорость рыбалки',tr:'Balık tutma hızı'},
  defense:{en:'Defense',de:'Verteidigung',es:'Defensa',nl:'Verdediging',it:'Difesa',fr:'Défense',ru:'Защита',tr:'Savunma'},
- actionSpeed:{en:'Action speed',de:'Aktionsgeschwindigkeit',es:'Velocidad de acción',nl:'Actiesnelheid',it:"Velocità d'azione",fr:"Vitesse d'action",ru:'Скорость действий',tr:'Eylem hızı'},
+  actionSpeed:{en:"Combat & Gathering Speed",de:"Kampf- & Sammelgeschwindigkeit",es:"Velocidad de combate y recolección",nl:"Gevechts- en verzamelsnelheid",it:"Velocità di combattimento e raccolta",fr:"Vitesse de combat et de récolte",ru:"Скорость боя и сбора",tr:"Savaş ve toplama hızı"},
 };
 const bonusContext:Readonly<Record<Language,Readonly<{equipped:string;owned:string}>>>={
  en:{equipped:'when equipped',owned:'while owned'},

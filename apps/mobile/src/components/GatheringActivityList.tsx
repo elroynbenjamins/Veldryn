@@ -19,15 +19,20 @@ import {gatheringBalanceProjection} from '../core/balance-projection';
 import {gatheringDropPercent,gatheringDropPreview,type GatheringDropPreviewRow} from '../core/gathering-drop-preview';
 import {petArtSource} from '../theme/pet-art';
 import {DisclosureControl} from './DisclosureControl';
+import {GameButton} from './GameButton';
+import {QueueActivitySheet} from './QueueActivitySheet';
+import type {GameCommand} from '../core/game-commands';
+import {activityQueueCapacity} from '../core/activity-queue';
 
 const IRONWOOD_T2_BINDING_RECIPE=RECIPES.find(recipe=>recipe.id==='BREW_IRONWOOD_BINDING_RESIN');
 
 /** A normal gathering skill is deliberately one tap: select a resource and begin. */
-export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
+export function GatheringActivityList({state,skillId,skillLevel,preferredActionId,startingGatherId,onGather,onQueue,onQueueCommand,onNavigate,currentRegionOnly=false,areaId,showInstruction=true}:{state:GameState;skillId:GatheringSkillId;skillLevel:number;preferredActionId?:string;startingGatherId?:string|null;onGather:(id:string)=>void;onQueue?:(id:string)=>void;onQueueCommand?:(command:GameCommand)=>Promise<void>;onNavigate?:(destination:WorkingTowardDestination)=>void;currentRegionOnly?:boolean;areaId?:string;showInstruction?:boolean}){
  const {gt,gl,language}=useGameplayText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [expandedDropId,setExpandedDropId]=useState<string|null>(null);
  const [doableOnly,setDoableOnly]=useState(false);
+ const [queueTarget,setQueueTarget]=useState<string|null>(null);
  const regionId=currentRegionId(state),region=WORLD_ZONES.find(row=>row.id===regionId)??WORLD_ZONES[0];
  // Use one availability rule for every profession and both gathering screens.
  const entries=useMemo(()=>[...GATHERING,...HERB_NODES]
@@ -36,6 +41,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
   .sort((a,b)=>a.rank-b.rank||Number(b.activity.id===preferredActionId)-Number(a.activity.id===preferredActionId)||a.activity.unlockLevel-b.activity.unlockLevel)
   .map(entry=>({...entry,cycleSeconds:entry.readyHere&&!entry.active?Math.ceil(gatheringBalanceProjection(state,entry.activity,0).cycleSeconds):0})),
   [state,skillId,skillLevel,currentRegionOnly,region.id,areaId,preferredActionId]);
+ const queueFull=(state.character?.activityQueue?.length??0)>=activityQueueCapacity(state);
  const readyCount=entries.filter(entry=>entry.readyHere||entry.active).length;
  const travelCount=entries.filter(entry=>entry.travelReady).length;
  const lockedCount=entries.length-readyCount-travelCount;
@@ -60,9 +66,10 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
    const canTap=!active&&!(readyHere&&startingGatherId)&&(readyHere||(travelReady&&!!onNavigate)||(status==='skill-locked'&&inCurrentRegion&&!!onNavigate));
    const start=()=>{
     if(active)return;
+    setQueueTarget(null);
     if(readyHere){onGather(activity.id);return;}
     if(travelReady){
-     onNavigate?.({kind:'skills',skillId,mode:'gathering',actionId:activity.id,regionId:activity.zoneId,
+     onNavigate?.({kind:'skills',skillId,mode:'gathering',actionId:activity.id,regionId:activity.zoneId,quickTravelEligible:true,
       button:gt('Travel to {region}',{region:gl(zone?.name??activity.zoneId)}),
       detail:gt('Travel here to gather {name}.',{name:gl(activity.name)})});
      return;
@@ -90,9 +97,9 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
     :readyHere?gt('Gather {name}',{name:activityName})
     :travelReady?gt('Travel to {region} to gather {name}',{region:regionName,name:activityName})
     :gt('{name} is locked. {reason}',{name:activityName,reason:detail});
-   return <View key={activity.id} style={[s.card,readyHere&&s.cardReady,travelReady&&s.cardTravel,active&&s.cardActive]}>
+   return <View key={activity.id} style={[s.card,readyHere&&s.cardReady,travelReady&&s.cardTravel,active&&s.cardActive,readyHere&&!active&&activity.id===preferredActionId&&s.cardPreferred]}>
     <View style={s.cardRow}>
-     <Pressable accessibilityRole="button" accessibilityLabel={actionLabel}
+     <Pressable accessibilityRole="button" testID={'gather-'+activity.id} accessibilityLabel={actionLabel}
       accessibilityState={{disabled:!canTap,busy:starting,selected:active}}
       disabled={!canTap} onPress={start}
       style={({pressed})=>[s.activityTap,locked&&s.cardLocked,pressed&&canTap&&s.pressed]}>
@@ -104,15 +111,18 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
        </View>
        <View style={s.metaLine}>
         <Text style={[s.statusTag,(active||readyHere)&&s.statusReady,travelReady&&s.statusTravel,locked&&s.statusLocked]}>{statusLabel}</Text>
-        <Text numberOfLines={1} style={s.locationMeta}>{area?gl(area.name):inCurrentRegion?gt('Here'):regionName}</Text>
+        <Text numberOfLines={1} style={s.locationMeta}>{area?(inCurrentRegion?gl(area.name):regionName+' · '+gl(area.name)):inCurrentRegion?gt('Here'):regionName}</Text>
        </View>
        <Text numberOfLines={3} style={[s.meta,(active||readyHere)&&s.activeMeta]}>{detail}</Text>
+       {readyHere&&!active&&activity.id===preferredActionId?<Text style={s.preferredLabel}>{gt('Selected destination')}</Text>:null}
       </View>
      </Pressable>
+     {state.activity&&readyHere&&!active&&onQueue?<GameButton compact tone="secondary" title={queueFull?gt('Queue full'):queueTarget===activity.id?gt('Cancel'):gt('Queue')} disabled={queueFull||!!startingGatherId} onPress={()=>onQueueCommand?setQueueTarget(value=>value===activity.id?null:activity.id):onQueue(activity.id)}/>:null}
      <DisclosureControl label={gt('Drops')} expanded={expanded}
       onPress={()=>setExpandedDropId(value=>value===activity.id?null:activity.id)}/>
     </View>
-    {expanded?<View style={s.dropDetails}>
+    {queueTarget===activity.id&&!active&&readyHere&&onQueueCommand?<QueueActivitySheet key={activity.id} state={state} entry={{kind:'gathering',targetId:activity.id}} onClose={()=>setQueueTarget(null)} onCommand={onQueueCommand}/>:null}
+    {expanded&&queueTarget!==activity.id?<View style={s.dropDetails}>
      {drops.map(drop=><GatheringDropLine key={drop.id} drop={drop} gl={gl} language={language} s={s}
       suffix={drop.kind==='yield'?gt('per action'):drop.kind==='essence'?gt('base chance'):drop.kind==='event_discovery'?gt('per event minute'):drop.kind==='event_currency'?gt('Event'):''}
       petLabel={gt('Pet')} ownedLabel={gt('Owned')}/>)}
@@ -146,6 +156,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  summaryLocked:{fontSize:11,fontWeight:'700',color:C.muted},
  card:{minHeight:64,paddingHorizontal:12,paddingVertical:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel},
  cardReady:{borderColor:C.good,backgroundColor:C.goodSurface},cardTravel:{borderColor:C.info,backgroundColor:C.infoSurface},cardActive:{borderColor:C.good,backgroundColor:C.goodSurface},
+ cardPreferred:{borderColor:C.info,borderWidth:2},preferredLabel:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'800'},
  cardRow:{flexDirection:'row',alignItems:'center',gap:8}, 
  activityTap:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:10},
  cardLocked:{opacity:.75},pressed:{opacity:.76},

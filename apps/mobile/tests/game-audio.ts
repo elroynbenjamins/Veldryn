@@ -1,6 +1,7 @@
 import {assert} from './test-assert';
 import {dungeonMusicFor,dungeonBossMusicFor,worldBossMusicFor} from '../src/core/encounter-music';
-import {backgroundMusicFor} from '../src/core/music-context';
+import {backgroundMusicFor,backgroundMusicDefaultFor} from '../src/core/music-context';
+import {frostfallPresentationActive,FROSTFALL_PRESENTATION_START_MS,FROSTFALL_PRESENTATION_END_MS} from '../src/core/frostfall-presentation';
 import {AUDIO_LEVEL_VOLUME,DEFAULT_AUDIO_PREFERENCES,parseAudioPreferences,resolvePreferredMusicTrack,MUSIC_CONTEXTS,MUSIC_TRACKS} from '../src/core/audio-preferences';
 import {highestRarity,rarityRevealDelayMs,rarityRevealSound} from '../src/core/rarity-reveal-sound';
 const fs=require('fs') as {readFileSync(path:string,encoding:'utf8'):string;statSync(path:string):{size:number};existsSync(path:string):boolean;readdirSync(path:string):string[]};
@@ -83,6 +84,24 @@ assert.equal(backgroundMusicFor({screen:'Combat',regionId:undefined,hasCharacter
 assert.equal(backgroundMusicFor({screen:'Dungeon',regionId:'SUNSCAR',hasCharacter:true}),'dungeon');
 assert.equal(backgroundMusicFor({screen:'Coop',regionId:'FROSTMARCH',hasCharacter:true}),'dungeon');
 assert.equal(backgroundMusicFor({screen:'World',regionId:'SUNSCAR',hasCharacter:false}),'asterfall','Before character selection use the starting region theme');
+
+// Frostfall startup and town presentation uses the published active UTC window, not reward grace.
+const start=FROSTFALL_PRESENTATION_START_MS,end=FROSTFALL_PRESENTATION_END_MS;
+assert.equal(start,Date.UTC(2026,11,3));assert.equal(end,Date.UTC(2026,11,27));
+for(const [time,active] of [[start-1,false],[start,true],[end-1,true],[end,false],[NaN,false]] as const){
+ assert.equal(frostfallPresentationActive(time),active);
+ assert.equal(backgroundMusicDefaultFor({screen:'Home',hasCharacter:true,nowMs:time}),active?'frostfall_dungeon':undefined);
+ assert.equal(backgroundMusicDefaultFor({screen:'World',hasCharacter:false,nowMs:time}),active?'frostfall_dungeon':undefined);
+}
+for(const screen of ['World','Combat','Skills','Inventory','Account','Settings','Dungeon','Coop','Arena']){
+ assert.equal(backgroundMusicDefaultFor({screen,hasCharacter:true,nowMs:start}),undefined);
+}
+assert.equal(resolvePreferredMusicTrack('asterfall',DEFAULT_AUDIO_PREFERENCES,'frostfall_dungeon'),'frostfall_dungeon');
+assert.equal(resolvePreferredMusicTrack('asterfall',parseAudioPreferences('{"musicContexts":{"asterfall":{"enabled":false}}}'),'frostfall_dungeon'),null);
+assert.equal(resolvePreferredMusicTrack('asterfall',parseAudioPreferences('{"musicContexts":{"asterfall":{"track":"sunscar"}}}'),'frostfall_dungeon'),'sunscar');
+assert.ok(fs.existsSync('assets/card-backgrounds/frostfall_portrait.webp'),'Missing Frostfall loading artwork');
+const startupArt=fs.readFileSync('src/theme/startup-art.ts','utf8');
+assert.ok(startupArt.includes('scene:FROSTFALL_STARTUP_SCENE')&&startupArt.includes('startsAtMs:FROSTFALL_PRESENTATION_START_MS')&&startupArt.includes('endsAtMs:FROSTFALL_PRESENTATION_END_MS'));
 
 // Preferences: defaults on, corrupt values never throw.
 assert.deepEqual(parseAudioPreferences(null),DEFAULT_AUDIO_PREFERENCES);

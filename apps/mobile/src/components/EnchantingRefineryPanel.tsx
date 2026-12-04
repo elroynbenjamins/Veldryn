@@ -6,6 +6,8 @@ import type {GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import {availableGemRefinementsV1,availableGemResearchV1,GEM_RESEARCH_V1,gemResearchXpV1} from '../core/gem-progression-v1';
 import {itemDef} from '../content/items';
+import {SectionGuide} from './SectionGuide';
+import {upgradeGuideText} from '../i18n/upgrade-guide';
 import {GemArtwork} from './GemArtwork';
 import {GameButton} from './GameButton';
 import {Panel} from './Panel';
@@ -21,7 +23,7 @@ export function EnchantingRefineryPanel({state,onCommand}:{state:GameState;onCom
  const research=useMemo(()=>{try{return availableGemResearchV1(state)}catch(error){console.warn('[EnchantingRefineryPanel] Research unavailable',error);return []}},[state]);
  const level=state.skills.find(row=>row.skillId==='enchanting')?.level??1;
  return <Panel>
-  <View style={s.head}><View style={s.flex}><Text style={s.eyebrow}>{gt("ENCHANTING · GEM REFINERY")}</Text><Text style={s.title}>{gt("Refine unrefined gems")}</Text><Text style={s.copy}>{gt("Gem drops preserve their family and grade, but cannot be socketed until refined. Refinement uses Enchanting, Gold and regional reagents.")}</Text></View><Text style={s.level}>Lv {level}</Text></View>
+  <View style={s.head}><View style={s.flex}><Text style={s.eyebrow}>{gt("ENCHANTING · GEM REFINERY")}</Text><Text style={s.title}>{gt("Refine unrefined gems")}</Text><Text style={s.copy}>{gt("Gem drops preserve their family and grade, but cannot be socketed until refined. Refinement uses Enchanting, Gold and regional reagents.")}</Text></View><Text style={s.level}>Lv {level}</Text><SectionGuide scope={state.character?.id??''} area="gems" section="refinery" placement="header" guide={{title:'Gems & Gear Upgrades',body:'Refine unrefined gems before socketing. Review the matching socket and roll range before installing a gem.',detail:'Gem merging can fail. Review the displayed odds, reserved materials and Gold before starting; claim the finished job to resolve it.'}} context={upgradeGuideText(language,'Enchanting Lv. {level} · {ready} refinement recipes ready',{level,ready:rows.filter(row=>row.ready).length})} translate={value=>upgradeGuideText(language,value)}/></View>
   {rows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>{gt("No unrefined gems owned")}</Text><Text style={s.copy}>{gt("Regional enemies, elites, bosses and co-op dungeons can drop unrefined gems. Their family and grade are already fixed when they drop.")}</Text></View>:rows.slice(0,8).map(row=>{
     const r=row.recipe,pace=professionActionPace(state,r,'forge'),reagents=r.inputs.slice(1).map(input=>input.quantity+'× '+itemDef(input.itemId).name).join(' · ');
     const reason=!row.skillReady?`Enchanting Lv ${r.level}`:!row.goldReady?`${r.gold.toLocaleString()} Gold`:!row.inputReady?gt("Missing reagents"):gt("Ready");

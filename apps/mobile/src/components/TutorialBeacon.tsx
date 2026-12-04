@@ -1,5 +1,5 @@
 import React,{createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {Animated,Easing,StyleSheet,View} from 'react-native';
+import {Animated,Easing,StyleSheet,View,type StyleProp,type ViewStyle} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
 
 /**
@@ -39,7 +39,7 @@ export function useIsTutorialTarget(id:string){
  return activeId===id;
 }
 
-export function TutorialBeacon({id,children,disabled=false,reduceMotion=false}:{id:string;children:ReactNode;disabled?:boolean;reduceMotion?:boolean}){
+export function TutorialBeacon({id,children,disabled=false,reduceMotion=false,contentStyle}:{id:string;children:ReactNode;disabled?:boolean;reduceMotion?:boolean;contentStyle?:StyleProp<ViewStyle>}){
  const active=useIsTutorialTarget(id)&&!disabled;
  const C=useGameTheme();
  const pulse=useRef(new Animated.Value(0)).current;
@@ -54,15 +54,14 @@ export function TutorialBeacon({id,children,disabled=false,reduceMotion=false}:{
   return()=>{loop.stop();pulse.setValue(0);};
  },[active,reduceMotion,pulse]);
  if(!active)return <>{children}</>;
- const scale=pulse.interpolate({inputRange:[0,1],outputRange:[1,1.06]});
- const opacity=pulse.interpolate({inputRange:[0,1],outputRange:[0.25,0.9]});
- return <View style={styles.wrap}>
+ const opacity=reduceMotion?1:pulse.interpolate({inputRange:[0,1],outputRange:[0.65,1]});
+ return <View style={[styles.wrap,contentStyle]}>
   {children}
-  <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,styles.ring,{borderColor:C.accent,opacity,transform:[{scale}]}]} />
+  <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill,styles.ring,{borderColor:C.accent,opacity}]} />
  </View>;
 }
 
 const styles=StyleSheet.create({
  wrap:{position:'relative'},
- ring:{borderWidth:3,borderRadius:14},
+ ring:{borderWidth:2,borderRadius:8},
 });

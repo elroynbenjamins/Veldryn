@@ -1,8 +1,8 @@
 # Unsigned/test-signed staging QA only. Never publish to Google Play or production.
 name: Veldryn 1.0.11 integrated candidate validation
+# Historical branch integrated in PR #1511. Retain explicit diagnostics only.
+# For a historical release, select the matching release ref when dispatching.
 on:
-  push:
-    branches: ['release/1.0.11-clean-consolidation-20261120']
   workflow_dispatch:
 
 permissions:

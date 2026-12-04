@@ -51,7 +51,7 @@ ok(nameEditor.includes('VIP+ · SOLID RGB')&&nameEditor.includes('SUPPORTER · A
 ok(nameEditor.includes('await onSaveNameStyle(draft)')&&!nameEditor.includes('updateOnlinePlayerNameStyle'),'Name-style success must await the repository save and confirmed refresh');
 ok(nameEditor.includes('reduceMotion={state.settings.reduceMotion||!active}'),'Name-style preview must respect Reduced Motion and pause while its tab is hidden');
 ok(publicScene.includes('nameStyle={profile.nameStyle??undefined}')&&publicScene.includes('reduceMotion={reduceMotion}'),'Public profile scenes must render the authoritative projected name style');
-ok(audiencePreview.includes('nameStyle:effectivePlayerNameStyle(state)')&&audiencePreview.includes('reduceMotion={state.settings.reduceMotion}'),'Audience preview must show the same effective local style with Reduced Motion semantics');
+ok(audiencePreview.includes('nameStyle:privateName??effectivePlayerNameStyle(state)')&&audiencePreview.includes('useUltraLuxeNameSelection(visible&&hasPrivateTitle)')&&audiencePreview.includes('reduceMotion={state.settings.reduceMotion}'),'Audience preview must show the same effective local style with Reduced Motion semantics');
 ok(profileOnline.includes('nameStyle?:PlayerNameStylePreference|null')&&profileOnline.includes('identity?.player_name_style??null'),'Public profile transport must carry the server-gated style from guild identity authority');
 
 console.log('PASS: profile presentation stays compact, non-redundant, theme-aware, and useful when showcases are empty');

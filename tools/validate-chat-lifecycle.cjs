@@ -967,11 +967,9 @@ async function notificationLifecycle() {
     let view,friendReads=0,attentionReads=0,holdGuild=false,failFriends=false;
     const unread={alpha:3,bravo:9},pending=[];
     h.mocks.set(path.join(app,'src/online/social'),{
-      incomingFriendRequestCount:async()=>{friendReads++;if(failFriends)throw new Error('Temporary connection failure');return 1;},
-      socialInvitations:async()=>({guild:[],party:[]}),
-      socialChatAttention:async()=>{attentionReads++;return{guild:{unread:unread[h.auth.session.user.id],mentions:0},party:{unread:0,mentions:0}};},
+      socialNotificationSnapshot:async isCurrent=>{assert.ok(isCurrent());friendReads++;attentionReads++;return {incoming:failFriends?undefined:1,invites:{guild:[],party:[]},chat:{guild:{channelId:'guild-channel',unread:unread[h.auth.session.user.id],mentions:0},party:{channelId:null,unread:0,mentions:0}}};},
       myGuild:()=>{if(!holdGuild)return Promise.resolve(null);const request=deferred();pending.push(request);return request.promise;},
-      guildApplications:async()=>[]
+      pendingGuildApplicationCount:async()=>0
     });
     const {useSocialNotificationCounts}=h.load(path.join(app,'src/online/useSocialNotificationCounts'));
     function Probe(){view=useSocialNotificationCounts();return null;}
@@ -984,7 +982,7 @@ async function notificationLifecycle() {
     assert.strictEqual(view.refresh,refreshAlpha,'same-account token renewal preserves notification refresh identity');
     assert.equal(friendReads,1,'same-account token renewal does not re-fetch notifications');
 
-    holdGuild=true;await h.tick(30000);
+    holdGuild=true;await h.tick(35000);
     assert.equal(friendReads,2);assert.equal(pending.length,1);
     await h.tick(30000);
     assert.equal(friendReads,2,'scheduled poll cannot overlap an existing notification request');
@@ -994,7 +992,7 @@ async function notificationLifecycle() {
     assert.equal(h.timers.size,1,'completion schedules exactly one next poll');
     const nextPoll=[...h.timers.values()][0];
     assert.equal(nextPoll.interval,false,'notification polling uses a one-shot timer');
-    assert.equal(nextPoll.due,Date.now()+30000,'next poll is measured from completed read');
+    assert.ok(nextPoll.due>=Date.now()+30000&&nextPoll.due<=Date.now()+35000,'next active poll is measured from completed read with bounded jitter');
 
     holdGuild=true;let first,second,third;
     await act(async()=>{first=view.refresh();});

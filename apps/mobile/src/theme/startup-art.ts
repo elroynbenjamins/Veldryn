@@ -1,4 +1,5 @@
 import type {ImageSourcePropType} from 'react-native';
+import {FROSTFALL_PRESENTATION_START_MS,FROSTFALL_PRESENTATION_END_MS} from '../core/frostfall-presentation';
 
 export interface StartupScene {id:string;source:ImageSourcePropType}
 
@@ -12,7 +13,18 @@ export const VEILBREAK_STARTUP_SCENE:StartupScene={
   source:require('../../assets/card-backgrounds/veilbreak_portrait.webp'),
 };
 
+export const FROSTFALL_STARTUP_SCENE:StartupScene={
+  id:'frostfall-2026',
+  source:require('../../assets/card-backgrounds/frostfall_portrait.webp'),
+};
+
 const STARTUP_EVENT_WINDOWS=[
+  {
+    id:'EVT_ANNUAL_012_2026',
+    startsAtMs:FROSTFALL_PRESENTATION_START_MS,
+    endsAtMs:FROSTFALL_PRESENTATION_END_MS,
+    scene:FROSTFALL_STARTUP_SCENE,
+  },
   {
     id:'EVT_ANNUAL_010_2026',
     startsAtMs:Date.UTC(2026,9,10),
@@ -24,7 +36,8 @@ const STARTUP_EVENT_WINDOWS=[
 /**
  * Startup artwork follows the published annual event window.
  * Outside an event window the app always uses neutral VELDRYN artwork.
- * Veilbreak is Oct 10 through Nov 2 inclusive (UTC), matching Live-Ops.
+ * Veilbreak is Oct 10 through Nov 2; Frostfall is Dec 3 through Dec 26 (UTC).
+ * These are presentation-only windows, not event availability or reward gates.
  */
 export function startupSceneForTime(nowMs=Date.now()):StartupScene{
   return STARTUP_EVENT_WINDOWS.find(window=>nowMs>=window.startsAtMs&&nowMs<window.endsAtMs)?.scene??GENERAL_STARTUP_SCENE;

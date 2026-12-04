@@ -1,7 +1,8 @@
 import {useEffect,useState} from 'react';
 import {Image,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {eventCandies,type EventCandyKind,type LiveEventDef} from '../content/live-events';
-import {eventCandyStatus} from '../core/live-events';
+import {frostfallChristmasTimedKind,frostfallChristmasTime} from '../content/frostfall-christmas-sale';
+import {eventCandyCanActivate,eventCandyStatus,frostfallCandyActivationMaximum} from '../core/live-events';
 import type {GameState} from '../core/types';
 import {radii,spacing,typography} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -18,28 +19,29 @@ function durationLabel(seconds:number){
  return hours?`${hours}h${minutes?` ${minutes}m`:''}`:minutes?`${minutes}m`:'Less than 1m';
 }
 
-export function EventCandyPanel({state,definition,eventActive,busy=false,pendingKind,onUse}:{state:GameState;definition:LiveEventDef;eventActive:boolean;busy?:boolean;pendingKind?:EventCandyKind;onUse:(kind:EventCandyKind,companionId?:string)=>unknown}){
- const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),duration=(seconds:number)=>gl(durationLabel(seconds)),[now,setNow]=useState(()=>Date.now()),candies=eventCandies(definition),visuals=liveEventVisuals(definition.visualKey);
- const {width,fontScale}=useWindowDimensions(),twoColumns=width>=410&&fontScale<1.35;
+export function EventCandyPanel({state,definition,eventActive,busy=false,pendingKind,onUse}:{state:GameState;definition:LiveEventDef;eventActive:boolean;busy?:boolean;pendingKind?:EventCandyKind;onUse:(kind:EventCandyKind,companionId?:string,quantity?:number)=>unknown}){
+ const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),duration=(seconds:number)=>gl(durationLabel(seconds)),[now,setNow]=useState(()=>Date.now()),candies=eventCandies(definition,now),visuals=liveEventVisuals(definition.visualKey);
+ const {width,fontScale}=useWindowDimensions(),twoColumns=width>=410&&fontScale<1.35,compact=definition.visualKey==='frostfall',inlineActions=compact&&!twoColumns&&width>=340&&fontScale<1.25;
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),30_000);return()=>clearInterval(id);},[]);
- return <Panel>
-  <View style={s.heading}><View style={s.flex}><Text style={[s.kicker,{color:C.accent}]}>{gl('EVENT CANDY')}</Text><Text style={[s.title,{color:C.text}]}>{gl('Festival boosts')}</Text><Text style={[s.copy,{color:C.muted}]}>{gl('Boosts run offline and expire when the event ends.')}</Text></View>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={s.heroCandy}/>:null}</View>
+ return <Panel style={compact?s.compactPanel:undefined}>
+  <View style={s.heading}><View style={s.flex}>{!compact?<Text style={[s.kicker,{color:C.accent}]}>{gl('EVENT CANDY')}</Text>:null}<Text style={[s.title,{color:C.text}]}>{gl('Festival boosts')}</Text><Text style={[s.copy,compact&&s.compactCopy,{color:C.muted}]}>{gl(frostfallChristmasTime(definition.id,now)?'Skill and Battle Frostmint last beyond Frostfall when activated during Christmas. Other candies follow normal expiry.':'Boosts run offline and expire when the event ends.')}</Text></View>{!compact&&visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={s.heroCandy}/>:null}</View>
   <View style={[s.list,twoColumns&&s.listTwo]}>{candies.map(candy=>{
-   const owned=state.account.eventCandyChargesById?.[candy.id]??0,status=eventCandyStatus(state,now,candy.kind),timed=candy.kind!=='companion',durationFull=timed&&status.remainingSeconds>=candy.maxSeconds-1;
-   const disabled=busy||!eventActive||owned<1||durationFull;
-   const button=owned<1?gl('None owned'):!eventActive?gl('Event ended'):durationFull?gl('Duration full'):gl('Use · add')+' '+duration(candy.secondsPerUse);
-   return <View key={candy.kind} style={[s.card,twoColumns&&s.cardHalf,{borderColor:status.active?C.good:C.line,backgroundColor:status.active?C.goodSurface:C.panel2}]}>
-    <View style={s.row}>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={s.candy}/>:null}<View style={s.flex}><View style={s.nameRow}><Text style={[s.name,{color:C.text}]}>{gl(candy.name)}</Text><View style={[s.count,{backgroundColor:C.accentSurface}]}><Text style={[s.countText,{color:C.accent}]}>×{owned}</Text></View></View><Text style={[s.kind,{color:C.accent}]}>{gl(kindLabels[candy.kind])}</Text></View></View>
-    <Text style={[s.copy,{color:C.muted}]}>{gl(candy.description)}</Text>
+   const owned=state.account.eventCandyChargesById?.[candy.id]??0,status=eventCandyStatus(state,now,candy.kind),otherBoost=status.active&&status.candy?.id!==candy.id,timed=candy.kind!=='companion',christmas=frostfallChristmasTimedKind(candy.kind)&&frostfallChristmasTime(definition.id,now),maxUse=christmas?frostfallCandyActivationMaximum(state,candy.kind,now):0,allowed=eventCandyCanActivate(state,candy.kind,now),durationFull=timed&&!otherBoost&&(christmas?maxUse===0&&owned>0&&allowed:status.remainingSeconds>=candy.maxSeconds-1);
+   const disabled=busy||!allowed||owned<1||durationFull;
+   const button=owned<1?gl('None owned'):!allowed?gl(otherBoost?'Another seasonal boost is active.':'Event ended'):durationFull?gl('Duration full'):gl('Use · add')+' '+duration(candy.secondsPerUse);
+   return <View key={candy.kind} style={[s.card,compact&&s.compactCard,twoColumns&&s.cardHalf,{borderColor:status.active?C.good:C.line,backgroundColor:status.active?C.goodSurface:C.panel2}]}>
+    <View style={s.row}>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={[s.candy,compact&&s.compactCandy]}/>:null}<View style={s.flex}><View style={s.nameRow}><Text style={[s.name,{color:C.text}]}>{gl(candy.name)}</Text><View style={[s.count,{backgroundColor:C.accentSurface}]}><Text style={[s.countText,{color:C.accent}]}>×{owned}</Text></View></View>{!compact||candy.kind==='skill'?<Text style={[s.kind,{color:C.accent}]}>{gl(kindLabels[candy.kind])}</Text>:null}</View></View>
+    <Text style={[s.copy,compact&&s.compactCopy,{color:C.muted}]}>{gl(candy.description)}</Text>
     {candy.kind==='companion'
      ?<EventBondCandySelector state={state} eventId={definition.id} ownedCharges={owned} active={eventActive} busy={busy} onUse={id=>onUse('companion',id)}/>
      :<>
-       {status.active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {duration(status.remainingSeconds)} {gl('remaining')}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {duration(candy.maxSeconds)} {gl('active time')}</Text>}
-       <GameButton compact title={pendingKind===candy.kind?gl('Using…'):button} loading={pendingKind===candy.kind} disabled={disabled} onPress={()=>onUse(candy.kind)}/>
+       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{otherBoost?<Text style={[s.status,{color:C.muted}]}>{gl(status.candy?.name??'Another seasonal boost is active.')} · {duration(status.remainingSeconds)} {gl('remaining')}</Text>:status.active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {duration(status.remainingSeconds)} {gl('remaining')}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {duration(candy.maxSeconds)} {gl('active time')}</Text>}</View>
+       <GameButton style={inlineActions?s.inlineButton:undefined} compact title={pendingKind===candy.kind?gl('Using…'):button} loading={pendingKind===candy.kind} disabled={disabled} onPress={()=>onUse(candy.kind)}/></View>
+       {christmas&&maxUse>1?<GameButton compact tone="secondary" title={gl('Use max')+' · '+maxUse+' × '+duration(candy.secondsPerUse)} disabled={disabled} onPress={()=>onUse(candy.kind,undefined,maxUse)}/>:null}
       </>}
    </View>;
   })}</View>
  </Panel>;
 }
 
-const s=StyleSheet.create({heading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},kicker:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:1.1},title:{...typography.title},copy:{...typography.body,lineHeight:19},heroCandy:{width:58,height:58},list:{gap:spacing.sm},listTwo:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},cardHalf:{width:'48.5%'},card:{gap:7,padding:spacing.sm,borderWidth:1,borderRadius:radii.sm},row:{flexDirection:'row',alignItems:'center',gap:10},candy:{width:42,height:42},nameRow:{flexDirection:'row',alignItems:'center',gap:7},name:{...typography.bodyStrong,flex:1},kind:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.8},count:{minWidth:34,paddingHorizontal:7,paddingVertical:3,borderRadius:99,alignItems:'center'},countText:{fontSize:12,lineHeight:16,fontWeight:'900'},status:{fontSize:11,lineHeight:16,fontWeight:'800'},});
+const s=StyleSheet.create({compactPanel:{padding:10,gap:6},compactCard:{padding:8,gap:5},compactCandy:{width:32,height:32},compactCopy:{fontSize:12,lineHeight:17},inlineActions:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},inlineStatus:{flex:1,minWidth:100},inlineButton:{flexGrow:1,flexBasis:120},stackedActions:{gap:5},heading:{flexDirection:'row',alignItems:'center',gap:spacing.sm},flex:{flex:1,minWidth:0},kicker:{fontSize:10,lineHeight:14,fontWeight:'900',letterSpacing:1.1},title:{...typography.title},copy:{...typography.body,lineHeight:19},heroCandy:{width:58,height:58},list:{gap:spacing.sm},listTwo:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between'},cardHalf:{width:'48.5%'},card:{gap:7,padding:spacing.sm,borderWidth:1,borderRadius:radii.sm},row:{flexDirection:'row',alignItems:'center',gap:10},candy:{width:42,height:42},nameRow:{flexDirection:'row',alignItems:'center',gap:7},name:{...typography.bodyStrong,flex:1},kind:{fontSize:9,lineHeight:13,fontWeight:'900',letterSpacing:.8},count:{minWidth:34,paddingHorizontal:7,paddingVertical:3,borderRadius:99,alignItems:'center'},countText:{fontSize:12,lineHeight:16,fontWeight:'900'},status:{fontSize:11,lineHeight:16,fontWeight:'800'},});

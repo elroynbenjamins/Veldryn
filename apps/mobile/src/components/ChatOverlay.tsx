@@ -87,7 +87,7 @@ function AccountChatOverlay({state,initialChannel='world',visible,hideDock=false
   const load=async()=>{
    if(!active||(AppState.currentState!=='active'&&AppState.currentState!==null)||guildLoading.current||Date.now()-guildCheckedAt.current<30000)return;
    guildLoading.current=true;
-   try{const guild=await myGuild();if(active&&mounted.current){setOnlineGuildAvailable(!!guild);guildCheckedAt.current=Date.now();}}
+   try{const guild=await myGuild(true);if(active&&mounted.current){setOnlineGuildAvailable(!!guild);guildCheckedAt.current=Date.now();}}
    catch{/* Keep confirmed membership through temporary network failures. */}
    finally{guildLoading.current=false;}
   };

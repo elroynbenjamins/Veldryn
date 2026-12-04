@@ -123,7 +123,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
     disabled={guest||busy||characters.length<2} onPress={()=>openPicker('character')} style={({pressed})=>[s.headline,pressed&&s.pressed]}>
    {scene?<CardBackground sources={personalBackgroundVariants.get(backgroundId)??{wide:scene.source,square:scene.source}}/>:base?<RegionArtwork regionId={base.region}/>:null}
    <View style={s.headlineScrim}/>
-   {character?<ProfileIcon id={character.profileIconId} classId={character.classId} size={58} style={s.headlineIcon}/>:null}
+   {character?<ProfileIcon id={character.profileIconId} classId={character.classId} size={48} style={s.headlineIcon}/>:null}
    <View style={s.headlineCopy}>
     <View style={s.headlineNameRow}>
      <Text numberOfLines={1} style={s.headlineName}>{character?.name??profileT(language,"Current character")}</Text>
@@ -225,7 +225,7 @@ function SlotTrio({label,slots,disabled,hint,onPress}:{label:string;slots:Slot[]
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:11},flex:{flex:1,minWidth:0},pressed:{opacity:.74},disabled:{opacity:.5},
+ root:{gap:8},flex:{flex:1,minWidth:0},pressed:{opacity:.74},disabled:{opacity:.5},
  eyebrow:{...typography.caption,color:C.accent,fontWeight:'900',letterSpacing:.8,flex:1,minWidth:0},
  title:{...typography.title,color:C.text},
  copy:{...typography.caption,color:C.muted,lineHeight:18},
@@ -234,27 +234,27 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  warning:{padding:10,borderWidth:1,borderColor:C.warning,borderRadius:radii.md,backgroundColor:C.warningSurface},
  warningTitle:{...typography.bodyStrong,color:C.warning},
  headlineWrap:{position:'relative'},
- headline:{height:126,borderRadius:radii.md,overflow:'hidden',borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.stage,justifyContent:'flex-end'},
+ headline:{height:102,borderRadius:radii.md,overflow:'hidden',borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.stage,justifyContent:'flex-end'},
  headlineScrim:{...StyleSheet.absoluteFill,backgroundColor:C.dark?'rgba(3,4,5,.56)':'rgba(255,255,255,.46)'},
- headlineIcon:{position:'absolute',right:14,bottom:12,width:58,height:58},
- headlineCopy:{padding:11,maxWidth:'80%'},
+ headlineIcon:{position:'absolute',right:11,bottom:8,width:48,height:48},
+ headlineCopy:{padding:8,maxWidth:'80%'},
  headlineNameRow:{flexDirection:'row',alignItems:'center',gap:5,minWidth:0},
  headlineName:{...typography.title,color:C.text,flexShrink:1,minWidth:0},
  headlineMeta:{...typography.caption,color:C.dark?C.accentSoft:C.text,fontWeight:'700',marginTop:1},
  headlineAction:{fontSize:9,color:C.info,fontWeight:'900',letterSpacing:.5,marginTop:4},
  badgeShelf:{marginTop:5},
  pair:{flexDirection:'row',gap:8},
- slotCard:{flex:1,minWidth:0,minHeight:60,flexDirection:'row',alignItems:'center',gap:9,padding:9,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
- slotIcon:{width:40,height:40,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.bg},
+ slotCard:{flex:1,minWidth:0,minHeight:54,flexDirection:'row',alignItems:'center',gap:7,padding:7,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ slotIcon:{width:34,height:34,alignItems:'center',justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.bg},
  slotIconArt:{width:'88%',height:'88%'},
  slotMark:{...typography.bodyStrong,color:C.muted},
  slotLabel:{fontSize:8.5,lineHeight:11,color:C.accent,fontWeight:'900',letterSpacing:.5},
  slotValue:{...typography.caption,color:C.text,fontWeight:'800',marginTop:2},
- trioBlock:{gap:7},
- trio:{flexDirection:'row',gap:8},
- cell:{flex:1,minWidth:0,minHeight:98,alignItems:'center',gap:4,padding:7,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ trioBlock:{gap:4},
+ trio:{flexDirection:'row',gap:5},
+ cell:{flex:1,minWidth:0,minHeight:76,alignItems:'center',gap:3,padding:5,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  cellEmpty:{alignItems:'center',justifyContent:'center',borderStyle:'dashed'},
- cellArt:{width:38,height:38,alignItems:'center',justifyContent:'center'},
+ cellArt:{width:32,height:32,alignItems:'center',justifyContent:'center'},
  cellImage:{width:'100%',height:'100%'},
  cellName:{fontSize:9.5,lineHeight:12,color:C.text,fontWeight:'700',textAlign:'center'},
  cellMeta:{fontSize:8,lineHeight:10,color:C.disabled,fontWeight:'800',textAlign:'center'},
@@ -268,8 +268,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  error:{color:C.bad,fontWeight:'800',textAlign:'center'},
  pickerSheet:{maxHeight:'88%',paddingHorizontal:spacing.lg,backgroundColor:C.bg,borderColor:C.line,gap:8},
  pickerList:{maxHeight:520},
- pickerContent:{gap:5,paddingBottom:8},
- option:{paddingVertical:10,minHeight:48,justifyContent:'center',paddingHorizontal:12,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
+ pickerContent:{gap:3,paddingBottom:8},
+ option:{paddingVertical:8,minHeight:48,justifyContent:'center',paddingHorizontal:12,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},
  optionActive:{borderColor:C.selectionLine,backgroundColor:C.selection},
  optionDisabled:{opacity:.4},
  pickerEmpty:{...typography.caption,color:C.muted,textAlign:'center',paddingHorizontal:12,paddingVertical:18},

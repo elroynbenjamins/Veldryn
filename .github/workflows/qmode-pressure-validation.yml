@@ -1,5 +1,10 @@
 name: Q-Mode enemy pressure validation
 
+# Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   pull_request:
     paths:
@@ -11,6 +16,9 @@ on:
       - 'backend/online/tests/qmode-pressure-baseline.ts'
       - 'backend/online/tests/coop-published-balance.ts'
       - 'backend/package.json'
+      - 'backend/pnpm-lock.yaml'
+      - 'apps/mobile/pnpm-lock.yaml'
+      - 'tools/run-backend-test-batch.mjs'
       - '.github/workflows/qmode-pressure-validation.yml'
   workflow_dispatch:
 
@@ -26,19 +34,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Install backend dependencies
         working-directory: backend
         run: pnpm install --frozen-lockfile
       - name: Install shared mobile engine dependencies
         working-directory: apps/mobile
         run: pnpm install --frozen-lockfile
-      - name: Verify Merchant purchase retries and server-authored outcome
-        working-directory: backend
-        run: pnpm test:qmode-merchant
-      - name: Validate Q-Mode pressure and 9600 full Echo runs
-        working-directory: backend
-        run: pnpm test:qmode-pressure
-      - name: Validate Q-Mode / Live / NPC composition contracts
-        working-directory: backend
-        run: pnpm test:coop-composition
+      - name: Validate merchant retries, 9600 Echo runs and composition contracts (shared builds)
+        run: node tools/run-backend-test-batch.mjs test:qmode-merchant test:qmode-pressure test:coop-composition

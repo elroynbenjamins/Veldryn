@@ -1,3 +1,4 @@
+import {rewardSourceLabel} from '../src/core/activity-target-label';
 import {createCharacter,newGame} from '../src/core/game';
 import {
   applyCorePetActivityDrops,
@@ -96,3 +97,17 @@ equal(resolveCorePetCombatDrops(withPetsUnlocked(createCharacter(newGame(6),'IRO
 ok(rewardHasProgress({xp:0,gold:0,items:[],kills:0,elapsedSeconds:0,petDrops:[{petId:'PET_018',name:'Oathling',sourceId:'OATHGLASS_REVENANT'}]}),'pet-only rewards count as meaningful progress');
 
 console.log('PASS: regional signature and Asterfall activity pet drops validate');
+
+// Persisted activity IDs remain stable; only their visible source labels change.
+equal(rewardSourceLabel('OATHSTONE_SEAM'),'Oathstone Seam','gathering pet source uses the authored node name');
+equal(rewardSourceLabel('SCOUT_GREENFIELDS'),'Scout the Greenfields','exploration pet source uses the authored route name');
+equal(rewardSourceLabel('IRONWOOD_WOLF'),'Ironwood Wolf','combat source remains readable');
+equal(rewardSourceLabel('FUTURE_REWARD_SOURCE'),'Future Reward Source','unknown IDs have a readable fallback');
+equal(rewardSourceLabel('Guild Token Shop · Guild Level 3'),'Guild Token Shop · Guild Level 3','authored descriptions are preserved');
+for(const rule of CORE_PET_ACTIVITY_DROPS){
+ ok(!rewardSourceLabel(rule.sourceId).includes('_'),'activity source never exposes raw ID: '+rule.sourceId);
+}
+for(const rule of CORE_PET_SIGNATURE_DROPS){
+ ok(!rewardSourceLabel(rule.monsterId).includes('_'),'signature source never exposes raw ID: '+rule.monsterId);
+}
+equal(gather.drops[0]?.sourceId,'COPPER_VEIN','reward retains canonical source ID');

@@ -23,6 +23,7 @@ import {COMPANION_SPECIAL_CHALLENGES,COMPANION_WEEKLY_CHALLENGES,companionMissio
 import {resolveSpecialCompanionChallenge} from '../../../../backend/src/server/companions/special-challenges';
 import {COMPANION_STAMINA_HP_PER_POINT,companionExpeditionStaminaCost,companionFoodHealingHp} from './companion-provisions';
 import {itemDef} from '../content/items';
+import {routeRewards} from './game';
 import {earlyFeatureUnlocked} from './feature-unlocks';
 import type {CompanionAssignment,CompanionTrialProgress,CompanionProvingGroundState,CompanionOverflowState,OwnedCompanionSnapshot,CompanionEconomyState,CompanionCombatExecutor,CompanionCombatResult,CompanionUnlockFacts,CompanionProvingGroundEvent} from '../../../../backend/src/server/companions/domain';
 import type {CombatEvent,CombatResult} from '../../../../backend/src/server/combat/types';
@@ -88,6 +89,8 @@ export interface CompanionAccountState {
   companionSanctuary?:CompanionSanctuaryState;
   companionAssignments?:CompanionAssignment[];
   companionTrialProgress?:CompanionTrialProgress;
+  /** Compatibility projection from older saved Trial state; not a new entitlement. */
+  companionTrialProjection?:{activeRunId?:string;teamCompanionIds?:string[]};
   /** Preferred Tank, Damage, Support trio for new Trial runs. */
   companionTrialFormationIds?:string[];
   /** Last accepted one-tap Trial request; prevents a replayed request from granting rewards twice. */
@@ -351,11 +354,6 @@ export function executeCompanionActivity(input:GameState,type:string,a:Record<st
       return result;
     }
     case 'companion_monthly':{const r=claimMonthlyCompanionChallenge(state.account.companionTrialProgress!,stringArg(a,'id'),now);state=reward(state,r.reward);state.account.companionTrialProgress=r.progress;break;}
-    case 'companion_supplies':{
-      if(!(state.account.companionSanctuary?.expeditionPensLevel))throw new Error('Build Expedition Pens first.');
-      const economy=companionEconomy(state);if(economy.gold<250)throw new Error('Not enough Gold.');
-      economy.gold-=250;economy.materials.SUPPLIES=(economy.materials.SUPPLIES??0)+5;state=applyEconomy(state,economy);break;
-    }
     case 'companion_bond_reward':{
       const id=stringArg(a,'id'),progress=owned[id];if(!progress)throw new Error('Companion is locked.');
       const rewards:Record<number,number>=COMPANION_BOND_ESSENCE_REWARDS,claims=state.account.companionBondRewardClaims??[];
@@ -400,7 +398,12 @@ export function executeCompanionActivity(input:GameState,type:string,a:Record<st
     case 'companion_assignment_claim':{
       const assignment=assignments.find(x=>x.assignmentId===stringArg(a,'id'));if(!assignment)throw new Error('Assignment not found.');
       const week=companionTrialWeekKey(now),used=state.account.companionAssignmentBondstoneWeek===week?state.account.companionAssignmentBondstones??0:0;
-      const r=claimCompanionAssignment({assignment,owned,serverNowMs:now,bondstonesClaimedThisWeek:used});state=reward(state,r.reward);
+      const r=claimCompanionAssignment({assignment,owned,serverNowMs:now,bondstonesClaimedThisWeek:used});
+      // Ordinary gathered loot belongs in usable storage, not the companion-only material ledger.
+      const gatheringIds=new Set(GATHERING.map(row=>row.itemId)),gatheringLoot=Object.entries(r.reward.materials).filter(([id])=>gatheringIds.has(id)).map(([itemId,quantity])=>({itemId,quantity}));
+      const companionLoot=Object.fromEntries(Object.entries(r.reward.materials).filter(([id])=>!gatheringIds.has(id)));
+      state=reward(state,{...r.reward,materials:companionLoot});
+      if(gatheringLoot.length)state={...state,...routeRewards(state,gatheringLoot,now)};
       for(const id of assignment.companionIds)state=awardUse(state,[id],r.reward.companionXpById?.[id]??0,r.reward.bondXpById?.[id]??0,now);
       const missionDef=companionMission(assignment.missionId),unlockProgress={...(state.account.companionUnlockProgress??{})};
       if(missionDef?.originId){const missionKey=`COMPANION_MISSIONS:${missionDef.originId}`;unlockProgress[missionKey]=(unlockProgress[missionKey]??0)+1;if(r.assignment.performanceGrade==='S'){const gradeKey=`COMPANION_S_GRADE:${missionDef.originId}`;unlockProgress[gradeKey]=(unlockProgress[gradeKey]??0)+1;}}

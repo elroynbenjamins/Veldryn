@@ -138,24 +138,16 @@ export async function worldMessages(channelId:string){const client=requireClient
 export function worldChatCommandKey(){return `world-chat-${Date.now()}-${Math.random().toString(36).slice(2,14)}`;}
 export async function postWorldMessage(channelId:string,body:string,senderName:string,idempotencyKey:string){const client=requireClient();const clean=body.trim();if(!clean)throw new Error('Write a message first.');const {data,error}=await client.rpc('send_world_chat_v2',{p_channel_id:channelId,p_body:clean,p_sender_name:senderName.slice(0,20)||'Adventurer',p_idempotency_key:idempotencyKey});if(error)throw error;return data as string;}
 const guildFields='id,name,tag,tag_color_id,level,member_cap,minimum_level,join_policy,banner_id,profile_frame_id,name_color_id,nameplate_id,motto';
-async function readGuildProjection(guildId?:string){
- const client=requireClient();
- const query=(fields:string)=>guildId?client.from('guilds').select(fields).eq('id',guildId).single():client.from('guilds').select(fields).order('level',{ascending:false}).limit(25);
- let result=await query(guildFields+',background_id');
- // Keep the existing directory usable during a staged server/client rollout.
- if(result.error&&['42703','PGRST204'].includes(result.error.code)&&result.error.message.includes('background_id'))result=await query(guildFields);
- if(result.error)throw result.error;
- return result.data;
-}
-export async function browseGuilds(){return (await readGuildProjection()??[]) as unknown as OnlineGuild[];}
+/** All list capacity is supplied by the same server projection used by recruitment. */
+export async function browseGuilds(){return searchOnlineGuilds('','all',25);}
 /** Search the actual directory, not just the top 25 cached guilds. */
-export async function searchOnlineGuilds(search='',filter:'recruiting'|'open'|'apply'|'all'='recruiting'){
+export async function searchOnlineGuilds(search='',filter:'recruiting'|'open'|'apply'|'all'='recruiting',limit=50){
  const client=requireClient();
  // A new member-count projection keeps private Guild rosters undisclosed.
  // Older deployments still use the original directory query.
 
  const clean=search.trim().replace(/[^a-zA-Z0-9 '\-]/g,'').slice(0,40);
- const directory=await client.rpc('guild_directory_v1',{p_search:clean,p_filter:filter,p_limit:50});
+ const directory=await client.rpc('guild_directory_v1',{p_search:clean,p_filter:filter,p_limit:limit});
  if(!directory.error)return (directory.data??[]) as unknown as OnlineGuild[];
  if(!['PGRST202','42883'].includes(directory.error.code??''))throw directory.error;
  const build=(fields:string)=>{
@@ -163,7 +155,7 @@ export async function searchOnlineGuilds(search='',filter:'recruiting'|'open'|'a
   if(filter==='recruiting')query=query.in('join_policy',['open','apply']);
   else if(filter!=='all')query=query.eq('join_policy',filter);
   if(clean)query=query.or(`name.ilike.%${clean}%,tag.ilike.%${clean}%`);
-  return query.order('level',{ascending:false}).limit(50);
+  return query.order('level',{ascending:false}).limit(limit);
  };
  let result=await build(guildFields+',background_id');
  if(result.error&&['42703','PGRST204'].includes(result.error.code)&&result.error.message.includes('background_id'))result=await build(guildFields);
@@ -214,10 +206,47 @@ export async function guildRoster(guildId:string){
  if(result.error)throw result.error;
  return withGuildIdentities((result.data??[]) as GuildMember[]);
 }
+/** Header attention needs a count, not the applicant roster or account IDs. */
+export async function pendingGuildApplicationCount(guildId:string):Promise<number>{
+ const {count,error}=await requireClient().from('guild_applications').select('id',{count:'exact',head:true}).eq('guild_id',guildId).eq('status','pending');
+ if(error)throw error;
+ if(typeof count!=='number'||!Number.isSafeInteger(count)||count<0)throw new Error('Invalid guild application count.');
+ return count;
+}
 export async function guildApplications(guildId:string){const client=requireClient();const {data,error}=await client.from('guild_applications').select('id,account_id,created_at,status').eq('guild_id',guildId).eq('status','pending').order('created_at');if(error)throw error;return (data??[]) as GuildApplication[];}
 export async function reviewGuildApplication(applicationId:string,accept:boolean){const client=requireClient();const {data,error}=await client.rpc('review_guild_application',{p_application_id:applicationId,p_accept:accept});if(error)throw error;return data as 'accepted'|'declined';}
-export async function myGuild(){const client=requireClient();const {data:{session},error:userError}=await client.auth.getSession();if(userError)throw userError;const user=session?.user;if(!user)throw new Error('Sign in before viewing a guild.');const {data,error}=await client.from('guild_members').select('guild_id,role').eq('account_id',user.id).maybeSingle();if(error)throw error;return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;}
-export async function guildDetails(guildId:string){return await readGuildProjection(guildId) as unknown as OnlineGuild;}
+type OwnGuildMembership={guild_id:string;role:'leader'|'officer'|'member';account_id:string};
+let guildMembershipPending:{accountId:string;token:string;promise:Promise<OwnGuildMembership|null>}|undefined;
+/** Only passive, overlapping reads share work. No completed membership/role cache.
+ * Explicit refreshes and permission-sensitive callers keep the fresh-read default. */
+export async function myGuild(sharePending=false):Promise<OwnGuildMembership|null>{
+ const client=requireClient();
+ const {data:{session},error:userError}=await client.auth.getSession();
+ if(userError)throw userError;
+ const user=session?.user;
+ if(!user){guildMembershipPending=undefined;throw new Error('Sign in before viewing a guild.');}
+ const token=session?.access_token;
+ const read=async()=>{
+  const query=client.from('guild_members').select('guild_id,role').eq('account_id',user.id);
+  // Pin the request to the session that supplied the account identity.
+  if(token)query.setHeader('Authorization','Bearer '+token);
+  const {data,error}=await query.maybeSingle();
+  if(error)throw error;
+  return data?{...(data as {guild_id:string;role:'leader'|'officer'|'member'}),account_id:user.id}:null;
+ };
+ if(!sharePending||!token){guildMembershipPending=undefined;return read();}
+ if(guildMembershipPending?.accountId===user.id&&guildMembershipPending.token===token)return guildMembershipPending.promise;
+ const promise=read().finally(()=>{if(guildMembershipPending?.promise===promise)guildMembershipPending=undefined;});
+ guildMembershipPending={accountId:user.id,token,promise};
+ return promise;
+}
+export async function guildDetails(guildId:string):Promise<OnlineGuild>{
+ const client=requireClient();
+ const {data,error}=await client.rpc('guild_details_v2',{p_guild_id:guildId});
+ if(error)throw error;
+ if(!data||data.id!==guildId)throw new Error('Guild details unavailable.');
+ return data as unknown as OnlineGuild;
+}
 export async function updateGuildCustomization(input:{bannerId:GuildBannerId;profileFrameId:GuildFrameId;nameplateId:GuildNameplateId;motto:string}){const client=requireClient();const {data,error}=await client.rpc('update_guild_customization',{p_banner_id:input.bannerId,p_profile_frame_id:input.profileFrameId,p_nameplate_id:input.nameplateId,p_motto:input.motto});if(error)throw error;return (data?.[0]??null) as {guild_id:string;banner_id:GuildBannerId;profile_frame_id:GuildFrameId;nameplate_id:GuildNameplateId;motto:string}|null;}
 export async function guildAppearanceEntitlements(){
  const client=requireClient();
@@ -313,6 +342,31 @@ export function guildChatCommandKey(){return `guild-chat-${Date.now()}-${Math.ra
 export async function guildChatState(limit=GUILD_CHAT_RECENT_MESSAGE_LIMIT){const client=requireClient();const {data,error}=await client.rpc('guild_chat_state_v1',{p_limit:limit});if(error)throw error;const state=data as GuildChatState;if(!state?.messages?.length)return state;return {...state,messages:await withChatIdentities(state.messages)};}
 export async function sendGuildChat(body:string,idempotencyKey:string){const client=requireClient();const {data,error}=await client.rpc('send_guild_chat_v1',{p_body:body,p_idempotency_key:idempotencyKey});if(error)throw error;return data as string;}
 export async function socialChatAttention(){const client=requireClient();const {data,error}=await client.rpc('social_chat_attention_state_v1');if(error)throw error;return data as SocialChatAttentionState;}
+/** Shell badge polling uses a single authenticated snapshot. Individual
+ * null sections mean unavailable, not zero. Older backends fall back only when
+ * PostgREST explicitly reports the new RPC is missing, never on a timeout. */
+export async function socialNotificationSnapshot(stillCurrent:()=>boolean):Promise<{incoming:number|undefined;invites:SocialInvitationState|null;chat:SocialChatAttentionState|null}>{
+ const unavailable={incoming:undefined,invites:null,chat:null};
+ if(!stillCurrent())return unavailable;
+ const client=requireClient();
+ const {data,error}=await client.rpc('social_notification_snapshot_v1');
+ if(!stillCurrent())return unavailable;
+ if(error){
+  if(error.code!=='PGRST202')return unavailable;
+  const [incoming,invites,chat]=await Promise.all([
+   incomingFriendRequestCount().catch(()=>undefined),
+   socialInvitations().catch(()=>null),
+   socialChatAttention().catch(()=>null),
+  ]);
+  return stillCurrent()?{incoming,invites,chat}:unavailable;
+ }
+ const row=data as {incoming?:unknown;invites?:SocialInvitationState|null;chat?:SocialChatAttentionState|null}|null;
+ return {
+  incoming:typeof row?.incoming==='number'&&Number.isSafeInteger(row.incoming)&&row.incoming>=0?row.incoming:undefined,
+  invites:row?.invites&&Array.isArray(row.invites.guild)&&Array.isArray(row.invites.party)?row.invites:null,
+  chat:row?.chat&&typeof row.chat==='object'&&row.chat.guild&&row.chat.party?row.chat:null,
+ };
+}
 export async function markSocialChatRead(channelType:'guild'|'party',channelId:string,messageId:string){const client=requireClient();const {data,error}=await client.rpc('mark_social_chat_read_v2',{p_channel_type:channelType,p_channel_id:channelId,p_message_id:messageId});if(error)throw error;return data as {channelType:'guild'|'party';channelId:string;readAt:string;readMessageId:string};}
 
 export async function guildNoticeBoardState():Promise<GuildNoticeBoardState|null>{const client=requireClient();const {data,error}=await client.rpc('guild_notice_board_state_v1');if(error)throw error;const row=(data?.[0]??null) as {guild_id:string;body:string;updated_at?:string|null;updated_by_account_id?:string|null;can_edit:boolean}|null;return row?{guildId:row.guild_id,body:row.body??'',updatedAt:row.updated_at??null,updatedByAccountId:row.updated_by_account_id??null,canEdit:row.can_edit===true}:null;}

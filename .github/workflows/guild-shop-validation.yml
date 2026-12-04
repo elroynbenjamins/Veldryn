@@ -51,15 +51,17 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: backend/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Supply pnpm 9 workspace root (CI only)
         run: printf '\npackages:\n  - "."\n' >> backend/pnpm-workspace.yaml
       - name: Install pinned backend dependencies
-        run: pnpm --dir backend install --frozen-lockfile
+        run: pnpm --dir backend install --frozen-lockfile --prefer-offline
       - name: Install mobile cross-package type dependencies
         run: |
           printf '\npackages:\n  - "."\n' >> apps/mobile/pnpm-workspace.yaml
-          pnpm --dir apps/mobile install --frozen-lockfile --ignore-scripts
+          pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline --ignore-scripts
       - name: Typecheck online backend and run focused Guild Shop tests
         run: |
           pnpm --dir backend exec tsc -p tsconfig.online.json
@@ -84,15 +86,17 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
       - name: Supply pnpm 9 workspace root (CI only)
         run: printf '\npackages:\n  - "."\n' >> apps/mobile/pnpm-workspace.yaml
       - name: Install pinned mobile dependencies
-        run: pnpm --dir apps/mobile install --frozen-lockfile --ignore-scripts
+        run: pnpm --dir apps/mobile install --frozen-lockfile --prefer-offline --ignore-scripts
       - name: Install backend cross-package type dependencies
         run: |
           printf '\npackages:\n  - "."\n' >> backend/pnpm-workspace.yaml
-          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir backend install --frozen-lockfile --prefer-offline
       - name: Typecheck mobile
         run: pnpm --dir apps/mobile exec tsc --noEmit -p tsconfig.json
       - name: Validate shipped Guild Shop pet art and portrait assets

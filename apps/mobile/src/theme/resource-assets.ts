@@ -17,6 +17,10 @@ export const resourceIconSourceById:Readonly<Partial<Record<string,ImageSourcePr
   ...coreMaterialIconSourceById,
   ...craftedItemIcons,
   ...ingredientIcons,
+  // Shared seasonal item and currency artwork; use the same bundled images as the event UI.
+  FROSTFALL_CHRISTMAS_LIGHTS_2026:require('../../assets/events/frostfall/christmas_lights.png'),
+  FROSTBELL_TOKEN:require('../../assets/events/frostfall/currency_frostbell_token.png'),
+  AURORA_CHIME:require('../../assets/events/frostfall/currency_aurora_chime.png'),
   // Companion progression currencies and Trial rewards: shared by inventory,
   // training, ascension, expeditions, sanctuary and reward receipts.
   essence:require('../../assets/companion-resources/companion_essence.webp'),

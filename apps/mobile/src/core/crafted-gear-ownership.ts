@@ -1,3 +1,4 @@
+import {savedLoadoutProtection} from './activity-loadout-protection';
 import {itemVendorSellGold} from './equipment-vendor-value';
 import type {GameState,GearSlot,ItemStack,CraftedGearInstance} from './types';
 import {craftedGearInstances} from './crafted-gear-instances';
@@ -235,8 +236,7 @@ export function equipCraftedGearInstance(state:GameState,instanceId:string):Game
     throw new Error('Move this exact equipment copy into your character storage first');
   const def=itemDef(record.itemId);
   if(def.type!=='gear'||!def.slot)throw new Error('Not equipment');
-  // The command handler settles previous hunt progress before a weapon changes.
-  if(state.activity?.kind==='combat'&&def.slot!=='weapon')throw new Error('Stop combat before equipping');
+  // The command handler settles previous hunt progress before equipment changes.
   if(def.classRestriction&&def.classRestriction!==state.character.classId)throw new Error('This equipment belongs to another class');
   if(state.character.level<(def.requiredLevel??1))throw new Error(`Requires level ${def.requiredLevel}`);
   const oldId=state.character.equipment[def.slot],oldInstanceId=state.character.equipmentInstanceIds?.[def.slot];
@@ -276,7 +276,7 @@ function protectedGear(state:GameState,record:CraftedGearInstance){
     throw new Error('Equipment needed for a Working Toward goal is protected');
   if(state.settings.favoriteItemIds?.includes(record.itemId))throw new Error('Favorite equipment cannot be sold or salvaged');
   const characters=[state.character,...(state.otherCharacters??[]).map(entry=>entry.character)].filter(Boolean);
-  if(characters.some(character=>character?.savedLoadouts?.some(preset=>Object.values(preset.equipmentInstanceIds??{}).includes(record.id)||Object.entries(preset.equipment).some(([slot,id])=>id===record.itemId&&!preset.equipmentInstanceIds?.[slot as GearSlot]))))
+  if(savedLoadoutProtection(state,record.itemId,record.id).protected)
     throw new Error('A saved loadout protects this equipment copy');
   // Legacy itemId-only enchantments have no verified association with a
   // Forge receipt. They remain protected when disposing UNMARKED legacy gear

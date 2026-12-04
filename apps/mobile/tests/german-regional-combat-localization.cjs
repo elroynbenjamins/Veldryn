@@ -40,7 +40,7 @@ for(const expected of [
  "gl('Special encounters')","gl(encounter.name)","gl(encounter.summary)",
  "gl('GEM · GRADE')","gl('Independent roll')","gl('Gem pity')",
  "gl('eligible victories')","gl('between starts')","gl('boss clears remaining')",
- "gl('DMG')","gl('HP')","cueText(cue,gl)","rewardText(last.result,gl)",
+ "gl('DMG')","gl('HP')","cueText(cue,gl,language)","rewardText(last.result,gl)",
  "setNotice(rewardText(result,gl))","gl('Rewards are granted automatically after a victory.')",
  "gl('Ready in')"
 ])assert.ok(panel.includes(expected),'Unlocalized panel callsite: '+expected);

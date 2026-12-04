@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {ChoiceLoadoutRepositoryV2} from '../apps/mobile/src/core/choice-loadout-repository-v2.ts';
+let saved=null,revision=0,activeSlot=0,selected=[[],[]],calls=[],id=0,fail=true,corrupt=false;
+const receipts=new Map();
+const view=()=>({characterId:'C',classId:'DAWNKEEPER',version:'V',revision,level:75,busy:false,activeSlot,slots:[0,1].map(slot=>({slot,allowed:true,name:'Build '+slot,skillCount:3,activationAllowed:true,tree:{characterId:'C',classId:'DAWNKEEPER',version:'V',revision,loadoutSlot:corrupt?1-slot:slot,pointsAvailable:74-selected[slot].length,busy:false,nodes:[],edges:[]}}))});
+const pending={read:async()=>structuredClone(saved),write:async v=>{saved=structuredClone(v);}};
+const transport={read:async()=>({ok:true,view:view(),receiptRevision:null}),send:async cmd=>{
+ calls.push(structuredClone(cmd));let receipt=receipts.get(cmd.requestId);
+ if(receipt===undefined){assert.equal(cmd.request.expectedRevision,revision);const r=cmd.request;if(r.action==='activate')activeSlot=r.slot;else selected[r.slot].push(r.operation.nodeId);receipt=++revision;receipts.set(cmd.requestId,receipt);}
+ if(fail){fail=false;throw Error('response lost after commit');}
+ return {ok:true,view:view(),receiptRevision:receipt};
+}};
+const make=()=>new ChoiceLoadoutRepositoryV2('A','C','DAWNKEEPER','V',transport,pending,()=>String(++id));
+let repo=make();await repo.refresh();
+await assert.rejects(repo.execute({action:'tree',slot:0,expectedRevision:0,operation:{kind:'allocate',nodeId:'root'}}),/response lost/);
+assert.equal(saved.command.request.slot,0);assert.deepEqual(selected,[['root'],[]]);
+repo=make();
+await assert.rejects(repo.execute({action:'tree',slot:1,expectedRevision:0,operation:{kind:'allocate',nodeId:'other'}}),/recovered_refresh/);
+assert.equal(saved,null);assert.equal(calls.length,2);assert.equal(calls[0].requestId,calls[1].requestId);assert.deepEqual(selected,[['root'],[]]);
+await repo.refresh();await repo.execute({action:'activate',slot:1,expectedRevision:1});
+assert.equal(activeSlot,1);assert.deepEqual(selected,[['root'],[]]);
+await repo.execute({action:'tree',slot:1,expectedRevision:2,operation:{kind:'allocate',nodeId:'other'}});
+assert.deepEqual(selected,[['root'],['other']]);
+await assert.rejects(repo.execute({action:'activate',slot:0,expectedRevision:2}),/stale_revision/);
+corrupt=true;await assert.rejects(repo.refresh(),/tree_scope/);corrupt=false;
+saved={accountId:'B',command:calls[0]};await assert.rejects(repo.refresh(),/pending_scope/);assert.equal(saved.accountId,'B');
+console.log('PASS: shared queue, exact slot replay, no automatic new action, independent trees, stale and wrong-scope rejection.');

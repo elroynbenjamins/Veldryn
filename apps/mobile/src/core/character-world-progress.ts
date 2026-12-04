@@ -3,7 +3,7 @@ import {QUESTS} from '../content/quests';
 import {EXPLORATION_ROUTES} from '../content/exploration';
 
 type CharacterSnapshot=NonNullable<GameState['otherCharacters']>[number];
-type WorldProgress=Pick<GameState,'unlockedMonsterIds'|'exploredRouteIds'|'defeatedBossIds'>;
+type WorldProgress=Pick<GameState,'unlockedMonsterIds'|'exploredRouteIds'|'defeatedBossIds'|'outOfCombatSinceMs'|'outOfCombatRegenRemainder'>;
 const COMPLETED=new Set(['complete','claimed']);
 
 function hasCompletedQuest(entry:CharacterSnapshot,questId:string){
@@ -13,6 +13,8 @@ function hasCompletedQuest(entry:CharacterSnapshot,questId:string){
 /** Capture progression owned by a character, not the account. Account rewards and bank stay shared. */
 export function snapshotCharacterWorldProgress(state:GameState):WorldProgress{
  return {
+  outOfCombatSinceMs:state.outOfCombatSinceMs,
+  outOfCombatRegenRemainder:state.outOfCombatRegenRemainder,
   unlockedMonsterIds:[...state.unlockedMonsterIds],
   exploredRouteIds:[...(state.exploredRouteIds??[])],
   defeatedBossIds:[...state.defeatedBossIds],
@@ -44,6 +46,8 @@ function legacyWorldProgress(entry:CharacterSnapshot):WorldProgress{
 export function restoreCharacterWorldProgress(entry:CharacterSnapshot):WorldProgress{
  const legacy=legacyWorldProgress(entry);
  return {
+  outOfCombatSinceMs:entry.outOfCombatSinceMs,
+  outOfCombatRegenRemainder:entry.outOfCombatRegenRemainder,
   unlockedMonsterIds:Array.isArray(entry.unlockedMonsterIds)?[...entry.unlockedMonsterIds]:legacy.unlockedMonsterIds,
   exploredRouteIds:Array.isArray(entry.exploredRouteIds)?[...entry.exploredRouteIds]:legacy.exploredRouteIds,
   defeatedBossIds:Array.isArray(entry.defeatedBossIds)?[...entry.defeatedBossIds]:legacy.defeatedBossIds,

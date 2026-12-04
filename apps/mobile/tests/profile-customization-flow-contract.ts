@@ -33,14 +33,14 @@ ok(screen.includes("const TABS:readonly Tab[]=['Look','Identity','Showcase']"),'
 ok(screen.includes("section==='Appearance'?'Look'"),'Legacy Appearance deep links must still resolve to the Look tab');
 ok(screen.includes('appearanceDirty||identityDirty'),'Wardrobe and identity drafts must both participate in dirty state');
 ok(screen.includes("sectionHidden:{display:'none'}")&&screen.includes("tab==='Identity'?s.sectionShown:s.sectionHidden"),'Customization tabs must stay mounted instead of being destroyed on tab switches');
-ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&screen.includes('COLLAPSE_AT'),'The stage must stay on screen and collapse as the wardrobe scrolls');
+ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&screen.includes('const collapsed=!expanded'),'The stage starts compact and expands explicitly');
 ok(screen.includes('stickyHeaderIndices={[0]}'),'Stage and tabs must stay pinned while browsing cosmetics');
 ok(screen.includes('onPreviewStateChange={setAppearancePreview}'),'Wardrobe draft must feed the stage and the audience preview');
 ok(screen.includes('identityDraft={identityDraft}')&&screen.includes('draft.value?{...draft.value,bio:draft.bio}'),'Identity draft must feed the audience preview');
 ok(screen.includes('Preview as others see me')&&screen.includes('ProfileAudiencePreviewModal'),'Customize Profile must expose the audience preview');
 ok(screen.includes('notice.undo()')&&screen.includes('"UNDO"'),'An instant equip must be reversible from the screen');
 
-// Look tab: one level of categories, instant equip, locked tiles that explain themselves.
+// Look tab: direct categories, preview before explicit equip, locked tiles explain themselves.
 ok(look.includes('onDirtyChange?:(dirty:boolean)=>void')&&look.includes('onPreviewStateChange?:(preview:GameState)=>void'),'Look panel must expose draft/dirty callbacks');
 const chips=fs.readFileSync('src/components/profile/ProfileWardrobeChips.tsx','utf8');
 ok(look.includes('profileWardrobe(state,WARDROBE_ASSETS)')&&screen.includes('profileWardrobe(state,WARDROBE_ASSETS)'),'The wardrobe model must drive both the chips and the grid');
@@ -57,11 +57,14 @@ ok(cosmeticsStore.includes("type StoreSection='Memberships'|'Cosmetics'")&&cosme
 const cosmeticStorePreview=fs.readFileSync('src/components/StoreCosmeticsCatalog.tsx','utf8');
 ok(cosmeticsCatalog.includes('checkoutEnabled:false as const')&&cosmeticsCatalog.includes("kind:'set' as const")&&cosmeticsCatalog.includes('...collection.set,collectionId:collection.id,checkoutEnabled:false as const')&&cosmeticStorePreview.includes('The Store does not sell any of the four set contents separately.')&&cosmeticStorePreview.includes('CHECKOUT OFF'),'Cosmetics catalog must define standard set-only products without an active checkout path');
 const pager=fs.readFileSync('src/components/OptionPager.tsx','utf8');
-ok(chips.includes('<OptionPager')&&chips.includes("{key:'badge'"),'Every cosmetic category, Badges included, must stay reachable from the pinned header');
+ok(!chips.includes('<OptionPager')&&chips.includes("{key:'badge'")&&chips.includes("{key:'set'")&&chips.includes('options.map(row=>')&&chips.includes('onChange(row.key)'),'Every category including badges and sets must be directly reachable');
 ok(pager.includes('onPanResponderRelease')&&pager.includes('accessibilityRole="adjustable"')&&pager.includes('s.dotTarget'),'A category must be reachable by arrow, by drag and by its own dot, and the control must announce itself as adjustable');
 ok(pager.includes('Math.abs(gesture.dx)>Math.abs(gesture.dy)*1.6'),'A vertical flick must keep scrolling the page instead of being eaten by the pager');
 ok(screen.includes('<ProfileWardrobeChips'),'Category chips must live in the pinned header beside the stage');
-ok(look.includes('COMMIT_DELAY_MS')&&look.includes('queueCommit(next)'),'Instant equip must batch its writes instead of committing once per tap');
+ok(look.includes('COMMIT_DELAY_MS')&&look.includes('queueCommit(next)'),'Explicit equip retains batched writes');
+ok(look.includes('onPress={()=>selectRow(row)}')&&look.includes('setTryOn(row)')&&look.includes('choiceActionRef.current=()=>{if(picked?.unlocked')&&screen.includes('onPreviewChoice={setChoice}')&&screen.includes('onPress={choice.equip}'),'Gallery taps preview; only the docked action equips an owned selection');
+ok(look.includes('useState(false)')&&look.includes('filter(row=>showAll||row.unlocked)'),'Owned cosmetics are the default, with released locked cosmetics discoverable');
+ok(identity.includes("section==='name'?s.open:s.closed")&&identity.includes("section==='bio'?s.open:s.closed")&&identity.includes("section==='privacy'?s.open:s.closed"),'Identity disclosures keep their editors mounted');
 ok(look.includes('useEffect(()=>()=>flush(),[flush])'),'A pending cosmetic write must be flushed when the wardrobe unmounts');
 ok(look.includes('chainRef.current=chainRef.current.then'),'Cosmetic writes must be chained: a write computed against a state the previous write has not landed in is dropped as a no-op');
 ok(look.includes("if(sentRef.current&&sentRef.current!==savedKey)return;"),'A state still catching up with our own write must not re-seed the selection and undo an undo');
@@ -103,4 +106,4 @@ ok(preview.includes('This preview never publishes or saves changes.'),'Audience 
 ok(preview.includes('WORLD MILESTONES HIDDEN'),'Audience preview must surface World Milestones opt-out state');
 ok(preview.includes('masteryShowcaseActionIds')&&preview.includes('No featured R50 masteries'),'Audience preview must include the selected R50 mastery showcase row');
 
-console.log('PASS: three profile tabs over one draft, instant equip with undo, locked tiles carry their source, unsafe exits guarded');
+console.log('PASS: three profile tabs over one draft, explicit equip with undo, locked tiles carry their source, unsafe exits guarded');

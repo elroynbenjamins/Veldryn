@@ -1,7 +1,7 @@
 export interface GuildPveEncounter {
  id:string;kind:'weekly'|'event';name:string;eventId?:string;startsAt:string;endsAt:string;claimEndsAt:string;
  maxHp:number;damage:number;personalDamage:number;allowanceUsed:number;contributors:number;claimed:number[];
- weeklyRewardVersion?:number;earnedMilestone?:number;rosterSize:number;personalCap:number;dailyCap:number;dailyUsed:number;eligible:boolean;attemptCap?:number;attemptsUsed?:number;pendingAttempts?:number;nextAttemptResolvesAt?:string;lastAttemptDamage?:number;lastAttemptCharacterDamage?:number;lastAttemptCompanionDamage?:number;lastAttemptCompanionId?:string;guildLevel?:number;requiredGuildLevel?:number;requiredCharacterLevel?:number;characterLevel?:number;
+ weeklyRewardVersion?:number;earnedMilestone?:number;eventCycleWeekly?:boolean;rosterSize:number;personalCap:number;dailyCap:number;dailyUsed:number;eligible:boolean;attemptCap?:number;attemptsUsed?:number;pendingAttempts?:number;nextAttemptResolvesAt?:string;lastAttemptDamage?:number;lastAttemptCharacterDamage?:number;lastAttemptCompanionDamage?:number;lastAttemptCompanionId?:string;guildLevel?:number;requiredGuildLevel?:number;requiredCharacterLevel?:number;characterLevel?:number;
 }
 
 export type GuildBossTab=GuildPveEncounter['kind'];
@@ -62,12 +62,12 @@ export function guildPvePresentation(row:Pick<GuildPveEncounter,'kind'|'name'|'e
  return {bossName:`${row.name} Vanguard`,bossTitle:row.name,summary:'Fight this seasonal threat in dedicated Guild Boss attempts.',activities:['combat'],visualKey:'default_event'};
 }
 
-export function guildPveActivitySummary(kind:GuildPveEncounter['kind'],startsAt?:string){
+export function guildPveActivitySummary(kind:GuildPveEncounter['kind'],startsAt?:string,eventCycleWeekly=false){
  return kind==='weekly'
   ? startsAt&&Date.parse(startsAt)<Date.parse('2026-11-09T00:00:00Z')
     ? 'Your boss-fight damage is your contribution. Each raid resolves after three minutes; you have three attempts for the weekly encounter.'
     : 'Three server-timed attempts each week. Raid contribution combines general combat (65%) and this boss’s role focus (35%); defence and support are stat-based estimates, not recorded heals or blocks.'
-  : 'Your boss-fight damage is your contribution. Each raid resolves after three minutes; event encounters grant three attempts per seven days, up to nine total.';
+  : eventCycleWeekly?'Three attempts per account for this weekly event boss. Each raid resolves after three minutes.':'Your boss-fight damage is your contribution. Each raid resolves after three minutes; event encounters grant three attempts per seven days, up to nine total.';
 }
 export const GUILD_PVE_ALLOWANCE=30000;
 export const GUILD_PVE_DAILY_CAP=6000;
@@ -102,5 +102,5 @@ export function guildPveView(row:GuildPveEncounter,now=Date.now()){
   attemptCap,attemptsUsed,attemptsRemaining,pendingAttempts,requiredGuildLevel,guildLevel,requiredCharacterLevel,characterLevel,
   active:started&&!ended&&!defeated,open:started&&!ended,canContribute:row.eligible&&guildLevel>=requiredGuildLevel&&(row.kind!=='event'||row.requiredCharacterLevel===undefined||row.characterLevel===undefined||characterLevel>=requiredCharacterLevel)&&pendingAttempts===0&&started&&!ended&&(attemptCap>0?attemptsRemaining>0&&!damageCapReached:dailyAllowance>0),
   status:(expired?'Expired':defeated?'Defeated':ended?'Claim rewards':!started?'Upcoming':'In progress') as 'Expired'|'Defeated'|'Claim rewards'|'Upcoming'|'In progress',
-  milestones:GUILD_PVE_MILESTONES.map(m=>({...m,gold:row.kind==='event'?m.gold:row.weeklyRewardVersion===2?(m.percent===100?1000:500):0,guildTokens:row.kind==='weekly'&&row.weeklyRewardVersion===2?(m.percent===25?5:m.percent===50?10:15):0,bank:GUILD_PVE_BANK_REWARDS[row.kind][m.percent],eventCurrency:row.kind==='event'?(m.percent===25?100:m.percent===50?200:400):0,candy:row.kind==='event'?(m.percent===100?2:1):0,candyKind:m.percent===25?'Skill' as const:m.percent===50?'Battle' as const:'Bond' as const,claimed:row.claimed.includes(m.percent),unlocked:row.damage*100>=row.maxHp*m.percent||(row.earnedMilestone??0)>=m.percent,ready:row.eligible&&started&&!expired&&(row.damage*100>=row.maxHp*m.percent||(row.earnedMilestone??0)>=m.percent)&&row.personalDamage>=GUILD_PVE_MIN_CONTRIBUTION&&!row.claimed.includes(m.percent)}))};
+  milestones:GUILD_PVE_MILESTONES.map(m=>({...m,gold:row.kind==='event'?Math.floor(m.gold/(row.eventCycleWeekly?2:1)):row.weeklyRewardVersion===2?(m.percent===100?1000:500):0,guildTokens:row.kind==='weekly'&&row.weeklyRewardVersion===2?(m.percent===25?5:m.percent===50?10:15):0,bank:row.eventCycleWeekly&&row.kind==='event'?{gold:Math.floor(GUILD_PVE_BANK_REWARDS.event[m.percent].gold/2),xp:Math.floor(GUILD_PVE_BANK_REWARDS.event[m.percent].xp/2),materials:Object.fromEntries(Object.entries(GUILD_PVE_BANK_REWARDS.event[m.percent].materials).map(([id,n])=>[id,Math.floor(n/2)]))}:GUILD_PVE_BANK_REWARDS[row.kind][m.percent],eventCurrency:row.kind==='event'?Math.floor((m.percent===25?100:m.percent===50?200:400)/(row.eventCycleWeekly?2:1)):0,candy:row.kind==='event'?Math.floor((m.percent===100?2:1)/(row.eventCycleWeekly?2:1)):0,candyKind:m.percent===25?'Skill' as const:m.percent===50?'Battle' as const:'Bond' as const,claimed:row.claimed.includes(m.percent),unlocked:row.damage*100>=row.maxHp*m.percent||(row.earnedMilestone??0)>=m.percent,ready:row.eligible&&started&&!expired&&(row.damage*100>=row.maxHp*m.percent||(row.earnedMilestone??0)>=m.percent)&&row.personalDamage>=GUILD_PVE_MIN_CONTRIBUTION&&!row.claimed.includes(m.percent)}))};
 }

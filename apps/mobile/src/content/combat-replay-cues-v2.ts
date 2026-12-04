@@ -51,8 +51,8 @@ function cueKind(e:VisualReplayEventV2):ReplayCueKindV2|undefined{
  * The caller must reset the cursor on replay replacement or lifecycle changes
  * that occurred without a projection call.
  */
-export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;focusActorId?:string;maxCues?:1|4;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
- const {encounterId,actorIds,events,serverCursorMs,foreground,focusActorId,maxCues=REPLAY_CUE_CAP_V2,previous}=input;
+export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;visibleEventCount?:number;focusActorId?:string;maxCues?:1|4;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
+ const {encounterId,actorIds,events,serverCursorMs,foreground,visibleEventCount,focusActorId,maxCues=REPLAY_CUE_CAP_V2,previous}=input;
  const empty={cursor:null,cues:[]} as const;
  if(!encounterId||!safeInt(serverCursorMs)||!Array.isArray(events)||events.length>5000||!Array.isArray(actorIds)||actorIds.length===0||actorIds.length>32)return empty;
  const actors=new Set(actorIds);
@@ -65,6 +65,7 @@ export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly 
   if(!e||!safeInt(e.atMs)||e.atMs<last)return empty;
   last=e.atMs;if(e.atMs<=serverCursorMs)count++;
  }
+ if(visibleEventCount!==undefined){if(!safeInt(visibleEventCount)||visibleEventCount>events.length)return empty;count=Math.min(count,visibleEventCount);}
  const cursor={encounterId,atMs:serverCursorMs,consumed:count,foreground};
  if(!foreground||!previous||!previous.foreground||previous.encounterId!==encounterId||!safeInt(previous.atMs)||!safeInt(previous.consumed)||previous.atMs>serverCursorMs||previous.consumed>count)return {cursor,cues:[]};
  // Only actual newly appended/crossed events, never cast starts or inferred hits.

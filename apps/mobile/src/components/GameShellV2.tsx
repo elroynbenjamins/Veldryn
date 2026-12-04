@@ -3,6 +3,9 @@ import {Keyboard,Platform,Pressable,StyleSheet,Text,View,useWindowDimensions} fr
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ThemedNavigationIcon,ThemedIcon} from './ThemedNavigationIcon';
 import {useGameTheme} from '../theme/ThemeContext';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {navigationText} from '../i18n/navigation';
+import type {NavigationBadge} from './PrimaryNavigation';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 import {spacing,touchTargetMin,typography} from '../theme/theme';
 import {PRIMARY_DESTINATIONS_V2,shellVisibilityV2,type PrimaryDestinationV2,type ShellContextV2} from '../ui/shell-directory-v2';
@@ -15,10 +18,10 @@ import type {QuickNavDestination} from '../core/quick-navigation';
 
 type Shortcut={id:QuickNavDestination;label:string;domain?:GameplayDomainV2;onPress:()=>void};
 type Activity={label:string;detail:string;domain:GameplayDomainV2;onPress:()=>void};
-type Props={routeKey?:string;reduceMotion?:boolean;hideHeader?:boolean;onBack?:()=>void;cue?:GuidanceTargetV2|null;health?:{current:number;max:number;onPress:()=>void};context:ShellContextV2;active:PrimaryDestinationV2|'Home';labelFor:(id:PrimaryDestinationV2)=>string;onNavigate:(id:PrimaryDestinationV2)=>void;environment:{label:string;onPress:()=>void};goldLabel:string;shortcuts:readonly Shortcut[];activity?:Activity;onOpenHiddenChat?:()=>void;chat?:{label:string;detail:string;onPress:()=>void};children:ReactNode;};
+type Props={routeKey?:string;reduceMotion?:boolean;hideHeader?:boolean;onBack?:()=>void;cue?:GuidanceTargetV2|null;health?:{current:number;max:number;onPress:()=>void};context:ShellContextV2;active:PrimaryDestinationV2|'Home';labelFor:(id:PrimaryDestinationV2)=>string;onNavigate:(id:PrimaryDestinationV2)=>void;environment:{label:string;onPress:()=>void};goldLabel:string;shortcuts:readonly Shortcut[];activity?:Activity;onOpenHiddenChat?:()=>void;chat?:{label:string;detail:string;onPress:()=>void};badges?:Partial<Record<PrimaryDestinationV2,NavigationBadge>>;children:ReactNode;};
 /** Private presentation only: the host supplies data and callbacks and owns scrolling. */
-export function GameShellV2({context,active,labelFor,onNavigate,environment,goldLabel,shortcuts,activity,chat,onOpenHiddenChat,children,cue,health,onBack,routeKey,reduceMotion=false,hideHeader=false}:Props){
- const C=useGameTheme(),{fontScale}=useWindowDimensions(),{bottom}=useSafeAreaInsets();
+export function GameShellV2({context,active,labelFor,onNavigate,environment,goldLabel,shortcuts,activity,chat,badges,onOpenHiddenChat,children,cue,health,onBack,routeKey,reduceMotion=false,hideHeader=false}:Props){
+ const C=useGameTheme(),{fontScale}=useWindowDimensions(),{bottom}=useSafeAreaInsets(),language=useGameLanguage();
  const [keyboardOpen,setKeyboardOpen]=useState(()=>Keyboard.isVisible());
  const systemReduced=useSystemReduceMotion(),navMeasure=usePanelWidthV2(0),shortcutMeasure=usePanelWidthV2(24);
  useEffect(()=>{const ios=Platform.OS==='ios';const shown=Keyboard.addListener(ios?'keyboardWillShow':'keyboardDidShow',()=>setKeyboardOpen(true)),hidden=Keyboard.addListener(ios?'keyboardWillHide':'keyboardDidHide',()=>setKeyboardOpen(false));return()=>{shown.remove();hidden.remove()}},[]);
@@ -37,8 +40,8 @@ export function GameShellV2({context,active,labelFor,onNavigate,environment,gold
   <View style={s.body}>{routeKey?<ScreenTransition key={routeKey} kind="primary" reduceMotion={reduceMotion||systemReduced||context==='dungeonLive'||context==='dungeonOffline'}>{children}</ScreenTransition>:children}</View>
   {policy.chat!=='none'&&chat?<Pressable accessibilityRole="button" accessibilityLabel={chat.label+'. '+chat.detail} onPress={chat.onPress} style={({pressed})=>[s.chat,{backgroundColor:C.panel,borderColor:C.line},pressed&&s.pressed]}><ThemedIcon name="chat" size={22} tint={accent('social')}/><View style={[s.flex,!large&&s.chatInline]}><Text numberOfLines={1} style={[typography.caption,{color:accent('social'),fontWeight:'700',maxWidth:'44%'}]}>{chat.label}</Text><Text numberOfLines={large?2:1} style={[typography.caption,{color:C.text,flexShrink:1}]}>{chat.detail}</Text></View><Text style={[typography.title,{color:C.text}]}>›</Text></Pressable>:null}
   {policy.navigation?<View accessibilityRole="tablist" onLayout={navMeasure.onLayout} style={[s.nav,{backgroundColor:C.navBg,borderColor:C.line}]}>
-   {PRIMARY_DESTINATIONS_V2.map(id=>{const selected=id===active;return <Pressable key={id} accessibilityRole="tab" accessibilityLabel={labelFor(id)} accessibilityState={{selected}} onPress={()=>onNavigate(id)} style={({pressed})=>[s.navItem,{width:navLayout.cellWidth},pressed&&s.pressed]}>
-    {selected?<View accessible={false} pointerEvents="none" style={[s.marker,{backgroundColor:accent(domains[id])}]}/>:null}<ThemedNavigationIcon destination={id} muted={!selected} size={26} tint={accent(domains[id])}/><Text style={[typography.caption,{textAlign:'center',color:selected?accent(domains[id]):C.muted,fontWeight:'600'}]}>{labelFor(id)}</Text></Pressable>;})}
+   {PRIMARY_DESTINATIONS_V2.map(id=>{const selected=id===active,label=labelFor(id),badge=badges?.[id],badgeLabel=badge==='dot'?navigationText(language,'new activity'):typeof badge==='number'&&badge>0?navigationText(language,'{count} notifications',{count:badge}):'';return <Pressable key={id} accessibilityRole="tab" accessibilityLabel={badgeLabel?`${label}, ${badgeLabel}`:label} accessibilityState={{selected}} onPress={()=>onNavigate(id)} style={({pressed})=>[s.navItem,{width:navLayout.cellWidth},pressed&&s.pressed]}>
+    {selected?<View accessible={false} pointerEvents="none" style={[s.marker,{backgroundColor:accent(domains[id])}]}/>:null}<View accessible={false} style={s.iconShell}><ThemedNavigationIcon destination={id} muted={!selected} size={26} tint={accent(domains[id])}/>{badge!==undefined&&badge!==0?<View accessible={false} pointerEvents="none" style={[s.badge,{borderColor:C.navBg,backgroundColor:C.notification},badge==='dot'&&s.dotBadge]}><Text style={[s.badgeText,{color:C.notificationText}]}>{badge==='dot'?'':typeof badge==='number'?(badge>99?'99+':badge):''}</Text></View>:null}</View><Text style={[typography.caption,{textAlign:'center',color:selected?accent(domains[id]):C.muted,fontWeight:'600'}]}>{label}</Text></Pressable>;})}
   </View>:null}
  </View>;
 }
@@ -49,5 +52,6 @@ const s=StyleSheet.create({
  activity:{minHeight:touchTargetMin,borderBottomWidth:1,borderLeftWidth:3,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,flexDirection:'row',alignItems:'center',gap:spacing.sm},
  body:{flex:1,minHeight:0},flex:{flex:1,minWidth:0},chatInline:{flexDirection:'row',alignItems:'center',gap:6},chat:{minHeight:touchTargetMin,paddingHorizontal:spacing.md,paddingVertical:spacing.xs,borderTopWidth:1,flexDirection:'row',alignItems:'center',gap:spacing.sm},
  nav:{flexDirection:'row',flexWrap:'wrap',borderTopWidth:1},navItem:{position:'relative',flexGrow:0,flexShrink:0,minWidth:0,minHeight:52,alignItems:'center',justifyContent:'center',paddingHorizontal:2,paddingVertical:spacing.sm,gap:2},
+ iconShell:{position:'relative',width:34,height:28,alignItems:'center',justifyContent:'center'},badge:{position:'absolute',right:-5,top:-3,minWidth:18,height:18,paddingHorizontal:3,borderRadius:9,borderWidth:2,alignItems:'center',justifyContent:'center'},dotBadge:{minWidth:10,width:10,height:10,borderRadius:5,paddingHorizontal:0,right:-2,top:0},badgeText:{fontSize:9,lineHeight:11,fontWeight:'900'},
  marker:{position:'absolute',top:0,left:8,right:8,height:3,borderBottomLeftRadius:2,borderBottomRightRadius:2},pressed:{opacity:.72}
 });

@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 /** Canonical saved-game bridge for the isolated Scouting transaction adapter.
  * Never persist the ledger's duplicated wallet/authority projections. */
 import type {GameState} from '../../apps/mobile/src/core/types';
@@ -10,7 +11,7 @@ import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {ITEMS} from '../../apps/mobile/src/content/items';
 import type {ScoutingTransactionState} from './scouting-settlement-transaction-review';
 const fail=(s:string):never=>{throw Error('scouting_save_'+s);};
-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const same=isDeepStrictEqual;
 const amount=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)return fail('invalid_amount');return n;};
 const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
 const gathered=new Set(GATHERING.map(r=>r.itemId));
@@ -30,7 +31,7 @@ export function canonicalScoutingWallet(s:GameState,gold:number){
 }
 export function loadScoutingGameReview(s:GameState,account:AccountExploration,characters:Record<string,ScoutState>,areas:Record<string,string[]>,history:ScoutingDurableHistory,walletGold:number):ScoutingTransactionState{
  const active=s.character?.id;
- if(!active||!characters[active]||s.account.longTermAccountScopeId&&s.account.longTermAccountScopeId!==account.accountId||history.version!==1)return fail('owner_mismatch');
+ if(!s.character||!active||!characters[active]||s.account.longTermAccountScopeId&&s.account.longTermAccountScopeId!==account.accountId||history.version!==1)return fail('owner_mismatch');
  const roster=[s.character,...(s.otherCharacters??[]).map(r=>r.character)];
  if(new Set(roster.map(c=>c.id)).size!==roster.length||roster.some(c=>!characters[c.id])||Object.keys(characters).length!==roster.length)return fail('roster_reconciliation_required');
  const equipped=new Set(roster.flatMap(c=>c.equippedCombatCompanionId?[c.equippedCombatCompanionId]:[]));

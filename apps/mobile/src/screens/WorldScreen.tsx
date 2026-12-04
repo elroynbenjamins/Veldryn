@@ -31,7 +31,7 @@ type Props={
   travelBusy?:boolean;
   onStartTravelObjective?:()=>unknown;
   onCancelTravelObjective?:()=>void;
-  scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
+  scoutingReview?:{state:GameState;accountId:string;nowMs:number;openRequest?:number;onGameplayRefresh?:()=>void;onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean};
 };
 
 export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegionalRewardsChanged,goalRegionId,travelObjective,travelBusy=false,onStartTravelObjective,onCancelTravelObjective,scoutingReview}:Props){
@@ -64,7 +64,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onRegional
     {travelObjective&&onStartTravelObjective&&onCancelTravelObjective?<ContextualTravelCard state={state} destination={travelObjective} busy={travelBusy} onTravel={onTravel} onStart={onStartTravelObjective} onCancel={onCancelTravelObjective}/>:null}
     {scoutingReady&&scoutingReview?<View style={s.extraWrap}>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:scoutingOpen||starterStory}} onPress={()=>setScoutingOpen(open=>!open)} disabled={starterStory} style={s.extraToggle}><View style={s.flex}><Text style={s.extraTitle}>{scoutingReviewText(language,'Exploration')}</Text><Text style={s.extraHint}>{scoutingReviewText(language,'Scouting continues while you do other activities.')}</Text></View><Text style={s.extraChevron}>{scoutingOpen||starterStory?'⌃':'⌄'}</Text></Pressable>
-      {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
+      {scoutingOpen||starterStory?<View style={s.extraContent}><ExplorationScoutingOnlineReview state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/></View>:null}
     </View>:null}
     <WorldChapterNavigator
         state={state} currentRegionId={currentId} goalRegionId={goalRegionId}

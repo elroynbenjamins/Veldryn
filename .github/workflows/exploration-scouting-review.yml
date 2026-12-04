@@ -53,6 +53,12 @@ on:
       - 'tools/verify-exploration-scouting-2-release-gate.mjs'
       - 'apps/mobile/src/components/CombatCompanionPanel.tsx'
       - 'apps/mobile/src/online/scouting-client.ts'
+      - 'apps/mobile/src/core/scouting-action-queue-review.ts'
+      - 'apps/mobile/src/components/ScoutingActionsReview.tsx'
+      - 'apps/mobile/src/i18n/scouting-actions-review.ts'
+      - 'apps/mobile/tests/scouting-action-queue-review.ts'
+      - 'apps/mobile/src/screens/CompanionsScreen.tsx'
+      - 'backend/online/scouting-settlement-transaction-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-online-review.ts'
       - 'apps/mobile/src/components/ExplorationScoutingOnlineReview.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'
@@ -120,3 +126,4 @@ jobs:
       - run: node .core-build/apps/mobile/tests/exploration-scouting-cutover-localization-achievements-review.js
 
       - run: node .core-build/apps/mobile/tests/exploration-scouting-online-review.js
+      - run: node .core-build/apps/mobile/tests/scouting-action-queue-review.js

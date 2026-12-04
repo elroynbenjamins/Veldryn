@@ -3,7 +3,7 @@
   "releaseEnabled": false,
   "recipePolicy": "one_per_item",
   "ratePolicy": "match_smithing_acquisition_and_processing_xp_per_hour",
-  "note": "Hidden launch design; existing Smithing recipes unchanged. Fibre sources are unregistered candidates. Match Smithing without mandatory combat, other crafting skills, player market or seasonal events. T4 uses Sunstone smelting benchmark until a dedicated T4 smelting formula is finalized. Prior EQ2_SOULWEAVE_CLOTH and EQ2_FROSTFLAX_WEAVE draft ingredient bills are superseded in the launch design, not additional routes.",
+  "note": "Hidden launch design; existing Smithing recipes unchanged. Fibre sources are unregistered candidates. Match Smithing without mandatory combat, other crafting skills, player market or seasonal events. T4 uses the dedicated hidden Glassbound Alloy Bar recipe; other Smithing recipes unchanged. Prior EQ2_SOULWEAVE_CLOTH and EQ2_FROSTFLAX_WEAVE draft ingredient bills are superseded in the launch design, not additional routes.",
   "tiers": [
     {
       "tier": 1,
@@ -49,7 +49,7 @@
     },
     {
       "tier": 4,
-      "smithReference": "SMELT_SUNSTONE_INGOT",
+      "smithReference": "SMELT_EQ2_GLASSBOUND_ALLOY_BAR",
       "recipeId": "WEAVE_EQ2_SOULWEAVE_CLOTH",
       "outputId": "EQ2_SOULWEAVE_CLOTH",
       "fibreId": "EQ2_SOUL_FIBRE",
@@ -121,5 +121,28 @@
     "stockedProcessingParity": true,
     "materialSourcing": "same account, no Market",
     "note": "The current hidden Dune Fibre QA pilot uses 1 unit/action and its 42-second processing fixture is intentionally not the final launch recipe. Recalibrate against measured authorized source throughput; never silently reprice an accepted job or reuse its receipt policy."
+  },
+  "t4Smithing": {
+    "id": "SMELT_EQ2_GLASSBOUND_ALLOY_BAR",
+    "outputId": "EQ2_GLASSBOUND_ALLOY_BAR",
+    "level": 34,
+    "inputs": [
+      {
+        "id": "SUNSTONE_ORE",
+        "quantity": 2
+      },
+      {
+        "id": "EQ2_GLASSBOUND_DUST",
+        "quantity": 3
+      }
+    ],
+    "outputQuantity": 1,
+    "xp": 370,
+    "seconds": 128,
+    "gold": 200,
+    "repeatableTraining": true,
+    "releaseEnabled": false,
+    "policy": "one_canonical_alloy_bar",
+    "note": "Uses existing Sunstone node baseline and hidden Glassbound Dust candidate. Supersedes historical Alloy Bar component formula; no alternative route."
   }
 }

@@ -230,7 +230,13 @@
         "skill": "mining",
         "location": "Buried Observatory",
         "level": 36,
-        "note": "Mineral fines from a verified independent gathering node; no mandatory rare combat grind."
+        "note": "Mineral fines from a verified independent gathering node; no mandatory rare combat grind.",
+        "entryCandidate": {
+          "level": 34,
+          "legacyNode": "EQ2_GLASSBOUND_DUST_SEAM",
+          "note": "Exact hidden targeted mining candidate, not an existing live node or grant."
+        },
+        "candidateNodeId": "EQ2_GLASSBOUND_DUST_SEAM"
       }
     },
     {
@@ -459,12 +465,12 @@
       "skill": "smithing",
       "tier": 4,
       "inputs": {
-        "SUNSTONE_INGOT": 2,
-        "EQ2_GLASSBOUND_DUST": 1,
-        "AMBERGLASS": 1
+        "SUNSTONE_ORE": 2,
+        "EQ2_GLASSBOUND_DUST": 3
       },
       "output": 1,
-      "status": "proposed_revision_of_prior_draft"
+      "status": "proposed_revision_of_prior_draft",
+      "trainingRecipeId": "SMELT_EQ2_GLASSBOUND_ALLOY_BAR"
     },
     {
       "id": "EQ2_GLASSBOUND_RIVETS",

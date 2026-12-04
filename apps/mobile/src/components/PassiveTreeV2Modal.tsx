@@ -179,7 +179,7 @@ export function PassiveTreeV2Modal({visible,tree,onClose,onMutate,onRefresh}:Pro
     <Text style={s.flexText}>Current passive bonuses</Text>
     {tree.effects.length?tree.effects.map(e=><View key={e.stat} style={s.listRow}><View style={[s.statGlyph,{borderColor:C.lineStrong}]}><Text style={[s.glyphText,{color:passiveStatStyleV2(e.stat,C.dark).color}]}>{passiveStatStyleV2(e.stat,C.dark).glyph}</Text></View><Text style={[s.flexText,s.flex]}>{e.label}</Text><Text style={s.stat}>{value(e)}</Text></View>):<Text style={s.muted}>No passive stats allocated yet.</Text>}
    </ScrollView>}
-   <ScrollView style={[s.footerScroll,compact&&s.footerCompact,{maxHeight:layout.treeFooterMaxHeight}]} contentContainerStyle={s.footer} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+   <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={[s.footerScroll,compact&&s.footerCompact,{maxHeight:layout.treeFooterMaxHeight}]} contentContainerStyle={s.footer} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
     {tree.busy?<Text style={s.warning}>Locked during combat.</Text>:null}
     {!onMutate?<Text style={s.muted}>Read-only preview.</Text>:null}
     {awaitingRevision!==null&&!error?<View style={s.row}><Text accessibilityLiveRegion="polite" style={[s.muted,s.flex]}>Updating tree…</Text>{onRefresh?<GameButton compact title="Refresh" disabled={pending} onPress={refresh}/>:null}</View>:null}

@@ -78,3 +78,43 @@ export function coreRollCandidateConsistent(r:CoreRollCandidate,i:CoreRollIdenti
   return a.percent>=round(min+(max-min)*b.low)&&a.percent<=round(min+(max-min)*b.high)&&a.grade===grade(a.percent,min,max);
  });
 }
+
+/** Next launch candidate. V1 rolls and their deterministic draw order remain
+ * immutable. This separate version has one Speed and one Ability Power roll.
+ * The current pinned catalogue remains V1; the V2 receipt is QA-only until a
+ * separately versioned catalogue and persistence policy are approved. */
+export const SIMPLIFIED_CORE_ROLL_VERSION='eq2-core-roll-candidate-v2' as const;
+export type SimplifiedCoreAffixId=Exclude<CoreAffixId,'haste_pp'|'ability_damage_pct'|'forge_healing_power_pct'>|'speed_pp'|'ability_power_pct';
+export const SIMPLIFIED_CORE_AFFIXES=Object.freeze(CORE_AFFIXES.filter(a=>a.id!=='forge_healing_power_pct').map(a=>Object.freeze({
+ ...a,id:(a.id==='haste_pp'?'speed_pp':a.id==='ability_damage_pct'?'ability_power_pct':a.id) as SimplifiedCoreAffixId
+})));
+export interface SimplifiedCoreRollCandidate extends Omit<CoreRollCandidate,'version'|'affixes'>{
+ version:typeof SIMPLIFIED_CORE_ROLL_VERSION;
+ affixes:readonly {id:SimplifiedCoreAffixId;unit:Unit;percent:number;grade:number}[];
+}
+export function previewSimplifiedCoreRoll(i:CoreRollIdentity,rng:(max:number)=>number):SimplifiedCoreRollCandidate{
+ if(!identity(i)||typeof rng!=='function')return fail('invalid_identity');
+ const band=coreRarityAt(take(rng,1000000)),q=Math.min(100,Math.floor(Math.pow(take(rng,1000000)/1000000,1.25)*101));
+ const remaining=[...SIMPLIFIED_CORE_AFFIXES],affixes:SimplifiedCoreRollCandidate['affixes'][number][]=[];
+ const count=i.tier>=3?band.affixesHighTier:band.affixesLowTier;
+ for(let n=0;n<count;n++){
+  const [a]=remaining.splice(take(rng,remaining.length),1);
+  const [min,max]=a.ranges[i.tier-1];
+  const percent=round(min+(max-min)*(band.low+(band.high-band.low)*take(rng,10001)/10000));
+  affixes.push({id:a.id,unit:a.unit,percent,grade:grade(percent,min,max)});
+ }
+ return {...i,version:SIMPLIFIED_CORE_ROLL_VERSION,rarity:band.rarity,quality:q,baseStatMultiplier:multipliers[band.rarity]*coreQualityMultiplier(q),affixes,mayMint:false,mayEquip:false,combatReady:false};
+}
+/** A mathematical projection to existing internal engine IDs, not a migrated
+ * or authorized V1 receipt. One source maps to exactly one representative. */
+export function simplifiedInternalAffixId(id:SimplifiedCoreAffixId):CoreAffixId{
+ return id==='speed_pp'?'haste_pp':id==='ability_power_pct'?'ability_damage_pct':id;
+}
+export function simplifiedCoreRollCandidateConsistent(r:SimplifiedCoreRollCandidate,i:CoreRollIdentity){
+ if(!r||r.version!==SIMPLIFIED_CORE_ROLL_VERSION||!Array.isArray(r.affixes)||
+  r.affixes.some(a=>!a||!SIMPLIFIED_CORE_AFFIXES.some(d=>d.id===a.id)))return false;
+ // Both policies intentionally retain the representative ranges, grades,
+ // rarity and quality. Reuse mathematical V1 checks only after V2 identity.
+ return coreRollCandidateConsistent({...r,version:CORE_ROLL_VERSION,
+  affixes:r.affixes.map(a=>({...a,id:simplifiedInternalAffixId(a.id)}))},i);
+}

@@ -99,3 +99,41 @@ Focused execution of fetched pure source with TypeScript annotations removed:
 96 geometry combinations, 480 portrait endpoints, 13 dungeon prefix checks,
 8 boss warning checks and 11 feedback formatting checks passed. This is not
 a full TypeScript compilation, native rendering test or CI result.
+
+
+## Nonpaying group engine review
+
+- `reviewGuildOwnedCombatV2` rehearses a new one-to-three character guild
+  encounter with one account, fixed tank/damage/support order, unique character
+  and actor identities, distinct equipped copies and a frozen combat digest.
+  It requires a privileged verifier callback and executes the same private
+  engine twice under the existing verified equipment-trait authority. The
+  supplied callback is NOT a deployed database ownership verifier. The boss
+  input and combat duration are review inputs; no new balance curve is approved.
+  This does not consume an attempt, apply shared guild damage or award anything.
+- `reviewPartyEventVisualReplayV2` uses the existing V96 two-run review
+  and V95 audit parity checks. Its separate display-only return leaves the V96
+  envelope and V97 ledger untouched. No new public route is exposed.
+- `projectGroupVisualReviewV2` returns encounter-local aliases, class/role
+  presentation metadata, recorded positive outcomes and actual final engine HP
+  and shield state. It hashes bounded event chunks. Raw account, character,
+  equipment, input, seed and contribution data are not included. It is not a
+  certificate or independently authorized public response.
+- `GroupVisualReviewPanelV2` validates the expected encounter/revision,
+  roster, event order and final state before rendering the existing formation.
+  Its inspection modal shows final known values only; intermediate HP/shields
+  and status snapshots are absent, not reconstructed from damage events.
+  The panel is not yet mounted in a real authorized host. Profile icon and
+  relationship attachment from a trusted public roster remains to be wired.
+- Elemental pixel run arrays for all 18 frames are immutable and precomputed;
+  actor and card state lookups use memoized maps in the shared renderer.
+  No additional timers, network calls or new assets.
+
+Focused direct execution of fetched mobile logic with type annotations removed
+passed six supported group roster fixtures, nine invalid-payload checks, and
+18 immutable frame cache checks. Added engine regressions to the existing
+hidden party event workflow test file. These engine regressions, full TS
+compilation, native rendering and physical device checks still require CI.
+Actual guild attempt reservation, independently persisted ownership/boss kit,
+authoritative snapshot delivery, production social identity attachment and
+reward settlement remain separate release gates.

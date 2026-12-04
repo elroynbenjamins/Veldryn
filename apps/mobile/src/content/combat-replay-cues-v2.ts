@@ -10,6 +10,24 @@ export interface VisualReplayEventV2{
 export interface VisualReplayCursorV2{readonly encounterId:string;readonly atMs:number;readonly consumed:number;readonly foreground:boolean}
 export type ReplayCueKindV2='hit'|'critical'|'miss'|'heal'|'shield'|'periodic_damage'|'periodic_heal'|'passive'|'capstone';
 export interface ReplayCueV2{readonly index:number;readonly atMs:number;readonly actorId:string;readonly targetId?:string;readonly abilityId?:string;readonly kind:ReplayCueKindV2;readonly amount?:number;readonly damageType?:ReplayDamageTypeV2}
+/** Prepared immutable review timeline. Created once per immutable input
+ * revision; copied so a caller cannot mutate validated ordering afterwards. */
+const preparedTimelines=new WeakSet<readonly VisualReplayEventV2[]>();
+export function prepareReplayTimelineV2(events:readonly VisualReplayEventV2[]):readonly VisualReplayEventV2[]|null{
+ if(!Array.isArray(events)||events.length>5000)return null;
+ let last=-1;
+ const copy:VisualReplayEventV2[]=[];
+ for(const e of events){
+  if(!e||!Number.isSafeInteger(e.atMs)||e.atMs<0||e.atMs<last)return null;
+  last=e.atMs;copy.push(Object.freeze({atMs:e.atMs,type:e.type,actorId:e.actorId,targetId:e.targetId,abilityId:e.abilityId,amount:e.amount,critical:e.critical,damageType:e.damageType}));
+ }
+ const frozen=Object.freeze(copy);preparedTimelines.add(frozen);return frozen;
+}
+function upperBound(events:readonly VisualReplayEventV2[],atMs:number){
+ let lo=0,hi=events.length;
+ while(lo<hi){const mid=lo+Math.floor((hi-lo)/2);if(events[mid].atMs<=atMs)lo=mid+1;else hi=mid;}
+ return lo;
+}
 export const REPLAY_CUE_CAP_V2=4;
 export const REPLAY_CUE_FRESH_MS_V2=750;
 const safeInt=(n:number)=>Number.isSafeInteger(n)&&n>=0;
@@ -41,7 +59,9 @@ export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly 
  if((maxCues!==1&&maxCues!==4)||focusActorId!==undefined&&!actors.has(focusActorId))return empty;
  if(actors.size!==actorIds.length||actorIds.some(id=>typeof id!=='string'||!id))return empty;
  let count=0,last=-1;
- for(const e of events){
+ const prepared=preparedTimelines.has(events);
+ if(prepared)count=upperBound(events,serverCursorMs);
+ else for(const e of events){
   if(!e||!safeInt(e.atMs)||e.atMs<last)return empty;
   last=e.atMs;if(e.atMs<=serverCursorMs)count++;
  }
@@ -49,7 +69,8 @@ export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly 
  if(!foreground||!previous||!previous.foreground||previous.encounterId!==encounterId||!safeInt(previous.atMs)||!safeInt(previous.consumed)||previous.atMs>serverCursorMs||previous.consumed>count)return {cursor,cues:[]};
  // Only actual newly appended/crossed events, never cast starts or inferred hits.
  const cues:ReplayCueV2[]=[];
- for(let index=previous.consumed;index<count;index++){
+ const start=prepared?Math.max(previous.consumed,upperBound(events,Math.max(previous.atMs,serverCursorMs-REPLAY_CUE_FRESH_MS_V2)-1)):previous.consumed;
+ for(let index=start;index<count;index++){
   const e=events[index];
   if(e.atMs<previous.atMs||serverCursorMs-e.atMs>REPLAY_CUE_FRESH_MS_V2||!e.actorId||!actors.has(e.actorId)||e.targetId&&!actors.has(e.targetId))continue;
   const kind=cueKind(e);

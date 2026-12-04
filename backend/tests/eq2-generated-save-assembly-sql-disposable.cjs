@@ -338,7 +338,7 @@ async function main(){
    }};
    const project=port=>projectSaveCharacterStatsQA(db,catalogue,p,key,{classPolicy},policy,{audit,ceilings},port);
    const combined=await project(sourcePort),r5=n=>Math.round(n*100000)/100000;
-   assert.deepEqual(combined.supplemental,{choiceRevision:3,gemRevision:2});
+   assert.deepEqual(combined.supplemental,{choiceRevision:3,gemRevision:2,companionRevision:null});
    assert.equal(combined.values.speed,r5(equipped.values.speed+.016+(nodes.hasteBps??0)/10000+(nodes.evasionFlat??0)/1400));
    assert.equal(combined.values.abilityPower,r5(equipped.values.abilityPower+((nodes.healingPowerBps??0)+(nodes.shieldStrengthBps??0))/10000));
    assert(combined.excluded.includes('effect_gem_triggers'));assert(!combined.excluded.includes('gems'));assert(!combined.excluded.includes('choice_nodes'));
@@ -346,11 +346,30 @@ async function main(){
    await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await sourcePort.read(tx,scope);return {...a,choice:{...a.choice,verify:()=>false}};}}),/stat_preview_unverified/);
    await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await sourcePort.read(tx,scope);return {...a,gems:{...a.gems,characterId:'QA_FOREIGN'}};}}),/simplified_core_gem_qa_scope/);
    assert.deepEqual(await read(),wornBefore);
+   const companionPort=progress=>({read:async(tx,scope)=>{
+    const original=await sourcePort.read(tx,scope);
+    return {...original,companion:{source:{...p,revision:4,equippedCompanionId:progress?.companionId??null,ownedCompanionIds:progress?[progress.companionId]:[],busyCompanionIds:[],progress},verify:digest=>/^[a-f0-9]{64}$/.test(digest)}};
+   }});
+   const emptyCompanion=await project(companionPort(null));
+   assert.deepEqual(emptyCompanion.values,combined.values);
+   assert.deepEqual(emptyCompanion.companionDetails,{companionId:null,speedDelta:0,defenseDelta:0});
+   assert.equal(emptyCompanion.supplemental.companionRevision,4);
+   const wisp={companionId:'UNIT_005',level:10,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false};
+   await assert.rejects(()=>project(companionPort(wisp)),/companion_selection_mismatch/);
+   const withCompanion=structuredClone(worn);withCompanion.character.equippedCombatCompanionId=wisp.companionId;
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(withCompanion)]);
+   const companionBefore=await read(),assisted=await project(companionPort(wisp));
+   assert.equal(assisted.values.speed,r5(combined.values.speed+.015));
+   assert.equal(assisted.values.abilityPower,combined.values.abilityPower);
+   assert.deepEqual(assisted.companionDetails,{companionId:wisp.companionId,speedDelta:.015,defenseDelta:0});
+   assert(assisted.excluded.includes('companion_active_assists'));assert(!assisted.excluded.includes('companions'));
+   await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await companionPort(wisp).read(tx,scope);return {...a,companion:{...a.companion,source:{...a.companion.source,busyCompanionIds:[wisp.companionId]}}};}}),/companion_busy/);
+   assert.deepEqual(await read(),companionBefore);
    await q("update eq2_save_qa.equipment_copies set location='inventory' where candidate_id=$1",[choice.instanceId]);
 
    await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
    assert.deepEqual(await read(),beforeProjection);
-   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,releaseEnabled:false};
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,companionCurrentCharacterProjection:true,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;
   }

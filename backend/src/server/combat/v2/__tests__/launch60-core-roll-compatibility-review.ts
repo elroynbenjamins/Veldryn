@@ -135,6 +135,17 @@ for(const j of scope){
   assert.deepEqual({haste:out.actor.stats.haste,evasionPp:effects.evasionPp},simplifiedSpeedProjectionQA(Math.round(expectedSpeed*100000)/100000));
   assert.equal(out.sources.length,1+c.template.innate.length);
   assert.deepEqual(out,compile());assert.throws(()=>compile({...principal,accountId:'QA_FOREIGN'}),/simplified_core_qa_custody/);
+  if(!c.terms.blueprintRequired&&index===0&&rarity==='common'){
+   const rules=[{thresholdId:'eq2_t5_whitefang:2',stat:'speed' as const,value:.03},{thresholdId:'eq2_t5_nightglass:2',stat:'abilityPower' as const,value:.03}];
+   // Isolate typed arithmetic, not set membership authorization: the
+   // saved set audit tests separately verify actual threshold crossings.
+   const withSet=(bonuses:typeof rules)=>compileVerifiedSimplifiedCoreAffixesQA(actor,principal,selected,id=>simplifiedCatalogue.lookup(id),id=>id===receipt.candidateId?receipt:undefined,policy,bonuses);
+   const boosted=withSet(rules);
+   assert.equal(boosted.actor.stats.haste,simplifiedSpeedProjectionQA(expectedSpeed+.03).haste);
+   assert.equal(boosted.actor.combatV2!.equipmentEffects!.abilityDamagePct,Math.round((expectedPower+.03)*100000)/100000);
+   assert.equal(boosted.actor.combatV2!.equipmentEffects!.forgeHealingPowerPct,boosted.actor.combatV2!.equipmentEffects!.abilityDamagePct);
+   assert.throws(()=>withSet([...rules,rules[0]]),/simplified_core_qa_set_bonus/);
+  }
   simplifiedCases++;if(c.terms.blueprintRequired)simplifiedRareCases++;
  }
 }

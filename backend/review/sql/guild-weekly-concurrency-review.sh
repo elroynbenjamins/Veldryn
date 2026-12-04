@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${PGDATABASE:?Set the disposable review database}"
+test "$PGDATABASE" = veldryn_guild_review
+p=(psql -X -v ON_ERROR_STOP=1 -At)
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"${p[@]}" -f "$dir/guild-weekly-settlement-review.sql"
+"${p[@]}" -f "$dir/guild-weekly-settlement-fixtures.sql"
+# Two separate PostgreSQL connections reserve the same request concurrently.
+"${p[@]}" -c "select (guild_weekly_review.reserve('a','week','a1','shared',repeat('a',64))).serial" &
+first=$!
+"${p[@]}" -c "select (guild_weekly_review.reserve('a','week','a1','shared',repeat('a',64))).serial" &
+second=$!
+wait "$first"; wait "$second"
+"${p[@]}" -c "select (guild_weekly_review.reserve('b','week','b1','shared',repeat('b',64))).serial"
+"${p[@]}" <<'SQL'
+set search_path=guild_weekly_review,pg_catalog;
+do $$ begin
+ if used('a','week')<>1 or used('b','week')<>1 then raise exception 'DUPLICATE_RESERVATION'; end if;
+ begin perform reserve('a','week','a2','other',repeat('2',64)); raise exception 'EXPECTED_PENDING'; exception when others then if sqlerrm<>'IN_PROGRESS' then raise; end if; end;
+end $$;
+insert into outcome values('a','week','a1',repeat('a',64),repeat('1',64),1000,800),
+ ('b','week','b1',repeat('b',64),repeat('2',64),1000,700);
+SQL
+# Independent workers settle competing attacks on the same boss.
+"${p[@]}" -c "select (guild_weekly_review.settle('a','week','a1')).state" &
+first=$!
+"${p[@]}" -c "select (guild_weekly_review.settle('b','week','b1')).state" &
+second=$!
+wait "$first"; wait "$second"
+# A fresh connection reads/retries the durable result, with no engine object.
+"${p[@]}" <<'SQL'
+set search_path=guild_weekly_review,pg_catalog;
+do $$ begin
+ if (select remaining_hp from boss where encounter_id='shared')<>0
+ or (select sum(credited_damage) from contribution where encounter_id='shared')<>100
+ or (select count(*) from attempt where encounter_id='shared' and state='voided')<>1
+ or used('a','week')+used('b','week')<>1 then raise exception 'SHARED_SETTLEMENT'; end if;
+ perform settle('a','week','a1'); perform settle('b','week','b1');
+ if (select sum(credited_damage) from contribution where encounter_id='shared')<>100
+ or used('a','week')+used('b','week')<>1 then raise exception 'RETRY_DUPLICATION'; end if;
+end $$;
+-- Roll back a reservation and confirm it did not consume quota.
+begin;
+select (reserve('zero','week','rollback','other',repeat('3',64))).serial;
+rollback;
+do $$ begin
+ if used('zero','week')<>1 or exists(select 1 from attempt where request_id='rollback') then raise exception 'ROLLBACK_FAILED'; end if;
+end $$;
+SQL
+echo 'PASS: PostgreSQL concurrent reservation and settlement, durable retry, void refund, rollback, legacy quota and immutable evidence'

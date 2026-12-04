@@ -261,7 +261,7 @@ async function main(){
   const policy={limits:Object.fromEntries(Object.keys(EQUIPMENT_AFFIXES_V2).map(id=>[id,{min:0,max:1}])),countsByTierRarity:Object.fromEntries([1,2,3,4,5].flatMap(t=>CORE_RARITY_BANDS.map(b=>['T'+t+':'+b.rarity,t>=3?b.affixesHighTier:b.affixesLowTier]))),maxFinalHaste:1,maxFinalCritChance:1,maxFinalCritMultiplier:10,maxAdvancedEffects:{accuracyPp:1,evasionPp:1,penetrationPp:1,wardPp:1,shieldStrengthPct:1,hexPotencyPct:1,abilityDamagePct:1,forgeHealingPowerPct:1,tenacityPp:0}};
   const beforeProjection=await read();
   const projection=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy);
-  assert.equal(projection.status,'base_and_affix_projection');assert.equal(projection.stats.length,simplified?6:9);assert.equal(projection.combatPowerDelta,null);
+  assert.equal(projection.status,'base_and_affix_projection');assert.equal(projection.stats.length,simplified?5:9);assert.equal(projection.combatPowerDelta,null);
   assert.deepEqual(await read(),beforeProjection);
   const exact=JSON.parse((await q('select exact_text from eq2_save_qa.equipment_copies where candidate_id=$1',[choice.instanceId])).rows[0].exact_text);
   // No attack affix in core rolls: exact stored attack added only once.
@@ -270,6 +270,10 @@ async function main(){
   await assert.rejects(()=>projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,{...baseline,actor:{...baseline.actor,tags:[...baseline.actor.tags,'combat-v2-gear-base-resolved']}},policy),/baseline_mismatch/);
   if(simplified){
    assert.equal(exact.rollVersion,rollVersion);
+   assert.equal(projection.statPolicy,rollVersion);
+   assert.equal(projection.stats.length+projection.effects.length,10);
+   assert.equal(new Set([...projection.stats,...projection.effects].map(r=>r.stat)).size,10);
+   assert(!projection.stats.some(r=>r.stat==='accuracy'));
    assert.equal(projection.effects.filter(r=>r.stat==='speed').length,1);
    assert.equal(projection.effects.filter(r=>r.stat==='abilityPower').length,1);
    assert(![...projection.stats,...projection.effects].some(r=>['haste','evasion','evasionPp','healingPower','abilityDamagePct','forgeHealingPowerPct'].includes(r.stat)));

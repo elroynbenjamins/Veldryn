@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
-import {ActivityIndicator,AppState,Image,ImageBackground,Pressable,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {ActivityIndicator,AppState,Image,ImageBackground,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useSocialText,socialLabel} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import {classIconArtwork} from '../theme/character-assets';
 import {companionArtSource} from '../theme/companion-art';
+import {guildRaidBossArtwork} from '../theme/guild-raid-art';
 import {GameButton} from './GameButton';
 import {GuildRaidTheater} from './GuildRaidTheater';
 import {UiIcon} from './UiIcon';
@@ -15,10 +16,6 @@ import type {EventReward} from '../content/live-events';
 import type {GameState} from '../core/types';
 import {itemDef} from '../content/items';
 
-const bossArt:Record<ReturnType<typeof guildPvePresentation>['visualKey'],ImageSourcePropType>={
- treant:require('../../assets/monsters/ancient_treant.webp'),fallen_knight:require('../../assets/monsters/fallen_knight.webp'),forest_troll:require('../../assets/monsters/forest_troll.webp'),veilbreak:require('../../assets/monsters/oathglass_revenant.webp'),
- guild_fallen_oathbreaker:require('../../assets/guild-bosses/fallen_oathbreaker.webp'),guild_granite_moss_troll:require('../../assets/guild-bosses/granite_moss_troll.webp'),guild_veilbound_revenant:require('../../assets/guild-bosses/veilbound_revenant.webp'),harvestwake:require('../../assets/events/harvestwake/guardian-master-v2.webp'),merchant_guild:require('../../assets/monsters/oathbound_squire.webp'),frostfall:require('../../assets/event_collectibles/frostfall_festival/companions/EVT_UNIT_009_Frostbell_Herald.png'),default_event:require('../../assets/monsters/oathglass_revenant.webp'),
-};
 const forestStage=require('../../assets/card-backgrounds/forest_sanctum_wide_v2.webp');
 const ruinsStage=require('../../assets/card-backgrounds/veilbreak_wide_v2.webp');
 const harvestStage=require('../../assets/card-backgrounds/harvestwake_wide_v2.webp');
@@ -51,18 +48,18 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
  },[pending]);
  const beginAttempt=()=>{watchAfterStart.current=true;return onAttempt?.();};
  const openTheater=()=>{watchAfterStart.current=false;setSummaryOpen(true);};
- const actionLabel=busy?st('Please wait…'):pending?st('Watch'):locked?st('Requires Guild Level {level}',{level:view.requiredGuildLevel}):characterLocked?st('Requires level {level}',{level:10}):!row.eligible?st('Next encounter'):!view.open?st(view.status):view.attemptsRemaining===0&&view.attemptCap>0?st('No attempts remaining'):st('Begin 3-minute attempt');
+ const actionLabel=busy?st('Please wait…'):pending?st('Watch'):locked?st('Requires Guild Level {level}',{level:view.requiredGuildLevel}):characterLocked?st('Requires level {level}',{level:10}):!row.eligible?st('Next encounter'):!view.open?st(view.status):view.damageCapReached?st('Contribution limit reached'):view.attemptsRemaining===0&&view.attemptCap>0?st('No attempts remaining'):st('Begin 3-minute attempt');
  return <View style={[s.encounter,{backgroundColor:C.panel,borderColor:C.line}]}>
   <ImageBackground source={stage} fadeDuration={0} resizeMode="cover" style={s.hero} imageStyle={s.backdrop}>
    <View style={s.heroShade}/><View style={s.heroTop}><Text style={[s.kicker,{color:'#e7dfce'}]}>{st(row.kind==='event'?'EVENT BOSS':'WEEKLY BOSS')}</Text><View style={s.duration}><Text style={s.durationText}>{st('3-minute attempt')}</Text></View></View>
-   <Image accessible={false} source={bossArt[presentation.visualKey]} fadeDuration={0} resizeMode="contain" style={s.bossArt}/>
+   <Image accessible={false} source={guildRaidBossArtwork[presentation.visualKey]} fadeDuration={0} resizeMode="contain" style={s.bossArt}/>
    <View style={s.heroCopy}><Text style={s.bossTitle}>{presentation.bossTitle}</Text><Text accessibilityRole="header" style={s.bossName}>{presentation.bossName}</Text></View>
   </ImageBackground>
   <View style={s.body}>
    <View style={s.row}><Text style={[s.kicker,{color:accent}]}>{st(view.status)}</Text><Text style={[s.meta,{color:C.muted}]}>{st(view.open?'Ends {date}':'Claim by {date}',{date:endDate})}</Text></View>
    <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(100-view.percent),text:`${n(view.remaining)} / ${n(row.maxHp)} HP`}} style={[s.track,{backgroundColor:C.panel2}]}><View style={{height:'100%',width:`${100-view.percent}%`,backgroundColor:accent}}/></View>
    <View style={[s.row,compact&&s.stack]}><Text style={[s.meta,{color:C.text}]}>{n(view.remaining)} / {n(row.maxHp)} HP</Text><Text style={[s.meta,{color:C.muted}]}>{st('{count} contributors',{count:n(row.contributors)})} · {st(row.kind==='weekly'?'Guild progress: {percent}%':'Guild damage: {percent}%',{percent:Math.round(view.percent)})}</Text></View>
-   <View style={[s.personal,{borderColor:C.line}]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Your contribution')}</Text><Text style={[s.value,{color:C.text}]}>{n(row.personalDamage)} <Text style={s.unit}>{st(row.kind==='weekly'?'Contribution':'Damage')}</Text></Text></View><View style={s.attempts}><Text style={[s.meta,{color:C.muted}]}>{st('Attempts remaining')}</Text><Text style={[s.value,{color:accent}]}>{view.attemptsRemaining} <Text style={[s.unit,{color:C.muted}]}>/ {view.attemptCap}</Text></Text></View></View>
+   <View style={[s.personal,{borderColor:C.line}]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Your contribution')}</Text><Text style={[s.value,{color:C.text}]}>{n(row.personalDamage)}{view.eventDamageCap!==undefined?` / ${n(view.eventDamageCap)}`:''} <Text style={s.unit}>{st(row.kind==='weekly'?'Contribution':'Damage')}</Text></Text></View><View style={s.attempts}><Text style={[s.meta,{color:C.muted}]}>{st('Attempts remaining')}</Text><Text style={[s.value,{color:accent}]}>{view.attemptsRemaining} <Text style={[s.unit,{color:C.muted}]}>/ {view.attemptCap}</Text></Text></View></View>
    {presentation.focusRole?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:accent}]}>{st('{role} focus',{role:st(presentation.focusRole)})} · {st('65% general / 35% focus')}</Text><Text style={[s.detail,{color:C.muted}]}>{socialLabel(language,presentation.focusDescription??'')}</Text></View>:null}
    {pending?<View style={[s.pending,{backgroundColor:C.panel2}]}><ActivityIndicator size="small" color={accent}/><Text style={[s.detail,s.flex,{color:C.text}]}><RaidCountdown resolvesAt={row.nextAttemptResolvesAt}/></Text><GameButton compact tone="secondary" title={st('Watch')} onPress={openTheater}/></View>:null}
    {!pending?<GameButton title={actionLabel} loading={busy} disabled={busy||characterLocked||!view.canContribute||!onAttempt} onPress={beginAttempt}/>:null}
@@ -85,7 +82,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    {detailsOpen?<View style={s.details}><Text style={[s.detail,{color:C.muted}]}>{presentation.summary}</Text>{presentation.mechanicName?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:C.text}]}>{presentation.mechanicName}</Text><Text style={[s.detail,{color:C.muted}]}>{presentation.mechanicSummary}</Text></View>:null}<Text style={[s.detail,{color:C.muted}]}>{guildPveActivitySummary(row.kind,row.startsAt)}</Text><Text style={[s.meta,{color:C.muted}]}>{st('Difficulty: {count}-member bracket',{count:row.rosterSize})}</Text></View>:null}
    {guildRewards.length?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:C.special}]}><Text style={[s.kicker,{color:C.special}]}>{st('Guild event cosmetics')}</Text>{guildRewards.map(reward=><Text key={reward.id} style={[s.partyName,{color:C.text}]}>{reward.name}</Text>)}</View>:null}
   </View>
-  {summaryOpen?<GuildRaidTheater row={row} state={state} language={language} numberMode={numberMode} stageArt={stage} bossArt={bossArt[presentation.visualKey]} onClose={()=>setSummaryOpen(false)} onRefresh={onRefresh}/>:null}
+  {summaryOpen?<GuildRaidTheater row={row} state={state} language={language} numberMode={numberMode} stageArt={stage} bossArt={guildRaidBossArtwork[presentation.visualKey]} onClose={()=>setSummaryOpen(false)} onRefresh={onRefresh}/>:null}
  </View>;
 }
 const s=StyleSheet.create({

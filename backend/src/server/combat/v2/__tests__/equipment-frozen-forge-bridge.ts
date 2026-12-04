@@ -5,7 +5,7 @@
 import {strict as assert} from 'node:assert';
 import {reviewFrozenForgeSocketsV2,FORGE_SOCKET_MECHANICS_REVIEW_V2,type ForgeSocketReviewPolicyV2} from '../frozen-forge-socket-review';
 import {inspectSocketStackingCapReviewV2,SOCKET_CAP_DIMINISHING_V2,SOCKET_CAP_GENTLE_V2,diminishingSocketContributionV2,type SocketStackLaneV2} from '../socket-stacking-cap-review';
-import {reviewUtilityGemSemanticsV2,UTILITY_GEM_REVIEW_V2} from '../socket-utility-gem-review';
+import {reviewUtilityGemSemanticsV2,reviewSimplifiedSocketSourcesQA,UTILITY_GEM_REVIEW_V2} from '../socket-utility-gem-review';
 import {reviewEffectGemResonanceV2,EFFECT_RESONANCE_REVIEW_V2} from '../effect-gem-resonance-review';
 import {runEffectTriggerBoundaryReviewV2} from './effect-gem-trigger-review';
 import {inspectEffectGemInteractionsV2,EFFECT_INTERACTION_REVIEW_V2,type EffectInteractionActionV2} from '../effect-gem-interaction-review';
@@ -1707,6 +1707,16 @@ function makeV21Loadout(classId:ClassIdV2,specIndex:0|1,targetTier:1|2|3|4,targe
    const continuous=inspectSocketStackingCapReviewV2(out,SOCKET_CAP_DIMINISHING_V2);
    const gentle=inspectSocketStackingCapReviewV2(out,SOCKET_CAP_GENTLE_V2);
    const utility=reviewUtilityGemSemanticsV2(out);
+   const simple=reviewSimplifiedSocketSourcesQA(out,{speed:.10,abilityPower:.10});
+   assert.equal(simple.sourceDigest,out.digest);
+   assert.equal(simple.releaseEnabled,false);
+   assert.equal(simple.derivedOutput.abilityDamagePct,simple.derivedOutput.forgeHealingPowerPct);
+   assert.equal(simple.retired.length,out.gemSources.filter(g=>g.gemId.startsWith('gem:stat_elusive:')).length);
+   assert.ok(simple.sources.every(g=>!['power','haste_pp','evasion_pp','potency','ability_damage_pct','forge_healing_power_pct'].includes(g.stat)));
+   assert.ok(Math.abs(simple.speed.raw-(.10+(simple.totals.speed_pp??0)))<1e-8);
+   assert.ok(Math.abs(simple.abilityPower-(.10+(simple.totals.ability_power_pct??0)))<1e-8);
+   assert.ok(Math.abs(simple.speed.evasionPp-simple.speed.haste*.25)<.00001);
+
    assert.equal(utility.sourceDigest,out.digest);
    assert.equal(utility.version,UTILITY_GEM_REVIEW_V2);
    assert.equal(utility.canExecuteCombat,false);assert.equal(utility.cpApproved,false);assert.equal(utility.releaseEnabled,false);

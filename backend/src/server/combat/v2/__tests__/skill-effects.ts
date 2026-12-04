@@ -65,6 +65,22 @@ for(const classId of Object.keys(CLASS_NAMES_V2) as ClassIdV2[]){
     ...data,selected:{...selection,specializationId:specializations[1].id},
   });
   assert.notDeepEqual({stats:second.stats,abilities:second.abilities},{stats:upgraded.stats,abilities:upgraded.abilities},'each specialization changes computed combat output');
+  // Permanent class/talent Speed uses a separate opt-in source, not a
+  // second haste/evasion bonus. All authored ability effects stay intact.
+  for(const spec of specializations){
+    const baseActor={...actor,id:'QA_PLAYER_'+classId,tags:['combat-v2-class-base-only']};
+    const input={...data,actor:baseActor,selected:{...selection,specializationId:spec.id}};
+    const historical=compileServerSkillBuildV2(true,input);
+    const simplified=compileServerSkillBuildV2(true,input,false,true);
+    const expected=Math.round(((historical.stats.haste-actor.stats.haste)+(historical.stats.evasion-actor.stats.evasion)/1400)*100000)/100000;
+    assert.ok(Math.abs((simplified.combatV2!.simplifiedSkillSpeedQA??-1)-expected)<.00001);
+    assert.equal(simplified.stats.evasion,actor.stats.evasion);
+    assert.equal(simplified.stats.haste,actor.stats.haste);
+    assert.deepEqual(simplified.abilities,historical.abilities);
+    assert.deepEqual(simplified.stats,{...historical.stats,haste:actor.stats.haste,evasion:actor.stats.evasion});
+    assert.equal(historical.combatV2?.simplifiedSkillSpeedQA,undefined);
+    assert.throws(()=>compileServerSkillBuildV2(true,{...input,actor},false,true),/simplified_skill_qa_scope/);
+  }
   // Every first and second signature technique has three server-authored variants.
   for(let i=0;i<2;i++){
     for(let j=0;j<3;j++){

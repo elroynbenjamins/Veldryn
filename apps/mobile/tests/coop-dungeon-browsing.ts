@@ -1,4 +1,4 @@
-import {coopTierEligibility,filterCoopDungeons,groupCoopDungeonsByRegion,highestEligibleCoopTier,presentCoopDungeon,validateCoopDungeonView,type CoopRoomType} from '../src/core/coop-dungeon-browsing';
+import {coopDungeonGuideTarget,coopTierEligibility,filterCoopDungeons,groupCoopDungeonsByRegion,highestEligibleCoopTier,presentCoopDungeon,validateCoopDungeonView,type CoopRoomType} from '../src/core/coop-dungeon-browsing';
 import {seasonalEventExpeditionInfo,seasonalEventHasExpedition,validateCoopEventExpeditionPreview} from '../src/core/coop-event-expeditions';
 import {COOP_MESSAGE_COUNT,SUPPORTED_LANGUAGES,coopPolicyText,translatedCoopMessageCount} from '../src/i18n';
 
@@ -41,3 +41,15 @@ let liveFailure='';try{validateCoopEventExpeditionPreview({id:'EVENT_LIVE',event
 let failure='';try{validateCoopDungeonView(presentCoopDungeon({id:'EXP_BAD',name:'Bad lock',minLevel:2,syncLevel:2,available:false,difficulties:[1]}))}catch(error){failure=error instanceof Error?error.message:String(error)}equal(failure,'locked_reason_required','locked reason must fail closed');
 for(const language of SUPPORTED_LANGUAGES){equal(translatedCoopMessageCount(language),COOP_MESSAGE_COUNT,`${language} co-op catalog incomplete`);equal(Boolean(coopPolicyText(language,'fellowshipLabel')&&coopPolicyText(language,'fellowshipCopy').includes('25')),true,`${language} Live Fellowship copy incomplete`);}
 console.log(`co-op dungeon browsing OK (${SUPPORTED_LANGUAGES.length} languages, ${COOP_MESSAGE_COUNT} messages each)`);
+
+const beforeGuide=JSON.stringify([rootbound,locked]);
+equal(coopDungeonGuideTarget([rootbound,locked],10,100,'qmode',false)?.tier,1,'Solo guidance suggests the lowest eligible tier even below suggested CP');
+equal(coopDungeonGuideTarget([rootbound,locked],9,100000,'qmode',true),undefined,'Solo guidance respects required character level');
+equal(coopDungeonGuideTarget([rootbound,locked],10,2499,'live',true),undefined,'Live guidance respects required CP');
+equal(coopDungeonGuideTarget([rootbound,locked],10,5000,'live',true)?.tier,3,'Live guidance uses automatic eligible tier');
+equal(coopDungeonGuideTarget([rootbound],25,5000,'live',false),undefined,'Live unavailable cannot be suggested');
+equal(coopDungeonGuideTarget([{...rootbound,recommendedLiveTier:3}],10,2500,'live',true),undefined,'Do not override an ineligible authoritative Live tier');
+equal(coopDungeonGuideTarget([locked],99,999999,'qmode',true),undefined,'Locked catalogue entry never suggested');
+equal(coopDungeonGuideTarget([rootbound],10,NaN,'qmode',true),undefined,'Unknown CP does not produce a misleading recommendation');
+equal(JSON.stringify([rootbound,locked]),beforeGuide,'Guidance is read-only');
+console.log('PASS dungeon guide eligibility');

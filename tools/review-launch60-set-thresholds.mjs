@@ -74,7 +74,25 @@ if(earlierPath){
  assert.equal(new Set(included).size,included.length);
  assert.deepEqual([...included].sort(),templates.templates.filter(t=>t.template.setId).map(t=>t.template.id).sort());
 }
+// Inventory existing narrow private QA definitions by exact set/threshold
+// identity, never by similar names. Presence is not behavior, scope, or
+// production authority; other adapters may contain additional candidates.
+const privateAdapter=readFileSync(new URL('../backend/src/server/combat/v2/equipment-private-hit-qa-v22.ts',import.meta.url),'utf8');
+const privateIds=new Set([...privateAdapter.matchAll(/^\s*'([^']+:\d+)':\{/gm)].map(m=>m[1]));
+const reactiveRows=all.flatMap(s=>s.thresholds.filter(t=>t.kind==='REACTIVE_ENGINE_REQUIRED').map(t=>{
+ const key=s.setId+':'+t.pieces;
+ const existingPrivateDefinition=privateIds.has(key);
+ const dungeonExclusive=s.members.every(m=>m.dungeonExclusive);
+ const disposition=t.reauthored?'REAUTHORED_POLICY_PENDING':dungeonExclusive?'DUNGEON_SOURCE_SEPARATE':existingPrivateDefinition?'EXACT_PRIVATE_QA_DEFINITION':'NO_EXACT_MATCH_IN_PRIVATE_ADAPTER';
+ return {key,name:t.original.name,role:s.role,pieces:t.pieces,existingPrivateDefinition,dungeonExclusive,disposition,mayActivate:false};
+}));
+assert.equal(reactiveRows.length,28,'pinned T5 reactive scope changed');
+assert.equal(new Set(reactiveRows.map(r=>r.key)).size,reactiveRows.length);
+const reactiveReview={scope:'T5_PINNED_REACTIVE_THRESHOLDS_EXACT_PRIVATE_ADAPTER_LOOKUP',total:reactiveRows.length,
+ counts:Object.fromEntries([...new Set(reactiveRows.map(r=>r.disposition))].map(k=>[k,reactiveRows.filter(r=>r.disposition===k).length])),
+ rows:reactiveRows,mayActivate:false,
+ limitations:'Exact private source definitions only, not verified behavioral equivalence, all-class support, persisted authority or live set activation. No match here does not prove no other implementation.'};
 const thresholds=all.flatMap(s=>s.thresholds);
 const counts=Object.fromEntries([...new Set(thresholds.map(t=>t.kind))].map(k=>[k,thresholds.filter(t=>t.kind===k).length]));
 const innate=all.flatMap(s=>s.members.flatMap(m=>m.innate.map(i=>({itemId:m.id,dungeonExclusive:m.dungeonExclusive,...i}))));
-console.log(JSON.stringify({releaseEnabled:false,recipeCatalogueDigest:templates.recipeCandidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest,sets:all.length,thresholdCount:thresholds.length,legacyStructureMatches:all.filter(s=>s.legacyStructureMatches).map(s=>s.setId),counts,innateCount:innate.length,innate,rows:all,limitations:'Static candidates are exact text/typed-source mappings only; no approval, activation or inferred event behavior. Authored haste, advanced channels and reactive effects require separate validation. Dungeon rewards excluded from crafting.'},null,2));
+console.log(JSON.stringify({releaseEnabled:false,recipeCatalogueDigest:templates.recipeCandidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest,sets:all.length,thresholdCount:thresholds.length,legacyStructureMatches:all.filter(s=>s.legacyStructureMatches).map(s=>s.setId),counts,reactiveReview,innateCount:innate.length,innate,rows:all,limitations:'Static candidates are exact text/typed-source mappings only; no approval, activation or inferred event behavior. Authored haste, advanced channels and reactive effects require separate validation. Dungeon rewards excluded from crafting.'},null,2));

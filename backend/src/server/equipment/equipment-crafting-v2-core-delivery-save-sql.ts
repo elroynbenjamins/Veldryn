@@ -2,7 +2,7 @@
  * rerolled. Full storage retains non-expiring deferred custody, NOT Overflow.
  */
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
-import {CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
+import {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
 import {deriveCoreAssemblyResult,type Job,type Result} from './equipment-crafting-v2-core-assembly-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot,queueAccess,assertNoSaveAssembly,write} from './equipment-crafting-v2-training-save-sql';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
@@ -36,7 +36,8 @@ export function physicalIds(state:Json){
  return ids;
 }
 export function exactCopy(job:Job,result:Result){
-  const exact={version:CORE_ASSEMBLY_VERSION,rollVersion:CORE_ROLL_VERSION,identity:job.contract.identity,template:job.contract.template.template,wearLevelCandidate:job.contract.terms.wearLevelCandidate,roll:result.roll,baseStats:result.baseStats,innate:result.innate,gemSlots:[],enhancementRank:0,mayEquip:false,mayTrade:false};
+  if(result.roll.version!==job.contract.rollVersion)return fail('roll_version_mismatch');
+  const exact={version:CORE_ASSEMBLY_VERSION,rollVersion:job.contract.rollVersion,identity:job.contract.identity,template:job.contract.template.template,wearLevelCandidate:job.contract.terms.wearLevelCandidate,roll:result.roll,baseStats:result.baseStats,innate:result.innate,gemSlots:[],enhancementRank:0,mayEquip:false,mayTrade:false};
   const text=JSON.stringify(exact),digest=coreDigest(exact),candidateId=result.candidateId,itemId=result.roll.pieceId;
  return {text,digest,candidateId,itemId};
 }
@@ -73,7 +74,7 @@ export async function deliverSaveEquipmentQA(db:StarterSqlDatabase,catalogue:Cor
   const row=one((await sql.query<{character_id:string;job_text:string;job_digest:string;status:string;result_text:string|null;candidate_id:string|null}>('select character_id,job_text,job_digest,status,result_text,candidate_id from eq2_save_qa.assembly_jobs where account_id=$1 and request_id=$2 for update',[p.accountId,request.assemblyRequestId])).rows,'missing_assembly');
   if(row.character_id!==p.characterId||row.status!=='completed'||!row.result_text||!row.candidate_id)return fail('assembly_not_completed');
   const job=JSON.parse(row.job_text) as Job,stored=JSON.parse(row.result_text) as Result;
-  if(coreDigest(job)!==row.job_digest||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==request.assemblyRequestId||job.contract.version!==CORE_ASSEMBLY_VERSION||job.contract.rollVersion!==CORE_ROLL_VERSION)return fail('invalid_contract');
+  if(coreDigest(job)!==row.job_digest||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==request.assemblyRequestId||job.contract.version!==CORE_ASSEMBLY_VERSION||(job.contract.rollVersion!==CORE_ROLL_VERSION&&job.contract.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION))return fail('invalid_contract');
   const canonical=catalogue.lookup(job.contract.terms.recipeId);
   if(!canonical||coreDigest(canonical)!==coreDigest(job.contract))return fail('catalogue_mismatch');
   if(job.entropyKeyDigest!==coreDigest(key))return fail('entropy_key_mismatch');

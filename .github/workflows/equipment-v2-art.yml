@@ -24,6 +24,11 @@ on:
       - 'tools/test_equipment_v2_runtime_registry.py'
       - 'docs/art/EQUIPMENT_2_0_ICON_STANDARD.md'
       - 'docs/art/equipment-2-0-generation-queue.json'
+      - 'apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts'
+      - 'apps/mobile/src/content/equipment-v2-launch-preview.generated.ts'
+      - 'apps/mobile/src/components/EquipmentArtwork.tsx'
+      - 'apps/mobile/src/components/ItemArtwork.tsx'
+      - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
       - 'apps/mobile/assets/equipment-2-0/**'
       - '.github/workflows/equipment-v2-art.yml'
   pull_request:
@@ -42,6 +47,11 @@ on:
       - 'tools/test_equipment_v2_runtime_registry.py'
       - 'docs/art/EQUIPMENT_2_0_ICON_STANDARD.md'
       - 'docs/art/equipment-2-0-generation-queue.json'
+      - 'apps/mobile/src/theme/equipment-v2-runtime-art.generated.ts'
+      - 'apps/mobile/src/content/equipment-v2-launch-preview.generated.ts'
+      - 'apps/mobile/src/components/EquipmentArtwork.tsx'
+      - 'apps/mobile/src/components/ItemArtwork.tsx'
+      - 'apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'
       - 'apps/mobile/assets/equipment-2-0/**'
       - '.github/workflows/equipment-v2-art.yml'
 

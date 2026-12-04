@@ -479,7 +479,7 @@ assert.equal(timelineModule.prepareReplayTimelineV2(dungeonPrepared.events),dung
 let prefixCursor,boundCursor;
 for(const i of [0,1,2,3,4,5,6,7,10,499,1000,4999,0,1,2]){
  const oldPrefix=dungeonPreparedModule.dungeonReplayEventsV2(denseRows,i,125000,['hero','boss']);
- assert.deepEqual(dungeonPrepared.events.slice(0,dungeonPrepared.visibleCounts[i]),oldPrefix);
+ assert.equal(JSON.stringify(dungeonPrepared.events.slice(0,dungeonPrepared.visibleCounts[i])),JSON.stringify(oldPrefix));
  const base={...cueInput,serverCursorMs:denseRows[i].atMs};
  const prefix=timelineModule.projectReplayCuesV2({...base,events:oldPrefix,previous:prefixCursor});
  const bounded=timelineModule.projectReplayCuesV2({...base,events:dungeonPrepared.events,visibleEventCount:dungeonPrepared.visibleCounts[i],previous:boundCursor});

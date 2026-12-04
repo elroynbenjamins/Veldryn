@@ -202,3 +202,11 @@ console.log('PASS: private group replay panel, fixed inspection modal and indexe
 
 assert.match(groupPanel,/actorStateCursorMs=\{sample\?\.atMs\}/);
 assert.match(cueLayer,/serverCursorMs:stateCursor/);
+
+const effectPreferences=read('src/storage/combat-effect-preferences-v2.ts');
+assert.match(effectPreferences,/veldryn.device.combat-effects.v2/);
+assert.match(effectPreferences,/queue.catch/);
+assert.match(effectPreferences,/!loaded&&valid\(saved\)/);
+assert.match(cueLayer,/qualityOverride\?\?deviceQuality/);
+assert.match(groupPanel,/attachGroupPortraitsV2\(replay,portraitBinding\)/);
+console.log('PASS: shared device quality and scoped profile presentation wiring');

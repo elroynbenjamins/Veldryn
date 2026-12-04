@@ -231,3 +231,48 @@ fixtures, including foreign ownership, duplicate characters, absent party
 source and denied verifier. Full compilation/engine test execution remains
 pending. The DB port, durable replay delivery, actual roster identity
 mapping, CI/Edge parity and native device validation are still release gates.
+
+
+## Weekly Guild Boss settlement rehearsal
+
+The historical guild_pve_attempts_v3 schema and its RPC use a per-encounter
+account key, an account/encounter lock, an aggregate stat-based damage
+estimate and a duration-scaled cap. That migration is not proof of the
+current deployed RPC. Do not edit or replay it to activate the 2.0 engine.
+
+The isolated `guild-weekly-settlement-review.ts` transition implements the
+approved **three weekly event-boss attempts per account**, independent of
+which owned character is focused. It rejects new reservations when the
+account quota is exhausted, a previous attempt is in progress, the boss is
+already defeated or the encounter is closed/ineligible. Exact retries read
+their existing receipt, and an identical frozen combat digest cannot be
+reserved twice. The settlement transition accepts only private engine-issued
+process-local evidence, bound to account/guild/encounter and reserved combat
+digest, not an arbitrary JSON replay or client damage claim.
+
+QA accounting decision, not a released balance policy: net boss HP lost in
+the deterministic simulation (floored once) is clipped to the remaining
+shared boss HP; precisely the same credited amount is added to personal
+contribution. Healing, shielding, overkill and cosmetic events do not
+directly count as damage. One accepted reservation consumes one attempt;
+a reserved attempt settling after another member defeats the boss credits
+zero, not a second reward. This zero-credit policy requires approval before
+live activation. Retry of an exact settled result does not charge again.
+
+The future transaction adapter must derive the weekly event identity and
+account from server authority, lock the account/week quota and shared boss
+row, reconcile any legacy attempts and active reservations, and assign a
+unique frozen combat seed/digest per accepted request. A single shared boss
+instance must not span multiple weekly identities. Membership/window checks
+and receipt/HP/contribution updates must be atomic, with a durable immutable
+result binding and idempotent retry after process restart. The process-local
+review map is deliberately **not** suitable as durable authority. No DB
+transaction or reward writer is implemented or deployed by this rehearsal.
+
+Focused execution of fetched transition logic with TS annotations removed
+and an injected mock evidence map: 28 checks passed (three sequential
+attempts, fourth rejection, duplicate reservation, retry, ownership, zero
+remaining HP and clipping). Existing engine-backed regression assertions
+were added and the prior test block was moved after its canonical reference
+result declaration. These do not replace full engine, database concurrency,
+CI, native or migration tests.

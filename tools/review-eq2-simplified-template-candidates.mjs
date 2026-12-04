@@ -20,15 +20,20 @@ const templates=source.templates.map(t=>{
  assert.equal(digest(body),oldDigest);
  const seen=new Set();
  const innate=t.innate.map(a=>{
-  const stat=aliases[a.stat]??a.stat;
+  // The old +2 pp evasion-only boots would need +8% Speed to retain
+  // all evasion, granting too much cadence for one innate. Match the other
+  // authored +2% Speed innates instead; explicitly mark balance review.
+  const evadeBoot=t.template.id==='EQ2_RARE_T5_SHARDRUNNER_BOOTS'&&a.stat==='evasion_pp';
+  if(evadeBoot)assert.equal(a.value,2);
+  const stat=evadeBoot?'speed_pp':aliases[a.stat]??a.stat;
   assert(!retired.has(stat),'Unresolved retired innate '+t.template.id+':'+stat);
   assert(!seen.has(stat),'Multiple innates collapse to same stat: '+t.template.id+':'+stat);
   seen.add(stat);
   if(stat===a.stat)return a;
   // Preserve unit, magnitude and unresolved slot blockers. Never silently
   // approve a previously blocked innate or add the two old channels.
-  converted.push({itemId:t.template.id,from:a.stat,to:stat,value:a.value,blockers:a.blockers});
-  return {...a,stat,simplifiedFrom:a.stat};
+  converted.push({itemId:t.template.id,from:a.stat,to:stat,value:a.value,blockers:a.blockers,...(evadeBoot?{balanceReview:'Speed also increases cadence; evasion contribution is now 0.5 pp'}:{})});
+  return {...a,stat,simplifiedFrom:a.stat,...(evadeBoot?{simplifiedBalanceReview:true}:{})};
  });
  const next={...body,innate,previousTemplateDigest:oldDigest};
  return {...next,templateDigest:digest(next)};

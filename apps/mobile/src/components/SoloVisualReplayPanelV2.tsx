@@ -5,7 +5,7 @@ import type {EffectQualityV2} from '../content/skill-effects-v2';
 /** Private host adapter, not an authenticated screen or network client.
  * Supply a replay from the authorized server read path and its trusted cursor.
  */
-export function SoloVisualReplayPanelV2({payload,expectedEncounterId,serverCursorMs,quality='standard'}:{
+export function SoloVisualReplayPanelV2({payload,expectedEncounterId,serverCursorMs,quality}:{
  payload:unknown;expectedEncounterId:string;serverCursorMs:number;quality?:EffectQualityV2;
 }){
  const replay=useMemo(()=>validateSoloVisualReplayV2(payload,expectedEncounterId),[payload,expectedEncounterId]);

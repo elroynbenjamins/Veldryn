@@ -151,3 +151,26 @@ async function transactionReview(){
  console.log('PASS transactional review coordinator: nonstarter roster, frozen survey, camp costs, scoped and concurrent receipt replay');
 }
 void transactionReview().catch(e=>{console.error(e);process.exitCode=1;});
+
+import {scoutingCutoverPreflightReview} from '../../../backend/online/scouting-cutover-preflight-review';
+const rehearsal=structuredClone(state);
+const parked=rehearsal.otherCharacters![0];
+rehearsal.otherCharacters=[parked,...['c3','c4','c5'].map(id=>({...structuredClone(parked),character:{...parked.character,id}}))];
+const beforeRehearsal=structuredClone(rehearsal);
+const preview=scoutingCutoverPreflightReview('a',rehearsal,1234);
+assert.equal(preview.characters.length,5);
+assert.equal(preview.slotsBefore,5);assert.equal(preview.slotsAfter,5);
+assert.equal(preview.account.xp,totalXpAtLevel(20)+4*totalXpAtLevel(10));
+assert.deepEqual(rehearsal,beforeRehearsal,'preflight must not alter persisted saves');
+assert.equal(preview.readyForCutover,true);
+assert.deepEqual(preview.characters.find(row=>row.characterId==='c5')?.completedRouteIds,[]);
+const legacyBlocked=structuredClone(rehearsal);
+legacyBlocked.account.companionAssignments=[{assignmentId:'legacy_report_01',missionId:'MISSION_SCOUT_2H',missionVersion:1,companionIds:['UNIT_001'],startedAt:new Date(0).toISOString(),endsAt:new Date(1000).toISOString(),status:'completed',seed:'original_seed'}];
+const blocked=scoutingCutoverPreflightReview('a',legacyBlocked,1234);
+assert.equal(blocked.readyForCutover,false);
+assert.ok(blocked.blockers.includes('legacy_report:legacy_report_01'));
+assert.deepEqual(legacyBlocked.account.companionAssignments[0].status,'completed');
+assert.throws(()=>scoutingCutoverPreflightReview('foreign',{...rehearsal,account:{...rehearsal.account,longTermAccountScopeId:'a'}},1234),/owner_mismatch/);
+const duplicate=structuredClone(rehearsal);duplicate.otherCharacters![1].character.id=duplicate.otherCharacters![0].character.id;
+assert.throws(()=>scoutingCutoverPreflightReview('a',duplicate,1234),/invalid_roster/);
+console.log('PASS five-character migration rehearsal, XP and slot retention, original report drain and nonmutation');

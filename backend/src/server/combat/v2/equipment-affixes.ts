@@ -1,3 +1,5 @@
+import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
+export {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 /**
  * Equipment 2.0 source-owned percentage affix contract.
  *
@@ -351,12 +353,6 @@ export function compileVerifiedCoreCandidateAffixesQA(
  * Speed is full value up to 20%, half marginal value thereafter. Evasion
  * receives 25% of effective Speed as probability points, not rating points.
  * This is a conservative starting balance hypothesis, not a final cap. */
-export const SIMPLIFIED_STAT_TAG_V2='combat-v2-core-simplified-stats-v2' as const;
-export function simplifiedSpeedProjectionQA(raw:number){
- if(!finite(raw)||raw<0||raw>1)throw Error('simplified_speed_out_of_range');
- const effective=percent(Math.min(raw,.20)+Math.max(0,raw-.20)*.50);
- return {haste:effective,evasionPp:percent(effective*.25)};
-}
 export type SimplifiedCoreReceiptQA={
  accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;
  roll:SimplifiedCoreRollCandidate;mayMint:false;mayEquip:false;

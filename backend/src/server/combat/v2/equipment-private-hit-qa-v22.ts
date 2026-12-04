@@ -7,17 +7,20 @@ const policy='eq2-v22-private-current-hit-qa' as const;
 const brand:unique symbol=Symbol(policy);
 export type Eq2PrivateHitAuthorityV22=Readonly<{readonly [brand]:true}>;
 const specs=Object.freeze({
+ 'EQ2_RARE_T3_MIRAGE_PRECISION':{pct:5,below:.50,cd:18000,physical:false,family:'mirage_precision'},
  'EQ2_DUNGEON_ROOTBOUND_T2_WEAPON_RAVAGER':{pct:7,below:.35,cd:20000,physical:false,family:'winterbreaker'},
  'EQ2_DUNGEON_OBSERVATORY_T4_WEAPON_RAVAGER':{pct:7,below:.35,cd:20000,physical:false,family:'winterbreaker'},
  'EQ2_DUNGEON_SHIVERLAKE_T5_WEAPON_RAVAGER':{pct:7,below:.35,cd:20000,physical:false,family:'winterbreaker'},
  'eq2_t5_avalanche:6':{pct:8,below:.30,cd:20000,physical:true,family:'avalanche'},
 } as const);
 const chargeSpecs=Object.freeze({
+ 'EQ2_RARE_T4_SPELLTHREAD_ECHO':{pct:7,window:6000,cd:20000,trigger:'class',consume:'class',count:2,family:'spellthread_echo'},
  'eq2_t5_avalanche:4':{pct:6,window:6000,cd:16000,trigger:'physical',consume:'basic',count:1,family:'avalanche_follow_through'},
  'eq2_combo_t5_glacier_talons:2':{pct:6,window:5000,cd:14000,trigger:'physical',consume:'basic',count:1,family:'glacier_talons'},
  'eq2_dungeon_rootbound_t2_thornstrider:4':{pct:6,window:6000,cd:18000,trigger:'class',consume:'class',count:2,family:'thornstrider'},
 } as const);
 const defensiveSpecs=Object.freeze({
+ 'EQ2_RARE_T4_STEADFAST_ANCHOR':{pct:6,threshold:.08,window:6000,cd:22000,mode:'next_hit',family:'steadfast_anchor'},
  'eq2_dungeon_observatory_t4_helioguard:4':{pct:5,threshold:.06,window:6000,cd:20000,mode:'next_hit',family:'helioguard'},
  'eq2_combo_t5_stonewinter_frame:2':{pct:4,threshold:.06,window:6000,cd:18000,mode:'next_hit',family:'stonewinter'},
  'eq2_dungeon_shiverlake_t5_rimevanguard:4':{pct:6,threshold:.07,window:5000,cd:22000,mode:'timed',family:'rimevanguard'},
@@ -38,6 +41,7 @@ const timedSpecs=Object.freeze({
 // Source-authored self shields only. Hybrid Bellwake and ally/cleanse
 // shields require their other outputs/target provenance before execution.
 const shieldSpecs=Object.freeze({
+ 'EQ2_RARE_T2_IRONROOT_GUARD':{pct:3,threshold:.06,window:6000,cd:24000,trigger:'loss',family:'ironroot_guard'},
  'eq2_t1_citadel:4':{pct:3.2,threshold:.06,window:6000,cd:24000,trigger:'loss',family:'citadel_shield'},
  'eq2_t2_citadel:4':{pct:3.6,threshold:.06,window:6000,cd:24000,trigger:'loss',family:'citadel_shield'},
  'eq2_t3_citadel:4':{pct:4,threshold:.06,window:6000,cd:24000,trigger:'loss',family:'citadel_shield'},
@@ -48,6 +52,8 @@ const shieldSpecs=Object.freeze({
  'eq2_t5_rimewatch:4':{pct:4,threshold:.50,window:6000,cd:24000,trigger:'below_before',family:'rimeguard'},
 } as const);
 const supportSpecs=Object.freeze({
+ 'EQ2_RARE_T2_WOODLAND_MENDING':{channel:'defense',pct:2.5,window:5000,cd:20000,family:'woodland_mending'},
+ 'EQ2_RARE_T3_AMBERGLASS_WARD':{channel:'shield',pct:3,window:6000,cd:22000,family:'amberglass_ward'},
  'eq2_t1_brightweave:4':{channel:'shield',pct:2.4,window:6000,cd:20000,family:'brightweave'},
  'eq2_t2_brightweave:4':{channel:'shield',pct:2.7,window:6000,cd:20000,family:'brightweave'},
  'eq2_t3_brightweave:4':{channel:'shield',pct:3,window:6000,cd:20000,family:'brightweave'},
@@ -57,6 +63,15 @@ const supportSpecs=Object.freeze({
  'eq2_dungeon_rootbound_t2_lifebloom:4':{channel:'defense',pct:3,window:6000,cd:20000,family:'lifebloom'},
  'eq2_combo_t5_dawnmender_chain:2':{channel:'defense',pct:3,window:6000,cd:18000,family:'comforting_thread'},
 } as const);
+/** Provisional standalone rare trait authoring. Exact item identities only,
+ * no live activation, no generic class stat aliases. Existing QA scopes retain
+ * their previous rules; rare-only fixtures use the specific role/wear gates. */
+export const RARE_STANDALONE_TRAITS_RELEASED=false as const;
+const rareScope=Object.freeze({"EQ2_RARE_T2_IRONROOT_GUARD":{"role":"tank","wearLevel":19},"EQ2_RARE_T2_WOODLAND_MENDING":{"role":"support","wearLevel":14},"EQ2_RARE_T3_MIRAGE_PRECISION":{"role":"damage","wearLevel":32},"EQ2_RARE_T3_AMBERGLASS_WARD":{"role":"support","wearLevel":36},"EQ2_RARE_T4_STEADFAST_ANCHOR":{"role":"tank","wearLevel":42},"EQ2_RARE_T4_SPELLTHREAD_ECHO":{"role":"damage","wearLevel":42}} as const);
+type RareStandaloneId=keyof typeof rareScope;
+const isRareStandalone=(id:unknown):id is RareStandaloneId=>typeof id==='string'&&Object.hasOwn(rareScope,id);
+const rareClasses={tank:['IRONWARDEN','BASTION','DREADGUARD'],support:['DAWNKEEPER','STONECALLER'],damage:['WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER']} as const;
+const rareClass=(id:string|undefined)=>typeof id==='string'&&(['Ironwarden','Bastion','Dreadguard','Dawnkeeper','Stonecaller','Wayfinder','Ravager','Hexweaver','Knife Dancer'].includes(id)||Object.values(rareClasses).some(ids=>(ids as readonly string[]).includes(id)))?id.toUpperCase().replace(/ /g,'_'):null;
 type SupportId=keyof typeof supportSpecs;
 type ShieldId=keyof typeof shieldSpecs;
 type TimedId=keyof typeof timedSpecs;
@@ -90,7 +105,11 @@ export function issueEq2PrivateHitQaV22(input:CombatInput,actorId:string,ids:rea
  const playerMaxHp=new Map(input.players.map(p=>[p.id,p.stats.maxHp]));
  if(!actor||actor.combatV2?.version!==2||actor.team!=='players'||
  input.enemyDamageProfile!==undefined||input.initialPlayerState!==undefined)return fail('fixture_scope');
- if(supportOnly){
+ if(exactIds.some(isRareStandalone)){
+  const classId=rareClass(actor.classId);
+  const role=actor.role;
+  if(exactIds.length>2||!exactIds.every(isRareStandalone)||!classId||!['tank','support','damage'].includes(role)||!(rareClasses[role as keyof typeof rareClasses] as readonly string[]).includes(classId)||!actor.id.startsWith('QA_EQ2_'+classId+'_')||!Number.isSafeInteger(actor.level)||exactIds.some(id=>rareScope[id].role!==role||actor.level<rareScope[id].wearLevel)||(!supportOnly&&input.players.length!==1)||input.players.length<1||input.players.length>4||playerMaxHp.size!==input.players.length||input.players.some(p=>p.team!=='players'||p.combatV2?.version!==2||!p.id.startsWith('QA_EQ2_')||!Number.isFinite(p.stats.maxHp)||p.stats.maxHp<=0))return fail('fixture_scope');
+ }else if(supportOnly){
   // Verified V2 actors retain the launch display-name class identity, while
   // isolated QA fixtures use the canonical enum. Accept only exact aliases.
   const supportClass=actor.classId==='DAWNKEEPER'||actor.classId==='Dawnkeeper'?'DAWNKEEPER':

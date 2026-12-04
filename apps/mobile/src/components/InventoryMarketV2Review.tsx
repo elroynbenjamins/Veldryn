@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import type {SimplifiedGemInspectionV2} from '../core/simplified-gem-inspection-v2';
 import type {CharacterImpactV2} from '../core/equipment-crafting-v2-impact-preview';
 import {ExactEquipmentInspectionV2} from './ExactEquipmentInspectionV2';
 import {FIXTURE_INSPECTION_V2,type InspectionV2} from '../core/equipment-crafting-v2-inspection-preview';
@@ -18,7 +19,7 @@ const wallet=4500;
 const fmt=(n:number)=>n.toLocaleString('en-US');
 const stores:readonly {id:StorageV2;label:string}[]=[{id:'inventory',label:'Inventory'},{id:'bank',label:'Bank'},{id:'equipment',label:'Equipment'},{id:'gems',label:'Gems'}];
 const sorts:readonly {id:MarketPreviewSort;label:string}[]=[{id:'unit',label:'Unit price ↑'},{id:'unit-desc',label:'Unit price ↓'},{id:'lot',label:'Lot total'},{id:'name',label:'Name'}];
-export function InventoryMarketV2Review({initialMode='storage',onClose,inspection=FIXTURE_INSPECTION_V2,impact}:{initialMode?:Mode;onClose:()=>void;inspection?:InspectionV2;impact?:CharacterImpactV2}){
+export function InventoryMarketV2Review({initialMode='storage',onClose,inspection=FIXTURE_INSPECTION_V2,impact,gems}:{initialMode?:Mode;onClose:()=>void;inspection?:InspectionV2;impact?:CharacterImpactV2;gems?:readonly SimplifiedGemInspectionV2[]}){
  const C=useGameTheme(),{width,fontScale}=useWindowDimensions(),compact=width<360||fontScale>=1.25;
  const [mode,setMode]=useState<Mode>(initialMode),[store,setStore]=useState<StorageV2>('inventory'),[tab,setTab]=useState<MarketTab>('browse'),[category,setCategory]=useState<MarketPreviewCategory|'All'>('All'),[sort,setSort]=useState<MarketPreviewSort>('unit'),[query,setQuery]=useState('');
  const [stock,setStock]=useState<StockV2|null>(null),[offer,setOffer]=useState<OfferV2|null>(null),[inspect,setInspect]=useState<string|null>(null),[quantity,setQuantity]=useState('100'),[unit,setUnit]=useState('8'),[history,setHistory]=useState(false),[review,setReview]=useState(false);
@@ -43,7 +44,7 @@ export function InventoryMarketV2Review({initialMode='storage',onClose,inspectio
   <View style={s.row}><Text accessibilityRole="header" style={[typography.hero,s.flex,{color:gameplayAccentV2(C,mode==='storage'?'inventory':'social')}]}>{stock||offer?'Item details':mode==='storage'?'Inventory':'Player Market'}</Text><GameButton compact tone="secondary" title="Back" onPress={back}/></View>
   <Text style={[typography.caption,{color:C.muted}]}>{inspection===FIXTURE_INSPECTION_V2?'Private fixture · sample stock, offers and prices. No actual ownership.':'Private QA · selected exact copies only, not a complete inventory. Market remains sample data.'}</Text>
   {stock||offer?<><View style={[s.entry,{borderColor:C.line}]}><ItemArtwork itemId={(stock??offer)!.itemId} size={52}/><View style={s.flex}><Text style={[typography.title,{color:rarity((stock??offer)!.rarity)}]}>{(stock??offer)!.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{(stock??offer)!.asset==='equipment'?'Exact-copy fixture · '+((stock??offer)!.quality===undefined?'quality unavailable':'Q'+(stock??offer)!.quality):'Stack asset'}</Text></View></View>
-   {stock?.asset==='equipment'&&stock.instanceId&&inspection.items.some(i=>i.instanceId===stock.instanceId)?<ExactEquipmentInspectionV2 key={stock.instanceId} payload={inspection} selectedId={stock.instanceId} impact={impact}/>:null}
+   {stock?.asset==='equipment'&&stock.instanceId&&inspection.items.some(i=>i.instanceId===stock.instanceId)?<ExactEquipmentInspectionV2 key={stock.instanceId} payload={inspection} selectedId={stock.instanceId} impact={impact} gems={gems?.find(g=>g.instanceId===stock.instanceId)}/>:null}
    <GameButton compact tone="secondary" title="Inspect sources & uses" onPress={()=>setInspect((stock??offer)!.itemId)}/>
    {offer&&buy?<SectionV2 title="Purchase review" domain="social">
     {text('Unit price',fmt(offer.unit)+' Gold')}{text('Available',fmt(offer.amount))}

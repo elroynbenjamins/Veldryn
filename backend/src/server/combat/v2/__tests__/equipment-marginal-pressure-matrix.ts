@@ -1,3 +1,4 @@
+import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from '../simplified-speed-policy';
 /** Hidden synthetic marginal equipment calibration; no real mint or CP authority. */
 import {strict as assert} from 'node:assert';
 import type {CombatInput,CombatResult,CombatantDefinition,CombatStats} from '../../types';
@@ -174,6 +175,38 @@ function reviewOutputDelta(input:CombatInput,compiled:readonly CombatantDefiniti
   outputRows.push({classId,spec,boss,party,channel,historical:measurements[0],historicalBase:measurements[1],unified:measurements[2],unifiedBase:measurements[3],selectedEffects,historicalOutput:outputs[0],unifiedOutput:outputs[1],historicalBaseOutput:outputs[2],unifiedBaseOutput:outputs[3]});
  }
 }
+// Supplemental sensitivity audit, not a claim that 75–100% nominal
+// Speed is attainable through launch gear. Reuse the compiled kits and
+// raw pressure enemies, hold intrinsic class stats constant, and change
+// one wearer's Speed allocation at a time. No CP or new authority.
+const speedLevels=[.30,.50,.75,1] as const;
+const speedRows:{classId:ClassIdV2;spec:number;boss:string;party:number;nominal:number;effective:number;before:Measurement;after:Measurement;basicBefore:number;basicAfter:number;castBefore:number;castAfter:number}[]=[];
+function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefinition[],ids:readonly ClassIdV2[],spec:number,boss:string,party:number){
+ const replay=(index=-1,nominal=0)=>{
+  const players=compiled.map((a,i)=>{
+   const raw=i===index?nominal:0,projection=simplifiedSpeedProjectionQA(raw);
+   const e=a.combatV2!.equipmentEffects!;
+   assert.ok(e&&Number.isFinite(a.stats.haste)&&e.evasionPp===0&&(e.abilityDamagePct??0)===0&&(e.forgeHealingPowerPct??0)===0);
+   return {...a,tags:[...(a.tags??[]),launchTag,SIMPLIFIED_STAT_TAG_V2],stats:{...a.stats,haste:a.stats.haste+projection.haste},
+    combatV2:{...a.combatV2!,simplifiedStatTotalsQA:{speed:raw,abilityPower:0},equipmentEffects:{...e,evasionPp:projection.evasionPp,abilityDamagePct:0,forgeHealingPowerPct:0}}};
+  });
+  return simulateCombatWithServerAuthoritiesV2({...input,players},{aiPolicy:'tactical'});
+ };
+ const baseline=replay();
+ const counts=(r:CombatResult,i:number)=>{
+  const a=r.players[i].definition,events=r.events.filter(e=>e.actorId===a.id);
+  return {basic:events.filter(e=>e.abilityId==='BASIC'&&['damage','miss'].includes(e.type)).length,
+   casts:events.filter(e=>e.type==='cast_start').length};
+ };
+ for(const [i,classId] of ids.entries())for(const nominal of speedLevels){
+  const next=replay(i,nominal),before=measure(baseline,i),after=measure(next,i),a=counts(baseline,i),b=counts(next,i),effective=simplifiedSpeedProjectionQA(nominal).haste;
+  assert.ok([...Object.values(before),...Object.values(after)].every(Number.isFinite));
+  assert.equal(next.players[i].definition.combatV2?.simplifiedStatTotalsQA?.speed,nominal);
+  assert.equal(next.players[i].definition.combatV2?.equipmentEffects?.evasionPp,simplifiedSpeedProjectionQA(nominal).evasionPp);
+  for(let j=0;j<compiled.length;j++)if(j!==i)assert.deepEqual(next.players[j].definition,baseline.players[j].definition);
+  speedRows.push({classId,spec,boss,party,nominal,effective,before,after,basicBefore:a.basic,basicAfter:b.basic,castBefore:a.casts,castAfter:b.casts});
+ }
+}
 const fixedReference=new Map(bosses.map(boss=>{
  const roster=classes.map(c=>launchPlayer(CLASS_NAMES_V2[c],boss.level));
  return [boss.id,{averageHp:roster.reduce((n,p)=>n+p.stats.maxHp,0)/roster.length,
@@ -224,6 +257,7 @@ for(const [partyIndex,ids] of parties.entries())for(const spec of [0,1] as const
   assert.ok(base.equipmentEvidence.every(e=>e.baseSources.length===10&&e.affixSources.length===0));
   if(seedIndex===0&&partyIndex===0)assert.deepEqual(base,run(initial));
   if(seedIndex===0)reviewOutputDelta(input,base.combat.players.map(p=>p.definition),ids,spec,boss.id,partyIndex);
+  if(seedIndex===0)reviewSpeedPressure(input,base.combat.players.map(p=>p.definition),ids,spec,boss.id,partyIndex);
   for(const [i,classId] of ids.entries())for(const arm of arms){
    const variant=vary(initial[i],arm),gear=initial.map((g,j)=>j===i?variant:g);
    const next=run(gear);
@@ -327,3 +361,29 @@ console.log('UNIFIED_CLASS_OUTPUT_DELTA '+JSON.stringify({
 }));
 
 console.log('UNIFIED_RECOVERY_OUTLIERS '+JSON.stringify({scope:'CUMULATIVE_EFFECT_DIAGNOSTIC_NOT_CP',cases:recoveryOutliers,limitations:['Grant amounts are recorded by ability and recipient; party absorption is not caster attribution.','Cast timing, target selection, reactive effects, encounter duration and RNG may differ. No coefficient change implied.']}));
+
+assert.equal(speedRows.length,3*2*6*4*speedLevels.length);
+assert.equal(new Set(speedRows.map(r=>r.classId+'|'+r.spec)).size,18);
+assert.equal(new Set(speedRows.map(r=>r.boss)).size,6);
+const speedGroups=new Map<string,typeof speedRows>();
+for(const row of speedRows){
+ const key=[CLASS_ROLES_V2[row.classId],row.classId,row.spec,row.nominal].join('|');
+ const group=speedGroups.get(key)??[];group.push(row);speedGroups.set(key,group);
+}
+console.log('SIMPLIFIED_SPEED_PRESSURE '+JSON.stringify({
+ scope:'COMPILED_KIT_REPLAY_SYNTHETIC_SPEED_NO_PRIVATE_AUTHORITIES',
+ comparisons:speedRows.length,simulationCount:3*2*6*(1+4*speedLevels.length),nominalLevels:speedLevels,
+ cpApproved:false,releaseEnabled:false,
+ byClassSpec:[...speedGroups].map(([key,rs])=>({key,cases:rs.length,effective:rs[0].effective,
+ meanDpsDelta:rs.reduce((n,r)=>n+r.after.dps-r.before.dps,0)/rs.length,
+ meanHealingDelta:rs.reduce((n,r)=>n+r.after.healing-r.before.healing,0)/rs.length,
+ meanShieldDelta:rs.reduce((n,r)=>n+r.after.shieldGranted-r.before.shieldGranted,0)/rs.length,
+ meanIncomingHpDamageDelta:rs.reduce((n,r)=>n+r.after.incomingHpDamage-r.before.incomingHpDamage,0)/rs.length,
+ meanBasicHitAttemptDelta:rs.reduce((n,r)=>n+r.basicAfter-r.basicBefore,0)/rs.length,
+ meanCastStartDelta:rs.reduce((n,r)=>n+r.castAfter-r.castBefore,0)/rs.length,
+ victoryLosses:rs.filter(r=>r.after.victory<r.before.victory).length,
+ victoryGains:rs.filter(r=>r.after.victory>r.before.victory).length,
+ survivorLosses:rs.filter(r=>r.after.partyAlive<r.before.partyAlive).length
+ })),
+ caveats:['synthetic Speed stress levels, not attainable gear proof','compiled kit retains intrinsic stats','raw pressure enemy, no authored boss mechanics','legacy RNG cursor may diverge','cast starts exclude instant abilities','not final CP or integrated balance']
+}));

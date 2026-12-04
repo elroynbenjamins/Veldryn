@@ -22,7 +22,7 @@ function load(name){
  mod.filename=file;
  mod.paths=NodeModule._nodeModulePaths(path.dirname(file));
  mod.require=(id)=>{
-  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2'].includes(id))return load(id.slice(2));
+  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2','./party-visual-anchors-v2'].includes(id))return load(id.slice(2));
   throw Error('Unapproved runtime import: '+id);
  };
  // Compile only the two checked-in fixed-id content modules, not app routes.
@@ -298,11 +298,15 @@ for(let players=1;players<=4;players++)for(let foes=1;foes<=4;foes++){
  assert.equal(positions.length,players+foes);
  assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,players+foes);
  assert.deepEqual(positions.map(a=>a.id),[...party,...enemies]);
- assert.ok(positions.slice(0,players).every(a=>a.x>=.1&&a.x<.5));
- assert.ok(positions.slice(players).every(a=>a.x>.5&&a.x<=.9));
+ assert.ok(positions.slice(0,players).every(a=>a.y===.77&&a.x>=.1&&a.x<=.9));
+ assert.ok(positions.slice(players).every(a=>a.y===.23&&a.x>=.1&&a.x<=.9));
  assert.deepEqual(partyLayout.partyVisualAnchorsV2(party,enemies),positions);
+ for(const row of [positions.slice(0,players),positions.slice(players)])assert.ok(Math.abs(row.reduce((n,a)=>n+a.x,0)/row.length-.5)<1e-9);
 }
 assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['p']),null);
 assert.equal(partyLayout.partyVisualAnchorsV2([],['e']),null);
 assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['a','b','c','d','e']),null);
 console.log('PASS: explicit damage type transport, 16 stable party layouts and duplicate roster rejection');
+
+assert.deepEqual(soloVisual.soloVisualAnchorsV2(parsed),[{id:'player',x:.5,y:.77},{id:'enemy-1',x:.5,y:.23}]);
+console.log('PASS: enemies above allies, centered portrait formations');

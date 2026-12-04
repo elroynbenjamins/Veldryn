@@ -14,13 +14,13 @@ import {companionArtSource} from '../theme/companion-art';
 import type {Language} from '../i18n';
 import {earlyFeatureUnlockProgress} from '../core/feature-unlocks';
 
-export function CompanionsScreen({state,language: _language,now,onCommand,onNavigateSource,initialNavigation,onNavigationChange}:{state:GameState;language:Language;now:number;onCommand:(command:GameCommand)=>Promise<void>;onCreate:()=>void;onNavigateSource?:(source:CompanionMaterialSourceTarget)=>void;initialNavigation?:CompanionNavigationState;onNavigationChange?:(navigation:CompanionNavigationState)=>void}){
+export function CompanionsScreen({state,language: _language,now,onCommand,onOpenScouting,onNavigateSource,initialNavigation,onNavigationChange}:{state:GameState;language:Language;now:number;onCommand:(command:GameCommand)=>Promise<void>;onCreate:()=>void;onOpenScouting?:()=>boolean;onNavigateSource?:(source:CompanionMaterialSourceTarget)=>void;initialNavigation?:CompanionNavigationState;onNavigationChange?:(navigation:CompanionNavigationState)=>void}){
  const language=useGameLanguage(),t=companionTranslator(language);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const attention=companionAttentionSummary(state,now),labels=companionAttentionText(language,attention),unlock=earlyFeatureUnlockProgress(state,'companions');
  if(!unlock.unlocked)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text accessibilityRole="header" style={s.heading}>{t("Companions")}</Text><View style={s.locked}><Text style={s.lockIcon}>◆</Text><Text style={s.lockTitle}>{t("Sanctuary locked")}</Text><Text style={s.lockRequirement}>{t("UNLOCK · {value0}", {value0: companionUnlockRequirement(language,unlock.requirement)})}</Text><Text style={s.lockCopy}>{companionContent(language,unlock.description)}</Text></View></ScrollView>;
- return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{starterCombatCompanionChoicePending(state)?<StarterCompanionChoice state={state} onCommand={onCommand}/>:null}<CombatCompanionPanel state={state} attentionLabels={attention.hasAttention?labels:[]} now={now} onCommand={onCommand} onNavigateSource={onNavigateSource} initialNavigation={initialNavigation} onNavigationChange={onNavigationChange}/></ScrollView>;
+ return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{starterCombatCompanionChoicePending(state)?<StarterCompanionChoice state={state} onCommand={onCommand}/>:null}<CombatCompanionPanel state={state} attentionLabels={attention.hasAttention?labels:[]} now={now} onCommand={onCommand} onOpenScouting={onOpenScouting} onNavigateSource={onNavigateSource} initialNavigation={initialNavigation} onNavigationChange={onNavigationChange}/></ScrollView>;
 }
 /** Reusable choice card; caller must gate it with the authoritative release policy. */
 export function StarterCompanionChoice({state,onCommand}:{state:GameState;onCommand:(command:GameCommand)=>Promise<void>}){

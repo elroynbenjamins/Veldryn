@@ -71,6 +71,9 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
  for(const {view:v} of items){stats.attackPower=round(stats.attackPower+v.baseStats.attack);stats.defense=round(stats.defense+v.baseStats.defense);stats.maxHp=round(stats.maxHp+v.baseStats.hp);}
  if(keys.some(k=>!finite(stats[k])||stats[k]<0)||stats.maxHp<=0)return fail('invalid_base_stats');
  const baseActor={...base,stats,tags:[...base.tags!,'combat-v2-gear-base-resolved']};
+ // Reached static rules must never silently disappear when a trusted cap
+ // policy is missing. This also protects the current-loadout preview.
+ if(setRules.length&&!setCeilings)return fail('missing_static_set_ceilings');
  const actor=setRules.length&&setCeilings?applyExactSetStatCandidatesQA(baseActor,setRules,setCeilings):baseActor;
  // A mixed historical/simplified loadout is not a valid projected build.
  if(simplified){

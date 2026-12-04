@@ -18,7 +18,8 @@ import {
  preparePartyEventBossTraitKitV90,
 } from '../weekly-party-boss-traits-v90';
 import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from '../weekly-party-events-v2';
-import {reviewFrozenPartyEventReplayV96} from '../weekly-party-event-replay-v96';
+import {reviewGuildOwnedCombatV2,type GuildOwnedRosterWitnessV2} from '../../combat/v2/guild-owned-combat-review';
+import {reviewFrozenPartyEventReplayV96,reviewPartyEventVisualReplayV2} from '../weekly-party-event-replay-v96';
 import {
  recordNonpayingPartyReviewV97,type NonpayingReviewReceiptV97,
  type ReviewLedgerStoreV97,type ReviewLedgerTransactionV97,
@@ -594,7 +595,39 @@ denied(()=>simulateFrozenPartyEventEquipmentV92({
 // QA persistence callback. A distinct item template is not the custody key.
 for(const size of [2,3,4]){
  const scope=fixture('broken_caravan','standard',size,1);
- let verifierCalls=0;
+ // Real engine visual projections, separate from the existing receipt and ledger.
+for(const size of [2,3,4]){
+ const pair=fixture('broken_caravan','standard',size,1);
+ const visual=reviewPartyEventVisualReplayV2(pair,pair.witness.roster[0].accountId,true);
+ assert.equal(visual.mode,'party_event');assert.equal(visual.claimable,false);assert.equal(visual.rewardGranted,false);
+ assert.equal(visual.actors.length,size+1);assert.equal(visual.focusActorId,'ally-1');
+ assert.ok(visual.events.length>0);assert.equal(visual.finalStates.length,size+1);
+ assert.ok(visual.events.every(e=>visual.actors.some(a=>a.id===e.actorId)&&(!e.targetId||visual.actors.some(a=>a.id===e.targetId))));
+ assert.ok(!JSON.stringify(visual).includes('QA_ACCOUNT_'));assert.ok(!JSON.stringify(visual).includes('QA_CHAR_'));
+}
+denied(()=>reviewPartyEventVisualReplayV2(original,'unknown',true),'viewer_not_in_roster');
+denied(()=>reviewPartyEventVisualReplayV2(original,original.witness.roster[0].accountId),'disabled');
+const ownedFixture=fixture('broken_caravan','standard',3,1);
+// Fixture's order is tank/support/damage; the owned roster is tank/damage/support.
+const orderedIndices=[0,2,1];
+const ownedCombat:CombatInput={...ownedFixture.combat,players:orderedIndices.map(i=>ownedFixture.combat.players[i])};
+const ownedSources=orderedIndices.map(i=>({...ownedFixture.sources[i],accountId:'QA_SINGLE_OWNER'}));
+const ownedWitness:GuildOwnedRosterWitnessV2={source:'guild-owned-boss-review-v2',accountId:'QA_SINGLE_OWNER',guildId:'QA_GUILD',encounterId:'QA_OWNED_ENCOUNTER',revision:1,combatDigest:enemyV2SnapshotDigest(ownedCombat),roster:ownedSources.map(s=>({characterId:s.characterId,actorId:s.actorId,receiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest}))};
+const owned={witness:ownedWitness,combat:ownedCombat,sources:ownedSources,focusCharacterId:ownedSources[0].characterId,port:{verifyFrozen:(w:GuildOwnedRosterWitnessV2,s:readonly VerifiedV2EquipmentEffectSource[],d:string)=>d===enemyV2SnapshotDigest({witness:w,sources:s})}};
+const ownedReplay=reviewGuildOwnedCombatV2(owned,true);
+assert.equal(ownedReplay.mode,'guild_owned');assert.deepEqual(ownedReplay.actors.slice(0,3).map(a=>'role' in a?a.role:undefined),['tank','damage','support']);
+assert.equal(ownedReplay.focusActorId,'ally-1');assert.ok(ownedReplay.events.length>0);
+assert.equal(ownedReplay.claimable,false);assert.equal(ownedReplay.rewardGranted,false);
+assert.ok(!JSON.stringify(ownedReplay).includes('QA_SINGLE_OWNER'));assert.ok(!JSON.stringify(ownedReplay).includes('QA_CHAR_'));
+assert.deepEqual(reviewGuildOwnedCombatV2(owned,true),ownedReplay);
+denied(()=>reviewGuildOwnedCombatV2(owned),'unreleased');
+denied(()=>reviewGuildOwnedCombatV2({...owned,focusCharacterId:'OTHER'},true),'scope_mismatch');
+denied(()=>reviewGuildOwnedCombatV2({...owned,sources:[ownedSources[0],{...ownedSources[1],accountId:'OTHER'},ownedSources[2]]},true),'ownership_or_role_mismatch');
+denied(()=>reviewGuildOwnedCombatV2({...owned,sources:[ownedSources[0],{...ownedSources[1],ownedEquippedInstanceIds:ownedSources[0].ownedEquippedInstanceIds},ownedSources[2]]},true),'duplicate_equipped_copy');
+denied(()=>reviewGuildOwnedCombatV2({...owned,port:{verifyFrozen:()=>false}},true),'persisted_ledger_not_verified');
+denied(()=>reviewGuildOwnedCombatV2({...owned,witness:{...ownedWitness,combatDigest:'f'.repeat(64)}},true),'scope_mismatch');
+console.log('PASS: private engine-derived party and same-account three-character guild visual review; ownership, copy and frozen-source rejection');
+let verifierCalls=0;
  const reused=scope.sources.map((row,i)=>i===1?{
   ...row,ownedEquippedInstanceIds:[...row.ownedEquippedInstanceIds,scope.sources[0]!.ownedEquippedInstanceIds[0]!],
  }:row);

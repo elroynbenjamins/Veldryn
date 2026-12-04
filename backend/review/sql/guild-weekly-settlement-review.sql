@@ -68,6 +68,27 @@ create trigger immutable_outcome before update or delete on outcome
 for each row execute function immutable_review_row();
 create trigger immutable_legacy before update or delete on legacy_attempt
 for each row execute function immutable_review_row();
+-- Service-side rehearsal writer. The caller must independently verify a
+-- frozen engine result before calling. No raw inserts are granted to clients.
+create function record_verified_review_outcome(p_account text,p_week text,p_request text,p_combat text,p_result text,p_max bigint,p_final numeric)
+returns outcome language plpgsql set search_path=guild_weekly_review,pg_catalog as $$
+declare a attempt; b boss; o outcome;
+begin
+ perform 1 from account_week where account_id=p_account and week_key=p_week for update;
+ if not found then raise exception 'UNKNOWN_ATTEMPT'; end if;
+ select * into a from attempt where account_id=p_account and week_key=p_week and request_id=p_request for update;
+ if not found or p_combat is distinct from a.combat_digest then raise exception 'OUTCOME_SCOPE'; end if;
+ select * into b from boss where encounter_id=a.encounter_id and guild_id=a.guild_id and week_key=p_week for update;
+ if not found or p_max is distinct from b.max_hp or p_result is null or p_result !~ '^[0-9a-f]{64}$' or p_final is null or p_final<0 or p_final>p_max then raise exception 'OUTCOME_INVALID'; end if;
+ select * into o from outcome where account_id=p_account and week_key=p_week and request_id=p_request;
+ if found then
+  if o.combat_digest is distinct from p_combat or o.result_digest is distinct from p_result or o.boss_max_hp is distinct from p_max or o.boss_final_hp is distinct from p_final then raise exception 'OUTCOME_CONFLICT'; end if;
+  return o;
+ end if;
+ if a.state<>'reserved' then raise exception 'ATTEMPT_NOT_PENDING'; end if;
+ insert into outcome values(p_account,p_week,p_request,p_combat,p_result,p_max,p_final) returning * into o;
+ return o;
+end $$;
 create table contribution (
  encounter_id text not null references boss, account_id text not null,
  credited_damage bigint not null check(credited_damage>=0),

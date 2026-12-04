@@ -1,3 +1,4 @@
+import {useCombatEffectQualityV2,setCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import {useMemo,useState} from 'react';
 import {SkillEffectPreviewV2} from './SkillEffectPreviewV2';
 import {CombatReplayCueLayerV2,type ReplayVisualActorV2} from './CombatReplayCueLayerV2';
@@ -12,7 +13,7 @@ import type {StatusSnapshotV2} from '../content/persistent-combat-visuals-v2';
 import {SERVER_BASE_VISUAL_IDS_V2,resolveServerVisualIdentityV2} from '../content/server-skill-visual-identity-v2';
 import {BossCastTellV2} from './ElementPixelEffectV2';
 import {ELEMENT_VISUAL_LABELS_V2,type ElementVisualIdV2} from '../content/elemental-effects-v2';
-import {type StatusVisualIdV2,type EffectQualityV2} from '../content/skill-effects-v2';
+import {type StatusVisualIdV2} from '../content/skill-effects-v2';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {CombatCastSlotV2,CombatEffectsSlotV2,type CombatHudEffectV2} from './CombatHudStableV2';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -93,7 +94,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
  const C=useGameTheme(),[tab,setTab]=useState<Tab>('encounter'),[frame,setFrame]=useState(0),[classIndex,setClassIndex]=useState(0),[bossId,setBossId]=useState('BOSS_EXP_ROOT'),[expanded,setExpanded]=useState<string|null>(null),[showUnavailable,setShowUnavailable]=useState(false);
  const [statusSample,setStatusSample]=useState<StatusVisualIdV2>('burn');
  const [elementSample,setElementSample]=useState<ElementVisualIdV2>('fire');
- const [cueQuality,setCueQuality]=useState<EffectQualityV2>('standard');
+ const cueQuality=useCombatEffectQualityV2();
  const [partyFrame,setPartyFrame]=useState(0),[partyFocus,setPartyFocus]=useState('qa-tank');
  const [inspectedActor,setInspectedActor]=useState<string|null>(null);
  const [guildFrame,setGuildFrame]=useState(0),[guildFocus,setGuildFocus]=useState('guild-tank');
@@ -130,7 +131,7 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     <CombatCastSlotV2 active={f.cast} title={f.cast?'Example incoming cast':'No incoming cast'} timing={f.cast?'Interruptible · fixture':'Waiting for enemy action'} detail={f.cast?'Interrupt if available. Otherwise guard and recover.':'No cast warning in this frame.'} fallback="Illustrative warning · no live cast timer or action."/>
     <Text style={[typography.caption,{color:C.muted}]}>Recorded-outcome cue fixture · advance adjacent frames to preview</Text>
     <CombatReplayCueLayerV2 encounterId="qa-fixture" revision={resource.id} actors={cueActors} focusActorId="qa-player" anchors={QA_EFFECT_ANCHORS} events={cueEvents} serverCursorMs={frame*1000} quality={cueQuality}/>
-    <View style={s.wrap}>{(['off','minimal','standard','enhanced'] as const).map(q=>chip('Effects '+q,cueQuality===q,()=>setCueQuality(q)))}</View>
+    <View style={s.wrap}>{(['off','minimal','standard','enhanced'] as const).map(q=>chip('Effects '+q,cueQuality===q,()=>void setCombatEffectQualityV2(q)))}</View>
     <Text style={[typography.caption,{color:C.muted}]}>QA frames (not live combat)</Text><View style={s.wrap}>{frames.map((x,i)=>chip(x.label,frame===i,()=>setFrame(i)))}</View>
    </SectionV2>
    <SectionV2 title="Party effects review" domain="combat">

@@ -174,3 +174,18 @@ assert.match(combatPortrait,/state\?\.shieldRatio/);
 assert.match(combatPortrait,/statusRow:\{height:12/);
 assert.match(combatPortrait,/numberOfLines=\{1\}/);
 console.log('PASS: shared fixed-size two-column cards, shield/status lanes and three-character guild fixture');
+
+const dungeonHost=read('src/components/coop/DungeonCombatStage.tsx'),dungeonFormation=read('src/components/coop/DungeonReplayFormationV2.tsx'),dungeonEventsSource=read('src/content/dungeon-replay-events-v2.ts');
+assert.match(dungeonHost,/__DEV__&&process.env.EXPO_PUBLIC_COMBAT_FORMATION_V2_REVIEW==='1'/);
+assert.match(dungeonHost,/FORMATION_REVIEW_V2&&DungeonReplayFormationV2&&!anticipation&&!pending&&replay/);
+assert.match(dungeonFormation,/playbackCombatantState\(replay,cueIndex,a.id\)/);
+assert.match(dungeonFormation,/playbackCombatantStatuses\(replay,cueIndex,a.id\)/);
+assert.match(dungeonEventsSource,/cues.slice\(0,cueIndex\+1\)/);
+assert.match(dungeonFormation,/cue.type==='assist'\?run.roleSlots.find/);
+assert.match(cueLayer,/feedbackByActor.set/);
+assert.match(combatPortrait,/feedbackLane:\{height:16/);
+assert.match(combatPortrait,/companionArtSource\(companionAssistId\)/);
+assert.match(cueLayer,/<CombatBossWarningV2 warning=\{warning\}/);
+assert.match(cueLayer,/reduceMotionSetting\|\|systemReduced/);
+assert.doesNotMatch(dungeonFormation,/\bfetch\(|setTimeout|setInterval|Date\.now|supabase\./);
+console.log('PASS: gated real dungeon replay host, fixed warning and feedback lanes, recorded companion owner cameo');

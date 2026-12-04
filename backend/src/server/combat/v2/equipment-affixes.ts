@@ -1,3 +1,4 @@
+import {readSimplifiedCoreGemSourcesQA,type SimplifiedCoreGemSourceQA} from './simplified-core-gem-sources';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 export {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 /**
@@ -366,13 +367,15 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  readVerified:(id:string)=>SimplifiedCoreReceiptQA|undefined,
  policy:ServerAffixPolicyV2,
  setBonuses:readonly SimplifiedSetBonusQA[]=[],
-):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]}{
+ gemSource?:SimplifiedCoreGemSourceQA,
+):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[];readonly simplifiedGemEvidence?:ReturnType<typeof readSimplifiedCoreGemSourcesQA>}{
  if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
   (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||
   !Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||selected.length>10||
   actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2))throw Error('simplified_core_qa_scope');
  const simplifiedSources:{instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]=[];
  const fixedSources:AppliedEquipmentAffixV2[]=[];
+ const verifiedCopies:SimplifiedCoreReceiptQA[]=[];
  const rows:TrustedEquipmentItemAffixesV2[]=selected.map(s=>{
   const r=readVerified(s.candidateId);
   if(!r||r.candidateId!==s.candidateId||r.accountId!==principal.accountId||r.characterId!==principal.characterId||
@@ -385,6 +388,7 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
    (c.template.template.classRestriction&&c.template.template.classRestriction!==principal.classId)||
    principal.level<c.terms.wearLevelCandidate||
    !simplifiedCoreRollCandidateConsistent(r.roll,c.identity))throw Error('simplified_core_qa_contract');
+  verifiedCopies.push(r);
   const fixedIds=new Set<string>();
   for(const a of c.template.innate){
    if(!c.terms.blueprintRequired||!c.terms.blueprintId||a.scaleWithRarityOrQuality!==false||!finite(a.value)||a.value<=0||a.value>100||
@@ -406,6 +410,15 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  });
  // Keep the existing rarity, slot, cap and duplicate-copy validators.
  // Each new roll occupies one roll slot, not two projected engine channels.
+ const gems=gemSource?readSimplifiedCoreGemSourcesQA(principal,verifiedCopies,gemSource):undefined;
+ for(const a of gems?.sources??[]){
+  const id=(a.stat==='speed_pp'?'haste_pp':a.stat==='ability_power_pct'?'ability_damage_pct':a.stat) as EquipmentAffixIdV2;
+  const def=EQUIPMENT_AFFIXES_V2[id];
+  if(!def||def.unit!==a.unit||def.runtime!=='supported'||!finite(a.value)||a.value<=0)throw Error('simplified_core_qa_gem');
+  // Gem sockets are not random affix slots. Both sources contribute to
+  // the same pre-affix base arithmetic and retain independent provenance.
+  fixedSources.push({instanceId:a.instanceId,id,value:a.value,unit:a.unit});
+ }
  const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedSources);
  const sum=(id:EquipmentAffixIdV2)=>compiled.sources.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
  // Only exact, digest-audited static threshold rules may enter here.
@@ -431,7 +444,7 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  if(abilityPower>0&&(!finite(policy.maxAdvancedEffects?.abilityDamagePct)||abilityPower>policy.maxAdvancedEffects!.abilityDamagePct!+1e-9))throw Error('simplified_core_qa_effect_cap:abilityDamagePct');
  const haste=percent(actor.stats.haste+speed.haste);
  if(haste>policy.maxFinalHaste)throw Error('simplified_core_qa_speed_cap');
- return {...compiled,simplifiedSources,actor:{...compiled.actor,
+ return {...compiled,simplifiedSources,...(gems?{simplifiedGemEvidence:gems}:{}),actor:{...compiled.actor,
   tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1',SIMPLIFIED_STAT_TAG_V2],
   stats:{...compiled.actor.stats,haste},
   combatV2:{...compiled.actor.combatV2!,simplifiedStatTotalsQA:{speed:rawSpeed,abilityPower},equipmentEffects:{...effects,

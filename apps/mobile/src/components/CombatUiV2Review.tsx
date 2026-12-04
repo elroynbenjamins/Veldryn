@@ -40,7 +40,7 @@ const GUILD_ACTORS:readonly ReplayVisualActorV2[]=[
  {id:'guild-tank',classId:'IRONWARDEN',role:'tank',identity:{kind:'player',name:'Your tank',profileIconId:'starter:armored-sentinel'}},
  {id:'guild-damage',classId:'RAVAGER',role:'damage',identity:{kind:'player',name:'Your damage',profileIconId:'starter:gilded-duelist'}},
  {id:'guild-support',classId:'DAWNKEEPER',role:'support',identity:{kind:'player',name:'Your support',profileIconId:'starter:dawn-priestess'}},
- {id:'guild-boss',identity:{kind:'enemy',name:'The Rimebell Colossus'}},
+ {id:'guild-boss',identity:{kind:'enemy',name:'Frostbell Herald'}},
 ];
 const GUILD_ANCHORS=partyVisualAnchorsV2(GUILD_ACTORS.slice(0,3).map(a=>a.id),['guild-boss'])!;
 const GUILD_EVENTS:readonly VisualReplayEventV2[]=[
@@ -142,9 +142,9 @@ export function CombatUiV2Review({onClose}:{onClose:()=>void}){
     <View style={s.wrap}>{[0,1,2].map(n=>chip('Frame '+n,partyFrame===n,()=>setPartyFrame(n)))}</View>
    </SectionV2>
    <SectionV2 title="Guild boss · three owned characters" domain="combat">
-    <Text style={[typography.caption,{color:C.muted}]}>Synthetic three-character formation. Front pair and centered rear support. Selecting a character changes only visual focus.</Text>
+    <Text style={[typography.caption,{color:C.muted}]}>Guild Boss 2.0 preview · existing Frostfall art and synthetic combat. Front pair and centered rear support. Selecting a character changes only visual focus. Guild-wide 5×5 Raid is a separate later system.</Text>
     <View style={s.wrap}>{GUILD_ACTORS.slice(0,3).map(a=>chip(a.identity?.name??a.id,guildFocus===a.id,()=>setGuildFocus(a.id)))}</View>
-    <CombatReplayCueLayerV2 encounterId="qa-guild-fixture" revision="guild-fixture-1" actors={GUILD_ACTORS} focusActorId={guildFocus} anchors={GUILD_ANCHORS} events={GUILD_EVENTS} serverCursorMs={guildFrame*1000} quality={cueQuality} actorStates={fixtureCardStates(GUILD_ACTORS,"qa-guild-fixture","guild-fixture-1",guildFrame)} showBossWarning bossWarning={guildFrame===1?{encounterId:'qa-guild-fixture',revision:'guild-fixture-1',atMs:1000,actorId:'guild-boss',label:'Example frost cast',durationMs:1500}:undefined} onActorPress={id=>{if(id!=='guild-boss')setGuildFocus(id);}}/>
+    <CombatReplayCueLayerV2 encounterId="qa-guild-fixture" revision="guild-fixture-1" guildBossArenaKey="frostfall" actors={GUILD_ACTORS} focusActorId={guildFocus} anchors={GUILD_ANCHORS} events={GUILD_EVENTS} serverCursorMs={guildFrame*1000} quality={cueQuality} actorStates={fixtureCardStates(GUILD_ACTORS,"qa-guild-fixture","guild-fixture-1",guildFrame)} showBossWarning bossWarning={guildFrame===1?{encounterId:'qa-guild-fixture',revision:'guild-fixture-1',atMs:1000,actorId:'guild-boss',label:'Example frost cast',durationMs:1500}:undefined} onActorPress={id=>{if(id!=='guild-boss')setGuildFocus(id);}}/>
     <View style={s.wrap}>{[0,1,2].map(n=>chip('Guild frame '+n,guildFrame===n,()=>setGuildFrame(n)))}</View>
    </SectionV2>
    <SectionV2 title="Status effects" domain="magic"><CombatEffectsSlotV2 effects={f.effects}/><Text style={[typography.caption,{color:C.muted}]}>Illustrative effect samples, not active encounter statuses.</Text><View style={s.wrap}>{(Object.keys(statusSamples) as StatusVisualIdV2[]).map(id=>chip(statusSamples[id],statusSample===id,()=>setStatusSample(id)))}</View><SkillEffectPreviewV2 classId={resource.id} name={statusSamples[statusSample]} status={statusSample}/></SectionV2>

@@ -101,3 +101,12 @@ assert.equal(characterStatPresentationV2({...charPreview,values:{...charPreview.
 assert.equal(characterStatPresentationV2({...charPreview,excluded:[]},charIdentity),null);
 assert.equal(characterStatPresentationV2({...charPreview,status:'set_effects_pending',values:null,speedDetails:null},charIdentity)?.rows.length,0);
 console.log('PASS: canonical character stat preview, nominal/effective distinction and stale snapshot rejection');
+
+const withSources:CharacterStatPreviewV2={...charPreview,supplemental:{choiceRevision:3,gemRevision:2},excluded:['conditional_effects','companions','temporary_effects','party_sync','choice_scoped_effects','effect_gem_triggers']};
+const sourced=characterStatPresentationV2(withSources,charIdentity)!;
+assert(sourced.included.includes('Choice-tree stats'));assert(sourced.included.includes('Stat gems'));
+assert(sourced.missing.includes('Effect gem triggers'));assert(!sourced.missing.includes('Gems'));
+assert.equal(characterStatPresentationV2({...withSources,supplemental:{choiceRevision:0,gemRevision:2}},charIdentity),null);
+assert.equal(characterStatPresentationV2({...withSources,excluded:[...withSources.excluded,'gems']},charIdentity),null);
+assert.equal(characterStatPresentationV2({...withSources,supplemental:{choiceRevision:null,gemRevision:2}},charIdentity),null);
+console.log('PASS: independent source revisions and truthful included/excluded coverage');

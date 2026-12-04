@@ -301,7 +301,23 @@ async function main(){
    const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
    assert.deepEqual(wired.effects,projection.effects);
    assert.deepEqual(await read(),beforeProjection);
-   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,releaseEnabled:false};
+   const {projectSaveCharacterStatsQA}=require(build+'equipment/equipment-crafting-v2-core-stat-projection-save-sql.js');
+   const {SPECIALIZATIONS_V2,SKILL_IDENTITIES_V2,CLASS_NAMES_V2}=require(build+'combat/v2/skill-catalog.js');
+   const {launchPlayer}=require(build+'combat/content/launch-combat.js');
+   const spec=SPECIALIZATIONS_V2.find(s=>s.classId===cls),skills=SKILL_IDENTITIES_V2.filter(s=>s.classId===cls).slice(0,2);
+   const saved=structuredClone(ready);
+   saved.character.equipmentV2SkillBuildQA={specializationId:spec.id,activeSkills:skills.map(s=>({skillId:s.id,variantId:s.variants[0].id})),talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(saved)]);
+   const fixtureActor=launchPlayer(CLASS_NAMES_V2[cls],60);
+   const classPolicy={version:'synthetic-class-profile-qa',profiles:{[cls]:{classId:cls,minLevel:1,maxLevel:60,statsAtLevel:()=>({...baseline.actor.stats}),basicAttackMs:2400,basicAttackCoeff:1,abilities:fixtureActor.abilities}}};
+   const snapshot=await read();
+   const profile=await projectSaveCharacterStatsQA(db,catalogue,p,key,{classPolicy},policy,{audit,ceilings});
+   assert.equal(profile.status,'partial_projection');assert.equal(profile.characterId,p.characterId);assert.equal(profile.revision,revision);
+   assert.equal(Object.keys(profile.values).length,10);assert.equal(profile.combatPower,null);
+   assert.deepEqual(await read(),snapshot);
+   await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
+   assert.deepEqual(await read(),beforeProjection);
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;
   }

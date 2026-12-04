@@ -14,7 +14,7 @@ export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRe
  const anchors=useMemo(()=>replay?groupVisualAnchorsV2(replay):[],[replay]);
  const [inspected,setInspected]=useState<{revision:string;actorId:string}|null>(null);
  if(!replay||!Number.isSafeInteger(serverCursorMs)||serverCursorMs<0||serverCursorMs>replay.durationMs)return null;
- const states=groupVisualFinalStatesV2(replay,serverCursorMs);
+ const sample=groupVisualSampleV2(replay,serverCursorMs),states=sample?.states;
  const actor=inspected?.revision===replay.revision?replay.actors.find(a=>a.id===inspected.actorId):undefined;
  const state=states?.find(s=>s.actorId===actor?.id);
  return <View style={s.root}>

@@ -102,3 +102,18 @@ assert.match(renderer,/progress.interpolate/);
 assert.match(renderer,/if\(staticOnly\)return <ElementPixelEffectV2/);
 assert.doesNotMatch(renderer,/addListener|setInterval|setTimeout/);
 console.log('PASS: 18 authored elemental frames and native-progress/static rendering contract');
+
+
+const cueLayer=read('src/components/CombatReplayCueLayerV2.tsx');
+const cueVisuals=read('src/content/replay-cue-visuals-v2.ts');
+assert.match(combatReview,/<CombatReplayCueLayerV2 encounterId="qa-fixture"/);
+assert.match(cueLayer,/height:54/);
+assert.match(cueLayer,/quality==='minimal'\?-1:-4/);
+assert.match(cueLayer,/useNativeDriver:Platform.OS!=='web'/);
+assert.match(cueLayer,/previous.current=undefined/);
+assert.match(cueLayer,/motion.remove\(\);app.remove\(\);stop\(\)/);
+assert.match(cueLayer,/if\(reduced\)\{progress.setValue\(\.5\);return;\}/);
+assert.match(cueVisuals,/V2_PASSIVE:/);
+assert.doesNotMatch(cueLayer,/fetch\s*\(|setInterval|setTimeout|Date\.now|AsyncStorage|supabase\./);
+for(const screen of [app,combat,worldBoss])assert.doesNotMatch(screen,/CombatReplayCueLayerV2|replay-cue-visuals-v2/);
+console.log('PASS: private bounded cue renderer, static accessibility fallback and production isolation');

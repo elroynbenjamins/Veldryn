@@ -127,7 +127,7 @@ console.log('PASS: unrestricted starter choice with guided follow-up roles');
  }
  console.log('PASS trusted 2.0 early starter policy and narrow command permissions');
 
-import {starterHandoffReview} from '../src/core/starter-companion-handoff-review';
+import {starterHandoffReview,confirmedWorldScoutingState} from '../src/core/starter-companion-handoff-review';
 import {starterHandoffText} from '../src/i18n/starter-companion-handoff-review';
 const scopedEarly={...early,account:{...early.account,longTermAccountScopeId:'tutorial-test'},quests:early.quests.map(q=>q.questId==='QST_003'?{...q,status:'active' as const}:q)};
 const handoff={enabled:true,scope:{accountId:'tutorial-test',characterId:scopedEarly.character!.id},state:scopedEarly,introAcknowledged:false,scoutingStarted:false};
@@ -147,3 +147,14 @@ for(const id of ['UNIT_001','UNIT_002','UNIT_003']){
 }
 for(const language of ['en','de','es','nl','it','fr','ru','tr'] as const)equal(Object.values(starterHandoffText(language)).every(Boolean),true);
 console.log('PASS scoped starter handoff, optional navigation and localized copy');
+
+const worldScope={enabled:true,accountId:'tutorial-test',visibleCharacterId:scopedEarly.character!.id,visibleAccountId:'tutorial-test',snapshot:{accountId:'tutorial-test',state:scopedEarly}};
+equal(confirmedWorldScoutingState(worldScope),scopedEarly);
+equal(confirmedWorldScoutingState({...worldScope,enabled:false}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,accountId:undefined}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,visibleAccountId:'foreign'}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,visibleCharacterId:'foreign'}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,snapshot:{...worldScope.snapshot,accountId:'foreign'}}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,snapshot:{...worldScope.snapshot,state:{...scopedEarly,account:{...scopedEarly.account,longTermAccountScopeId:'foreign'}}}}),undefined);
+equal(confirmedWorldScoutingState({...worldScope,snapshot:null}),undefined);
+console.log('PASS World tutorial binds only authenticated matching server snapshots');

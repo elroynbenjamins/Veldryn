@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/exploration-scouting-postgres-review*'
+      - 'tools/scouting-starter-settlement-candidate*'
       - '.github/workflows/exploration-scouting-postgres-review.yml'
   workflow_dispatch:
 permissions:
@@ -36,3 +37,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - run: psql -X -v ON_ERROR_STOP=1 -f tools/exploration-scouting-postgres-review.sql
       - run: node tools/exploration-scouting-postgres-review.mjs
+      - run: psql -X -v ON_ERROR_STOP=1 -f tools/scouting-starter-settlement-candidate-test.sql

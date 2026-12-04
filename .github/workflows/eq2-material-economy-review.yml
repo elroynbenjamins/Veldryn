@@ -201,6 +201,11 @@ jobs:
         env:
           EQ2_TEST_ROLL_POLICY: eq2-core-roll-candidate-v2
         run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-simplified-templates.json /tmp/eq2-individual.json /tmp/eq2-simplified-assembly-coverage.json
+      - name: Validate saved crafting delivery and canonical simplified gear comparisons
+        working-directory: backend
+        env:
+          EQ2_TEST_ROLL_POLICY: eq2-core-roll-candidate-v2
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-saved-assembly-coverage.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

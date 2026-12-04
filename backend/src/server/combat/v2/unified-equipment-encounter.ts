@@ -40,7 +40,7 @@ import {applyVerifiedSetBonusesV2,
 import {assertApprovedEquipmentScalingV2,type ApprovedRarityLadderV2} from './equipment-scaling-policy';
 import {reviewPowerAttributionV2,
   type ApprovedPowerCompositionPolicyV2,type PowerCompositionDiagnosticV2} from './power-composition';
-import {compileTrustedEquipmentAffixesV2,
+import {compileTrustedEquipmentAffixesV2,compileVerifiedCoreCandidateAffixesQA,
   type TrustedEquipmentItemAffixesV2,type ServerAffixPolicyV2,
   type AppliedEquipmentAffixV2} from './equipment-affixes';
 
@@ -155,7 +155,14 @@ export interface TrustedChoiceReviewPortV2{
  readonly verify:Parameters<typeof prepareChoiceEncounterV2>[3];
 }
 import type {SoloPotionReviewV2} from './solo-potion-review';
+/** Explicit disposable solo-only review port, never live inventory authority. */
+export interface CoreCandidateEncounterQA {
+ readonly principal:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[1];
+ readonly lookup:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[3];
+ readonly readVerified:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[4];
+}
 export interface UnifiedEncounterReviewOptionsV2 {
+ readonly coreCandidateQA?:CoreCandidateEncounterQA;
  readonly soloPotionReview?:SoloPotionReviewV2;
  readonly choice?:TrustedChoiceReviewPortV2;
  readonly synchronizationMode?:SyncModeV2;
@@ -175,6 +182,7 @@ function compileEquippedActor(
  build:VerifiedSkillBuildV2,
  runtime:TrustedEquipmentRuntimeV2,
  choiceElementalVariants=false,
+ coreCandidateQA?:CoreCandidateEncounterQA,
 ):{actor:CombatantDefinition;evidence:EquipmentEncounterEvidenceV2}{
  if(!choiceElementalVariants&&Object.keys(runtime.elementalRollsByInstanceId??{}).length)
    throw Error('choice_elemental_equipment_requires_choice');
@@ -223,7 +231,39 @@ function compileEquippedActor(
   skills,build.verified.classId,runtime.characterId,requested,checked,
   runtime.instancesById,runtime.definitionsByItemId,runtime.basePolicy,true);
  const set=applyVerifiedSetBonusesV2(base.actor,checked,runtime.setsPolicy,true);
- const affixes=compileTrustedEquipmentAffixesV2(
+ // Exact disabled catalogue QA uses the same class/skill/base/set pipeline.
+ // Only an explicit isolated solo port may supply universal roll evidence.
+ let affixes:ReturnType<typeof compileTrustedEquipmentAffixesV2>;
+ if(coreCandidateQA){
+  const q=coreCandidateQA,p=q.principal;
+  if(p.characterId!==runtime.characterId||p.classId!==build.verified.classId||
+   p.level!==build.verified.level||checked.resolvedSets.length!==0||
+   Object.keys(runtime.elementalRollsByInstanceId??{}).length!==0)
+   throw Error('core_candidate_qa_encounter_scope');
+  const selected=(Object.entries(requested) as [GearSlotV2,string][]).map(([slot,candidateId])=>({slot,candidateId}));
+  // Bind the receipt to the exact instance and unscaled template used by
+  // the base resolver. Never feed an already scaled receipt back into it.
+  for(const {slot,candidateId} of selected){
+   const receipt=q.readVerified(candidateId),item=runtime.instancesById[candidateId];
+   const c=receipt&&q.lookup(receipt.roll.recipeId);
+   if(!receipt||!c||c.terms.blueprintRequired||c.template.innate.length||
+    receipt.roll.pieceId!==item.itemId||receipt.roll.rarity!==item.rarity||
+    receipt.roll.quality!==item.quality||'T'+receipt.roll.tier!==item.tier||
+    c.template.template.slot!==slot||catalog.itemsByInstanceId[candidateId].requiredLevel!==c.terms.wearLevelCandidate)
+    throw Error('core_candidate_qa_base_binding');
+   const b=c.template.baseStats,d=runtime.definitionsByItemId[item.itemId];
+   const expected={...(b.attack?{attackPower:b.attack}:{}),...(b.defense?{defense:b.defense}:{}),...(b.hp?{maxHp:b.hp}:{})};
+   const actual=d.primaryStats;
+   if(Object.keys(actual).length!==Object.keys(expected).length||
+    Object.entries(expected).some(([k,v])=>actual[k as keyof CombatStats]!==v)||
+    Math.abs(runtime.basePolicy.rarityMultipliers[item.rarity]*runtime.basePolicy.qualityMultiplier(item.quality)-receipt.roll.baseStatMultiplier)>1e-9)
+    throw Error('core_candidate_qa_base_budget');
+   const rolls=runtime.affixesByInstanceId[candidateId].affixes;
+   if(rolls.length!==receipt.roll.affixes.length||receipt.roll.affixes.some(a=>!rolls.some(b=>b.id===a.id&&Math.abs(b.value-a.percent/100)<1e-9)))
+    throw Error('core_candidate_qa_affix_binding');
+  }
+  affixes=compileVerifiedCoreCandidateAffixesQA(set.actor,p,selected,q.lookup,q.readVerified,runtime.affixPolicy);
+ }else affixes=compileTrustedEquipmentAffixesV2(
   set.actor,ids.map(id=>runtime.affixesByInstanceId[id]),runtime.affixPolicy,true);
  const statStages:PersonalStatStagesV2={
   classOnly:{...classOnly.stats},afterSkills:{...skills.stats},
@@ -259,6 +299,7 @@ function compileEquippedEncounterActors(
  input:CombatInput,builds:readonly VerifiedSkillBuildV2[],
  runtime:readonly TrustedEquipmentRuntimeV2[],
  choiceElementalVariants=false,
+ coreCandidateQA?:CoreCandidateEncounterQA,
 ){
  if(builds.length!==input.players.length||runtime.length!==input.players.length)
   throw Error('combat_v2_complete_build_and_gear_snapshots_required');
@@ -282,7 +323,7 @@ function compileEquippedEncounterActors(
   actors.add(actor.id);
   const build=byId.get(actor.id),gear=gearById.get(actor.id);
   if(!build||!gear)throw Error('combat_v2_missing_equipped_build_actor');
-  const compiled=compileEquippedActor(actor,build,gear,choiceElementalVariants);
+  const compiled=compileEquippedActor(actor,build,gear,choiceElementalVariants,coreCandidateQA);
   for(const copy of Object.values(build.selected.equipment)){
    if(typeof copy!=='string')continue;
    if(copies.has(copy))throw Error('combat_v2_duplicate_encounter_equipment_copy');
@@ -336,7 +377,16 @@ export function simulateUnifiedEquipmentCombatV2(
  // verified, versioned state-conversion adapter.
  if(input.initialPlayerState&&Object.keys(input.initialPlayerState).length>0)
    throw Error('combat_v2_persistent_state_adapter_required');
- const {byId,gearById,evidence,players}=compileEquippedEncounterActors(input,builds,runtime,review?.choice!==undefined);
+ if(review?.coreCandidateQA){
+  const q=review.coreCandidateQA,p=review.choice?.players[0];
+  if(process.env.NODE_ENV==='production'||!input.seed.startsWith('choice-matrix-')||
+   input.players.length!==1||input.enemies.length!==1||input.enemies[0].id!=='BOSS_003'||
+   !review.choice||review.choice.players.length!==1||!p||p.accountId!==q.principal.accountId||
+   p.characterId!==q.principal.characterId||p.actorId!==input.players[0].id||
+   authoredEnemyKit||traitPort||dungeonRewardPort||review.synchronization||review.synchronizationMode)
+   throw Error('core_candidate_qa_solo_gate');
+ }
+ const {byId,gearById,evidence,players}=compileEquippedEncounterActors(input,builds,runtime,review?.choice!==undefined,review?.coreCandidateQA);
  const prepareChoices=(base:CombatInput)=>{
   const port=review?.choice;
   if(!port)return {input:base,authority:undefined};

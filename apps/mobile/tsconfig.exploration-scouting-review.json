@@ -20,7 +20,21 @@
     "src/online/scouting-client.ts",
     "tests/exploration-scouting-online-review.ts",
     "src/components/ExplorationScoutingOnlineReview.tsx",
-    "src/screens/SkillsScreen.tsx"
+    "src/screens/SkillsScreen.tsx",
+    "tests/scouting-story-recovery-loader-review.ts",
+    "src/online/use-scouting-story-recovery-review.ts",
+    "src/components/StarterCompanionHandoffReview.tsx",
+    "src/components/StarterCompanionTutorialHostReview.tsx",
+    "tests/starter-handoff-preferences-review.ts",
+    "src/screens/WorldScreen.tsx",
+    "src/components/FirstSessionTutorialPopup.tsx",
+    "tests/scouting-action-queue-review.ts",
+    "src/screens/CompanionsScreen.tsx",
+    "src/components/ScoutingActionsReview.tsx",
+    "tests/scouting-resolution-review.ts",
+    "src/components/ScoutingCampActionsReview.tsx",
+    "../../backend/online/scouting-sql-repository-review.ts",
+    "../../backend/online/scouting-runtime-review.ts"
   ],
   "exclude": []
 }

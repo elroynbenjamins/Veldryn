@@ -1,3 +1,5 @@
+import {reserveGuildWeeklyReviewV2,settleGuildWeeklyReviewV2,type GuildWeekReviewStateV2} from '../../combat/v2/guild-weekly-settlement-review';
+import {readIssuedGuildReviewEvidenceV2} from '../../combat/v2/guild-owned-combat-review';
 import {buildContractFocusCardV112,planContractFocusBallotV112,type ContractFocusOfferV112} from '../party-contract-focus-vote-review-v112';
 import {permanentPartyRosterDigestV109,planPermanentPartyRosterWriteV109,type PartyStorageSnapshotV109} from '../permanent-party-roster-write-plan-v109';
 import {planPartyRoleSwapResponseV107} from '../party-role-swap-transition-review-v107';
@@ -18,7 +20,9 @@ import {
  preparePartyEventBossTraitKitV90,
 } from '../weekly-party-boss-traits-v90';
 import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from '../weekly-party-events-v2';
-import {reviewFrozenPartyEventReplayV96} from '../weekly-party-event-replay-v96';
+import {captureVisualStateFrameV2,visualFrameDigestV2,type VisualStateFrameReviewV2} from '../../combat/v2/visual-state-frames-review';
+import {reviewGuildOwnedCombatV2,type GuildOwnedRosterWitnessV2} from '../../combat/v2/guild-owned-combat-review';
+import {reviewFrozenPartyEventReplayV96,reviewPartyEventVisualReplayV2} from '../weekly-party-event-replay-v96';
 import {
  recordNonpayingPartyReviewV97,type NonpayingReviewReceiptV97,
  type ReviewLedgerStoreV97,type ReviewLedgerTransactionV97,
@@ -594,7 +598,7 @@ denied(()=>simulateFrozenPartyEventEquipmentV92({
 // QA persistence callback. A distinct item template is not the custody key.
 for(const size of [2,3,4]){
  const scope=fixture('broken_caravan','standard',size,1);
- let verifierCalls=0;
+let verifierCalls=0;
  const reused=scope.sources.map((row,i)=>i===1?{
   ...row,ownedEquippedInstanceIds:[...row.ownedEquippedInstanceIds,scope.sources[0]!.ownedEquippedInstanceIds[0]!],
  }:row);
@@ -620,6 +624,80 @@ for(const changed of [
 // Sigils, XP, Gold, items or Inbox rows. Replay must be stable.
 assert.equal(PARTY_EVENT_RESULT_AUDIT_V95_RELEASED,false);
 const reviewResult=simulateFrozenPartyEventEquipmentV92(original,true);
+// Real engine visual projections, separate from the existing receipt and ledger.
+for(const size of [2,3,4]){
+ const pair=fixture('broken_caravan','standard',size,1);
+ const visual=reviewPartyEventVisualReplayV2(pair,pair.witness.roster[0].accountId,true);
+ assert.equal(visual.mode,'party_event');assert.equal(visual.claimable,false);assert.equal(visual.rewardGranted,false);
+ assert.equal(visual.actors.length,size+1);assert.equal(visual.focusActorId,'ally-1');
+ assert.ok(visual.events.length>0);assert.equal(visual.finalStates.length,size+1);
+ assert.ok(visual.stateFrames&&visual.stateFrames.length>0);assert.equal(visual.stateFrames[0].atMs,0);assert.equal(visual.stateFrames.at(-1)?.atMs,visual.durationMs);
+ assert.ok(visual.events.every(e=>visual.actors.some(a=>a.id===e.actorId)&&(!e.targetId||visual.actors.some(a=>a.id===e.targetId))));
+ assert.ok(!JSON.stringify(visual).includes('QA_ACCOUNT_'));assert.ok(!JSON.stringify(visual).includes('QA_CHAR_'));
+}
+denied(()=>reviewPartyEventVisualReplayV2(original,'unknown',true),'viewer_not_in_roster');
+denied(()=>reviewPartyEventVisualReplayV2(original,original.witness.roster[0].accountId),'disabled');
+const ownedFixture=fixture('broken_caravan','standard',3,1);
+// Fixture's order is tank/support/damage; the owned roster is tank/damage/support.
+const orderedIndices=[0,2,1];
+const ownedCombat:CombatInput={...ownedFixture.combat,players:orderedIndices.map(i=>ownedFixture.combat.players[i])};
+const ownedSources=orderedIndices.map(i=>({...ownedFixture.sources[i],accountId:'QA_SINGLE_OWNER'}));
+const ownedWitness:GuildOwnedRosterWitnessV2={source:'guild-owned-boss-review-v2',accountId:'QA_SINGLE_OWNER',guildId:'QA_GUILD',encounterId:'QA_OWNED_ENCOUNTER',revision:1,combatDigest:enemyV2SnapshotDigest(ownedCombat),roster:ownedSources.map(s=>({characterId:s.characterId,actorId:s.actorId,receiptRevision:s.revision,equipmentReceiptDigest:s.equipmentReceiptDigest}))};
+const owned={witness:ownedWitness,combat:ownedCombat,sources:ownedSources,focusCharacterId:ownedSources[0].characterId,port:{verifyFrozen:(w:GuildOwnedRosterWitnessV2,s:readonly VerifiedV2EquipmentEffectSource[],d:string)=>d===enemyV2SnapshotDigest({witness:w,sources:s})}};
+const ownedReplay=reviewGuildOwnedCombatV2(owned,true);
+assert.equal(ownedReplay.mode,'guild_owned');assert.deepEqual(ownedReplay.actors.slice(0,3).map(a=>'role' in a?a.role:undefined),['tank','damage','support']);
+assert.equal(ownedReplay.focusActorId,'ally-1');assert.ok(ownedReplay.events.length>0);
+assert.equal(ownedReplay.claimable,false);assert.equal(ownedReplay.rewardGranted,false);
+assert.ok(!JSON.stringify(ownedReplay).includes('QA_SINGLE_OWNER'));assert.ok(!JSON.stringify(ownedReplay).includes('QA_CHAR_'));
+assert.deepEqual(reviewGuildOwnedCombatV2(owned,true),ownedReplay);
+assert.ok(ownedReplay.stateFrames&&ownedReplay.stateFrames.length>1);
+assert.equal(ownedReplay.stateFrames[0].atMs,0);assert.equal(ownedReplay.stateFrames.at(-1)?.atMs,ownedReplay.durationMs);
+assert.ok(ownedReplay.stateFrames.every(f=>f.states.map(s=>s.actorId).join(',')==='ally-1,ally-2,ally-3,enemy-1'));
+const captured:VisualStateFrameReviewV2[]=[];
+const withFrames=simulateFrozenPartyEventEquipmentV92(original,true,captured);
+assert.deepEqual(withFrames,reviewResult,'Visual capture must not alter canonical combat result');
+assert.ok(captured.length>1);assert.equal(captured[0].atMs,0);assert.equal(captured.at(-1)?.atMs,withFrames.durationMs);
+const secondCapture:VisualStateFrameReviewV2[]=[];simulateFrozenPartyEventEquipmentV92(original,true,secondCapture);
+assert.equal(visualFrameDigestV2(captured),visualFrameDigestV2(secondCapture));
+const manualFrames:VisualStateFrameReviewV2[]=[];const terminalActors=[...withFrames.players,...withFrames.enemies];
+captureVisualStateFrameV2(manualFrames,0,terminalActors);captureVisualStateFrameV2(manualFrames,100,terminalActors);assert.equal(manualFrames.length,1);
+captureVisualStateFrameV2(manualFrames,500,terminalActors);captureVisualStateFrameV2(manualFrames,500,terminalActors,true);assert.equal(manualFrames.length,2);
+assert.equal(manualFrames[1].atMs,500);
+denied(()=>reviewGuildOwnedCombatV2(owned),'unreleased');
+denied(()=>reviewGuildOwnedCombatV2({...owned,focusCharacterId:'OTHER'},true),'scope_mismatch');
+denied(()=>reviewGuildOwnedCombatV2({...owned,sources:[ownedSources[0],{...ownedSources[1],accountId:'OTHER'},ownedSources[2]]},true),'ownership_or_role_mismatch');
+denied(()=>reviewGuildOwnedCombatV2({...owned,sources:[ownedSources[0],{...ownedSources[1],ownedEquippedInstanceIds:ownedSources[0].ownedEquippedInstanceIds},ownedSources[2]]},true),'duplicate_equipped_copy');
+denied(()=>reviewGuildOwnedCombatV2({...owned,port:{verifyFrozen:()=>false}},true),'persisted_ledger_not_verified');
+denied(()=>reviewGuildOwnedCombatV2({...owned,witness:{...ownedWitness,combatDigest:'f'.repeat(64)}},true),'scope_mismatch');
+console.log('PASS: private engine-derived party and same-account three-character guild visual review; ownership, copy and frozen-source rejection');
+
+
+// Nonpaying settlement transition tests use actual issued engine evidence.
+const evidence=readIssuedGuildReviewEvidenceV2(ownedReplay);
+assert.ok(evidence);assert.equal(readIssuedGuildReviewEvidenceV2(JSON.parse(JSON.stringify(ownedReplay))),undefined);
+const weekScope={accountId:ownedWitness.accountId,guildId:ownedWitness.guildId,encounterId:ownedWitness.encounterId,weekKey:'QA_WEEK_1'};
+const initialWeek:GuildWeekReviewStateV2={scope:weekScope,eligible:true,open:true,bossMaxHp:evidence.bossMaxHp,bossRemainingHp:Math.min(25,evidence.bossMaxHp),contribution:0,attemptsUsed:0,attempts:[]};
+const req={scope:weekScope,requestId:'QA_ATTEMPT_1',combatDigest:ownedWitness.combatDigest};
+denied(()=>reserveGuildWeeklyReviewV2(initialWeek,req),'unreleased');
+const reserved=reserveGuildWeeklyReviewV2(initialWeek,req,true);
+assert.equal(reserved.state.attemptsUsed,1);assert.equal(initialWeek.attemptsUsed,0);
+assert.equal(reserveGuildWeeklyReviewV2(reserved.state,req,true).newlyReserved,false);
+denied(()=>reserveGuildWeeklyReviewV2(reserved.state,{...req,requestId:'QA_DUPLICATE'},true),'combat_already_reserved');
+denied(()=>reserveGuildWeeklyReviewV2(reserved.state,{...req,requestId:'QA_SECOND',combatDigest:'a'.repeat(64)},true),'attempt_in_progress');
+denied(()=>settleGuildWeeklyReviewV2(reserved.state,req.requestId,JSON.parse(JSON.stringify(ownedReplay)),true),'unverified_outcome');
+const settled=settleGuildWeeklyReviewV2(reserved.state,req.requestId,ownedReplay,true);
+const credited=Math.min(initialWeek.bossRemainingHp,Math.floor(evidence.bossMaxHp-evidence.bossFinalHp));
+assert.equal(settled.receipt.creditedDamage,credited);assert.equal(settled.state.contribution,credited);assert.equal(settled.state.bossRemainingHp,initialWeek.bossRemainingHp-credited);
+assert.equal(settled.state.attemptsUsed,1);
+assert.equal(settleGuildWeeklyReviewV2(settled.state,req.requestId,ownedReplay,true).newlySettled,false);
+denied(()=>reserveGuildWeeklyReviewV2(settled.state,{...req,requestId:'QA_DUPLICATE'},true),'combat_already_reserved');
+const capState={...initialWeek,attemptsUsed:3};
+denied(()=>reserveGuildWeeklyReviewV2(capState,req,true),'attempt_cap');
+denied(()=>reserveGuildWeeklyReviewV2({...initialWeek,open:false},req,true),'unavailable');
+denied(()=>reserveGuildWeeklyReviewV2({...initialWeek,bossRemainingHp:0},req,true),'unavailable');
+assert.equal(reserveGuildWeeklyReviewV2({...reserved.state,open:false},req,true).newlyReserved,false);
+console.log('PASS: nonpaying weekly account cap, idempotent retry, issued-result binding and shared HP clipping');
+
 const reviewInput={...original,result:reviewResult};
 const review=reviewPartyEventCombatResultV95(reviewInput,true);
 assert.deepEqual(review,reviewPartyEventCombatResultV95(reviewInput,true));

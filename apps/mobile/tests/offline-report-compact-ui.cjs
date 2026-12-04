@@ -28,6 +28,12 @@ assert(popup.includes('compactOffline?1:undefined'));
 assert(popup.includes('compactOffline&&s.compactActionArea'));
 assert(popup.includes("compactCard:{maxHeight:'96%'"));
 
+// Both regular and compact reports resolve recipe IDs and wrap mastery values.
+assert(popup.includes("activity?activityTargetLabel(activity):'Activity'"));
+assert(popup.includes('gl(rewardSourceLabel(row.actionId))'));
+assert(!popup.includes("row.actionId.replace(/_/g,' ')"));
+assert(popup.includes("<Text style={s.progressMeta}>{gt('Mastery {before} → {after} · +{points}'"));
+
 // Compact timeline keeps the normal presentation as its fallback and
 // retains access to each activity's loot and queue warnings.
 assert(timeline.includes("compact=false}:{reward:RewardBundle;numberMode:'abbreviated'|'exact';compact?:boolean}"));

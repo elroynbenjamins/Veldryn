@@ -20,11 +20,12 @@ const definitions:Record<AdvancedChannelQA,{unit:'pp'|'percent';domain:string}> 
 export type ApplicabilityQA='potentially_applicable'|'no_matching_selected_skill'|'boss_status_exempt'|'excluded_legacy';
 export function advancedApplicabilityQA(channel:AdvancedChannelQA,actor:CombatantDefinition,enemies:readonly CombatantDefinition[]):ApplicabilityQA{
  if(channel==='tenacityPp')return enemies.length&&enemies.every(e=>e.boss)?'boss_status_exempt':'excluded_legacy';
+ const unified=actor.tags?.includes('combat-v2-core-unified-output-v1')??false;
+ // A retired stat stays retired even when the selected kit has no matching effect.
+ if(unified&&(channel==='shieldStrengthPct'||channel==='hexPotencyPct'))return 'excluded_legacy';
  const effects=actor.abilities.flatMap(a=>a.effects);
  if(channel==='shieldStrengthPct'&&!effects.some(e=>e.kind==='shield'))return 'no_matching_selected_skill';
  if(channel==='hexPotencyPct'&&!effects.some(e=>e.kind==='dot'&&['shadow','arcane','nature'].includes(e.damageType??'')))return 'no_matching_selected_skill';
- const unified=actor.tags?.includes('combat-v2-core-unified-output-v1')??false;
- if(unified&&(channel==='shieldStrengthPct'||channel==='hexPotencyPct'))return 'excluded_legacy';
  if(channel==='abilityDamagePct'&&!effects.some(e=>e.kind==='damage'||(unified&&e.kind==='dot')))return 'no_matching_selected_skill';
  if(channel==='forgeHealingPowerPct'&&!effects.some(e=>e.kind==='heal'||e.kind==='hot'||(unified&&e.kind==='shield')))return 'no_matching_selected_skill';
  // Potential is deliberately not actual exposure: boss phases, capped hit
@@ -59,6 +60,15 @@ export function observeAdvancedChannelQA(t:Trial){
  return {kind:'isolated' as const,classId:t.classId,role:CLASS_ROLES_V2[t.classId],spec:t.spec,boss:t.boss,arm:t.arm,channel,units,applicability,outputSemantics,responses};
 }
 export type AdvancedObservationQA=NonNullable<ReturnType<typeof observeAdvancedChannelQA>>;
+const launchChannel=(channel:AdvancedChannelQA)=>!['tenacityPp','hexPotencyPct','shieldStrengthPct'].includes(channel);
+const domainFor=(channel:AdvancedChannelQA,semantics:'unified_core'|'historical')=>{
+ if(semantics==='unified_core'){
+  if(channel==='abilityDamagePct')return 'original_direct_and_periodic_class_damage';
+  if(channel==='forgeHealingPowerPct')return 'original_class_heal_hot_and_shield';
+  if(!launchChannel(channel))return 'retired_launch_channel';
+ }
+ return definitions[channel].domain;
+};
 export function summarizeAdvancedChannelsQA(rows:readonly AdvancedObservationQA[]){
  const mixed=rows.filter(r=>r.kind==='mixed_channels').length;
  const isolated=rows.filter((r):r is Extract<AdvancedObservationQA,{kind:'isolated'}>=>r.kind==='isolated');
@@ -70,8 +80,14 @@ export function summarizeAdvancedChannelsQA(rows:readonly AdvancedObservationQA[
    const values=rs.map(r=>r.responses[metric]).sort((a,b)=>a-b),mid=Math.floor(values.length/2);
    return {metric,mean:round(values.reduce((a,b)=>a+b,0)/values.length),median:round(values.length%2?values[mid]:(values[mid-1]+values[mid])/2),min:values[0],max:values[values.length-1],positive:values.filter(x=>x>0).length,negative:values.filter(x=>x<0).length,zero:values.filter(x=>x===0).length};
   });
-  return {key,channel:first.channel,...definitions[first.channel],role:first.role,classId:first.classId,spec:first.spec,boss:first.boss,applicability:first.applicability,outputSemantics:first.outputSemantics,launchEvidenceEligible:first.outputSemantics==='unified_core'&&!['tenacityPp','hexPotencyPct','shieldStrengthPct'].includes(first.channel),trials:rs.length,outcomes};
+  return {key,channel:first.channel,...definitions[first.channel],domain:domainFor(first.channel,first.outputSemantics),role:first.role,classId:first.classId,spec:first.spec,boss:first.boss,applicability:first.applicability,outputSemantics:first.outputSemantics,launchEvidenceEligible:first.outputSemantics==='unified_core'&&launchChannel(first.channel),trials:rs.length,outcomes};
  });
- return {scope:'ISOLATED_ADVANCED_CHANNEL_RESPONSE_PER_UNIT' as const,isolatedTrials:isolated.length,mixedTrialsExcluded:mixed,channels:ADVANCED_CHANNELS_QA.map(channel=>({channel,...definitions[channel],trials:isolated.filter(r=>r.channel===channel).length,eligibleForLaunchValuation:!['tenacityPp','hexPotencyPct','shieldStrengthPct'].includes(channel)})),cells,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const,
+ return {scope:'ISOLATED_ADVANCED_CHANNEL_RESPONSE_PER_UNIT' as const,isolatedTrials:isolated.length,mixedTrialsExcluded:mixed,channels:ADVANCED_CHANNELS_QA.map(channel=>{
+  const observations=isolated.filter(r=>r.channel===channel);
+  const historicalTrials=observations.filter(r=>r.outputSemantics==='historical').length;
+  const unifiedTrials=observations.length-historicalTrials;
+  const launchEvidenceTrials=launchChannel(channel)?unifiedTrials:0;
+  return {channel,unit:definitions[channel].unit,historicalDomain:domainFor(channel,'historical'),launchDomain:domainFor(channel,'unified_core'),trials:observations.length,historicalTrials,unifiedTrials,launchEvidenceTrials,launchChannel:launchChannel(channel),eligibleForLaunchValuation:launchEvidenceTrials>0};
+ }),cells,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const,
  limitations:['synthetic_gear','matched_five_percent_probes_not_full_response_curve','potential_applicability_not_event_exposure','party_absorption_not_actor_attribution','retired_tenacity_hex_and_shield_channels_historical_only','original_marginal_matrix_precedes_unified_output_semantics','no_approved_cp_coefficients'] as const};
 }

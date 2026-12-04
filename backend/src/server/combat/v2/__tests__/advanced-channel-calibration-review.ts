@@ -35,3 +35,30 @@ assert.ok(unifiedWard&&unifiedWard.kind==='isolated');
 const partition=summarizeAdvancedChannelsQA([a,unifiedWard]);
 assert.equal(partition.cells.length,2);
 assert.equal(partition.cells.filter(c=>c.launchEvidenceEligible).length,1);
+
+ // Launch eligibility must describe observed evidence, not merely a supported channel.
+assert.equal(report.channels.find(c=>c.channel==='wardPp')!.eligibleForLaunchValuation,false);
+assert.equal(report.channels.find(c=>c.channel==='wardPp')!.historicalTrials,2);
+assert.equal(report.channels.find(c=>c.channel==='wardPp')!.launchChannel,true);
+assert.equal(partition.channels.find(c=>c.channel==='wardPp')!.launchEvidenceTrials,1);
+assert.equal(partition.channels.find(c=>c.channel==='wardPp')!.eligibleForLaunchValuation,true);
+assert.equal(partition.channels.find(c=>c.channel==='abilityDamagePct')!.eligibleForLaunchValuation,false);
+for(const kind of ['damage','dot','shield','heal','hot']){
+ for(const retired of ['hexPotencyPct','shieldStrengthPct'] as const){
+  assert.equal(advancedApplicabilityQA(retired,tagged(kind),[boss]),'excluded_legacy');
+ }
+}
+const unifiedDot=observeAdvancedChannelQA({...input,actor:tagged('dot'),afterEffects:{...effects,abilityDamagePct:.05}});
+const unifiedShield=observeAdvancedChannelQA({...input,actor:tagged('shield'),afterEffects:{...effects,forgeHealingPowerPct:.05}});
+const retiredShield=observeAdvancedChannelQA({...input,actor:tagged('shield'),afterEffects:{...effects,shieldStrengthPct:.05}});
+assert.ok(unifiedDot&&unifiedShield&&retiredShield);
+const outputs=summarizeAdvancedChannelsQA([unifiedDot,unifiedShield,retiredShield]);
+assert.equal(outputs.cells.find(c=>c.channel==='abilityDamagePct')!.domain,'original_direct_and_periodic_class_damage');
+assert.equal(outputs.cells.find(c=>c.channel==='forgeHealingPowerPct')!.domain,'original_class_heal_hot_and_shield');
+assert.equal(outputs.cells.find(c=>c.channel==='shieldStrengthPct')!.domain,'retired_launch_channel');
+assert.equal(outputs.channels.find(c=>c.channel==='shieldStrengthPct')!.unifiedTrials,1);
+assert.equal(outputs.channels.find(c=>c.channel==='shieldStrengthPct')!.launchEvidenceTrials,0);
+assert.equal(outputs.channels.find(c=>c.channel==='shieldStrengthPct')!.eligibleForLaunchValuation,false);
+assert.equal(outputs.channels.find(c=>c.channel==='abilityDamagePct')!.historicalDomain,'original_direct_class_ability');
+assert.equal(outputs.channels.find(c=>c.channel==='forgeHealingPowerPct')!.launchDomain,'original_class_heal_hot_and_shield');
+console.log('PASS: observed launch evidence, versioned domains, and retired channel exclusion');

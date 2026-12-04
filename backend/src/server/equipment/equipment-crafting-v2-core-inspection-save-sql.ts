@@ -3,7 +3,7 @@
  * Service supplies the archived entropy key; clients supply instance IDs only.
  */
 import {coreDigest,CORE_ASSEMBLY_VERSION} from './equipment-crafting-v2-core-catalogue';
-import {CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
+import {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION} from './equipment-crafting-v2-core-roll-policy';
 import {deriveCoreAssemblyResult,type Job,type Result} from './equipment-crafting-v2-core-assembly-sql';
 import {exactCopy,physicalIds} from './equipment-crafting-v2-core-delivery-save-sql';
 import {lockSaveTrainingOwner,readSaveTrainingSnapshot} from './equipment-crafting-v2-training-save-sql';
@@ -20,7 +20,7 @@ const obj=(x:unknown):Json=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x a
 const rows=(x:unknown):Json[]=>{const s=obj(x);if(!Array.isArray(s.stacks))return fail('invalid_storage');return s.stacks.map(obj);};
 function project(row:Row,p:StarterPrincipal,state:Json,allIds:readonly string[],key:string){
  const job=JSON.parse(row.job_text) as Job;
- if(row.account_id!==p.accountId||row.character_id!==p.characterId||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==row.assembly_request_id||row.status!=='completed'||!row.result_text||row.assembly_candidate_id!==row.candidate_id||coreDigest(job)!==row.job_digest||job.contract.version!==CORE_ASSEMBLY_VERSION||job.contract.rollVersion!==CORE_ROLL_VERSION)return fail('invalid_provenance');
+ if(row.account_id!==p.accountId||row.character_id!==p.characterId||job.accountId!==p.accountId||job.characterId!==p.characterId||job.requestId!==row.assembly_request_id||row.status!=='completed'||!row.result_text||row.assembly_candidate_id!==row.candidate_id||coreDigest(job)!==row.job_digest||job.contract.version!==CORE_ASSEMBLY_VERSION||(job.contract.rollVersion!==CORE_ROLL_VERSION&&job.contract.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION))return fail('invalid_provenance');
  if(job.entropyKeyDigest!==coreDigest(key))return fail('entropy_key_mismatch');
  const result=deriveCoreAssemblyResult(key,job);
  const exact=exactCopy(job,result);

@@ -261,19 +261,25 @@ export function companionUnlockRequirementMet(state:CombatCompanionStateHost,req
   if(requirement.type==='event_challenge'&&target.startsWith('CHALLENGE_'))return state.account.companionSpecialClears?.includes(target)===true;
   return (state.account.companionUnlockProgress?.[target]??0)>=amount;
 }
-export function starterCombatCompanionChoicePending(state:CombatCompanionStateHost){
+/** Trusted release policy: defaults to the current 1.x milestone.
+ * Both early story claims must belong to the same character. */
+export function starterCompanionMilestoneReached(state:CombatCompanionStateHost,earlyStarterChoice=false){
+ if(claimedQuest(state,'QST_005'))return true;
+ return earlyStarterChoice&&[state.quests??[],...(state.otherCharacters??[]).map(row=>row.quests??[])].some(quests=>['QST_001','QST_002'].every(id=>quests.some(q=>q.questId===id&&q.status==='claimed')));
+}
+export function starterCombatCompanionChoicePending(state:CombatCompanionStateHost,earlyStarterChoice=false){
  const clean=sanitizeCombatCompanionState(state);
- return !!clean.character&&claimedQuest(clean,'QST_005')&&!clean.account.starterCombatCompanionId;
+ return !!clean.character&&starterCompanionMilestoneReached(clean,earlyStarterChoice)&&!clean.account.starterCombatCompanionId;
 }
 export function starterCombatCompanionChoices(state:CombatCompanionStateHost){
  const clean=sanitizeCombatCompanionState(state);if(!clean.character)return [];
  return STARTER_COMPANION_IDS.map(id=>combatCompanionDef(id)!);
 }
-export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>(state:T,id:string,nowMs=Date.now()):T{
+export function chooseStarterCombatCompanion<T extends CombatCompanionStateHost>(state:T,id:string,nowMs=Date.now(),earlyStarterChoice=false):T{
  const clean=sanitizeCombatCompanionState(state);
  if(!clean.character)throw new Error('Create a character first.');
  if(clean.account.starterCombatCompanionId)throw new Error('A starter companion has already been chosen.');
- if(!claimedQuest(clean,'QST_005'))throw new Error('Complete Into Ironwood before choosing a companion.');
+ if(!starterCompanionMilestoneReached(clean,earlyStarterChoice))throw new Error(earlyStarterChoice?'Claim the first combat and gathering story quests before choosing a companion.':'Complete Into Ironwood before choosing a companion.');
  const choice=starterCombatCompanionChoices(clean).find(def=>def.id===id);
  if(!choice)throw new Error('Choose an available starter companion.');
  const unlocked=unlockCombatCompanion(clean,choice.id,nowMs);

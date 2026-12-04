@@ -3,7 +3,7 @@ import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} fro
 import type {EventReward,EventShopOffer,LiveEventDef} from '../content/live-events';
 import {eventCandies} from '../content/live-events';
 import {COLLECTIBLES,COLLECTIBLE_TARGET_LABELS} from '../content/collectibles';
-import {EVENT_PET_COLLECTIBLES,FROSTFALL_PETS} from '../content/event-collectible-content-active';
+import {EVENT_PET_COLLECTIBLES,FROSTFALL_PETS,FROSTFALL_PROFILE_COLLECTIBLES} from '../content/event-collectible-content-active';
 import {companionLabel,companionTranslator} from '../i18n/companions';
 import type {GameState} from '../core/types';
 import {eventOfferPurchaseCount} from '../core/live-events';
@@ -69,7 +69,7 @@ export function EventShopCatalogue({state,definition,offers,currency,prestige,bu
   {selected?entries.filter(({offer})=>offer.id===selected).map(({offer,purchase,locked,tierLocked,sold,balance,shortfall,owned})=>{
    const name=gl(offer.currency==='common'?definition.currencyName:definition.prestigeCurrencyName);
    const cosmetic=offer.reward.kind==='background'||offer.reward.kind==='border';
-   const collectible=[...FROSTFALL_PETS,...EVENT_PET_COLLECTIBLES,...COLLECTIBLES].find(row=>row.kind===offer.reward.kind&&row.id===offer.reward.id);
+   const collectible=[...FROSTFALL_PETS,...FROSTFALL_PROFILE_COLLECTIBLES,...EVENT_PET_COLLECTIBLES,...COLLECTIBLES].find(row=>row.kind===offer.reward.kind&&row.id===offer.reward.id);
    const christmas=definition.id==='EVT_ANNUAL_012_2026'&&offer.currency==='common'&&offer.limit===100&&(offer.id==='frostmint_skill'||offer.id==='frostmint_battle');
    const maxBuy=christmas?Math.max(0,Math.min(purchase.remaining,Math.floor(balance/offer.cost))):0;
    const unavailable=sold?purchase.detail:tierLocked?equipmentShopTierLockReason(offer.reward.tier??1):locked?'Level '+offer.minLevel+'+ required':shortfall?'Need '+shortfall.toLocaleString(language)+' more '+name:null;

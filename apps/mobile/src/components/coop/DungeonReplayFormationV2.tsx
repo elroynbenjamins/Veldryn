@@ -29,8 +29,10 @@ export function DungeonReplayFormationV2({run,replay,cueIndex,revision,reduceMot
   const statuses=playbackCombatantStatuses(replay,cueIndex,a.id);
   return [{encounterId,revision,actorId:a.id,atMs:serverCursorMs,hp:state.hp,maxHp:state.maxHp,shield:state.shield,downed:state.hp===0,buffs:statuses.filter(s=>s.kind==='buff'||s.kind==='hot').map(s=>s.label),debuffs:statuses.filter(s=>s.kind==='debuff'||s.kind==='dot').map(s=>s.label)}];
  });
+ const owner=cue.type==='assist'?run.roleSlots.find(s=>s.memberId===cue.actorId):undefined;
+ const companionAssist=owner?.memberId&&owner.companionId?{encounterId,revision,atMs:serverCursorMs,actorId:owner.memberId,companionId:owner.companionId}:undefined;
  const hasBoss=roster.enemies.some(e=>e.boss);
  const castDef=cue.type==='cast'?run.bossMechanic?.telegraph?.castAbilities.find(a=>a.id===cue.abilityId):undefined;
  const warning:CombatBossWarningV2|undefined=cue.type==='cast'&&cue.actorId&&roster.enemies.some(e=>e.id===cue.actorId&&e.boss)&&cue.abilityName?{encounterId,revision,atMs:serverCursorMs,actorId:cue.actorId,abilityId:cue.abilityId,label:cue.abilityName,durationMs:cue.durationMs,interruptible:castDef?.interruptible,targetLabel:cue.targetName}:undefined;
- return <CombatReplayCueLayerV2 encounterId={encounterId} revision={revision} actors={roster.actors} anchors={roster.anchors} events={events} serverCursorMs={serverCursorMs} actorStates={states} showBossWarning={hasBoss} bossWarning={warning} reduceMotionSetting={reduceMotion} onActorPress={onActorPress}/>;
+ return <CombatReplayCueLayerV2 encounterId={encounterId} revision={revision} actors={roster.actors} anchors={roster.anchors} events={events} serverCursorMs={serverCursorMs} actorStates={states} showBossWarning={hasBoss} bossWarning={warning} companionAssist={companionAssist} reduceMotionSetting={reduceMotion} onActorPress={onActorPress}/>;
 }

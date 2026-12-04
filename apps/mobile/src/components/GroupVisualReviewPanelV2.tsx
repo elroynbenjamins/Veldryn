@@ -7,7 +7,7 @@ import type {EffectQualityV2} from '../content/skill-effects-v2';
 /** Private host adapter for a verified review output. No HTTP, rewards or
  * independently advancing replay clock. Holds the last recorded engine sample.
  */
-export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRevision,serverCursorMs,quality='standard',reduceMotion=false}:{
+export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRevision,serverCursorMs,quality,reduceMotion=false}:{
  payload:unknown;expectedEncounterId:string;expectedRevision:string;serverCursorMs:number;quality?:EffectQualityV2;reduceMotion?:boolean;
 }){
  const replay=useMemo(()=>validateGroupVisualReviewV2(payload,{encounterId:expectedEncounterId,revision:expectedRevision}),[payload,expectedEncounterId,expectedRevision]);

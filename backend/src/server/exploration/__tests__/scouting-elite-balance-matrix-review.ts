@@ -1,7 +1,7 @@
 /** Matched normal/elite sensitivity matrix. Synthetic gear and normal enemy
  * stats; actual authored class skills, specialization and enemy kit compiler.
  * This is not a canonical hunt calibration or a release authorization. */
-import {strict as assert} from 'node:assert';
+import assert from 'node:assert/strict';
 import {SCOUTING_ELITES} from '../scouting-elite-review';
 import {prepareScoutingEliteCombatReview} from '../scouting-elite-combat-review';
 import {simulateCombat} from '../../combat/engine-v2-review';

@@ -260,3 +260,11 @@ for(const type of ['miss','heal','shield']){
  assert.equal(cueVisual.replayCueVisualV2(actual,'WAYFINDER').element,undefined);
 }
 console.log('PASS: cached bounded weapon pixel runs, explicit elemental damage metadata and non-damage isolation');
+
+
+const partyRows=[e(100,'damage',30,{actorId:'boss',targetId:'hero'}),e(110,'heal',20,{actorId:'support',targetId:'hero'}),e(120,'shield',20,{actorId:'support',targetId:'hero'}),e(130,'damage',15,{actorId:'hero',targetId:'boss'}),...Array.from({length:6},(_,i)=>e(140+i,'damage',10,{actorId:'ally',targetId:'boss'}))];
+const partyCall=(cursor,previous,maxCues=4)=>project({encounterId:'party-fixture',actorIds:['hero','boss','ally','support'],focusActorId:'hero',events:partyRows,serverCursorMs:cursor,foreground:true,previous,maxCues});
+assert.deepEqual(partyCall(200,partyCall(0).cursor).cues.map(c=>c.index),[0,1,2,3]);
+assert.deepEqual(partyCall(200,partyCall(0).cursor,1).cues.map(c=>c.index),[2]);
+assert.deepEqual(partyCall(200,partyCall(200,partyCall(0).cursor).cursor).cues,[]);
+console.log('PASS: focused party cue priorities, minimal mode cap and no replay duplication');

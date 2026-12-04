@@ -37,7 +37,7 @@ function socialScreen(role){
   const canManage=homeActions?.props.canManage,manage=homeActions?.props.onManage;
   assert.equal(Boolean(canManage),role==='officer'||role==='leader','Customize navigation is absent for members and nonmembers');
   assert.equal(renderer.root.findAllByType('GuildDiscoveryFlow').length,role?0:1,'joined players cannot enter guild discovery');
-  if(role){await act(async()=>renderer.root.findByType('GuildNavigation').props.onChange('Chat'));assert.equal(chatOpened,1,'guild Chat opens the shared keyboard-aware channel overlay');}
+  if(role){await act(async()=>renderer.root.findByType('GuildNavigation').props.onChange('PvE'));assert.equal(chatOpened,0,'guild navigation does not misroute PvE to chat overlay');}
   if(canManage&&manage){
    await act(async()=>manage());
    await act(async()=>renderer.root.findAllByType('GameButton').find(button=>button.props.title==='Guild recruitment').props.onPress());

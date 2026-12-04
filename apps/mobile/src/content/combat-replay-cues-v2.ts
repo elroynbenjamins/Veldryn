@@ -9,7 +9,7 @@ export interface VisualReplayEventV2{
 }
 export interface VisualReplayCursorV2{readonly encounterId:string;readonly atMs:number;readonly consumed:number;readonly foreground:boolean}
 export type ReplayCueKindV2='hit'|'critical'|'miss'|'heal'|'shield'|'periodic_damage'|'periodic_heal'|'passive'|'capstone';
-export interface ReplayCueV2{readonly index:number;readonly atMs:number;readonly actorId:string;readonly targetId?:string;readonly abilityId?:string;readonly kind:ReplayCueKindV2;readonly damageType?:ReplayDamageTypeV2}
+export interface ReplayCueV2{readonly index:number;readonly atMs:number;readonly actorId:string;readonly targetId?:string;readonly abilityId?:string;readonly kind:ReplayCueKindV2;readonly amount?:number;readonly damageType?:ReplayDamageTypeV2}
 export const REPLAY_CUE_CAP_V2=4;
 export const REPLAY_CUE_FRESH_MS_V2=750;
 const safeInt=(n:number)=>Number.isSafeInteger(n)&&n>=0;
@@ -54,7 +54,7 @@ export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly 
   if(e.atMs<previous.atMs||serverCursorMs-e.atMs>REPLAY_CUE_FRESH_MS_V2||!e.actorId||!actors.has(e.actorId)||e.targetId&&!actors.has(e.targetId))continue;
   const kind=cueKind(e);
   if(!kind||(!e.targetId&&kind!=='passive'&&kind!=='capstone'))continue;
-  cues.push({index,atMs:e.atMs,actorId:e.actorId,targetId:e.targetId,abilityId:e.abilityId,kind,...((kind==='hit'||kind==='critical'||kind==='periodic_damage')&&e.damageType&&damageTypes.includes(e.damageType)?{damageType:e.damageType}:{})});
+  cues.push({index,atMs:e.atMs,actorId:e.actorId,targetId:e.targetId,abilityId:e.abilityId,kind,...(positive(e.amount)&&!['miss','passive','capstone'].includes(kind)?{amount:e.amount}:{}),...((kind==='hit'||kind==='critical'||kind==='periodic_damage')&&e.damageType&&damageTypes.includes(e.damageType)?{damageType:e.damageType}:{})});
  }
  // Focused presentation prioritizes personal danger and recovery, then own
  // activations/attacks, before unrelated party effects. Keep event order.

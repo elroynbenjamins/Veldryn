@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Platform,StyleSheet,Text,View} from 'react-native';
+import {projectCombatCardStateV2,type CombatCardStateV2} from '../content/combat-card-state-v2';
 import {CombatActorPortraitV2} from './CombatActorPortraitV2';
 import type {CombatPortraitActorV2} from '../content/combat-portrait-policy-v2';
 import {projectReplayCuesV2,type VisualReplayCursorV2,type VisualReplayEventV2} from '../content/combat-replay-cues-v2';
@@ -12,8 +13,8 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress}:{
- encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates}:{
+ encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];
 }){
  const [active,setActive]=useState(AppState.currentState==='active'),[reduced,setReduced]=useState(true);
  const [stageWidth,setStageWidth]=useState(0);
@@ -51,12 +52,12 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  const enemyCount=anchors?.filter(a=>a.y<.5).length??0,allyCount=(anchors?.length??0)-enemyCount;
  const stageHeight=partyVisualStageHeightV2(allyCount,enemyCount);
  const actorWidth=partyVisualCardWidthV2(stageWidth);
- const middle=enemyCount>0?Math.max(...anchors.filter(a=>a.y<.5).map(a=>a.y*stageHeight))+PARTY_CARD_HEIGHT_V2/2+PARTY_ARENA_GAP_V2/2:stageHeight/2;
+ const middle=enemyCount>0?Math.max(...(anchors??[]).filter(a=>a.y<.5).map(a=>a.y*stageHeight))+PARTY_CARD_HEIGHT_V2/2+PARTY_ARENA_GAP_V2/2:stageHeight/2;
  const scale=reduced?1:progress.interpolate({inputRange:[0,.25,1],outputRange:[.8,1.12,1]});
  return <View>
  {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
   <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
-  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
+  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
    const dx=(anchor.source.x-anchor.target.x)*stageWidth,dy=(anchor.source.y-anchor.target.y)*stageHeight;

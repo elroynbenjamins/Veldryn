@@ -171,6 +171,20 @@ jobs:
             REGIONAL_LAUNCH_SEED_INDEX="$seed" node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js > "/tmp/eq2-core-frost-$seed.log"
           done
           node tools/review-launch60-frost-tuning.mjs --core /tmp/eq2-core-frost-*.log > /tmp/eq2-core-frost-summary.json
+      - name: Execute simplified Speed and Ability Power launch candidate
+        env:
+          FROST_WYRM_LAUNCH_REVIEW: '1'
+          FROST_WYRM_PRESSURE_BPS: '10000'
+          FROST_WYRM_TUNING_PROFILE: baseline
+          REGIONAL_LAUNCH_GEAR_POLICY: core-roll-v2
+          SOLO_POTION_REVIEW_PROFILE: riverheart3
+          EQ2_STAGE_PATH: /tmp/eq2-staged-registration.json
+          EQ2_TEMPLATE_PATH: /tmp/eq2-template-candidates.json
+        run: |
+          set -euo pipefail
+          REGIONAL_LAUNCH_SEED_INDEX=0 node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js > /tmp/eq2-simplified-frost.log
+          sed -n 's/^REGIONAL_LAUNCH_PREPARATION //p' /tmp/eq2-simplified-frost.log > /tmp/eq2-simplified-frost-preparation.json
+          node -e "const r=require('/tmp/eq2-simplified-frost-preparation.json'); if(r.gearPolicy!=='core-roll-v2'||r.rows.length!==162||r.releaseBalanceApproved!==false)process.exit(1); console.log('SIMPLIFIED_FROST '+JSON.stringify({cases:r.rows.length,policy:r.gearPolicy,releaseBalanceApproved:r.releaseBalanceApproved}))"
       - name: Exercise all actual generated assembly recipes and audit material registration
         working-directory: backend
         run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-individual.json /tmp/eq2-material-registration-coverage.json

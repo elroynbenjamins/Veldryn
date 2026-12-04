@@ -110,6 +110,28 @@ const outputChannels=['abilityDamagePct','forgeHealingPowerPct'] as const;
 type OutputChannel=typeof outputChannels[number];
 const outputRows:{classId:ClassIdV2;spec:number;boss:string;party:number;channel:OutputChannel;historical:Measurement;historicalBase:Measurement;unified:Measurement;unifiedBase:Measurement;selectedEffects:string[];historicalOutput:number;unifiedOutput:number;historicalBaseOutput:number;unifiedBaseOutput:number}[]=[];
 const launchTag='combat-v2-core-unified-output-v1';
+// Only log genuinely negative cumulative recovery cases; do not rerun
+// encounters or infer caster-specific absorption from party-level events.
+const recoveryOutliers:unknown[]=[];
+function recoveryBreakdown(result:CombatResult,i:number){
+ const actor=result.players[i].definition;
+ const byGrant=new Map<string,{count:number;amount:number;min:number;max:number}>();
+ const ownIds=new Set(actor.abilities.map(a=>a.id));
+ const grants=result.events.filter(e=>e.actorId===actor.id&&e.abilityId&&ownIds.has(e.abilityId)&&['shield','heal','hot_tick'].includes(e.type));
+ for(const e of grants){
+  const key=[e.type,e.abilityId,e.targetId].join('|'),value=e.amount??0;
+  const g=byGrant.get(key)??{count:0,amount:0,min:Infinity,max:0};
+  g.count++;g.amount+=value;g.min=Math.min(g.min,value);g.max=Math.max(g.max,value);byGrant.set(key,g);
+ }
+ const party=measure(result,i);
+ return {durationMs:result.durationMs,victory:party.victory,partyAlive:party.partyAlive,
+  partyHpFraction:party.partyHp,partyAbsorption:party.absorbed,
+  partyRemainingShield:result.players.reduce((n,p)=>n+p.shield,0),
+  actorHpFraction:party.hpFraction,actorHealing:party.healing,
+  shieldGranted:party.shieldGranted,
+  grants:[...byGrant].sort(([a],[b])=>a.localeCompare(b)).map(([key,g])=>({key,...g,mean:g.amount/g.count})),
+  firstGrants:grants.slice(0,8).map(e=>({atMs:e.atMs,type:e.type,abilityId:e.abilityId,targetId:e.targetId,amount:e.amount??0}))};
+}
 function outputAmount(result:CombatResult,i:number,channel:OutputChannel){
  const actor=result.players[i].definition;
  const kinds=channel==='abilityDamagePct'?['damage','dot']:['heal','hot','shield'];
@@ -145,6 +167,10 @@ function reviewOutputDelta(input:CombatInput,compiled:readonly CombatantDefiniti
   const outputs=[outputAmount(historical,i,channel),outputAmount(unified,i,channel),outputAmount(historicalBase,i,channel),outputAmount(unifiedBase,i,channel)] as const;
   assert.ok(measurements.flatMap(x=>Object.values(x)).every(Number.isFinite));
   assert.ok(outputs.every(x=>Number.isFinite(x)&&x>=0));
+  if(channel==='forgeHealingPowerPct'&&outputs[1]<outputs[3]-1e-6){
+   recoveryOutliers.push({classId,spec,boss,party,seed:input.seed,selectedEffects,
+    baseline:recoveryBreakdown(unifiedBase,i),boosted:recoveryBreakdown(unified,i)});
+  }
   outputRows.push({classId,spec,boss,party,channel,historical:measurements[0],historicalBase:measurements[1],unified:measurements[2],unifiedBase:measurements[3],selectedEffects,historicalOutput:outputs[0],unifiedOutput:outputs[1],historicalBaseOutput:outputs[2],unifiedBaseOutput:outputs[3]});
  }
 }
@@ -296,5 +322,8 @@ console.log('UNIFIED_CLASS_OUTPUT_DELTA '+JSON.stringify({
  unifiedMeanHealingDelta:rs.reduce((n,r)=>n+r.unified.healing-r.unifiedBase.healing,0)/rs.length,
  unifiedMeanDpsDelta:rs.reduce((n,r)=>n+r.unified.dps-r.unifiedBase.dps,0)/rs.length,
  })),
+ recoveryOutlierCount:recoveryOutliers.length,
  caveats:['synthetic ten-slot gear, not exact core rolls','raw pressure enemy, no authored boss mechanics','legacy RNG cursor may diverge after changed outcomes','output is realized after combat, not raw multiplier','not final CP or integrated balance']
 }));
+
+console.log('UNIFIED_RECOVERY_OUTLIERS '+JSON.stringify({scope:'CUMULATIVE_EFFECT_DIAGNOSTIC_NOT_CP',cases:recoveryOutliers,limitations:['Grant amounts are recorded by ability and recipient; party absorption is not caster attribution.','Cast timing, target selection, reactive effects, encounter duration and RNG may differ. No coefficient change implied.']}));

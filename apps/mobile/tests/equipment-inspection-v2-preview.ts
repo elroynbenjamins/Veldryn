@@ -76,6 +76,8 @@ const gemFixture:SimplifiedGemInspectionV2={version:'eq2-simplified-gem-inspecti
 const gems=simplifiedGemInspectionPresentationV2(gemFixture,1,'fixture-b')!;
 assert.equal(gems.stat?.title,'Swift V');assert.equal(gems.stat?.bonus,'+1.6% Speed');
 assert.deepEqual(gems.effect?.resonance.map(r=>r.active),[true,false]);
+assert.equal(gems.effect?.bonus,'0.375% Speed per stack');
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,effect:{...gemFixture.effect!,gemId:'gem:effect_unknown:g5'}},1,'fixture-b'),null);
 assert.equal(simplifiedGemInspectionPresentationV2(gemFixture,2,'fixture-b'),null);
 assert.equal(simplifiedGemInspectionPresentationV2(gemFixture,1,'fixture-a'),null);
 assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,stat:{...gemFixture.stat!,gemId:'gem:stat_elusive:g5'}},1,'fixture-b'),null);

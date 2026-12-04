@@ -35,3 +35,16 @@ assert.equal(next({...mapped,character:{...mapped.character,discoveredRouteIds:[
 assert.equal(next(empty,now,false),undefined);
 assert.throws(()=>scoutingOnlineTutorial(empty,'foreign','c',now,true),/owner_mismatch/);
 console.log('PASS cutover tutorial entry, old acknowledgements, free-guide practice, other-character slot and report guidance');
+
+import {questDestination,scoutingJournalCopy} from '../src/core/quest-journal';
+import {QUESTS} from '../src/content/quests';
+import {companionSectionGuideForScouting} from '../src/core/companion-tutorial';
+const trail=QUESTS.find(q=>q.id==='QST_003')!;
+assert.equal(questDestination(trail,false).tab,'World');
+assert.equal(questDestination(trail,true).skillId,'exploration');
+const copy=scoutingJournalCopy(trail,true);
+assert.equal(copy.id,trail.id);assert.equal(copy.targetId,trail.targetId);assert.equal(copy.rewardGold,trail.rewardGold);assert.equal(copy.requiredCharacterLevel,trail.requiredCharacterLevel);
+assert.ok(!copy.description.includes('Travel to'));
+assert.ok(companionSectionGuideForScouting('Sanctuary',true).body.includes('Scouting Camp'));
+assert.ok(companionSectionGuideForScouting('Expeditions',true).body.includes('Reports'));
+assert.equal(companionSectionGuideForScouting('Expeditions',false).action,'Open Expeditions');

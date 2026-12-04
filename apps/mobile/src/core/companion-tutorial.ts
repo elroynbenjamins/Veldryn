@@ -46,3 +46,13 @@ export function createCompanionTutorialStore(storage:TutorialPreferenceStorage){
  }
  return {load,save};
 }
+
+// Preserve old guide identities; the new version is displayed only at cutover.
+export function companionSectionGuideForScouting(section:CompanionTourSection,enabled:boolean){
+ const base=COMPANION_TOUR_STEPS.find(step=>step.section===section)??COMPANION_TOUR_STEPS[0];
+ if(!enabled)return base;
+ if(section==='Collection')return {...base,body:'Companions can assist in combat or be assigned to Exploration. Each has a Tank, Damage or Support role.',hint:'Equip a helper for combat. Send spare companions through Skills → Exploration; equipped, trial-locked or assigned companions cannot scout.'};
+ if(section==='Sanctuary')return {...base,body:'Build facilities for daily XP, weekly Essence and Scouting Camp capacity. Existing Expedition Pens keep their level.',hint:'Scouting Camp controls parallel companion missions. The free local guide and one account-wide XP training slot do not require a camp.'};
+ if(section==='Expeditions')return {...base,title:'Expeditions have moved',body:'Open Skills → Exploration → Missions to send spare companions. Collect previous assignments in Reports with their original rewards.',hint:'Food provides stamina for companion missions. Completed reports retain their team until collected.',action:'Open Exploration'};
+ return base;
+}

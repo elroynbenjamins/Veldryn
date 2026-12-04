@@ -21,7 +21,7 @@ export function scoutingOnlineTutorial(snapshot:ScoutingSnapshotProjection,accou
  if(!accountId||snapshot.account.accountId!==accountId||snapshot.character.characterId!==characterId||!Number.isSafeInteger(nowMs)||nowMs<0)throw Error('scouting_snapshot_owner_mismatch');
  const active=snapshot.assignments.filter(a=>a.status==='active'||a.status==='completed');
  const training=active.find(a=>a.explorationXp>0);
- const routeName=(id?:string)=>SCOUT_ROUTES.find(r=>r.id===id)?.name;
+ const routeName=(id?:string|null)=>SCOUT_ROUTES.find(r=>r.id===id)?.name;
  if(training){
   const label=routeName(training.routeId)??'Scouting assignment';
   if(training.characterId!==characterId)return {phase:'other_character',title:'Training on another character',body:'Switch to the character that sent the scout to collect its report. Only one XP assignment can run per account.',label,assignmentId:training.assignmentId} as const;

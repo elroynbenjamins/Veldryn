@@ -8,7 +8,7 @@ export type ScoutingDispatchCommand=
  |{kind:'camp';missionId:string;companionIds:string[];earnExplorationXp:boolean;food:ScoutingFoodSelection[]};
 export interface ScoutingAccountProjection{accountId:string;xp:number;level:number;creditedDiscoveryIds:string[];retainedSlots:number}
 export interface ScoutingCharacterProjection{characterId:string;retainedRegionIds:string[];retainedAreaIds:string[];discoveredRouteIds:string[];prerequisiteRouteIds?:string[]}
-export interface ScoutingAssignmentProjection{assignmentId:string;characterId:string;kind:ScoutingAssignmentKind;status:'active'|'completed'|'claimed';endsAt:string;companionIds:string[];explorationXp:number;routeId?:string;missionId?:string}
+export interface ScoutingAssignmentProjection{assignmentId:string;characterId:string;kind:ScoutingAssignmentKind;status:'active'|'completed'|'claimed';endsAt:string;companionIds:string[];explorationXp:number;routeId?:string|null;missionId?:string|null}
 export interface ScoutingSnapshotProjection{account:ScoutingAccountProjection;character:ScoutingCharacterProjection;assignments:ScoutingAssignmentProjection[];camp:{level:number;capacity:number;active:number};legacyReports:number}
 export interface ScoutingDispatchResult{requestId:string;idempotentReplay:boolean;assignment:ScoutingAssignmentProjection;snapshot:ScoutingSnapshotProjection}
 export interface ScoutingClaimResult{requestId:string;assignmentId:string;idempotentReplay:boolean;explorationXpAwarded:number;reward:Record<string,unknown>|null;snapshot:ScoutingSnapshotProjection}

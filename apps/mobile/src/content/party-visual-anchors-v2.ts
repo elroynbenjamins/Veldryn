@@ -32,3 +32,14 @@ export function partyVisualAnchorsV2(players:readonly string[],enemies:readonly 
  });
  return [...side(players,false),...side(enemies,true)];
 }
+
+/** Card artwork dimensions and effect endpoints share one geometry contract. */
+export function partyVisualPortraitSizeV2(cardWidth:number):number{
+ return Math.max(34,Math.min(48,cardWidth*.38));
+}
+export function partyVisualPortraitPointV2(anchor:ReplayActorAnchorV2,stageWidth:number,stageHeight:number,cardWidth:number){
+ const size=partyVisualPortraitSizeV2(cardWidth);
+ // Card border 2 + horizontal padding 5 + portrait frame center.
+ // Header center is 2 + 4 + 52/2 from the card top.
+ return {x:anchor.x*stageWidth-cardWidth/2+7+(size+4)/2,y:anchor.y*stageHeight-PARTY_CARD_HEIGHT_V2/2+32};
+}

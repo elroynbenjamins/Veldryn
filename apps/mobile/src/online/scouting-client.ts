@@ -1,6 +1,6 @@
 import {versionedFetch as fetch} from './versioned-fetch';
 import {supabase} from './supabase';
-import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection} from '../../../../backend/src/server/exploration/scouting-types';
+import type {ScoutingClaimResult,ScoutingDispatchCommand,ScoutingDispatchResult,ScoutingSnapshotProjection,ScoutingResolveCommand,ScoutingResolveResult} from '../../../../backend/src/server/exploration/scouting-types';
 declare const process:{env:Record<string,string|undefined>};
 const base=(process.env.EXPO_PUBLIC_SCOUTING_API_URL??process.env.EXPO_PUBLIC_PROFILE_API_URL??process.env.EXPO_PUBLIC_COOP_API_URL)?.replace(/\/$/,'');
 export const scoutingOnlineConfigured=Boolean(process.env.EXPO_PUBLIC_SCOUTING_2==='true'&&base&&supabase);
@@ -16,4 +16,5 @@ export const scoutingClient={
  snapshot:(characterId:string,expectedAccountId?:string)=>request<ScoutingSnapshotProjection>(`/scouting?characterId=${encodeURIComponent(characterId)}`,undefined,expectedAccountId),
  dispatch:(characterId:string,command:ScoutingDispatchCommand,requestId:string,expectedAccountId?:string)=>request<ScoutingDispatchResult>(`/scouting/dispatch?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify({...command,requestId})},expectedAccountId),
  claim:(characterId:string,assignmentId:string,requestId:string,expectedAccountId?:string)=>request<ScoutingClaimResult>(`/scouting/claim?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify({assignmentId,requestId})},expectedAccountId),
+ resolve:(characterId:string,command:ScoutingResolveCommand,expectedAccountId:string)=>request<ScoutingResolveResult>(`/scouting/resolve?characterId=${encodeURIComponent(characterId)}`,{method:'POST',body:JSON.stringify(command)},expectedAccountId),
 };

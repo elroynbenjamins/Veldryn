@@ -198,3 +198,39 @@ const intervals=basicTimes.slice(1).map((t,i)=>({from:basicTimes[i],delta:t-basi
 assert.ok(intervals.some(r=>r.from<2200&&r.delta===800),'active Speed below knee retains full value');
 assert.ok(intervals.some(r=>r.from>=2200&&r.delta===900),'expiry restores permanent Speed cadence');
 console.log('PASS: shared temporary Speed projection, slow boundary, and in-engine buff expiry cadence');
+
+import {projectSimplifiedCompanionAssistQA,type SimplifiedCompanionSourceQA} from '../../../companions/simplified-character-assist-review';
+import {COMPANION_SERVER_DEFINITIONS,companionTechniques} from '../../../companions/content';
+import {companionLevelCap} from '../../../companions/policy';
+import {applyCharacterCompanionAssist} from '../../../companions/character-assist';
+const principal={accountId:'QA_COMPANION_ACCOUNT',characterId:'QA_COMPANION_CHAR',saveRevision:3};
+const caps={maxFinalHaste:1,maxEvasionPp:1};
+const baseOwner:CombatantDefinition={...simplified(hit,.10,.55),id:'QA_PLAYER_COMPANION_CHAR',classId:'HEXWEAVER',basicAttackMs:1500,tags:['combat-v2','combat-v2-affixes-applied','combat-v2-core-unified-output-v1',SIMPLIFIED_STAT_TAG_V2]};
+let companionCases=0;
+for(const def of COMPANION_SERVER_DEFINITIONS)for(const technique of [undefined,...companionTechniques(def.id)]){
+ const progress={companionId:def.id,level:companionLevelCap(def.id,3),xp:0,ascensionTier:3 as const,bondLevel:10,bondXp:7560,bondTraitUnlocked:true,selectedTechniqueId:technique?.id};
+ const source:SimplifiedCompanionSourceQA={...principal,revision:2,equippedCompanionId:def.id,ownedCompanionIds:[def.id],busyCompanionIds:[],progress};
+ const result=projectSimplifiedCompanionAssistQA(baseOwner,principal,source,caps,()=>true),legacy=applyCharacterCompanionAssist(baseOwner,progress);
+ const nominal=Math.round((.55+Math.max(-.15,Math.min(.15,(technique?.effects.filter(e=>e.kind==='haste').reduce((n,e)=>n+e.value,0)??0)+(def.id==='UNIT_005'?.015:0))))*1e5)/1e5;
+ const expected=simplifiedSpeedProjectionQA(nominal);
+ assert.equal(result.actor.stats.haste,expected.haste);assert.equal(result.actor.combatV2?.equipmentEffects?.evasionPp,expected.evasionPp);
+ assert.equal(result.actor.combatV2?.simplifiedStatTotalsQA?.abilityPower,.10);
+ assert.deepEqual(result.actor.abilities,legacy.abilities);assert.equal(result.actor.stats.defense,legacy.stats.defense);
+ assert.equal(result.actor.abilities.length,baseOwner.abilities.length+1);
+ assert.throws(()=>projectSimplifiedCompanionAssistQA(result.actor,principal,source,caps,()=>true),/scope/);
+ assert.throws(()=>projectSimplifiedCompanionAssistQA(baseOwner,principal,{...source,busyCompanionIds:[def.id]},caps,()=>true),/companion_busy/);
+ assert.throws(()=>projectSimplifiedCompanionAssistQA(baseOwner,principal,{...source,ownedCompanionIds:[]},caps,()=>true),/companion_not_owned/);
+ assert.throws(()=>projectSimplifiedCompanionAssistQA(baseOwner,principal,source,caps,()=>false),/unverified/);
+ companionCases++;
+}
+// An assist is still a real authored owner ability but is not a class
+// ability. Keep the same seed and single output source for each probe.
+for(const {skill,event} of probes){
+ const assist={...skill,tags:['combat_companion']};
+ const amount=(power:number)=>simulateCombat(encounter(simplified(assist,power),enemy(),'companion-isolation-'+skill.id)).events
+  .filter(e=>e.type===event&&e.abilityId===assist.id).reduce((n,e)=>n+(e.amount??0),0);
+ const a=amount(0),b=amount(.20);
+ assert.ok(a>0,'Expected actual assist output: '+skill.id);
+ assert.equal(a,b,'Owner Ability Power must not multiply companion '+event+' '+skill.id);
+}
+console.log('SIMPLIFIED_COMPANION_REVIEW '+JSON.stringify({companionCases,families:COMPANION_SERVER_DEFINITIONS.length,outputIsolationProbes:probes.length,releaseEnabled:false}));

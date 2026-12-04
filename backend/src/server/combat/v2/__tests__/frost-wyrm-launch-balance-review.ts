@@ -9,11 +9,14 @@ export const FROST_WYRM_BALANCE_BASE_V2=Object.freeze({
  maxHp:5500,attackPower:45,defense:130,healingPower:0,accuracy:450,evasion:200,
  critChance:0,critMultiplier:1.5,haste:0,
 } satisfies CombatStats);
-export function frostWyrmLaunchCandidateV2(pressureBps:number){
+export const FROST_WYRM_TUNING_PROFILES_V2=Object.freeze({baseline:{hpBps:10000,attackBps:10000},hp80:{hpBps:8000,attackBps:10000},attack80:{hpBps:10000,attackBps:8000},hp85attack90:{hpBps:8500,attackBps:9000},hp90attack85:{hpBps:9000,attackBps:8500}} as const);
+export function frostWyrmLaunchCandidateV2(pressureBps:number,tuningProfile:keyof typeof FROST_WYRM_TUNING_PROFILES_V2='baseline'){
  if(![8000,10000,12000].includes(pressureBps))throw Error('invalid_frost_wyrm_pressure');
+ if(!Object.hasOwn(FROST_WYRM_TUNING_PROFILES_V2,tuningProfile)||tuningProfile!=='baseline'&&pressureBps!==10000)throw Error('invalid_frost_wyrm_tuning');
+ const tuning=FROST_WYRM_TUNING_PROFILES_V2[tuningProfile];
  const factor=pressureBps/10000;
  const base=FROST_WYRM_BALANCE_BASE_V2;
- const stats={...base,maxHp:Math.round(base.maxHp*factor),attackPower:Math.round(base.attackPower*factor),
+ const stats={...base,maxHp:Math.round(base.maxHp*factor*tuning.hpBps/10000),attackPower:Math.round(base.attackPower*factor*tuning.attackBps/10000),
   defense:Math.round(base.defense*factor)};
  // The historical lvl75 fixture stays untouched. Reuse its mechanics only.
  const historical=createCompletionBossReviewV2('BOSS_003',stats,'mechanics');

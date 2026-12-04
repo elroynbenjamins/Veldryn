@@ -32,7 +32,7 @@ export function GoalsHubV2Review({mode,onClose,onOpenDungeon,onOpenShop}:{mode:M
  const note=(v:string)=><Text style={[typography.caption,{color:C.muted}]}>{v}</Text>;
  const body=(v:string)=><Text style={[typography.body,{color:C.text}]}>{v}</Text>;
  const row=(id:string,title:string,detail:string,status:string,current?:number,max?:number)=><Pressable accessibilityRole="button" accessibilityState={{expanded:selected===id}} accessibilityLabel={title+', '+status+', '+detail} onPress={()=>setSelected(old=>old===id?null:id)} style={({pressed})=>[s.row,{borderColor:C.line},pressed&&{opacity:.72}]}><View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{title}</Text>{note(detail)}{current!==undefined&&max!==undefined?<ProgressLineV2 label={title} current={current} max={max} domain={domain} complete={status==='Ready'}/>:null}</View><Text style={[typography.caption,{color:status==='Ready'?C.good:C.muted,flexShrink:1}]}>{status}</Text><Text accessible={false} style={{color:accent}}>{selected===id?'−':'+'}</Text></Pressable>;
- return <ScrollView contentContainerStyle={s.root}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.root}>
   <ScreenHeadingV2 title={mode==='quests'?'Quests':mode==='journal'?'Journal':'Seasonal events'} domain={domain} onBack={onClose} backLabel="Back to World"/>
   {note('Private review · example progress, not your account')}
   {mode==='quests'?<>

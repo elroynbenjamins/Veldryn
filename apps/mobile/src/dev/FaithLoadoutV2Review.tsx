@@ -12,7 +12,7 @@ const level=25;
 const options:LoadoutExtrasOptionsV2={faith:FAITH_BLESSING_GROUPS.flatMap(g=>FAITH_BLESSINGS.filter(b=>g.families.includes(b.family)&&b.level<=level).map(b=>({id:b.id,category:g.id,label:b.name+' · '+faithBlessingEffectLabel(b)}))),pets:[],companions:[]};
 export function FaithLoadoutV2Review({onClose}:{onClose:()=>void}){
  const C=useGameTheme(),[saved,setSaved]=useState<LoadoutExtrasV2>({faith:{},petId:null,companionId:null}),[edit,setEdit]=useState(false);
- return <ScrollView contentContainerStyle={{padding:spacing.md,gap:spacing.md}}>
+ return <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:spacing.md,gap:spacing.md}}>
   <Text accessibilityRole="header" style={[typography.hero,{color:C.text}]}>Faith · loadout review</Text>
   <Text style={[typography.caption,{color:C.muted}]}>Local fixture · Faith Lv {level} · current authored blessing catalogue, not finalized 2.0 effects. No ownership, XP or active bonuses changed.</Text>
   <StatStripV2 domain="magic" items={[{label:'Selected categories',value:Object.keys(saved.faith).length+'/'+FAITH_BLESSING_GROUPS.length}]}/>

@@ -17,6 +17,7 @@ for(const m of skills.matchAll(/\{id:'([^']+)',skillId:'(mining|woodcutting)',na
  if(!existingNodes.has(item))existingNodes.set(item,{id,skill,level:+level,seconds:+seconds,expectedYield:(+min+ +max)/2});
 }
 function smithRecipe(id){
+ if(id===plan.t4Smithing?.id)return plan.t4Smithing;
  const line=skills.split('\n').find(l=>l.includes("id:'"+id+"'")&&l.includes("skillId:'smithing'"));
  assert(line,'Missing source recipe '+id);
  assert(line.includes('repeatableTraining:true'));
@@ -39,6 +40,17 @@ assert.equal(plan.releaseEnabled,false);assert.equal(plan.recipePolicy,'one_per_
 assert.deepEqual(plan.tiers.map(t=>t.tier),[1,2,3,4,5]);
 assert.equal(new Set(plan.tiers.map(t=>t.outputId)).size,5);
 assert.equal(new Set(plan.tiers.map(t=>t.recipeId)).size,5);
+// Preserve baseline material throughput for the eight existing basic
+// smelting sources. A change to legacy definitions must trigger recalibration.
+const preservedIds=new Set(['COPPER_ORE','GREENWOOD_LOG','ASTER_IRON_ORE','IRONWOOD_LOG','SUNSTONE_ORE','DUNEWOOD','FROSTIRON','WHITEPINE_LOG']);
+const preservedSourceThroughput=[...preservedIds].map(id=>{
+ const legacy=existingNodes.get(id),candidate=previewSource(id);
+ assert(legacy&&candidate,'Missing basic smelting source '+id);
+ assert.equal(candidate.id,legacy.id,'Basic source identity drift '+id);
+ const oldRate=3600*legacy.expectedYield/legacy.seconds,newRate=3600*candidate.expectedYield/candidate.seconds;
+ assert(Math.abs(newRate/oldRate-1)<.01,'Basic source throughput drift '+id);
+ return {id,nodeId:legacy.id,legacySeconds:legacy.seconds,previewSeconds:candidate.seconds,legacyUnitsPerHour:round(oldRate),previewUnitsPerHour:round(newRate)};
+});
 const rows=plan.tiers.map(t=>{
  const s=smithRecipe(t.smithReference),fibre=previewSource(t.gatheringIdentity);
  assert.equal(fibre.skill,'herbalism');
@@ -48,7 +60,7 @@ const rows=plan.tiers.map(t=>{
  assert.equal(component.skill,'tailoring');assert.equal(component.output,t.outputQuantity);
  assert.deepEqual(component.inputs,{[t.fibreId]:t.inputQuantity},'One exact basic fibre formula '+t.outputId);
  const sourceSeconds=s.inputs.reduce((sum,i)=>{
-  const source=existingNodes.get(i.id);assert(source,'Missing current source '+i.id);
+  const source=existingNodes.get(i.id)??(s.id===plan.t4Smithing?.id?previewSource(i.id):null);assert(source,'Missing current source '+i.id);
   return sum+i.quantity*source.seconds/source.expectedYield;
  },0);
  const previewSmithSeconds=s.inputs.reduce((sum,i)=>{
@@ -61,9 +73,18 @@ const rows=plan.tiers.map(t=>{
  const tailoring={id:t.recipeId,outputId:t.outputId,level:t.professionLevel,inputs:{[t.fibreId]:t.inputQuantity},
   outputQuantity:t.outputQuantity,xp:Math.max(1,Math.round(s.xp*scale)),
   seconds:Math.max(1,Math.round(s.seconds*scale)),gold:Math.max(1,Math.round(s.gold*scale)),repeatableTraining:true,reviewOnly:true};
- assert.equal(tailoring.xp,t.xp,'Recalibrate authored XP '+t.outputId);
- assert.equal(tailoring.seconds,t.seconds,'Recalibrate authored duration '+t.outputId);
- assert.equal(tailoring.gold,t.baseGold,'Recalibrate authored Gold '+t.outputId);
+ if(t.tier===4){
+  assert.equal(s.releaseEnabled,false);assert.equal(s.level,t.professionLevel);
+  const metal=allComponents.get(s.outputId);assert(metal);assert.equal(metal.skill,'smithing');assert.equal(metal.output,s.outputQuantity);
+  assert.deepEqual(metal.inputs,Object.fromEntries(s.inputs.map(i=>[i.id,i.quantity])));
+  for(const i of s.inputs)assert(previewSource(i.id).level<=s.level);
+  // Keep the accepted Tailoring proposal unchanged; calibrate Smithing to it.
+  tailoring.xp=t.xp;tailoring.seconds=t.seconds;tailoring.gold=t.baseGold;
+ }else{
+  assert.equal(tailoring.xp,t.xp,'Recalibrate authored XP '+t.outputId);
+  assert.equal(tailoring.seconds,t.seconds,'Recalibrate authored duration '+t.outputId);
+  assert.equal(tailoring.gold,t.baseGold,'Recalibrate authored Gold '+t.outputId);
+ }
  const stocked={smithing:round(rate(s.xp,s.seconds)),tailoring:round(rate(tailoring.xp,tailoring.seconds))};
  const selfSourced={smithing:round(rate(s.xp,s.seconds+sourceSeconds)),tailoring:round(rate(tailoring.xp,tailoring.seconds+fibreSeconds))};
  const ratio={stocked:round(relative(stocked.tailoring,stocked.smithing)),selfSourced:round(relative(selfSourced.tailoring,selfSourced.smithing)),goldPerXp:round(relative(goldPerXp(tailoring.gold,tailoring.xp),goldPerXp(s.gold,s.xp)))};
@@ -71,7 +92,17 @@ const rows=plan.tiers.map(t=>{
  // Preserve explicit uncertainty: future gathering timing/bonuses could alter parity.
  const sensitivity={ifAllMetalNodesUsePreviewTiming:round(relative(selfSourced.tailoring,rate(s.xp,s.seconds+previewSmithSeconds))),
   ifFibreYieldsOnlyOne:round(relative(rate(tailoring.xp,tailoring.seconds+t.inputQuantity*fibre.seconds),selfSourced.smithing))};
- return {tier:t.tier,smithing:s,tailoring,fibre,sourceSeconds:round(sourceSeconds),fibreSeconds:round(fibreSeconds),stocked,selfSourced,ratio,sensitivity};
+ // The complete pilot now uses preview cycles for metal AND fibre. Historical
+ // parity is not sufficient to authorize a release under these source terms.
+ const launchSmith=rate(s.xp,s.seconds+previewSmithSeconds);
+ const launchRatio=selfSourced.tailoring/launchSmith;
+ // Keep stocked XP/hour and Gold/XP proportional, and balance end-to-end
+ // time against actual proposed acquisition effort. Diagnostic only.
+ const scaleToFibre=previewSmithSeconds/fibreSeconds;
+ const recalibration={xp:Math.round(tailoring.xp*scaleToFibre),seconds:Math.round(tailoring.seconds*scaleToFibre),baseGold:Math.round(tailoring.gold*scaleToFibre),authorized:false};
+ const launchSourceParity={smithingXpPerHour:round(launchSmith),tailoringXpPerHour:selfSourced.tailoring,tailoringRelativePct:round(100*launchRatio),withinTolerance:launchRatio>=.95&&launchRatio<=1.05,smithingAcquisitionSeconds:round(previewSmithSeconds),candidateSmithingTerms:recalibration};
+ assert(launchSourceParity.withinTolerance,'Core launch self-sourced profession parity drift '+t.tier);
+ return {tier:t.tier,smithing:s,tailoring,fibre,sourceSeconds:round(sourceSeconds),fibreSeconds:round(fibreSeconds),stocked,selfSourced,ratio,sensitivity,launchSourceParity};
 });
 const toolUses=plan.nonEquipmentUse.existingToolSubstitutions.map(u=>{
  const line=tools.split('\n').find(l=>l.includes("tool({id:'"+u.toolId+"'"));
@@ -93,6 +124,7 @@ if(recipePath){
   direct:catalogue.recipes.filter(b=>Object.hasOwn(b.inputs,r.tailoring.outputId)).length,
   recursive:catalogue.recipes.filter(b=>Object.hasOwn(b.batches,r.tailoring.outputId)).length}));
  assert(demand.every(d=>d.recursive>0),'Each training product must have core equipment demand');
+ assert(catalogue.recipes.some(b=>Object.hasOwn(b.batches,plan.t4Smithing.outputId)),'Alloy bar needs core equipment demand');
 }
-console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',rows,demand,toolUses,
- limits:['Smithing uses actual existing source definitions and raw recipe XP/time/pre-surcharge gold; fibre uses the candidate 1–2 yield midpoint.','No buffs, travel, bank handling, combat or selling assumed. Rates are comparable model estimates, not measured player outcomes.','T4 benchmark is existing Sunstone smelting, not a new Smithing recipe.','Tool substitutions are proposals, not live changes. Processing XP and Gold require authoritative settlement.']},null,2));
+console.log(JSON.stringify({status:'REVIEW_ONLY_NOT_AUTHORIZED',launchBalanceStatus:rows.every(r=>r.launchSourceParity.withinTolerance)?'WITHIN_MODEL_TOLERANCE_NOT_AUTHORIZED':'BLOCKED_PREVIEW_SOURCE_PARITY',rows,demand,toolUses,preservedSourceThroughput,
+ limits:['Smithing uses actual existing source definitions and raw recipe XP/time/pre-surcharge gold; fibre uses the candidate 1–2 yield midpoint.','No buffs, travel, bank handling, combat or selling assumed. Rates are comparable model estimates, not measured player outcomes.','The eight basic metal/wood nodes preserve existing mean material throughput using preview yield; verify actual throughput before release. Rare discoveries per hour and source travel are not balanced here.','Tool substitutions are proposals, not live changes. Processing XP and Gold require authoritative settlement.']},null,2));

@@ -134,7 +134,7 @@ jobs:
         run: node node_modules/typescript/lib/tsc.js -p tsconfig.equipment-v2-foundation.json
       - name: Exercise actual generated recipes and shared scouting settlement
         working-directory: backend
-        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json /tmp/eq2-blueprint-unified.json
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json /tmp/eq2-blueprint-unified.json /tmp/eq2-rare-standalone.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

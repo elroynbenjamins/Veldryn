@@ -182,7 +182,7 @@
         "exploration"
       ],
       "innate": {
-        "stat": "hex_potency_pct",
+        "stat": "ability_damage_pct",
         "value": 3,
         "unit": "relative_percent"
       },
@@ -222,7 +222,7 @@
         "dungeon_chest"
       ],
       "innate": {
-        "stat": "class_healing_pct",
+        "stat": "forge_healing_power_pct",
         "value": 3,
         "unit": "relative_percent"
       },
@@ -242,7 +242,7 @@
         "exploration"
       ],
       "innate": {
-        "stat": "class_healing_pct",
+        "stat": "forge_healing_power_pct",
         "value": 3,
         "unit": "relative_percent"
       },
@@ -302,7 +302,7 @@
         "world_boss_chest"
       ],
       "innate": {
-        "stat": "class_healing_pct",
+        "stat": "forge_healing_power_pct",
         "value": 3,
         "unit": "relative_percent"
       },

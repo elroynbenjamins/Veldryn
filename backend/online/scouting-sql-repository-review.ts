@@ -1,3 +1,5 @@
+import type {GameState} from '../../apps/mobile/src/core/types';
+import {unlockedCharacterSlots} from '../../apps/mobile/src/core/account-roster';
 /** Explicitly constructed isolated repository. No production router registration.
  * Database clock and locked save are authoritative; caller's nowMs is ignored. */
 import type {ScoutingRepository} from '../src/server/exploration/scouting-persistence';
@@ -20,7 +22,16 @@ export function createScoutingSqlRepositoryReview(db:StarterSqlDatabase,enabled=
     await sql.query("select pg_advisory_xact_lock(hashtextextended('party-account:'||$1::text,0))",[i.accountId]);
     const r=(await sql.query<{result:ScoutingMigrationResult}>('select public.scouting_initialize_review_v1($1,clock_timestamp()) as result',[i.accountId])).rows;
     if(r.length!==1||r[0].result.accountId!==i.accountId)throw Error('scouting_migration_scope');
-    return r[0].result;
+    const saved=(await sql.query<{state:GameState}>('select state from public.online_game_states where account_id=$1 for update',[i.accountId])).rows;
+    if(saved.length!==1||!saved[0].state.character)throw Error('scouting_migration_save_missing');
+    // Preserve both explicitly stored historical slots and the canonical
+    // earned slot calculation before Exploration is removed from thresholds.
+    const retained=Math.max(r[0].result.retainedSlots,unlockedCharacterSlots(saved[0].state));
+    if(retained!==r[0].result.retainedSlots){
+     const rows=(await sql.query('update public.account_exploration_v1 set retained_slots=$2 where account_id=$1 returning account_id',[i.accountId,retained])).rows;
+     if(rows.length!==1)throw Error('scouting_migration_slots_write');
+    }
+    return {...r[0].result,retainedSlots:retained};
    });
   }
  };

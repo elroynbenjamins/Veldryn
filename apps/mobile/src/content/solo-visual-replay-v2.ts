@@ -4,6 +4,7 @@
 import type {ClassId} from '../core/types';
 import type {VisualReplayEventV2,ReplayDamageTypeV2} from './combat-replay-cues-v2';
 import type {ReplayActorAnchorV2} from './replay-cue-visuals-v2';
+import {partyVisualAnchorsV2} from './party-visual-anchors-v2';
 const classes:readonly ClassId[]=['IRONWARDEN','BASTION','DREADGUARD','WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER','DAWNKEEPER','STONECALLER'];
 const damageTypes:readonly ReplayDamageTypeV2[]=['physical','fire','ice','shadow','arcane','nature','true'];
 const types=new Set(['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger']);
@@ -55,8 +56,5 @@ export function validateSoloVisualReplayV2(raw:unknown,expectedEncounterId:strin
  return {version:1,encounterId:expectedEncounterId,revision:raw.revision,focusActorId:'player',actors,events,durationMs:raw.durationMs};
 }
 export function soloVisualAnchorsV2(replay:SoloVisualReplayV2):readonly ReplayActorAnchorV2[]{
- const n=replay.actors.length-1;
- return [{id:'player',x:.22,y:.5},...replay.actors.slice(1).map((a,i)=>({
-  id:a.id,x:n>2?(i%2===0?.60:.83):.77,y:n===1?.5:n===2?(i===0?.27:.73):i<2?.27:.73,
- }))];
+ return partyVisualAnchorsV2(['player'],replay.actors.slice(1).map(a=>a.id))??[];
 }

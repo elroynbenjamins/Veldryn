@@ -7,6 +7,7 @@ import {Pressable,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {useScoutingStoryRecoveryReview} from '../online/use-scouting-story-recovery-review';
 import {StarterCompanionTutorialHostReview} from './StarterCompanionTutorialHostReview';
+import {starterHandoffReview} from '../core/starter-companion-handoff-review';
 import type {GameCommand} from '../core/game-commands';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
@@ -32,13 +33,14 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
  if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration</Text><Text style={{color:C.warning}}>Authoritative account Exploration is unavailable.</Text><Text style={{color:C.muted}}>No character-local XP fallback is used in 2.0.</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>Retry</Text></Pressable>:null}</View></View>;
  let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{e instanceof Error?e.message:'Invalid Exploration snapshot.'}</Text></View>;}
  const scoutingStarted=view.character.routes.length>0||view.assignments.some(a=>!a.otherCharacter&&(a.kind==='route'||a.kind==='practice'||a.kind==='survey'));
+ const mustChooseStarter=!!starterTutorial&&starterHandoffReview({enabled:scopeMatches,scope:{accountId,characterId},state,introAcknowledged:true,scoutingStarted}).kind==='choose';
  return <View style={s.root}>
   {starterTutorial?<StarterCompanionTutorialHostReview enabled={scopeMatches} scope={{accountId,characterId}} state={state} scoutingStarted={scoutingStarted} onCommand={starterTutorial.onCommand} navigate={destination=>destination==='combat'?starterTutorial.onOpenCombat():true}/>:null}
   {recovery.status==='report_ready'||recovery.status==='assignment_elsewhere'?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={{color:C.text}}>{scoutingReviewText(language,recovery.status==='report_ready'?'Report ready':'Assigned by another character')}</Text></View>:null}
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration · Account Lv. {view.account.level}</Text><Text style={{color:C.text}}>{view.account.xp.toLocaleString()} total XP</Text><Text style={{color:C.muted}}>Account-wide skill · 0 contribution to character-slot unlocks</Text></View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Scouting Camp</Text><Text style={{color:C.text}}>{view.camp.active}/{view.camp.capacity} teams active · {view.camp.free} free</Text><Text style={{color:C.muted}}>{view.legacyReports} previous expedition report{view.legacyReports===1?'':'s'} retained</Text></View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Character access retained</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.join(' · '):'No retained regions'}</Text><Text style={{color:C.muted}}>{view.character.routes.length} mapped routes · {view.character.areas.length} retained regional areas</Text></View>
-  <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Assignments</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{SCOUTING_2_ACTIONS_RELEASED?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>
+  {!SCOUTING_2_ACTIONS_RELEASED?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{SCOUTING_2_ACTIONS_RELEASED?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>:null}
   {starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Previous expedition')}</Text>
    <Text style={{color:C.muted}}>{scoutingReviewText(language,'Original rewards preserved')}</Text>
@@ -48,8 +50,8 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    })}
    {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
   </View>:null}
-  {SCOUTING_2_ACTIONS_RELEASED&&scopeMatches?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} onRefresh={reload}/>:null}
-  <Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>Refresh</Text></Pressable>
+  {SCOUTING_2_ACTIONS_RELEASED&&scopeMatches&&!mustChooseStarter?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reload}/>:null}
+  <Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>
  </View>;
 }
 const styles=()=>StyleSheet.create({root:{gap:10},card:{borderWidth:1,borderRadius:10,padding:12,gap:5},title:{fontSize:18,fontWeight:'800'},heading:{fontSize:14,fontWeight:'800'},button:{minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:12}});

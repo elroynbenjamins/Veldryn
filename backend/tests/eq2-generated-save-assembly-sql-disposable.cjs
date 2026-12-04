@@ -429,6 +429,56 @@ async function main(){
 
    await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
    assert.deepEqual(await read(),beforeProjection);
+   // Reconcile progression against all actual persisted fixture rolls, not
+   // guessed rarity/quality or role weights. Keep base-stat dimensions and
+   // canonical affix units separate. Compare matching authored profiles.
+   const {deriveCoreAssemblyResult}=require(build+'equipment/equipment-crafting-v2-core-assembly-sql.js');
+   const {exactCopy}=require(build+'equipment/equipment-crafting-v2-core-delivery-save-sql.js');
+   const progressionRows=(await q(`select c.candidate_id,c.exact_text,c.exact_digest,j.job_text,j.job_digest,j.result_text
+    from eq2_save_qa.equipment_copies c join eq2_save_qa.assembly_jobs j on j.account_id=c.account_id and j.request_id=c.assembly_request_id
+    where c.account_id=$1 and c.character_id=$2 and j.status='completed' order by c.candidate_id`,[p.accountId,p.characterId])).rows;
+   assert.equal(progressionRows.length,469);
+   const profileGroups=new Map(),tierCells=new Map(),baseKeys=['attack','defense','hp'];
+   for(const row of progressionRows){
+    const job=JSON.parse(row.job_text),result=deriveCoreAssemblyResult(key,job),copy=exactCopy(job,result);
+    assert.equal(coreDigest(job),row.job_digest);assert.equal(coreDigest(result),coreDigest(JSON.parse(row.result_text)));
+    assert.equal(copy.text,row.exact_text);assert.equal(copy.digest,row.exact_digest);assert.equal(copy.candidateId,row.candidate_id);
+    const contract=catalogue.lookup(job.contract.identity.recipeId);assert.equal(coreDigest(contract),coreDigest(job.contract));
+    const t=contract.template.template,base=contract.template.baseStats;
+    for(const k of baseKeys)assert.equal(result.baseStats[k],Math.round(base[k]*result.roll.baseStatMultiplier*100)/100);
+    const cellKey=[t.tier,t.role,t.slot].join('|'),cell=tierCells.get(cellKey)??{copies:0,base:Object.fromEntries(baseKeys.map(k=>[k,[]])),affixes:{}};
+    cell.copies++;
+    for(const k of baseKeys)cell.base[k].push(base[k]);
+    for(const a of result.roll.affixes){
+     const key=a.id+':'+a.unit,values=cell.affixes[key]??[];values.push(a.percent);cell.affixes[key]=values;
+    }
+    tierCells.set(cellKey,cell);
+    if(!contract.terms.blueprintRequired){
+     const key=[t.role,t.slot,t.profile,t.classRestriction??'',t.hands??''].join('|'),group=profileGroups.get(key)??[];
+     group.push({tier:t.tier,id:t.id,base,wear:contract.terms.wearLevelCandidate,gold:contract.terms.gold,seconds:contract.terms.seconds});
+     profileGroups.set(key,group);
+    }
+   }
+   const describe=values=>({count:values.length,min:Math.min(...values),max:Math.max(...values),mean:values.reduce((n,x)=>n+x,0)/values.length});
+   const steps=[];
+   for(const [key,group] of profileGroups)for(let tier=1;tier<5;tier++){
+    const before=group.filter(r=>r.tier===tier),after=group.filter(r=>r.tier===tier+1);
+    // Compare unique matching profiles only; do not infer item equivalence
+    // when several alternatives or a missing tier exist.
+    if(before.length!==1||after.length!==1)continue;
+    const a=before[0],b=after[0];
+    steps.push({key,from:a.id,to:b.id,tierFrom:tier,tierTo:tier+1,
+     baseDelta:Object.fromEntries(baseKeys.map(k=>[k,b.base[k]-a.base[k]])),
+     wearLevelDelta:b.wear-a.wear,goldDelta:b.gold-a.gold,craftTimeDelta:b.seconds-a.seconds,
+     decreasingBase:baseKeys.filter(k=>b.base[k]<a.base[k])});
+   }
+   const progressionReview={scope:'469_VERIFIED_QA_COPY_REPLAY_NO_CP',copies:progressionRows.length,profileSteps:steps,
+    tierRoleSlot:[...tierCells].map(([key,c])=>({key,copies:c.copies,authoredBase:Object.fromEntries(Object.entries(c.base).map(([k,v])=>[k,describe(v)])),observedRolls:Object.fromEntries(Object.entries(c.affixes).map(([k,v])=>[k,describe(v)]))})),
+    lowerBaseSteps:steps.filter(r=>r.decreasingBase.length),cpApproved:false,releaseEnabled:false};
+   assert.equal(progressionReview.tierRoleSlot.reduce((n,c)=>n+c.copies,0),469);
+   assert.deepEqual(await read(),beforeProjection);
+   console.log('EQ2_VERIFIED_PROGRESSION_REVIEW '+JSON.stringify(progressionReview));
+   report.progressionReview=progressionReview;
    report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,companionCurrentCharacterProjection:true,signedStatSources:true,reactiveSetOwnershipEvidence:true,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;

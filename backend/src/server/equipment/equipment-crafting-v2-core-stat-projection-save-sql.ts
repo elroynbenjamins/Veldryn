@@ -66,8 +66,10 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
  const baseActor={...base,stats,tags:[...base.tags!,'combat-v2-gear-base-resolved']};
  const actor=setRules.length&&setCeilings?applyExactSetStatCandidatesQA(baseActor,setRules,setCeilings):baseActor;
  if(!items.length)return compileTrustedEquipmentAffixesV2(actor,[],policy,true).actor;
+ // A mixed historical/simplified loadout is not a valid projected build.
+ if(items.some(e=>e.roll.version!=='eq2-core-roll-candidate-v1'))return fail('simplified_projection_pending');
  return compileVerifiedCoreCandidateAffixesQA(actor,{...p,classId,level},items.map(e=>({candidateId:e.view.instanceId,slot:e.view.slot as GearSlotV2})),id=>catalogue.lookup(id),id=>{
-  const e=byId.get(id);return e?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
+  const e=byId.get(id);return e&&e.roll.version==='eq2-core-roll-candidate-v1'?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
  },policy).actor;
 }
 /** Read selected copy and entire currently equipped exact loadout under one

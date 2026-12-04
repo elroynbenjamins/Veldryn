@@ -18,7 +18,7 @@ export function CombatActorPortraitV2({actor,enemy,focused,width,onPress}:{actor
  const artwork=p.kind==='enemy'?dungeonEnemyPortraitSource(p.name):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
  const enemyCell=enemy&&!artwork?dungeonEnemyRegionalPortraitCell(p.name):undefined;
  const atlasSize=size/REGIONAL_MONSTER_CELL*REGIONAL_MONSTER_SHEET_SIZE;
- const role=dungeonCombatAvatar(p.classId)?.role;
+ const role=p.role??dungeonCombatAvatar(p.classId)?.role;
  const roleLabel=role==='tank'?'Tank':role==='damage'?'Damage':role==='support'?'Support':'';
  const label=[p.name,p.classId,roleLabel,p.kind==='echo'?'Echo':undefined,p.kind==='npc'?'NPC':undefined,p.friend?'Friend':undefined,p.guildMember?'Guild member':undefined,p.focused?'You':undefined].filter(Boolean).join(', ');
  const body=<><View style={[s.portrait,{width:size+4,height:size+4,borderColor}]}>

@@ -40,6 +40,7 @@ export function replayCueVisualV2(cue:ReplayCueV2,classId?:ClassId){
  return {...base,color:landed&&skill?.visual?skill.visual.color:base.color,
   shape:landed&&skill?.visual&&['impact','slash','burst','quake','arrow','volley','bolt','chain','flurry'].includes(skill.visual.shape)?skill.visual.shape:base.shape,
   label:skill?.name??cue.kind,actorId:cue.actorId,targetId:cue.targetId,
+  feedback:combatFeedbackV2(cue),
   element:(landed||cue.kind==='periodic_damage')&&cue.damageType&&Object.prototype.hasOwnProperty.call(elements,cue.damageType)?elements[cue.damageType]:undefined};
 }
 
@@ -54,4 +55,15 @@ export function replayVisualAnchorV2(visual:{actorId:string;targetId?:string;sha
  if(!target||!source)return undefined;
  const travel=['arrow','volley','bolt','chain'].includes(visual.shape)&&source.id!==target.id;
  return {source,target,travel};
+}
+
+/** Display confirmed values only. Never aggregate damage, invent healing,
+ * convert a miss into a hit, or report a passive activation as damage. */
+export function combatFeedbackV2(cue:Pick<ReplayCueV2,'kind'|'amount'>){
+ if(cue.kind==='miss')return {text:'MISS',color:'#AAB7CA'};
+ if(cue.kind==='passive'||cue.kind==='capstone'||typeof cue.amount!=='number'||!Number.isFinite(cue.amount)||cue.amount<=0)return undefined;
+ const amount=cue.amount.toLocaleString('en-US',{maximumFractionDigits:2});
+ const shield=cue.kind==='shield',heal=cue.kind==='heal'||cue.kind==='periodic_heal';
+ return {text:shield?'Shield +'+amount:heal?'+'+amount:(cue.kind==='critical'?'CRIT −':'−')+amount,
+ color:shield?'#8AC7FF':heal?'#94E6B1':cue.kind==='critical'?'#FFD36A':'#FF9B9B'};
 }

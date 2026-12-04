@@ -53,7 +53,7 @@ insert into outcome values('zero','week','z2',repeat('3',64),repeat('4',64),1000
 begin;
 select (settle('zero','week','z2')).state;
 rollback;
-do $ begin
+do $$ begin
  if (select state from attempt where request_id='z2')<>'reserved'
  or (select remaining_hp from boss where encounter_id='other')<>1000
  or exists(select 1 from contribution where account_id='zero') then raise exception 'SETTLEMENT_ROLLBACK_FAILED'; end if;
@@ -64,6 +64,6 @@ do $ begin
  if used('zero','week')<>3 or (select remaining_hp from boss where encounter_id='other')<>850
  or (select credited_damage from contribution where account_id='zero' and encounter_id='other')<>150 then raise exception 'ACCOUNT_TOTAL'; end if;
  begin perform reserve('zero','week','z4','other',repeat('7',64)); raise exception 'EXPECTED_CAP'; exception when others then if sqlerrm<>'CAP' then raise; end if; end;
-end $;
+end $$;
 SQL
 echo 'PASS: PostgreSQL concurrent reservation and settlement, durable retry, void refund, rollback, legacy quota and immutable evidence'

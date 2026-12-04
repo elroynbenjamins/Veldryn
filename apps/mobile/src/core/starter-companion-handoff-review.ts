@@ -17,3 +17,10 @@ export function starterHandoffReview(input:{enabled:boolean;scope:StarterHandoff
  if(input.introAcknowledged||!chosen||!starterIds.has(chosen)||!owned.includes(chosen)||!combatCompanionDef(chosen))return {kind:'hidden'};
  return {kind:'introduce',companionId:chosen,equipped:state.character.equippedCombatCompanionId===chosen};
 }
+
+/** Bind only an authenticated, matching persisted game snapshot to World. */
+export function confirmedWorldScoutingState(input:{enabled:boolean;accountId?:string;visibleCharacterId?:string;visibleAccountId?:string;snapshot?:{accountId:string;state:GameState}|null}){
+ const {enabled,accountId,visibleCharacterId,visibleAccountId,snapshot}=input;
+ if(!enabled||!accountId||!visibleCharacterId||visibleAccountId!==accountId||snapshot?.accountId!==accountId||snapshot.state.account.longTermAccountScopeId!==accountId||snapshot.state.character?.id!==visibleCharacterId)return undefined;
+ return snapshot.state;
+}

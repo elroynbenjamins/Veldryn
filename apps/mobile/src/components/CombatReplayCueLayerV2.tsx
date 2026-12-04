@@ -1,6 +1,7 @@
+import {guildBossArenaArtV2,type GuildBossArenaKeyV2} from '../theme/guild-boss-arena-art-v2';
 import {useCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {AccessibilityInfo,Animated,AppState,Easing,Platform,StyleSheet,Text,View} from 'react-native';
+import {AccessibilityInfo,Animated,AppState,Easing,Image,Platform,StyleSheet,Text,View} from 'react-native';
 import {projectCombatCardStateV2,type CombatCardStateV2} from '../content/combat-card-state-v2';
 import {CombatBossWarningV2} from './CombatBossWarningV2';
 import {projectCombatBossWarningV2,type CombatBossWarningV2 as BossWarningState} from '../content/combat-boss-warning-v2';
@@ -16,8 +17,8 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality:qualityOverride,anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs}:{
- encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality:qualityOverride,anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs,guildBossArenaKey}:{
+ encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;guildBossArenaKey?:GuildBossArenaKeyV2;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
 }){
  const deviceQuality=useCombatEffectQualityV2(),quality=qualityOverride??deviceQuality;
  const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
@@ -59,6 +60,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  const opacity=reduced?1:progress.interpolate({inputRange:[0,.16,.68,1],outputRange:[0,1,1,0]});
  const enemyCount=anchors?.filter(a=>a.y<.5).length??0,allyCount=(anchors?.length??0)-enemyCount;
  const stageHeight=partyVisualStageHeightV2(allyCount,enemyCount);
+ const arenaArt=enemyCount===1?guildBossArenaArtV2(guildBossArenaKey):undefined;
  const cardWidth=(anchor:ReplayActorAnchorV2)=>partyVisualCardWidthV2(stageWidth,enemyCount===1&&anchor.y<.5);
  const middle=enemyCount>0?Math.max(...(anchors??[]).filter(a=>a.y<.5).map(a=>a.y*stageHeight))+PARTY_CARD_HEIGHT_V2/2+PARTY_ARENA_GAP_V2/2:stageHeight/2;
  const feedbackOpacity=reduced?1:progress.interpolate({inputRange:[0,.12,.75,1],outputRange:[0,1,1,0]});
@@ -70,8 +72,9 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  return <View>
  {showBossWarning?<CombatBossWarningV2 warning={warning}/>:null}
  {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
+  {arenaArt?<View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[StyleSheet.absoluteFill,s.arenaClip]}><Image source={arenaArt.arena} resizeMode="cover" fadeDuration={0} style={StyleSheet.absoluteFill}/><View style={[StyleSheet.absoluteFill,s.arenaShade]}/></View>:null}
   <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
-  {stageWidth>0?anchors.map(a=>{const actor=actorById.get(a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} companionAssistId={companionAssist?.encounterId===encounterId&&companionAssist.revision===revision&&companionAssist.atMs===serverCursorMs&&companionAssist.actorId===a.id&&a.y>.5?companionAssist.companionId:undefined} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(stateById.get(a.id),{encounterId,revision,actorId:a.id,serverCursorMs:stateCursor})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
+  {stageWidth>0?anchors.map(a=>{const actor=actorById.get(a.id),feedback=feedbackByActor.get(a.id),actorWidth=cardWidth(a);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} enemyArtwork={a.y<.5?arenaArt?.portrait:undefined} focused={a.id===focusActorId} width={actorWidth} companionAssistId={companionAssist?.encounterId===encounterId&&companionAssist.revision===revision&&companionAssist.atMs===serverCursorMs&&companionAssist.actorId===a.id&&a.y>.5?companionAssist.companionId:undefined} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(stateById.get(a.id),{encounterId,revision,actorId:a.id,serverCursorMs:stateCursor})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
    const sourcePoint=partyVisualPortraitPointV2(anchor.source,stageWidth,stageHeight,cardWidth(anchor.source)),targetPoint=partyVisualPortraitPointV2(anchor.target,stageWidth,stageHeight,cardWidth(anchor.target));
@@ -95,4 +98,5 @@ function OutcomeArt({shape,color,glyph,detailed,rotation}:{shape:CueVisual['shap
   {detailed?<>{[0,1,2,3].map(i=><View key={i} style={[s.pixel,{backgroundColor:color,left:i%2?34:3,top:i<2?3:34}]}/>)}</>:null}
  </View>;
 }
-const s=StyleSheet.create({stage:{position:'relative',overflow:'hidden',borderRadius:6,backgroundColor:'#101722'},midline:{position:'absolute',left:12,right:12,height:1,backgroundColor:'#273649'},actor:{position:'absolute'},positioned:{position:'absolute',width:40,height:40},art:{width:40,height:40,alignItems:'center',justifyContent:'center'},ring:{position:'absolute',width:36,height:36,borderWidth:2},pixelArt:{width:36,height:36,position:'relative'},pixel:{position:'absolute',width:3,height:3},slot:{height:54,flexDirection:'row',alignItems:'center',gap:4,overflow:'hidden'},cue:{flex:1,minWidth:0,maxWidth:110,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center',paddingHorizontal:3},glyph:{fontSize:18,lineHeight:22},label:{fontSize:10,lineHeight:13}});
+const s=StyleSheet.create({
+ arenaClip:{overflow:'hidden',borderRadius:8},arenaShade:{backgroundColor:'rgba(8,15,24,0.70)'},stage:{position:'relative',overflow:'hidden',borderRadius:6,backgroundColor:'#101722'},midline:{position:'absolute',left:12,right:12,height:1,backgroundColor:'#273649'},actor:{position:'absolute'},positioned:{position:'absolute',width:40,height:40},art:{width:40,height:40,alignItems:'center',justifyContent:'center'},ring:{position:'absolute',width:36,height:36,borderWidth:2},pixelArt:{width:36,height:36,position:'relative'},pixel:{position:'absolute',width:3,height:3},slot:{height:54,flexDirection:'row',alignItems:'center',gap:4,overflow:'hidden'},cue:{flex:1,minWidth:0,maxWidth:110,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center',paddingHorizontal:3},glyph:{fontSize:18,lineHeight:22},label:{fontSize:10,lineHeight:13}});

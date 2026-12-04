@@ -35,6 +35,8 @@ jobs:
         run: node backend/dist/server/party/__tests__/weekly-party-event-eq2-traits-v92.js
       - name: Rehearse weekly guild account quota and concurrent shared-boss settlement
         run: node backend/dist/server/combat/v2/__tests__/guild-weekly-concurrency-review.js
+      - name: Calibrate owned Guild Boss roster sizes with synthetic ten-slot builds
+        run: node backend/dist/server/combat/v2/__tests__/guild-owned-balance-review.js
       - name: Reject public imports of hidden review authority
         run: |
           set -euo pipefail

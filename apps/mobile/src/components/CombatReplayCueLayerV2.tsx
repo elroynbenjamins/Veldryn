@@ -7,7 +7,7 @@ import {replayCueVisualV2,replayVisualAnchorV2,type ReplayActorAnchorV2} from '.
 import {ElementPixelSequenceV2} from './ElementPixelEffectV2';
 import {weaponEffectRunsV2} from '../content/weapon-effect-pixels-v2';
 import type {EffectQualityV2} from '../content/skill-effects-v2';
-const STAGE_HEIGHT=184;
+import {PARTY_CARD_HEIGHT_V2,PARTY_ARENA_GAP_V2,partyVisualStageHeightV2,partyVisualCardWidthV2} from '../content/party-visual-anchors-v2';
 type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
@@ -48,19 +48,22 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   animation.current.start(({finished})=>{if(finished&&generation.current===token){animation.current=null;setVisuals([]);}});
  },[encounterId,revision,actors,events,serverCursorMs,quality,focusActorId,active,reduced,progress]);
  const opacity=reduced?1:progress.interpolate({inputRange:[0,.16,.68,1],outputRange:[0,1,1,0]});
- const actorWidth=Math.max(24,Math.min(76,stageWidth*.22));
+ const enemyCount=anchors?.filter(a=>a.y<.5).length??0,allyCount=(anchors?.length??0)-enemyCount;
+ const stageHeight=partyVisualStageHeightV2(allyCount,enemyCount);
+ const actorWidth=partyVisualCardWidthV2(stageWidth);
+ const middle=enemyCount>0?Math.max(...anchors.filter(a=>a.y<.5).map(a=>a.y*stageHeight))+PARTY_CARD_HEIGHT_V2/2+PARTY_ARENA_GAP_V2/2:stageHeight/2;
  const scale=reduced?1:progress.interpolate({inputRange:[0,.25,1],outputRange:[.8,1.12,1]});
  return <View>
- {anchors?<View style={s.stage} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
-  <View pointerEvents="none" style={s.midline}/>
-  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:STAGE_HEIGHT*a.y-24}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
+ {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
+  <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
+  {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
-   const dx=(anchor.source.x-anchor.target.x)*stageWidth,dy=(anchor.source.y-anchor.target.y)*STAGE_HEIGHT;
+   const dx=(anchor.source.x-anchor.target.x)*stageWidth,dy=(anchor.source.y-anchor.target.y)*stageHeight;
    const travel=anchor.travel&&!reduced&&quality!=='minimal';
    const tx=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dx,0,0]}):0;
    const ty=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dy,0,0]}):0;
-   return <Animated.View key={i} style={[s.positioned,{left:stageWidth*anchor.target.x-20,top:STAGE_HEIGHT*anchor.target.y-20,opacity,transform:[{translateX:tx},{translateY:ty},{scale}]}]}>{'element' in v&&v.element?<ElementPixelSequenceV2 element={v.element} progress={progress} staticOnly={reduced||quality!=='enhanced'}/>:<OutcomeArt shape={v.shape} color={v.color} glyph={v.glyph} detailed={quality==='enhanced'&&!reduced} rotation={anchor.travel?Math.atan2(-dy,-dx)*180/Math.PI:0}/>}</Animated.View>;
+   return <Animated.View key={i} style={[s.positioned,{left:stageWidth*anchor.target.x-20,top:stageHeight*anchor.target.y-20,opacity,transform:[{translateX:tx},{translateY:ty},{scale}]}]}>{'element' in v&&v.element?<ElementPixelSequenceV2 element={v.element} progress={progress} staticOnly={reduced||quality!=='enhanced'}/>:<OutcomeArt shape={v.shape} color={v.color} glyph={v.glyph} detailed={quality==='enhanced'&&!reduced} rotation={anchor.travel?Math.atan2(-dy,-dx)*180/Math.PI:0}/>}</Animated.View>;
   }):null}
   </View>
  </View>:null}
@@ -76,4 +79,4 @@ function OutcomeArt({shape,color,glyph,detailed,rotation}:{shape:CueVisual['shap
   {detailed?<>{[0,1,2,3].map(i=><View key={i} style={[s.pixel,{backgroundColor:color,left:i%2?34:3,top:i<2?3:34}]}/>)}</>:null}
  </View>;
 }
-const s=StyleSheet.create({stage:{height:STAGE_HEIGHT,position:'relative',overflow:'hidden',borderRadius:6,backgroundColor:'#101722'},midline:{position:'absolute',top:STAGE_HEIGHT/2,left:12,right:12,height:1,backgroundColor:'#273649'},actor:{position:'absolute'},positioned:{position:'absolute',width:40,height:40},art:{width:40,height:40,alignItems:'center',justifyContent:'center'},ring:{position:'absolute',width:36,height:36,borderWidth:2},pixelArt:{width:36,height:36,position:'relative'},pixel:{position:'absolute',width:3,height:3},slot:{height:54,flexDirection:'row',alignItems:'center',gap:4,overflow:'hidden'},cue:{flex:1,minWidth:0,maxWidth:110,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center',paddingHorizontal:3},glyph:{fontSize:18,lineHeight:22},label:{fontSize:10,lineHeight:13}});
+const s=StyleSheet.create({stage:{position:'relative',overflow:'hidden',borderRadius:6,backgroundColor:'#101722'},midline:{position:'absolute',left:12,right:12,height:1,backgroundColor:'#273649'},actor:{position:'absolute'},positioned:{position:'absolute',width:40,height:40},art:{width:40,height:40,alignItems:'center',justifyContent:'center'},ring:{position:'absolute',width:36,height:36,borderWidth:2},pixelArt:{width:36,height:36,position:'relative'},pixel:{position:'absolute',width:3,height:3},slot:{height:54,flexDirection:'row',alignItems:'center',gap:4,overflow:'hidden'},cue:{flex:1,minWidth:0,maxWidth:110,height:48,borderWidth:1,borderRadius:6,alignItems:'center',justifyContent:'center',paddingHorizontal:3},glyph:{fontSize:18,lineHeight:22},label:{fontSize:10,lineHeight:13}});

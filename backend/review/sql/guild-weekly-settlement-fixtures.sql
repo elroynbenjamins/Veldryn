@@ -8,7 +8,8 @@ insert into legacy_week_mapping values('old-event','week','2026-11-30T00:00:00Z'
 insert into legacy_export select 'old-event','legacy','legacy-'||n,'2026-12-01T10:00:00Z','2026-12-01T10:03:00Z' from generate_series(1,7) n;
 insert into legacy_export values('old-event','pending','pending-1','2026-12-01T10:00:00Z',null);
 do $$ begin
- if import_legacy_review()<>8 or import_legacy_review()<>0 then raise exception 'LEGACY_IMPORT_IDEMPOTENCY'; end if;
+ if import_legacy_review()<>8 then raise exception 'LEGACY_IMPORT_COUNT'; end if;
+ if import_legacy_review()<>0 then raise exception 'LEGACY_IMPORT_IDEMPOTENCY'; end if;
  begin
   insert into legacy_export values('unmapped-event','legacy','unmapped','2026-12-01T10:00:00Z',null);
   perform import_legacy_review(); raise exception 'EXPECTED_MAPPING';

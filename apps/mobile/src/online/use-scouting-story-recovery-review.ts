@@ -18,5 +18,5 @@ export function useScoutingStoryRecoveryReview(input:{enabled:boolean;accountId:
  },[enabled,loader,scope]);
  const load:ScoutRecoveryLoad=enabled&&entry?.owner===owner?entry.load:{status:'idle',scope};
  const recovery=projectLoadedScoutRecovery(scope,quest,load,nowMs);
- return {loadStatus:load.status,recovery,canRefresh:enabled&&load.status!=='loading',refresh:()=>{if(enabled)void loader.refresh(scope);}};
+ return {loadStatus:load.status,snapshot:load.status==='ready'?load.snapshot:undefined,recovery,canRefresh:enabled&&load.status!=='loading',refresh:()=>{if(enabled)void loader.refresh(scope);}};
 }

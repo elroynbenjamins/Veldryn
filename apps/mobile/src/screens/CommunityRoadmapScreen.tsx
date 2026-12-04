@@ -33,16 +33,39 @@ const ROADMAP_GLYPHS:Record<string,keyof typeof navigationLinework>={
  player_market:'roadmapPlayerMarket',
  tier_5_plus_equipment:'roadmapTier5',
  overall_refinement:'roadmapRefinement',
+ veldryn_2_0:'arena',
+ ios_release:'unlocks',
+ enemies_bosses_2_0:'roadmapWorldBoss',
+ gathering_crafting_2_0:'supplies',
+ interface_onboarding_2_0:'quests',
+ adventurers_codex:'collection',
+ refinement_2_5:'roadmapRefinement',
+ collection_hub:'collection',
+ dungeon_modifiers:'dungeon',
+ dynamic_world_events:'events',
+ player_housing:'unlocks',
+ treasure_hunts:'expedition',
+ guild_alliances:'guild',
+ endless_tower:'dungeon',
+ world_contracts:'quests',
+ released_frostfall:'events',
+ released_parties:'roadmapPartyEvents',
+ released_pets:'companions',
+ released_professions:'supplies',
+ released_offline_progression:'unlocks',
+ released_customization:'collection',
+ released_quests:'quests',
 };
 const STATUS_OPTIONS:{id:CommunityRoadmapStatus;label:string}[]=[
- {id:'considering',label:'Voting'},
  {id:'in_progress',label:'In Development'},
+ {id:'planned',label:'Planned'},
+ {id:'considering',label:'Voting'},
  {id:'released',label:'Released'},
 ];
 
 export function CommunityRoadmapScreen({language}:{language:Language}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),a=(source:string)=>recentScreenText(language,source);
- const [selected,setSelected]=useState<CommunityRoadmapStatus>('considering');
+ const [selected,setSelected]=useState<CommunityRoadmapStatus>('in_progress');
  const [snapshot,setSnapshot]=useState<CommunityRoadmapSnapshot|null>(null);
  const [loading,setLoading]=useState(true);
  const [pending,setPending]=useState<string|null>(null);
@@ -76,13 +99,13 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
  };
  const rows=(snapshot?.features??[])
    .filter(feature=>feature.status===selected)
-   .sort((left,right)=>selected==='considering'?right.votes-left.votes||left.title.localeCompare(right.title):left.title.localeCompare(right.title));
+   .sort((left,right)=>selected==='considering'?right.votes-left.votes||left.title.localeCompare(right.title):0);
  const used=snapshot?.votes_used??0,limit=snapshot?.vote_limit??3;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.hero}>
      <Text style={s.kicker}>{a('THE FUTURE OF VELDRYN')}</Text>
      <Text accessibilityRole="header" style={s.heading}>{a('Community Roadmap')}</Text>
-     <Text style={s.subtitle}>{a("Vote on upcoming features and improvements. Your choices help guide Veldryn's development.")}</Text>
+     <Text style={s.subtitle}>{a("Explore upcoming updates, vote on future ideas and revisit released features.")}</Text>
    </View>
 
    {selected==='considering'?<View style={s.voteBudget}>
@@ -125,7 +148,7 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
          </View>
          <View style={s.flex}>
            <Text style={s.featureTitle}>{a(feature.title)}</Text>
-           <Text style={s.category}>{a(feature.category)} · {a(canVote?'Roadmap idea':STATUS_OPTIONS.find(option=>option.id===feature.status)?.label??'Voting')}</Text>
+           <Text style={s.category}>{a(feature.category)}</Text>
          </View>
          {canVote?<Pressable accessibilityRole="button" accessibilityLabel={a(feature.voted?'Remove vote for':'Vote for')+' '+a(feature.title)} accessibilityState={{selected:feature.voted,disabled}} disabled={disabled} onPress={()=>void changeVote(feature.id)} style={({pressed})=>[s.voteButton,feature.voted&&s.voteButtonActive,disabled&&s.voteButtonDisabled,pressed&&s.pressed]}>
            <Text style={[s.voteButtonText,feature.voted&&s.voteButtonTextActive]}>{pending===feature.id?a('Saving…'):feature.voted?'✓ '+a('Voted'):'+ '+a('Vote')}</Text>
@@ -154,9 +177,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  flex:{flex:1,minWidth:0},budgetTitle:{...typography.bodyStrong,color:C.text},budgetHint:{...typography.caption,color:C.muted,marginTop:3},
  budgetRight:{alignItems:'flex-end',gap:8},voteCount:{fontSize:18,fontWeight:'900',color:C.text},
  diamonds:{flexDirection:'row',gap:6},diamond:{width:10,height:10,transform:[{rotate:'45deg'}],borderWidth:1,borderColor:C.muted},diamondActive:{backgroundColor:C.accent,borderColor:C.accent},
- tabs:{flexDirection:'row',flexWrap:'wrap',gap:6,marginTop:4},
- tab:{flexGrow:1,minHeight:43,justifyContent:'center',alignItems:'center',paddingHorizontal:10,paddingVertical:8,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:9},
- tabSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},tabLabel:{fontSize:11,fontWeight:'800',color:C.muted},tabLabelActive:{color:C.text},
+ tabs:{flexDirection:'row',flexWrap:'nowrap',gap:4,marginTop:4},
+ tab:{flex:1,minWidth:0,minHeight:44,justifyContent:'center',alignItems:'center',paddingHorizontal:3,paddingVertical:8,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:9},
+ tabSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},tabLabel:{fontSize:11,fontWeight:'800',color:C.muted,textAlign:'center'},tabLabelActive:{color:C.text},
  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:4},
  sectionTitle:{...typography.bodyStrong,color:C.text},refreshText:{fontSize:11,fontWeight:'700',color:C.muted},
  feature:{padding:13,gap:9,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:radii.md},

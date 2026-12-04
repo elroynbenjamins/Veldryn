@@ -32,6 +32,15 @@ const resultDigest=(r:CombatResult)=>{
  const states=(rows:CombatResult['players'])=>rows.map(s=>({id:s.definition.id,hp:s.hp,shield:s.shield,alive:s.alive,downed:s.downed,damageDone:s.damageDone,healingDone:s.healingDone,damageTaken:s.damageTaken,interrupts:s.interrupts}));
  return enemyV2SnapshotDigest({durationMs:r.durationMs,reason:r.reason,victory:r.victory,players:states(r.players),enemies:states(r.enemies),eventChunks});
 };
+/** Process-local QA provenance, never a settlement certificate. */
+export interface GuildOwnedReviewEvidenceV2{
+ readonly accountId:string;readonly guildId:string;readonly encounterId:string;readonly combatDigest:string;
+ readonly resultDigest:string;readonly bossMaxHp:number;readonly bossFinalHp:number;
+}
+const issuedEvidence=new WeakMap<object,Readonly<GuildOwnedReviewEvidenceV2>>();
+export function readIssuedGuildReviewEvidenceV2(review:unknown):Readonly<GuildOwnedReviewEvidenceV2>|undefined{
+ return review&&typeof review==='object'?issuedEvidence.get(review):undefined;
+}
 export function reviewGuildOwnedCombatV2(input:{witness:GuildOwnedRosterWitnessV2;combat:CombatInput;sources:readonly VerifiedV2EquipmentEffectSource[];port:GuildOwnedCombatReviewPortV2;focusCharacterId:string},qaEnabled=false){
  if(!qaEnabled||GUILD_OWNED_COMBAT_REVIEW_RELEASED||process.env.NODE_ENV==='production')fail('unreleased');
  if(!input)fail('invalid_input');
@@ -70,5 +79,7 @@ export function reviewGuildOwnedCombatV2(input:{witness:GuildOwnedRosterWitnessV
  const firstFrames:VisualStateFrameReviewV2[]=[],secondFrames:VisualStateFrameReviewV2[]=[];
  const first=execute(firstFrames),second=execute(secondFrames);
  if(resultDigest(first)!==resultDigest(second)||visualFrameDigestV2(firstFrames)!==visualFrameDigestV2(secondFrames))fail('replay_diverged');
- return projectGroupVisualReviewV2(combat,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true,firstFrames);
+ const review=projectGroupVisualReviewV2(combat,first,w.roster.findIndex(m=>m.characterId===focusCharacterId),'guild_owned',true,firstFrames);
+ issuedEvidence.set(review,Object.freeze({accountId:w.accountId,guildId:w.guildId,encounterId:w.encounterId,combatDigest:w.combatDigest,resultDigest:resultDigest(first),bossMaxHp:combat.enemies[0].stats.maxHp,bossFinalHp:first.enemies[0].hp}));
+ return review;
 }

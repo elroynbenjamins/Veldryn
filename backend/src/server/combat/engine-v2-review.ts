@@ -433,7 +433,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // phases, never exposed in CombatInput or reused by secondary effects.
     const eq2Event=eq2PrivateHit&&!abilityId.startsWith('V2_COUNTER:')&&source.definition.team==='players'&&target.definition.team==='enemies'?{
       now,actorId:source.definition.id,targetId:target.definition.id,abilityId,
-      originalClassAbility:source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='damage')),
+      originalClassAbility:classOutputAbility(source,abilityId,'damage'),
       direct:eventType==='damage',physical:effect.damageType==='physical',nontrue:effect.damageType!==undefined&&effect.damageType!=='true',
       sourceAlive:source.alive,targetAlive:target.alive,targetHp:target.hp,targetMaxHp:target.definition.stats.maxHp,shield:target.shield,raw
     }:undefined;

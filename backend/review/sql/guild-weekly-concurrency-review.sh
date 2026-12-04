@@ -5,6 +5,7 @@ test "$PGDATABASE" = veldryn_guild_review
 p=(psql -X -v ON_ERROR_STOP=1 -At)
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 "${p[@]}" -f "$dir/guild-weekly-settlement-review.sql"
+"${p[@]}" -f "$dir/guild-weekly-legacy-import-review.sql"
 "${p[@]}" -f "$dir/guild-weekly-settlement-fixtures.sql"
 # Two separate PostgreSQL connections reserve the same request concurrently.
 "${p[@]}" -c "select (guild_weekly_review.reserve('a','week','a1','shared',repeat('a',64))).serial" &
@@ -19,8 +20,8 @@ do $$ begin
  if used('a','week')<>1 or used('b','week')<>1 then raise exception 'DUPLICATE_RESERVATION'; end if;
  begin perform reserve('a','week','a2','other',repeat('2',64)); raise exception 'EXPECTED_PENDING'; exception when others then if sqlerrm<>'IN_PROGRESS' then raise; end if; end;
 end $$;
-insert into outcome values('a','week','a1',repeat('a',64),repeat('1',64),1000,800),
- ('b','week','b1',repeat('b',64),repeat('2',64),1000,700);
+select (record_verified_review_outcome('a','week','a1',repeat('a',64),repeat('1',64),1000,800)).result_digest;
+select (record_verified_review_outcome('b','week','b1',repeat('b',64),repeat('2',64),1000,700)).result_digest;
 SQL
 # Independent workers settle competing attacks on the same boss.
 "${p[@]}" -c "select (guild_weekly_review.settle('a','week','a1')).state" &
@@ -49,7 +50,7 @@ do $$ begin
 end $$;
 -- Settlement rollback must not persist damage, contribution or receipt.
 select (reserve('zero','week','z2','other',repeat('3',64))).serial;
-insert into outcome values('zero','week','z2',repeat('3',64),repeat('4',64),1000,900);
+select (record_verified_review_outcome('zero','week','z2',repeat('3',64),repeat('4',64),1000,900)).result_digest;
 begin;
 select (settle('zero','week','z2')).state;
 rollback;
@@ -59,7 +60,7 @@ do $$ begin
  or exists(select 1 from contribution where account_id='zero') then raise exception 'SETTLEMENT_ROLLBACK_FAILED'; end if;
  perform settle('zero','week','z2');
  perform reserve('zero','week','z3','other',repeat('5',64));
- insert into outcome values('zero','week','z3',repeat('5',64),repeat('6',64),1000,950);
+ perform record_verified_review_outcome('zero','week','z3',repeat('5',64),repeat('6',64),1000,950);
  perform settle('zero','week','z3');
  if used('zero','week')<>3 or (select remaining_hp from boss where encounter_id='other')<>850
  or (select credited_damage from contribution where account_id='zero' and encounter_id='other')<>150 then raise exception 'ACCOUNT_TOTAL'; end if;

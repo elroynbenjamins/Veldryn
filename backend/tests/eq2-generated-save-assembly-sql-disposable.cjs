@@ -390,11 +390,46 @@ async function main(){
    assert(assisted.excluded.includes('companion_active_assists'));assert(!assisted.excluded.includes('companions'));
    await assert.rejects(()=>project({read:async(tx,scope)=>{const a=await companionPort(wisp).read(tx,scope);return {...a,companion:{...a.companion,source:{...a.companion.source,busyCompanionIds:[wisp.companionId]}}};}}),/companion_busy/);
    assert.deepEqual(await read(),companionBefore);
+   const {createSignedCharacterStatSourcePortQA}=require(build+'equipment/equipment-crafting-v2-stat-source-save-sql.js');
+   const {createHmac}=require('node:crypto');
+   const statKey='QA-stat-source-independent-signing-key-only';
+   const signedPort=createSignedCharacterStatSourcePortQA(statKey);
+   const missing=await project(signedPort);
+   assert.equal(missing.supplemental.choiceRevision,null);assert.equal(missing.supplemental.gemRevision,null);assert.equal(missing.supplemental.companionRevision,null);
+   let signedScope,sourceSnapshot;
+   await project({read:async(tx,scope)=>{
+    const a=await companionPort(wisp).read(tx,scope);
+    signedScope=scope;
+    const {verifyPersisted,...gemSource}=a.gems;
+    sourceSnapshot={version:'eq2-character-stat-source-qa-v1',scope,choice:a.choice.source,gems:gemSource,companion:a.companion.source};
+    return a;
+   }});
+   const signedText=JSON.stringify(sourceSnapshot);
+   const sign=text=>createHmac('sha256',statKey).update('eq2-character-stat-source-qa-v1\0').update(text).digest('hex');
+   const signature=sign(signedText);
+   await q('insert into eq2_save_qa.character_stat_source_snapshots(account_id,character_id,payload_text,signature) values($1,$2,$3,$4)',[p.accountId,p.characterId,signedText,signature]);
+   const signedBefore=await read(),verified=await project(signedPort);
+   assert.deepEqual(verified.values,assisted.values);assert.deepEqual(verified.companionDetails,assisted.companionDetails);
+   assert.deepEqual(verified.supplemental,{choiceRevision:3,gemRevision:2,companionRevision:4});
+   assert.deepEqual(await read(),signedBefore);
+   await q('update eq2_save_qa.character_stat_source_snapshots set signature=$1',['0'.repeat(64)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_signature/);
+   const stale=JSON.stringify({...sourceSnapshot,scope:{...signedScope,saveRevision:revision-1}});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[stale,sign(stale)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_stale_or_foreign_scope/);
+   const foreign=JSON.stringify({...sourceSnapshot,choice:{...sourceSnapshot.choice,accountId:'QA_FOREIGN'}});
+   await q('update eq2_save_qa.character_stat_source_snapshots set payload_text=$1,signature=$2',[foreign,sign(foreign)]);
+   await assert.rejects(()=>project(signedPort),/eq2_stat_source_qa_choice_identity/);
+   await q('delete from eq2_save_qa.character_stat_source_snapshots where account_id=$1 and character_id=$2',[p.accountId,p.characterId]);
+   assert.deepEqual(await read(),companionBefore);
+   assert.equal(verified.reactiveSetEvidence.revision,revision);
+   const {digest:reactiveDigest,...reactiveBody}=verified.reactiveSetEvidence;
+   assert.equal(coreDigest(reactiveBody),reactiveDigest);assert.equal(reactiveBody.releaseEnabled,false);
    await q("update eq2_save_qa.equipment_copies set location='inventory' where candidate_id=$1",[choice.instanceId]);
 
    await q('update eq2_save_qa.saves set state=$1::jsonb',[JSON.stringify(ready)]);
    assert.deepEqual(await read(),beforeProjection);
-   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,companionCurrentCharacterProjection:true,releaseEnabled:false};
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,currentCharacterProjection:true,supplementalCurrentCharacterProjection:true,companionCurrentCharacterProjection:true,signedStatSources:true,reactiveSetOwnershipEvidence:true,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;
   }

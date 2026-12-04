@@ -159,6 +159,7 @@ jobs:
           cmp /tmp/eq2-simplified-templates.json "$RUNNER_TEMP/eq2-simplified-repeat.json"
           cmp /tmp/eq2-simplified-equipment-report.json "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
           cat /tmp/eq2-simplified-equipment-report.json
+          node tools/review-eq2-simplified-set-thresholds.mjs /tmp/eq2-all-set-thresholds.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-set-thresholds.json
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend build
@@ -205,7 +206,7 @@ jobs:
         working-directory: backend
         env:
           EQ2_TEST_ROLL_POLICY: eq2-core-roll-candidate-v2
-        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-saved-assembly-coverage.json
+        run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-saved-assembly-coverage.json /tmp/eq2-simplified-set-thresholds.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

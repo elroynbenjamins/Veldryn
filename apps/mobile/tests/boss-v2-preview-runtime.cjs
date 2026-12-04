@@ -233,3 +233,30 @@ assert.equal(cueVisual.replayVisualAnchorV2(shot,[anchors[0]]),undefined);
 assert.equal(cueVisual.replayVisualAnchorV2(shot,[...anchors,anchors[0]]),undefined);
 assert.equal(cueVisual.replayVisualAnchorV2(shot,[anchors[0],{...anchors[1],x:NaN}]),undefined);
 console.log('PASS: positioned replay cues, projectile travel, miss and activation placement, invalid anchors');
+
+
+const weapons=load('weapon-effect-pixels-v2');
+assert.equal(Object.keys(weapons.WEAPON_EFFECT_PIXELS_V2).length,7);
+for(const [id,rows] of Object.entries(weapons.WEAPON_EFFECT_PIXELS_V2)){
+ assert.equal(rows.length,9);assert.ok(rows.every(row=>/^[.123]{9}$/.test(row)),id);
+ const runs=weapons.weaponEffectRunsV2(id);
+ assert.ok(runs.length>0&&runs.length<=40);
+ assert.equal(weapons.weaponEffectRunsV2(id),runs);
+ assert.equal(runs.reduce((n,r)=>n+r.width,0),rows.join('').replace(/\./g,'').length);
+}
+assert.equal(weapons.weaponEffectRunsV2('__proto__'),undefined);
+for(const [damageType,element] of [['fire','fire'],['ice','frost'],['nature','nature'],['shadow','shadow'],['arcane',undefined],['physical',undefined],['true',undefined]]){
+ const row=e(100,'damage',10,{damageType});
+ const actual=call([row],100,call([row],0).cursor).cues[0];
+ assert.equal(actual.damageType,damageType);
+ assert.equal(cueVisual.replayCueVisualV2(actual,'WAYFINDER').element,element);
+}
+const invalidType=e(100,'damage',10,{damageType:'lightning'});
+assert.equal(call([invalidType],100,call([invalidType],0).cursor).cues[0].damageType,undefined);
+for(const type of ['miss','heal','shield']){
+ const row=e(100,type,10,{damageType:'fire'});
+ const actual=call([row],100,call([row],0).cursor).cues[0];
+ assert.equal(actual.damageType,undefined);
+ assert.equal(cueVisual.replayCueVisualV2(actual,'WAYFINDER').element,undefined);
+}
+console.log('PASS: cached bounded weapon pixel runs, explicit elemental damage metadata and non-damage isolation');

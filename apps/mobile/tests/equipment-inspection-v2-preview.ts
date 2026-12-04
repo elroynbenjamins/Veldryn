@@ -68,3 +68,19 @@ assert.equal(characterImpactPresentationV2({...canonical,effects:[...canonical.e
 assert.equal(characterImpactPresentationV2({...canonical,effects:[...canonical.effects.slice(0,4),canonical.effects[0]]},1,'fixture-b'),null);
 assert.equal(characterImpactPresentationV2({...canonical,stats:canonical.stats.slice(1)},1,'fixture-b'),null);
 assert.equal(characterImpactPresentationV2(focused,1,'fixture-b')!.simplified,false);
+
+import {simplifiedGemInspectionPresentationV2,type SimplifiedGemInspectionV2} from '../src/core/simplified-gem-inspection-v2';
+const gemFixture:SimplifiedGemInspectionV2={version:'eq2-simplified-gem-inspection-v2',revision:1,instanceId:'fixture-b',releaseEnabled:false,
+ stat:{gemId:'gem:stat_swift:g5',name:'Swift',label:'Speed',stat:'speed_pp',unit:'percentage_points',value:.016,description:'Act faster and gain evasion.'},
+ effect:{gemId:'gem:effect_flow:g5',name:'Flow',description:'Different abilities build Speed.',value:.00375,copies:2,resonance:[{copies:2,text:'Maximum stacks becomes 4.'},{copies:3,text:'Stacks decay one at a time.'}],limitations:[]}};
+const gems=simplifiedGemInspectionPresentationV2(gemFixture,1,'fixture-b')!;
+assert.equal(gems.stat?.title,'Swift V');assert.equal(gems.stat?.bonus,'+1.6% Speed');
+assert.deepEqual(gems.effect?.resonance.map(r=>r.active),[true,false]);
+assert.equal(simplifiedGemInspectionPresentationV2(gemFixture,2,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2(gemFixture,1,'fixture-a'),null);
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,stat:{...gemFixture.stat!,gemId:'gem:stat_elusive:g5'}},1,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,stat:{...gemFixture.stat!,value:NaN}},1,'fixture-b'),null);
+assert.equal(simplifiedGemInspectionPresentationV2({...gemFixture,effect:{...gemFixture.effect!,resonance:[{copies:2,text:'Two'}]}},1,'fixture-b'),null);
+assert.deepEqual(simplifiedGemInspectionPresentationV2({...gemFixture,stat:null,effect:null},1,'fixture-b'),{stat:null,effect:null});
+assert.equal(simplifiedGemInspectionPresentationV2(undefined,1,'fixture-b'),null);
+console.log('PASS: versioned gem inspection, exact copy and revision binding, permanent stat units, resonance and explicit empty sockets');

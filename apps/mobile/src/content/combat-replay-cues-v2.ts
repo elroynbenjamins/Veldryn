@@ -21,14 +21,15 @@ function cueKind(e:VisualReplayEventV2):ReplayCueKindV2|undefined{
   case 'shield':return positive(e.amount)?'shield':undefined;
   case 'dot_tick':return positive(e.amount)?'periodic_damage':undefined;
   case 'hot_tick':return positive(e.amount)?'periodic_heal':undefined;
-  case 'passive_trigger':return e.abilityId?.startsWith('v2:passive:')?'passive':undefined;
-  case 'capstone_trigger':return e.abilityId?.startsWith('v2:capstone:')?'capstone':undefined;
+  case 'passive_trigger':return typeof e.abilityId==='string'&&(e.abilityId.startsWith('V2_PASSIVE:')||e.abilityId.startsWith('v2:passive:'))?'passive':undefined;
+  case 'capstone_trigger':return typeof e.abilityId==='string'&&e.abilityId.startsWith('v2:capstone:')?'capstone':undefined;
   default:return undefined;
  }
 }
 /** First mount, background/resume, identity change or rewind consume history
  * silently. Equal-timestamp appends are consumed by event index, not clock.
- * The caller must reset the cursor on replay replacement or lifecycle changes\n * that occurred without a projection call.
+ * The caller must reset the cursor on replay replacement or lifecycle changes
+ * that occurred without a projection call.
  */
 export function projectReplayCuesV2(input:{encounterId:string;actorIds:readonly string[];events:readonly VisualReplayEventV2[];serverCursorMs:number;foreground:boolean;previous?:VisualReplayCursorV2}):{cursor:VisualReplayCursorV2|null;cues:readonly ReplayCueV2[]}{
  const {encounterId,actorIds,events,serverCursorMs,foreground,previous}=input;

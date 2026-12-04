@@ -50803,9 +50803,21 @@ function normalizeWinterHearthCraftLedger(value) {
   }
   return result;
 }
+function winterHearthCraftLedgerForState(state) {
+  const ledger = normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek);
+  const week = winterHearthCraftWeekStartMs(WINTER_HEARTH_2026_START_MS), key = String(week);
+  if (ledger[key] === void 0) {
+    const count = WINTER_HEARTH_LIGHT_RECIPE_IDS.reduce((sum, id) => {
+      const row = state.account.professionMasteryByAction?.[id];
+      return sum + (row && Number.isSafeInteger(row.points) && row.points > 0 && row.updatedAtMs >= WINTER_HEARTH_2026_START_MS && row.updatedAtMs < week + WEEK_MS ? row.points : 0);
+    }, 0);
+    if (count > 0) ledger[key] = Math.min(BATCH_CAP, count);
+  }
+  return ledger;
+}
 function winterHearthCompletedBatchAllowance(state, startedAtMs) {
   const key = String(winterHearthCraftWeekStartMs(startedAtMs));
-  return BATCH_CAP - (normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek)[key] ?? 0);
+  return BATCH_CAP - (winterHearthCraftLedgerForState(state)[key] ?? 0);
 }
 function winterHearthRemainingCraftBatches(state, nowMs) {
   const week = winterHearthCraftWeekStartMs(nowMs);
@@ -50815,7 +50827,7 @@ function winterHearthRemainingCraftBatches(state, nowMs) {
 }
 function recordWinterHearthCompletedBatches(state, startedAtMs, batches) {
   if (!batches) return state;
-  const key = String(winterHearthCraftWeekStartMs(startedAtMs)), ledger = normalizeWinterHearthCraftLedger(state.account.winterHearthCraftedBatchesByWeek);
+  const key = String(winterHearthCraftWeekStartMs(startedAtMs)), ledger = winterHearthCraftLedgerForState(state);
   if (!Number.isSafeInteger(batches) || batches < 0 || batches > winterHearthCompletedBatchAllowance(state, startedAtMs)) throw new Error("Winter Hearth weekly crafting allowance exceeded.");
   return { ...state, account: { ...state.account, winterHearthCraftedBatchesByWeek: { ...ledger, [key]: (ledger[key] ?? 0) + batches } } };
 }

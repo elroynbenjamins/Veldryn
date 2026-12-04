@@ -8,7 +8,7 @@ import {replayCueVisualV2,replayVisualAnchorV2,type ReplayActorAnchorV2} from '.
 import {ElementPixelSequenceV2} from './ElementPixelEffectV2';
 import {weaponEffectRunsV2} from '../content/weapon-effect-pixels-v2';
 import type {EffectQualityV2} from '../content/skill-effects-v2';
-import {PARTY_CARD_HEIGHT_V2,PARTY_ARENA_GAP_V2,partyVisualStageHeightV2,partyVisualCardWidthV2} from '../content/party-visual-anchors-v2';
+import {PARTY_CARD_HEIGHT_V2,PARTY_ARENA_GAP_V2,partyVisualStageHeightV2,partyVisualCardWidthV2,partyVisualPortraitPointV2} from '../content/party-visual-anchors-v2';
 type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
@@ -60,11 +60,12 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}
   <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
   {stageWidth>0?visuals.map((v,i)=>{const anchor=replayVisualAnchorV2(v,anchors);if(!anchor)return null;
-   const dx=(anchor.source.x-anchor.target.x)*stageWidth,dy=(anchor.source.y-anchor.target.y)*stageHeight;
+   const sourcePoint=partyVisualPortraitPointV2(anchor.source,stageWidth,stageHeight,actorWidth),targetPoint=partyVisualPortraitPointV2(anchor.target,stageWidth,stageHeight,actorWidth);
+   const dx=sourcePoint.x-targetPoint.x,dy=sourcePoint.y-targetPoint.y;
    const travel=anchor.travel&&!reduced&&quality!=='minimal';
    const tx=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dx,0,0]}):0;
    const ty=travel?progress.interpolate({inputRange:[0,.55,1],outputRange:[dy,0,0]}):0;
-   return <Animated.View key={i} style={[s.positioned,{left:stageWidth*anchor.target.x-20,top:stageHeight*anchor.target.y-20,opacity,transform:[{translateX:tx},{translateY:ty},{scale}]}]}>{'element' in v&&v.element?<ElementPixelSequenceV2 element={v.element} progress={progress} staticOnly={reduced||quality!=='enhanced'}/>:<OutcomeArt shape={v.shape} color={v.color} glyph={v.glyph} detailed={quality==='enhanced'&&!reduced} rotation={anchor.travel?Math.atan2(-dy,-dx)*180/Math.PI:0}/>}</Animated.View>;
+   return <Animated.View key={i} style={[s.positioned,{left:targetPoint.x-20,top:targetPoint.y-20,opacity,transform:[{translateX:tx},{translateY:ty},{scale}]}]}>{'element' in v&&v.element?<ElementPixelSequenceV2 element={v.element} progress={progress} staticOnly={reduced||quality!=='enhanced'}/>:<OutcomeArt shape={v.shape} color={v.color} glyph={v.glyph} detailed={quality==='enhanced'&&!reduced} rotation={anchor.travel?Math.atan2(-dy,-dx)*180/Math.PI:0}/>}</Animated.View>;
   }):null}
   </View>
  </View>:null}

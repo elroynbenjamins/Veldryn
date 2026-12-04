@@ -112,7 +112,7 @@ export function DungeonCombatStage({run,enemyLabel,boss=false,seasonal=false,eve
  const st=useSocialText(),language=useGameLanguage();
  const {width:windowWidth,fontScale}=useWindowDimensions(),layout=useMemo(()=>dungeonCombatLayout(windowWidth),[windowWidth]);
  const tank=run.roleSlots.find(slot=>slot.role==='tank'),damage=run.roleSlots.filter(slot=>slot.role==='damage'),support=run.roleSlots.find(slot=>slot.role==='support');
- const ordered=[tank,damage[0],damage[1],support].filter((slot):slot is Slot=>Boolean(slot)),assists=ordered.filter(slot=>slot.companionId).length;
+ const ordered=useMemo(()=>[tank,damage[0],damage[1],support].filter((slot):slot is Slot=>Boolean(slot)),[tank,damage[0],damage[1],support]),assists=ordered.filter(slot=>slot.companionId).length;
  // Visual-only anticipation never plays the previous encounter's replay.
  const pending=run.pendingCombat,fastReplayAvailable=vipPlus&&!pending&&!anticipation,effectivePlaybackSpeed=fastReplayAvailable?playbackSpeed:1,replay=anticipation?undefined:pending?{...pending,reason:'victory' as const}:run.lastCombat,cues=replay?.cues??[],replayKey=`${run.runId}:${replay?.nodeId??'preview'}:${replay?.durationMs??0}`;
  const [cueIndex,setCueIndex]=useState(0),[systemReduceMotion,setReduceMotion]=useState(false);

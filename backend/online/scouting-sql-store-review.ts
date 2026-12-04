@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 /** Full-catalogue durable adapter, disposable PostgreSQL only.
  * One pinned connection; all writes rollback together. No hosted deployment.
  * The canonical account save, wallet and character are locked BEFORE
@@ -9,7 +10,7 @@ import type {AccountExploration} from '../../apps/mobile/src/core/exploration-ac
 import type {ScoutingTransactionState,ScoutingTransactionStore} from './scouting-settlement-transaction-review';
 import {applyScoutingGameReview,durableScoutingHistory,emptyScoutingHistory,loadScoutingGameReview,type ScoutingDurableHistory} from './scouting-game-save-codec-review';
 const fail=(s:string):never=>{throw Error('scouting_sql_'+s);};
-const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
+const same=isDeepStrictEqual;
 function one<T>(rows:T[]):T{if(rows.length!==1)return fail('row_count');return rows[0];}
 function safe(n:string|number){const v=Number(n);if(!Number.isSafeInteger(v)||v<0)return fail('unsafe_integer');return v;}
 const uuid=(s:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);

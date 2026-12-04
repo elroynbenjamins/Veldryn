@@ -149,6 +149,14 @@ async function run(){
  assert.deepEqual(visual.actors,[{id:'player',classId:'IRONWARDEN'},{id:'enemy-1'}]);
  assert.ok(visual.events.every(e=>['player','enemy-1'].includes(e.actorId)&&(!e.targetId||['player','enemy-1'].includes(e.targetId))));
  assert.ok(visual.events.length>0);
+ // Projection stress fixture, not a persisted or paid combat result.
+ const longEvents=Array.from({length:5000},()=>({atMs:0,type:'damage' as const,actorId:prepared.actorId,targetId:prepared.combatInput.enemies[0].id,amount:1}));
+ const longReader={replayBound:async()=>({snapshot:prepared,result:{...first,events:longEvents}})};
+ const longVisual=await readSoloVisualReplayV2(longReader,scope,true);
+ assert.equal(longVisual.events.length,5000);assert.match(longVisual.revision,/^[a-f0-9]{64}$/);
+ assert.equal((await readSoloVisualReplayV2(longReader,scope,true)).revision,longVisual.revision);
+ const changedReader={replayBound:async()=>({snapshot:prepared,result:{...first,events:longEvents.map((e,i)=>i===4999?{...e,amount:2}:e)}})};
+ assert.notEqual((await readSoloVisualReplayV2(changedReader,scope,true)).revision,longVisual.revision);
  assert.ok(visual.events.every(e=>['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger'].includes(e.type)));
  assert.ok(visual.events.every(e=>Object.keys(e).every(k=>['atMs','type','actorId','targetId','abilityId','amount','critical','damageType'].includes(k))));
  const json=JSON.stringify(visual);

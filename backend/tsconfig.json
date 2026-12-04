@@ -45,7 +45,9 @@
     "src/server/equipment/equipment-crafting-v2-training-owned-stock.ts",
     "src/server/equipment/equipment-crafting-v2-training-queue.ts",
     "src/server/equipment/equipment-crafting-v2-training-save-queue.ts",
-    "src/server/equipment/equipment-crafting-v2-training-save-sql.ts"
+    "src/server/equipment/equipment-crafting-v2-training-save-sql.ts",
+    "src/server/combat/v2/weekly-boss-material-custody-review.ts",
+    "src/server/combat/v2/__tests__/weekly-boss-material-custody-review.ts"
   ],
   "compileOnSave": false
 }

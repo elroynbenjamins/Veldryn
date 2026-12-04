@@ -528,3 +528,55 @@ Balance matrix results, current deployed reward verification, SQL concurrency,
 authenticated production storage, and signed native testing remain open.
 Do not tune rewards/balance without measured evidence; keep 5x5 guild Raid
 in 2.8. No production deployment or database changes.
+
+
+## Release gate follow-up — 2026-12-04
+
+- iOS native validation run 47371820505, job 145176422396: unsigned
+  release simulator compilation failed in Metro because
+  `guild-raid-art.ts` referenced an untracked
+  `assets/guild-bosses/frostbell_herald.webp`. Corrected it to the tracked
+  existing Frostbell Herald portrait used by the private arena. No new
+  image bytes. Read back the feature tree and checked all 19 static
+  requires across both guild artwork modules for exact path/case and
+  nonzero blob size (19/19). Added dependency-free filesystem preflight
+  to iOS native and Mobile UX workflows. Actual rebuild not yet verified.
+- Reintegrated the shared device quality selector into the consolidated
+  Display settings behind the existing dev-only formation review gate.
+  Four options; reduced-motion precedence; no production activation.
+  UI contract assertion added. Do not expose a public setting until
+  the corresponding renderer is released and localized/device-tested.
+- Read-only production catalog inspection on December 4 confirmed
+  deployed `claim_guild_pve_v1` still uses the original event payouts:
+  personal gold 250/500/1000, currency 100/200/400, candy 1/1/2,
+  treasury gold 5000/10000/20000, XP 150/300/600. Personal contribution
+  floor remains 1000. Existing historical reference values are therefore
+  consistent with the deployed function at the observation time; the
+  proposed 50% reduction has not been applied in that function. Do not
+  claw back prior rewards. Indivisible candy/material rounding, earned
+  milestone carryover, per-account claims, treasury once-per-encounter
+  awards and the actual cutover still require review.
+- Deployed attempt cap is duration-based (3 to 9), not a fixed seasonal
+  weekly quota. Current Frostfall interval Dec 3–27 UTC has cap 9 and both
+  active encounter rows were marked HP-tripled. Current ordinary weekly
+  encounters Nov 30–Dec 7 UTC have cap 3. Aggregate read of the active
+  encounters: Frostfall 22 attempts across 7 account-weeks, 2 account-weeks
+  above 3, maximum 9, zero unresolved; ordinary weekly 24 attempts across
+  10 account-weeks, zero above 3, maximum 3, zero unresolved. These are
+  point-in-time aggregate observations, not migration records. No player
+  identifiers copied to the repository.
+- Corrected the offline importer to support multiple explicitly mapped
+  half-open week intervals per legacy encounter. Reject overlapping
+  intervals and any attempt without exactly one match. Preserve canonical
+  source identities and immutable prior imports. Added a synthetic
+  boundary attempt, overlap and end-fence fixtures. Read-only staging
+  PostgreSQL CTE passed 5/5 interval cases; this does not execute the
+  importer or validate concurrency. The production seasonal encounter
+  itself must be split/reconciled into approved weekly boss scopes before
+  cutover. Proposed UTC Monday boundary matches current weekly reset;
+  exact seasonal week windows still need approval. No DB writes.
+- Full 336-case balance matrix, integrated TypeScript/CI, actual
+  PostgreSQL race tests, authenticated production settlement integration,
+  signed iPhone/Android tests and release builds remain pending. No
+  measured balance changes or production reward/attempt changes. Keep
+  guild-wide 5x5 Raid in 2.8.

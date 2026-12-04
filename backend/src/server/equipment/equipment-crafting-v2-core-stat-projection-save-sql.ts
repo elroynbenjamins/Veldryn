@@ -148,9 +148,9 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
 export type CharacterStatSourcePortQA={
  read:(sql:StarterSqlTransaction,scope:Readonly<{accountId:string;characterId:string;saveRevision:number;classId:ClassIdV2;level:number;actorId:string;wornIds:readonly string[];equippedCompanionId:string|null}>)=>Promise<{
   saveRevision:number;
-  choice?:{source:ChoicePlayerSource;verify:(digest:string)=>boolean}|null;
+  choice?:{source:ChoicePlayerSource;verify:(digest:string,actor:CombatantDefinition)=>boolean}|null;
   gems?:SimplifiedCoreGemSourceQA|null;
-  companion?:{source:SimplifiedCompanionSourceQA;verify:(digest:string)=>boolean}|null;
+  companion?:{source:SimplifiedCompanionSourceQA;verify:(digest:string,actor:CombatantDefinition,caps:{maxFinalHaste:number;maxEvasionPp:number})=>boolean}|null;
  }>;
 };
 /** Owner-locked current-build read, separate from replacement preview.

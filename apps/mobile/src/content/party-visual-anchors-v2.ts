@@ -2,7 +2,7 @@
  * Never reorder by health, focus, buffs, identity changes or death.
  */
 import type {ReplayActorAnchorV2} from './replay-cue-visuals-v2';
-export const PARTY_CARD_HEIGHT_V2=88;
+export const PARTY_CARD_HEIGHT_V2=104;
 export const PARTY_ROW_GAP_V2=8;
 export const PARTY_ARENA_GAP_V2=48;
 const EDGE=8;

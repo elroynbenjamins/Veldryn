@@ -192,6 +192,8 @@ type CanonicalArm='ability_power'|'speed_5pct'|'hybrid';
 type CanonicalMeasurement=Measurement&{classDamage:number;classHealing:number;classShields:number};
 type CanonicalRow={classId:ClassIdV2;spec:number;boss:string;party:number;arm:CanonicalArm;speed:number;abilityPower:number;before:CanonicalMeasurement;after:CanonicalMeasurement;interaction?:Record<string,number>};
 const canonicalRows:CanonicalRow[]=[];
+const speedRecoveryOutliers:unknown[]=[];
+
 function canonicalMeasure(r:CombatResult,i:number):CanonicalMeasurement{
  const actor=r.players[i].definition,ids=new Set(actor.abilities.map(a=>a.id));
  const own=r.events.filter(e=>e.actorId===actor.id&&e.abilityId&&ids.has(e.abilityId));
@@ -224,6 +226,11 @@ function reviewSpeedPressure(input:CombatInput,compiled:readonly CombatantDefini
   assert.equal(next.players[i].definition.combatV2?.equipmentEffects?.evasionPp,simplifiedSpeedProjectionQA(nominal).evasionPp);
   for(let j=0;j<compiled.length;j++)if(j!==i)assert.deepEqual(next.players[j].definition,baseline.players[j].definition);
   speedRows.push({classId,spec,boss,party,nominal,effective,before,after,basicBefore:a.basic,basicAfter:b.basic,castBefore:a.casts,castAfter:b.casts});
+  if(after.healing<before.healing-1e-6||after.shieldGranted<before.shieldGranted-1e-6||after.victory<before.victory||after.partyAlive<before.partyAlive){
+   speedRecoveryOutliers.push({classId,spec,boss,party,seed:input.seed,nominal,effective,before:recoveryBreakdown(baseline,i),after:recoveryBreakdown(next,i),
+    basicAttempts:{before:a.basic,after:b.basic},castStarts:{before:a.casts,after:b.casts},
+    healingPerSecondDelta:after.healing-before.healing,shieldGrantDelta:after.shieldGranted-before.shieldGranted});
+  }
   if(nominal===.30)speed30.set(i,next);
  }
  for(const [i,classId] of ids.entries()){
@@ -524,3 +531,6 @@ console.log('CANONICAL_CP_PAIRED_EVIDENCE '+JSON.stringify({
  weights:null,cp:null,cpApproved:false,canGateContent:false,releaseEnabled:false,
  blockers:['action-stream paired verified encounters','attainable item-budget comparisons','all ten canonical stats','conditional effects and companion valuation','cross-role and held-out validation']
 }));
+
+console.log('SIMPLIFIED_SPEED_RECOVERY_OUTLIERS '+JSON.stringify({scope:'CUMULATIVE_RECOVERY_DIAGNOSTIC_NO_CP',cases:speedRecoveryOutliers.length,
+ rows:speedRecoveryOutliers,limitations:['no new simulation','effective healing per second and total shield grants are different units','per-grant observations reflect targeting, combat duration and rotation','same seed legacy cursor may diverge','no balance coefficient change implied']}));

@@ -17,7 +17,7 @@ const fail=(s:string):never=>{throw Error('simplified_companion_qa_'+s);};
 const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
 const round=(n:number)=>Math.round(n*1e5)/1e5;
 export function projectSimplifiedCompanionAssistQA(owner:CombatantDefinition,principal:{accountId:string;characterId:string;saveRevision:number},source:SimplifiedCompanionSourceQA,
- caps:{maxFinalHaste:number;maxEvasionPp:number},verify:(digest:string)=>boolean){
+ caps:{maxFinalHaste:number;maxEvasionPp:number},verify:(digest:string,actor:CombatantDefinition,caps:{maxFinalHaste:number;maxEvasionPp:number})=>boolean){
  const t=owner.combatV2?.simplifiedStatTotalsQA,e=owner.combatV2?.equipmentEffects;
  if(process.env.NODE_ENV==='production'||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
  !Number.isSafeInteger(principal.saveRevision)||principal.saveRevision<1||owner.team!=='players'||!owner.id.startsWith('QA_PLAYER_')||
@@ -29,7 +29,7 @@ export function projectSimplifiedCompanionAssistQA(owner:CombatantDefinition,pri
  !Number.isSafeInteger(source.revision)||source.revision<1||!Array.isArray(source.ownedCompanionIds)||!Array.isArray(source.busyCompanionIds)||typeof verify!=='function')return fail('scope');
  const digest=()=>enemyV2SnapshotDigest({owner,principal,source,caps});
  const expected=digest();
- if(verify(expected)!==true||digest()!==expected)return fail('unverified');
+ if(verify(expected,owner,caps)!==true||digest()!==expected)return fail('unverified');
  const identity={accountId:principal.accountId,characterId:principal.characterId,revision:source.revision,releaseEnabled:false as const};
  if(source.equippedCompanionId===null){
   if(source.progress!==null)return fail('unexpected_progress');

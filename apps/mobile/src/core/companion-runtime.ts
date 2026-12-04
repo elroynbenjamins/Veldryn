@@ -213,11 +213,11 @@ function recoverVerifiedEquipmentCrafts(state:GameState):GameState {
 /** Apply the migration on a canonical save and persist economy + claim markers together. */
 export function migrateCompanionTrialsV2(state:GameState,now:number):GameState {
  if(!state.character)return state;
- if(state.account.companionTrialsRetiredV2&&!state.account.companionTrialProgress?.season.activeRun)return state;
+ if(state.account.companionTrialsRetiredV2&&!state.account.companionTrialProgress?.season.activeRun&&!state.account.companionTrialProjection?.activeRunId&&!state.account.companionTrialProjection?.teamCompanionIds?.length)return state;
  const migrated=prepareCompanionTrialRetirement({trialProgress:state.account.companionTrialProgress,provingGround:state.account.companionProvingGround,now,alreadyMigrated:state.account.companionTrialsRetiredV2,hasEventCompanion:Object.keys(companionOwned(state)).some(id=>companionServerDefinition(id)?.originId.startsWith('EVENT_'))});
  const next=reward(state,migrated.reward),profile=next.account.companionPhase2Profile;
  const last=state.account.companionLastBattle;
- return {...next,account:{...next.account,companionTrialsRetiredV2:true,companionTrialProgress:migrated.trialProgress,companionProvingGround:migrated.provingGround,companionBattleReadyAtMs:last&&(last.mode==='trial'||last.title.startsWith('Trial Floor '))?0:next.account.companionBattleReadyAtMs,...(migrated.reward.rewardIds.length?{companionPhase2Profile:{...profile,showcaseCompanionIds:profile?.showcaseCompanionIds??[],codexRewardIds:[...new Set([...(profile?.codexRewardIds??[]),...migrated.reward.rewardIds])]}}:{})}};
+ return {...next,account:{...next.account,companionTrialsRetiredV2:true,companionTrialProjection:undefined,companionTrialProgress:migrated.trialProgress,companionProvingGround:migrated.provingGround,companionBattleReadyAtMs:last&&(last.mode==='trial'||last.title.startsWith('Trial Floor '))?0:next.account.companionBattleReadyAtMs,...(migrated.reward.rewardIds.length?{companionPhase2Profile:{...profile,showcaseCompanionIds:profile?.showcaseCompanionIds??[],codexRewardIds:[...new Set([...(profile?.codexRewardIds??[]),...migrated.reward.rewardIds])]}}:{})}};
 }
 export function refreshCompanions(state:GameState,now:number):GameState {
   let next=reconcileCombatCompanionUnlocks(recoverVerifiedEquipmentCrafts(migrateCompanionTrialsV2(state,now)),now);

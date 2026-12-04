@@ -1,4 +1,4 @@
-import {COMPANION_PROVING_GROUNDS} from '../content';
+import {COMPANION_PROVING_GROUNDS,COMPANION_PROVING_GROUNDS_2} from '../content';
 import {activeCompanionProvingGroundChallenges,claimCompanionProvingGroundChallenge,newCompanionProvingGroundState,provingGroundEventMatches,recordCompanionProvingGroundEvent,rolloverCompanionProvingGroundState} from '../proving-grounds';
 import {companionTrialWeekKey} from '../trial-season';
 import {claimWeeklyCompanionChallenge} from '../trials';
@@ -6,7 +6,7 @@ import type {CompanionProvingGroundEvent,OwnedCompanionSnapshot} from '../domain
 const ok=(v:unknown,m:string)=>{if(!v)throw new Error(m)};const eq=(a:unknown,b:unknown,m:string)=>{if(a!==b)throw new Error(`${m}: expected ${String(b)}, got ${String(a)}`)};const throws=(f:()=>unknown,m:string)=>{let did=false;try{f()}catch{did=true}if(!did)throw new Error(m)};
 const p=(id:string,bondLevel=5):OwnedCompanionSnapshot=>({companionId:id,level:20,xp:0,ascensionTier:2,bondLevel,bondXp:0,bondTraitUnlocked:bondLevel>=10});
 const owned:Record<string,OwnedCompanionSnapshot>={UNIT_001:p('UNIT_001'),UNIT_002:p('UNIT_002'),UNIT_003:p('UNIT_003'),UNIT_004:p('UNIT_004',8),UNIT_007:p('UNIT_007'),UNIT_008:p('UNIT_008')};
-const def=(id:string)=>COMPANION_PROVING_GROUNDS.find(x=>x.id===id)!;
+const def=(id:string)=>[...COMPANION_PROVING_GROUNDS,...COMPANION_PROVING_GROUNDS_2].find(x=>x.id===id)!;
 const event=(type:CompanionProvingGroundEvent['type'],ids:string[],extra:Partial<CompanionProvingGroundEvent>={}):CompanionProvingGroundEvent=>({eventId:`E-${type}-${ids.join('-')}`,type,companionIds:ids,...extra});
 // 31 rarity restriction; 32 Bond; 33 character + companion role; 34 Trial team; Against Odds and rarity mix.
 ok(provingGroundEventMatches(def('PG_UNDERESTIMATED'),event('boss_defeat',['UNIT_004']),owned),'Rare-or-lower boss challenge failed');ok(!provingGroundEventMatches(def('PG_UNDERESTIMATED'),event('boss_defeat',['UNIT_007']),owned),'Elite incorrectly satisfied Rare-or-lower challenge');
@@ -22,7 +22,8 @@ const sep=Date.UTC(2026,8,14,12),oct=Date.UTC(2026,8,21,12);eq(companionTrialWee
 let state=newCompanionProvingGroundState(sep);const active=activeCompanionProvingGroundChallenges(sep).definitions[0];
 // Create an event guaranteed to match the active definition by selecting an existing representative.
 const representatives:Record<string,CompanionProvingGroundEvent>={
- PG_UNDERESTIMATED:event('boss_defeat',['UNIT_004']),PG_TRUSTED_ALLY:event('dungeon_complete',['UNIT_004']),PG_BORROWED_DEFENSE:event('battle_complete',['UNIT_002'],{characterRole:'damage'}),PG_OLD_FRIENDS:event('battle_complete',['UNIT_001']),PG_REGIONAL_LOYALTY:event('trial_boss_clear',['UNIT_001','UNIT_002','UNIT_003']),PG_AGAINST_ODDS:event('trial_floor_clear',['UNIT_001','UNIT_002','UNIT_003'],{teamPower:3000,recommendedPower:3500}),PG_MIXED_COMPANY:event('trial_floor_clear',['UNIT_001','UNIT_004','UNIT_007'])};
+ PG_UNDERESTIMATED:event('boss_defeat',['UNIT_004']),PG_TRUSTED_ALLY:event('dungeon_complete',['UNIT_004']),PG_BORROWED_DEFENSE:event('battle_complete',['UNIT_002'],{characterRole:'damage'}),PG_OLD_FRIENDS:event('battle_complete',['UNIT_001']),PG_REGIONAL_LOYALTY:event('trial_boss_clear',['UNIT_001','UNIT_002','UNIT_003']),PG_AGAINST_ODDS:event('trial_floor_clear',['UNIT_001','UNIT_002','UNIT_003'],{teamPower:3000,recommendedPower:3500}),PG_MIXED_COMPANY:event('trial_floor_clear',['UNIT_001','UNIT_004','UNIT_007']),PG_2_FIELD_PARTNER:event('battle_complete',['UNIT_003']),PG_2_FRONTLINE:event('boss_defeat',['UNIT_002']),PG_2_VETERAN:event('battle_complete',['UNIT_004'])};
+ok(activeCompanionProvingGroundChallenges(sep).definitions.every(d=>d.eventTypes.every(type=>!type.startsWith('trial_'))),'2.0 rotation still contains Trial objectives');
 for(let i=0;i<active.targetCount;i++)state=recordCompanionProvingGroundEvent({state,serverNowMs:sep,event:{...representatives[active.id],eventId:`${active.id}-${i}`},owned}).state;
 ok(state.completedIds.includes(active.id),'Server-authoritative weekly challenge did not complete');
 // 35 claim once.

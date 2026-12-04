@@ -41,9 +41,9 @@ export const COMPANION_BOND_CONFIG={
 
 export const COMPANION_ASCENSION_BASE_COST={
   1:{gold:650,companionEssence:90,bondstones:1,materialQuantity:4},
-  2:{gold:1900,companionEssence:240,bondstones:3,materialQuantity:9},
-  3:{gold:4800,companionEssence:560,bondstones:7,materialQuantity:16},
-  mastery:{gold:9000,companionEssence:950,bondstones:12,materialQuantity:24},
+  2:{gold:1900,companionEssence:240,bondstones:2,materialQuantity:9},
+  3:{gold:4800,companionEssence:560,bondstones:4,materialQuantity:16},
+  mastery:{gold:9000,companionEssence:950,bondstones:8,materialQuantity:24},
 } as const;
 
 export const COMPANION_SANCTUARY_CONFIG:Record<CompanionSanctuaryUpgrade,{

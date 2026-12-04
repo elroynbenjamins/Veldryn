@@ -182,10 +182,12 @@ for(const damageType of ['shadow','physical','true'] as const){
 }
 console.log('PASS: simplified Ability Power output, hybrid single scaling, basic attack isolation, Speed cadence and Ward penetration');
 
-assert.deepEqual(temporarySpeedProjectionQA(.18,.12),{hasteDelta:.07,evasionPpDelta:.0175});
+assert.deepEqual(temporarySpeedProjectionQA(.18,.12),{hasteDelta:.12,evasionPpDelta:.03});
 assert.deepEqual(temporarySpeedProjectionQA(.30,0),{hasteDelta:0,evasionPpDelta:0});
 assert.deepEqual(temporarySpeedProjectionQA(.10,-.15),{hasteDelta:-.15,evasionPpDelta:-.025});
-assert.deepEqual(temporarySpeedProjectionQA(.20,.04),{hasteDelta:.02,evasionPpDelta:.005});
+assert.deepEqual(temporarySpeedProjectionQA(.20,.04),{hasteDelta:.04,evasionPpDelta:.01});
+assert.deepEqual(temporarySpeedProjectionQA(.50,.20),{hasteDelta:.18,evasionPpDelta:.045});
+assert.deepEqual(temporarySpeedProjectionQA(.70,-.20),{hasteDelta:-.18,evasionPpDelta:-.045});
 assert.throws(()=>temporarySpeedProjectionQA(.10,NaN),/simplified_temporary_speed_invalid/);
 const tempo:AbilityDefinition={id:'TEST_TEMPO',name:'Temporary Speed',cooldownMs:999999,castTimeMs:0,priority:100,target:'self',
  effects:[{kind:'buff',tag:'haste',value:.12,durationMs:2200,target:'self'}]};
@@ -193,6 +195,6 @@ const tempoActor={...simplified(tempo,0,.18),basicAttackMs:1000};
 const tempoFight=simulateCombat({...encounter(tempoActor,enemy(),'simplified-tempo'),maxDurationMs:5000,tickMs:100});
 const basicTimes=tempoFight.events.filter(e=>e.actorId===tempoActor.id&&e.abilityId==='BASIC'&&['damage','miss'].includes(e.type)).map(e=>e.atMs);
 const intervals=basicTimes.slice(1).map((t,i)=>({from:basicTimes[i],delta:t-basicTimes[i]}));
-assert.ok(intervals.some(r=>r.from<2200&&r.delta===800),'active Speed above knee uses shared curve');
+assert.ok(intervals.some(r=>r.from<2200&&r.delta===800),'active Speed below knee retains full value');
 assert.ok(intervals.some(r=>r.from>=2200&&r.delta===900),'expiry restores permanent Speed cadence');
 console.log('PASS: shared temporary Speed projection, slow boundary, and in-engine buff expiry cadence');

@@ -947,9 +947,9 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const gemHaste=gemEffectiveHasteV1(actor,now),setHaste=eq2Haste(actor,now),privateHaste=privateGemHaste(now,actor,abilityId),status=statusHaste(actor,now);
     const raw=nominalSpeed(actor);
     // Preserve historical arithmetic and existing source log order exactly.
-    const haste=raw===undefined?gemHaste+setHaste+privateHaste+status:
-      actor.definition.stats.haste+temporarySpeedProjectionQA(raw,gemHaste-actor.definition.stats.haste+setHaste+privateHaste+status).hasteDelta;
-    return Math.max(.25,1+haste)*(1+sync(actor,'haste_pct'));
+    const multiplier=raw===undefined?1+gemHaste+setHaste+privateHaste+status:
+      1+actor.definition.stats.haste+temporarySpeedProjectionQA(raw,gemHaste-actor.definition.stats.haste+setHaste+privateHaste+status).hasteDelta;
+    return Math.max(.25,multiplier)*(1+sync(actor,'haste_pct'));
   };
   for(let now=0; now<=maxMs; now+=tick){
     if(privateDamageGem){

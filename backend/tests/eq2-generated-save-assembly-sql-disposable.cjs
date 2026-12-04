@@ -297,6 +297,31 @@ async function main(){
     assert.equal(gain.canPreviewStatic,true);assert.deepEqual(gain.afterSimplifiedRules,expected);assert.deepEqual(gain.beforeSimplifiedRules,[]);
     assert.deepEqual(loss.beforeSimplifiedRules,expected);assert.deepEqual(loss.afterSimplifiedRules,[]);
    }
+   const member=(row,m)=>({itemId:m.id,slot:m.slot,setId:row.setId,recipeCatalogueDigest:stage.candidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest});
+   const conditionalIds=new Set(),blockedIds=new Set();
+   for(const row of auditBody.rows.filter(s=>s.members.every(m=>!m.dungeonExclusive))){
+    const members=row.members.map(m=>member(row,m));
+    const full=projectSetImpactQA(members,members,audit);
+    for(const id of full.conditionalPending)conditionalIds.add(id);
+    for(const id of full.blockingPending)blockedIds.add(id);
+    assert.deepEqual([...full.conditionalPending,...full.blockingPending].sort(),[...full.pending].sort());
+    assert.equal(full.canPreviewStatic,full.pending.length===0);
+    assert.equal(full.canPreviewPermanent,full.blockingPending.length===0);
+   }
+   assert.equal(conditionalIds.size,26);
+   assert(blockedIds.has('eq2_combo_t5_frostclasp_aegis:2'));
+   assert([...blockedIds].some(id=>id.startsWith('eq2_t1_')));
+   const night=audit.lookup('eq2_t5_nightglass'),nightPieces=night.members.slice(0,4).map(m=>member(night,m));
+   for(const [before,after] of [[nightPieces.slice(0,3),nightPieces],[nightPieces,nightPieces.slice(0,3)]]){
+    const projection=projectSetImpactQA(before,after,audit);
+    assert.equal(projection.canPreviewStatic,false);assert.equal(projection.canPreviewPermanent,true);
+    assert.deepEqual(projection.conditionalPending,['eq2_t5_nightglass:4']);
+    assert.deepEqual(projection.blockingPending,[]);
+    assert.deepEqual(projection.afterSimplifiedRules,[{thresholdId:'eq2_t5_nightglass:2',stat:'abilityPower',value:.03}]);
+    assert(projection.sets[0].milestones.find(m=>m.pieces===4).conditionalOnly);
+   }
+   assert.equal(projectSetImpactQA([],nightPieces,undefined).canPreviewPermanent,false);
+   console.log('PASS: 26 authored conditional thresholds remain separate from unverified permanent effects');
    const ceilings=Object.fromEntries(Object.keys(baseline.actor.stats).map(k=>[k,100000]));
    const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
    assert.deepEqual(wired.effects,projection.effects);

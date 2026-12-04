@@ -49,6 +49,20 @@ create table attempt (
  or (state='voided' and result_digest is not null and credited_damage=0 and credited_damage is not null))
 );
 create unique index only_one_pending on attempt(account_id,week_key) where state='reserved';
+-- Protect reservation identity and terminal receipt against accidental
+-- privileged updates. Only reserved -> settled/voided may change state.
+create function preserve_attempt_identity() returns trigger language plpgsql
+set search_path=guild_weekly_review,pg_catalog as $$
+begin
+ if tg_op='DELETE' then raise exception 'IMMUTABLE_ATTEMPT'; end if;
+ if old.state<>'reserved' or new.state not in ('settled','voided')
+ or (new.account_id,new.week_key,new.request_id,new.encounter_id,new.guild_id,new.serial,new.combat_digest)
+ is distinct from (old.account_id,old.week_key,old.request_id,old.encounter_id,old.guild_id,old.serial,old.combat_digest)
+ then raise exception 'IMMUTABLE_ATTEMPT'; end if;
+ return new;
+end $$;
+create trigger preserve_attempt before update or delete on attempt
+for each row execute function preserve_attempt_identity();
 -- Durable review evidence, populated only by the disposable test operator.
 -- This table is NOT an ownership verifier, signature, or production payout certificate.
 create table outcome (
@@ -148,6 +162,16 @@ begin
   insert into contribution values(b.encounter_id,p_account,credit)
   on conflict(encounter_id,account_id) do update set credited_damage=contribution.credited_damage+excluded.credited_damage;
  end if;
+ return a;
+end $$;
+-- Explicit account/guild/encounter scope on the service-side receipt reader.
+-- The surrounding privileged caller must derive account from authentication.
+create function read_scoped_receipt(p_account text,p_week text,p_guild text,p_encounter text,p_request text)
+returns attempt language plpgsql stable set search_path=guild_weekly_review,pg_catalog as $$
+declare a attempt;
+begin
+ select * into a from attempt where account_id=p_account and week_key=p_week and guild_id=p_guild and encounter_id=p_encounter and request_id=p_request;
+ if not found then return null; end if;
  return a;
 end $$;
 revoke all on all tables in schema guild_weekly_review from public;

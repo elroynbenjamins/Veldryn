@@ -40,7 +40,8 @@ import {applyVerifiedSetBonusesV2,
 import {assertApprovedEquipmentScalingV2,type ApprovedRarityLadderV2} from './equipment-scaling-policy';
 import {reviewPowerAttributionV2,
   type ApprovedPowerCompositionPolicyV2,type PowerCompositionDiagnosticV2} from './power-composition';
-import {compileTrustedEquipmentAffixesV2,compileVerifiedCoreCandidateAffixesQA,
+import {simplifiedInternalAffixId} from '../../equipment/equipment-crafting-v2-core-roll-policy';
+import {compileTrustedEquipmentAffixesV2,compileVerifiedCoreCandidateAffixesQA,compileVerifiedSimplifiedCoreAffixesQA,
   type TrustedEquipmentItemAffixesV2,type ServerAffixPolicyV2,
   type AppliedEquipmentAffixV2} from './equipment-affixes';
 
@@ -125,6 +126,8 @@ export interface EquipmentEncounterEvidenceV2 {
  readonly baseSources:readonly BaseEquipmentSourceV2[];
  readonly setEffects:readonly ResolvedSetEffectV2[];
  readonly affixSources:readonly AppliedEquipmentAffixV2[];
+ /** Canonical V2 roll identities, never count the internal projection again. */
+ readonly simplifiedAffixSources?:ReturnType<typeof compileVerifiedSimplifiedCoreAffixesQA>['simplifiedSources'];
  readonly elementalGear?:ElementalGearEvidenceV2;
  readonly composition?:PowerCompositionDiagnosticV2;
  readonly powerAttribution?:ReturnType<typeof reviewPowerAttributionV2>;
@@ -160,6 +163,8 @@ export interface CoreCandidateEncounterQA {
  readonly principal:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[1];
  readonly lookup:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[3];
  readonly readVerified:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[4];
+ /** Explicit versioned V2 receipt port; V1 reader must return undefined. */
+ readonly readSimplifiedVerified?:Parameters<typeof compileVerifiedSimplifiedCoreAffixesQA>[4];
 }
 export interface UnifiedEncounterReviewOptionsV2 {
  readonly coreCandidateQA?:CoreCandidateEncounterQA;
@@ -234,6 +239,7 @@ function compileEquippedActor(
  // Exact disabled catalogue QA uses the same class/skill/base/set pipeline.
  // Only an explicit isolated solo port may supply universal roll evidence.
  let affixes:ReturnType<typeof compileTrustedEquipmentAffixesV2>;
+ let simplifiedAffixSources:EquipmentEncounterEvidenceV2['simplifiedAffixSources'];
  if(coreCandidateQA){
   const q=coreCandidateQA,p=q.principal;
   if(p.characterId!==runtime.characterId||p.classId!==build.verified.classId||
@@ -244,7 +250,9 @@ function compileEquippedActor(
   // Bind the receipt to the exact instance and unscaled template used by
   // the base resolver. Never feed an already scaled receipt back into it.
   for(const {slot,candidateId} of selected){
-   const receipt=q.readVerified(candidateId),item=runtime.instancesById[candidateId];
+   const legacyReceipt=q.readVerified(candidateId);
+   if(q.readSimplifiedVerified&&(legacyReceipt||runtime.compositionPolicy))throw Error('simplified_core_qa_mixed_policy');
+   const receipt=q.readSimplifiedVerified?q.readSimplifiedVerified(candidateId):legacyReceipt,item=runtime.instancesById[candidateId];
    const c=receipt&&q.lookup(receipt.roll.recipeId);
    if(!receipt||!c||c.terms.blueprintRequired||c.template.innate.length||
     receipt.roll.pieceId!==item.itemId||receipt.roll.rarity!==item.rarity||
@@ -259,10 +267,15 @@ function compileEquippedActor(
     Math.abs(runtime.basePolicy.rarityMultipliers[item.rarity]*runtime.basePolicy.qualityMultiplier(item.quality)-receipt.roll.baseStatMultiplier)>1e-9)
     throw Error('core_candidate_qa_base_budget');
    const rolls=runtime.affixesByInstanceId[candidateId].affixes;
-   if(rolls.length!==receipt.roll.affixes.length||receipt.roll.affixes.some(a=>!rolls.some(b=>b.id===a.id&&Math.abs(b.value-a.percent/100)<1e-9)))
+   const boundRolls=receipt.roll.version==='eq2-core-roll-candidate-v2'
+    ?receipt.roll.affixes.map(a=>({...a,id:simplifiedInternalAffixId(a.id)})):receipt.roll.affixes;
+   if(rolls.length!==boundRolls.length||boundRolls.some(a=>!rolls.some(b=>b.id===a.id&&Math.abs(b.value-a.percent/100)<1e-9)))
     throw Error('core_candidate_qa_affix_binding');
   }
-  affixes=compileVerifiedCoreCandidateAffixesQA(set.actor,p,selected,q.lookup,q.readVerified,runtime.affixPolicy);
+  if(q.readSimplifiedVerified){
+   const simplified=compileVerifiedSimplifiedCoreAffixesQA(set.actor,p,selected,q.lookup,q.readSimplifiedVerified,runtime.affixPolicy);
+   affixes=simplified;simplifiedAffixSources=simplified.simplifiedSources;
+  }else affixes=compileVerifiedCoreCandidateAffixesQA(set.actor,p,selected,q.lookup,q.readVerified,runtime.affixPolicy);
  }else affixes=compileTrustedEquipmentAffixesV2(
   set.actor,ids.map(id=>runtime.affixesByInstanceId[id]),runtime.affixPolicy,true);
  const statStages:PersonalStatStagesV2={
@@ -279,6 +292,7 @@ function compileEquippedActor(
     statStages,statContributions,
     baseSources:base.sources,
     setEffects:set.applied,affixSources:affixes.sources,
+    ...(simplifiedAffixSources?{simplifiedAffixSources}:{}),
     ...(powerAttribution?{composition:powerAttribution.composition,powerAttribution}:{}),},
  };
 }

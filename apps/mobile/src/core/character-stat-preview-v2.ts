@@ -25,6 +25,13 @@ export function characterStatPresentationV2(p:CharacterStatPreviewV2|undefined,i
  if(companionRevision&&(!companion||!Number.isFinite(companion.speedDelta)||Math.abs(companion.speedDelta)>.15||!Number.isFinite(companion.defenseDelta)||!(companion.companionId===null||typeof companion.companionId==='string'&&companion.companionId.length>0)||companion.companionId===null&&(companion.speedDelta!==0||companion.defenseDelta!==0)))return null;
  const values=p.values,details=p.speedDetails;
  if(Object.keys(values).length!==order.length||order.some(k=>!Object.hasOwn(values,k)||!Number.isFinite(values[k])||values[k]<0)||values.maxHp<=0||(['speed','abilityPower','critRate','accuracy','penetration','ward'] as const).some(k=>values[k]>1)||!Number.isFinite(details.effective)||!Number.isFinite(details.evasionPp)||details.effective<0||details.effective>values.speed||details.evasionPp<0||Math.abs(details.evasionPp-details.effective*.25)>.000011)return null;
+ // Verify the versioned server projection; never substitute locally
+ // calculated combat stats for the authoritative returned values.
+ const round5=(n:number)=>Math.round(n*100000)/100000;
+ const excess=Math.max(0,values.speed-.50);
+ const expectedEffective=round5(values.speed-.50*excess*excess);
+ const expectedEvasion=round5(expectedEffective*.25);
+ if(Math.abs(details.effective-expectedEffective)>1e-8||Math.abs(details.evasionPp-expectedEvasion)>1e-8)return null;
  const fmt=(n:number)=>String(Math.round(n*100)/100);
  const signed=(n:number)=>(n>0?'+':'')+fmt(n);
  return {status:p.status,included,missing,conditionalCount:conditional.length,companionDetails:companion?{equipped:companion.companionId!==null,speed:signed(companion.speedDelta*100)+'%',defense:signed(companion.defenseDelta)}:null,rows:order.map(k=>({key:k,label:labels[k],description:descriptions[k],value:k==='maxHp'||k==='attack'||k==='defense'?fmt(values[k]):(k==='accuracy'?'+':'')+fmt(values[k]*100)+'%'})),

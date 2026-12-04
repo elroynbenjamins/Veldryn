@@ -56,6 +56,8 @@ const ROADMAP_GLYPHS:Record<string,keyof typeof navigationLinework>={
  released_customization:'collection',
  released_quests:'quests',
 };
+// Stable IDs keep the next release and platform launch prominent even with a cached snapshot.
+const featuredRank=(id:string)=>id==='veldryn_2_0'?0:id==='ios_release'?1:2;
 const STATUS_OPTIONS:{id:CommunityRoadmapStatus;label:string}[]=[
  {id:'in_progress',label:'In Development'},
  {id:'planned',label:'Planned'},
@@ -99,7 +101,7 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
  };
  const rows=(snapshot?.features??[])
    .filter(feature=>feature.status===selected)
-   .sort((left,right)=>selected==='considering'?right.votes-left.votes||left.title.localeCompare(right.title):0);
+   .sort((left,right)=>selected==='considering'?right.votes-left.votes||left.title.localeCompare(right.title):selected==='in_progress'?featuredRank(left.id)-featuredRank(right.id):0);
  const used=snapshot?.votes_used??0,limit=snapshot?.vote_limit??3;
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.hero}>
@@ -140,14 +142,15 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
 
    {rows.map(feature=>{
      const canVote=feature.status==='considering';
+     const featured=feature.status==='in_progress'&&featuredRank(feature.id)<2;
      const disabled=!!pending||loading||(!feature.voted&&used>=limit);
-     return <View key={feature.id} style={[s.feature,feature.voted&&s.featureSelected]}>
+     return <View key={feature.id} style={[s.feature,feature.voted&&s.featureSelected,featured&&s.featureFeatured]}>
        <View style={s.featureTop}>
-         <View style={s.featureGlyph} accessible={false} pointerEvents="none">
-           <NavigationLinework name={ROADMAP_GLYPHS[feature.id]??'quests'} size={22} color={feature.voted?C.accent:C.accentSoft}/>
+         <View style={[s.featureGlyph,featured&&s.featuredGlyph]} accessible={false} pointerEvents="none">
+           <NavigationLinework name={ROADMAP_GLYPHS[feature.id]??'quests'} size={featured?26:22} color={featured||feature.voted?C.accent:C.accentSoft}/>
          </View>
          <View style={s.flex}>
-           <Text style={s.featureTitle}>{a(feature.title)}</Text>
+           <Text style={[s.featureTitle,featured&&s.featuredTitle]}>{a(feature.title)}</Text>
            <Text style={s.category}>{a(feature.category)}</Text>
          </View>
          {canVote?<Pressable accessibilityRole="button" accessibilityLabel={a(feature.voted?'Remove vote for':'Vote for')+' '+a(feature.title)} accessibilityState={{selected:feature.voted,disabled}} disabled={disabled} onPress={()=>void changeVote(feature.id)} style={({pressed})=>[s.voteButton,feature.voted&&s.voteButtonActive,disabled&&s.voteButtonDisabled,pressed&&s.pressed]}>
@@ -184,6 +187,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  sectionTitle:{...typography.bodyStrong,color:C.text},refreshText:{fontSize:11,fontWeight:'700',color:C.muted},
  feature:{padding:13,gap:9,backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:radii.md},
  featureSelected:{borderColor:C.selectionLine,backgroundColor:C.panelRaised},
+ featureFeatured:{borderColor:C.accent,backgroundColor:C.panelRaised},featuredTitle:{fontSize:17},featuredGlyph:{width:44,height:44,borderColor:C.accent},
  featureTop:{flexDirection:'row',alignItems:'center',gap:10},featureGlyph:{width:38,height:38,flexShrink:0,alignItems:'center',justifyContent:'center',backgroundColor:C.panelRaised,borderWidth:1,borderColor:C.selectionLine,borderRadius:9},featureTitle:{...typography.bodyStrong,color:C.text,fontSize:15},category:{...typography.caption,color:C.accentSoft,marginTop:4,fontSize:10},
  description:{...typography.caption,color:C.muted,lineHeight:18},
  featureFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},meta:{fontSize:10,color:C.muted,fontWeight:'800'},

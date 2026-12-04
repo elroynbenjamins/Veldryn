@@ -9,6 +9,7 @@ import type {CombatCardStateV2} from './combat-card-state-v2';
 import {partyVisualAnchorsV2} from './party-visual-anchors-v2';
 const classes:readonly ClassId[]=['IRONWARDEN','BASTION','DREADGUARD','WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER','DAWNKEEPER','STONECALLER'];
 const roles:readonly CombatPortraitRoleV2[]=['tank','damage','support'];
+const classRoles:Readonly<Record<ClassId,CombatPortraitRoleV2>>={IRONWARDEN:'tank',BASTION:'tank',DREADGUARD:'tank',WAYFINDER:'damage',RAVAGER:'damage',HEXWEAVER:'damage',KNIFE_DANCER:'damage',DAWNKEEPER:'support',STONECALLER:'support'};
 const types=new Set(['damage','miss','heal','shield','dot_tick','hot_tick','passive_trigger','capstone_trigger']);
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
@@ -40,7 +41,7 @@ export function validateGroupVisualReviewV2(raw:unknown,expected:{encounterId:st
    if(a.id!=='ally-'+(i+1)||a.team!=='players'||typeof a.classId!=='string'||!classes.includes(a.classId as ClassId)||
     typeof a.role!=='string'||!roles.includes(a.role as CombatPortraitRoleV2))return null;
    const role=a.role as CombatPortraitRoleV2,roleIndex=roles.indexOf(role);
-   if(raw.mode==='guild_owned'&&roleIndex<=lastRole)return null;
+   if(classRoles[a.classId as ClassId]!==role||raw.mode==='guild_owned'&&roleIndex<=lastRole)return null;
    lastRole=roleIndex;
    actors.push({id:a.id as string,classId:a.classId as ClassId,role,identity:{kind:'player',name:role==='tank'?'Tank':role==='damage'?'Damage':'Support'}});
   }

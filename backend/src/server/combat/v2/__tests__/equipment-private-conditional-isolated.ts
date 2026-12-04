@@ -1,7 +1,8 @@
 /** Minimal adapter boundary fixtures, not minted equipment or combat balance. */
 import {strict as assert} from 'node:assert';
 import {issueEq2PrivateHitQaV22,authorizeEq2PrivateHitQaV22,RARE_STANDALONE_TRAITS_RELEASED,type Eq2PrivateHitIdV22} from '../equipment-private-hit-qa-v22';
-import type {CombatantDefinition} from '../../types';
+import {simulateCombat} from '../../engine-v2-review';
+import type {CombatantDefinition,CombatInput} from '../../types';
 import {runPrivateConditionalBoundaries,runPrivateSupportBoundaries} from './equipment-private-conditional-boundaries';
 const stats={maxHp:1000,attackPower:100,healingPower:100,defense:100,accuracy:1000,evasion:0,critChance:0,critMultiplier:1.5,haste:0};
 const boss:CombatantDefinition={id:'QA_BOUNDARY_ENEMY',name:'QA boundary enemy',team:'enemies',role:'enemy',level:20,boss:true,stats,basicAttackMs:2000,basicAttackCoeff:1,abilities:[]};
@@ -82,3 +83,32 @@ for(const [actor,item] of [[rareTank,'EQ2_RARE_T3_MIRAGE_PRECISION'],[{...rareTa
  assert.throws(()=>rareRuntime(actor,item),/fixture_scope/);
 }
 console.log('PASS: six provisional standalone rare traits; role/wear gates, cooldowns, no recursive procs, timed expiration and receipt boundaries');
+
+/** Full private-engine smoke, not a balance result. Synthetic gear/enemy
+ * keep the trigger reachable; no production ownership or equip authority. */
+const damageSkill={id:'QA_RARE_STRIKE',name:'QA strike',priority:100,cooldownMs:1600,castTimeMs:0,target:'current_target' as const,effects:[{kind:'damage' as const,coeff:1.6,damageType:'physical' as const}]};
+const healSkill={id:'QA_RARE_MEND',name:'QA mend',priority:100,cooldownMs:1800,castTimeMs:0,target:'self' as const,effects:[{kind:'heal' as const,coeff:2.5}]};
+const damageActor={...rareDamage,stats:{...rareDamage.stats,maxHp:3000,attackPower:160,defense:100},abilities:[damageSkill]};
+const tankActor={...rareTank,stats:{...rareTank.stats,maxHp:2000,attackPower:50,defense:80},abilities:[]};
+const healActor={...rareSupport,stats:{...rareSupport.stats,maxHp:2000,healingPower:250,attackPower:40,defense:80},abilities:[healSkill]};
+const damageFoe={...boss,boss:false,stats:{...stats,maxHp:2400,defense:10,attackPower:1},basicAttackCoeff:0};
+const tankFoe={...boss,boss:false,stats:{...stats,maxHp:10000,defense:50,attackPower:270},basicAttackMs:2000,basicAttackCoeff:1};
+const fixtures:readonly {actor:CombatantDefinition;enemy:CombatantDefinition;id:Eq2PrivateHitIdV22;detail:string}[]=[
+ {actor:tankActor,enemy:tankFoe,id:'EQ2_RARE_T2_IRONROOT_GUARD',detail:'private_qa_shield_granted'},
+ {actor:tankActor,enemy:tankFoe,id:'EQ2_RARE_T4_STEADFAST_ANCHOR',detail:'private_qa_defense_earned'},
+ {actor:damageActor,enemy:damageFoe,id:'EQ2_RARE_T3_MIRAGE_PRECISION',detail:'private_qa_current_hit_only'},
+ {actor:damageActor,enemy:damageFoe,id:'EQ2_RARE_T4_SPELLTHREAD_ECHO',detail:'private_qa_current_hit_only'},
+ {actor:healActor,enemy:tankFoe,id:'EQ2_RARE_T2_WOODLAND_MENDING',detail:'private_qa_support_defense_earned'},
+ {actor:healActor,enemy:tankFoe,id:'EQ2_RARE_T3_AMBERGLASS_WARD',detail:'private_qa_shield_granted'},
+];
+for(const f of fixtures){
+ const input:CombatInput={seed:'QA_RARE_ENGINE_'+f.id,players:[f.actor],enemies:[f.enemy],maxDurationMs:40000};
+ const baseline=simulateCombat(input);
+ const token=issueEq2PrivateHitQaV22(input,f.actor.id,[f.id],()=>true);
+ const run=simulateCombat(input,undefined,undefined,undefined,token);
+ assert.deepEqual(run,simulateCombat(input,undefined,undefined,undefined,token),'Rare trait engine replay '+f.id);
+ assert.ok(run.events.some(e=>e.type==='equipment_trait_trigger'&&e.abilityId?.includes(f.id)&&e.detail===f.detail),'No engine trait trigger '+f.id);
+ assert.ok(!baseline.events.some(e=>e.type==='equipment_trait_trigger'&&e.abilityId?.includes(f.id)),'Trait leaked into default combat');
+ assert.ok(run.events.every(e=>!e.abilityId?.includes(f.id)||e.type==='equipment_trait_trigger'),'Trait created a recursive hit or heal');
+}
+console.log('PASS: six rare standalone trait engine smoke cases and no-authority parity');

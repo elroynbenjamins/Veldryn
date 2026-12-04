@@ -76,6 +76,8 @@ jobs:
         run: pnpm --dir backend build
       - name: Verify frozen loadout SHA-256 byte compatibility with Node
         run: node backend/dist/server/coop/__tests__/frozen-loadout-digest-parity.js
+      - name: Validate private conditional equipment and standalone rare trait engine boundaries
+        run: node backend/dist/server/combat/v2/__tests__/equipment-private-conditional-isolated.js
       - name: Validate Combat 2.0 build contract
         run: node backend/dist/server/combat/v2/__tests__/build-contract.js
       - name: Validate Combat 2.0 set catalogue

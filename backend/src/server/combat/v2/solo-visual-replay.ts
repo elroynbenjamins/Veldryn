@@ -60,5 +60,11 @@ export async function readSoloVisualReplayV2(
  }
  const body={version:1 as const,encounterId:snapshot.encounterId,focusActorId:'player',actors,events,durationMs:result.durationMs};
  // Revision hashes the public projection only; not raw seed or stored input.
- return {...body,revision:enemyV2SnapshotDigest(body)};
+ const {events:projected,...header}=body;
+ // Canonical digest helper intentionally limits each array to 1024 rows.
+ // Chunk long display-only streams, retaining short-replay compatibility.
+ const chunks:string[]=[];
+ for(let i=0;i<projected.length;i+=256)chunks.push(enemyV2SnapshotDigest(projected.slice(i,i+256)));
+ const revision=projected.length<=1024?enemyV2SnapshotDigest(body):enemyV2SnapshotDigest({...header,eventCount:projected.length,eventChunks:chunks});
+ return {...body,revision};
 }

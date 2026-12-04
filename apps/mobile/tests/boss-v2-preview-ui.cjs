@@ -192,10 +192,13 @@ console.log('PASS: gated real dungeon replay host, fixed warning and feedback la
 
 const groupPanel=read('src/components/GroupVisualReviewPanelV2.tsx');
 assert.match(groupPanel,/validateGroupVisualReviewV2\(payload/);
-assert.match(groupPanel,/groupVisualFinalStatesV2\(replay,serverCursorMs\)/);
+assert.match(groupPanel,/groupVisualSampleV2\(replay,serverCursorMs\)/);
 assert.match(groupPanel,/GameModalSurface/);
-assert.match(groupPanel,/Intermediate health, shields and statuses not provided/);
+assert.match(groupPanel,/Recorded state/);
 assert.doesNotMatch(groupPanel,/\bfetch\(|setTimeout|setInterval|supabase\./);
 assert.match(cueLayer,/actorById.get/);
 assert.match(cueLayer,/stateById.get/);
 console.log('PASS: private group replay panel, fixed inspection modal and indexed visual lookups');
+
+assert.match(groupPanel,/actorStateCursorMs=\{sample\?\.atMs\}/);
+assert.match(cueLayer,/serverCursorMs:stateCursor/);

@@ -5,7 +5,8 @@
 import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {verifyEquipmentV2GemSidecar} from '../../equipment/equipment-crafting-v2-gem-verifier';
 import type {V2GemSidecarState} from '../../equipment/equipment-crafting-v2-gem-sidecar-types';
-import {findSimplifiedStatGemV2,SIMPLIFIED_GEM_POLICY_V2,SIMPLIFIED_RETIRED_STAT_GEMS_V2} from '../../equipment/gems/gem-catalog-v2-review';
+import {reviewEffectGemResonanceV2,type EffectGemReviewCopyV2} from './effect-gem-resonance-review';
+import {findEffectGemReviewV2,findSimplifiedStatGemV2,SIMPLIFIED_GEM_POLICY_V2,SIMPLIFIED_RETIRED_STAT_GEMS_V2} from '../../equipment/gems/gem-catalog-v2-review';
 import type {SimplifiedCoreReceiptQA} from './equipment-affixes';
 export interface SimplifiedCoreGemSourceQA{
  readonly policy:typeof SIMPLIFIED_GEM_POLICY_V2;
@@ -15,7 +16,7 @@ export interface SimplifiedCoreGemSourceQA{
  readonly sidecar:V2GemSidecarState;
  readonly verifyPersisted:(digest:string,revision:number)=>boolean;
 }
-export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;characterId:string},copies:readonly SimplifiedCoreReceiptQA[],source:SimplifiedCoreGemSourceQA){
+export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;characterId:string},copies:readonly SimplifiedCoreReceiptQA[],source:SimplifiedCoreGemSourceQA,effectReviewOnly=false){
  const fail=(reason:string):never=>{throw Error('simplified_core_gem_qa_'+reason);};
  if(process.env.NODE_ENV==='production'||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
  !source||source.policy!==SIMPLIFIED_GEM_POLICY_V2||source.accountId!==principal.accountId||source.characterId!==principal.characterId||
@@ -29,10 +30,20 @@ export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;chara
   copies:[...copies].sort((a,b)=>a.candidateId.localeCompare(b.candidateId)),sidecar:source.sidecar});
  const revision=source.revision,digest=snapshot(),verify=source.verifyPersisted;
  if(verify(digest,revision)!==true||source.verifyPersisted!==verify||snapshot()!==digest)return fail('unverified_snapshot');
+ const effectSources:EffectGemReviewCopyV2[]=[];
  const sources:{instanceId:string;gemId:string;stat:NonNullable<ReturnType<typeof findSimplifiedStatGemV2>>['stat'];value:number;unit:'percentage_points'|'relative_percent'}[]=[];
  for(const slot of source.sidecar.slots){
   // Never silently omit an effect gem or automatically exchange retired ones.
-  if(slot.effect)return fail('effect_gem_requires_runtime');
+  if(slot.effect){
+   if(effectReviewOnly!==true)return fail('effect_gem_requires_runtime');
+   const match=/^gem:([a-z0-9_]+):g([1-5])$/.exec(slot.effect.gemId);
+   if(!match)return fail('invalid_effect_gem_id');
+   const def=findEffectGemReviewV2(match[1]);
+   if(!def)return fail('unknown_effect_family');
+   const grade=Number(match[2]) as 1|2|3|4|5;
+   effectSources.push({instanceId:slot.instanceId,gemId:slot.effect.gemId,familyId:def.familyId,grade,rollPercent:slot.effect.rollPercent,
+    candidateFraction:Math.round(def.values[grade]*slot.effect.rollPercent/100*1e9)/1e9,runtimeEnabled:false});
+  }
   if(!slot.stat)continue;
   const match=/^gem:([a-z0-9_]+):g([1-5])$/.exec(slot.stat.gemId);
   if(!match)return fail('invalid_gem_id');
@@ -43,5 +54,8 @@ export function readSimplifiedCoreGemSourcesQA(principal:{accountId:string;chara
   const value=Math.round(def.values[grade]*slot.stat.rollPercent/100*1e9)/1e9;
   sources.push({instanceId:slot.instanceId,gemId:slot.stat.gemId,stat:def.stat,value,unit:def.unit});
  }
- return {policy:SIMPLIFIED_GEM_POLICY_V2,digest,sources,releaseEnabled:false as const};
+ const equippedInstanceIds=copies.map(c=>c.candidateId).sort();
+ const effects=effectReviewOnly===true?{effectSources,effectResonanceReview:reviewEffectGemResonanceV2(effectSources,equippedInstanceIds)}:undefined;
+ return {policy:SIMPLIFIED_GEM_POLICY_V2,digest,sources,accountId:principal.accountId,characterId:principal.characterId,revision,equippedInstanceIds,
+  ...(effects?{effects}:{}),releaseEnabled:false as const};
 }

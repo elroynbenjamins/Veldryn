@@ -37,6 +37,13 @@ do $$ begin
  or (select sum(credited_damage) from contribution where encounter_id='shared')<>100
  or (select count(*) from attempt where encounter_id='shared' and state='voided')<>1
  or used('a','week')+used('b','week')<>1 then raise exception 'SHARED_SETTLEMENT'; end if;
+ if (read_scoped_receipt('a','week','guild','shared','a1')).request_id is distinct from 'a1'
+ or (read_scoped_receipt('a','week','otherguild','shared','a1')).request_id is not null
+ or (read_scoped_receipt('b','week','guild','shared','a1')).request_id is not null then raise exception 'SCOPED_RECEIPT'; end if;
+ begin
+  update attempt set credited_damage=0 where account_id='a' and request_id='a1';
+  raise exception 'EXPECTED_IMMUTABLE_ATTEMPT';
+ exception when others then if sqlerrm<>'IMMUTABLE_ATTEMPT' then raise; end if; end;
  perform settle('a','week','a1'); perform settle('b','week','b1');
  if (select sum(credited_damage) from contribution where encounter_id='shared')<>100
  or used('a','week')+used('b','week')<>1 then raise exception 'RETRY_DUPLICATION'; end if;

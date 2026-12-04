@@ -1,13 +1,13 @@
-import {OUTPUT_BONUS_LABELS_V2} from './equipment-crafting-v2-output-labels';
+import {OUTPUT_BONUS_LABELS_V2,SIMPLIFIED_STAT_LABELS_V2} from './equipment-crafting-v2-output-labels';
 /** Bounded private projection response. Never a live stat/CP authority. */
 export type ImpactRowV2={stat:string;before:number;after:number;delta:number};
 export type SetMilestoneV2={pieces:number;beforeReached:boolean;afterReached:boolean;change:'gained'|'lost'|'unchanged';kind:string;original:unknown;reauthored:unknown;staticCandidate:readonly {stat:string;mode:string;value:number}[]|null;appliedLive:false};
 export type SetImpactV2={setId:string;before:number;after:number;memberCount:number|null;thresholdsVerified:boolean;milestones:readonly SetMilestoneV2[]};
 export type FocusV2={classId:string;className:string;role:'tank'|'damage'|'support';specializationId:string|null;specializationName:string|null;priorityStats:readonly string[];scope:'display_priority_only'};
 export type CharacterImpactV2={focus?:FocusV2|null;revision:number;selectedId:string;status:'set_effects_pending'|'base_and_affix_projection'|'static_set_candidate_projection';stats:readonly ImpactRowV2[];effects:readonly ImpactRowV2[];setImpact:{sets:readonly SetImpactV2[];pending:readonly string[];releaseEnabled:false};combatPowerDelta:null;released:false};
-const labels:Record<string,string>={maxHp:'Maximum HP',attackPower:'Attack power',healingPower:'Healing power',defense:'Defense',accuracy:'Accuracy rating',evasion:'Evasion rating',critChance:'Critical chance',critMultiplier:'Critical damage',haste:'Haste',accuracyPp:'Accuracy',evasionPp:'Evasion',penetrationPp:'Penetration',wardPp:'Elemental Ward',abilityDamagePct:OUTPUT_BONUS_LABELS_V2.abilityDamage,forgeHealingPowerPct:OUTPUT_BONUS_LABELS_V2.healingAndShielding};
+const labels:Record<string,string>={maxHp:'Maximum HP',attackPower:'Attack power',healingPower:'Healing power',defense:'Defense',accuracy:'Accuracy rating',evasion:'Evasion rating',critChance:'Critical chance',critMultiplier:'Critical damage',haste:'Haste',speed:SIMPLIFIED_STAT_LABELS_V2.speed,abilityPower:SIMPLIFIED_STAT_LABELS_V2.abilityPower,accuracyPp:'Accuracy',evasionPp:'Evasion',penetrationPp:'Penetration',wardPp:'Elemental Ward',abilityDamagePct:OUTPUT_BONUS_LABELS_V2.abilityDamage,forgeHealingPowerPct:OUTPUT_BONUS_LABELS_V2.healingAndShielding};
 const percentagePoints=new Set(['critChance','haste','accuracyPp','evasionPp','penetrationPp','wardPp']);
-const relative=new Set(['critMultiplier','abilityDamagePct','forgeHealingPowerPct']);
+const relative=new Set(['critMultiplier','abilityDamagePct','forgeHealingPowerPct','speed','abilityPower']);
 const fmt=(n:number)=>String(Math.round(n*100)/100);
 const sign=(n:number)=>(n>0?'+':'')+fmt(n);
 export function formatImpactRowV2(r:ImpactRowV2){

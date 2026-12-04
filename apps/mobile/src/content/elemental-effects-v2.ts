@@ -20,7 +20,7 @@ export function bossTellArtV2(id:string){
 /** Distinct anticipation and dissipation frames around the existing impact art. */
 export const ELEMENT_PIXEL_OUTER_FRAMES_V2={"fire":[[".........",".........","....2....","...12....","...123...","..12321..","..12321..","...222...","....1...."],[".2.....2.",".........","..1...1..","....2....","..2.3.2..","...232...","..1.2.1..",".........","....1...."]],"frost":[[".........","....2....",".........","...323...","..23332..","...323...",".........","....2....","........."],["2.......2","....1....","..2...2..",".........","1...3...1",".........","..2...2..","....1....","2.......2"]],"lightning":[["......2..",".....23..","....23...","...23....","...232...",".....2...","....2....",".........","........."],[".1.....1.",".....2...","....2....","..1..2...","...23....",".....1...","..2......","......1..",".1......."]],"nature":[[".........",".........",".........","....2....","...232...","....2....","....2....","...121...","..11111.."],["..2...2..",".2.....2.","....2....","..2...2..","...232...","....2....",".1..2..1.","....2....","..11111.."]],"solar":[[".........",".........","....2....","...232...","..23332..","...232...","....2....",".........","........."],["2...1...2",".........","..2...2..",".........","1...3...1",".........","..2...2..",".........","2...1...2"]],"shadow":[[".........",".........","...121...","..23332..","..23.32..","..23332..","...121...",".........","........."],["1.......1","..2...2..",".........",".2.....2.","....1....",".2.....2.",".........","..2...2..","1.......1"]]} as const;
 export type ElementFrameV2=0|1|2;
-export function pixelRunsV2(id:ElementVisualIdV2,frame:ElementFrameV2=1){
+function buildPixelRunsV2(id:ElementVisualIdV2,frame:ElementFrameV2){
  const art=ELEMENT_PIXEL_ART_V2[id];
  if(!art)return [];
  const runs:{x:number;y:number;width:number;color:string}[]=[];
@@ -34,4 +34,13 @@ export function pixelRunsV2(id:ElementVisualIdV2,frame:ElementFrameV2=1){
   }
  });
  return runs;
+}
+
+/** Precompute the 18 tiny authored frames once; avoid per-cue row parsing. */
+const PIXEL_RUN_CACHE_V2=new Map<ElementVisualIdV2,readonly (readonly Readonly<{x:number;y:number;width:number;color:string}>[])[]>();
+for(const id of Object.keys(ELEMENT_PIXEL_ART_V2) as ElementVisualIdV2[]){
+ PIXEL_RUN_CACHE_V2.set(id,Object.freeze(([0,1,2] as const).map(frame=>Object.freeze(buildPixelRunsV2(id,frame).map(run=>Object.freeze(run))))));
+}
+export function pixelRunsV2(id:ElementVisualIdV2,frame:ElementFrameV2=1){
+ return PIXEL_RUN_CACHE_V2.get(id)?.[frame]??[];
 }

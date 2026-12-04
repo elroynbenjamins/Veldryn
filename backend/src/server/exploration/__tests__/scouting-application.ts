@@ -58,3 +58,37 @@ void Promise.all([
  service.claim('a','c',{requestId:'request_08',assignmentId:'CA_1'},1),service.migrateAccount('a',2)
  ,http.get('a','c'),http.dispatch('a','c',{requestId:'request_09',kind:'practice',routeId:'r',companionIds:[],trainingMinutes:5}),http.claim('a','c',{requestId:'request_10',assignmentId:'CA_1'})
 ]).then(()=>{assert.deepEqual(memory.calls.sort(),['claim','claim','dispatch','dispatch','migrate','snapshot','snapshot']);assert.throws(()=>service.dispatch('','','x',-1));console.log('scouting server application PASS')});
+
+import {createScoutingHttpHandlerReview} from '../scouting-http-handler-review';
+async function httpBoundary(){
+ const accountId='00000000-0000-0000-0000-000000000001',characterId='00000000-0000-0000-0000-000000000002';
+ const scopedSnapshot={...snapshot,account:{...snapshot.account,accountId},character:{...snapshot.character,characterId}};
+ let calls=0,foreign=false;
+ const repository:ScoutingRepository={
+  async snapshot(a,c){assert.equal(a,accountId);assert.equal(c,characterId);calls++;return foreign?snapshot:scopedSnapshot;},
+  async dispatch(input){assert.equal(input.accountId,accountId);assert.equal(input.characterId,characterId);calls++;return {...dispatchResult,requestId:input.requestId,snapshot:scopedSnapshot};},
+  async claim(input){assert.equal(input.accountId,accountId);assert.equal(input.characterId,characterId);calls++;return {...claimResult,requestId:input.requestId,assignmentId:input.assignmentId,snapshot:scopedSnapshot};},
+  async migrateAccount(){return migration;}
+ };
+ const app=new ScoutingHttpApplication(new ScoutingApplicationService(repository,()=>({phase:'scouting',releaseGatesPassed:true})),()=>1234);
+ const auth=async(header:string)=>header==='Bearer valid'?{accountId}:null;
+ const disabled=createScoutingHttpHandlerReview(app,auth);
+ const handler=createScoutingHttpHandlerReview(app,auth,true);
+ const get=(token='valid',suffix='')=>new Request('https://review.invalid/scouting?characterId='+characterId+suffix,{headers:{Authorization:'Bearer '+token}});
+ const post=(path:string,body:unknown)=>new Request('https://review.invalid/scouting/'+path+'?characterId='+characterId,{method:'POST',headers:{Authorization:'Bearer valid','Content-Type':'application/json'},body:JSON.stringify(body)});
+ assert.equal((await disabled(get())).status,404);
+ assert.equal((await handler(get('forged'))).status,401);
+ assert.equal((await handler(get('valid','&accountId=foreign'))).status,400);
+ assert.equal((await handler(get('valid','&characterId='+characterId))).status,400);
+ assert.equal((await handler(post('dispatch',{...routeBody,accountId:'forged'}))).status,400);
+ assert.equal((await handler(post('dispatch',{...routeBody,reward:{gold:100000}}))).status,400);
+ assert.equal((await handler(post('dispatch',{...routeBody,padding:'x'.repeat(17000)}))).status,413);
+ assert.equal(calls,0);
+ assert.equal((await handler(get())).status,200);
+ foreign=true;assert.equal((await handler(get())).status,503);foreign=false;
+ assert.equal((await handler(post('dispatch',routeBody))).status,200);
+ assert.equal((await handler(post('claim',{requestId:'claim_001',assignmentId:'assignment_001'}))).status,200);
+ assert.equal(calls,4);
+ console.log('PASS authenticated Scouting HTTP review boundary');
+}
+void httpBoundary().catch(e=>{console.error(e);process.exitCode=1;});

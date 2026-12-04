@@ -25,6 +25,8 @@ import {CombatantInspectPanel,type CombatantInspectTarget} from './CombatantInsp
 import {CombatAttackSprite} from '../CombatAttackSprite';
 import {CombatImpactBurst,type CombatImpactKind} from '../CombatImpactBurst';
 import {CombatOutcomeMoment} from '../CombatOutcomeMoment';
+const FORMATION_REVIEW_V2=typeof __DEV__!=='undefined'&&__DEV__&&process.env.EXPO_PUBLIC_COMBAT_FORMATION_V2_REVIEW==='1';
+const DungeonReplayFormationV2=FORMATION_REVIEW_V2?(require('./DungeonReplayFormationV2') as typeof import('./DungeonReplayFormationV2')).DungeonReplayFormationV2:null;
 
 type Slot=CoopRunView['roleSlots'][number];
 
@@ -110,7 +112,7 @@ export function DungeonCombatStage({run,enemyLabel,boss=false,seasonal=false,eve
  const st=useSocialText(),language=useGameLanguage();
  const {width:windowWidth,fontScale}=useWindowDimensions(),layout=useMemo(()=>dungeonCombatLayout(windowWidth),[windowWidth]);
  const tank=run.roleSlots.find(slot=>slot.role==='tank'),damage=run.roleSlots.filter(slot=>slot.role==='damage'),support=run.roleSlots.find(slot=>slot.role==='support');
- const ordered=[tank,damage[0],damage[1],support].filter((slot):slot is Slot=>Boolean(slot)),assists=ordered.filter(slot=>slot.companionId).length;
+ const ordered=useMemo(()=>[tank,damage[0],damage[1],support].filter((slot):slot is Slot=>Boolean(slot)),[tank,damage[0],damage[1],support]),assists=ordered.filter(slot=>slot.companionId).length;
  // Visual-only anticipation never plays the previous encounter's replay.
  const pending=run.pendingCombat,fastReplayAvailable=vipPlus&&!pending&&!anticipation,effectivePlaybackSpeed=fastReplayAvailable?playbackSpeed:1,replay=anticipation?undefined:pending?{...pending,reason:'victory' as const}:run.lastCombat,cues=replay?.cues??[],replayKey=`${run.runId}:${replay?.nodeId??'preview'}:${replay?.durationMs??0}`;
  const [cueIndex,setCueIndex]=useState(0),[systemReduceMotion,setReduceMotion]=useState(false);
@@ -258,6 +260,7 @@ export function DungeonCombatStage({run,enemyLabel,boss=false,seasonal=false,eve
 
    </Animated.View>
   </View>
+  {FORMATION_REVIEW_V2&&DungeonReplayFormationV2&&!anticipation&&!pending&&replay?<View style={{gap:6}}><Text style={s.kicker}>Private 2.0 formation review</Text><DungeonReplayFormationV2 run={{...run,roleSlots:ordered}} replay={replay} cueIndex={cueIndex} revision={replayKey} reduceMotion={reduceMotion} onActorPress={id=>{const slot=ordered.find(a=>a.memberId===id);toggleInspect(slot?slotInspectKey(slot):enemyInspectKey(id));}}/></View>:null}
   {inspectTarget?<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} nestedScrollEnabled style={{height:Math.ceil(220*Math.max(1,fontScale)),flexGrow:0}}><CombatantInspectPanel target={inspectTarget} onClose={()=>setInspectKey(undefined)}/></ScrollView>:null}
   {replay?<View style={s.replayPanel}>
    {complete?<CombatOutcomeMoment outcome={replay.reason==='victory'?'victory':replay.reason==='wipe'?'defeat':'timeout'} title={replay.reason==='victory'?st('Encounter cleared'):replay.reason==='wipe'?st('Party defeated'):st('Encounter timed out')} detail={replay.reason==='timeout'?dungeonDynamicUiText(language,'Combat limit reached at {time}',{time:elapsedClock(replay.durationMs)}):dungeonDynamicUiText(language,'{count} combat events',{count:replay.cues.length})} reduceMotion={reduceMotion}/>:null}

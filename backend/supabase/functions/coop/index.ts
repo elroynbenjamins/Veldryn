@@ -476,7 +476,7 @@ function frostfallRewardsDiscoverable(account, nowMs) {
   return Number.isFinite(startsAtMs) && Number.isFinite(endsAtMs) && Number.isFinite(grace) && startsAtMs < endsAtMs && endsAtMs <= grace && nowMs >= startsAtMs && nowMs < grace;
 }
 function frostfallRewardVisible(account, id, kind, nowMs) {
-  const owned = kind === "companion" ? account.unlockedCombatCompanionIds : account.unlockedCosmeticPetIds;
+  const owned = kind === "companion" ? account.unlockedCombatCompanionIds : kind === "pet" ? account.unlockedCosmeticPetIds : kind === "background" ? account.unlockedProfileBackgroundIds : account.unlockedProfileBorderIds;
   return !!owned?.includes(id) || frostfallRewardsDiscoverable(account, nowMs);
 }
 
@@ -47205,6 +47205,10 @@ var FROSTFALL_PETS = [
   { id: "EVT_PET_015", kind: "pet", name: "Snowbell Pup", bonusFamilyId: "EVT_PET_015", target: "fishingSpeed", ownedBps: 50, activeBps: 200, collectionGroup: "event", source: "Frostfall Festival \xB7 December", event: "frostfall_festival", rarity: "Common", buff: "+2% Fishing Speed", description: "A fluffy winter pup with a bell collar and scarf." },
   { id: "EVT_PET_017", kind: "pet", name: "Aurora Fox", bonusFamilyId: "EVT_PET_017", target: "skillXp", ownedBps: 50, activeBps: 500, collectionGroup: "event", source: "Frostfall Festival \xB7 December", event: "frostfall_festival", rarity: "Mythic", buff: "+5% Offline Skill XP", description: "A luminous frost fox wrapped in aurora ribbons and ice crystal ornaments." }
 ];
+var FROSTFALL_PROFILE_COLLECTIBLES = [
+  { id: "bg_frostfall", kind: "background", name: "Aurora Winter Sky", bonusFamilyId: "bg_frostfall", target: "skillXp", ownedBps: 50, activeBps: 200, collectionGroup: "event", source: "Frostfall Festival \xB7 December", event: "frostfall_festival", rarity: "Epic" },
+  { id: "frame_frostfall_aurora_bellframe", kind: "border", name: "Aurora Bellframe", bonusFamilyId: "frame_frostfall_aurora_bellframe", target: "characterXp", ownedBps: 50, activeBps: 200, collectionGroup: "event", source: "Frostfall Festival \xB7 December", event: "frostfall_festival", rarity: "Epic" }
+];
 var EVENT_PET_COLLECTIBLES = [
   { id: "EVT_PET_013", kind: "pet", name: "Gloomkin", bonusFamilyId: "EVT_PET_013", target: "dropChance", ownedBps: 50, activeBps: 300, collectionGroup: "event", source: "The Veilbreak \xB7 October", event: "veilbreak", rarity: "Rare", buff: "+3% relative Combat Drop Chance", description: "A playful void kitten carrying a small spectral lantern." },
   { id: "EVT_PET_014", kind: "pet", name: "Lantern Mimic", bonusFamilyId: "EVT_PET_014", target: "dungeonReward", ownedBps: 50, activeBps: 400, collectionGroup: "event", source: "The Veilbreak \xB7 October", event: "veilbreak", rarity: "Epic", buff: "+4% Dungeon Reward Quantity Chance", description: "A compact mimic filled with ghost-fire and lantern light." },
@@ -47527,8 +47531,9 @@ function accountEntitlementBenefits(state) {
 
 // ../apps/mobile/src/core/collectibles.ts
 function collectibleCatalogForState(state, nowMs = Date.now()) {
-  const frostfallIds = new Set(FROSTFALL_PETS.map((row) => row.id));
-  return [...COLLECTIBLES.filter((row) => !frostfallIds.has(row.id)), ...FROSTFALL_PETS.filter((row) => frostfallRewardVisible(state.account, row.id, "pet", nowMs))];
+  const winter = [...FROSTFALL_PETS, ...FROSTFALL_PROFILE_COLLECTIBLES];
+  const frostfallIds = new Set(winter.map((row) => row.id));
+  return [...COLLECTIBLES.filter((row) => !frostfallIds.has(row.id)), ...winter.filter((row) => frostfallRewardVisible(state.account, row.id, row.kind, nowMs))];
 }
 var ids = (state, kind) => kind === "pet" ? state.account.unlockedCosmeticPetIds ?? [] : kind === "background" ? state.account.unlockedProfileBackgroundIds ?? [] : state.account.unlockedProfileBorderIds ?? [];
 var selected = (state, kind) => kind === "pet" ? state.character?.selectedCosmeticPetId : kind === "background" ? state.character?.profileBackgroundId : state.character?.profileBorderId;

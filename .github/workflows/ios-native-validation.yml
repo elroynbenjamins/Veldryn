@@ -102,6 +102,8 @@ jobs:
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
       - name: Install mobile dependencies
         run: pnpm install --frozen-lockfile --prod=false --prefer-offline
+      - name: Verify guild art before native compilation
+        run: node tests/guild-art-release-preflight.cjs
       - name: Check platform configuration and Expo dependencies
         run: |
           node tests/ios-release-foundation.cjs

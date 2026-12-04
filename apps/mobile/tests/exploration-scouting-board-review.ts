@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {scoutingBoardReview} from '../src/core/exploration-scouting-board-review';
+import {scoutingBoardReview,scoutingBoardTutorialTarget} from '../src/core/exploration-scouting-board-review';
 import type {ScoutState,ScoutAuthority,ScoutReceipt} from '../src/core/exploration-scouting-review';
 const state:ScoutState={accountId:'a',characterId:'c',explorationLevel:20,explorationXp:20000,discoveredRouteIds:['SCOUT_GREENFIELDS'],visitedZoneIds:['GREENFIELDS'],retainedPrerequisiteRouteIds:['SCOUT_IRONWOOD']};
 const authority:ScoutAuthority={owned:{},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -66,3 +66,24 @@ assert.equal(completeMilestones.realm.count,6);assert.ok(completeMilestones.regi
 assert.equal(completeMilestones.realm.eligible,true);assert.equal(completeMilestones.realm.rewardGranted,false);
 assert.equal(specialScoutingMilestones('a',allLandmarks,[completeMilestones.realm.id]).realm.eligible,false);
 assert.equal(specialScoutingMilestones('other',allLandmarks,[completeMilestones.realm.id]).realm.claimed,false);
+
+const idleBoard=scoutingBoardReview(state,authority,[],2,200);
+const target=(beacon:string,routeId?:string,board=idleBoard)=>scoutingBoardTutorialTarget(board,{beacon,routeId});
+assert.deepEqual(target('scouting-overview'),{tab:'Routes'});
+assert.deepEqual(target('scouting-team'),{tab:'Routes'});
+assert.deepEqual(target('scouting-practice','scout2:SCOUT_GREENFIELDS'),{tab:'Routes',routeId:'scout2:SCOUT_GREENFIELDS'});
+assert.deepEqual(target('scouting-survey','scout2:SCOUT_GREENFIELDS'),{tab:'Routes',routeId:'scout2:SCOUT_GREENFIELDS'});
+assert.equal(target('scouting-survey','scout2:SCOUT_IRONWOOD'),undefined);
+assert.equal(target('scouting-dispatch','scout2:SCOUT_GREENFIELDS'),undefined);
+assert.equal(target('scouting-dispatch','scout2:UNKNOWN'),undefined);
+assert.equal(target('scouting-practice','scout2:SCOUT_GREENFIELDS',b),undefined);
+assert.equal(target('scouting-claim',undefined,b),undefined);
+const ownBoard=scoutingBoardReview(state,authority,[{...receipt,characterId:'c'}],2,200);
+assert.deepEqual(target('scouting-claim',undefined,ownBoard),{tab:'Reports'});
+const waitingBoard=scoutingBoardReview(state,authority,[{...receipt,characterId:'c',endsAt:1000}],2,200);
+assert.deepEqual(target('scouting-active',undefined,waitingBoard),{tab:'Reports'});
+assert.equal(target('scouting-claim',undefined,waitingBoard),undefined);
+assert.equal(target('scouting-collection'),undefined);
+assert.deepEqual(target('scouting-collection',undefined,scoutingBoardReview(state,authority,[],2,200,account,[],[ev],access)),{tab:'Collection'});
+assert.equal(target('unknown'),undefined);
+console.log('PASS tutorial tab navigation: eligible routes, report ownership and settled discoveries');

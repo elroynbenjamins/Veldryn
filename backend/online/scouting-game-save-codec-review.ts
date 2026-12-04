@@ -1,0 +1,87 @@
+import {isDeepStrictEqual} from 'node:util';
+/** Canonical saved-game bridge for the isolated Scouting transaction adapter.
+ * Never persist the ledger's duplicated wallet/authority projections. */
+import type {GameState} from '../../apps/mobile/src/core/types';
+import type {ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-settlement-review';
+import type {AccountExploration} from '../../apps/mobile/src/core/exploration-account-review';
+import type {ScoutState} from '../../apps/mobile/src/core/exploration-scouting-review';
+import {companionOwned} from '../../apps/mobile/src/core/companion-runtime';
+import {routeRewards} from '../../apps/mobile/src/core/game';
+import {GATHERING} from '../../apps/mobile/src/content/skills';
+import {ITEMS} from '../../apps/mobile/src/content/items';
+import type {ScoutingTransactionState} from './scouting-settlement-transaction-review';
+const fail=(s:string):never=>{throw Error('scouting_save_'+s);};
+const same=isDeepStrictEqual;
+const amount=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)return fail('invalid_amount');return n;};
+const foodIds=new Set(ITEMS.filter(i=>i.type==='food').map(i=>i.id));
+const gathered=new Set(GATHERING.map(r=>r.itemId));
+type History=Pick<ScoutLedger,'training'|'camps'|'claims'|'companionXp'|'bondXp'|'specialMissions'|'specialClaims'>;
+export type ScoutingDurableHistory={version:1;ledger:History;surveys:ScoutingTransactionState['surveys'];surveyOutcomes:ScoutingTransactionState['surveyOutcomes'];claims:ScoutingTransactionState['claims'];claimRequests:ScoutingTransactionState['claimRequests'];cancelledRequests?:ScoutingTransactionState['cancelledRequests']};
+export const emptyScoutingHistory=():ScoutingDurableHistory=>({version:1,ledger:{training:[],camps:[],claims:[],companionXp:{},bondXp:{},specialMissions:[],specialClaims:[]},surveys:{},surveyOutcomes:{},claims:{},claimRequests:[],cancelledRequests:[]});
+export function durableScoutingHistory(s:ScoutingTransactionState):ScoutingDurableHistory{
+ const {training,camps,claims,companionXp,bondXp,specialMissions=[],specialClaims=[]}=s.ledger;
+ return {version:1,ledger:{training,camps,claims,companionXp,bondXp,specialMissions,specialClaims},surveys:s.surveys,surveyOutcomes:s.surveyOutcomes,claims:s.claims,claimRequests:s.claimRequests,cancelledRequests:s.cancelledRequests??[]};
+}
+export function canonicalScoutingWallet(s:GameState,gold:number){
+ const materials:Record<string,number>={};
+ // Food in a historical companion-only ledger is not usable provisions.
+ for(const [id,n] of Object.entries(s.account.companionMaterials??{}))if(!foodIds.has(id))materials[id]=amount(n);
+ for(const row of [...s.inventory.stacks,...s.bank.stacks])if(row.instanceId===undefined)materials[row.itemId]=amount((materials[row.itemId]??0)+amount(row.quantity));
+ return {gold:amount(gold),materials};
+}
+export function loadScoutingGameReview(s:GameState,account:AccountExploration,characters:Record<string,ScoutState>,areas:Record<string,string[]>,history:ScoutingDurableHistory,walletGold:number):ScoutingTransactionState{
+ const active=s.character?.id;
+ if(!s.character||!active||!characters[active]||s.account.longTermAccountScopeId&&s.account.longTermAccountScopeId!==account.accountId||history.version!==1)return fail('owner_mismatch');
+ const roster=[s.character,...(s.otherCharacters??[]).map(r=>r.character)];
+ if(new Set(roster.map(c=>c.id)).size!==roster.length||roster.some(c=>!characters[c.id])||Object.keys(characters).length!==roster.length)return fail('roster_reconciliation_required');
+ const equipped=new Set(roster.flatMap(c=>c.equippedCombatCompanionId?[c.equippedCombatCompanionId]:[]));
+ const trialLocked=new Set(s.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??[]);
+ if(s.account.companionTrialProjection?.activeRunId)for(const id of s.account.companionTrialProjection.teamCompanionIds??[])trialLocked.add(id);
+ const ledger:ScoutLedger={...history.ledger,specialMissions:history.ledger.specialMissions??[],specialClaims:history.ledger.specialClaims??[],account,characters,wallets:{[active]:canonicalScoutingWallet(s,walletGold)},
+  authority:{owned:companionOwned(s),legacyAssignments:s.account.companionAssignments??[],equipped,trialLocked,unavailable:new Set()},
+  pensLevel:s.account.companionSanctuary?.expeditionPensLevel??0,essence:amount(s.account.companionEssence??0),bondstones:amount(s.account.bondstones??0),
+  bondstoneWeek:s.account.companionAssignmentBondstoneWeek?{week:s.account.companionAssignmentBondstoneWeek,used:amount(s.account.companionAssignmentBondstones??0)}:undefined,
+  companionOverflow:s.account.companionOverflow,companionMasteryXp:s.account.companionMasteryXp,housingTiers:s.account.companionHousingTiers,bondHallLevel:s.account.companionSanctuary?.bondHallLevel,companionUnlockProgress:s.account.companionUnlockProgress};
+ return {activeCharacterId:active,retainedAreaIdsByCharacter:areas,ledger,surveys:history.surveys,surveyOutcomes:history.surveyOutcomes,claims:history.claims,claimRequests:history.claimRequests,cancelledRequests:history.cancelledRequests??[]};
+}
+export function applyScoutingGameReview(game:GameState,before:ScoutingTransactionState,after:ScoutingTransactionState,now:number):GameState{
+ const id=game.character?.id,b=before.ledger,a=after.ledger;
+ if(!id||before.activeCharacterId!==id||after.activeCharacterId!==id||b.account.accountId!==a.account.accountId)return fail('owner_mismatch');
+ const w=b.wallets[id],next=a.wallets[id];
+ if(!w||!next||!same(Object.keys(a.wallets),[id])||!same(Object.keys(b.authority.owned).sort(),Object.keys(a.authority.owned).sort()))return fail('invalid_projection');
+ // Read-only route claims never manufacture material changes. Camp deltas are
+ // applied to the real inventory/bank/companion storage, not a second wallet.
+ let result:GameState={...game,character:{...game.character!,gold:amount(next.gold)}};
+ const materials={...(game.account.companionMaterials??{})};
+ let inventory=game.inventory.stacks.map(x=>({...x})),bank=game.bank.stacks.map(x=>({...x}));
+ const loot:{itemId:string;quantity:number}[]=[];
+ const specialLoot=new Set((a.specialClaims??[]).filter(r=>!(b.specialClaims??[]).some(p=>p.requestId===r.requestId)).flatMap(r=>r.materials.map(m=>m.itemId)));
+ for(const itemId of new Set([...Object.keys(w.materials),...Object.keys(next.materials)])){
+  const delta=amount(next.materials[itemId]??0)-amount(w.materials[itemId]??0);
+  if(delta<0){
+   let left=-delta;
+   // Match the existing companion-material debit order except that provisions
+   // must originate from usable inventory/bank, never companion-only storage.
+   if(!foodIds.has(itemId)){const take=Math.min(left,materials[itemId]??0);if(take)materials[itemId]-=take;left-=take;}
+   for(const stacks of [inventory,bank])for(const stack of stacks)if(stack.itemId===itemId&&stack.instanceId===undefined&&left){const take=Math.min(left,stack.quantity);stack.quantity-=take;left-=take;}
+   if(left)return fail('material_debit_conflict');
+  }else if(delta>0){
+   if(gathered.has(itemId)||foodIds.has(itemId)||specialLoot.has(itemId))loot.push({itemId,quantity:delta});
+   else materials[itemId]=amount((materials[itemId]??0)+delta);
+  }
+ }
+ result={...result,inventory:{...game.inventory,stacks:inventory.filter(x=>x.quantity>0)},bank:{...game.bank,stacks:bank.filter(x=>x.quantity>0)},account:{...game.account,companionMaterials:materials}};
+ if(loot.length)result={...result,...routeRewards(result,loot,now)};
+ if(!same(b.authority.owned,a.authority.owned)){
+  const progress={...result.account.combatCompanionProgress};
+  for(const [companionId,row] of Object.entries(a.authority.owned)){const {masteryStatMultiplier:_m,housingStatMultiplier:_h,...persisted}=row;progress[companionId]={...progress[companionId],...persisted};}
+  result.account={...result.account,combatCompanionProgress:progress};
+ }
+ if(b.essence!==a.essence)result.account.companionEssence=amount(a.essence);
+ if(b.bondstones!==a.bondstones)result.account.bondstones=amount(a.bondstones??0);
+ if(!same(b.bondstoneWeek,a.bondstoneWeek)&&a.bondstoneWeek){result.account.companionAssignmentBondstoneWeek=a.bondstoneWeek.week;result.account.companionAssignmentBondstones=amount(a.bondstoneWeek.used);}
+ if(!same(b.companionOverflow,a.companionOverflow))result.account.companionOverflow=a.companionOverflow;
+ if(b.companionMasteryXp!==a.companionMasteryXp)result.account.companionMasteryXp=a.companionMasteryXp;
+ if(!same(b.companionUnlockProgress,a.companionUnlockProgress))result.account.companionUnlockProgress=a.companionUnlockProgress;
+ return result;
+}

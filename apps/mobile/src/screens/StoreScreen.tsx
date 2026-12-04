@@ -3,6 +3,8 @@ import {Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,
 import {GooglePlayCommercePanel} from '../components/GooglePlayCommercePanel';
 import {GameButton} from '../components/GameButton';
 import {Panel} from '../components/Panel';
+import {UiIcon} from '../components/UiIcon';
+import {LineworkIcon} from '../components/LineworkIcon';
 import {BoardTabs} from '../components/BoardTabs';
 import {StoreCosmeticsCatalog} from '../components/StoreCosmeticsCatalog';
 import {PROFILE_COSMETICS_STORE_RELEASED} from '../core/release-flags';
@@ -51,7 +53,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
  };
  return <ScrollView ref={scrollRef} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.hero}>
-   <View pointerEvents="none" style={s.heroAccent}><Text style={[s.heroSymbol,{color:C.accentSoft}]}>✦</Text></View>
+   <View pointerEvents="none" style={s.heroAccent}><LineworkIcon name="skills" size={38} tint={C.accentSoft}/></View>
    <Text style={s.eyebrow}>{a('SUPPORT THE ADVENTURE')}</Text>
    <Text accessibilityRole="header" style={[s.heroTitle,compactGerman&&s.heroTitleCompact]}>{a('The Realm Store')}</Text>
    <Text style={s.heroDescription}>{a('Permanent upgrades and optional Supporter benefits.')}</Text>
@@ -63,7 +65,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
    <Panel>
     <Pressable accessibilityRole="button" accessibilityLabel={a('Redeem code')} accessibilityState={{expanded:showPromoCode}} onPress={()=>setShowPromoCode(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}>
      <Text style={s.disclosureTitle}>{a('Redeem code')}</Text>
-     <Text style={s.disclosureArrow}>{showPromoCode?'−':'+'}</Text>
+     <UiIcon name={showPromoCode?'close':'next'} size={24}/>
     </Pressable>
     {showPromoCode?<View style={s.redeemContent}>
      <Text style={s.redeemDescription}>{a('Enter a promotional code from an official VELDRYN announcement or event.')}</Text>

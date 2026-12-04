@@ -102,3 +102,106 @@ const activeBoard=scoutingBoardReview(specialStart.ledger.characters.c1,{...spec
 assert.equal(activeBoard.specialMissions[0].requirement,'mission_active');
 const completedBoard=scoutingBoardReview(specialPaid.ledger.characters.c1,specialPaid.ledger.authority,[],2,specialStart.receipt.endsAt,specialPaid.ledger.account,[],[],undefined,[specialPaid.claim.landmark]);
 assert.equal(completedBoard.specialMissions[0].requirement,'already_discovered');
+
+import {ScoutingSettlementTransactionReview,type ScoutingTransactionState,type ScoutingTransactionStore} from '../../../backend/online/scouting-settlement-transaction-review';
+async function transactionReview(){
+ let clock=20000000,draws=0,commits=0;
+ let persisted:ScoutingTransactionState={ledger:structuredClone({...specialLedger,characters:{...specialLedger.characters,c1:{...specialLedger.characters.c1,discoveredRouteIds:['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD']}},authority:{...specialLedger.authority,owned:{...specialLedger.authority.owned,UNIT_004:{companionId:'UNIT_004',level:5,xp:0,ascensionTier:0,bondLevel:1,bondXp:0,bondTraitUnlocked:false}}}}),surveys:{},surveyOutcomes:{},claims:{},claimRequests:[]};
+ // Disposable serialized fixture. The real adapter must also lock the canonical
+ // save row and persist all these effects in the same commit.
+ let chain=Promise.resolve();
+ const store:ScoutingTransactionStore={transact<T>(id:string,work:(state:ScoutingTransactionState,now:number)=>{state:ScoutingTransactionState;value:T}){
+  const next=chain.then(()=>{assert.equal(id,'a');const result=work(structuredClone(persisted),clock);persisted=structuredClone(result.state);commits++;return structuredClone(result.value);});
+  chain=next.then(()=>{},()=>{});return next;
+ }};
+ const disabled=new ScoutingSettlementTransactionReview(store);
+ assert.throws(()=>disabled.dispatch('a','c1',{}),/CLOSED/);
+ const engine=new ScoutingSettlementTransactionReview(store,true,()=>{draws++;return 'server-only-review-seed-000000000000001';});
+ const survey={kind:'survey',requestId:'survey_100',routeId:'scout2:SCOUT_IRONWOOD',companionIds:['UNIT_004'],trainingMinutes:60};
+ const surveyStart=await engine.dispatch('a','c1',survey);
+ assert.equal(draws,1);assert.equal('secret' in surveyStart,false);
+ assert.equal((await engine.dispatch('a','c1',survey)).idempotentReplay,true);
+ assert.equal(draws,1);
+ await assert.rejects(engine.dispatch('a','c1',{...survey,trainingMinutes:120}),/nonce_conflict/);
+ await assert.rejects(engine.claim('a','c2',{assignmentId:survey.requestId,requestId:'claim_100'}),/owner_mismatch/);
+ await assert.rejects(engine.claim('a','c1',{assignmentId:survey.requestId,requestId:'claim_100'}),/not_ready/);
+ assert.equal(Object.keys(persisted.surveyOutcomes).length,0);
+ clock=surveyStart.endsAt;
+ const priorXp=persisted.ledger.account.xp;
+ const claims=await Promise.all([engine.claim('a','c1',{assignmentId:survey.requestId,requestId:'claim_100'}),engine.claim('a','c1',{assignmentId:survey.requestId,requestId:'claim_101'})]);
+ assert.equal(claims[0].idempotentReplay,false);assert.equal(claims[1].idempotentReplay,true);
+ assert.equal(persisted.ledger.account.xp,priorXp+claims[0].explorationXpAwarded);
+ assert.ok(Object.hasOwn(persisted.surveyOutcomes,survey.requestId));
+ assert.deepEqual(claims[0].reward,claims[1].reward);
+ assert.equal(draws,1);
+ const campBody={...mission,kind:'camp',requestId:'camp_100'};
+ const campStart=await engine.dispatch('a','c1',campBody);
+ assert.equal(draws,2);assert.equal('frozen' in campStart,false);
+ const goldAfterDebit=persisted.ledger.wallets.c1.gold;
+ await engine.dispatch('a','c1',campBody);
+ assert.equal(persisted.ledger.wallets.c1.gold,goldAfterDebit);assert.equal(draws,2);
+ clock=campStart.endsAt;
+ await assert.rejects(engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_100'}),/claim_request_conflict/);
+ const claim=await engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_102'});
+ assert.ok(claim.reward?.companionReward);
+ const settledLedger=structuredClone(persisted.ledger);
+ await engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_103'});
+ assert.deepEqual(persisted.ledger,settledLedger);
+ // Resolution is serialized against dispatch and claim, including a delayed
+ // original request after cancellation and a committed reply lost in transit.
+ const cancelledSurvey={...survey,requestId:'survey_cancelled'};
+ const {requestId:cancelledId,...cancelledCommand}=cancelledSurvey;
+ const resolution={operation:'dispatch',requestId:cancelledId,command:cancelledCommand};
+ const beforeCancel=structuredClone(persisted.ledger);
+ assert.equal((await engine.resolve('a','c1',resolution)).outcome,'cancelled');
+ assert.equal((await engine.resolve('a','c1',resolution)).outcome,'cancelled');
+ await assert.rejects(engine.dispatch('a','c1',cancelledSurvey),/scouting_request_cancelled/);
+ assert.deepEqual(persisted.ledger,beforeCancel);
+ const {requestId:surveyId,...surveyCommand}=survey;
+ assert.equal((await engine.resolve('a','c1',{operation:'dispatch',requestId:surveyId,command:surveyCommand})).outcome,'committed');
+ assert.equal((await engine.resolve('a','c1',{operation:'claim',requestId:'claim_100',assignmentId:surveyId})).outcome,'committed');
+ const cancelledClaim={operation:'claim',requestId:'claim_cancelled',assignmentId:campBody.requestId};
+ assert.equal((await engine.resolve('a','c1',cancelledClaim)).outcome,'cancelled');
+ await assert.rejects(engine.claim('a','c1',{requestId:cancelledClaim.requestId,assignmentId:cancelledClaim.assignmentId}),/scouting_request_cancelled/);
+ const publicView=await engine.snapshot('a','c1');
+ assert.equal(publicView.account.xp,persisted.ledger.account.xp);
+ assert.equal(publicView.assignments.find(a=>a.assignmentId===surveyId)?.status,'claimed');
+ assert.equal(JSON.stringify(publicView).includes('server-only-review-seed'),false);
+ assert.ok(commits>0);
+ console.log('PASS transactional review coordinator: nonstarter roster, frozen survey, camp costs, scoped and concurrent receipt replay');
+}
+void transactionReview().catch(e=>{console.error(e);process.exitCode=1;});
+
+import {scoutingCutoverPreflightReview} from '../../../backend/online/scouting-cutover-preflight-review';
+const rehearsal=structuredClone(state);
+const parked=rehearsal.otherCharacters![0];
+rehearsal.otherCharacters=[parked,...['c3','c4','c5'].map(id=>({...structuredClone(parked),character:{...parked.character,id}}))];
+const beforeRehearsal=structuredClone(rehearsal);
+const preview=scoutingCutoverPreflightReview('a',rehearsal,1234);
+assert.equal(preview.characters.length,5);
+assert.equal(preview.slotsBefore,5);assert.equal(preview.slotsAfter,5);
+assert.equal(preview.account.xp,totalXpAtLevel(20)+4*totalXpAtLevel(10));
+assert.deepEqual(rehearsal,beforeRehearsal,'preflight must not alter persisted saves');
+assert.equal(preview.readyForCutover,true);
+assert.deepEqual(preview.characters.find(row=>row.characterId==='c5')?.completedRouteIds,[]);
+const legacyBlocked=structuredClone(rehearsal);
+legacyBlocked.account.companionAssignments=[{assignmentId:'legacy_report_01',missionId:'MISSION_SCOUT_2H',missionVersion:1,companionIds:['UNIT_001'],startedAt:new Date(0).toISOString(),endsAt:new Date(1000).toISOString(),status:'completed',seed:'original_seed'}];
+const blocked=scoutingCutoverPreflightReview('a',legacyBlocked,1234);
+assert.equal(blocked.readyForCutover,false);
+assert.ok(blocked.blockers.includes('legacy_report:legacy_report_01'));
+assert.deepEqual(legacyBlocked.account.companionAssignments[0].status,'completed');
+assert.throws(()=>scoutingCutoverPreflightReview('foreign',{...rehearsal,account:{...rehearsal.account,longTermAccountScopeId:'a'}},1234),/owner_mismatch/);
+const duplicate=structuredClone(rehearsal);duplicate.otherCharacters![1].character.id=duplicate.otherCharacters![0].character.id;
+assert.throws(()=>scoutingCutoverPreflightReview('a',duplicate,1234),/invalid_roster/);
+console.log('PASS five-character migration rehearsal, XP and slot retention, original report drain and nonmutation');
+
+import {sameScoutingFood} from '../src/core/scouting-food-identity-review';
+const provisions=[{itemId:'TRAVEL_RATION',quantity:34},{itemId:'COOKED_MEADOW_PERCH',quantity:1}];
+assert.equal(sameScoutingFood(provisions,[{quantity:1,itemId:'COOKED_MEADOW_PERCH'},{quantity:34,itemId:'TRAVEL_RATION'}]),true);
+assert.equal(sameScoutingFood(provisions,[{itemId:'TRAVEL_RATION',quantity:35},{itemId:'COOKED_MEADOW_PERCH',quantity:1}]),false);
+assert.equal(sameScoutingFood(provisions,[provisions[0],provisions[0]]),false);
+assert.equal(sameScoutingFood([provisions[0],provisions[0]],[provisions[0],provisions[0]]),false);
+assert.equal(sameScoutingFood(provisions,[provisions[0]]),false);
+assert.equal(sameScoutingFood([],[]),true);
+for(const quantity of [-1,0,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1])assert.equal(sameScoutingFood([{itemId:'x',quantity}],[{itemId:'x',quantity}]),false);
+console.log('PASS 12 provision identity assertions');

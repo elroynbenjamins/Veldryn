@@ -218,7 +218,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
 }
 
 /** The caller provides a trusted clock, character ID and random roll on the server. */
-export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean}={}):GameCommandResult{
+export function executeGameCommand(previous:GameState,value:unknown,now:number,options:{characterId?:string;randomRoll?:number;accountId?:string;eventId?:string;adminQa?:boolean;earlyStarterChoice?:boolean}={}):GameCommandResult{
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
@@ -248,7 +248,11 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  state=reconcileAccountCollections(refreshCompanions(state,now));
  // Expired event candy settlement is account-wide and shares this command's atomic receipt.
  state=events.settleExpiredEventCandies(state,now);
- if(command.type.startsWith('companion_')&&!earlyFeatureUnlocked(state,'companions'))throw new Error('companion_system_locked');
+ // Explicit trusted 2.0 policy only; never inferred from client command arguments.
+ const earlyStarterAction=options.earlyStarterChoice===true&&companions.starterCompanionMilestoneReached(state,true)&&(
+  command.type==='companion_starter'||((command.type==='companion_equip'||command.type==='companion_unequip')&&!!state.account.starterCombatCompanionId)
+ );
+ if(command.type.startsWith('companion_')&&!earlyFeatureUnlocked(state,'companions')&&!earlyStarterAction)throw new Error('companion_system_locked');
  if((command.type==='daily_supplies_claim'||command.type==='daily_supplies_activate')&&!earlyFeatureUnlocked(state,'dailySupplies'))throw new Error('daily_supplies_locked');
  if(command.type==='goals_set')throw new Error('goals_retired');
  if(command.type==='idle_rules_set'&&!earlyFeatureUnlocked(state,'contracts'))throw new Error('contract_board_locked');
@@ -314,7 +318,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   }
   case 'companion_boss_rematch':{const result=game.challengeFallenKnightRematch(state,now);state=result.state;message=result.message;won=result.won;if(won)contributions.push({kind:'boss',contentId:'FALLEN_KNIGHT',units:1});break;}
   case 'companion_monthly':case 'companion_bond_reward':state=executeCompanionActivity(state,command.type,a,now);break;
-  case 'companion_starter':state=companions.chooseStarterCombatCompanion(state,text(a,'id'),now);message='Starter companion recruited';break;
+  case 'companion_starter':state=companions.chooseStarterCombatCompanion(state,text(a,'id'),now,options.earlyStarterChoice===true);message='Starter companion recruited';break;
   case 'companion_recruit':state=companions.recruitEligibleCombatCompanion(state,text(a,'id'),now);message='Companion recruited';break;
   case 'companion_equip':state=companions.equipCombatCompanion(state,text(a,'id'));break;
   case 'companion_unequip':state=companions.unequipCombatCompanion(state);break;

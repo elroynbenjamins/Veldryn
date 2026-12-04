@@ -22,7 +22,7 @@ function load(name){
  mod.filename=file;
  mod.paths=NodeModule._nodeModulePaths(path.dirname(file));
  mod.require=(id)=>{
-  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2'].includes(id))return load(id.slice(2));
+  if(['./boss-v2-preview-locales','./skills-v2-preview','./skills-v2-preview-descriptions','./skill-effects-v2','./server-skill-visual-identity-v2','./party-visual-anchors-v2','./combat-portrait-policy-v2','./combat-replay-cues-v2'].includes(id))return load(id.slice(2));
   throw Error('Unapproved runtime import: '+id);
  };
  // Compile only the two checked-in fixed-id content modules, not app routes.
@@ -197,3 +197,296 @@ assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,shield:0,periodi
 for(const patch of [{atMs:999},{actorId:'enemy'},{encounterId:'other'},{alive:false},{downed:true},{shield:-1},{periodic:[{kind:'dot',expiresAt:NaN}]}])assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,...patch},scope),[]);
 assert.deepEqual(status.projectPersistentVisualsV2({...snapshot,periodic:[{kind:'dot',damageType:'shadow',expiresAt:2000}],modifiers:[],shield:0},scope),['dot']);
 console.log('PASS: 162 exact compiled variant IDs, 18 capstones, 81 passive identities, scoped persistent status snapshots');
+
+
+const cueVisual=load('replay-cue-visuals-v2');
+const cue=(kind,abilityId)=>({kind,abilityId,index:0,atMs:100,actorId:'hero',targetId:'boss'});
+let reactiveCount=0;
+for(const [classId,names] of Object.entries(cueVisual.REACTIVE_VISUAL_NAMES_V2)){
+ for(const name of names){
+  const visual=cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:'+name),classId);
+  assert.equal(visual.label,name);assert.equal(visual.targetId,'hero');assert.equal(visual.shape,'rune');reactiveCount++;
+ }
+}
+assert.equal(reactiveCount,31);
+assert.equal(cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:Second Wind'),'IRONWARDEN'),undefined);
+assert.equal(cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:forged'),'IRONWARDEN'),undefined);
+assert.equal(cueVisual.replayCueVisualV2(cue('capstone','v2:capstone:ironwarden:oathkeeper'),'IRONWARDEN').targetId,'hero');
+assert.equal(cueVisual.replayCueVisualV2(cue('capstone','v2:capstone:ironwarden:oathkeeper'),'BASTION'),undefined);
+for(const [kind,shape] of [['hit','impact'],['miss','mark'],['heal','heal'],['shield','shield']]){
+ assert.equal(cueVisual.replayCueVisualV2(cue(kind,'IW_WARD:v2:0'),'IRONWARDEN').shape,shape);
+}
+const actualPassive=[e(100,'passive_trigger',undefined,{abilityId:'V2_PASSIVE:Last Bastion'})];
+assert.equal(call(actualPassive,100,call(actualPassive,0).cursor).cues[0].kind,'passive');
+console.log('PASS: 31 class-scoped reactive identities, actual event ID, confirmed outcome precedence and capstone guard');
+
+
+const anchors=[{id:'hero',x:.23,y:.5},{id:'boss',x:.77,y:.5}];
+const shot=cueVisual.replayCueVisualV2(cue('hit','WF_SHOT:v2:0'),'WAYFINDER');
+assert.equal(shot.shape,'arrow');
+assert.deepEqual(cueVisual.replayVisualAnchorV2(shot,anchors),{source:anchors[0],target:anchors[1],travel:true});
+const miss=cueVisual.replayCueVisualV2(cue('miss','WF_SHOT:v2:0'),'WAYFINDER');
+assert.equal(cueVisual.replayVisualAnchorV2(miss,anchors).travel,false);
+const passive=cueVisual.replayCueVisualV2(cue('passive','V2_PASSIVE:Last Bastion'),'IRONWARDEN');
+assert.deepEqual(cueVisual.replayVisualAnchorV2(passive,anchors),{source:anchors[0],target:anchors[0],travel:false});
+assert.equal(cueVisual.replayVisualAnchorV2(shot,[anchors[0]]),undefined);
+assert.equal(cueVisual.replayVisualAnchorV2(shot,[...anchors,anchors[0]]),undefined);
+assert.equal(cueVisual.replayVisualAnchorV2(shot,[anchors[0],{...anchors[1],x:NaN}]),undefined);
+console.log('PASS: positioned replay cues, projectile travel, miss and activation placement, invalid anchors');
+
+
+const weapons=load('weapon-effect-pixels-v2');
+assert.equal(Object.keys(weapons.WEAPON_EFFECT_PIXELS_V2).length,7);
+for(const [id,rows] of Object.entries(weapons.WEAPON_EFFECT_PIXELS_V2)){
+ assert.equal(rows.length,9);assert.ok(rows.every(row=>/^[.123]{9}$/.test(row)),id);
+ const runs=weapons.weaponEffectRunsV2(id);
+ assert.ok(runs.length>0&&runs.length<=40);
+ assert.equal(weapons.weaponEffectRunsV2(id),runs);
+ assert.equal(runs.reduce((n,r)=>n+r.width,0),rows.join('').replace(/\./g,'').length);
+}
+assert.equal(weapons.weaponEffectRunsV2('__proto__'),undefined);
+for(const [damageType,element] of [['fire','fire'],['ice','frost'],['nature','nature'],['shadow','shadow'],['arcane',undefined],['physical',undefined],['true',undefined]]){
+ const row=e(100,'damage',10,{damageType});
+ const actual=call([row],100,call([row],0).cursor).cues[0];
+ assert.equal(actual.damageType,damageType);
+ assert.equal(cueVisual.replayCueVisualV2(actual,'WAYFINDER').element,element);
+}
+const invalidType=e(100,'damage',10,{damageType:'lightning'});
+assert.equal(call([invalidType],100,call([invalidType],0).cursor).cues[0].damageType,undefined);
+for(const type of ['miss','heal','shield']){
+ const row=e(100,type,10,{damageType:'fire'});
+ const actual=call([row],100,call([row],0).cursor).cues[0];
+ assert.equal(actual.damageType,undefined);
+ assert.equal(cueVisual.replayCueVisualV2(actual,'WAYFINDER').element,undefined);
+}
+console.log('PASS: cached bounded weapon pixel runs, explicit elemental damage metadata and non-damage isolation');
+
+
+const partyRows=[e(100,'damage',30,{actorId:'boss',targetId:'hero'}),e(110,'heal',20,{actorId:'support',targetId:'hero'}),e(120,'shield',20,{actorId:'support',targetId:'hero'}),e(130,'damage',15,{actorId:'hero',targetId:'boss'}),...Array.from({length:6},(_,i)=>e(140+i,'damage',10,{actorId:'ally',targetId:'boss'}))];
+const partyCall=(cursor,previous,maxCues=4)=>project({encounterId:'party-fixture',actorIds:['hero','boss','ally','support'],focusActorId:'hero',events:partyRows,serverCursorMs:cursor,foreground:true,previous,maxCues});
+assert.deepEqual(partyCall(200,partyCall(0).cursor).cues.map(c=>c.index),[0,1,2,3]);
+assert.deepEqual(partyCall(200,partyCall(0).cursor,1).cues.map(c=>c.index),[2]);
+assert.deepEqual(partyCall(200,partyCall(200,partyCall(0).cursor).cursor).cues,[]);
+console.log('PASS: focused party cue priorities, minimal mode cap and no replay duplication');
+
+
+const soloVisual=load('solo-visual-replay-v2');
+const soloFixture={version:1,encounterId:'qa-solo',revision:'a'.repeat(64),focusActorId:'player',actors:[{id:'player',classId:'IRONWARDEN'},{id:'enemy-1'}],events:[{atMs:10,type:'damage',actorId:'enemy-1',targetId:'player',amount:3,detail:'private'}],durationMs:100};
+const parsed=soloVisual.validateSoloVisualReplayV2(soloFixture,'qa-solo');
+assert.ok(parsed);assert.equal(parsed.events[0].detail,undefined);
+assert.equal(soloVisual.validateSoloVisualReplayV2(soloFixture,'different'),null);
+for(const patch of [{revision:'bad'},{focusActorId:'enemy-1'},{actors:[{id:'player',classId:'IRONWARDEN'},{id:'enemy-2'}]},{events:[{...soloFixture.events[0],targetId:'foreign'}]},{events:[{...soloFixture.events[0],atMs:101}]},{events:[{...soloFixture.events[0],amount:-2}]}])assert.equal(soloVisual.validateSoloVisualReplayV2({...soloFixture,...patch},'qa-solo'),null);
+for(let count=1;count<=4;count++){
+ const fixture={...soloFixture,actors:[soloFixture.actors[0],...Array.from({length:count},(_,i)=>({id:'enemy-'+(i+1)}))]};
+ const validated=soloVisual.validateSoloVisualReplayV2(fixture,'qa-solo');
+ const positions=soloVisual.soloVisualAnchorsV2(validated);
+ assert.equal(positions.length,count+1);
+ assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,count+1);
+ assert.ok(positions.every(a=>a.x>=.1&&a.x<=.9&&a.y>=.1&&a.y<=.9));
+}
+console.log('PASS: bounded solo transport decoder, invalid scope/event rejection and 1–4 enemy layout');
+
+
+const typedFixture={...soloFixture,events:[{...soloFixture.events[0],damageType:'fire'}]};
+assert.equal(soloVisual.validateSoloVisualReplayV2(typedFixture,'qa-solo').events[0].damageType,'fire');
+assert.equal(soloVisual.validateSoloVisualReplayV2({...typedFixture,events:[{...typedFixture.events[0],damageType:'invalid'}]},'qa-solo'),null);
+assert.equal(soloVisual.validateSoloVisualReplayV2({...typedFixture,events:[{...typedFixture.events[0],type:'heal'}]},'qa-solo'),null);
+const partyLayout=load('party-visual-anchors-v2');
+for(let players=1;players<=4;players++)for(let foes=1;foes<=4;foes++){
+ const party=Array.from({length:players},(_,i)=>'p'+i),enemies=Array.from({length:foes},(_,i)=>'e'+i);
+ const positions=partyLayout.partyVisualAnchorsV2(party,enemies);
+ assert.equal(positions.length,players+foes);
+ assert.equal(new Set(positions.map(a=>a.x+':'+a.y)).size,players+foes);
+ assert.deepEqual(positions.map(a=>a.id),[...party,...enemies]);
+ assert.ok(positions.slice(0,players).every(a=>a.y>.5&&a.x>=.1&&a.x<=.9));
+ assert.ok(positions.slice(players).every(a=>a.y<.5&&a.x>=.1&&a.x<=.9));
+ assert.deepEqual(partyLayout.partyVisualAnchorsV2(party,enemies),positions);
+ const stageHeight=partyLayout.partyVisualStageHeightV2(players,foes);
+ const cardHeight=partyLayout.PARTY_CARD_HEIGHT_V2;
+ for(const team of [positions.slice(0,players),positions.slice(players)]){
+  const rows=[...new Set(team.map(a=>a.y))];
+  assert.equal(rows.length,team.length>2?2:1);
+  for(const y of rows){
+   const row=team.filter(a=>a.y===y);
+   assert.ok(row.length<=2);
+   assert.ok(Math.abs(row.reduce((n,a)=>n+a.x,0)/row.length-.5)<1e-9);
+  }
+ }
+ for(const width of [240,280,320,360,400,480]){
+  const cardWidth=partyLayout.partyVisualCardWidthV2(width);
+  assert.ok(cardWidth>=110);
+  const widths=positions.map(a=>partyLayout.partyVisualCardWidthV2(width,foes===1&&a.y<.5));
+  const boxes=positions.map((a,i)=>({l:a.x*width-widths[i]/2,r:a.x*width+widths[i]/2,t:a.y*stageHeight-cardHeight/2,b:a.y*stageHeight+cardHeight/2}));
+  for(const [i,b] of boxes.entries()){
+   assert.ok(b.l>=-1e-6&&b.r<=width+1e-6&&b.t>=-1e-6&&b.b<=stageHeight+1e-6);
+   const point=partyLayout.partyVisualPortraitPointV2(positions[i],width,stageHeight,widths[i]);
+   assert.ok(point.x>b.l&&point.x<b.r&&point.y>b.t&&point.y<b.t+52,'Effect stays centered on portrait header');
+  }
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const a=boxes[i],b=boxes[j];assert.ok(a.r<=b.l||b.r<=a.l||a.b<=b.t||b.b<=a.t,'No overlapping cards');
+  }
+ }
+ for(const a of positions)assert.ok(cueVisual.replayVisualAnchorV2({actorId:party[0],targetId:a.id,shape:'impact'},positions),'Every outer anchor accepts visual cues');
+}
+assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['p']),null);
+assert.equal(partyLayout.partyVisualAnchorsV2([],['e']),null);
+assert.equal(partyLayout.partyVisualAnchorsV2(['p'],['a','b','c','d','e']),null);
+console.log('PASS: explicit damage type transport, 16 stable party layouts and duplicate roster rejection');
+
+assert.deepEqual(soloVisual.soloVisualAnchorsV2(parsed),partyLayout.partyVisualAnchorsV2(['player'],['enemy-1']));
+console.log('PASS: enemies above allies, centered portrait formations');
+
+
+const portraits=load('combat-portrait-policy-v2');
+const portraitSlot={memberId:'member-a',name:'Test Ally',classId:'WAYFINDER',role:'damage',echo:false,profileIconId:'starter:armored-sentinel'};
+const [friendGuild]=portraits.coopPortraitActorsV2([portraitSlot],['member-a'],['member-a']);
+const playerPortrait=portraits.combatPortraitPolicyV2(friendGuild,false,true);
+assert.equal(playerPortrait.kind,'player');assert.equal(playerPortrait.profileIconId,'starter:armored-sentinel');
+assert.equal(playerPortrait.classId,'WAYFINDER');assert.equal(playerPortrait.role,'damage');
+assert.equal(playerPortrait.friend,true);assert.equal(playerPortrait.guildMember,true);assert.equal(playerPortrait.focused,true);
+const [echoPortrait]=portraits.coopPortraitActorsV2([{...portraitSlot,echo:true}],['member-a'],['member-a']);
+assert.equal(echoPortrait.identity.kind,'echo');assert.equal(echoPortrait.identity.profileIconId,portraitSlot.profileIconId);
+const [npcPortrait]=portraits.coopPortraitActorsV2([{...portraitSlot,echo:true,npc:true}],['member-a'],['member-a']);
+assert.equal(npcPortrait.identity.kind,'npc');assert.equal(npcPortrait.identity.profileIconId,undefined);assert.equal(npcPortrait.identity.friend,false);assert.equal(npcPortrait.identity.guildMember,false);
+const enemyPortrait=portraits.combatPortraitPolicyV2(friendGuild,true,true);
+assert.equal(enemyPortrait.kind,'enemy');assert.equal(enemyPortrait.classId,undefined);assert.equal(enemyPortrait.profileIconId,undefined);assert.equal(enemyPortrait.friend,false);assert.equal(enemyPortrait.guildMember,false);assert.equal(enemyPortrait.focused,false);
+const [stranger]=portraits.coopPortraitActorsV2([portraitSlot],['other'],['other']);
+assert.equal(stranger.identity.profileIconId,portraitSlot.profileIconId);assert.equal(stranger.identity.friend,false);assert.equal(stranger.identity.guildMember,false);
+for(const profileIconId of [null,undefined,'__proto__','constructor','toString','class:constructor','https://invalid.test/image']){
+ const [fallback]=portraits.coopPortraitActorsV2([{...portraitSlot,profileIconId}]);
+ assert.equal(fallback.identity.profileIconId,undefined);assert.equal(fallback.classId,'WAYFINDER');
+}
+assert.equal(portraits.coopPortraitActorsV2([portraitSlot,portraitSlot]),null);
+assert.equal(portraits.coopPortraitActorsV2([{...portraitSlot,memberId:undefined}]),null);
+console.log('PASS: shared player, friend, guild, Echo, NPC and enemy portraits; safe class fallback and stable roster identity');
+
+const three=partyLayout.partyVisualAnchorsV2(['tank','damage','support'],['boss']);
+assert.equal(three[0].y,three[1].y);assert.equal(three[2].x,.5);assert.ok(three[2].y>three[0].y);
+const cardState=load('combat-card-state-v2');
+const cardScope={encounterId:'qa-guild-fixture',revision:'guild-fixture-1',actorId:'tank',serverCursorMs:1000};
+const cardSnapshot={encounterId:cardScope.encounterId,revision:cardScope.revision,actorId:'tank',atMs:1000,hp:740,maxHp:1000,shield:180,buffs:['Barrier','Barrier'],debuffs:['Frost'],downed:false};
+const cardView=cardState.projectCombatCardStateV2(cardSnapshot,cardScope);
+assert.equal(cardView.hpRatio,.74);assert.equal(cardView.shieldRatio,.18);assert.deepEqual(cardView.buffs,['Barrier']);
+assert.equal(cardState.projectCombatCardStateV2({...cardSnapshot,hp:0},cardScope).downed,true);
+for(const patch of [{atMs:999},{revision:'other'},{actorId:'other'},{encounterId:'other'},{maxHp:0},{hp:1001},{shield:-1},{buffs:[null]},{debuffs:Array(33).fill('Hex')}])assert.equal(cardState.projectCombatCardStateV2({...cardSnapshot,...patch},cardScope),undefined);
+assert.equal(cardState.projectCombatCardStateV2(undefined,cardScope),undefined);
+console.log('PASS: 96 viewport/roster geometry cases, three-character formation and scoped fixed-size card state');
+
+for(const [kind,amount,expected] of [
+ ['hit',250,'−250'],['critical',1250,'CRIT −1,250'],['heal',120,'+120'],
+ ['shield',180,'Shield +180'],['periodic_damage',9.5,'−9.5'],['periodic_heal',12,'+12'],
+ ['miss',100,'MISS'],['passive',500,undefined],['capstone',500,undefined],['hit',0,undefined],['hit',NaN,undefined]
+])assert.equal(cueVisual.combatFeedbackV2({kind,amount})?.text,expected);
+const feedbackEvent=e(100,'damage',123.5);
+const amountCue=call([feedbackEvent],100,call([feedbackEvent],0).cursor).cues[0];
+assert.equal(amountCue.amount,123.5);assert.equal(cueVisual.replayCueVisualV2(amountCue).feedback.text,'−123.5');
+const dungeonEvents=load('dungeon-replay-events-v2');
+const replayRows=[
+ {atMs:100,type:'cast',actorId:'boss',targetId:'hero',abilityName:'Cast'},
+ {atMs:100,type:'action',actorId:'hero',targetId:'boss',actionKind:'damage',amount:42},
+ {atMs:100,type:'action',actorId:'boss',targetId:'hero',actionKind:'damage',amount:30,outcome:'critical'},
+ {atMs:110,type:'assist',actorId:'hero',targetId:'boss',amount:90},
+ {atMs:120,type:'action',actorId:'boss',targetId:'hero',actionKind:'damage',outcome:'miss',amount:100},
+ {atMs:130,type:'action',actorId:'other',targetId:'hero',actionKind:'damage',amount:10},
+];
+const convert=(index,rows=replayRows)=>dungeonEvents.dungeonReplayEventsV2(rows,index,200,['hero','boss']);
+assert.deepEqual(convert(0),[]);assert.equal(convert(1).length,1);assert.equal(convert(1)[0].amount,42);
+assert.equal(convert(2).length,2);assert.equal(convert(2)[1].critical,true);assert.equal(convert(3).length,2);
+assert.equal(convert(5).length,3);assert.equal(convert(5)[2].type,'miss');assert.equal(convert(5)[2].amount,undefined);
+assert.equal(convert(-1),null);assert.equal(convert(6),null);assert.equal(convert(1,[replayRows[0],{...replayRows[1],atMs:99}]),null);
+const bossWarning=load('combat-boss-warning-v2');
+const warningScope={encounterId:'qa',revision:'r1',serverCursorMs:1000,enemyIds:['boss']};
+const warningInput={encounterId:'qa',revision:'r1',atMs:1000,actorId:'boss',label:'Recorded cast',durationMs:1500,remainingMs:1000,interruptible:true};
+assert.equal(bossWarning.projectCombatBossWarningV2(warningInput,warningScope).remainingMs,1000);
+for(const patch of [{atMs:999},{revision:'r2'},{actorId:'hero'},{encounterId:'other'},{label:''}])assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,...patch},warningScope),undefined);
+assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,remainingMs:2000},warningScope).remainingMs,undefined);
+assert.equal(bossWarning.projectCombatBossWarningV2({...warningInput,interruptible:undefined},warningScope).interruptible,undefined);
+console.log('PASS: confirmed floating amounts, exact replay prefix, scoped boss cast warning and wider lone enemy cards');
+
+const groupReview=load('group-visual-review-v2');
+const groupRevision='c'.repeat(64),groupEncounter='qa-group-'+groupRevision.slice(0,32);
+const groupFixture={version:1,mode:'guild_owned',claimable:false,rewardGranted:false,encounterId:groupEncounter,revision:groupRevision,focusActorId:'ally-1',durationMs:1000,actors:[
+ {id:'ally-1',team:'players',classId:'IRONWARDEN',role:'tank'},
+ {id:'ally-2',team:'players',classId:'RAVAGER',role:'damage'},
+ {id:'ally-3',team:'players',classId:'DAWNKEEPER',role:'support'},
+ {id:'enemy-1',team:'enemies',name:'Test Boss'}
+],events:[{atMs:100,type:'damage',actorId:'ally-2',targetId:'enemy-1',amount:42,detail:'private'}],
+finalStates:['ally-1','ally-2','ally-3','enemy-1'].map(id=>({actorId:id,hp:740,maxHp:1000,shield:20,downed:false}))};
+const groupScope={encounterId:groupEncounter,revision:groupRevision};
+const validatedGroup=groupReview.validateGroupVisualReviewV2(groupFixture,groupScope);
+assert.ok(validatedGroup);assert.equal(validatedGroup.events[0].detail,undefined);
+assert.equal(groupReview.groupVisualFinalStatesV2(validatedGroup,999),undefined);
+assert.equal(groupReview.groupVisualFinalStatesV2(validatedGroup,1000)[0].hp,740);
+const guildPositions=groupReview.groupVisualAnchorsV2(validatedGroup);
+assert.equal(guildPositions[0].y,guildPositions[1].y);assert.equal(guildPositions[2].x,.5);assert.ok(guildPositions[2].y>guildPositions[0].y);
+for(const patch of [{rewardGranted:true},{claimable:true},{revision:'d'.repeat(64)},{focusActorId:'enemy-1'},{actors:[groupFixture.actors[1],groupFixture.actors[0],...groupFixture.actors.slice(2)]},{events:[{...groupFixture.events[0],targetId:'foreign'}]},{events:[{...groupFixture.events[0],atMs:1001}]},{events:[{...groupFixture.events[0],type:'miss'}]},{finalStates:groupFixture.finalStates.map((s,i)=>i===0?{...s,hp:1001}:s)}])assert.equal(groupReview.validateGroupVisualReviewV2({...groupFixture,...patch},groupScope),null);
+const cachedElements=load('elemental-effects-v2');
+for(const id of Object.keys(cachedElements.ELEMENT_PIXEL_ART_V2))for(const frame of [0,1,2]){
+ const runs=cachedElements.pixelRunsV2(id,frame);assert.equal(runs,cachedElements.pixelRunsV2(id,frame));assert.ok(Object.isFrozen(runs));assert.ok(runs.every(Object.isFrozen));
+}
+console.log('PASS: nonpaying group decoder, final-only actor state and immutable 18-frame cache');
+
+const frameRows=groupFixture.finalStates.map(s=>({...s,buffs:['Haste'],debuffs:['Burn']}));
+const sampledFixture={...groupFixture,stateFrames:[{atMs:0,states:frameRows.map(s=>({...s,hp:1000,shield:0,buffs:[],debuffs:[]}))},{atMs:500,states:frameRows},{atMs:1000,states:frameRows}]};
+const sampled=groupReview.validateGroupVisualReviewV2(sampledFixture,groupScope);
+assert.ok(sampled);assert.equal(groupReview.groupVisualSampleV2(sampled,499).atMs,0);
+assert.equal(groupReview.groupVisualSampleV2(sampled,499).states[0].hp,1000);
+assert.equal(groupReview.groupVisualSampleV2(sampled,999).atMs,500);
+assert.equal(groupReview.groupVisualSampleV2(sampled,999).states[0].atMs,500);
+assert.deepEqual(groupReview.groupVisualSampleV2(sampled,999).states[0].debuffs,['Burn']);
+assert.equal(groupReview.groupVisualSampleV2(sampled,1000).atMs,1000);
+assert.equal(groupReview.groupVisualSampleV2(sampled,1001),undefined);
+for(const stateFrames of [[],[{atMs:1,states:frameRows}],sampledFixture.stateFrames.slice(0,2),[sampledFixture.stateFrames[0],sampledFixture.stateFrames[0],sampledFixture.stateFrames[2]],[sampledFixture.stateFrames[0],{atMs:1000,states:frameRows.map((s,i)=>i===0?{...s,hp:1}:s)}]])assert.equal(groupReview.validateGroupVisualReviewV2({...sampledFixture,stateFrames},groupScope),null);
+const portraitsBinding={...groupScope,members:[{actorId:'ally-1',name:'My tank',profileIconId:'starter:armored-sentinel',friend:true,guildMember:true}]};
+const boundOwned=groupReview.attachGroupPortraitsV2(sampled,portraitsBinding);
+assert.equal(boundOwned[0].identity.profileIconId,'starter:armored-sentinel');assert.equal(boundOwned[0].classId,'IRONWARDEN');assert.equal(boundOwned[0].role,'tank');assert.equal(boundOwned[0].identity.friend,false);
+const boundParty=groupReview.attachGroupPortraitsV2({...sampled,mode:'party_event'},portraitsBinding);
+assert.equal(boundParty[0].identity.friend,true);assert.equal(boundParty[0].identity.guildMember,true);
+assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,revision:'wrong'}),sampled.actors);
+assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,members:[portraitsBinding.members[0],portraitsBinding.members[0]]}),sampled.actors);
+assert.equal(groupReview.attachGroupPortraitsV2(sampled,{...portraitsBinding,members:[{...portraitsBinding.members[0],actorId:'enemy-1'}]}),sampled.actors);
+console.log('PASS: recorded sampled health and status timestamps, malformed timeline rejection and scoped cosmetic binding');
+
+const timelineModule=load('combat-replay-cues-v2');
+const testEvents=Array.from({length:5000},(_,i)=>({atMs:Math.floor(i/3)*100,type:'damage',actorId:'hero',targetId:'boss',amount:i+1}));
+const preparedTimeline=timelineModule.prepareReplayTimelineV2(testEvents);
+assert.ok(preparedTimeline&&Object.isFrozen(preparedTimeline)&&preparedTimeline.every(Object.isFrozen));
+const cueInput={encounterId:'qa-perf',actorIds:['hero','boss'],foreground:true,focusActorId:'hero'};
+let prevA,prevB;
+for(const t of [0,100,200,500,500,1200,30000,166600,100,200]){
+ const slow=timelineModule.projectReplayCuesV2({...cueInput,events:testEvents,serverCursorMs:t,previous:prevA});
+ const fast=timelineModule.projectReplayCuesV2({...cueInput,events:preparedTimeline,serverCursorMs:t,previous:prevB});
+ assert.deepEqual(fast,slow);prevA=slow.cursor;prevB=fast.cursor;
+}
+testEvents[0].atMs=99999;assert.equal(preparedTimeline[0].atMs,0);
+assert.equal(timelineModule.prepareReplayTimelineV2(testEvents),null);
+assert.equal(timelineModule.prepareReplayTimelineV2(Array(5001).fill({atMs:0,type:'miss'})),null);
+const formationPolicy=load('party-visual-anchors-v2');
+for(let a=1;a<=4;a++)for(let b=1;b<=4;b++){
+ const players=Array.from({length:a},(_,i)=>'p'+i),enemies=Array.from({length:b},(_,i)=>'e'+i);
+ const ids=[...players,...enemies],anchors=formationPolicy.partyVisualAnchorsV2(players,enemies);
+ assert.deepEqual(formationPolicy.validatePartyVisualAnchorsV2(anchors,ids),anchors);
+ assert.equal(formationPolicy.validatePartyVisualAnchorsV2(anchors.map((v,i)=>i===0?{...v,x:0}:v),ids),null);
+ assert.equal(formationPolicy.validatePartyVisualAnchorsV2(anchors.map((v,i)=>i===0?{...v,id:ids[1]}:v),ids),null);
+}
+console.log('PASS: prepared replay parity across 5000 rows, rewind, duplicate ticks, immutable timeline and 16 canonical formations');
+
+const dungeonPreparedModule=load('dungeon-replay-events-v2');
+const denseRows=Array.from({length:5000},(_,i)=>({atMs:Math.floor(i/4)*100,type:i%5===0?'cast':'action',actorId:'hero',targetId:'boss',actionKind:'damage',amount:i+1}));
+const dungeonPrepared=dungeonPreparedModule.prepareDungeonTimelineV2(denseRows,125000,['hero','boss']);
+assert.ok(dungeonPrepared);assert.equal(dungeonPrepared.events.length,4000);
+assert.equal(timelineModule.prepareReplayTimelineV2(dungeonPrepared.events),dungeonPrepared.events);
+let prefixCursor,boundCursor;
+for(const i of [0,1,2,3,4,5,6,7,10,499,1000,4999,0,1,2]){
+ const oldPrefix=dungeonPreparedModule.dungeonReplayEventsV2(denseRows,i,125000,['hero','boss']);
+ assert.equal(JSON.stringify(dungeonPrepared.events.slice(0,dungeonPrepared.visibleCounts[i])),JSON.stringify(oldPrefix));
+ const base={...cueInput,serverCursorMs:denseRows[i].atMs};
+ const prefix=timelineModule.projectReplayCuesV2({...base,events:oldPrefix,previous:prefixCursor});
+ const bounded=timelineModule.projectReplayCuesV2({...base,events:dungeonPrepared.events,visibleEventCount:dungeonPrepared.visibleCounts[i],previous:boundCursor});
+ assert.deepEqual(bounded,prefix);
+ prefixCursor=prefix.cursor;boundCursor=bounded.cursor;
+}
+assert.equal(timelineModule.projectReplayCuesV2({...cueInput,events:dungeonPrepared.events,visibleEventCount:4001,serverCursorMs:0}).cursor,null);
+assert.equal(dungeonPreparedModule.prepareDungeonTimelineV2([{...denseRows[0],atMs:100},denseRows[1]],125000,['hero','boss']),null);
+assert.equal(groupReview.validateGroupVisualReviewV2({...groupFixture,actors:groupFixture.actors.map((a,i)=>i===0?{...a,classId:'RAVAGER'}:a)},groupScope),null);
+console.log('PASS: prepared dungeon cue-index parity and class-role identity fence');

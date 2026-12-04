@@ -119,7 +119,7 @@ async function main(){
  assert.equal(view.status,200);
  assert.equal((await view.json() as {state:GameState}).state.quests.find(q=>q.questId==='QST_003')?.status,'complete');
  assert.equal(state.quests.find(q=>q.questId==='QST_003')?.status,'active','GET must not mutate persisted state');
- const claimBody={command:{type:'quest_claim',args:{id:'QST_003'}},requestId:'ironwood-story-claim',expectedVersion:version};
+ const claimBody={command:{type:'quest',args:{id:'QST_003'}},requestId:'ironwood-story-claim',expectedVersion:version};
  const claimStory=()=>storyHandle(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice'},body:JSON.stringify(claimBody)}));
  const storyGold=state.character!.gold,storyCommits=commits;
  assert.equal((await claimStory()).status,200);

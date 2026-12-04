@@ -51,7 +51,7 @@ export function projectGroupVisualReviewV2(input:CombatInput,result:CombatResult
  if(frames!==undefined&&(!Array.isArray(frames)||frames.length<1||frames.length>MAX_VISUAL_FRAMES_V2))return fail();
  const stateFrames=frames===undefined?undefined:frames.map((frame,i)=>{
   if(!frame||!Array.isArray(frame.states)||!int(frame.atMs)||frame.atMs>result.durationMs||(i===0?frame.atMs!==0:frame.atMs<=frames[i-1].atMs)||frame.states.length!==definitions.length)return fail();
-  return {atMs:frame.atMs,states:frame.states.map((s,j)=>{
+  return {atMs:frame.atMs,states:frame.states.map((s:any,j:number)=>{
    if(!s||s.actorId!==definitions[j].id||s.maxHp!==definitions[j].stats.maxHp||!finite(s.hp)||s.hp>s.maxHp||!finite(s.shield)||typeof s.downed!=='boolean'||![s.buffs,s.debuffs].every(xs=>Array.isArray(xs)&&xs.length<=32&&xs.every(x=>typeof x==='string'&&x.length>0&&x.length<=80)))return fail();
    return {actorId:actors[j].id,hp:s.hp,maxHp:s.maxHp,shield:s.shield,downed:s.downed,buffs:[...s.buffs],debuffs:[...s.debuffs]};
   })};
@@ -59,7 +59,7 @@ export function projectGroupVisualReviewV2(input:CombatInput,result:CombatResult
  if(stateFrames){
   if(!stateFrames.length||stateFrames.length>MAX_VISUAL_FRAMES_V2||stateFrames[stateFrames.length-1].atMs!==result.durationMs)return fail();
   const terminal=stateFrames[stateFrames.length-1].states;
-  if(terminal.some((s,i)=>s.hp!==finalStates[i].hp||s.maxHp!==finalStates[i].maxHp||s.shield!==finalStates[i].shield||s.downed!==finalStates[i].downed))return fail();
+  if(terminal.some((s:any,i:number)=>s.hp!==finalStates[i].hp||s.maxHp!==finalStates[i].maxHp||s.shield!==finalStates[i].shield||s.downed!==finalStates[i].downed))return fail();
  }
  const eventChunks:string[]=[];
  for(let i=0;i<events.length;i+=256)eventChunks.push(enemyV2SnapshotDigest(events.slice(i,i+256)));

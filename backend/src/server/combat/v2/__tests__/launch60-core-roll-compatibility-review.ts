@@ -1,4 +1,4 @@
-import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2,EFFECT_GEMS_REVIEW_V2} from '../../../equipment/gems/gem-catalog-v2-review';
+import {SIMPLIFIED_STAT_GEMS_V2,SIMPLIFIED_GEM_POLICY_V2,EFFECT_GEMS_REVIEW_V2,simplifiedGemPresentationReviewV2} from '../../../equipment/gems/gem-catalog-v2-review';
 import type {SimplifiedCoreGemSourceQA} from '../simplified-core-gem-sources';
 import {reviewSimplifiedRatingInputsQA} from '../role-rating-candidate-review';
 /** Test-only generated equipment compatibility. Do not mount in gameplay. */
@@ -243,6 +243,23 @@ assert.equal(simplifiedCases+simplifiedBlocked,84*2*9);
 assert(simplifiedRareCases>0);
 assert.equal(simplifiedGemCases,64*10*2*2);
 assert.equal(effectSocketCases,20);
+const gemPresentation=simplifiedGemPresentationReviewV2();
+assert.equal(gemPresentation.statGems.length,10);
+assert.equal(gemPresentation.effectGems.length,20);
+assert.equal(new Set(gemPresentation.statGems.map(g=>g.label)).size,10);
+assert.deepEqual(gemPresentation.retiredStatFamilies,['stat_elusive','stat_resolute']);
+for(const g of gemPresentation.statGems)assert.deepEqual(g.values,SIMPLIFIED_STAT_GEMS_V2.find(d=>d.familyId===g.familyId)!.values);
+for(const g of gemPresentation.effectGems){
+ const source=EFFECT_GEMS_REVIEW_V2.find(d=>d.familyId===g.familyId)!;
+ assert.deepEqual(g.values,source.values);
+ assert.equal(g.durationMs,source.durationMs??null);
+ assert.equal(g.triggerCooldownMs,source.triggerCooldownMs??null);
+ assert.deepEqual(g.resonance.map(r=>r.copies),[2,3]);
+ assert.ok(!/\b(Haste|Potency)\b/.test([g.description,...g.resonance.map(r=>r.text)].join(' ')));
+}
+assert.equal(gemPresentation.releaseEnabled,false);
+assert.ok(gemPresentation.effectGems.find(g=>g.familyId==='effect_bulwark')!.limitations.length);
+
 console.log(JSON.stringify({releaseEnabled:false,policy:'eq2-core-roll-candidate-v1',exactItems:rows.length,cases:examples.length,compiledCases,innateBlockedCases,negativeCases,slotCompatibleCases:examples.filter((e:typeof examples[number])=>e.slotCompatible).length,slotRejectedCases:examples.filter((e:typeof examples[number])=>!e.slotCompatible).length,
  currentFixtureDifferences:{commonAffixCount:{matrix:0,core:1},rareMultiplier:{matrix:1.05,core:V2_SERVER_RARITY_BASE_MULTIPLIER.rare},quality75Multiplier:coreQualityMultiplier(75)},
  simplified:{effectSocketCases,gemCases:simplifiedGemCases,cases:simplifiedCases,rareCases:simplifiedRareCases,blockedCases:simplifiedBlocked,affixes:SIMPLIFIED_CORE_AFFIXES.map(a=>a.id),releaseEnabled:false,scope:'source-linked T5 ordinary and blueprint templates; fixed innates only, no set activation'},rows,limits:'QA-only affix compiler with synthetic custody; no persisted assembly claim, actual equip authority, or full encounter. Only explicit slot/unit-compatible fixed innates compile; unresolved authored innate items fail closed. Generic slot policy unchanged.'},null,2));

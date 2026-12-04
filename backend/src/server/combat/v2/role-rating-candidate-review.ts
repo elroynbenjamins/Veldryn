@@ -3,8 +3,9 @@
  * reference index nor an equal delta proves equivalent encounter power.
  * Do not use for matchmaking, entry requirements, rewards or live UI.
  */
-import type {CombatStats,CombatV2EquipmentEffects} from '../types';
+import type {CombatStats,CombatV2EquipmentEffects,CombatantDefinition} from '../types';
 import {CLASS_ROLES_V2,type ClassIdV2} from './build-contract';
+import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './equipment-affixes';
 export const ROLE_RATING_REVIEW_VERSION='eq2-role-normalized-stat-index-review-v1' as const;
 const keys=['maxHp','attackPower','healingPower','defense','accuracy','evasion','critChance','critMultiplier','haste'] as const satisfies readonly (keyof CombatStats)[];
 type Role=typeof CLASS_ROLES_V2[ClassIdV2];
@@ -66,4 +67,26 @@ export function summarizeRoleRatingTrialsQA(trials:readonly RatingTrialQA[]){
  });
  return {version:ROLE_RATING_REVIEW_VERSION,comparisons:trials.length,cells,coverage:{classes:new Set(trials.map(t=>t.classId)).size,classSpecs:new Set(trials.map(t=>t.classId+'|'+t.spec)).size,bosses:new Set(trials.map(t=>t.boss)).size},scope:'MATCHED_ROLE_RATING_HYPOTHESES_ONLY' as const,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const,
  limitations:['synthetic_gear','no_cross_role_equal_power_claim','advanced_effects_not_priced','conditional_traits_and_skill_utility_not_priced','directional_agreement_not_causal_validation'] as const};
+}
+
+/** Canonical stat inputs for later CP calibration. No guessed CP weights,
+ * no independent valuation of derived evasion/healing lanes, no migration.
+ * Accuracy is the additional hit-chance bonus; innate class rating remains
+ * in the trained reference, not a second equipment bonus. */
+export function reviewSimplifiedRatingInputsQA(actor:CombatantDefinition){
+ if(process.env.NODE_ENV==='production'||actor.team!=='players'||!actor.id.startsWith('QA_PLAYER_')||!actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!actor.tags.includes('combat-v2-affixes-applied'))return fail('simplified_scope');
+ const t=actor.combatV2?.simplifiedStatTotalsQA,e=actor.combatV2?.equipmentEffects;
+ if(!t||!e||!finite(t.speed)||!finite(t.abilityPower)||t.speed<0||t.speed>1||t.abilityPower<0||t.abilityPower>1)return fail('simplified_totals');
+ validate(actor.stats);
+ const speed=simplifiedSpeedProjectionQA(t.speed);
+ if(Math.abs(e.evasionPp-speed.evasionPp)>1e-6||Math.abs((e.abilityDamagePct??0)-t.abilityPower)>1e-6||Math.abs((e.forgeHealingPowerPct??0)-t.abilityPower)>1e-6||
+  e.hexPotencyPct!==0||e.shieldStrengthPct!==0||(e.tenacityPp??0)!==0)return fail('simplified_projection_mismatch');
+ const values={maxHp:actor.stats.maxHp,attack:actor.stats.attackPower,defense:actor.stats.defense,
+  critRate:actor.stats.critChance,critDamage:actor.stats.critMultiplier,accuracy:e.accuracyPp,
+  ward:e.wardPp,penetration:e.penetrationPp,speed:speed.haste,abilityPower:t.abilityPower};
+ if(Object.values(values).some(v=>!finite(v)||v<0)||[values.accuracy,values.ward,values.penetration].some(v=>v>1))return fail('simplified_invalid_stat');
+ return {version:'eq2-simplified-rating-inputs-v2' as const,values,
+  sourceEvidence:{nominalSpeed:t.speed,skillSpeed:actor.combatV2?.simplifiedSkillSpeedQA??0},
+  limitations:['accuracy_is_bonus_not_universal_hit_chance','intrinsic_class_and_skill_output_requires_trained_reference','conditional_effects_and_gems_not_priced','no_approved_weights'] as const,
+  cp:null,cpApproved:false as const,canGateContent:false as const,releaseEnabled:false as const};
 }

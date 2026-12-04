@@ -255,9 +255,10 @@ function modifiersFor(verified:VerifiedCharacterV2,selected:BuildSelectionV2):Mu
   return out;
 }
 /** Construct an immutable encounter-ready actor with server-owned effects. */
-export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSkillBuildV2,choiceElementalVariants=false):CombatantDefinition {
+export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSkillBuildV2,choiceElementalVariants=false,simplifiedStatPolicyQA=false):CombatantDefinition {
   if(!serverEnabled)return input.actor;
   const {actor,verified,selected}=input;
+  if(simplifiedStatPolicyQA&&(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!actor.tags?.includes('combat-v2-class-base-only')))throw Error('simplified_skill_qa_scope');
   if(actor.team!=='players'||actor.classId!==CLASS_NAMES_V2[verified.classId]&&actor.classId!==verified.classId
     ||actor.level!==verified.level||actor.role!==CLASS_ROLES_V2[verified.classId])
     throw Error('combat_v2_actor_snapshot_mismatch');
@@ -266,6 +267,12 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
   if(!buildMayAffectCombatV2(serverEnabled,validation))
     throw Error('combat_v2_invalid_build:'+validation.issues.map(x=>x.code).join(','));
   const mods=modifiersFor(verified,selected);
+  // Explicit candidate conversion for permanent skill-tree bonuses only.
+  // 14 historical evasion rating -> 1% nominal Speed, subject to balance
+  // review. Authored, scoped damage/heal/shield coefficients are class
+  // identity, not generic Ability Power, and remain exactly as authored.
+  const skillSpeed=simplifiedStatPolicyQA?Math.round((mods.haste+mods.evasion/1400)*100000)/100000:0;
+  if(simplifiedStatPolicyQA&&(!Number.isFinite(skillSpeed)||skillSpeed<0||skillSpeed>1))throw Error('simplified_skill_qa_speed');
   const abilities:AbilityDefinition[]=selected.activeSkills.map(slot=>{
     const record=SKILL_IDENTITIES_V2.find(s=>s.id===slot.skillId&&s.classId===verified.classId);
     if(!record)throw Error('combat_v2_unknown_skill');
@@ -306,6 +313,7 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
   return {...actor,
     combatV2:{version:2,resource:RESOURCE_BY_CLASS_V2[verified.classId],specializationId:selected.specializationId!,
       passiveRanks:{...selected.talentRanks},
+      ...(simplifiedStatPolicyQA?{simplifiedSkillSpeedQA:skillSpeed}:{}),
       ...(selected.capstoneId?{capstoneId:selected.capstoneId}:{})},
     tags:[...new Set([...(actor.tags??[]),'combat-v2'])],
     stats:{
@@ -314,10 +322,10 @@ export function compileServerSkillBuildV2(serverEnabled:boolean,input:VerifiedSk
       defense:round(s.defense*(1+finite(mods.defense,-.1,.2))),
       healingPower:round(s.healingPower*(1+finite(mods.healingPower,-.1,.15))),
       accuracy:round(s.accuracy+finite(mods.accuracy,-200,200)),
-      evasion:round(s.evasion+finite(mods.evasion,-200,200)),
+      evasion:round(s.evasion+(simplifiedStatPolicyQA?0:finite(mods.evasion,-200,200))),
       critChance:finite(s.critChance+mods.critChance,0,.75),
       critMultiplier:finite(s.critMultiplier+mods.critMultiplier,1,3),
-      haste:finite(s.haste+mods.haste,-.1,.55),
+      haste:finite(s.haste+(simplifiedStatPolicyQA?0:mods.haste),-.1,.55),
     },
     abilities,
   };

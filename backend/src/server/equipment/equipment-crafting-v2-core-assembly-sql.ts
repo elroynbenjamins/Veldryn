@@ -6,7 +6,7 @@ import {createHmac} from 'node:crypto';
 import {professionLevelFromXpV2} from '../progression/v2/character-progression';
 import {lockOwner} from './equipment-crafting-v2-training-sql';
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue,type CoreContract} from './equipment-crafting-v2-core-catalogue';
-import {CORE_ROLL_VERSION,previewCoreRoll,coreRollCandidateConsistent,type CoreRollCandidate} from './equipment-crafting-v2-core-roll-policy';
+import {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION,previewCoreRoll,coreRollCandidateConsistent,type CoreRollCandidate,previewSimplifiedCoreRoll,simplifiedCoreRollCandidateConsistent,type SimplifiedCoreRollCandidate} from './equipment-crafting-v2-core-roll-policy';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
 import type {StarterSqlDatabase} from './equipment-crafting-v2-starter-material-sql-adapter';
 export const CORE_ASSEMBLY_RELEASED=false as const;
@@ -16,11 +16,11 @@ const int=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&
 const one=(rows:unknown[],reason:string)=>{if(rows.length!==1)fail(reason);};
 const xpColumn=(p:string)=>p==='smithing'?'smithing_xp':p==='tailoring'?'tailoring_xp':fail('invalid_profession');
 export type Job={accountId:string;characterId:string;requestId:string;contract:CoreContract;startedAtMs:number;finishesAtMs:number;entropyKeyDigest:string};
-export type Result={candidateId:string;ownerCharacterId:string;roll:CoreRollCandidate;baseStats:{attack:number;defense:number;hp:number};innate:CoreContract['template']['innate'];xpAwarded:number;mayMint:false;mayEquip:false};
+export type Result={candidateId:string;ownerCharacterId:string;roll:CoreRollCandidate|SimplifiedCoreRollCandidate;baseStats:{attack:number;defense:number;hp:number};innate:CoreContract['template']['innate'];xpAwarded:number;mayMint:false;mayEquip:false};
 type Row={job_text:string;job_digest:string;status:'reserved'|'completed';result_text:string|null};
 function verifyJob(row:Row,p:StarterPrincipal,requestId:string){
  const j=JSON.parse(row.job_text) as Job;
- if(coreDigest(j)!==row.job_digest||j.accountId!==p.accountId||j.characterId!==p.characterId||j.requestId!==requestId||j.contract.version!==CORE_ASSEMBLY_VERSION||j.contract.rollVersion!==CORE_ROLL_VERSION)fail('invalid_accepted_contract');
+ if(coreDigest(j)!==row.job_digest||j.accountId!==p.accountId||j.characterId!==p.characterId||j.requestId!==requestId||j.contract.version!==CORE_ASSEMBLY_VERSION||(j.contract.rollVersion!==CORE_ROLL_VERSION&&j.contract.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION))fail('invalid_accepted_contract');
  return j;
 }
 function validateRequest(p:StarterPrincipal,requestId:string,now:number,key:string){
@@ -30,7 +30,7 @@ export function deterministicDraw(key:string,j:Job){
  // Uniform rejection sampling, bound to accepted account/character/job and
  // both contract hashes. Roll retries cannot change the accepted stream.
  let counter=0;
- const domain=JSON.stringify(['eq2-core-assembly-roll-v1',j.accountId,j.characterId,j.requestId,j.contract.identity,j.startedAtMs]);
+ const domain=JSON.stringify([j.contract.rollVersion===SIMPLIFIED_CORE_ROLL_VERSION?'eq2-core-assembly-roll-v2':'eq2-core-assembly-roll-v1',j.accountId,j.characterId,j.requestId,j.contract.identity,j.startedAtMs]);
  return (max:number)=>{
   if(!Number.isSafeInteger(max)||max<1||max>4294967296)return fail('invalid_rng_bound');
   const ceiling=Math.floor(4294967296/max)*max;
@@ -44,8 +44,10 @@ export function deterministicDraw(key:string,j:Job){
 /** Exact shared QA roll; no gear mint or equip authority. */
 export function deriveCoreAssemblyResult(serviceKey:string,job:Job):Result{
  const p=job,requestId=job.requestId;
-  const c=job.contract,t=c.terms,roll=previewCoreRoll(c.identity,deterministicDraw(serviceKey,job));
-  if(!coreRollCandidateConsistent(roll,c.identity))fail('invalid_roll');
+  const c=job.contract,t=c.terms;
+  if(c.rollVersion!==CORE_ROLL_VERSION&&c.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION)fail('invalid_roll_version');
+  const roll=c.rollVersion===SIMPLIFIED_CORE_ROLL_VERSION?previewSimplifiedCoreRoll(c.identity,deterministicDraw(serviceKey,job)):previewCoreRoll(c.identity,deterministicDraw(serviceKey,job));
+  if(!(roll.version===SIMPLIFIED_CORE_ROLL_VERSION?simplifiedCoreRollCandidateConsistent(roll,c.identity):coreRollCandidateConsistent(roll,c.identity)))fail('invalid_roll');
   const round=(n:number)=>Math.round(n*100)/100;
   const result:Result={candidateId:'qa:'+coreDigest([p.accountId,p.characterId,requestId]),ownerCharacterId:p.characterId,roll,
    baseStats:{attack:round(c.template.baseStats.attack*roll.baseStatMultiplier),defense:round(c.template.baseStats.defense*roll.baseStatMultiplier),hp:round(c.template.baseStats.hp*roll.baseStatMultiplier)},innate:c.template.innate,xpAwarded:t.xp,mayMint:false,mayEquip:false};
@@ -61,7 +63,7 @@ export async function reserveCoreAssemblyQA(db:StarterSqlDatabase,catalogue:Core
   const contract=catalogue.lookup(request.recipeId);
   if(!contract)return fail('unknown_recipe');
   const t=contract.terms,column=xpColumn(t.profession);
-  if(t.recipeId!==request.recipeId||contract.version!==CORE_ASSEMBLY_VERSION||contract.rollVersion!==CORE_ROLL_VERSION)fail('invalid_contract');
+  if(t.recipeId!==request.recipeId||contract.version!==CORE_ASSEMBLY_VERSION||(contract.rollVersion!==CORE_ROLL_VERSION&&contract.rollVersion!==SIMPLIFIED_CORE_ROLL_VERSION))fail('invalid_contract');
   const wallet=(await sql.query<{skill_xp:string}>('select '+column+'::text as skill_xp from eq2_starter_qa.training_wallets where character_id=$1 for update',[p.characterId])).rows[0];
   if(!wallet||professionLevelFromXpV2(Number(wallet.skill_xp))<t.professionLevel)fail('profession_level');
   if(t.blueprintId){

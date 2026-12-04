@@ -10,7 +10,7 @@ const build='../.equipment-v2-foundation-build/backend/src/server/';
 const {coreDigest,loadDisabledCoreCatalogue}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
 const {reserveCoreAssemblyQA,claimCoreAssemblyQA}=require(build+'equipment/equipment-crafting-v2-core-assembly-sql.js');
 const {CORE_COMBAT_MATERIAL_IDS,applyCoreCombatMaterialGrantQA}=require(build+'equipment/equipment-crafting-v2-core-combat-materials.js');
-const {coreRollCandidateConsistent}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
+const {CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION,coreRollCandidateConsistent,simplifiedCoreRollCandidateConsistent,SIMPLIFIED_CORE_AFFIXES}=require(build+'equipment/equipment-crafting-v2-core-roll-policy.js');
 const {TRAINING_RECIPES,SMITHING_PROCESSING_RECIPES,ASTERFALL_COMPONENT_PROCESSING,REGIONAL_COMPONENT_PROCESSING,processingRecipe}=require(build+'equipment/equipment-crafting-v2-training-catalogue.js');
 const {reserveTrainingPilot,claimTrainingPilot}=require(build+'equipment/equipment-crafting-v2-training-sql.js');
 const {TRAINING_GATHER_SOURCES,beginTrainingGather,claimTrainingGather}=require(build+'equipment/equipment-crafting-v2-training-gathering.js');
@@ -21,7 +21,9 @@ const [stagePath,templatePath,billsPath,reportPath]=process.argv.slice(2);
 assert(reportPath);
 const stageText=readFileSync(stagePath,'utf8'),templateText=readFileSync(templatePath,'utf8');
 const stage=JSON.parse(stageText),templates=JSON.parse(templateText),bills=JSON.parse(readFileSync(billsPath,'utf8'));
-const expected={recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest};
+const rollVersion=process.env.EQ2_TEST_ROLL_POLICY??CORE_ROLL_VERSION;
+assert([CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION].includes(rollVersion));
+const expected={recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest,rollVersion};
 const catalogue=loadDisabledCoreCatalogue(stageText,templateText,expected);
 assert.equal(catalogue.count,469);
 const root=join(__dirname,'../..'),read=p=>JSON.parse(readFileSync(join(root,p),'utf8'));
@@ -190,7 +192,12 @@ async function main(){
    assert.equal(accepted.replayed,false);assert.equal(accepted.finishesAtMs,clock+t.seconds*1000);
    const c=await claimCoreAssemblyQA(db,p,requestId,accepted.finishesAtMs,key);
    assert.equal(c.replayed,false);assert.equal(c.result.ownerCharacterId,p.characterId);assert(!c.result.mayMint&&!c.result.mayEquip);
-   assert(coreRollCandidateConsistent(c.result.roll,catalogue.lookup(t.recipeId).identity));
+   assert.equal(c.result.roll.version,rollVersion);
+   const identity=catalogue.lookup(t.recipeId).identity;
+   assert((rollVersion===SIMPLIFIED_CORE_ROLL_VERSION?simplifiedCoreRollCandidateConsistent:coreRollCandidateConsistent)(c.result.roll,identity));
+   if(rollVersion===SIMPLIFIED_CORE_ROLL_VERSION)assert(c.result.roll.affixes.every(a=>SIMPLIFIED_CORE_AFFIXES.some(d=>d.id===a.id)));
+   const replay=await claimCoreAssemblyQA(db,p,requestId,accepted.finishesAtMs+1,key);
+   assert.equal(replay.replayed,true);assert.deepEqual(replay.result,c.result);
    assert.equal(c.result.xpAwarded,t.xp);assert.equal(c.result.roll.tier,t.tier);
    gold-=t.gold;if(t.profession==='smithing')smith+=t.xp;else tailor+=t.xp;
    outcomes.push(c.result.candidateId);clock=accepted.finishesAtMs+1;
@@ -201,7 +208,9 @@ async function main(){
   assert.deepEqual(wallet,{gold:String(gold),smithing_xp:String(smith),tailoring_xp:String(tailor)});
   assert.equal(Number((await db.query('select count(*)::text as n from eq2_starter_qa.core_assembly_results where account_id=$1',[p.accountId])).rows[0].n),469);
   for(const id of stage.dungeonExclusiveIds)assert.equal(catalogue.lookup(id+'_FOUNDATION_REVIEW'),undefined);
-  console.log('PASS: all 469 actual generated recipes reserved and claimed with synthetic stock; exact Gold/material/XP reconciliation and 29 dungeon exclusions');
+  report.verifiedAssembly={rollVersion,cases:outcomes.length,immutableReplay:true,dungeonExcluded:stage.dungeonExclusiveIds.length};
+  writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
+  console.log('PASS: all 469 actual generated recipes reserved, claimed and replayed under '+rollVersion+'; exact Gold/material/XP reconciliation and 29 dungeon exclusions');
  }finally{await db.close();rmSync(dir,{recursive:true,force:true});}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

@@ -6,7 +6,8 @@
  * Both simulations must bind to the same privately verified frozen event
  * and equipped-copy revisions; any replay divergence fails closed.
  */
-import type {CombatInput} from '../combat/types';
+import {projectGroupVisualReviewV2} from '../combat/v2/group-visual-replay-review';
+import type {CombatInput,CombatResult} from '../combat/types';
 import type {VerifiedV2EquipmentEffectSource} from
  '../combat/v2/equipment-trait-engine-authority';
 import {enemyV2SnapshotDigest} from '../combat/v2/enemy-engine-authority';
@@ -47,12 +48,13 @@ export function isIntactIssuedPartyReviewV96(replay:unknown):boolean{
 
 /** No HTTP/Edge handler calls this. The injected callback is a QA contract,
  * not a real independently authenticated DB witness. */
-export function reviewFrozenPartyEventReplayV96(input:{
+type PartyReplayInputV96={
  readonly witness:FrozenPartyEventV92Witness;
  readonly combat:CombatInput;
  readonly sources:readonly VerifiedV2EquipmentEffectSource[];
  readonly ports:VerifiedPartyEventV92Ports;
-},qaEnabled=false):NonpayingPartyEventReplayV96 {
+};
+function executePartyReplayV96(input:PartyReplayInputV96,qaEnabled:boolean):{review:NonpayingPartyEventReplayV96;result:CombatResult}{
  if(!qaEnabled||PARTY_EVENT_REPLAY_V96_RELEASED||
    process.env.NODE_ENV==='production')
   throw Error('party_event_v96_unreleased');
@@ -84,5 +86,17 @@ export function reviewFrozenPartyEventReplayV96(input:{
   sourceDigest:frozenDigest,audit:firstAudit,
  };
  issuedReplayDigests.set(replay,enemyV2SnapshotDigest(replay));
- return replay;
+ return {review:replay,result:first};
+}
+export function reviewFrozenPartyEventReplayV96(input:PartyReplayInputV96,qaEnabled=false):NonpayingPartyEventReplayV96{
+ return executePartyReplayV96(input,qaEnabled).review;
+}
+/** Separate visual QA read: exactly the same two verified simulations.
+ * No changes to the V96 issued review envelope or V97 ledger digest. */
+export function reviewPartyEventVisualReplayV2(input:PartyReplayInputV96,focusAccountId:string,qaEnabled=false){
+ if(!qaEnabled||process.env.NODE_ENV==='production')throw Error('party_event_visual_review_disabled');
+ const index=input.witness.roster.findIndex(row=>row.accountId===focusAccountId);
+ if(index<0)throw Error('party_event_visual_viewer_not_in_roster');
+ const {result}=executePartyReplayV96(input,true);
+ return projectGroupVisualReviewV2(input.combat,result,index,'party_event',true);
 }

@@ -3,6 +3,21 @@
 -- Initial vertical slice: free guide, first three canonical routes and practice.
 -- No companion/team, survey, camp, resource, gold or elite reward is authorized.
 begin;
+-- Project readiness from database time without freeing the XP slot or
+-- asserting a payout. The claim transaction still rechecks the deadline.
+create or replace function public.scouting_starter_snapshot_review_v1(p_account_id uuid,p_character_id uuid)
+returns jsonb language sql stable security invoker set search_path=pg_catalog,public,pg_temp as $
+ select jsonb_set(public.scouting_snapshot_server_v1(p_account_id,p_character_id),'{assignments}',
+  coalesce((select jsonb_agg(jsonb_build_object(
+   'assignmentId',a.assignment_id,'characterId',a.character_id,'kind',a.kind,
+   'status',case when a.status='active' and a.quote->>'slice'='starter-guide-review-v1' and a.ends_at<=statement_timestamp() then 'completed' else a.status end,
+   'endsAt',a.ends_at,'companionIds',a.companion_ids,'explorationXp',a.exploration_xp)
+   order by a.created_at,a.assignment_id)
+   from public.scouting_assignments_v1 a where a.account_id=p_account_id and a.status<>'cancelled'),'[]'::jsonb));
+$;
+revoke all on function public.scouting_starter_snapshot_review_v1(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.scouting_starter_snapshot_review_v1(uuid,uuid) to service_role;
+
 create or replace function public.scouting_starter_dispatch_review_v1(
  p_account_id uuid,p_character_id uuid,p_command jsonb,p_request_id text,p_now timestamptz)
 returns jsonb language plpgsql security invoker set search_path=pg_catalog,public,pg_temp as $$
@@ -58,7 +73,7 @@ begin
  end if;
  return jsonb_build_object('requestId',p_request_id,'idempotentReplay',v_replay,
  'assignment',jsonb_build_object('assignmentId',r.assignment_id,'characterId',r.character_id,'kind',r.kind,'status',r.status,'endsAt',r.ends_at,'companionIds',r.companion_ids,'explorationXp',r.exploration_xp),
- 'snapshot',public.scouting_snapshot_server_v1(p_account_id,p_character_id));
+ 'snapshot',public.scouting_starter_snapshot_review_v1(p_account_id,p_character_id));
 end $$;
 
 create or replace function public.scouting_starter_claim_review_v1(
@@ -105,7 +120,7 @@ begin
   values(p_account_id,p_request_id,p_assignment_id,p_character_id,v_xp,v_reward,p_now);
   update public.scouting_assignments_v1 set status='claimed',claimed_at=p_now,reward_snapshot=v_reward,updated_at=p_now where account_id=p_account_id and assignment_id=p_assignment_id;
  end if;
- return jsonb_build_object('requestId',p_request_id,'assignmentId',p_assignment_id,'idempotentReplay',v_replay,'explorationXpAwarded',v_xp,'reward',v_reward,'snapshot',public.scouting_snapshot_server_v1(p_account_id,p_character_id));
+ return jsonb_build_object('requestId',p_request_id,'assignmentId',p_assignment_id,'idempotentReplay',v_replay,'explorationXpAwarded',v_xp,'reward',v_reward,'snapshot',public.scouting_starter_snapshot_review_v1(p_account_id,p_character_id));
 end $$;
 
 -- The story bridge consumes only a committed, character-specific route receipt,

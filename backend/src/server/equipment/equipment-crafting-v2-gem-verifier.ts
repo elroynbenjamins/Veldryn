@@ -9,7 +9,7 @@ const safe=(x:number)=>Number.isSafeInteger(x)&&x>=0;
 const validRoll=(value:number)=>safe(value)&&value>=80&&value<=120&&(value-80)%5===0;
 
 export function verifyEquipmentV2GemSidecar(
- items:readonly V2DraftItem[],sidecar:V2GemSidecarState,
+ items:readonly Pick<V2DraftItem,'id'>[],sidecar:V2GemSidecarState,
 ):void{
  if(!sidecar||!Array.isArray(sidecar.slots)||!Array.isArray(sidecar.receipts))fail('invalid_v2_gem_sidecar');
  const itemIds=new Set(items.map(row=>row.id));

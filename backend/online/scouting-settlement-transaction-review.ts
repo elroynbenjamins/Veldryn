@@ -3,18 +3,20 @@
  * persist the ledger, receipt identities, wallet/progression and discoveries.
  * Do not mount with an in-memory store or client-provided ledger in production. */
 import {randomBytes} from 'node:crypto';
-import {parseScoutingClaimBody,parseScoutingDispatchBody} from '../src/server/exploration/scouting-api-contracts';
+import {isDeepStrictEqual} from 'node:util';
+import {parseScoutingClaimBody,parseScoutingDispatchBody,parseScoutingResolveBody} from '../src/server/exploration/scouting-api-contracts';
 import {dispatchTrainingReview,dispatchCampReview,claimScoutingReview,type ScoutLedger} from '../../apps/mobile/src/core/exploration-scouting-settlement-review';
 import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-review';
 import {SCOUT_ELITE_DISCOVERY_POLICY,decideEliteDiscoveryReview,type FrozenEliteSurvey} from '../src/server/exploration/scouting-elite-discovery-roll-review';
 import type {EliteDiscoveryEvidence} from '../src/server/exploration/scouting-elite-review';
-import type {ScoutingAssignmentProjection,ScoutingSnapshotProjection,ScoutingDispatchResult,ScoutingClaimResult} from '../src/server/exploration/scouting-types';
+import type {ScoutingAssignmentProjection,ScoutingSnapshotProjection,ScoutingDispatchResult,ScoutingClaimResult,ScoutingResolveCommand,ScoutingResolveResult} from '../src/server/exploration/scouting-types';
 import {scoutingCampOverview} from '../../apps/mobile/src/core/exploration-scouting-economy-review';
 type SurveyTerms=Omit<FrozenEliteSurvey,'settled'> & {secret:string};
 type PublicClaim={assignmentId:string;explorationXpAwarded:number;reward:Record<string,unknown>|null};
 type ClaimIdentity={requestId:string;characterId:string;assignmentId:string};
-export type ScoutingTransactionState={ledger:ScoutLedger;activeCharacterId?:string;retainedAreaIdsByCharacter?:Record<string,string[]>;surveys:Record<string,SurveyTerms>;surveyOutcomes:Record<string,EliteDiscoveryEvidence|null>;claims:Record<string,PublicClaim>;claimRequests:ClaimIdentity[]};
+export type ScoutingTransactionState={ledger:ScoutLedger;activeCharacterId?:string;retainedAreaIdsByCharacter?:Record<string,string[]>;surveys:Record<string,SurveyTerms>;surveyOutcomes:Record<string,EliteDiscoveryEvidence|null>;claims:Record<string,PublicClaim>;claimRequests:ClaimIdentity[];cancelledRequests?:{characterId:string;action:ScoutingResolveCommand}[]};
 export type ScoutingTransactionStore={transact<T>(accountId:string,work:(state:ScoutingTransactionState,serverNowMs:number)=>{state:ScoutingTransactionState;value:T}):Promise<T>};
+const cancelled=(s:ScoutingTransactionState,operation:'dispatch'|'claim',requestId:string)=>s.cancelledRequests?.find(r=>r.action.operation===operation&&r.action.requestId===requestId);
 const nonce=(id:string)=>/^[A-Za-z0-9_-]{8,128}$/.test(id);
 const own=(s:ScoutingTransactionState,a:string,c:string,now:number)=>{
  if(!a||!c||(s.activeCharacterId!==undefined&&s.activeCharacterId!==c)||s.ledger.account.accountId!==a||s.ledger.characters[c]?.accountId!==a||s.ledger.characters[c]?.characterId!==c||!Number.isSafeInteger(now)||now<0)throw Error('owner_or_clock_invalid');
@@ -51,6 +53,7 @@ export class ScoutingSettlementTransactionReview{
   const {requestId,command}=parseScoutingDispatchBody(body);
   return this.store.transact(accountId,(s,now)=>{
    own(s,accountId,characterId,now);
+   if(cancelled(s,'dispatch',requestId))throw Error('scouting_request_cancelled');
    const existing=s.ledger.training.some(r=>r.requestId===requestId)||s.ledger.camps.some(r=>r.requestId===requestId);
    if(command.kind==='camp'){
     const r=dispatchCampReview(s.ledger,accountId,characterId,{...command,requestId},now,this.seed);
@@ -69,12 +72,44 @@ export class ScoutingSettlementTransactionReview{
    return {state:next,value:publicDispatch(next,accountId,characterId,requestId,now,existing)};
   });
  }
+ /** Explicitly resolve an uncertain nonce under the same account lock. A
+  * cancellation is a durable tombstone; a delayed original request cannot
+  * execute after it. Never cancel a dispatched assignment or claw back rewards. */
+ resolve(accountId:string,characterId:string,body:unknown){
+  if(!this.enabled)throw Error('SCOUTING_RESOLUTION_CLOSED');
+  const action=parseScoutingResolveBody(body);
+  return this.store.transact<ScoutingResolveResult>(accountId,(s,now)=>{
+   own(s,accountId,characterId,now);
+   const prior=cancelled(s,action.operation,action.requestId);
+   if(prior){
+    if(prior.characterId!==characterId||!isDeepStrictEqual(prior.action,action))throw Error('nonce_conflict');
+    return {state:s,value:{requestId:action.requestId,operation:action.operation,outcome:'cancelled',snapshot:projectScoutingTransactionReview(s,accountId,characterId,now)}};
+   }
+   let committed=false;
+   if(action.operation==='dispatch'){
+    const existing=s.ledger.training.find(r=>r.requestId===action.requestId)??s.ledger.camps.find(r=>r.requestId===action.requestId);
+    if(existing){
+     if(existing.characterId!==characterId)throw Error('owner_mismatch');
+     // Reuse the canonical replay validation; existing receipts never debit or draw again.
+     if(action.command.kind==='camp')dispatchCampReview(s.ledger,accountId,characterId,{...action.command,requestId:action.requestId},now,()=>{throw Error('unexpected_resolution_draw')});
+     else dispatchTrainingReview(s.ledger,accountId,characterId,{...action.command,requestId:action.requestId},now);
+     committed=true;
+    }
+   }else{
+    const binding=s.claimRequests.find(r=>r.requestId===action.requestId);
+    if(binding){if(binding.characterId!==characterId||binding.assignmentId!==action.assignmentId||!Object.hasOwn(s.claims,action.assignmentId))throw Error('claim_request_conflict');committed=true;}
+   }
+   const next=committed?s:{...s,cancelledRequests:[...(s.cancelledRequests??[]),{characterId,action}]};
+   return {state:next,value:{requestId:action.requestId,operation:action.operation,outcome:committed?'committed':'cancelled',snapshot:projectScoutingTransactionReview(next,accountId,characterId,now)}};
+  });
+ }
  claim(accountId:string,characterId:string,body:unknown){
   if(!this.enabled)throw Error('SCOUTING_CLAIM_CLOSED');
   const {requestId,assignmentId}=parseScoutingClaimBody(body);
   if(!nonce(assignmentId))throw Error('invalid_assignment');
   return this.store.transact<ScoutingClaimResult>(accountId,(s,now)=>{
    own(s,accountId,characterId,now);
+   if(cancelled(s,'claim',requestId))throw Error('scouting_request_cancelled');
    const assignment=s.ledger.training.find(r=>r.requestId===assignmentId)??s.ledger.camps.find(r=>r.requestId===assignmentId);
    if(!assignment||assignment.accountId!==accountId||assignment.characterId!==characterId)throw Error('owner_mismatch');
    const prior=s.claimRequests.find(r=>r.requestId===requestId);

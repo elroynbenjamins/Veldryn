@@ -139,3 +139,15 @@ assert.equal(characterStatPresentationV2(conditionalCharacter,charIdentity)?.con
 assert.equal(characterStatPresentationV2({...conditionalCharacter,pending:[conditionalKey,'unknown:2']},charIdentity),null);
 assert.equal(characterStatPresentationV2({...conditionalCharacter,conditionalPending:[]},charIdentity),null);
 console.log('PASS: permanent-only stat preview identifies all omitted conditional effects and rejects unknown pending effects');
+
+const highSpeed:CharacterStatPreviewV2={...charPreview,values:{...charPreview.values!,speed:.75},speedDetails:{effective:.71875,evasionPp:.17969}};
+assert.ok(characterStatPresentationV2(highSpeed,charIdentity));
+assert.equal(characterStatPresentationV2({...highSpeed,speedDetails:{effective:.475,evasionPp:.11875}},charIdentity),null);
+assert.equal(characterStatPresentationV2({...highSpeed,speedDetails:{effective:0,evasionPp:0}},charIdentity),null);
+assert.equal(characterStatPresentationV2({...highSpeed,speedDetails:{effective:.75,evasionPp:.1875}},charIdentity),null);
+assert.equal(characterImpactPresentationV2({...conditionalImpact,status:'static_set_candidate_projection'},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2({...conditionalImpact,status:'base_and_affix_projection'},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2({...canonical,setImpact:{...canonical.setImpact,pending:['unknown:2']}},1,'fixture-b'),null);
+assert.ok(characterImpactPresentationV2(conditionalImpact,1,'fixture-b'));
+assert.ok(characterImpactPresentationV2(canonical,1,'fixture-b'));
+console.log('PASS: stale Speed formula and misleading full-projection status rejection');

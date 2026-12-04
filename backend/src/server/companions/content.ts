@@ -368,6 +368,14 @@ export const COMPANION_PROVING_GROUNDS:CompanionProvingGroundChallengeDefinition
  {id:'PG_MIXED_COMPANY',name:'Mixed Company',description:'Clear Companion Trials with one Standard, one Rare and one Elite/Prestige.',eventTypes:['trial_floor_clear','trial_boss_clear'],targetCount:3,condition:{rarityMix:['standard','rare','elite']},rewards:{companionEssence:150,gold:3400,bondstones:1}},
 ];
 
+/** Keep retired definitions for already-earned reward migration; do not rotate them. */
+export const COMPANION_PROVING_GROUNDS_2= [
+ ...COMPANION_PROVING_GROUNDS.filter(def=>def.eventTypes.some(type=>type==='battle_complete'||type==='boss_defeat'||type==='dungeon_complete')),
+ {id:'PG_2_FIELD_PARTNER',name:'Field Partner',description:'Complete 12 battles with a Support Companion.',eventTypes:['battle_complete'],targetCount:12,condition:{requiredCompanionRole:'support'},rewards:{companionEssence:110,gold:2600,bondstones:1}},
+ {id:'PG_2_FRONTLINE',name:'Frontline Ally',description:'Defeat a boss with a Tank Companion.',eventTypes:['boss_defeat'],targetCount:1,condition:{requiredCompanionRole:'tank'},rewards:{companionEssence:90,gold:2100,bondstones:0}},
+ {id:'PG_2_VETERAN',name:'Veteran Company',description:'Complete 10 battles with a Companion at Bond Level 5 or higher.',eventTypes:['battle_complete'],targetCount:10,condition:{minBondLevel:5},rewards:{companionEssence:150,gold:3400,bondstones:1}},
+] satisfies CompanionProvingGroundChallengeDefinition[];
+
 export const COMPANION_CODEX_MILESTONES:CompanionCodexMilestoneDefinition[]=[
  {id:'CODEX_COLLECTOR_I',name:'Companion Collector I',description:'Own 5 Combat Companions.',requirement:{type:'owned_total',count:5},reward:{companionEssence:120,rewardIds:['PROFILE_BADGE_COMPANION_COLLECTOR_I']}},
  {id:'CODEX_COLLECTOR_II',name:'Companion Collector II',description:'Own 15 Combat Companions.',requirement:{type:'owned_total',count:15},reward:{companionEssence:200,rewardIds:['PROFILE_BACKGROUND_COMPANION_GALLERY'],showcaseSlots:2}},

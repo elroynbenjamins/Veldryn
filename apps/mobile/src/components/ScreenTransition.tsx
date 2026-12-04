@@ -3,14 +3,15 @@ import {AccessibilityInfo,Animated,Easing,StyleSheet} from 'react-native';
 import {SCREEN_TRANSITION_PRESETS,type ScreenTransitionKind} from '../core/screen-transitions';
 
 /** Honors both Veldryn's setting and Android/iOS accessibility preferences. */
-export function useSystemReduceMotion():boolean {
+export function useSystemReduceMotion(enabled=true):boolean {
  const [reduced,setReduced]=useState(false);
  useEffect(()=>{
+  if(!enabled)return;
   let mounted=true;
   AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(mounted)setReduced(value);}).catch(()=>{});
   const subscription=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduced);
   return ()=>{mounted=false;subscription.remove();};
- },[]);
+ },[enabled]);
  return reduced;
 }
 

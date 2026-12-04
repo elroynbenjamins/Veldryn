@@ -16,10 +16,12 @@ import {skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {ChoiceLoadoutV2Preview} from '../components/ChoiceLoadoutV2Preview';
 import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {Panel} from '../components/Panel';
+import {SectionV2,DisclosureV2,TabsV2,StatStripV2} from '../components/GameUiV2';
 import {ClassResourceMeterV2} from '../components/ClassResourceMeterV2';
 import {GameButton} from '../components/GameButton';
 import {PassiveTreeV2Modal,type PassiveTreeUiV2,type PassiveTreeCommandV2} from '../components/PassiveTreeV2Modal';
 import {useGameTheme} from '../theme/ThemeContext';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
 type Tab='overview'|'skills'|'talents'|'builds';
@@ -103,19 +105,20 @@ export function SkillsV2PreviewScreen({
  const data=skillsV2PreviewFor(classId);
  const [tab,setTab]=useState<Tab>('overview');
  const [showPassiveTree,setShowPassiveTree]=useState(false);
- useEffect(()=>{setShowPassiveTree(false);},[classId,passiveTree?.characterId,passiveTree?.version]);
- const scopedTree=passiveTree?.classId===classId?passiveTree:undefined;
+ const [resourceOpen,setResourceOpen]=useState(false);
+ useEffect(()=>{setShowPassiveTree(false);},[classId,characterId,passiveTree?.characterId,passiveTree?.version]);
+ const scopedTree=passiveTree?.classId===classId&&(!characterId||passiveTree.characterId===characterId)?passiveTree:undefined;
  const [draft,setDraft]=useState<Draft>(()=>newDraft(level));
  const [selectedSlot,setSelectedSlot]=useState(0);
- const [expanded,setExpanded]=useState<number|null>(0);
+ const [expanded,setExpanded]=useState<number|null>(null);
  const [saved,setSaved]=useState<[Saved,Saved]>([null,null]);
  const [slot,setSlot]=useState<0|1>(0);
  const [notice,setNotice]=useState('');
  useEffect(()=>{
   // Never carry another character's draft, talent ranks or selected build.
   setDraft(newDraft(level));setSaved([null,null]);setSelectedSlot(0);
-  setTab('overview');setNotice('');setExpanded(0);
- },[classId,characterLabel,level]);
+  setTab('overview');setNotice('');setExpanded(null);setResourceOpen(false);
+ },[classId,characterId,characterLabel,level]);
  const points=tpoints(level);
  const used=Object.values(draft.talentRanks).reduce((sum,v)=>sum+v,0);
  const available=points-used;
@@ -184,13 +187,12 @@ export function SkillsV2PreviewScreen({
   setDraft(clone(chosen.draft));
   setNotice('Applied to this preview only — live equipment and skills are unchanged.');
  };
- const tabButton=(id:Tab,label:string)=><Chip key={id} title={label} active={tab===id} onPress={()=>{setTab(id);setNotice('');}} C={C}/>;
  const skillRow=(index:number,showDetail:boolean)=>{
   const skill=data.skills[index],unlocked=level>=UNLOCK_SKILL[index];
   const equipped=draft.equipped.includes(index);
   const variantIndex=draft.variants[index]??0;
-  return <Panel key={index} style={s.skillCard}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded:expanded===index,disabled:!unlocked}}
+  return <View key={index} style={s.skillCard}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:expanded===index}}
     accessibilityLabel={skill.name+', '+(equipped?'equipped':'unequipped')+', base cooldown '+skill.cooldownSeconds+' seconds'}
     onPress={()=>setExpanded(expanded===index?null:index)}
     style={s.skillHeading}>
@@ -214,12 +216,11 @@ export function SkillsV2PreviewScreen({
     <GameButton title={equipped?'Choose a different skill':'Equip to selected slot'}
       disabled={!unlocked||equipped} onPress={()=>assign(index)} tone="secondary"/>
    </View>:null}
-  </Panel>;
+  </View>;
  };
  const navSkill=(index:number)=>{setExpanded(index);setTab('skills');};
  const renderOverview=()=><View style={s.section}>
-  <Panel style={s.panel}>
-   <Text style={s.sectionLabel}>SPECIALIZATION</Text>
+  <SectionV2 title="Specialization" domain="magic">
    {level>=10?<View style={[s.specRow,compact&&s.specStack]}>
     {data.specializations.map((spec,i)=><View key={spec.name} style={s.specCell}>
      <Chip title={spec.name} hint={'Capstone: '+spec.capstone} active={draft.specialization===i}
@@ -229,9 +230,8 @@ export function SkillsV2PreviewScreen({
      <Text style={s.mutedSmall}>Lv 50 capstone: {spec.capstone}</Text>
     </View>)}
    </View>:<Text style={s.helper}>Choose one of two specializations at level 10.</Text>}
-  </Panel>
-  <Panel style={s.panel}>
-   <View style={s.between}><Text style={s.sectionLabel}>ACTIVE SKILLS</Text><Text style={s.mutedSmall}>{capacity} slots</Text></View>
+  </SectionV2>
+  <SectionV2 title="Active skills" domain="combat" summary={capacity+' slots'}>
    {Array.from({length:capacity},(_,i)=>{
     const index=draft.equipped[i],skill=index===null||index===undefined?null:data.skills[index];
     return <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:selectedSlot===i}}
@@ -244,25 +244,23 @@ export function SkillsV2PreviewScreen({
       </View><Text style={s.mutedSmall}>Edit</Text>
     </Pressable>;
    })}
-  </Panel>
-  <Panel style={s.panel}>
-    <Text style={s.sectionLabel}>EQUIPMENT 2.0 · PREVIEW</Text>
+  </SectionV2>
+  <SectionV2 title="Equipment 2.0 · preview" domain="inventory">
     <Text style={s.skillName}>Weapon identity: {GEAR_GUIDANCE_V2[classId].weapon}</Text>
     <Text style={s.helper}>Role-set families: {GEAR_GUIDANCE_V2[classId].sets}</Text>
     <Text style={s.mutedSmall}>Useful stats: {GEAR_GUIDANCE_V2[classId].stats}</Text>
     <Text style={s.helper}>Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled by this preview.</Text>
-  </Panel>
+  </SectionV2>
  </View>;
  const renderSkills=()=><View style={s.section}>
-  <Panel style={s.panel}>
-   <Text style={s.sectionLabel}>EDIT ACTIVE SKILLS</Text>
+  <SectionV2 title="Edit active skills" domain="combat">
    <Text style={s.helper}>Select a slot, then expand a skill to equip it. Skill choices here are local preview changes.</Text>
    <View style={s.row}>
     {Array.from({length:capacity},(_,i)=><View key={i} style={s.slotChip}>
      <Chip title={'Slot '+(i+1)} active={selectedSlot===i} onPress={()=>setSelectedSlot(i)} C={C}/>
     </View>)}
    </View>
-  </Panel>
+  </SectionV2>
   {data.skills.map((_,i)=>skillRow(i,false))}
  </View>;
  const renderTalents=()=><View style={s.section}>
@@ -270,7 +268,7 @@ export function SkillsV2PreviewScreen({
    <View style={s.between}><Text style={s.sectionLabel}>TALENT POINTS</Text>
     <Text style={s.pointCount}>{available} available / {points} earned</Text></View>
    <Text style={s.helper}>One point every 5 levels from Lv 10–50, up to 3 ranks per node. Slots for two invested signature passives unlock at Lv 30.</Text>
-   <Text style={s.mutedSmall}>Signature passives: {draft.signatureIds.length}/2 equipped</Text>
+   <Text style={s.mutedSmall}>{level<30?'Signature passives unlock at Lv 30':'Signature passives: '+draft.signatureIds.length+'/2 equipped'}</Text>
    <GameButton title="Reset preview talents" tone="secondary" disabled={used===0}
      onPress={()=>{setDraft(old=>({...old,talentRanks:{},signatureIds:[]}));setNotice('Preview talents reset. No Gold was spent.');}}/>
   </Panel>
@@ -281,7 +279,7 @@ export function SkillsV2PreviewScreen({
     const requirement=index>0?(index===2?2:1):0;
     const prereq=index>0?(draft.talentRanks[nodeId(branchIndex,index-1)]??0)>=requirement:true;
     const unlocked=level>=UNLOCK_NODE[index]&&prereq;
-    return <View key={key} style={s.talentRow}>
+    return <View key={key} style={[s.talentRow,compact&&s.talentStack]}>
      <View style={s.flex}><Text style={s.skillName}>{node}</Text>
       <Text style={s.mutedSmall}>{branch.nodeDescriptions[index]}</Text>
       <Text style={s.mutedSmall}>Rank {rank}/3 · Lv {UNLOCK_NODE[index]}{prereq?'':' · Earlier node required'}</Text></View>
@@ -289,8 +287,8 @@ export function SkillsV2PreviewScreen({
        hint={level<30?'Unlocks at Lv 30':rank===0?'Invest first':undefined}
        disabled={level<30||rank===0||(!draft.signatureIds.includes(key)&&draft.signatureIds.length>=2)}
        active={draft.signatureIds.includes(key)} onPress={()=>toggleSignature(key)} C={C}/>
-     <Chip title="−" disabled={!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
-     <Chip title="+" disabled={!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
+     <Chip title="−" hint={'Refund '+node} disabled={!canSubtract(branchIndex,index)} onPress={()=>changeTalent(branchIndex,index,-1)} C={C}/>
+     <Chip title="+" hint={'Add '+node} disabled={!unlocked||rank>=3||available<=0} onPress={()=>changeTalent(branchIndex,index,1)} C={C}/>
     </View>;
    })}
   </Panel>)}
@@ -319,23 +317,26 @@ export function SkillsV2PreviewScreen({
  return <><ScrollView showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
-   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Skills 2.0</Text>
+   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>Combat build</Text>
     <Text style={s.subtitle}>{characterLabel??data.name} · {data.name} ({data.role}) · Lv {level}</Text></View>
    {onClose?<GameButton title="Close" tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <View style={s.previewNote}><Text style={s.previewText}>DEVELOPMENT PREVIEW · No live character changes</Text></View>
-  <CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence} reader={masteryReader}/>
+  <StatStripV2 domain="combat" items={[{label:'Active skills',value:draft.equipped.filter(x=>x!==null).length+'/'+capacity},{label:'Talent points',value:available+' available'},{label:'Signatures',value:level<30?'Lv 30':draft.signatureIds.length+'/2'}]}/>
+  <TabsV2<Tab> options={TABS} active={tab} domain="magic" onChange={id=>{setTab(id);setNotice('');}}/>
+  {tab==='overview'?<>
+   <CombinedClassMasteryV2 classId={classId} characterId={characterId} evidence={masteryEvidence} reader={masteryReader}/>
   {scopedTree?<Panel style={s.panel}><View style={s.between}><Text style={s.skillName}>Passive stat tree</Text><Text style={s.pointCount}>{scopedTree.pointsAvailable} points</Text></View><Text style={s.helper}>Separate from ability talents. Choose your character stat growth.</Text><GameButton title="Open passive tree" onPress={()=>setShowPassiveTree(true)}/></Panel>:null}
-  <Panel style={s.resource}>
-   <ClassResourceMeterV2 value={{label:data.resource,current:0,max:data.cap}} preview/>
-   <Text style={s.helper}>Gain stacks: {resourceHelp[classId].gain}</Text>
-   <Text style={s.skillName}>Early spender: {data.coreSpender} · up to 1 stack</Text>
-   <Text style={s.helper}>Advanced spenders: {resourceHelp[classId].spend}</Text>
-   <Text style={s.mutedSmall}>Base cooldowns and provisional skill modifiers are shown. Final values come from server combat balance.</Text>
-  </Panel>
-  <View accessibilityRole="tablist" style={[s.tabs,compact&&s.compactTabs]}>
-   {TABS.map(x=><View key={x.id} style={s.tabCell}>{tabButton(x.id,x.label)}</View>)}
-  </View>
+   <SectionV2 title="Class resource" domain="combat">
+    <ClassResourceMeterV2 value={{label:data.resource,current:0,max:data.cap}} preview/>
+    <Text style={s.skillName}>Early spender: {data.coreSpender} · up to 1 stack</Text>
+    <DisclosureV2 title="How the resource works" expanded={resourceOpen} onToggle={()=>setResourceOpen(v=>!v)}>
+     <Text style={s.helper}>Gain stacks: {resourceHelp[classId].gain}</Text>
+     <Text style={s.helper}>Advanced spenders: {resourceHelp[classId].spend}</Text>
+     <Text style={s.mutedSmall}>Base cooldowns and provisional skill modifiers are shown. Final values come from server combat balance.</Text>
+    </DisclosureV2>
+   </SectionV2>
+  </>:null}
   {tab==='overview'?renderOverview():tab==='skills'?renderSkills():tab==='talents'?renderTalents():renderBuilds()}
   {!!notice?<View accessibilityLiveRegion="polite" style={s.message}><Text style={s.messageText}>{notice}</Text></View>:null}
  </ScrollView>{scopedTree?<PassiveTreeV2Modal visible={showPassiveTree} tree={scopedTree} onClose={()=>setShowPassiveTree(false)} onMutate={onPassiveMutation} onRefresh={onPassiveRefresh}/>:null}</>;
@@ -343,14 +344,14 @@ export function SkillsV2PreviewScreen({
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingBottom:40,gap:spacing.md,maxWidth:720,width:'100%',alignSelf:'center'},
  flex:{flex:1,minWidth:0},topRow:{flexDirection:'row',alignItems:'center',gap:8},
- title:{...typography.hero,color:C.text},subtitle:{...typography.caption,color:C.muted},
+ title:{...typography.hero,color:gameplayAccentV2(C,'magic')},subtitle:{...typography.caption,color:C.muted},
  previewNote:{borderWidth:1,borderColor:C.warning,borderRadius:radii.sm,padding:8,backgroundColor:C.warningSurface},
- previewText:{...typography.caption,color:C.warning,fontWeight:'700',textAlign:'center'},
+ previewText:{...typography.caption,color:C.text,fontWeight:'700',textAlign:'center'},
  resource:{gap:8},
  tabs:{flexDirection:'row',gap:5,flexWrap:'wrap'},
  compactTabs:{gap:4},tabCell:{flex:1,minWidth:72},
  section:{gap:spacing.md},panel:{gap:spacing.sm},
- sectionLabel:{...typography.caption,color:C.accent,fontWeight:'800',letterSpacing:.5},
+ sectionLabel:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  skillName:{...typography.bodyStrong,color:C.text},
  mutedSmall:{...typography.caption,color:C.muted},
  helper:{...typography.body,color:C.muted},
@@ -361,11 +362,11 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  selectedSlot:{borderColor:C.selectionLine,backgroundColor:C.selection},
  slotNumber:{color:C.accent,...typography.bodyStrong,minWidth:24,textAlign:'center'},
- skillCard:{gap:8},
+ skillCard:{gap:8,borderBottomWidth:1,borderColor:C.line,paddingBottom:spacing.sm},
  skillHeading:{flexDirection:'row',alignItems:'center',minHeight:56,gap:10},
  iconSquare:{width:40,height:40,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2,
    borderRadius:6,alignItems:'center',justifyContent:'center'},
- iconText:{...typography.bodyStrong,color:C.accent},
+ iconText:{...typography.bodyStrong,color:gameplayAccentV2(C,'magic')},
  stateText:{...typography.caption,fontWeight:'800'},
  detail:{gap:6,borderTopWidth:1,borderColor:C.line,paddingTop:8},
  variantChoice:{gap:4,paddingBottom:7,borderBottomWidth:1,borderColor:C.line},
@@ -373,9 +374,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  row:{flexDirection:'row',gap:8,flexWrap:'wrap',alignItems:'center'},
  slotChip:{flex:1,minWidth:100},
  pointCount:{...typography.bodyStrong,color:C.good},
- branchName:{...typography.title,color:C.text},
+ branchName:{...typography.title,color:gameplayAccentV2(C,'magic')},
  talentRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:8,
-  borderTopWidth:1,borderColor:C.line,paddingVertical:7},
+  borderTopWidth:1,borderColor:C.line,paddingVertical:7},talentStack:{flexWrap:'wrap'},
  message:{padding:10,borderWidth:1,borderColor:C.info,borderRadius:radii.md,backgroundColor:C.infoSurface},
  messageText:{...typography.caption,color:C.text},
 });}

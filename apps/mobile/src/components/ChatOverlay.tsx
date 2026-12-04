@@ -77,7 +77,7 @@ function AccountChatOverlay({state,initialChannel='world',visible,hideDock=false
  };
 
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
- useEffect(()=>{if(visible&&chatEnabled)void refresh();else setOnlinePlayersOpen(false);},[visible,chatEnabled,refresh]);
+ useEffect(()=>{if(visible&&chatEnabled)void refresh(false);else setOnlinePlayersOpen(false);},[visible,chatEnabled,refresh]);
  useEffect(()=>{if(!party&&channel==='party'){if(partyOnly){onClose();return;}selectChannel('world');}},[party,channel,partyOnly,onClose]);
  useEffect(()=>{guildCheckedAt.current=0;},[visible,state.account.guildMember]);
  useEffect(()=>{

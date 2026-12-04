@@ -105,3 +105,5 @@ jobs:
         run: node ../../backend/dist/online/backend/online/tests/gameplay.js
       - name: Profile synthetic multi-account contention and account isolation
         run: node ../../backend/dist/online/backend/online/tests/gameplay-load.js
+      - name: Compact gameplay wire contract
+        run: node ../../backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js

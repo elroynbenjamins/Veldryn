@@ -10,7 +10,7 @@ import {applyChoiceElementalVariantV2} from './choice-elemental-variants';
  * profiles, 25 numerical passives and 25 authored passive-to-ability rules.
  * Remaining reactive passives fail closed until exact mechanics are available.
  */
-import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine';
+import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../engine-v2-review';
 import {RESOURCE_BY_CLASS_V2} from './resource-runtime';
 import {extraAbilityDefinitionV2,extraVariantRecipesV2} from './extra-active-skills';
 import {applyPassiveAbilityRulesV2,passiveAbilityRuleIdsV2} from './passive-ability-rules';

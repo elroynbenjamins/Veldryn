@@ -79,6 +79,9 @@ async function run(){
  assert.deepEqual(delays(),[3500],'urgent vote shortens the existing watchdog');
  await act(async()=>{renderer.update(React.createElement(Harness,{...props,urgency:'idle'}));});
  assert.deepEqual(delays(),[3500],'less urgent phase never delays outstanding read');
+ await act(async()=>{statuses[0]('CHANNEL_ERROR');statuses[0]('SUBSCRIBED');statuses[0]('SUBSCRIBED');});
+ assert.deepEqual(delays(),[3500],'socket reconnect never postpones already urgent watchdog');
+ assert.equal(pending.length,5,'connection status callbacks do not fetch parallel snapshots');
  await act(async()=>{notifications[0]();});
  assert.equal(pending.length,6,'existing subscription still works');
  await act(async()=>{renderer.update(React.createElement(Harness,{...props,urgency:'combat'}));});

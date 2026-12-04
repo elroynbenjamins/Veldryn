@@ -30,6 +30,7 @@ export function validateCatalogue(c = catalogue) {
   const p=r.preview, s=r.source;
   if (!p || !s) {problems.push('missing_source');continue;}
   if(s.kind==='targeted_node'){
+   if(p.rareReferenceSeconds!==undefined&&(!Number.isSafeInteger(p.rareReferenceSeconds)||p.rareReferenceSeconds<p.seconds))problems.push('rare_reference_seconds');
    const location=s.existingNodeId?s.authoredLocation:s.locationCandidate;
    if(!location||typeof location.zoneId!=='string'||!Number.isSafeInteger(location.unlockLevel)||location.unlockLevel<1) problems.push('location_identity');
    if(s.existingNodeId&&s.locationCandidate!==null)problems.push('location_identity');
@@ -76,6 +77,15 @@ export function gatheringReviewView(skill,tier) {
  if(!skills.includes(skill)||!Number.isInteger(tier)||tier<1||tier>5) return [];
  return catalogue.resources.filter(r=>r.skill===skill&&r.tier===tier);
 }
+/** Candidate per-action chance calibrated against base cycle (not boosted
+ * duration). Speed bonuses still increase discovery opportunities. Method
+ * and rare modifiers apply once; round only the final probability. */
+export function rareDiscoveryBasisPoints(target,rare,methodRareBps=10000,rareBonusBps=0){
+ if(target.source.kind!=='targeted_node'||rare.source.kind!=='bonus_discovery'||target.skill!==rare.skill||target.tier!==rare.tier)throw Error('rare_source_mismatch');
+ const reference=target.preview.rareReferenceSeconds??target.preview.seconds;
+ if(!Number.isSafeInteger(reference)||reference<target.preview.seconds||!Number.isSafeInteger(methodRareBps)||methodRareBps<0||!Number.isSafeInteger(rareBonusBps)||rareBonusBps<0)throw Error('invalid_rare_policy');
+ return Math.min(10000,Math.round(rare.preview.bonusChance*target.preview.seconds/reference*methodRareBps*(1+rareBonusBps/10000)));
+}
 // Expected values are illustration only, not a simulator, RNG, or a grant.
 // Legacy-node pace is deliberately NOT replaced; these are new balance candidates.
 export function previewGathering(itemId, professionLevel) {
@@ -90,6 +100,6 @@ export function previewGathering(itemId, professionLevel) {
  return {...fail('review_only'),itemId:r.itemId,sourceId:r.source.candidateNodeId,existingNodeId:r.source.existingNodeId,
   professionLevelCandidate:location.unlockLevel,groupingLevelCandidate:tier.reviewLevel,location,requiresAuthoritativeTravelEntitlement:true,
   expectedActionsPerHour:actionsPerHour,expectedBaseUnitsPerHour:actionsPerHour*(r.preview.quantityMin+r.preview.quantityMax)/2,
-  bonusDiscovery:{itemId:rare.itemId,expectedUnitsPerHour:actionsPerHour*rare.preview.bonusChance}};
+  bonusDiscovery:{itemId:rare.itemId,chancePerAction:rareDiscoveryBasisPoints(r,rare)/10000,expectedUnitsPerHour:actionsPerHour*rareDiscoveryBasisPoints(r,rare)/10000}};
 }
 if(validateCatalogue().length) throw new Error('Invalid gathering review catalogue: '+validateCatalogue().join(', '));

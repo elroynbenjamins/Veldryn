@@ -1,0 +1,178 @@
+{
+  "scope": "Private 2.0 preview; source approval only, native review pending",
+  "items": [
+    {
+      "id": "EQ2_FIELDBORN_ACOLYTE_AMULET",
+      "slot": "amulet",
+      "ref": "art/equipment-2-fieldborn-accepted-20261121",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_ACOLYTE_AMULET.png",
+      "blob": "d1a42a96443596edae82d465ef33d09192237186",
+      "acceptedAt": "2026-11-21"
+    },
+    {
+      "id": "EQ2_FIELDBORN_ACOLYTE_CAPE",
+      "slot": "cape",
+      "ref": "art/equipment-2-fieldborn-accepted-20261121",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_ACOLYTE_CAPE.png",
+      "blob": "a424aff360e77695bfe061146d76eb34de6942d1",
+      "acceptedAt": "2026-11-21"
+    },
+    {
+      "id": "EQ2_FIELDBORN_GUARD_CHEST",
+      "slot": "chest",
+      "ref": "art/equipment-2-fieldborn-accepted-20261121",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_GUARD_CHEST.png",
+      "blob": "d341d7f9961066e407a1cd16f8d80f8b2c1541ce",
+      "acceptedAt": "2026-11-21"
+    },
+    {
+      "id": "EQ2_FIELDBORN_GUARD_HELMET",
+      "slot": "helmet",
+      "ref": "art/equipment-2-fieldborn-accepted-20261121",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_GUARD_HELMET.png",
+      "blob": "612a007def808785185e02de77480f384af52d25",
+      "acceptedAt": "2026-11-21"
+    },
+    {
+      "id": "EQ2_FIELDBORN_TRAIL_BOOTS",
+      "slot": "boots",
+      "ref": "art/equipment-2-fieldborn-accepted-20261121",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_TRAIL_BOOTS.png",
+      "blob": "7f3f137800592b872baec13dd1e2d85219de42e5",
+      "acceptedAt": "2026-11-21"
+    },
+    {
+      "id": "EQ2_FIELDBORN_TRAIL_GLOVES",
+      "slot": "gloves",
+      "ref": "art/equipment-2-fieldborn-accepted-20261121",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t1-fieldborn/EQ2_FIELDBORN_TRAIL_GLOVES.png",
+      "blob": "80b8c6f5346691e11fead3e16a9cf6a3970b06f2",
+      "acceptedAt": "2026-11-21"
+    },
+    {
+      "id": "EQ2_IRONWOOD_SENTINEL_BOOTS",
+      "slot": "boots",
+      "ref": "art/equipment-2-ironwood-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-sentinel/EQ2_IRONWOOD_SENTINEL_BOOTS.png",
+      "blob": "cab03afa5464eabfc2f178ac5c56d14e14e50f59",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_SENTINEL_CHEST",
+      "slot": "chest",
+      "ref": "art/equipment-2-ironwood-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-sentinel/EQ2_IRONWOOD_SENTINEL_CHEST.png",
+      "blob": "7dbcfbbeb4539bcbdca524680a1cb0dbd60ff28f",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_SENTINEL_LEGS",
+      "slot": "legs",
+      "ref": "art/equipment-2-ironwood-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-sentinel/EQ2_IRONWOOD_SENTINEL_LEGS.png",
+      "blob": "19072ad07d18db705a4658b9652b2ddb5dd030fc",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_MENDER_AMULET",
+      "slot": "amulet",
+      "ref": "art/equipment-2-mender-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-mender/EQ2_IRONWOOD_MENDER_AMULET.png",
+      "blob": "769a2df91141e6672ca20df763b3243804b85f4b",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_MENDER_GLOVES",
+      "slot": "gloves",
+      "ref": "art/equipment-2-mender-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-mender/EQ2_IRONWOOD_MENDER_GLOVES.png",
+      "blob": "a0c8ecf7e755f47142ac1808972ecab4ba27061d",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_MENDER_HELMET",
+      "slot": "helmet",
+      "ref": "art/equipment-2-mender-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-mender/EQ2_IRONWOOD_MENDER_HELMET.png",
+      "blob": "ab19fa3fcccf202112910f4ef0ef8be60f308223",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_STALKER_CAPE",
+      "slot": "cape",
+      "ref": "art/equipment-2-stalker-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-stalker/EQ2_IRONWOOD_STALKER_CAPE.png",
+      "blob": "9dd805af314b247d641378171bf30afbb0f9d6db",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_STALKER_GLOVES",
+      "slot": "gloves",
+      "ref": "art/equipment-2-stalker-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-stalker/EQ2_IRONWOOD_STALKER_GLOVES.png",
+      "blob": "2820aa336e3174f05bbfbb86e91afd48ed84e003",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_IRONWOOD_STALKER_HELMET",
+      "slot": "helmet",
+      "ref": "art/equipment-2-stalker-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t2-ironwood-stalker/EQ2_IRONWOOD_STALKER_HELMET.png",
+      "blob": "b4a98f1e37ed52d9b2542310f4f67ce1449f7a15",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_SUNSCAR_BREAKSTEEL_CHEST",
+      "slot": "chest",
+      "ref": "art/equipment-2-sunscar-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-breaksteel/EQ2_SUNSCAR_BREAKSTEEL_CHEST.png",
+      "blob": "2fb23bed1be3752fe0538fe6c78b759d602f3a32",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_SUNSCAR_BREAKSTEEL_GLOVES",
+      "slot": "gloves",
+      "ref": "art/equipment-2-sunscar-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-breaksteel/EQ2_SUNSCAR_BREAKSTEEL_GLOVES.png",
+      "blob": "8d33caa645e92bc20b679a6b5648ab44ef09bfa1",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_SUNSCAR_BREAKSTEEL_LEGS",
+      "slot": "legs",
+      "ref": "art/equipment-2-sunscar-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-breaksteel/EQ2_SUNSCAR_BREAKSTEEL_LEGS.png",
+      "blob": "74043de39a9fe4d80bb8f038efb38bc0fa0f078a",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_SUNSCAR_THORNHIDE_CAPE",
+      "slot": "cape",
+      "ref": "art/equipment-2-sunscar-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-thornhide/EQ2_SUNSCAR_THORNHIDE_CAPE.png",
+      "blob": "3c7accf12473685dfa3eab1cb47f86ad16e9ea0b",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_SUNSCAR_THORNHIDE_CHEST",
+      "slot": "chest",
+      "ref": "art/equipment-2-sunscar-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-thornhide/EQ2_SUNSCAR_THORNHIDE_CHEST.png",
+      "blob": "d624d1e863d2d6397c3e1a70b673d42bf5ac4d94",
+      "acceptedAt": "2026-11-22"
+    },
+    {
+      "id": "EQ2_SUNSCAR_THORNHIDE_GLOVES",
+      "slot": "gloves",
+      "ref": "art/equipment-2-sunscar-accepted-20261122",
+      "path": "apps/mobile/art-review/equipment-2-0-accepted/style4/t3-sunscar-thornhide/EQ2_SUNSCAR_THORNHIDE_GLOVES.png",
+      "blob": "abcacd109c711f63f9f895bffc73b86c42a8d771",
+      "acceptedAt": "2026-11-22"
+    }
+  ],
+  "excluded": [
+    "IRONWOOD_SENTINEL_HEAVY_BOOTS",
+    "IRONWOOD_SENTINEL_HEAVY_CHEST",
+    "IRONWOOD_SENTINEL_HEAVY_LEGS"
+  ]
+}

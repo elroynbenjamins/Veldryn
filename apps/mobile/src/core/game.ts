@@ -304,11 +304,12 @@ function tryStartNextQueuedActivity(state:GameState,nowMs:number,throwOnFailure=
  if(!state.character)throw new Error('Create a character first.');
  if(state.activity)throw new Error('Stop the current activity before starting the queue.');
  state=settleOutOfCombatRecovery(state,nowMs);
- const queue=normalizeActivityQueue(state.character!.activityQueue,activityQueueCapacity(state)),next=queue[index];
+ const character=state.character;if(!character)throw new Error('Create a character first.');
+ const queue=normalizeActivityQueue(character.activityQueue,activityQueueCapacity(state)),next=queue[index];
  if(!next)throw new Error('Action queue is empty.');
  try{
   const prepared=boundaryReview?boundaryReview(JSON.parse(JSON.stringify(state)),{...next},nowMs,previousKind):state;
-  if(boundaryReview&&(prepared.activity||prepared.character?.id!==state.character.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
+  if(boundaryReview&&(prepared.activity||prepared.character?.id!==character.id||prepared.character?.classTraining))throw Error('queue_boundary_invalid_candidate');
   const readiness=queuedActivityReadiness(prepared,next,allowAutoTravel);
   if(!readiness.ready)throw new Error(readiness.blocker);
   const destination=activityQueueRegion(next);

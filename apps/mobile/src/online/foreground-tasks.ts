@@ -14,7 +14,7 @@ export function runWhileForeground(task:(isCurrent:()=>boolean)=>void,intervalMs
     if(visible)return;
     visible=true;
     const visit=generation;
-    const run=()=>task(()=>visible&&generation===visit);
+    const run=()=>{if(visible&&generation===visit&&(AppState.currentState==='active'||AppState.currentState==null))task(()=>visible&&generation===visit&&(AppState.currentState==='active'||AppState.currentState==null));};
     if(intervalMs!==undefined)timer=setInterval(run,intervalMs);
     run();
   }

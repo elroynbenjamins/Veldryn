@@ -1,0 +1,61 @@
+name: V2 backend reconciliation inventory
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/v2-backend-reconciliation-inventory.yml'
+      - 'backend/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare-pinned-sources:
+    runs-on: ubuntu-latest
+    env:
+      UI_SHA: bab7544d0326d063821ba5ec225412130c7e8e5e
+      CORE_SHA: 0419def95ac2b99e3085a624c466a32d21f09081
+      COMMON_SHA: ab68226128b19bd3b8409eb488a51e3c37674869
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Fetch pinned comparison trees
+        run: |
+          git fetch --no-tags --depth=1 origin "$UI_SHA" "$CORE_SHA" "$COMMON_SHA"
+          for ref in "$UI_SHA" "$CORE_SHA" "$COMMON_SHA"; do git cat-file -e "$ref^{commit}"; done
+      - name: Classify exact backend path differences without applying changes
+        run: |
+          python3 - <<'PY'
+          import collections, os, subprocess
+          from pathlib import Path
+          ui, core, common = (os.environ[k] for k in ("UI_SHA","CORE_SHA","COMMON_SHA"))
+          def tree(ref):
+              raw = subprocess.check_output(["git","ls-tree","-r","-z",ref,"--","backend/"])
+              result = {}
+              for entry in raw.split(b"\0"):
+                  if entry:
+                      meta, path = entry.split(b"\t",1)
+                      result[os.fsdecode(path)] = meta.decode()
+              return result
+          u,c,b = map(tree,(ui,core,common))
+          rows=[]
+          for path in sorted(u.keys() | c.keys()):
+              if u.get(path) == c.get(path):
+                  continue
+              ub,cb = u.get(path)!=b.get(path), c.get(path)!=b.get(path)
+              kind = "both-changed" if ub and cb else "ui-only-change" if ub else "core-only-change"
+              category = "generated-edge" if path in ("backend/supabase/functions/gameplay/index.ts","backend/supabase/functions/coop/index.ts") else "test" if "/__tests__/" in path or "/tests/" in path else "source-or-config"
+              rows.append((kind,category,path,u.get(path,"ABSENT"),c.get(path,"ABSENT"),b.get(path,"ABSENT")))
+          Path("backend-reconciliation.tsv").write_text("classification\tcategory\tpath\tui_object\tcore_object\tcommon_object\n"+"".join("\t".join(row)+"\n" for row in rows))
+          counts=collections.Counter((row[0],row[1]) for row in rows)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
+              summary.write(f"## Pinned backend reconciliation inventory\n\nUI: `{ui}`\n\nCore: `{core}`\n\nCommon: `{common}`\n\nTotal differing backend paths: **{len(rows)}**\n\n")
+              for (kind,category),count in sorted(counts.items()):
+                  summary.write(f"- {kind} / {category}: {count}\n")
+              summary.write("\nInventory only; no source merge or deployment. Both-changed paths require review. Generated Edge files must be rebuilt from the eventual integrated source.\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2-backend-reconciliation-inventory
+          path: backend-reconciliation.tsv
+          if-no-files-found: error

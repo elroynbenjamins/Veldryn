@@ -151,11 +151,19 @@ jobs:
       - name: Exercise actual generated recipes against shared saved stock
         working-directory: backend
         run: node tests/eq2-generated-save-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-saved-assembly-coverage.json /tmp/eq2-all-set-thresholds.json
+      - name: Generate and verify simplified launch equipment catalogue
+        run: |
+          set -euo pipefail
+          node tools/review-eq2-simplified-template-candidates.mjs /tmp/eq2-template-candidates.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-equipment-report.json
+          node tools/review-eq2-simplified-template-candidates.mjs /tmp/eq2-template-candidates.json "$RUNNER_TEMP/eq2-simplified-repeat.json" "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
+          cmp /tmp/eq2-simplified-templates.json "$RUNNER_TEMP/eq2-simplified-repeat.json"
+          cmp /tmp/eq2-simplified-equipment-report.json "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
+          cat /tmp/eq2-simplified-equipment-report.json
       - name: Compile and validate exact core roll compatibility
         run: |
           pnpm --dir backend build
           node backend/dist/server/equipment/__tests__/equipment-crafting-v2-core-roll-policy.test.js
-          node backend/dist/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.js /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-template-join.json > /tmp/eq2-launch60-roll-compatibility.json
+          node backend/dist/server/combat/v2/__tests__/launch60-core-roll-compatibility-review.js /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-launch60-template-join.json /tmp/eq2-simplified-templates.json > /tmp/eq2-launch60-roll-compatibility.json
       - name: Execute full Frost Wyrm review using exact generated ordinary gear
         env:
           FROST_WYRM_LAUNCH_REVIEW: '1'
@@ -179,7 +187,7 @@ jobs:
           REGIONAL_LAUNCH_GEAR_POLICY: core-roll-v2
           SOLO_POTION_REVIEW_PROFILE: riverheart3
           EQ2_STAGE_PATH: /tmp/eq2-staged-registration.json
-          EQ2_TEMPLATE_PATH: /tmp/eq2-template-candidates.json
+          EQ2_TEMPLATE_PATH: /tmp/eq2-simplified-templates.json
         run: |
           set -euo pipefail
           REGIONAL_LAUNCH_SEED_INDEX=0 node backend/dist/server/combat/v2/__tests__/choice-progression-tier-matrix.js > /tmp/eq2-simplified-frost.log
@@ -188,14 +196,6 @@ jobs:
       - name: Exercise all actual generated assembly recipes and audit material registration
         working-directory: backend
         run: node tests/eq2-generated-assembly-sql-disposable.cjs /tmp/eq2-staged-registration.json /tmp/eq2-template-candidates.json /tmp/eq2-individual.json /tmp/eq2-material-registration-coverage.json
-      - name: Generate and verify simplified launch equipment catalogue
-        run: |
-          set -euo pipefail
-          node tools/review-eq2-simplified-template-candidates.mjs /tmp/eq2-template-candidates.json /tmp/eq2-simplified-templates.json /tmp/eq2-simplified-equipment-report.json
-          node tools/review-eq2-simplified-template-candidates.mjs /tmp/eq2-template-candidates.json "$RUNNER_TEMP/eq2-simplified-repeat.json" "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
-          cmp /tmp/eq2-simplified-templates.json "$RUNNER_TEMP/eq2-simplified-repeat.json"
-          cmp /tmp/eq2-simplified-equipment-report.json "$RUNNER_TEMP/eq2-simplified-repeat-report.json"
-          cat /tmp/eq2-simplified-equipment-report.json
       - name: Reserve claim and replay all 469 simplified equipment recipes
         working-directory: backend
         env:

@@ -47,5 +47,23 @@ rollback;
 do $$ begin
  if used('zero','week')<>1 or exists(select 1 from attempt where request_id='rollback') then raise exception 'ROLLBACK_FAILED'; end if;
 end $$;
+-- Settlement rollback must not persist damage, contribution or receipt.
+select (reserve('zero','week','z2','other',repeat('3',64))).serial;
+insert into outcome values('zero','week','z2',repeat('3',64),repeat('4',64),1000,900);
+begin;
+select (settle('zero','week','z2')).state;
+rollback;
+do $ begin
+ if (select state from attempt where request_id='z2')<>'reserved'
+ or (select remaining_hp from boss where encounter_id='other')<>1000
+ or exists(select 1 from contribution where account_id='zero') then raise exception 'SETTLEMENT_ROLLBACK_FAILED'; end if;
+ perform settle('zero','week','z2');
+ perform reserve('zero','week','z3','other',repeat('5',64));
+ insert into outcome values('zero','week','z3',repeat('5',64),repeat('6',64),1000,950);
+ perform settle('zero','week','z3');
+ if used('zero','week')<>3 or (select remaining_hp from boss where encounter_id='other')<>850
+ or (select credited_damage from contribution where account_id='zero' and encounter_id='other')<>150 then raise exception 'ACCOUNT_TOTAL'; end if;
+ begin perform reserve('zero','week','z4','other',repeat('7',64)); raise exception 'EXPECTED_CAP'; exception when others then if sqlerrm<>'CAP' then raise; end if; end;
+end $;
 SQL
 echo 'PASS: PostgreSQL concurrent reservation and settlement, durable retry, void refund, rollback, legacy quota and immutable evidence'

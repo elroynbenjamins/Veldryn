@@ -97,6 +97,23 @@ function applyStats(actor:CombatantDefinition,nodes:Nodes):CombatantDefinition{
    shieldStrengthPct:(actor.combatV2?.equipmentEffects?.shieldStrengthPct??0)+get(nodes,'shieldStrengthBps')/10000,
   }}};
 }
+/** Read-only projection of an independently verified active tree. No token,
+ * no outgoing/resistance profile or conditional-effect authorization. */
+export function projectSimplifiedChoiceStatsQA(actor:CombatantDefinition,principal:{accountId:string;characterId:string;saveRevision:number},source:ChoicePlayerSource,
+ verify:(digest:string)=>boolean):CombatantDefinition{
+ if(process.env.NODE_ENV==='production'||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
+  !Number.isSafeInteger(principal.saveRevision)||principal.saveRevision<1||!actor.id.startsWith('QA_PLAYER_')||
+  actor.team!=='players'||!actor.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!actor.tags.includes('combat-v2-affixes-applied')||
+  actor.tags.includes('combat-v2-choice-preview-applied')||!source||source.accountId!==principal.accountId||source.characterId!==principal.characterId||
+  source.actorId!==actor.id||source.level!==actor.level||!Object.hasOwn(CLASS_ROLES_V2,source.classId)||
+  actor.role!==CLASS_ROLES_V2[source.classId]||(actor.classId!==source.classId&&actor.classId!==CLASS_NAMES_V2[source.classId])||
+  source.policyVersion!==CHOICE_POLICY_VERSION||!Number.isSafeInteger(source.revision)||source.revision<1||typeof verify!=='function')return fail('stat_preview_scope');
+ const digest=()=>enemyV2SnapshotDigest({actor,principal,source});
+ const expected=digest(),nodes=compileChoiceNodesV2(source.classId,source.level,source.selectedNodeIds);
+ if(verify(expected)!==true||digest()!==expected)return fail('stat_preview_unverified');
+ const next=applyStats(actor,nodes);
+ return {...next,tags:[...next.tags!,'combat-v2-choice-preview-applied']};
+}
 export function prepareChoiceEncounterV2(input:CombatInput,players:readonly ChoicePlayerSource[],enemies:readonly ChoiceEnemySource[],
  verify:(original:CombatInput,playerSources:readonly ChoicePlayerSource[],enemySources:readonly ChoiceEnemySource[],compiledDigest:string,gear:readonly ElementalGearEvidenceV2[],effectDigest:string)=>boolean,
  gear:readonly ElementalGearEvidenceV2[]=[],

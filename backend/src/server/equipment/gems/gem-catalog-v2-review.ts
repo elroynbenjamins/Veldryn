@@ -94,3 +94,54 @@ export const SIMPLIFIED_STAT_GEMS_V2=Object.freeze(STAT_GEMS_REVIEW_V2.filter(d=
 }));
 export const SIMPLIFIED_RETIRED_STAT_GEMS_V2=Object.freeze(['stat_elusive','stat_resolute']);
 export function findSimplifiedStatGemV2(familyId:string){return SIMPLIFIED_STAT_GEMS_V2.find(d=>d.familyId===familyId);}
+
+/** Versioned, read-only presentation catalogue. Never use text to authorize
+ * mechanics, migrate gems, or recalculate the historical live gem pool. */
+export const SIMPLIFIED_GEM_PRESENTATION_V2='gem-presentation-simplified-v2' as const;
+const statLabels:Readonly<Record<SimplifiedGemStatV2,string>>=Object.freeze({
+ attack_pct:'Attack',max_hp_pct:'Max HP',defense_pct:'Defense',ward_pp:'Ward',accuracy_pp:'Accuracy',
+ crit_rate_pp:'Crit Rate',crit_damage_pct:'Crit Damage',penetration_pp:'Penetration',speed_pp:'Speed',ability_power_pct:'Ability Power'
+});
+const conciseEffects:Readonly<Record<string,string>>=Object.freeze({
+ effect_momentum:'Direct hits build damage stacks for 4s (max 5).',
+ effect_execution:'Deal more damage to enemies below 30% HP.',
+ effect_opening_strike:'Deal more damage during the first 8s of combat.',
+ effect_predator:'Deal more damage to elite and boss enemies.',
+ effect_critical_surge:'Critical direct hits build Speed for 5s (max 3 stacks).',
+ effect_ruin:'Deal more damage per qualifying debuff you apply (max 2).',
+ effect_bulwark:'Defensive abilities reduce incoming damage for 4s.',
+ effect_aegis:'Your shields are stronger.',
+ effect_last_stand:'Once per fight, falling below 30% HP reduces damage taken for 6s.',
+ effect_retaliation:'Losing at least 12% of max HP to a hit empowers your next damaging ability.',
+ effect_unyielding:'Taking damage builds Defense and Ward for 5s (max 4 stacks).',
+ effect_mercy:'Overhealing creates a shield for 8s (max 3% of target HP).',
+ effect_benediction:'Support abilities prepare a stronger direct heal or shield within 10s.',
+ effect_guardians_gift:'Shielding an ally reduces their damage taken for 4s.',
+ effect_renewal:'Direct heals add healing over 4s.',
+ effect_shared_resolve:'Buffing or shielding an ally builds healing and shielding output for 6s (max 2 stacks).',
+ effect_sustenance:'Defeating an enemy with a direct hit restores some max HP.',
+ effect_battle_rhythm:'Alternate offensive and support abilities to empower the next opposite ability.',
+ effect_flow:'Using different consecutive abilities builds Speed for 6s (max 3 stacks).',
+ effect_opportunist:'Applying a new qualifying debuff empowers your next direct hit within 4s.'
+});
+export function simplifiedGemPresentationReviewV2(){
+ const stats=SIMPLIFIED_STAT_GEMS_V2.map(g=>({
+  familyId:g.familyId,name:g.name,kind:'stat' as const,stat:g.stat,label:statLabels[g.stat],unit:g.unit,values:g.values,
+  description:g.stat==='speed_pp'?'Act faster and gain evasion.':g.stat==='ability_power_pct'?'Improve class ability damage, healing and shielding.':
+   g.stat==='penetration_pp'?'Bypass a portion of enemy Defense and Ward.':'Increases '+statLabels[g.stat]+'.'
+ }));
+ const effects=EFFECT_GEMS_REVIEW_V2.map(g=>{
+  const description=conciseEffects[g.familyId];if(!description)throw Error('simplified_gem_presentation_missing_family');
+  const text=(s:string)=>s.replace(/\bHaste\b/g,'Speed').replace(/\bbarriers?\b/gi,m=>m.toLowerCase().endsWith('s')?'shields':'shield');
+  const limitations=g.familyId==='effect_bulwark'?['Block-based activation and three-copy refresh require a resolved block outcome.']:
+   g.familyId==='effect_shared_resolve'?['Support output only; does not increase general Ability Power.']:[];
+  return {familyId:g.familyId,name:g.name,kind:'effect' as const,category:g.category,values:g.values,description,
+   resonance:[{copies:2,text:text(g.resonance2)},{copies:3,text:text(g.resonance3)}],
+   maxEquippedCopies:g.maxEquippedCopies,triggerCooldownMs:g.triggerCooldownMs??null,durationMs:g.durationMs??null,
+   limitations,conditional:true as const};
+ });
+ if(stats.length!==10||effects.length!==20||new Set([...stats,...effects].map(g=>g.familyId)).size!==30)throw Error('simplified_gem_presentation_coverage');
+ return {version:SIMPLIFIED_GEM_PRESENTATION_V2,statPolicy:SIMPLIFIED_GEM_POLICY_V2,statGems:stats,effectGems:effects,
+  retiredStatFamilies:SIMPLIFIED_RETIRED_STAT_GEMS_V2,roll:{min:80,max:120,step:5},grades:[1,2,3,4,5],
+  releaseEnabled:false as const};
+}

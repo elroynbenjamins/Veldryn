@@ -44,7 +44,7 @@ if(exactCore&&(!launchMode||sandMode||process.env.NODE_ENV==='production'))throw
 const coreData=exactCore?(()=>{
  const stageText=readFileSync(process.env.EQ2_STAGE_PATH!,'utf8'),templatesText=readFileSync(process.env.EQ2_TEMPLATE_PATH!,'utf8');
  const stage=JSON.parse(stageText),templates=JSON.parse(templatesText);
- const catalogue=loadDisabledCoreCatalogue(stageText,templatesText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest});
+ const catalogue=loadDisabledCoreCatalogue(stageText,templatesText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest,rollVersion:simplifiedCore?'eq2-core-roll-candidate-v2':'eq2-core-roll-candidate-v1'});
  const byPiece=new Map<string,string>(stage.recipes.map((r:{terms:{pieceId:string;recipeId:string}})=>[r.terms.pieceId,r.terms.recipeId]));
  return {catalogue,byPiece};
 })():undefined;

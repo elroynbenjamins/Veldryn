@@ -3,7 +3,7 @@
  * decoder as authorization. No network or reward path.
  */
 import type {ClassId} from '../core/types';
-import type {CombatPortraitActorV2,CombatPortraitRoleV2} from './combat-portrait-policy-v2';
+import {combatPortraitPolicyV2,type CombatPortraitActorV2,type CombatPortraitRoleV2} from './combat-portrait-policy-v2';
 import type {VisualReplayEventV2} from './combat-replay-cues-v2';
 import type {CombatCardStateV2} from './combat-card-state-v2';
 import {partyVisualAnchorsV2} from './party-visual-anchors-v2';
@@ -108,4 +108,27 @@ export function groupVisualSampleV2(replay:GroupVisualReviewV2,cursor:number):{a
  while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(frames[mid].atMs<=cursor)lo=mid;else hi=mid-1;}
  const frame=frames[lo];if(!frame||frame.atMs>cursor)return undefined;
  return {atMs:frame.atMs,statusesKnown:true,states:frame.states.map(s=>({...s,encounterId:replay.encounterId,revision:replay.revision,atMs:frame.atMs}))};
+}
+
+/** Viewer-relative public roster metadata from the authorized host/cache.
+ * It cannot change actor aliases, class, role, focus or combat state.
+ * Reject ambiguous or stale bindings as a whole; retain fallback portraits.
+ */
+export interface GroupPortraitBindingV2{
+ readonly encounterId:string;readonly revision:string;
+ readonly members:readonly {actorId:string;name:string;profileIconId?:string|null;friend?:boolean;guildMember?:boolean}[];
+}
+export function attachGroupPortraitsV2(replay:GroupVisualReviewV2,binding:GroupPortraitBindingV2|undefined):readonly CombatPortraitActorV2[]{
+ if(!binding||binding.encounterId!==replay.encounterId||binding.revision!==replay.revision||!Array.isArray(binding.members)||binding.members.length>replay.actors.length-1)return replay.actors;
+ const aliases=new Set(replay.actors.slice(0,-1).map(a=>a.id)),seen=new Set<string>();
+ for(const member of binding.members){
+  if(!member||!aliases.has(member.actorId)||seen.has(member.actorId)||typeof member.name!=='string'||!member.name.trim()||member.name.length>64)return replay.actors;
+  seen.add(member.actorId);
+ }
+ const byId=new Map(binding.members.map(m=>[m.actorId,m]));
+ return replay.actors.map(actor=>{
+  const m=byId.get(actor.id);if(!m)return actor;
+  const p=combatPortraitPolicyV2({...actor,identity:{kind:'player',name:m.name,profileIconId:m.profileIconId,friend:replay.mode==='party_event'&&m.friend===true,guildMember:replay.mode==='party_event'&&m.guildMember===true}},false);
+  return {...actor,identity:{kind:'player',name:p.name,profileIconId:p.profileIconId,friend:p.friend,guildMember:p.guildMember}};
+ });
 }

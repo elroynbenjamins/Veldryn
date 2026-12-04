@@ -185,3 +185,49 @@ rendering. Added canonical-result parity, snapshot digest parity, decoder,
 portrait and preference wiring regression assertions to the existing suites.
 Full CI, authenticated ownership/boss kit, attempt reservation/settlement,
 actual profile-cache integration and Android/iOS device testing remain gates.
+
+
+## Strict compiled roster / delivery review
+
+`readCompiledGuildOwnedReviewV2` accepts only an already authenticated
+account/encounter scope and an owned focus character. A privileged reader must
+load one frozen encounter, the independently verified build and exact-copy
+receipt inputs, and the authored boss. The adapter runs the existing skill,
+equipment, and exact trait receipt compilers, rejects foreign owners,
+duplicate characters/actors/roles/copies, then sorts tank/damage/support.
+The existing deterministic nonpaying guild rehearsal receives the compiled
+actors, not player-supplied combat stats.
+
+`readCompiledPartyVisualReviewV2` requires exactly one viewer in the frozen
+roster, uses the existing complete party compiler, and checks each actor,
+character, account and receipt revision/digest against the original roster
+position. It calls the existing two-run visual review. Both readers remain
+unreleased and reject production execution; neither implements SQL or HTTP.
+
+A previous optional Party Event state-frame argument was attached to only
+the compiled wrapper. Both frozen and compiled entrypoints now forward it
+correctly. Frame projection bounds input before mapping and copies only
+explicit presentation fields rather than spreading an internal state object.
+
+Display settings exposes the shared effect quality choice only under the
+existing explicit development formation flag. It is not a public release
+setting until the combat presentation is released. The legacy display,
+rewards and combat remain unchanged.
+
+Release boundary: do not use a nonpaying review as an attempt/settlement
+receipt. The live aggregate guild attempt endpoint cannot derive verified
+per-character contributions from the old aggregate data. Before mounting a
+new endpoint, implement a service-owned transaction binding guild membership,
+weekly encounter identity, immutable account-owned roster and exact receipt
+revisions, account-scoped attempt capacity (three weekly event-boss attempts
+per account as approved), idempotent request/receipt identity, authoritative
+boss HP and actual credited damage. Recheck under database locks and settle
+once; failed/stale attempts must follow the explicitly approved attempt
+policy. The new reader does not consume an attempt, decrement shared HP,
+grant rewards or claim to verify the real DB. No balance or payout change.
+
+Added regression assertions using existing synthetic ten-slot compiler
+fixtures, including foreign ownership, duplicate characters, absent party
+source and denied verifier. Full compilation/engine test execution remains
+pending. The DB port, durable replay delivery, actual roster identity
+mapping, CI/Edge parity and native device validation are still release gates.

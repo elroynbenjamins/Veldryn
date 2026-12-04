@@ -5,6 +5,8 @@
  */
 import {coreDigest,CORE_ASSEMBLY_VERSION,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
 import {SCOUTING_ELITES} from '../exploration/scouting-elite-review';
+import {EXPLORATION_ROUTES} from '../../../../apps/mobile/src/content/exploration';
+import {FROSTMARCH_SCOUT_ADDITIONS_V2} from '../../../../apps/mobile/src/content/scouting-ui-reference-v2';
 import {lockSaveTrainingOwner} from './equipment-crafting-v2-training-save-sql';
 import type {StarterSqlDatabase,StarterSqlTransaction} from './equipment-crafting-v2-starter-material-sql-adapter';
 import type {StarterPrincipal} from './equipment-crafting-v2-starter-material-settlement';
@@ -41,6 +43,24 @@ async function acquireLockedBlueprintQA(sql:StarterSqlTransaction,catalogue:Core
   const c=one((await sql.query<Copy>('insert into eq2_save_qa.blueprint_copies(copy_id,source_id,account_id,blueprint_id) values($1,$2,$3,$4) returning '+fields,[copyId,sourceId,p.accountId,proof.blueprint_id])).rows,'copy_write');
   return {replayed:false,copy:view(c)};
 }
+/** Candidate blueprint source ceilings, independent of discovery chance.
+ * Only Frostmarch currently has registered rare blueprint recipes (T5).
+ * Earlier regional drafts must not masquerade as registered rewards.
+ * Canonical source IDs only; Ashlands remains outside launch scope.
+ */
+function scoutBlueprintSourceCeiling(kind:'exploration'|'exploration_elite',target:string){
+ if(kind==='exploration_elite'){
+  const e=SCOUTING_ELITES.find(e=>e.id===target);
+  return e?.region==='FROSTMARCH'?5:e?.region==='SUNSCAR'?4:e?.region==='ASTERFALL'?2:undefined;
+ }
+ if(!target.startsWith('scout2:'))return undefined;
+ const routeId=target.slice('scout2:'.length);
+ const route=EXPLORATION_ROUTES.find(r=>r.id===routeId);
+ if(FROSTMARCH_SCOUT_ADDITIONS_V2.some(r=>r.id===routeId)||route?.zoneId==='FROSTMARCH')return 5;
+ if(route?.zoneId==='SUNSCAR')return 4;
+ if(route&&['GREENFIELDS','SILVERBROOK','IRONWOOD','OLD_MINES','KINGS_ROAD'].includes(route.zoneId))return 2;
+ return undefined;
+}
 /** Read an immutable completed Scouting or discovered-elite award decision.
  * The upstream writer is deliberately fixture-only. Never accept recipe,
  * odds, reward, source target or completion status from a claim body.
@@ -53,11 +73,13 @@ export async function acquireScoutingBlueprintQA(db:StarterSqlDatabase,catalogue
   type Completion={completion_id:string;account_id:string;character_id:string;source_kind:'exploration'|'exploration_elite';source_target:string;status:string;recipe_id:string|null;catalogue_digest:string};
   const r=one((await sql.query<Completion>('select * from eq2_save_qa.scouting_blueprint_completions where completion_id=$1 for update',[completionId])).rows,'missing_scouting_completion');
   if(r.account_id!==p.accountId||r.character_id!==p.characterId||r.status!=='settled'||!id(r.source_target)||!['exploration','exploration_elite'].includes(r.source_kind))return fail('invalid_scouting_completion');
-  if(r.source_kind==='exploration_elite'&&!SCOUTING_ELITES.some(e=>e.id===r.source_target))return fail('unknown_scouting_elite');
+  const ceiling=scoutBlueprintSourceCeiling(r.source_kind,r.source_target);
+  if(ceiling===undefined)return fail(r.source_kind==='exploration_elite'?'unknown_scouting_elite':'unknown_scouting_route');
   // A settled no-award outcome cannot be rerolled by retrying.
   if(r.recipe_id===null)return {awarded:false as const,copy:null};
   const contract=catalogue.lookup(r.recipe_id);
   if(!contract||contract.catalogueDigest!==r.catalogue_digest||!contract.terms.blueprintRequired||!contract.terms.blueprintId)return fail('catalogue_mismatch');
+  if(contract.terms.tier>ceiling)return fail('source_tier_mismatch');
   const sourceId='scout-bp-'+coreDigest([r.source_kind,r.completion_id]);
   const proof=[sourceId,p.accountId,p.characterId,r.source_kind,r.source_target,r.recipe_id,contract.terms.blueprintId,r.catalogue_digest,true,true];
   await sql.query('insert into eq2_save_qa.blueprint_source_proofs(source_id,account_id,character_id,source_kind,source_target,recipe_id,blueprint_id,catalogue_digest,committed,awarded) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(source_id) do nothing',proof);

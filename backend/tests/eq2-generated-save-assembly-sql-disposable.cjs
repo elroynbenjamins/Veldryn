@@ -146,6 +146,20 @@ async function main(){
   }
   await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['unknown-elite',p.accountId,p.characterId,'exploration_elite','qa-hidden-elite','settled',rare.recipeId,stage.candidateDigest]);
   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'unknown-elite'),/unknown_scouting_elite/);
+  // Earlier-region and unreleased sources cannot award launch T5 blueprints.
+  for(const [suffix,kind,target,reason] of [
+   ['early-elite','exploration_elite','SCOUT_ELITE_IRONWOOD','source_tier_mismatch'],
+   ['sun-elite','exploration_elite','SCOUT_ELITE_MIRAGE','source_tier_mismatch'],
+   ['early-route','exploration','scout2:SCOUT_GREENFIELDS','source_tier_mismatch'],
+   ['sun-route','exploration','scout2:SCOUT_SUNSCAR_MIRAGE','source_tier_mismatch'],
+   ['ash-route','exploration','scout2:SCOUT_ASHLANDS','unknown_scouting_route'],
+   ['forged-route','exploration','scout2:FAKE','unknown_scouting_route']
+  ]){
+   await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['blocked-'+suffix,p.accountId,p.characterId,kind,target,'settled',rare.recipeId,stage.candidateDigest]);
+   await assert.rejects(()=>acquireScoutingBlueprintQA(db,catalogue,p,'blocked-'+suffix),new RegExp(reason));
+  }
+  await q('insert into eq2_save_qa.scouting_blueprint_completions values($1,$2,$3,$4,$5,$6,$7,$8)',['early-no-award',p.accountId,p.characterId,'exploration','scout2:SCOUT_GREENFIELDS','settled',null,stage.candidateDigest]);
+  assert.deepEqual(await acquireScoutingBlueprintQA(db,catalogue,p,'early-no-award'),{awarded:false,copy:null});
   await scoutCompletion('extra-elite-copy',rare.blueprintId,SAVE_BLUEPRINT_SOURCE_KINDS[4]);
   const eliteGrants=await Promise.all(Array.from({length:16},()=>acquireScoutingBlueprintQA(db,catalogue,p,'extra-elite-copy')));
   assert.equal(eliteGrants.filter(x=>!x.replayed).length,1);

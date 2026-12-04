@@ -1,3 +1,5 @@
+import {recordGuildDurableOutcomeReviewV2,type DurableGuildOutcomeReviewV2} from '../../combat/v2/guild-durable-outcome-review';
+import {readIssuedGuildReviewEvidenceV2} from '../../combat/v2/guild-owned-combat-review';
 import {strict as assert} from 'node:assert';
 import {bosses,profiles,setup} from '../../combat/v2/__tests__/ten-slot-boss-fixture';
 import {preparePartyEventEquipmentActorReviewV2} from '../../combat/v2/unified-equipment-encounter';
@@ -51,6 +53,21 @@ async function testGroupReaders(){
  await assert.rejects(()=>readCompiledGuildOwnedReviewV2(changed({...frozen,members:[{...guildRows[0],exactTraitReceipts:{...guildRows[0].exactTraitReceipts,accountId:'OTHER'}}]}),scope,focus,true),/source_mismatch/);
  await assert.rejects(()=>readCompiledGuildOwnedReviewV2(reader,scope,'OTHER',true),/focus_not_owned/);
  await assert.rejects(()=>readCompiledGuildOwnedReviewV2(changed({...frozen,verifyFrozen:()=>false}),scope,focus,true),/persisted_ledger_not_verified/);
+ // Recompute the reserved encounter independently of the first displayed replay.
+ const evidence=readIssuedGuildReviewEvidenceV2(result);assert.ok(evidence);
+ const weekScope={...scope,guildId:frozen.guildId,weekKey:'QA_WEEK'};
+ const reservation={...weekScope,requestId:'QA_DURABLE_REQUEST',combatDigest:evidence.combatDigest,focusCharacterId:focus};
+ let stored:DurableGuildOutcomeReviewV2|undefined,recordCalls=0,reloads=0;
+ const writer={scope:weekScope,requestId:reservation.requestId,reader:{readFrozenReservation:async(row:typeof reservation)=>{reloads++;assert.deepEqual(row,reservation);return frozen;}},store:{readReservation:async()=>reservation,recordVerified:async(row:DurableGuildOutcomeReviewV2)=>{recordCalls++;stored??={...row};return {...stored};}}};
+ await assert.rejects(()=>recordGuildDurableOutcomeReviewV2(writer),/unreleased/);assert.equal(reloads,0);
+ const durable=await recordGuildDurableOutcomeReviewV2(writer,true);
+ assert.equal(durable.resultDigest,evidence.resultDigest);assert.equal(durable.bossFinalHp,evidence.bossFinalHp);
+ assert.deepEqual(await recordGuildDurableOutcomeReviewV2(writer,true),durable);assert.equal(reloads,2);assert.equal(recordCalls,2);
+ await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,store:{...writer.store,readReservation:async()=>({...reservation,accountId:'FOREIGN'})}},true),/reservation_mismatch/);
+ await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,reader:{readFrozenReservation:async()=>({...frozen,seed:'QA_OTHER_SEED'})}},true),/outcome_mismatch/);
+ await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,reader:{readFrozenReservation:async()=>({...frozen,verifyFrozen:()=>false})}},true),/persisted_ledger_not_verified/);
+ await assert.rejects(()=>recordGuildDurableOutcomeReviewV2({...writer,store:{...writer.store,recordVerified:async(row)=>({...row,bossFinalHp:0})}},true),/invalid_readback/);
+ console.log('PASS: independently recompiled reservation outcome, exact digest, frozen source and readback fences');
  let partyReads=0;const emptyParty={readFrozen:async()=>{partyReads++;return null;}};
  await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope),/unreleased/);assert.equal(partyReads,0);
  await assert.rejects(()=>readCompiledPartyVisualReviewV2(emptyParty,scope,true),/not_available/);assert.equal(partyReads,1);

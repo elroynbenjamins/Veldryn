@@ -1,0 +1,32 @@
+import {useMemo,useState} from 'react';
+import {StyleSheet,Text,View} from 'react-native';
+import {CombatReplayCueLayerV2} from './CombatReplayCueLayerV2';
+import {GameModalSurface,GameModalHeader} from './GameModalSurface';
+import {validateGroupVisualReviewV2,groupVisualAnchorsV2,groupVisualFinalStatesV2} from '../content/group-visual-review-v2';
+import type {EffectQualityV2} from '../content/skill-effects-v2';
+/** Private host adapter for a verified review output. No HTTP, rewards or
+ * independently advancing replay clock. Intermediate actor state is unknown.
+ */
+export function GroupVisualReviewPanelV2({payload,expectedEncounterId,expectedRevision,serverCursorMs,quality='standard',reduceMotion=false}:{
+ payload:unknown;expectedEncounterId:string;expectedRevision:string;serverCursorMs:number;quality?:EffectQualityV2;reduceMotion?:boolean;
+}){
+ const replay=useMemo(()=>validateGroupVisualReviewV2(payload,{encounterId:expectedEncounterId,revision:expectedRevision}),[payload,expectedEncounterId,expectedRevision]);
+ const anchors=useMemo(()=>replay?groupVisualAnchorsV2(replay):[],[replay]);
+ const [inspected,setInspected]=useState<{revision:string;actorId:string}|null>(null);
+ if(!replay||!Number.isSafeInteger(serverCursorMs)||serverCursorMs<0||serverCursorMs>replay.durationMs)return null;
+ const states=groupVisualFinalStatesV2(replay,serverCursorMs);
+ const actor=inspected?.revision===replay.revision?replay.actors.find(a=>a.id===inspected.actorId):undefined;
+ const state=states?.find(s=>s.actorId===actor?.id);
+ return <View style={s.root}>
+  <Text style={s.note}>Private engine replay · no rewards</Text>
+  <Text style={s.note}>{states?'Final recorded health and shields · statuses not provided':'Intermediate health, shields and statuses not provided'}</Text>
+  <CombatReplayCueLayerV2 encounterId={replay.encounterId} revision={replay.revision} actors={replay.actors} focusActorId={replay.focusActorId} anchors={anchors} events={replay.events} serverCursorMs={serverCursorMs} actorStates={states} quality={quality} reduceMotionSetting={reduceMotion} onActorPress={actorId=>setInspected({revision:replay.revision,actorId})}/>
+  <GameModalSurface visible={!!actor} onClose={()=>setInspected(null)}><GameModalHeader title={actor?.identity?.name??'Combatant'} onClose={()=>setInspected(null)}/>
+   {actor?<View style={s.details}><Text style={s.text}>{actor.classId??'Enemy'}{actor.role?' · '+actor.role:''}</Text>
+   <Text style={s.text}>{state?'Health: '+state.hp+' / '+state.maxHp:'Health unavailable at this frame'}</Text>
+   <Text style={s.text}>{state?'Shield: '+state.shield:'Shield unavailable at this frame'}</Text>
+   <Text style={s.note}>Status snapshots not provided by this review.</Text></View>:null}
+  </GameModalSurface>
+ </View>;
+}
+const s=StyleSheet.create({root:{gap:6},details:{gap:8,padding:12},text:{color:'#D2DDE8',fontSize:13},note:{color:'#A8B6C7',fontSize:11}});

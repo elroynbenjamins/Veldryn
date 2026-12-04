@@ -11,7 +11,8 @@ import type {CombatInput} from '../../types';
 const lineups=[
  ['IRONWARDEN','RAVAGER','DAWNKEEPER'],
  ['BASTION','WAYFINDER','STONECALLER'],
- ['DREADGUARD','KNIFE_DANCER','HEXWEAVER'],
+ ['DREADGUARD','KNIFE_DANCER','DAWNKEEPER'],
+ ['IRONWARDEN','HEXWEAVER','STONECALLER'],
 ] as const;
 // Use catalog roles, not assumed class names.
 import {CLASS_ROLES_V2} from '../build-contract';
@@ -41,7 +42,7 @@ for(const [lineupIndex,lineup] of lineups.entries()){
   }
  }
 }
-assert.equal(samples.length,252);
+assert.equal(samples.length,336);
 const median=(xs:number[])=>{const s=[...xs].sort((a,b)=>a-b),mid=Math.floor(s.length/2);return s.length%2?s[mid]:(s[mid-1]+s[mid])/2;};
 const groups=Array.from(new Set(samples.map(s=>s.region+':'+s.profile)));
 for(const group of groups){
@@ -49,4 +50,4 @@ for(const group of groups){
  for(const size of [1,2,3]){const r=rows.filter(s=>s.size===size);console.log(JSON.stringify({group,size,count:r.length,medianDamage:median(r.map(x=>x.netDamage)),zeroDamage:r.filter(x=>x.netDamage===0).length,medianSurvivors:median(r.map(x=>x.survivors)),medianDurationMs:median(r.map(x=>x.durationMs))}));}
 }
 for(const row of samples)console.log(JSON.stringify(row));
-console.log('PASS: 252 synthetic owned-roster review scenarios; calibration results require review, not live balance approval');
+console.log('PASS: 336 synthetic owned-roster review scenarios; calibration results require review, not live balance approval');

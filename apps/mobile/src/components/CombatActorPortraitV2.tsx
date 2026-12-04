@@ -15,14 +15,14 @@ import {combatPortraitPolicyV2,type CombatPortraitActorV2} from '../content/comb
  */
 export function CombatActorPortraitV2({actor,enemy,focused,width,onPress,state}:{actor:CombatPortraitActorV2;enemy:boolean;focused:boolean;width:number;onPress?:()=>void;state?:ReturnType<typeof projectCombatCardStateV2>}){
  const p=combatPortraitPolicyV2(actor,enemy,focused);
- const size=Math.max(30,Math.min(42,width*.36));
+ const size=Math.max(34,Math.min(48,width*.38));
  const borderColor=p.focused?'#D9BF78':enemy?'#C87979':'#46596C';
  const artwork=p.kind==='enemy'?dungeonEnemyPortraitSource(p.name):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
  const enemyCell=enemy&&!artwork?dungeonEnemyRegionalPortraitCell(p.name):undefined;
  const atlasSize=size/REGIONAL_MONSTER_CELL*REGIONAL_MONSTER_SHEET_SIZE;
  const role=p.role??dungeonCombatAvatar(p.classId)?.role;
  const roleLabel=role==='tank'?'Tank':role==='damage'?'Damage':role==='support'?'Support':'';
- const label=[p.name,p.classId,roleLabel,state?Math.round(state.hp)+' of '+Math.round(state.maxHp)+' health':undefined,state?.downed?'Down':undefined,p.kind==='echo'?'Echo':undefined,p.kind==='npc'?'NPC':undefined,p.friend?'Friend':undefined,p.guildMember?'Guild member':undefined,p.focused?'You':undefined].filter(Boolean).join(', ');
+ const label=[p.name,p.classId,roleLabel,state?Math.round(state.hp)+' of '+Math.round(state.maxHp)+' health':undefined,state?.downed?'Down':undefined,state&&state.shield>0?Math.round(state.shield)+' shield':undefined,state?.buffs.length?'Buffs: '+state.buffs.join(', '):undefined,state?.debuffs.length?'Debuffs: '+state.debuffs.join(', '):undefined,p.kind==='echo'?'Echo':undefined,p.kind==='npc'?'NPC':undefined,p.friend?'Friend':undefined,p.guildMember?'Guild member':undefined,p.focused?'You':undefined].filter(Boolean).join(', ');
  const body=<><View style={s.header}><View style={[s.portrait,{width:size+4,height:size+4,borderColor}]}>
   {p.kind==='player'||p.kind==='echo'?<IdentityArtwork name={p.name} profileIconId={p.profileIconId??null} className={p.classId} size={size}/>:enemyCell?<View style={{width:size,height:size,overflow:'hidden'}}><Image accessible={false} source={regionalMonsterPortraitAtlas} resizeMode="stretch" style={{position:'absolute',width:atlasSize,height:atlasSize,left:-enemyCell.column*size,top:-enemyCell.row*size}}/></View>:<Image accessible={false} source={artwork??(enemy?uiIcons.dungeon:uiIcons.account)} resizeMode="contain" style={{width:size,height:size}}/>}
   {p.classId?<View style={s.classBadge}><Image accessible={false} source={classEmblemIconArtwork[p.classId]} resizeMode="contain" style={s.classIcon}/></View>:null}
@@ -30,18 +30,18 @@ export function CombatActorPortraitV2({actor,enemy,focused,width,onPress,state}:
    {p.friend?<View style={[s.badge,{borderColor:'#8DBDF5'}]}><Image accessible={false} source={uiIcons.friends} style={s.badgeIcon}/></View>:null}
    {p.guildMember?<View style={[s.badge,{borderColor:'#BCA0ED'}]}><Image accessible={false} source={uiIcons.guild} style={s.badgeIcon}/></View>:null}
   </View>
- </View><View style={s.identity}><Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.name,p.focused&&s.self]}>{p.name}</Text><Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={s.kind}>{state?.downed?'Down':p.kind==='echo'?'Echo · '+roleLabel:p.kind==='npc'?'NPC · '+roleLabel:roleLabel}</Text><Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={s.hpText}>{state?Math.round(state.hp)+' / '+Math.round(state.maxHp)+' HP':'—'}</Text></View></View><View style={s.hpTrack}><View style={[s.hpFill,{width:((state?.hpRatio??0)*100)+'%' as `${number}%`,backgroundColor:enemy?'#BE626D':'#78C49A'}]}/><View style={[s.shieldFill,{width:((state?.shieldRatio??0)*100)+'%' as `${number}%`}]}/></View><View style={s.statusRow}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.status,{color:'#9CD7AC'}]}>{state?.buffs.length?state.buffs.join(' · '):'—'}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.status,{color:'#EE9698'}]}>{state?.debuffs.length?state.debuffs.join(' · '):'—'}</Text></View></>;
- return onPress?<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.slot,{width,borderColor},state?.downed&&s.down]}>{body}</Pressable>:<View accessible accessibilityLabel={label} style={[s.slot,{width,borderColor},state?.downed&&s.down]}>{body}</View>;
+ </View><View style={s.identity}><Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[s.name,p.focused&&s.self]}>{p.name}</Text><Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={s.kind}>{state?.downed?'Down':p.kind==='echo'?'Echo · '+roleLabel:p.kind==='npc'?'NPC · '+roleLabel:roleLabel}</Text><Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={s.hpText}>{state?(width<138?Math.round(state.hpRatio*100)+'% HP':Math.round(state.hp)+' / '+Math.round(state.maxHp)+' HP'):'—'}</Text></View></View><View style={s.hpTrack}><View style={[s.hpFill,{width:((state?.hpRatio??0)*100)+'%' as `${number}%`,backgroundColor:enemy?'#BE626D':'#78C49A'}]}/><View style={[s.shieldFill,{width:((state?.shieldRatio??0)*100)+'%' as `${number}%`}]}/></View><View style={s.statusRow}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.status,{color:'#9CD7AC'}]}>{state?.buffs.length?state.buffs.join(' · '):'—'}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.status,{color:'#EE9698'}]}>{state?.debuffs.length?state.debuffs.join(' · '):'—'}</Text></View></>;
+ return onPress?<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.slot,{width,borderColor,borderWidth:p.focused?2:1},state?.downed&&s.down]}>{body}</Pressable>:<View accessible accessibilityLabel={label} style={[s.slot,{width,borderColor},state?.downed&&s.down]}>{body}</View>;
 }
 const s=StyleSheet.create({
  slot:{height:PARTY_CARD_HEIGHT_V2,borderWidth:1,borderRadius:8,backgroundColor:'#192431',padding:5,gap:3,justifyContent:'center'},
- header:{flexDirection:'row',alignItems:'center',gap:6,height:46},identity:{flex:1,minWidth:0,gap:0},hpText:{fontSize:9,lineHeight:11,color:'#D2DDE8'},hpTrack:{height:6,borderRadius:3,backgroundColor:'#33404E',overflow:'hidden'},hpFill:{height:6},shieldFill:{position:'absolute',top:0,left:0,height:2,backgroundColor:'#8DDCFF'},statusRow:{height:12,flexDirection:'row',gap:5},status:{flex:1,fontSize:9,lineHeight:12},down:{opacity:.58},
+ header:{flexDirection:'row',alignItems:'center',gap:6,height:52},identity:{flex:1,minWidth:0,gap:0},hpText:{fontSize:9,lineHeight:11,color:'#D2DDE8'},hpTrack:{height:6,borderRadius:3,backgroundColor:'#33404E',overflow:'hidden'},hpFill:{height:6},shieldFill:{position:'absolute',top:0,left:0,height:2,backgroundColor:'#8DDCFF'},statusRow:{height:12,flexDirection:'row',gap:5},status:{flex:1,fontSize:9,lineHeight:12},down:{opacity:.58},
  portrait:{borderWidth:1,borderRadius:6,backgroundColor:'#192431',alignItems:'center',justifyContent:'center'},
  classBadge:{position:'absolute',right:-4,bottom:-3,width:16,height:16,borderWidth:1,borderColor:'#9CAFC5',borderRadius:4,backgroundColor:'#101722',alignItems:'center',justifyContent:'center'},
  classIcon:{width:13,height:13},
  relationships:{position:'absolute',top:-5,left:-4,flexDirection:'row',gap:2},
  badge:{width:13,height:13,borderWidth:1,borderRadius:3,alignItems:'center',justifyContent:'center',backgroundColor:'#101722'},
  badgeIcon:{width:10,height:10},
- name:{fontSize:11,lineHeight:14,color:'#DCE5EE',fontWeight:'700',maxWidth:'100%'},
- self:{color:'#D9BF78'},kind:{fontSize:9,lineHeight:10,color:'#A8B6C7',maxWidth:'100%'},
+ name:{fontSize:12,lineHeight:15,color:'#DCE5EE',fontWeight:'700',maxWidth:'100%'},
+ self:{color:'#D9BF78'},kind:{fontSize:10,lineHeight:12,color:'#A8B6C7',maxWidth:'100%'},
 });

@@ -21,7 +21,7 @@ const policy='full-scouting-transaction-review-v1';
 async function persistAssignments(sql:StarterSqlTransaction,accountId:string,b:ScoutingTransactionState,a:ScoutingTransactionState,now:number){
  const rows=(s:ScoutingTransactionState)=>[
   ...s.ledger.training.map(r=>({id:r.requestId,characterId:r.characterId,kind:r.kind,route:r.routeId.replace(/^scout2:/,''),mission:null,companions:[...r.companionIds],minutes:r.trainingMinutes??null,start:r.startedAt,end:r.endsAt,status:r.status,xp:r.xp})),
-  ...s.ledger.camps.map(r=>({id:r.assignmentId,characterId:r.characterId,kind:'camp',route:null,mission:r.missionId,companions:[...r.companionIds],minutes:null,start:r.startedAt,end:r.endsAt,status:r.status,xp:r.explorationXp})),
+  ...[...s.ledger.camps,...(s.ledger.specialMissions??[])].map(r=>({id:r.assignmentId,characterId:r.characterId,kind:'camp',route:null,mission:r.missionId,companions:[...r.companionIds],minutes:null,start:r.startedAt,end:r.endsAt,status:r.status,xp:r.explorationXp})),
  ];
  const previous=rows(b),next=rows(a);
  if(previous.some(p=>!next.some(n=>n.id===p.id))||new Set(next.map(n=>n.id)).size!==next.length)return fail('assignment_identity');
@@ -61,7 +61,7 @@ export function createScoutingSqlStoreReview(db:StarterSqlDatabase):ScoutingTran
    if(h.length>1)return fail('history_duplicate');
    const history=h[0]?.payload??emptyScoutingHistory();
    const mirrored=(await sql.query<{assignment_id:string;status:string;policy_version:string}>('select assignment_id,status,policy_version from public.scouting_assignments_v1 where account_id=$1 for update',[accountId])).rows;
-   const expected=[...history.ledger.training.map(r=>({id:r.requestId,status:r.status})),...history.ledger.camps.map(r=>({id:r.assignmentId,status:r.status}))];
+   const expected=[...history.ledger.training.map(r=>({id:r.requestId,status:r.status})),...[...history.ledger.camps,...(history.ledger.specialMissions??[])].map(r=>({id:r.assignmentId,status:r.status}))];
    if(mirrored.length!==expected.length||mirrored.some(r=>r.policy_version!==policy||!expected.some(e=>e.id===r.assignment_id&&e.status===r.status)))return fail('mixed_or_inconsistent_history');
    const now=safe(one((await sql.query<{ms:string}>('select floor(extract(epoch from clock_timestamp())*1000)::bigint::text as ms')).rows).ms);
    const before=loadScoutingGameReview(save.state,account,characters,areas,history,safe(wallet.gold));

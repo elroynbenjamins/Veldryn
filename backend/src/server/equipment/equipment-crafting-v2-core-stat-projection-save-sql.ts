@@ -10,7 +10,7 @@ import {issueClassOnlyActorV2,type ApprovedClassBaselinePolicyV2} from '../comba
 import {compileServerSkillBuildV2} from '../combat/v2/skill-effects';
 import type {BuildSelectionV2} from '../combat/v2/build-contract';
 import {reviewEquipmentStatFocusQA} from './equipment-crafting-v2-stat-focus';
-import {compileVerifiedCoreCandidateAffixesQA,compileTrustedEquipmentAffixesV2,type ServerAffixPolicyV2} from '../combat/v2/equipment-affixes';
+import {compileVerifiedCoreCandidateAffixesQA,compileVerifiedSimplifiedCoreAffixesQA,compileTrustedEquipmentAffixesV2,type ServerAffixPolicyV2} from '../combat/v2/equipment-affixes';
 import {applyExactSetStatCandidatesQA,type ApprovedSetPolicyV2,type ApprovedSetStatEffectV2} from '../combat/v2/equipment-set-effects';
 import {projectSetImpactQA,type SetImpactAuditQA} from './equipment-crafting-v2-core-set-impact';
 import {coreDigest,type CoreCatalogue} from './equipment-crafting-v2-core-catalogue';
@@ -67,7 +67,12 @@ function compile(base:CombatantDefinition,p:StarterPrincipal,classId:ClassIdV2,l
  const actor=setRules.length&&setCeilings?applyExactSetStatCandidatesQA(baseActor,setRules,setCeilings):baseActor;
  if(!items.length)return compileTrustedEquipmentAffixesV2(actor,[],policy,true).actor;
  // A mixed historical/simplified loadout is not a valid projected build.
- if(items.some(e=>e.roll.version!=='eq2-core-roll-candidate-v1'))return fail('simplified_projection_pending');
+ if(items.some(e=>e.roll.version==='eq2-core-roll-candidate-v2')){
+  if(items.some(e=>e.roll.version!=='eq2-core-roll-candidate-v2'))return fail('mixed_roll_policy');
+  return compileVerifiedSimplifiedCoreAffixesQA(actor,{...p,classId,level},items.map(e=>({candidateId:e.view.instanceId,slot:e.view.slot as GearSlotV2})),id=>catalogue.lookup(id),id=>{
+   const e=byId.get(id);return e&&e.roll.version==='eq2-core-roll-candidate-v2'?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
+  },policy).actor;
+ }
  return compileVerifiedCoreCandidateAffixesQA(actor,{...p,classId,level},items.map(e=>({candidateId:e.view.instanceId,slot:e.view.slot as GearSlotV2})),id=>catalogue.lookup(id),id=>{
   const e=byId.get(id);return e&&e.roll.version==='eq2-core-roll-candidate-v1'?{...p,candidateId:id,equippedSlot:e.view.slot as GearSlotV2,roll:e.roll,mayMint:false,mayEquip:false}:undefined;
  },policy).actor;
@@ -85,7 +90,7 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   if(baseline.accountId!==p.accountId||baseline.characterId!==p.characterId||baseline.revision!==v.revision||!baseline.policyVersion||!Object.hasOwn(CLASS_ROLES_V2,classId)||!Number.isSafeInteger(level)||level<1||level>60||
    !actor.id.startsWith('QA_PLAYER_')||actor.level!==level||actor.team!=='players'||actor.role!==CLASS_ROLES_V2[classId]||(actor.classId!==classId&&actor.classId!==CLASS_NAMES_V2[classId])||
    !actor.tags?.includes('combat-v2-class-base-only')||!actor.tags.includes('combat-v2')||actor.tags.some(t=>t.includes('gear-base-resolved')||t.includes('affixes-applied')||t.includes('set-bonus'))||!actor.combatV2||actor.combatV2.equipmentEffects||actor.alchemyModifiers||(actor.effectGems?.length??0)>0||keys.some(k=>!finite(actor.stats[k])||actor.stats[k]<0))return fail('baseline_mismatch');
-  const focus=reviewEquipmentStatFocusQA(classId,actor.combatV2?.specializationId??null);
+  const rawFocus=reviewEquipmentStatFocusQA(classId,actor.combatV2?.specializationId??null);
   const equipment=c.equipment==null?{}:obj(c.equipment),instances=c.equipmentInstanceIds==null?{}:obj(c.equipmentInstanceIds);
   const occupied=[...new Set([...Object.keys(equipment),...Object.keys(instances)])].filter(s=>equipment[s]!=null||instances[s]!=null);
   if(occupied.some(s=>!slots.includes(s)||typeof equipment[s]!=='string'||!instance(instances[s])))return fail('legacy_or_invalid_equipment');
@@ -93,6 +98,9 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   if(new Set(wornIds).size!==wornIds.length||wornIds.includes(candidateId))return fail('duplicate_or_already_equipped');
   const evidence=await readExactEquipmentEvidenceQA(sql,p,v.state,[candidateId,...wornIds],key);
   const candidate=evidence[0],before=evidence.slice(1);
+  const simplified=candidate.roll.version==='eq2-core-roll-candidate-v2';
+  if(evidence.some(e=>e.roll.version!==candidate.roll.version))return fail('mixed_roll_policy');
+  const focus=rawFocus&&simplified?{...rawFocus,priorityStats:[...new Set(rawFocus.priorityStats.map(stat=>['haste','evasion','evasionPp'].includes(stat)?'speed': ['abilityDamagePct','forgeHealingPowerPct','healingPower'].includes(stat)?'abilityPower':stat))]}:rawFocus;
   if(candidate.view.location!=='inventory'&&candidate.view.location!=='equipment_pouch')return fail('candidate_not_available');
   for(const e of before)if(e.view.location!=='equipped'||instances[e.view.slot]!==e.view.instanceId||equipment[e.view.slot]!==e.view.itemId)return fail('custody_mismatch');
   const after=[...before.filter(e=>e.view.slot!==candidate.view.slot),candidate];
@@ -107,9 +115,15 @@ export async function projectSaveEquipmentReplacementQA(db:StarterSqlDatabase,ca
   const hasStatic=impact.beforeRules.length>0||impact.afterRules.length>0;
   if(hasStatic&&!setReview)return fail('missing_set_review');
   const old=compile(actor,p,classId,level,before,catalogue,policy,impact.beforeRules,setReview?.ceilings),next=compile(actor,p,classId,level,after,catalogue,policy,impact.afterRules,setReview?.ceilings);
-  const stats=keys.map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
+  const stats=keys.filter(k=>!simplified||!['healingPower','evasion','haste'].includes(k)).map(stat=>({stat,before:old.stats[stat],after:next.stats[stat],delta:round(next.stats[stat]-old.stats[stat])}));
   const ae=old.combatV2?.equipmentEffects??{},be=next.combatV2?.equipmentEffects??{};
-  const effects=([...new Set([...Object.keys(ae),...Object.keys(be)])] as (keyof typeof ae)[]).map(stat=>{const before=Number(ae[stat]??0),after=Number(be[stat]??0);return {stat,before,after,delta:round(after-before)};});
+  const internalEffects=([...new Set([...Object.keys(ae),...Object.keys(be)])] as (keyof typeof ae)[]).map(stat=>{const before=Number(ae[stat]??0),after=Number(be[stat]??0);return {stat,before,after,delta:round(after-before)};});
+  // Show nominal earned Speed once; effective cadence and evasion are
+  // derived from it, not additional affix rows. Do not mix flat healing
+  // strength or baseline evasion into the displayed roll totals.
+  const sourceTotal=(items:readonly Evidence[],id:string)=>round(items.reduce((sum,e)=>sum+e.roll.affixes.filter(a=>a.id===id).reduce((n,a)=>n+a.percent/100,0)+e.view.innate.filter(a=>a.stat===id).reduce((n,a)=>n+a.value/100,0),0));
+  const effectRow=(stat:string,a:number,b:number)=>({stat,before:a,after:b,delta:round(b-a)});
+  const effects=simplified?[...internalEffects.filter(r=>['accuracyPp','penetrationPp','wardPp'].includes(r.stat)),effectRow('speed',sourceTotal(before,'speed_pp'),sourceTotal(after,'speed_pp')),effectRow('abilityPower',sourceTotal(before,'ability_power_pct'),sourceTotal(after,'ability_power_pct'))]:internalEffects;
   return {revision:v.revision,selectedId:candidateId,focus,setChanges,setImpact,status:hasStatic?'static_set_candidate_projection' as const:'base_and_affix_projection' as const,stats,effects,combatPowerDelta:null,released:false as const};
  });
 }

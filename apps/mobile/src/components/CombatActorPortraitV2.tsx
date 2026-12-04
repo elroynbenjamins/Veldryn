@@ -1,4 +1,4 @@
-import {Animated,Image,Pressable,StyleSheet,Text,View} from 'react-native';
+import {Animated,Image,Pressable,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
 import {companionArtSource} from '../theme/companion-art';
 import {IdentityArtwork} from './SocialIdentity';
 import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
@@ -14,11 +14,11 @@ import {combatPortraitPolicyV2,type CombatPortraitActorV2} from '../content/comb
  * is passed to IdentityArtwork when a public icon was not supplied.
  * Combat class is always the encounter class, not the profile's class.
  */
-export function CombatActorPortraitV2({actor,enemy,focused,width,onPress,state,feedback,companionAssistId}:{actor:CombatPortraitActorV2;enemy:boolean;focused:boolean;width:number;onPress?:()=>void;state?:ReturnType<typeof projectCombatCardStateV2>;companionAssistId?:string;feedback?:{text:string;color:string;opacity:number|Animated.AnimatedInterpolation<number>;lift:number|Animated.AnimatedInterpolation<number>}}){
+export function CombatActorPortraitV2({actor,enemy,focused,width,onPress,state,feedback,companionAssistId,enemyArtwork}:{actor:CombatPortraitActorV2;enemy:boolean;focused:boolean;width:number;onPress?:()=>void;state?:ReturnType<typeof projectCombatCardStateV2>;companionAssistId?:string;enemyArtwork?:ImageSourcePropType;feedback?:{text:string;color:string;opacity:number|Animated.AnimatedInterpolation<number>;lift:number|Animated.AnimatedInterpolation<number>}}){
  const p=combatPortraitPolicyV2(actor,enemy,focused);
  const size=partyVisualPortraitSizeV2(width);
  const borderColor=p.focused?'#D9BF78':enemy?'#C87979':'#46596C';
- const artwork=p.kind==='enemy'?dungeonEnemyPortraitSource(p.name):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
+ const artwork=p.kind==='enemy'?(enemyArtwork??dungeonEnemyPortraitSource(p.name)):p.kind==='npc'?dungeonCombatPortraitSource(p.classId):undefined;
  const enemyCell=enemy&&!artwork?dungeonEnemyRegionalPortraitCell(p.name):undefined;
  const atlasSize=size/REGIONAL_MONSTER_CELL*REGIONAL_MONSTER_SHEET_SIZE;
  const role=p.role??dungeonCombatAvatar(p.classId)?.role;

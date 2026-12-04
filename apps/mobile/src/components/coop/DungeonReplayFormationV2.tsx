@@ -4,7 +4,7 @@ import {coopPortraitActorsV2} from '../../content/combat-portrait-policy-v2';
 import {partyVisualAnchorsV2} from '../../content/party-visual-anchors-v2';
 import type {CombatCardStateV2} from '../../content/combat-card-state-v2';
 import type {CombatBossWarningV2} from '../../content/combat-boss-warning-v2';
-import type {VisualReplayEventV2} from '../../content/combat-replay-cues-v2';
+import {dungeonReplayEventsV2} from '../../content/dungeon-replay-events-v2';
 import type {CoopRunView,CoopCombatReplayView} from '../../core/coop-presentation';
 import {playbackCombatantState,playbackCombatantStatuses} from '../../core/dungeon-combat-playback';
 /** Dev-only comparison using the existing completed server replay and the host's
@@ -20,21 +20,7 @@ export function DungeonReplayFormationV2({run,replay,cueIndex,revision,reduceMot
   const anchors=partyVisualAnchorsV2(players.map(p=>p.id),enemies.map(e=>e.id));if(!anchors)return null;
   return {anchors,actors:[...players,...enemies.map(e=>({id:e.id,identity:{kind:'enemy' as const,name:e.name}}))],enemies};
  },[run.roleSlots,replay.combatants]);
- const events=useMemo(()=>{
-  if(!roster||!Array.isArray(replay.cues)||replay.cues.length>5000)return null;
-  const ids=new Set(roster.actors.map(a=>a.id)),out:VisualReplayEventV2[]=[];
-  let last=-1;
-  for(const cue of replay.cues.slice(0,cueIndex+1)){
-   if(!Number.isSafeInteger(cue.atMs)||cue.atMs<last||cue.atMs>replay.durationMs)return null;
-   last=cue.atMs;
-   if(cue.type!=='action'||!cue.actorId||!cue.targetId||!ids.has(cue.actorId)||!ids.has(cue.targetId))continue;
-   const type=cue.outcome==='miss'?'miss':cue.actionKind;
-   if(type!=='miss'&&type!=='damage'&&type!=='heal'&&type!=='shield')continue;
-   if(type!=='miss'&&!(typeof cue.amount==='number'&&Number.isFinite(cue.amount)&&cue.amount>0))continue;
-   out.push({atMs:cue.atMs,type,actorId:cue.actorId,targetId:cue.targetId,abilityId:cue.abilityId,...(type==='miss'?{}:{amount:cue.amount}),...(type==='damage'&&cue.outcome==='critical'?{critical:true}:{})});
-  }
-  return out;
- },[roster,replay.cues,replay.durationMs,cueIndex]);
+ const events=useMemo(()=>roster?dungeonReplayEventsV2(replay.cues,cueIndex,replay.durationMs,roster.actors.map(a=>a.id)):null,[roster,replay.cues,replay.durationMs,cueIndex]);
  if(!roster||!events||!Number.isInteger(cueIndex)||cueIndex<0||cueIndex>=replay.cues.length)return null;
  const cue=replay.cues[cueIndex],serverCursorMs=cue.atMs,encounterId=run.runId+':'+replay.nodeId;
  const states:CombatCardStateV2[]=roster.actors.flatMap(a=>{

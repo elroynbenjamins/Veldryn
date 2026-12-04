@@ -11,7 +11,7 @@ CATALOG=ROOT/"apps/mobile/src/content/equipment-v2-launch-preview.generated.ts"
 ITEM_ARTWORK=ROOT/"apps/mobile/src/components/ItemArtwork.tsx"
 EQUIPMENT_ARTWORK=ROOT/"apps/mobile/src/components/EquipmentArtwork.tsx"
 CATALOGUE_PREVIEW=ROOT/"apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx"
-EXPECTED_ACCEPTED_COUNT=202
+MINIMUM_ACCEPTED_COUNT=202  # Regression floor; later accepted artwork may expand the registry.
 
 class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
     def setUp(self):
@@ -25,14 +25,14 @@ class EquipmentV2RuntimeRegistryTests(unittest.TestCase):
     def test_every_runtime_icon_has_one_matching_canonical_id(self):
         assets={path.stem for path in ASSETS.glob("*.webp")}
         catalog_ids=set(re.findall(r'^\["(EQ2_[A-Z0-9_]+)"',self.catalog,re.M))
-        self.assertEqual(len(self.registered),EXPECTED_ACCEPTED_COUNT)
+        self.assertGreaterEqual(len(self.registered),MINIMUM_ACCEPTED_COUNT)
         self.assertEqual(set(self.registered),assets)
         self.assertEqual(set(self.registered),set(self.registered.values()))
         self.assertTrue(set(self.registered)<=catalog_ids)
 
     def test_registry_uses_only_static_exact_id_requires(self):
         requires=re.findall(r"require\('([^']+)'\)",self.registry)
-        self.assertEqual(len(requires),EXPECTED_ACCEPTED_COUNT)
+        self.assertEqual(len(requires),len(self.registered))
         self.assertEqual(len(requires),len(set(requires)))
         self.assertNotIn("name",self.registry.lower().split("export function",1)[0])
 

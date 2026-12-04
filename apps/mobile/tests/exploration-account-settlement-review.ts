@@ -147,6 +147,26 @@ async function transactionReview(){
  const settledLedger=structuredClone(persisted.ledger);
  await engine.claim('a','c1',{assignmentId:campBody.requestId,requestId:'claim_103'});
  assert.deepEqual(persisted.ledger,settledLedger);
+ // Resolution is serialized against dispatch and claim, including a delayed
+ // original request after cancellation and a committed reply lost in transit.
+ const cancelledSurvey={...survey,requestId:'survey_cancelled'};
+ const {requestId:cancelledId,...cancelledCommand}=cancelledSurvey;
+ const resolution={operation:'dispatch',requestId:cancelledId,command:cancelledCommand};
+ const beforeCancel=structuredClone(persisted.ledger);
+ assert.equal((await engine.resolve('a','c1',resolution)).outcome,'cancelled');
+ assert.equal((await engine.resolve('a','c1',resolution)).outcome,'cancelled');
+ await assert.rejects(engine.dispatch('a','c1',cancelledSurvey),/scouting_request_cancelled/);
+ assert.deepEqual(persisted.ledger,beforeCancel);
+ const {requestId:surveyId,...surveyCommand}=survey;
+ assert.equal((await engine.resolve('a','c1',{operation:'dispatch',requestId:surveyId,command:surveyCommand})).outcome,'committed');
+ assert.equal((await engine.resolve('a','c1',{operation:'claim',requestId:'claim_100',assignmentId:surveyId})).outcome,'committed');
+ const cancelledClaim={operation:'claim',requestId:'claim_cancelled',assignmentId:campBody.requestId};
+ assert.equal((await engine.resolve('a','c1',cancelledClaim)).outcome,'cancelled');
+ await assert.rejects(engine.claim('a','c1',{requestId:cancelledClaim.requestId,assignmentId:cancelledClaim.assignmentId}),/scouting_request_cancelled/);
+ const publicView=await engine.snapshot('a','c1');
+ assert.equal(publicView.account.xp,persisted.ledger.account.xp);
+ assert.equal(publicView.assignments.find(a=>a.assignmentId===surveyId)?.status,'claimed');
+ assert.equal(JSON.stringify(publicView).includes('server-only-review-seed'),false);
  assert.ok(commits>0);
  console.log('PASS transactional review coordinator: nonstarter roster, frozen survey, camp costs, scoped and concurrent receipt replay');
 }

@@ -254,7 +254,7 @@ async function main(){
   const {TRAINING_GATHER_SOURCES}=require('../.equipment-v2-foundation-build/backend/src/server/equipment/equipment-crafting-v2-training-gathering.js');
   const catalogue=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../../docs/2-0/gathering-v2-resource-families-review-v1.json'),'utf8'));
   const {rareDiscoveryBasisPoints}=await import('../../tools/gathering-v2-resource-review.mjs');
-  assert.equal(TRAINING_RARE_SOURCES.length,15);assert.equal(TRAINING_GATHER_SOURCES.length,15);
+  assert.equal(TRAINING_RARE_SOURCES.length,15);assert.equal(TRAINING_GATHER_SOURCES.length,21);
   for(const s of TRAINING_GATHER_SOURCES){
    const target=catalogue.resources.find(x=>x.source.candidateNodeId===s.nodeId);
    const item=catalogue.resources.find(x=>x.skill===target.skill&&x.tier===target.tier&&x.source.kind==='bonus_discovery');

@@ -153,3 +153,15 @@ create trigger immutable_special_scout_title before update or delete on eq2_save
 create table eq2_save_qa.faith_activity_jobs(activity_id text primary key references eq2_save_qa.external_activity_leases(activity_id),job jsonb not null check(jsonb_typeof(job)='object'),receipt jsonb check(receipt is null or jsonb_typeof(receipt)='object'));
 alter table eq2_save_qa.faith_activity_jobs enable row level security;
 revoke all on eq2_save_qa.faith_activity_jobs from public;
+
+-- Disposable signed stat-source snapshot only. No live player grants or
+-- automatic production migration. Payload text preserves exact HMAC bytes.
+create table eq2_save_qa.character_stat_source_snapshots(
+ account_id text not null,character_id text not null,
+ payload_text text not null check(octet_length(payload_text)<=524288),
+ signature text not null check(signature ~ '^[0-9a-f]{64}$'),
+ primary key(account_id,character_id),
+ foreign key(character_id,account_id) references eq2_save_qa.characters(id,account_id)
+);
+alter table eq2_save_qa.character_stat_source_snapshots enable row level security;
+revoke all on eq2_save_qa.character_stat_source_snapshots from public;

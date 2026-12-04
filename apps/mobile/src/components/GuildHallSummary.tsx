@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {AppState,Pressable,StyleSheet,Text,View} from 'react-native';
+import {AppState,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from './GameButton';
 import {Panel} from './Panel';
 import {StatusPill} from './StatusPill';
@@ -35,6 +35,7 @@ function readyClaims(snapshot:GuildTokenShopSnapshot|null):ClaimRow[]{
  */
 export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compact=false}:{onOpenMuster:()=>void;onOpenShop:()=>void;onRewardsChanged?:()=>void|Promise<unknown>;compact?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
+ const {width,fontScale}=useWindowDimensions(),stackHome=width<350||fontScale>=1.3;
  const [muster,setMuster]=useState<OnlineGuildMusterState|null>(null);
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[noticeError,setNoticeError]=useState(false);
@@ -152,11 +153,11 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
  const readyDaily=dailyRewards.filter(row=>row.status==='ready');
  const readyCount=readyDaily.length+claims.length;
  const attendanceStatus=loading?'Checking today…':muster?checkedIn?'Checked in today':'Check-in pending':'Muster unavailable';
- const readyNames=[...readyDaily.map(row=>row.title),...claims.map(row=>row.title)].join(' · ');
+ const readyItems=[...readyDaily.map(row=>({id:'daily:'+row.kind,title:row.title,icon:row.kind==='attendance'?'calendar' as const:'skills' as const})),...claims.map(row=>({id:row.id,title:row.title,icon:row.id==='weekly:attendance'?'calendar' as const:row.id==='weekly:project'?'guild' as const:row.id==='weekly:boss'?'dungeon' as const:'events' as const}))];
  if(compact)return <Panel style={s.homeActionPanel}>
-  <View style={s.homeActionRow}>
+  <View style={[s.homeActionRow,stackHome&&s.homeActionStack]}>
    <View style={s.flex}>
-    <Text style={s.kicker}>{readyCount>0?'YOUR GUILD ACTIONS':'YOUR GUILD TODAY'}</Text>
+    <Text style={s.kicker}>{readyCount>0?'Guild rewards':'Guild today'}</Text>
     <Text style={s.homeActionTitle}>{readyCount>0?readyCount+' reward'+(readyCount===1?'':'s')+' ready':attendanceStatus}</Text>
     <Text style={s.homeActionDetail}>{shop?shop.balance.toLocaleString()+' Guild Tokens available':loading?'Checking Guild Tokens…':'Guild Token balance unavailable'} · {attendanceStatus}</Text>
    </View>
@@ -165,7 +166,7 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
     :claims.length===1?<GameButton compact title="Claim" disabled={!!busy||loading} loading={busy===claims[0].id} onPress={()=>void claim(claims[0])}/>
     :<GameButton compact tone="secondary" title="View Muster & Rally" onPress={onOpenMuster}/>}
   </View>
-  {readyCount>0?<Text style={s.homeRewardDetail} numberOfLines={2}>{readyNames}</Text>:null}
+  {readyCount>0?<View style={s.homeRewardList}>{readyItems.map(item=><View key={item.id} style={s.homeRewardTile}><ThemedIcon name={item.icon} size={18} tint={C.accent}/><Text style={s.homeRewardDetail}>{item.title}</Text></View>)}</View>:null}
   {notice?<Text accessibilityLiveRegion="polite" style={[s.notice,{color:noticeError?C.bad:C.good}]}>{notice}</Text>:null}
  </Panel>;
 
@@ -234,7 +235,7 @@ function Metric({label,value,C,s}:{label:string;value:string;C:ThemeColors;s:Ret
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  stack:{gap:12},
- homeActionPanel:{padding:11,gap:7},homeActionRow:{flexDirection:'row',alignItems:'center',gap:10},homeActionTitle:{fontSize:14,lineHeight:20,fontWeight:'900',color:C.text,marginTop:2},homeActionDetail:{fontSize:10.5,lineHeight:15,color:C.muted,marginTop:2},homeRewardDetail:{fontSize:11,lineHeight:16,color:C.info},
+ homeActionPanel:{padding:12,gap:8,borderWidth:0,backgroundColor:C.panelRaised},homeActionRow:{flexDirection:'row',alignItems:'center',gap:10},homeActionStack:{flexDirection:'column',alignItems:'stretch'},homeActionTitle:{fontSize:14,lineHeight:20,fontWeight:'900',color:C.text,marginTop:2},homeActionDetail:{fontSize:10.5,lineHeight:15,color:C.muted,marginTop:2},homeRewardList:{flexDirection:'row',flexWrap:'wrap',gap:6},homeRewardTile:{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:8,paddingVertical:5,borderRadius:7,backgroundColor:C.panel2,maxWidth:'100%'},homeRewardDetail:{fontSize:11,lineHeight:16,color:C.text,flexShrink:1},
  compactPanel:{gap:7,padding:10},compactTitle:{fontSize:16,lineHeight:22,fontWeight:'800',color:C.text},compactMeta:{fontSize:11,lineHeight:16,color:C.muted,fontWeight:'600'},compactClaim:{flexDirection:'row',alignItems:'center',gap:8},
  hero:{gap:11},
  wallet:{gap:11},

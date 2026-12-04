@@ -76,6 +76,10 @@ const isDefensive=(id:unknown):id is DefensiveId=>typeof id==='string'&&Object.h
 const isTimed=(id:unknown):id is TimedId=>typeof id==='string'&&Object.hasOwn(timedSpecs,id);
 const isShield=(id:unknown):id is ShieldId=>typeof id==='string'&&Object.hasOwn(shieldSpecs,id);
 const isSupport=(id:unknown):id is SupportId=>typeof id==='string'&&Object.hasOwn(supportSpecs,id);
+/** Census only: a runtime definition is NOT ownership or class scope. */
+export function hasPrivateConditionalDefinitionQA(id:unknown):id is Eq2PrivateHitIdV22{
+ return isCurrent(id)||isCharge(id)||isDefensive(id)||isTimed(id)||isShield(id)||isSupport(id);
+}
 const family=(id:Eq2PrivateHitIdV22)=>isCurrent(id)?specs[id].family:isCharge(id)?chargeSpecs[id].family:isDefensive(id)?defensiveSpecs[id].family:isTimed(id)?timedSpecs[id].family:isShield(id)?shieldSpecs[id].family:supportSpecs[id as SupportId].family;
 type Scope={digest:string;actorId:string;ids:readonly Eq2PrivateHitIdV22[];supportOnly:boolean;playerMaxHp:ReadonlyMap<string,number>};
 const issued=new WeakMap<object,Scope>();

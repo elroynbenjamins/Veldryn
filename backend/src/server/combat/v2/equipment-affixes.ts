@@ -361,6 +361,7 @@ export type SimplifiedCoreReceiptQA={
  accountId:string;characterId:string;candidateId:string;equippedSlot:GearSlotV2;
  roll:SimplifiedCoreRollCandidate;mayMint:false;mayEquip:false;
 };
+export type SimplifiedSetBonusQA={thresholdId:string;stat:'speed'|'abilityPower';value:number};
 export function compileVerifiedSimplifiedCoreAffixesQA(
  actor:CombatantDefinition,
  principal:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[1],
@@ -368,6 +369,7 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  lookup:Parameters<typeof compileVerifiedCoreCandidateAffixesQA>[3],
  readVerified:(id:string)=>SimplifiedCoreReceiptQA|undefined,
  policy:ServerAffixPolicyV2,
+ setBonuses:readonly SimplifiedSetBonusQA[]=[],
 ):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[]}{
  if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
   (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||
@@ -410,7 +412,16 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  // Each new roll occupies one roll slot, not two projected engine channels.
  const compiled=compileAffixesWithSourcePolicy(actor,rows,policy,true,true,fixedSources);
  const sum=(id:EquipmentAffixIdV2)=>compiled.sources.filter(a=>a.id===id).reduce((n,a)=>n+a.value,0);
- const rawSpeed=percent(sum('haste_pp')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_damage_pct'));
+ // Only exact, digest-audited static threshold rules may enter here.
+ // Count each threshold/stat once, with the same cap and Speed curve as rolls.
+ const seen=new Set<string>();
+ for(const b of setBonuses){
+  const key=b.thresholdId+':'+b.stat;
+  if(!/^eq2_(?:rare_)?t5_[a-z0-9_]+:2$/.test(b.thresholdId)||!['speed','abilityPower'].includes(b.stat)||!finite(b.value)||b.value<=0||b.value>.04||seen.has(key))throw Error('simplified_core_qa_set_bonus');
+  seen.add(key);
+ }
+ const setTotal=(stat:SimplifiedSetBonusQA['stat'])=>setBonuses.filter(b=>b.stat===stat).reduce((n,b)=>n+b.value,0);
+ const rawSpeed=percent(sum('haste_pp')+setTotal('speed')),speed=simplifiedSpeedProjectionQA(rawSpeed),abilityPower=percent(sum('ability_damage_pct')+setTotal('abilityPower'));
  const effects=compiled.actor.combatV2!.equipmentEffects!;
  const cap=(key:'evasionPp'|'forgeHealingPowerPct',value:number)=>{
   if(value===0)return;
@@ -418,6 +429,7 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
   if(!finite(max)||max<0||max>1||value>max+1e-9)throw Error('simplified_core_qa_effect_cap:'+key);
  };
  cap('evasionPp',speed.evasionPp);cap('forgeHealingPowerPct',abilityPower);
+ if(abilityPower>0&&(!finite(policy.maxAdvancedEffects?.abilityDamagePct)||abilityPower>policy.maxAdvancedEffects!.abilityDamagePct!+1e-9))throw Error('simplified_core_qa_effect_cap:abilityDamagePct');
  const haste=percent(actor.stats.haste+speed.haste);
  if(haste>policy.maxFinalHaste)throw Error('simplified_core_qa_speed_cap');
  return {...compiled,simplifiedSources,actor:{...compiled.actor,

@@ -26,6 +26,9 @@ create or replace function public.scouting_save_custody_review_v1()
 returns trigger language plpgsql security invoker set search_path=pg_catalog,public,pg_temp as $$
 begin
  if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then return new;end if;
+ if exists(select 1 from public.scouting_assignments_v1 a where a.account_id=new.account_id and a.status in ('active','completed') and not exists(select 1 from jsonb_array_elements(jsonb_build_array(new.state)||coalesce(new.state->'otherCharacters','[]')) x where x#>>'{character,id}'=a.character_id::text)) then
+  raise exception 'SCOUTING_CHARACTER_RESERVED';
+ end if;
  if public.scouting_saved_busy_ids_review_v1(new.state)&&public.scouting_reserved_ids_review_v1(new.account_id) then
   raise exception 'SCOUTING_COMPANION_RESERVED';
  end if;
@@ -35,6 +38,49 @@ create trigger scouting_save_custody_review_v1 before update of state on public.
  for each row execute function public.scouting_save_custody_review_v1();
 revoke all on function public.scouting_saved_busy_ids_review_v1(jsonb),public.scouting_reserved_ids_review_v1(uuid),public.scouting_save_custody_review_v1() from public,anon,authenticated;
 grant execute on function public.scouting_saved_busy_ids_review_v1(jsonb),public.scouting_reserved_ids_review_v1(uuid),public.scouting_save_custody_review_v1() to service_role;
+
+-- Called only in the isolated review repository after a real account save
+-- exists. Do not initialize a blank pre-character save or fabricate a roster.
+create or replace function public.scouting_initialize_review_v1(p_account_id uuid,p_now timestamptz)
+returns jsonb language plpgsql security invoker set search_path=pg_catalog,public,pg_temp as $$
+declare
+ s jsonb; roster jsonb; entry jsonb; cid uuid; seen uuid[]:='{}'; a public.account_exploration_v1%rowtype;
+ result jsonb; new_count integer:=0;
+begin
+ if not coalesce((select released from public.scouting_runtime_config_v1 where singleton),false) then raise exception 'SCOUTING_2_NOT_RELEASED';end if;
+ if p_account_id is null or p_now is null or not isfinite(p_now) then raise exception 'INVALID_REQUEST';end if;
+ -- Same lock order as legacy migration: advisory migration lock -> saved row -> account row.
+ perform pg_advisory_xact_lock(hashtextextended('scouting-migrate:'||p_account_id::text,0));
+ select state into strict s from public.online_game_states where account_id=p_account_id for update;
+ if nullif(s#>>'{character,id}','') is null then raise exception 'CHARACTER_REQUIRED';end if;
+ roster:=jsonb_build_array(s)||coalesce(s->'otherCharacters','[]'::jsonb);
+ if jsonb_array_length(roster)>5 then raise exception 'INVALID_ROSTER';end if;
+ for entry in select value from jsonb_array_elements(roster) loop
+  cid:=(entry#>>'{character,id}')::uuid;
+  if cid is null or cid=any(seen) then raise exception 'INVALID_ROSTER';end if;
+  seen:=array_append(seen,cid);
+ end loop;
+ -- The original migration preserves XP, access, discoveries and slots.
+ result:=public.scouting_migrate_account_server_v1(p_account_id,p_now);
+ select * into strict a from public.account_exploration_v1 where account_id=p_account_id for update;
+ for entry in select value from jsonb_array_elements(roster) loop
+  cid:=(entry#>>'{character,id}')::uuid;
+  if not exists(select 1 from public.character_scouting_access_v1 where account_id=p_account_id and character_id=cid) then
+   -- Only genuinely fresh roster additions may be initialized after migration.
+   -- Historical missing data must be reconciled, never silently zeroed.
+   if cid=any(a.source_character_ids) or coalesce((entry#>>'{character,level}')::integer,1)<>1
+    or coalesce(entry->'exploredRouteIds','[]')<>'[]'::jsonb
+    or exists(select 1 from jsonb_array_elements(coalesce(entry->'skills','[]')) sk where sk->>'skillId'='exploration' and coalesce((sk->>'xp')::bigint,0)<>0)
+    then raise exception 'HISTORICAL_CHARACTER_RECONCILIATION_REQUIRED';end if;
+   insert into public.character_scouting_access_v1(account_id,character_id,retained_region_ids,migrated_at)
+   values(p_account_id,cid,array['GREENFIELDS'],p_now);
+   new_count:=new_count+1;
+  end if;
+ end loop;
+ return result||jsonb_build_object('initializedNewCharacters',new_count);
+end $$;
+revoke all on function public.scouting_initialize_review_v1(uuid,timestamptz) from public,anon,authenticated;
+grant execute on function public.scouting_initialize_review_v1(uuid,timestamptz) to service_role;
 
 -- Project readiness from database time without freeing the XP slot or
 -- asserting a payout. The claim transaction still rechecks the deadline.
@@ -87,6 +133,7 @@ begin
  else raise exception 'ROUTE_UNAVAILABLE';end case;
  -- Save row first, then Exploration row; same order as account migration.
  select state into strict v_state from public.online_game_states where account_id=p_account_id for update;
+ if not exists(select 1 from jsonb_array_elements(jsonb_build_array(v_state)||coalesce(v_state->'otherCharacters','[]')) x where x#>>'{character,id}'=p_character_id::text) then raise exception 'CHARACTER_NOT_OWNED';end if;
  select * into strict a from public.account_exploration_v1 where account_id=p_account_id for update;
  select * into strict c from public.character_scouting_access_v1 where account_id=p_account_id and character_id=p_character_id for update;
  select * into r from public.scouting_assignments_v1 where account_id=p_account_id and request_id=p_request_id;

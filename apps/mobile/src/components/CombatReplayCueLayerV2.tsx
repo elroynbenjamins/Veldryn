@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Platform,StyleSheet,Text,View} from 'react-native';
 import {projectCombatCardStateV2,type CombatCardStateV2} from '../content/combat-card-state-v2';
+import {CombatBossWarningV2} from './CombatBossWarningV2';
+import {projectCombatBossWarningV2,type CombatBossWarningV2 as BossWarningState} from '../content/combat-boss-warning-v2';
 import {CombatActorPortraitV2} from './CombatActorPortraitV2';
 import type {CombatPortraitActorV2} from '../content/combat-portrait-policy-v2';
 import {projectReplayCuesV2,type VisualReplayCursorV2,type VisualReplayEventV2} from '../content/combat-replay-cues-v2';
@@ -13,10 +15,11 @@ type CueVisual=NonNullable<ReturnType<typeof replayCueVisualV2>>;
 export type ReplayVisualActorV2=CombatPortraitActorV2;
 /** Read-only decoration. Caller owns authentication, immutable replay revision,
  * event stream and cursor. Only mounted in explicitly synthetic QA today. */
-export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates}:{
- encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];
+export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality='standard',anchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false}:{
+ encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;
 }){
- const [active,setActive]=useState(AppState.currentState==='active'),[reduced,setReduced]=useState(true);
+ const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
+ const reduced=reduceMotionSetting||systemReduced;
  const [stageWidth,setStageWidth]=useState(0);
  const [visuals,setVisuals]=useState<readonly CueVisual[]>([]);
  const progress=useRef(new Animated.Value(0)).current;
@@ -57,8 +60,10 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  const feedbackLift=reduced?0:progress.interpolate({inputRange:[0,.2,1],outputRange:[2,0,-2]});
  const feedbackByActor=new Map<string,{text:string;color:string}>();
  for(const v of visuals)if(v.targetId&&'feedback' in v&&v.feedback)feedbackByActor.set(v.targetId,v.feedback);
+ const warning=projectCombatBossWarningV2(bossWarning,{encounterId,revision,serverCursorMs,enemyIds:(anchors??[]).filter(a=>a.y<.5).map(a=>a.id)});
  const scale=reduced?1:progress.interpolate({inputRange:[0,.25,1],outputRange:[.8,1.12,1]});
  return <View>
+ {showBossWarning?<CombatBossWarningV2 warning={warning}/>:null}
  {anchors?<View style={[s.stage,{height:stageHeight}]} onLayout={e=>setStageWidth(e.nativeEvent.layout.width)}>
   <View pointerEvents="none" style={[s.midline,{top:middle}]}/>
   {stageWidth>0?anchors.map(a=>{const actor=actors.find(v=>v.id===a.id),feedback=feedbackByActor.get(a.id);return actor?<View key={a.id} style={[s.actor,{left:stageWidth*a.x-actorWidth/2,top:stageHeight*a.y-PARTY_CARD_HEIGHT_V2/2}]}><CombatActorPortraitV2 actor={actor} enemy={a.y<.5} focused={a.id===focusActorId} width={actorWidth} feedback={feedback?{...feedback,opacity:feedbackOpacity,lift:feedbackLift}:undefined} state={projectCombatCardStateV2(actorStates?.find(v=>v.actorId===a.id),{encounterId,revision,actorId:a.id,serverCursorMs})} onPress={onActorPress?()=>onActorPress(a.id):undefined}/></View>:null;}):null}

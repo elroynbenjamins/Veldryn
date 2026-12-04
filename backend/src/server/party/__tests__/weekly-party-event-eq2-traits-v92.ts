@@ -18,6 +18,7 @@ import {
  preparePartyEventBossTraitKitV90,
 } from '../weekly-party-boss-traits-v90';
 import type {WeeklyPartyFamily,WeeklyPartyDifficulty} from '../weekly-party-events-v2';
+import {captureVisualStateFrameV2,visualFrameDigestV2,type VisualStateFrameReviewV2} from '../../combat/v2/visual-state-frames-review';
 import {reviewGuildOwnedCombatV2,type GuildOwnedRosterWitnessV2} from '../../combat/v2/guild-owned-combat-review';
 import {reviewFrozenPartyEventReplayV96,reviewPartyEventVisualReplayV2} from '../weekly-party-event-replay-v96';
 import {
@@ -602,6 +603,7 @@ for(const size of [2,3,4]){
  assert.equal(visual.mode,'party_event');assert.equal(visual.claimable,false);assert.equal(visual.rewardGranted,false);
  assert.equal(visual.actors.length,size+1);assert.equal(visual.focusActorId,'ally-1');
  assert.ok(visual.events.length>0);assert.equal(visual.finalStates.length,size+1);
+ assert.ok(visual.stateFrames&&visual.stateFrames.length>0);assert.equal(visual.stateFrames[0].atMs,0);assert.equal(visual.stateFrames.at(-1)?.atMs,visual.durationMs);
  assert.ok(visual.events.every(e=>visual.actors.some(a=>a.id===e.actorId)&&(!e.targetId||visual.actors.some(a=>a.id===e.targetId))));
  assert.ok(!JSON.stringify(visual).includes('QA_ACCOUNT_'));assert.ok(!JSON.stringify(visual).includes('QA_CHAR_'));
 }
@@ -620,6 +622,19 @@ assert.equal(ownedReplay.focusActorId,'ally-1');assert.ok(ownedReplay.events.len
 assert.equal(ownedReplay.claimable,false);assert.equal(ownedReplay.rewardGranted,false);
 assert.ok(!JSON.stringify(ownedReplay).includes('QA_SINGLE_OWNER'));assert.ok(!JSON.stringify(ownedReplay).includes('QA_CHAR_'));
 assert.deepEqual(reviewGuildOwnedCombatV2(owned,true),ownedReplay);
+assert.ok(ownedReplay.stateFrames&&ownedReplay.stateFrames.length>1);
+assert.equal(ownedReplay.stateFrames[0].atMs,0);assert.equal(ownedReplay.stateFrames.at(-1)?.atMs,ownedReplay.durationMs);
+assert.ok(ownedReplay.stateFrames.every(f=>f.states.map(s=>s.actorId).join(',')==='ally-1,ally-2,ally-3,enemy-1'));
+const captured:VisualStateFrameReviewV2[]=[];
+const withFrames=simulateFrozenPartyEventEquipmentV92(original,true,captured);
+assert.deepEqual(withFrames,reviewResult,'Visual capture must not alter canonical combat result');
+assert.ok(captured.length>1);assert.equal(captured[0].atMs,0);assert.equal(captured.at(-1)?.atMs,withFrames.durationMs);
+const secondCapture:VisualStateFrameReviewV2[]=[];simulateFrozenPartyEventEquipmentV92(original,true,secondCapture);
+assert.equal(visualFrameDigestV2(captured),visualFrameDigestV2(secondCapture));
+const manualFrames:VisualStateFrameReviewV2[]=[];const terminalActors=[...withFrames.players,...withFrames.enemies];
+captureVisualStateFrameV2(manualFrames,0,terminalActors);captureVisualStateFrameV2(manualFrames,100,terminalActors);assert.equal(manualFrames.length,1);
+captureVisualStateFrameV2(manualFrames,500,terminalActors);captureVisualStateFrameV2(manualFrames,500,terminalActors,true);assert.equal(manualFrames.length,2);
+assert.equal(manualFrames[1].atMs,500);
 denied(()=>reviewGuildOwnedCombatV2(owned),'unreleased');
 denied(()=>reviewGuildOwnedCombatV2({...owned,focusCharacterId:'OTHER'},true),'scope_mismatch');
 denied(()=>reviewGuildOwnedCombatV2({...owned,sources:[ownedSources[0],{...ownedSources[1],accountId:'OTHER'},ownedSources[2]]},true),'ownership_or_role_mismatch');

@@ -1,4 +1,6 @@
-import {useMemo} from 'react';
+import {useMemo,useRef,useState} from 'react';
+import {companionMission} from '../../../../backend/src/server/companions/content';
+import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {ScoutingActionsReview} from './ScoutingActionsReview';
 import {SCOUTING_2_ACTIONS_RELEASED} from '../core/scouting-action-queue-review';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -18,6 +20,14 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
  const scopeMatches=!!accountId&&state.account.longTermAccountScopeId===accountId&&!!characterId;
  const {snapshot,loadStatus,recovery,canRefresh,refresh}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
  const reload=refresh;
+ const [legacyBusy,setLegacyBusy]=useState(false),[legacyError,setLegacyError]=useState(false),legacyFlight=useRef(false);
+ const claimLegacy=async(id:string)=>{
+  if(!scopeMatches||!starterTutorial||legacyFlight.current)return;
+  legacyFlight.current=true;setLegacyBusy(true);setLegacyError(false);
+  try{await starterTutorial.onCommand({type:'companion_assignment_claim',args:{id}});reload();}
+  catch{setLegacyError(true);}
+  finally{legacyFlight.current=false;setLegacyBusy(false);}
+ };
  if(loadStatus==='loading')return <View style={s.root}><Text style={{color:C.muted}}>Loading account Exploration…</Text></View>;
  if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>Exploration</Text><Text style={{color:C.warning}}>Authoritative account Exploration is unavailable.</Text><Text style={{color:C.muted}}>No character-local XP fallback is used in 2.0.</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>Retry</Text></Pressable>:null}</View></View>;
  let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{e instanceof Error?e.message:'Invalid Exploration snapshot.'}</Text></View>;}
@@ -29,6 +39,15 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Scouting Camp</Text><Text style={{color:C.text}}>{view.camp.active}/{view.camp.capacity} teams active · {view.camp.free} free</Text><Text style={{color:C.muted}}>{view.legacyReports} previous expedition report{view.legacyReports===1?'':'s'} retained</Text></View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Character access retained</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.join(' · '):'No retained regions'}</Text><Text style={{color:C.muted}}>{view.character.routes.length} mapped routes · {view.character.areas.length} retained regional areas</Text></View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>Assignments</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{a.kind} · {a.status}{a.otherCharacter?' · another character':''}</Text>):<Text style={{color:C.muted}}>No new Scouting assignments.</Text>}{SCOUTING_2_ACTIONS_RELEASED?null:<Text style={{color:C.muted}}>Dispatch and claim remain disabled until settlement passes the 2.0 release gate.</Text>}</View>
+  {starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
+   <Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Previous expedition')}</Text>
+   <Text style={{color:C.muted}}>{scoutingReviewText(language,'Original rewards preserved')}</Text>
+   {(state.account.companionAssignments??[]).filter(a=>a.status==='active'||a.status==='completed').map(a=>{
+    const ready=Number.isFinite(Date.parse(a.endsAt))&&Date.parse(a.endsAt)<=nowMs;
+    return <View key={a.assignmentId} style={{gap:4}}><Text style={{color:C.text}}>{companionMission(a.missionId)?.name??a.missionId}</Text>{ready?<Pressable accessibilityRole="button" accessibilityState={{disabled:legacyBusy}} disabled={legacyBusy} style={[s.button,{borderColor:C.line,opacity:legacyBusy?.5:1}]} onPress={()=>void claimLegacy(a.assignmentId)}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].claim}</Text></Pressable>:<Text style={{color:C.muted}}>{SCOUT_ACTION_COPY[language].waiting}</Text>}</View>;
+   })}
+   {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
+  </View>:null}
   {SCOUTING_2_ACTIONS_RELEASED&&scopeMatches?<ScoutingActionsReview state={state} scope={{accountId,characterId}} snapshot={snapshot} onRefresh={reload}/>:null}
   <Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>Refresh</Text></Pressable>
  </View>;

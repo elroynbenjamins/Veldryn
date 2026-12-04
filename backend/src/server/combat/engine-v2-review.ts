@@ -173,6 +173,11 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const nominalSpeed=(actor:CombatantState)=>actor.definition.team==='players'&&actor.definition.tags?.includes(SIMPLIFIED_STAT_TAG_V2)
     ?actor.definition.combatV2?.simplifiedStatTotalsQA?.speed:undefined;
   const statusHaste=(actor:CombatantState,now:number)=>v2Encounter?Math.max(-.2,Math.min(.2,modifier(actor,'haste',now)+reactiveHasteV2(actor))):0;
+  // A verified companion assist is an authored ability on the owner,
+  // but it is not an authored CLASS ability. Retain historical behavior.
+  const classOutputAbility=(actor:CombatantState,id:string,kind?:AbilityEffect['kind'])=>
+    actor.definition.abilities.some(a=>a.id===id&&(!kind||a.effects.some(e=>e.kind===kind))&&
+      (!actor.definition.tags?.includes(SIMPLIFIED_STAT_TAG_V2)||!a.tags?.includes('combat_companion')));
   const temporaryEvasion=(actor:CombatantState,now:number)=>{
     const raw=nominalSpeed(actor);
     if(raw===undefined)return 0;
@@ -345,7 +350,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     if(v2Encounter&&eventType==='damage'&&source.definition.combatV2&&
        source.definition.team==='players'&&abilityId!=='BASIC'&&
        !abilityId.startsWith('V2_')&&
-       source.definition.abilities.some(a=>a.id===abilityId))
+       classOutputAbility(source,abilityId))
       raw*=1+clamp(sourceGear?.abilityDamagePct??0,0,1);
     // Private QA conditional damage lane, additive across equipped
     // families. Applied to original output before derived rupture.
@@ -683,7 +688,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     // only, not shields, potion/leech/trait or GEM secondary effects.
     const authoredClassHeal=v2Encounter&&source.definition.team==='players'&&
       Boolean(source.definition.combatV2)&&
-      source.definition.abilities.some(a=>a.id===abilityId);
+      classOutputAbility(source,abilityId);
     const forgeHealMultiplier=authoredClassHeal?
       1+clamp(source.definition.combatV2?.equipmentEffects?.forgeHealingPowerPct??0,0,1):1;
     const hpBeforeHeal=target.hp;
@@ -778,7 +783,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       thresholdSupportMultiplier(source,target,abilityId,effect.shieldBelowHpPct,effect.shieldBonus)*
       (source.combatV2?reactiveShieldMultiplierV2(source,target,now):1)*
       (v2Encounter?(source.definition.tags?.includes('combat-v2-core-unified-output-v1')?
-        (source.definition.team==='players'&&source.definition.combatV2&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='shield'))?
+        (source.definition.team==='players'&&source.definition.combatV2&&classOutputAbility(source,abilityId,'shield')?
           1+clamp(source.definition.combatV2.equipmentEffects?.forgeHealingPowerPct??0,0,1):1):
         1+clamp(source.definition.combatV2?.equipmentEffects?.shieldStrengthPct??0,0,1)):1)*
       (1+sync(source,'shield_strength_pct'))*(privateDamageGem?.supportMultiplier(now,source,target,abilityId,'shield')??1));
@@ -807,7 +812,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       const unifiedOutput=source.definition.tags?.includes('combat-v2-core-unified-output-v1');
       const periodicDamageBonus=unifiedOutput?
         (v2Encounter&&effect.kind==='dot'&&source.definition.team==='players'&&source.definition.combatV2&&
-         !abilityId.startsWith('V2_')&&source.definition.abilities.some(a=>a.id===abilityId&&a.effects.some(e=>e.kind==='dot'))?
+         !abilityId.startsWith('V2_')&&classOutputAbility(source,abilityId,'dot')?
           clamp(source.definition.combatV2.equipmentEffects?.abilityDamagePct??0,0,1):0):
         (isHex&&v2Encounter?clamp(source.definition.combatV2?.equipmentEffects?.hexPotencyPct??0,0,1):0);
       const expiresAt=now+(effect.kind==='dot'?

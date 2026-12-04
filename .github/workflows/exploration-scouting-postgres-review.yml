@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/exploration-scouting-postgres-review*'
       - 'tools/scouting-starter-settlement-candidate*'
+      - 'backend/supabase/migrations/20261124123857_exploration_scouting_2_hidden_foundation_v1.sql'
       - '.github/workflows/exploration-scouting-postgres-review.yml'
   workflow_dispatch:
 permissions:

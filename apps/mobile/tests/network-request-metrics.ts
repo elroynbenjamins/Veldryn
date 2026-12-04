@@ -1,4 +1,4 @@
-import {currentNetworkMetricsRoute,enableNetworkRequestMetrics,networkRequestCategory,networkRequestSnapshot,recordNetworkRequest,resetNetworkRequestMetrics,setNetworkMetricsRoute} from '../src/core/network-request-metrics';
+import {beginNetworkRequestMeasurement,currentNetworkMetricsRoute,enableNetworkRequestMetrics,networkRequestCategory,networkRequestSnapshot,recordNetworkRequest,resetNetworkRequestMetrics,setNetworkMetricsRoute} from '../src/core/network-request-metrics';
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
 enableNetworkRequestMetrics(true);
 setNetworkMetricsRoute('Home');
@@ -21,4 +21,26 @@ ok(!JSON.stringify(result).includes('secret')&&!JSON.stringify(result).includes(
 resetNetworkRequestMetrics();ok(networkRequestSnapshot().count===0,'QA reset is immediate');
 enableNetworkRequestMetrics(false);
 recordNetworkRequest('auth',100,true);ok(networkRequestSnapshot().count===0,'Disabled metrics collect nothing');
-console.log('PASS privacy-safe network request counts, per-screen grouping, elapsed time and reset');
+enableNetworkRequestMetrics(true);
+resetNetworkRequestMetrics();
+const old=beginNetworkRequestMeasurement('function:gameplay','Skills')!;
+ok(networkRequestSnapshot().started===1&&networkRequestSnapshot().pending===1,'initiated requests counted immediately');
+resetNetworkRequestMetrics();old(true,'100');
+ok(networkRequestSnapshot().started===0&&networkRequestSnapshot().count===0,'late completion cannot leak into new capture');
+const finish=beginNetworkRequestMeasurement('function:gameplay','Skills')!;
+finish(true,'512');finish(false,'999');
+ok(networkRequestSnapshot().count===1&&networkRequestSnapshot().pending===0&&networkRequestSnapshot().reportedResponseBytes===512,'completion is counted exactly once');
+for(let i=0;i<165;i++)recordNetworkRequest('rpc:test_'+i,1,true,'Home','1');
+const bounded=networkRequestSnapshot();
+ok(bounded.count===166&&bounded.started===166&&bounded.reportedResponseBytes===677&&bounded.responsesWithLength===166,'aggregate totals survive row eviction');
+ok(bounded.rows.length===160&&bounded.evictedGroups===6,'bounded group loss explicitly indicated');
+const pending=beginNetworkRequestMeasurement('function:gameplay')!;
+enableNetworkRequestMetrics(false);pending(true,'100');
+const stopped=networkRequestSnapshot();
+ok(stopped.abandoned===1&&stopped.pending===0&&stopped.count===166,'stopping with outstanding request invalidates capture rather than inventing completion');
+enableNetworkRequestMetrics(true);
+ok(networkRequestSnapshot().discontinuities===1,'resumed capture marked discontinuous');
+resetNetworkRequestMetrics();
+ok(networkRequestSnapshot().discontinuities===0&&networkRequestSnapshot().abandoned===0,'reset clears capture flags');
+enableNetworkRequestMetrics(false);
+console.log('PASS privacy-safe network request counts, capture epochs, bounded groups, initiation, abandoned responses and reset');

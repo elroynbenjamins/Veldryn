@@ -90,7 +90,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   const [marksShopSnapshot,setMarksShopSnapshot]=useState<DungeonMarksShopSnapshot|null>(null);
   const [marksShopError,setMarksShopError]=useState('');
   const [marksShopLoading,setMarksShopLoading]=useState(false);
-  const [foreground,setForeground]=useState(AppState.currentState==='active');
+  const [foreground,setForeground]=useState(AppState.currentState==='active'||AppState.currentState===null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [syncError,setSyncError]=useState('');
@@ -318,7 +318,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   useEffect(()=>{
     if(!showRecruitment)return;
     let stopped=false,inFlight=false;
-    const refreshBoard=async()=>{if(stopped||inFlight)return;inFlight=true;try{const posts=await coopClient.liveRecruitment();if(!stopped)setEntry(current=>current?{...current,liveRecruitment:posts}:current);}catch{}finally{inFlight=false;}};
+    const refreshBoard=async()=>{if(stopped||inFlight||(AppState.currentState!=='active'&&AppState.currentState!==null))return;inFlight=true;try{const posts=await coopClient.liveRecruitment();if(!stopped)setEntry(current=>current?{...current,liveRecruitment:posts}:current);}catch{}finally{inFlight=false;}};
     void refreshBoard();const timer=setInterval(()=>void refreshBoard(),15_000);return()=>{stopped=true;clearInterval(timer);};
   },[showRecruitment]);
   const syncRunId=eventRun?.runId??run?.runId;
@@ -343,7 +343,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     if(!foreground||!id||!liveChatVisible||entrySource.kind!=='real')return;
     let stopped=false,inFlight=false;
     const update=async()=>{
-      if(stopped||inFlight)return;
+      if(stopped||inFlight||(AppState.currentState!=='active'&&AppState.currentState!==null))return;
       inFlight=true;
       try{const chat=await coopClient.partyChat(id);if(!stopped&&activeRunId.current===id)setChatMessages(chat.messages);}
       catch{/* Chat retry is best-effort and must not mark a healthy dungeon as unavailable. */}

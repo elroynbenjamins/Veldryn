@@ -11,8 +11,8 @@ export function partyVisualStageHeightV2(players:number,enemies:number):number{
  return EDGE*2+(rows(players)+rows(enemies))*PARTY_CARD_HEIGHT_V2+
   (rows(players)+rows(enemies)-2)*PARTY_ROW_GAP_V2+PARTY_ARENA_GAP_V2;
 }
-export function partyVisualCardWidthV2(stageWidth:number):number{
- return Math.max(0,Math.min(168,Math.floor(stageWidth*.46)));
+export function partyVisualCardWidthV2(stageWidth:number,wideEnemy=false):number{
+ return Math.max(0,Math.min(wideEnemy?280:168,Math.floor(stageWidth*(wideEnemy?.90:.46))));
 }
 export function partyVisualAnchorsV2(players:readonly string[],enemies:readonly string[]):readonly ReplayActorAnchorV2[]|null{
  if(!Array.isArray(players)||!Array.isArray(enemies)||players.length<1||players.length>4||enemies.length<1||enemies.length>4)return null;

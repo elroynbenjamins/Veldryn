@@ -124,3 +124,18 @@ assert.equal(characterStatPresentationV2({...companionPreview,supplemental:{choi
 assert.equal(characterStatPresentationV2({...companionPreview,companionDetails:{companionId:null,speedDelta:.015,defenseDelta:0}},charIdentity),null);
 assert.deepEqual(characterStatPresentationV2({...companionPreview,companionDetails:{companionId:null,speedDelta:0,defenseDelta:0}},charIdentity)?.companionDetails,{equipped:false,speed:'0%',defense:'0'});
 console.log('PASS: verified companion source coverage and permanent bonus attribution without an eleventh stat');
+
+const conditionalKey='eq2_t5_nightglass:4';
+const conditionalImpact:CharacterImpactV2={...canonical,status:'permanent_only_projection',setImpact:{releaseEnabled:false,pending:[conditionalKey],conditionalPending:[conditionalKey],blockingPending:[],
+ sets:[{setId:'eq2_t5_nightglass',before:3,after:4,memberCount:4,thresholdsVerified:true,milestones:[
+ {pieces:2,beforeReached:true,afterReached:true,change:'unchanged',kind:'SIMPLIFIED_STATIC_STAT_CANDIDATE',original:{effect:'+3% Ability Power'},reauthored:null,staticCandidate:[],simplifiedStaticCandidate:[{thresholdId:'eq2_t5_nightglass:2',stat:'abilityPower',value:.03}],appliedLive:false},
+ {pieces:4,beforeReached:false,afterReached:true,change:'gained',kind:'REACTIVE_ENGINE_REQUIRED',original:{effect:'After a spell hit, gain +4% Speed for 6s'},reauthored:null,staticCandidate:null,conditionalOnly:true,appliedLive:false}]}]}};
+assert.equal(characterImpactPresentationV2(conditionalImpact,1,'fixture-b')?.ordered.length,10);
+assert.deepEqual(characterImpactPresentationV2(conditionalImpact,1,'fixture-b')?.conditionalPending,[conditionalKey]);
+assert.equal(characterImpactPresentationV2({...conditionalImpact,setImpact:{...conditionalImpact.setImpact,blockingPending:['unknown:2']}},1,'fixture-b'),null);
+assert.equal(characterImpactPresentationV2({...conditionalImpact,setImpact:{...conditionalImpact.setImpact,pending:[]}},1,'fixture-b'),null);
+const conditionalCharacter:CharacterStatPreviewV2={...companionPreview,pending:[conditionalKey],conditionalPending:[conditionalKey]};
+assert.equal(characterStatPresentationV2(conditionalCharacter,charIdentity)?.conditionalCount,1);
+assert.equal(characterStatPresentationV2({...conditionalCharacter,pending:[conditionalKey,'unknown:2']},charIdentity),null);
+assert.equal(characterStatPresentationV2({...conditionalCharacter,conditionalPending:[]},charIdentity),null);
+console.log('PASS: permanent-only stat preview identifies all omitted conditional effects and rejects unknown pending effects');

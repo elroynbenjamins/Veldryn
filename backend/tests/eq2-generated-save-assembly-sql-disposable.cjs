@@ -25,7 +25,7 @@ const stage=JSON.parse(stageText),templates=JSON.parse(templateText);
 const rollVersion=process.env.EQ2_TEST_ROLL_POLICY??CORE_ROLL_VERSION;
 const simplified=rollVersion===SIMPLIFIED_CORE_ROLL_VERSION;
 assert([CORE_ROLL_VERSION,SIMPLIFIED_CORE_ROLL_VERSION].includes(rollVersion));
-assert(!simplified||!setAuditPath,'V2 set threshold audit still pending');
+assert(!simplified||setAuditPath,'V2 set threshold audit required');
 const catalogue=loadDisabledCoreCatalogue(stageText,templateText,{recipeDigest:stage.candidateDigest,templateDigest:templates.templateCatalogueDigest,rollVersion});
 assert.equal(catalogue.count,469);
 const p={accountId:'QA_generated-save-account',characterId:'QA_generated-save-hero'},key='generated-save-fixture-only-service-key';
@@ -280,7 +280,24 @@ async function main(){
    const inspected=await inspectSaveEquipmentQA(db,p,[choice.instanceId],key);
    assert.deepEqual(inspected.items[0].affixes,exact.roll.affixes);
    assert.deepEqual(await read(),beforeProjection);
-   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,releaseEnabled:false};
+   const {coreDigest}=require(build+'equipment/equipment-crafting-v2-core-catalogue.js');
+   const {loadSetImpactAuditQA,projectSetImpactQA}=require(build+'equipment/equipment-crafting-v2-core-set-impact.js');
+   const auditText=readFileSync(setAuditPath,'utf8'),auditBody=JSON.parse(auditText);
+   const audit=loadSetImpactAuditQA(auditText,coreDigest(auditBody),stage.candidateDigest,templates.templateCatalogueDigest);
+   const expectedRules={'eq2_t5_snowveil':['speed',.02],'eq2_t5_whitefang':['speed',.03],'eq2_t5_nightglass':['abilityPower',.03],'eq2_t5_dawnweave':['abilityPower',.03],'eq2_t5_stormthread':['speed',.03],'eq2_rare_t5_shardrunner':['speed',.02],'eq2_rare_t5_dawnspire':['abilityPower',.04]};
+   for(const [setId,[stat,value]] of Object.entries(expectedRules)){
+    const row=audit.lookup(setId);assert(row);
+    const members=row.members.slice(0,2).map(m=>({itemId:m.id,slot:m.slot,setId,recipeCatalogueDigest:stage.candidateDigest,templateCatalogueDigest:templates.templateCatalogueDigest}));
+    const expected=[{thresholdId:setId+':2',stat,value}];
+    const gain=projectSetImpactQA(members.slice(0,1),members,audit),loss=projectSetImpactQA(members,members.slice(0,1),audit);
+    assert.equal(gain.canPreviewStatic,true);assert.deepEqual(gain.afterSimplifiedRules,expected);assert.deepEqual(gain.beforeSimplifiedRules,[]);
+    assert.deepEqual(loss.beforeSimplifiedRules,expected);assert.deepEqual(loss.afterSimplifiedRules,[]);
+   }
+   const ceilings=Object.fromEntries(Object.keys(baseline.actor.stats).map(k=>[k,100000]));
+   const wired=await projectSaveEquipmentReplacementQA(db,catalogue,p,choice.instanceId,key,baseline,policy,{audit,ceilings});
+   assert.deepEqual(wired.effects,projection.effects);
+   assert.deepEqual(await read(),beforeProjection);
+   report.simplified={rollVersion,recipes:469,exactDeliveryCopies:469,canonicalProjection:true,immutableInspection:true,deferredRecovery:true,staticThresholdGainLossCases:14,releaseEnabled:false};
    writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));
    return;
   }

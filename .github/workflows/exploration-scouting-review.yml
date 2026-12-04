@@ -59,6 +59,8 @@ on:
       - 'apps/mobile/tests/scouting-action-queue-review.ts'
       - 'apps/mobile/src/screens/CompanionsScreen.tsx'
       - 'backend/online/scouting-settlement-transaction-review.ts'
+      - 'backend/online/scouting-cutover-preflight-review.ts'
+      - 'apps/mobile/tests/exploration-account-settlement-review.ts'
       - 'apps/mobile/src/core/exploration-scouting-online-review.ts'
       - 'apps/mobile/src/components/ExplorationScoutingOnlineReview.tsx'
       - 'apps/mobile/src/screens/SkillsScreen.tsx'

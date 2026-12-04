@@ -32,6 +32,8 @@ export interface GameplayServices{
  scoutingIronwoodStoryAuthority?:boolean;
  /** Default-off until the shared save-row custody candidate passes integrated validation. */
  scoutingCustodyAuthority?:boolean;
+ /** Trusted coordinated cutover; default preserves legacy dispatch. */
+ scoutingLegacyDispatchClosed?:boolean;
  /** Optional trusted, authenticated account and source-release loader. Absent = hard off.
   * Never wire this to client data or a schedule-only calendar. */
  remembranceAuthority?:(accountId:string)=>Promise<Pick<TrustedRemembranceContext,'accountCreatedAtMs'|'releasedSourceEventIds'>&{festivalReleased?:boolean}>;
@@ -175,6 +177,11 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
    if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
    await recordOutcome('conflict');return json({error:'stale_state',state,version:loaded.version,serverNow:loaded.serverNow,accountId},409);
+  }
+  if(services.scoutingLegacyDispatchClosed===true&&(command.type==='companion_assignment_start'||command.type==='explore'||(command.type==='queue_add'&&command.args?.kind==='exploration'))){
+   // Old reports retain their original claim handler. Existing foreground and
+   // queued Exploration must be drained before this policy is enabled.
+   throw new GameplayError('legacy_exploration_dispatch_closed');
   }
   if(services.scoutingCustodyAuthority===true&&command.type.startsWith('companion_')){
    const reserved=await services.rpc<unknown>('scouting_reserved_ids_review_v1',{p_account_id:accountId});

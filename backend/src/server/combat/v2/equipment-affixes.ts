@@ -1,3 +1,4 @@
+import {enemyV2SnapshotDigest} from './enemy-engine-authority';
 import {readSimplifiedCoreGemSourcesQA,type SimplifiedCoreGemSourceQA} from './simplified-core-gem-sources';
 import {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
 export {SIMPLIFIED_STAT_TAG_V2,simplifiedSpeedProjectionQA} from './simplified-speed-policy';
@@ -368,7 +369,8 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  policy:ServerAffixPolicyV2,
  setBonuses:readonly SimplifiedSetBonusQA[]=[],
  gemSource?:SimplifiedCoreGemSourceQA,
-):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[];readonly simplifiedGemEvidence?:ReturnType<typeof readSimplifiedCoreGemSourcesQA>}{
+ effectSocketReviewQA=false,
+):CompiledEquipmentAffixesV2&{readonly simplifiedSources:readonly {instanceId:string;id:SimplifiedCoreAffixId;value:number;unit:'relative_percent'|'percentage_points'}[];readonly simplifiedGemEvidence?:ReturnType<typeof readSimplifiedCoreGemSourcesQA>&{readonly actorDigest:string}}{
  if(process.env.NODE_ENV==='production'||!actor.id.startsWith('QA_PLAYER_')||!principal.accountId.startsWith('QA_')||!principal.characterId.startsWith('QA_')||
   (actor.classId!==principal.classId&&actor.classId!==CLASS_NAMES_V2[principal.classId as ClassIdV2])||actor.level!==principal.level||
   !Number.isSafeInteger(principal.level)||principal.level<1||principal.level>60||selected.length>10||
@@ -410,7 +412,8 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  });
  // Keep the existing rarity, slot, cap and duplicate-copy validators.
  // Each new roll occupies one roll slot, not two projected engine channels.
- const gems=gemSource?readSimplifiedCoreGemSourcesQA(principal,verifiedCopies,gemSource):undefined;
+ if(effectSocketReviewQA===true&&!gemSource)throw Error('simplified_core_qa_missing_effect_source');
+ const gems=gemSource?readSimplifiedCoreGemSourcesQA(principal,verifiedCopies,gemSource,effectSocketReviewQA):undefined;
  for(const a of gems?.sources??[]){
   const id=(a.stat==='speed_pp'?'haste_pp':a.stat==='ability_power_pct'?'ability_damage_pct':a.stat) as EquipmentAffixIdV2;
   const def=EQUIPMENT_AFFIXES_V2[id];
@@ -449,11 +452,12 @@ export function compileVerifiedSimplifiedCoreAffixesQA(
  if(abilityPower>0&&(!finite(policy.maxAdvancedEffects?.abilityDamagePct)||abilityPower>policy.maxAdvancedEffects!.abilityDamagePct!+1e-9))throw Error('simplified_core_qa_effect_cap:abilityDamagePct');
  const haste=percent(actor.stats.haste+speed.haste);
  if(haste>policy.maxFinalHaste)throw Error('simplified_core_qa_speed_cap');
- return {...compiled,simplifiedSources,...(gems?{simplifiedGemEvidence:gems}:{}),actor:{...compiled.actor,
+ const finalActor:CombatantDefinition={...compiled.actor,
   tags:[...compiled.actor.tags!,'combat-v2-core-unified-output-v1',SIMPLIFIED_STAT_TAG_V2],
   stats:{...compiled.actor.stats,haste},
   combatV2:{...compiled.actor.combatV2!,simplifiedStatTotalsQA:{speed:rawSpeed,abilityPower},equipmentEffects:{...effects,
    evasionPp:speed.evasionPp,abilityDamagePct:abilityPower,forgeHealingPowerPct:abilityPower
   }}
- }};
+ };
+ return {...compiled,simplifiedSources,actor:finalActor,...(gems?{simplifiedGemEvidence:{...gems,actorDigest:enemyV2SnapshotDigest(finalActor)}}:{})};
 }

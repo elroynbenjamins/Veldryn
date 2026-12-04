@@ -40,6 +40,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
  const previous=useRef<VisualReplayCursorV2|undefined>(undefined);
  const generation=useRef(0);
  const scope=useRef('');
+ const priorBoundTimeline=useRef<readonly VisualReplayEventV2[]|null>(null);
  const stop=()=>{generation.current++;animation.current?.stop();animation.current=null;progress.setValue(0);};
  useEffect(()=>{
   let mounted=true,changed=false;
@@ -52,13 +53,15 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   const key=JSON.stringify([encounterId,revision,quality,reduced,focusActorId,actors.map(a=>[a.id,a.classId]),anchors]);
   if(scope.current!==key){scope.current=key;previous.current=undefined;stop();setVisuals([]);}
   if(!timeline){previous.current=undefined;stop();setVisuals([]);return;}
+  if(visibleEventCount!==undefined&&priorBoundTimeline.current!==timeline){previous.current=undefined;stop();setVisuals([]);}
+  priorBoundTimeline.current=visibleEventCount===undefined?null:timeline;
   const prior=previous.current;
   const next=projectReplayCuesV2({encounterId,actorIds:actors.map(a=>a.id),events:timeline,serverCursorMs,visibleEventCount,foreground:active&&quality!=='off',focusActorId,maxCues:quality==='minimal'?1:4,previous:prior});
   previous.current=next.cursor??undefined;
   if(!next.cursor||!prior||prior.atMs>serverCursorMs||prior.consumed>next.cursor.consumed||!active||quality==='off'){stop();setVisuals([]);return;}
   const resolved=next.cues.map(c=>replayCueVisualV2(c,actorById.get(c.actorId)?.classId)).filter((v):v is CueVisual=>!!v);
   const batch=resolved;
-  if(!batch.length){if(reduced&&prior.atMs!==serverCursorMs)setVisuals([]);return;}
+  if(!batch.length){if(reduced&&(prior.atMs!==serverCursorMs||prior.consumed!==next.cursor.consumed))setVisuals([]);return;}
   stop();setVisuals(batch);
   if(reduced){progress.setValue(.5);return;}
   const token=generation.current;
